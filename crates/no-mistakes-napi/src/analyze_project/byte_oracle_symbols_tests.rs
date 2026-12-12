@@ -36,9 +36,8 @@ fn assert_symbols_branch(root: &str, report: Value) -> Value {
         runs_before + 1,
         "the raw symbols branch must execute the original Value serializer"
     );
-    // CI runs these tests with `--all-features`. That set includes
-    // mermaid-validation, which enables serde_json/preserve_order, so writer
-    // order starts at roots and these object keys are not sorted.
+    // With --all-features, no-mistakes/mermaid-validation explicitly enables
+    // serde_json/preserve_order. The writer emits roots first.
     assert!(
         direct.get().starts_with("{\"roots\":"),
         "CI configuration is --all-features, which enables serde_json/preserve_order; symbols keys are not sorted: {}",
@@ -49,8 +48,8 @@ fn assert_symbols_branch(root: &str, report: Value) -> Value {
 
 #[test]
 fn all_features_include_serde_json_preserve_order() {
-    // CI runs these tests with `--all-features`, including mermaid-validation,
-    // which enables serde_json/preserve_order.
+    // Pin the feature requested by no-mistakes/mermaid-validation so a
+    // dependency update cannot silently change the bytes returned to JS.
     let raw = r#"{"z":1,"a":2}"#;
     let value: Value = serde_json::from_str(raw).unwrap();
     assert_eq!(

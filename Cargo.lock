@@ -397,6 +397,7 @@ dependencies = [
  "castaway",
  "cfg-if",
  "itoa",
+ "serde",
  "static_assertions",
  "zmij",
 ]
@@ -898,9 +899,9 @@ dependencies = [
 
 [[package]]
 name = "hcl-edit"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b1b3e90b173143b26dbb7495ac79e25c0206389d012881cea7cda9f0f1fce8a"
+checksum = "b90ff70648711bc9c1da61147a59f95f6b4649aadf188a30e7589d208b6cdbe9"
 dependencies = [
  "fnv",
  "hcl-primitives",
@@ -911,12 +912,12 @@ dependencies = [
 
 [[package]]
 name = "hcl-primitives"
-version = "0.1.13"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c35ea757c1bdfa0bdfe8f65771be944d199a7f379b739c8f6fe2ad2f92d18ecb"
+checksum = "7f6ff0a128fa0f155637a61857a37bdaea12be65389a69026863528d0ca1371d"
 dependencies = [
+ "compact_str",
  "itoa",
- "kstring",
  "ryu",
  "serde",
  "unicode-ident",
@@ -924,9 +925,9 @@ dependencies = [
 
 [[package]]
 name = "hcl-rs"
-version = "0.20.0"
+version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9736cfea6e2ed86d991394a6a5106cf768ee97dcb3db9cbea49859a9ecbfd1fb"
+checksum = "588dcac3ecbca236fc38922da1ea630dcb21b1c4d7ce5529621d65c94396480a"
 dependencies = [
  "hcl-edit",
  "hcl-primitives",
@@ -1202,29 +1203,13 @@ dependencies = [
 
 [[package]]
 name = "jsonc-parser"
-version = "0.34.0"
+version = "0.34.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ecded084f9b9a718d39668a42657c32253663d1f6afb3fbb9134f0305f73f48"
+checksum = "37d02357f104f0cb7ef2b2d8c18b814af0350311618e8741ffb201d834fcc3f7"
 dependencies = [
  "serde",
  "serde_json",
 ]
-
-[[package]]
-name = "kstring"
-version = "2.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "558bf9508a558512042d3095138b1f7b8fe90c5467d94f9f1da28b3731c5dbd1"
-dependencies = [
- "serde",
- "static_assertions",
-]
-
-[[package]]
-name = "lalrpop-util"
-version = "0.23.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "364b49d1c98c07972e16fe1346463becc08bcd663da04e6e37ab1bea068dce6a"
 
 [[package]]
 name = "libc"
@@ -1360,9 +1345,9 @@ dependencies = [
 
 [[package]]
 name = "merman-analysis"
-version = "0.11.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9df8b3c3bc1a0023b9239aaf9db5f4383ed32ff5ac81de83c694b354f657ca3c"
+checksum = "2c3e9bd546195479259e492db01b53083ccbcf02995779bac1c1949d90e07f3e"
 dependencies = [
  "merman-core",
  "merman-model",
@@ -1373,30 +1358,102 @@ dependencies = [
 
 [[package]]
 name = "merman-core"
-version = "0.11.0"
+version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "91173dcd1eb1f0e5942429297b38867e22c1918a9dc23fc95ec515186144ee9a"
+checksum = "0e814a6bdd2dd541b2e76f4dbf3d927a71e646a1f5d17ae12f25f7bb70fd066d"
 dependencies = [
  "cssparser",
- "granit-parser",
- "indexmap",
- "json5",
- "lalrpop-util",
+ "merman-core-flow",
+ "merman-core-graph",
+ "merman-core-preprocess",
+ "merman-core-sequence",
+ "merman-core-structured",
  "merman-markup",
  "merman-model",
- "rustc-hash",
  "ryu-js",
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "merman-core-flow"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8165cc76ffdfaf7fbfde33c8ddf163b8fdaf28c850a0cb8e649e7f1552cdb1c"
+dependencies = [
+ "indexmap",
+ "merman-core-preprocess",
+ "merman-markup",
+ "merman-model",
+ "rustc-hash",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "merman-core-graph"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af2e7a3c29bf8d12c76648de0ca851e73d9ca4bc55cdc04368822d3127983dcd"
+dependencies = [
+ "indexmap",
+ "merman-core-preprocess",
+ "merman-markup",
+ "merman-model",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "merman-core-preprocess"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1b4ece393933684fa56995513e6b9c280a0879ca5eaa692e4978c4ab317d3ec"
+dependencies = [
+ "granit-parser",
+ "json5",
+ "merman-model",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "merman-core-sequence"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c44f34a66653159642889610814fc8cbd1895fecfeb7d46d5953bc94b6230888"
+dependencies = [
+ "cssparser",
+ "indexmap",
+ "merman-core-preprocess",
+ "merman-markup",
+ "merman-model",
+ "rustc-hash",
+ "serde",
+ "serde_json",
  "unicode-general-category",
 ]
 
 [[package]]
-name = "merman-markup"
-version = "0.11.0"
+name = "merman-core-structured"
+version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce03974f937dc170850da04a02221d4a2c06da519ab637e5b5f7a2c13c05424f"
+checksum = "ae68e5fbd71f0ddc9dff0a2f85d4c5adf591f2bfa365a1295d2e2e3f4257abb7"
+dependencies = [
+ "indexmap",
+ "merman-core-preprocess",
+ "merman-markup",
+ "merman-model",
+ "ryu-js",
+ "serde_json",
+]
+
+[[package]]
+name = "merman-markup"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b75735dd5dd14b7af81c1ca810c6288c2089000ee67b5625fffc74e6b2c7d1de"
 dependencies = [
  "html5ever",
  "htmlize",
@@ -1407,9 +1464,9 @@ dependencies = [
 
 [[package]]
 name = "merman-model"
-version = "0.11.0"
+version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c4af8ea8e627cdd4c95b01355d6e30e157c0b92175cf2a973b736e402c348b3"
+checksum = "a0c3eb03a162e1a65bd45cf3d85fa1dcd7ad41d23184021796b252e30d2e345f"
 dependencies = [
  "htmlize",
  "indexmap",
@@ -2677,9 +2734,9 @@ dependencies = [
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.3"
+version = "2.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
+checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
 
 [[package]]
 name = "rustix"
@@ -2708,9 +2765,9 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "ryu-js"
-version = "1.0.3"
+version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04d056b875a9d2e6cb9a61d127afee9ac5999b9f87bcb32079d1318e505be714"
+checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
 
 [[package]]
 name = "same-file"
@@ -3389,9 +3446,9 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "uv-cache-key"
-version = "0.0.104"
+version = "0.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38cc92a94fa6a4f7e35c7779849cdbf0947f5ceed4ec95af1aa3f18d91f9b980"
+checksum = "3eebdc07302997b0670351c36cdb60319bf05f1d81421410b9cbc34132164675"
 dependencies = [
  "hex",
  "memchr",
@@ -3402,9 +3459,9 @@ dependencies = [
 
 [[package]]
 name = "uv-pep440"
-version = "0.0.104"
+version = "0.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b6f7f49916c4409352e970041e49a461f3fb8b050d1e993766e8fdf74ad2b36"
+checksum = "00960848cd313425a607235f96e3ad473988b9b89796266a5c8683ebb4146707"
 dependencies = [
  "serde",
  "unicode-width",
@@ -3414,9 +3471,9 @@ dependencies = [
 
 [[package]]
 name = "uv-redacted"
-version = "0.0.104"
+version = "0.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e06d332a175bc825b78bf0138477e104cc3b5363c696c650fa8ea2fc74825e61"
+checksum = "7d4aae7e65398e378a70ffe290a7f618f8dc586ded7dae83150f715247065991"
 dependencies = [
  "ref-cast",
  "serde",
@@ -3432,9 +3489,9 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "vecmap-rs"
-version = "0.2.4"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9758649b51083aa8008666f41c23f05abca1766aad4cc447b195dd83ef1297b"
+checksum = "a65231726fc2f0da522df4b4f3373793a7c6d96a2903728531bdf38aec1b9f56"
 dependencies = [
  "serde",
 ]

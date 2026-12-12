@@ -51,7 +51,7 @@ pub fn concurrency_value(value: Option<&Value>) -> Option<super::model::Concurre
 
 /// A `serde_json::Value` analog that preserves YAML mapping key order on
 /// serialization regardless of whether the `serde_json` crate's
-/// `preserve_order` feature is enabled crate-wide (it isn't, here).
+/// `preserve_order` feature is enabled by `mermaid-validation`.
 ///
 /// [`to_json`] (trigger `config`, job `matrix`) is the one place this
 /// module needs to snapshot arbitrary YAML **verbatim**, in source-document

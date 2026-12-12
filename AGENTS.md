@@ -183,6 +183,7 @@ in that PR.
 
 ## Coverage
 
-- Pull requests enforce changed-line coverage through [the patch gate](.github/coverage-patch.yml).
+- Before each push, run focused tests, then dogfood [the patch gate](.github/coverage-patch.yml)
+  on their LCOV ([steps](CONTRIBUTING.md#local-patch-coverage)); CI runs it last.
 - **Never** use `cargo llvm-cov --ignore-filename-regex`. If a file cannot meet
   the gate, refactor it (extract logic, thin the entry point); no exceptions.

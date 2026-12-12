@@ -89,6 +89,43 @@ Inspect changed lines in LCOV and cover error diagnostics with saved invalid
 fixtures before handoff. Wait for the patch check after the workflow coverage
 job passes.
 
+### Local patch coverage
+
+CI's `Changed-line coverage` job runs after every test and coverage shard, so an
+uncovered changed line fails the pull request 15–20 minutes after the push. Run
+the same gate locally before pushing: it is the repository's own
+[`coverage-patch`](docs/rules/coverage-patch.md) and [`crap`](docs/rules/crap.md)
+rules, configured in `.github/coverage-patch.yml`, which read the diff from
+`refs/no-mistakes/coverage-base` and LCOV from `.coverage-patch/merged.lcov`.
+
+```sh
+# Diff base: CI uses the pull request's base commit.
+git update-ref refs/no-mistakes/coverage-base "$(git merge-base HEAD origin/main)"
+mkdir -p .coverage-patch
+
+# LCOV from the focused tests that exercise the change. Run Rust coverage
+# behind the machine's coverage lock (see Shared machines and memory).
+cargo llvm-cov -p <crate> --test <suite> --lcov --output-path .coverage-patch/rust.lcov
+pnpm exec vitest run <test-file> --coverage --coverage.reporter=lcov \
+  --coverage.reportsDirectory=.coverage-patch/javascript
+
+# Merge the reports you produced, then run the gate.
+cat .coverage-patch/rust.lcov .coverage-patch/javascript/lcov.info > .coverage-patch/merged.lcov
+cargo run --locked -p no-mistakes --bin no-mistakes -- \
+  check --root . --config .github/coverage-patch.yml --format json
+```
+
+The gate reads the working tree, so uncommitted edits count. Failures are in the
+report's `rules` field. This configuration enables only the coverage rules, so
+expect `invalid-disable-directive` advisories for directives that name other
+rules; CI's gate reports the same ones.
+
+A changed file in the gate's scope with no LCOV record fails as unanalyzable,
+so a focused run that misses a changed file shows up here rather than in CI.
+CI's gate also merges Windows and macOS native LCOV; platform-only code is
+checked there. If your instructions forbid local coverage runs, run the focused
+tests and read the `Changed-line coverage` annotations in CI.
+
 Rust lint levels live in `[workspace.lints]` in the root `Cargo.toml`; every
 workspace member inherits them with `[lints] workspace = true`. CI still rejects
 warnings through `RUSTFLAGS=-D warnings` and Clippy's `-D warnings` argument.
@@ -422,7 +459,9 @@ machine:
 - Run heavy jobs one at a time, behind a machine-wide lock or a memory- and
   task-capped scope, with a limited `CARGO_BUILD_JOBS`. A lock alone does not
   cap one job's memory.
-- Prefer CI for coverage. Never `eval "$(cargo llvm-cov show-env)"` in a working
+- Run only focused coverage locally (one crate, suite or test file, for
+  [local patch coverage](#local-patch-coverage)) and leave full-workspace
+  coverage to CI. Never `eval "$(cargo llvm-cov show-env)"` in a working
   shell; every later cargo command in that shell is instrumented.
 - Run focused tests (`-p <crate>`, `--test <suite>`, a name filter) before the
   full suite.

@@ -73,9 +73,7 @@ fn migration_shape_requires_observed_sources_to_match_unbound_migration_reads() 
         let cached = cache.get(name).unwrap().cached_query().unwrap().clone();
         let query = observed.try_view_query(name).unwrap();
         assert!(std::sync::Arc::ptr_eq(&cached, &query), "{name}");
-        let usage = no_mistakes_postgres_sql::usage::SqlCatalogUsage::collect(&[
-            sqlparser::ast::Statement::Query(Box::new((*query).clone())),
-        ]);
+        let usage = observed.recovered_view_reads(name).unwrap();
         assert_eq!(usage.relations, ["pg_catalog.pg_class".into()].into());
         if name == "system_relation_rows" {
             assert_eq!(

@@ -2,6 +2,7 @@ use super::{
     view_definition::{PreparedView, ViewProjections},
     SchemaCatalog,
 };
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use sqlparser::ast::Query;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
@@ -18,12 +19,26 @@ pub(super) struct ProjectionCache {
     pub(super) view_projections: OnceLock<ViewProjections>,
 }
 
+pub(super) struct RecoveredView {
+    pub query: Box<Query>,
+    pub reads: SqlCatalogUsage,
+}
+
 impl SchemaCatalog {
+    /// Direct reads of the qualified query already checked during recovery.
+    pub fn recovered_view_reads(&self, name: &str) -> Option<Arc<SqlCatalogUsage>> {
+        let cache = self.projections().view_projections.get()?;
+        cache.get(name)?.recovered_reads.clone()
+    }
+
     pub(super) fn projections(&self) -> &ProjectionCache {
         self.projections.get_or_init(Default::default)
     }
 
-    pub(super) fn cache_recovered_view_queries(&self, mut queries: BTreeMap<String, Box<Query>>) {
+    pub(super) fn cache_recovered_view_queries(
+        &self,
+        mut queries: BTreeMap<String, RecoveredView>,
+    ) {
         if queries.is_empty() {
             return;
         }
@@ -33,10 +48,7 @@ impl SchemaCatalog {
             .get_or_init(Default::default);
         for view in self.views.values() {
             if let Some(query) = queries.remove(&view.name) {
-                cache.insert(
-                    view.name.clone(),
-                    PreparedView::new(view, Some(query.into())),
-                );
+                cache.insert(view.name.clone(), PreparedView::new(view, Some(query)));
             }
         }
     }

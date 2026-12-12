@@ -1,13 +1,14 @@
-use super::{CatalogView, SchemaCatalog};
+use super::{projection_cache::RecoveredView, CatalogView, SchemaCatalog};
 use crate::{parse_postgres_sql, PostgresParseError};
 use dashmap::DashMap;
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use sqlparser::ast::{
     Expr, Query, Select, SelectItem, SetExpr, SetQuantifier, Statement, TableAliasColumnDef,
     TableFactor,
 };
 use std::collections::BTreeSet;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 #[cfg(test)]
 mod tests;
@@ -16,7 +17,8 @@ pub(super) type ViewProjections = DashMap<String, PreparedView>;
 
 #[derive(Debug)]
 pub(super) struct PreparedView {
-    query: std::sync::OnceLock<Result<Arc<Query>, PostgresParseError>>,
+    query: OnceLock<Result<Arc<Query>, PostgresParseError>>,
+    pub(super) recovered_reads: Option<Arc<SqlCatalogUsage>>,
     columns: Option<Arc<BTreeSet<String>>>,
     layout: Option<Arc<[String]>>,
 }
@@ -66,8 +68,14 @@ impl SchemaCatalog {
 }
 
 impl PreparedView {
-    pub(super) fn new(view: &CatalogView, parsed: Option<Arc<Query>>) -> Self {
-        let query = parsed.map_or_else(std::sync::OnceLock::new, |query| Ok(query).into());
+    pub(super) fn new(view: &CatalogView, recovered: Option<RecoveredView>) -> Self {
+        let (query, recovered_reads) = match recovered {
+            Some(view) => (
+                OnceLock::from(Ok(Arc::from(view.query))),
+                Some(Arc::new(view.reads)),
+            ),
+            None => (OnceLock::new(), None),
+        };
         let (columns, layout) = match &view.columns {
             Some(columns) => (
                 Some(Arc::new(columns.keys().cloned().collect())),
@@ -87,6 +95,7 @@ impl PreparedView {
         };
         Self {
             query,
+            recovered_reads,
             columns,
             layout: layout.map(Arc::from),
         }

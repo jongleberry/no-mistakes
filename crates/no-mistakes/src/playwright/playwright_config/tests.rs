@@ -131,6 +131,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("empty-override.config.ts", "default"),
         ("conditional.config.ts", "browser"),
         ("conditional-options.config.ts", "."),
+        ("type-only.config.ts", "desktop"),
     ] {
         let config = load(file).unwrap();
         assert_eq!(config.projects.len(), 1, "{file}");
@@ -139,6 +140,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     for file in [
         "conditional-opaque.config.ts",
         "conditional-list.config.ts",
+        "conditional-directory.config.ts",
         "mutated.config.ts",
         "branch.config.ts",
     ] {

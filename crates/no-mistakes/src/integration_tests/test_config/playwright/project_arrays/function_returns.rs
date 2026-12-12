@@ -38,7 +38,13 @@ fn body_return_options_without_locals(
         let Statement::ReturnStatement(return_statement) = statement else {
             // A preceding statement can mutate the returned binding or exit
             // through a different branch. Keep known candidates as partial.
-            uncertain |= !matches!(statement, Statement::VariableDeclaration(_));
+            uncertain |= !matches!(
+                statement,
+                Statement::VariableDeclaration(_)
+                    | Statement::TSTypeAliasDeclaration(_)
+                    | Statement::TSInterfaceDeclaration(_)
+                    | Statement::EmptyStatement(_)
+            );
             continue;
         };
         let Some(argument) = &return_statement.argument else {

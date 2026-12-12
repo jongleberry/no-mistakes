@@ -55,7 +55,7 @@ fn spread_project_options_inner(
 ) -> Result<Option<Vec<Options>>> {
     match unwrap_ts_wrappers(expression) {
         Expression::ObjectExpression(object) => project_options(object, ctx).map(Some),
-        Expression::ConditionalExpression(_) if conditional::omits_projects(expression) => {
+        Expression::ConditionalExpression(_) if conditional::preserves_selection(expression) => {
             Ok(Some(super::entries::absent()))
         }
         Expression::Identifier(identifier) => {

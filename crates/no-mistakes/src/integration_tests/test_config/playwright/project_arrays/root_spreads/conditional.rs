@@ -1,8 +1,8 @@
 use super::{shared, unwrap_ts_wrappers, Expression, ObjectPropertyKind};
 
 // Only prove absence. An opaque branch or a computed key can still override
-// projects, so do not evaluate either branch or guess which one will run.
-pub(super) fn omits_projects(expression: &Expression<'_>) -> bool {
+// inherited selection options, so do not evaluate either branch or guess which one will run.
+pub(super) fn preserves_selection(expression: &Expression<'_>) -> bool {
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {
@@ -21,7 +21,16 @@ pub(super) fn omits_projects(expression: &Expression<'_>) -> bool {
                     };
                     if matches!(
                         shared::property_key_name(key).as_deref(),
-                        None | Some("projects")
+                        None | Some(
+                            "projects"
+                                | "testDir"
+                                | "testMatch"
+                                | "testIgnore"
+                                | "name"
+                                | "use"
+                                | "baseURL"
+                                | "testIdAttribute"
+                        )
                     ) {
                         return false;
                     }

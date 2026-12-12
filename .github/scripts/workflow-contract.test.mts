@@ -12,6 +12,7 @@ for (const workflow of ["ci", "benchmarks", "rust-backstop"]) {
       jobs,
     )) {
       for (const step of job.steps ?? []) {
+        assert.ok(!step.uses?.startsWith("dtolnay/rust-toolchain@"));
         if (step.with?.toolchain !== "stable") continue;
         assert.equal(step.uses, "./.github/actions/install-rust");
         installs++;

@@ -152,6 +152,10 @@ A failed query or write leaves any existing file intact. Omitting `output` retur
 the catalog in memory. See [`postgres catalog`](../cli/postgres-catalog.md) for
 catalog contents and limitations.
 
+Pass `format: "markdown"` (`PostgresCatalogMarkdownOptions`) to return a Markdown
+schema reference as a string. If you also pass `output: "schema.md"`, the same
+text is written atomically to that path.
+
 Complete catalogs expose optional `PostgresCompleteCatalogTable.hasDescendants`
 with explicit inheritance and partition evidence from PostgreSQL. Older
 catalogs omit it and retain unknown descendant scope.

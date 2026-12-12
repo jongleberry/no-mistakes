@@ -168,6 +168,8 @@ statement. Default `report` keeps the skip and partial-evidence warnings.
 
 For a saved supplement or human inspection, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; complete catalogs include view output columns and types. As a standalone catalog, use `--coverage ordering` only with `postgres-conflict-ordering`, `postgres-lock-ordering`, `postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes`; other standalone catalog rules reject an ordering catalog, so use the default complete coverage for them. As a migration supplement, ordering coverage is partial evidence any migration-backed shape rule consumes within the [coverage limits](references/docs/postgres-facts/generated-schema-catalogs.md#generated-catalog-facts). It is the only catalog format no-mistakes reads, and it does not read application snapshots.
 
+For a schema reference page, pass `--format markdown` and choose an `--output` path. The async equivalent is `generatePostgresCatalog({ connectionEnv, schema, format: "markdown" })`, which returns the page as a string.
+
 When SQL searches schemas before `pg_temp`, request their complete relation-name
 inventories explicitly with repeated `--search-path-schema` options. Include
 `pg_catalog` when it is omitted from the configured path because PostgreSQL

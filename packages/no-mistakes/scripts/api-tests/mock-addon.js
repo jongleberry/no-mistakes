@@ -119,8 +119,14 @@ function createMockAddon(collectionGap) {
             }
           : { command: "extractExecutedPostgresSql", options: JSON.parse(json) },
       ),
-    generatePostgresCatalogJson: async (json) =>
-      JSON.stringify({ command: "generatePostgresCatalog", options: JSON.parse(json) }),
+    generatePostgresCatalogJson: async (json) => {
+      const options = JSON.parse(json);
+      return JSON.stringify(
+        options.format === "markdown"
+          ? "# Schema `studio`\n"
+          : { command: "generatePostgresCatalog", options },
+      );
+    },
     postgresLockInventoryJson: async (json) =>
       JSON.stringify({ command: "postgresLockInventory", options: JSON.parse(json) }),
     infraOutputsJson: async (json) =>

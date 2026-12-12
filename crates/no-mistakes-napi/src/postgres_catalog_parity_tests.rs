@@ -53,6 +53,56 @@ fn generate_postgres_catalog_json_rejects_invalid_options_without_connecting() {
         message.contains("schema must be a non-empty PostgreSQL schema name"),
         "{message}"
     );
+    let invalid_format = crate::generate_postgres_catalog_json_impl(serde_json::json!({
+        "connectionEnv": "NOT_SET_NO_MISTAKES_TEST",
+        "schema": "public",
+        "format": "text"
+    }))
+    .unwrap_err();
+    assert!(invalid_format
+        .reason
+        .contains("expected `json` or `markdown`"));
+}
+
+#[test]
+fn native_markdown_matches_library_and_atomic_file() {
+    if std::env::var_os("NO_MISTAKES_TEST_POSTGRES_URL").is_none() {
+        assert!(
+            std::env::var_os("CI").is_none(),
+            "CI must provide NO_MISTAKES_TEST_POSTGRES_URL"
+        );
+        return;
+    }
+    let options = PostgresCatalogOptions {
+        connection_env: "NO_MISTAKES_TEST_POSTGRES_URL".into(),
+        schema: "public".into(),
+        coverage: PostgresCatalogCoverage::Ordering,
+        search_path_schemas: Vec::new(),
+        current_database: None,
+    };
+    let expected = no_mistakes::postgres_catalog::generate_markdown(&options, None).unwrap();
+    assert!(expected.starts_with("# Schema `public`"));
+    let mut input = serde_json::to_value(&options).unwrap();
+    input["format"] = "markdown".into();
+    let in_memory = crate::generate_postgres_catalog_json_impl(input.clone()).unwrap();
+    assert_eq!(
+        serde_json::from_str::<String>(&in_memory).unwrap(),
+        expected
+    );
+
+    let directory = tempfile::tempdir().unwrap();
+    let output = directory.path().join("catalog.md");
+    input["output"] = serde_json::to_value(&output).unwrap();
+    let published = crate::generate_postgres_catalog_json_impl(input.clone()).unwrap();
+    assert_eq!(
+        serde_json::from_str::<String>(&published).unwrap(),
+        expected
+    );
+    assert_eq!(std::fs::read_to_string(&output).unwrap(), expected);
+
+    input["output"] = "".into();
+    let error = crate::generate_postgres_catalog_json_impl(input).unwrap_err();
+    assert!(error.reason.contains("output must be a non-empty"));
 }
 
 #[test]

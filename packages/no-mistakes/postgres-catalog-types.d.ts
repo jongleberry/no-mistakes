@@ -19,8 +19,14 @@ export interface PostgresCatalogOptions {
    * Use the deployed database's name so regeneration does not depend on where it runs.
    */
   currentDatabase?: string;
+  /** Default output representation. */
+  format?: "json";
   /** Optional path to atomically replace with the generated catalog. Relative to the process cwd. */
   output?: string;
+}
+/** Request a Markdown schema reference as a string and optionally write it to `output`. */
+export interface PostgresCatalogMarkdownOptions extends Omit<PostgresCatalogOptions, "format"> {
+  format: "markdown";
 }
 export interface PostgresOrderingCatalog {
   formatVersion: 2;

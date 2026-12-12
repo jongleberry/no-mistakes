@@ -19,7 +19,8 @@ no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --out
 | `--coverage complete\|ordering` | `complete` (the default) carries every schema fact. `ordering` carries table columns and key metadata.                 |
 | `--search-path-schema <NAME>`   | Include existence and complete relation-name evidence for this exact schema. Repeat for each schema that can precede `pg_temp`.   |
 | `--current-database <NAME>`     | Record this non-empty name as `currentDatabase` instead of the connected database's name. Use the deployed database's name.       |
-| `--output <PATH>`               | Where to write the JSON. The file is written to a temporary name and renamed, so a failure leaves the previous catalog untouched. |
+| `--format json\|markdown`     | `json` (the default) writes the catalog. `markdown` writes a schema reference page.                                              |
+| `--output <PATH>`               | Where to write the output. The file is written to a temporary name and renamed, so a failure leaves the previous file untouched. |
 
 Set the named environment variable to a PostgreSQL connection URL. The connection
 is passed through the child environment, never an argument or diagnostic.
@@ -31,7 +32,7 @@ deadline can bound the whole operation further. The CLI replaces its output
 atomically after a successful write, preserving an existing catalog if generation
 or writing fails.
 
-Use the output as optional `schemaCatalogPath` evidence. A complete catalog works
+Use the JSON output as optional `schemaCatalogPath` evidence. A complete catalog works
 with every catalog-backed rule. For a check without a saved file, pass
 `check --connection-env <NAME>` to generate the supplement in-process. Supplements
 fill unknown categories; conflicts with proven migration facts are reported under
@@ -52,7 +53,7 @@ than split or folded.
 
 The async Node equivalent is `generatePostgresCatalog({ connectionEnv, schema,
 coverage, searchPathSchemas, currentDatabase, output })`. It returns the catalog
-object and atomically publishes it if `output` is supplied.
+object by default and atomically publishes it if `output` is supplied.
 The optional `searchPathEvidence` output contains only requested schemas: `null` means a
 schema did not exist or the catalog role lacked `USAGE`. Both cases skip the schema
 in search-path resolution for that role. An array lists the complete PostgreSQL relation namespace,
@@ -69,6 +70,26 @@ views that read system relations, export it with
 stored view definitions. The inventory lets the check identify those sources
 without treating them as application tables. Live supplements request the
 system relation inventory automatically.
+
+### Markdown schema reference
+
+```sh
+no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --format markdown --output db/schema.md
+```
+
+The page uses GitHub Flavored Markdown tables and fenced SQL blocks. It includes
+tables with columns in their database order, comments, keys, constraints, indexes,
+and triggers. Complete coverage also documents views, enums, routines, and installed
+extensions. With `--coverage ordering`, the page reflects the smaller catalog and
+shows table columns, available key metadata, and indexes.
+
+In identifiers, enum labels, and comments, the page shows line breaks as `\n`
+or `\r` and literal backslashes as `\\`. Column expressions and partition keys
+that span multiple lines use the same escaping and display an “Escaped SQL” label.
+
+In Node, pass `format: "markdown"` to receive the page as a string. An optional
+`output` writes the same text atomically. Use JSON for `schemaCatalogPath` and
+automated freshness checks.
 
 ### Complete coverage
 

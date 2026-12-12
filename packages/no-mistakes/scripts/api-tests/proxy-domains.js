@@ -121,6 +121,14 @@ async function assertProxyDomains(api) {
     ).options.coverage,
     "ordering",
   );
+  assert.equal(
+    await api.generatePostgresCatalog({
+      connectionEnv: "DATABASE_URL",
+      schema: "studio",
+      format: "markdown",
+    }),
+    "# Schema `studio`\n",
+  );
   assert.equal((await api.swiftImporters({ file: "Sources/A.swift" })).command, "swiftImporters");
   assert.equal(
     (await api.swiftTestTargets({ file: "Sources/A.swift" })).command,

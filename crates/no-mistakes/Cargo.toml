@@ -132,6 +132,7 @@ wait-timeout = "0.2"
 tempfile = "3"
 # Keep aligned with the OXC group above; its AST/string types are shared.
 oxc_semantic = "0.161.0"
+comrak = { version = "1.4.0", default-features = false }
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"

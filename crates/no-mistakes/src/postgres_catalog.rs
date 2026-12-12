@@ -1,7 +1,8 @@
 //! Independent, read-only PostgreSQL schema catalog generation.
 mod connection;
+mod markdown;
 mod publication;
-pub use publication::generate_to;
+pub use publication::{generate_markdown, generate_to};
 mod sql;
 
 use anyhow::{bail, Context, Result};
@@ -18,6 +19,15 @@ pub enum PostgresCatalogCoverage {
     Complete,
     /// Only the facts conflict and lock ordering need; other catalog rules reject it.
     Ordering,
+}
+
+/// Output representation for the generated schema catalog.
+#[derive(Debug, Clone, Copy, Default, Deserialize, clap::ValueEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum PostgresCatalogFormat {
+    #[default]
+    Json,
+    Markdown,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

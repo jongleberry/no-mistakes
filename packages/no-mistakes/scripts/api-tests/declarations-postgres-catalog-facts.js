@@ -32,3 +32,26 @@ test("complete catalogs expose named row-security and policy command types", () 
   assert.doesNotMatch(ordering, /rowSecurity/);
   assert.match(complete, /rowSecurity\?: PostgresCatalogRowSecurity;/);
 });
+
+test("generatePostgresCatalog Markdown options return a string", () => {
+  const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
+  const index = readFileSync(join(packageRoot, "index-ci-infra.d.ts"), "utf8");
+  assert.match(types, /format\?: "json";/);
+  assert.match(
+    types,
+    /export interface PostgresCatalogMarkdownOptions extends Omit<PostgresCatalogOptions, "format"> \{\n  format: "markdown";/,
+  );
+  assert.match(
+    index,
+    /WithInvocationOptions<PostgresCatalogMarkdownOptions>,\n\): Promise<string>;/,
+  );
+  assert.match(
+    index,
+    /WithInvocationOptions<PostgresCatalogOptions \| PostgresCatalogMarkdownOptions>,\n\): Promise<WithInvocationResult<PostgresCatalog> \| string>;/,
+  );
+  const diagnostics = readFileSync(join(packageRoot, "diagnostics-collector.d.ts"), "utf8");
+  assert.match(
+    diagnostics,
+    /"generatePostgresCatalog",\n  options: Api.WithInvocationOptions<Api.PostgresCatalogMarkdownOptions>,\n\): Promise<DiagnosticsResult<string>>;/,
+  );
+});

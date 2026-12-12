@@ -1,6 +1,7 @@
 import type { TypeScriptModulesOptions, TypeScriptModulesReport } from "./typescript-module-types";
 import type {
   PostgresCatalog,
+  PostgresCatalogMarkdownOptions,
   PostgresCatalogOptions,
   PostgresCompleteCatalog,
   PostgresOrderingCatalog,
@@ -121,6 +122,12 @@ export function generatePostgresCatalog(
 export function generatePostgresCatalog(
   options: WithInvocationOptions<PostgresCatalogOptions>,
 ): Promise<WithInvocationResult<PostgresCatalog>>;
+export function generatePostgresCatalog(
+  options: WithInvocationOptions<PostgresCatalogMarkdownOptions>,
+): Promise<string>;
+export function generatePostgresCatalog(
+  options: WithInvocationOptions<PostgresCatalogOptions | PostgresCatalogMarkdownOptions>,
+): Promise<WithInvocationResult<PostgresCatalog> | string>;
 
 export function analyzeTypeScriptModules(
   options: WithInvocationOptions<TypeScriptModulesOptions>,

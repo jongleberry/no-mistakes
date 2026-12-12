@@ -1,9 +1,11 @@
 use super::*;
 use oxc_ast::ast::ObjectPropertyKind;
 
+#[path = "runner_table_escapes.rs"]
+mod escapes;
 #[path = "runner_table_syntax.rs"]
 mod syntax;
-use syntax::{const_literal, runner_dispatch};
+use syntax::runner_dispatch;
 
 type Members = std::sync::Arc<Vec<ValueExpression>>;
 
@@ -15,6 +17,7 @@ pub(super) struct RunnerTables {
     lookups: Vec<Lookup>,
     constant_keys: FxHashMap<usize, FxHashMap<String, String>>,
     allowed_reads: FxHashSet<u32>,
+    candidates: FxHashSet<String>,
     escaped: FxHashSet<String>,
 }
 
@@ -42,13 +45,10 @@ impl ImportCollector {
         if self.current_lexical_scope_id() != 0 {
             return;
         }
-        let BindingPattern::BindingIdentifier(binding) = &declaration.id else {
+        let Some((binding, literal)) = escapes::candidate(declaration) else {
             return;
         };
-        let Some(literal) = declaration.init.as_ref().and_then(const_literal) else {
-            return;
-        };
-        let name = binding.name.to_string();
+        let name = binding.to_owned();
         if let Some(members) = self.runner_array(literal) {
             self.receiver_escapes
                 .runner_tables
@@ -170,21 +170,8 @@ impl ImportCollector {
             key,
         });
     }
-
-    pub(super) fn record_runner_reference(&mut self, identifier: &IdentifierReference<'_>) {
-        if self.collect_call_eligibility
-            && self.collect_value_flow
-            && !self
-                .receiver_escapes
-                .runner_tables
-                .allowed_reads
-                .contains(&identifier.span.start)
-            && self.callee_binding_scope(identifier.name.as_str()) == Some(0)
-        {
-            self.receiver_escapes
-                .runner_tables
-                .escaped
-                .insert(identifier.name.to_string());
-        }
-    }
 }
+
+#[cfg(test)]
+#[path = "runner_tables_tests.rs"]
+mod tests;

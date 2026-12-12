@@ -29,7 +29,7 @@ export interface PostgresLockReasonOptions {
   /**
    * Configured TypeScript or SQL helper function names that acquire locks.
    * A TypeScript helper's reason comment can follow a callback body within the call's arguments.
-   * A reason inside a callback belongs to that callback's scope.
+   * A callback's scope includes a same-line reason immediately after a concise arrow's expression.
    */
   helpers?: string[];
   /** Reason comment marker before the colon (default: "lock-reason"). */

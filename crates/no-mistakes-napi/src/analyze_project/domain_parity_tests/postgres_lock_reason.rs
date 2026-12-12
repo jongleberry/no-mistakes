@@ -15,6 +15,7 @@ fn lock_reason_check_handles_callback_semicolons() {
     for (fixture, expected_lines) in [
         ("callback-semicolons", &[14][..]),
         ("callback-reason-scope", &[4, 9][..]),
+        ("concise-arrow-reasons", &[9, 14][..]),
     ] {
         let (standalone, aggregate) = lock_reason_reports(fixture);
         let findings = standalone["rules"].as_array().unwrap();

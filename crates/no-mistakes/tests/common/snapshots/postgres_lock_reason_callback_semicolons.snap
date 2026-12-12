@@ -51,5 +51,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "concise-arrow-reasons": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "locks.ts",
+          "line": 14,
+          "message": "locks.ts:14: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "() => takeLock(id), /* lock-reason: prevents: duplicate claims; writer: worker retry */",
+          "target": "helper"
+        },
+        {
+          "file": "locks.ts",
+          "line": 9,
+          "message": "locks.ts:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "takeLock(",
+          "target": "helper"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

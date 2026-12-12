@@ -7,6 +7,7 @@ fn postgres_lock_reason_callback_semicolons_check_json_snapshot() {
     let fixtures = [
         ("callback-semicolons", &[14][..]),
         ("callback-reason-scope", &[4, 9][..]),
+        ("concise-arrow-reasons", &[9, 14][..]),
     ];
     let cases = fixtures.map(|(name, _)| {
         let root = rules_path("postgres-lock-reason", "fixture", name);
@@ -21,13 +22,17 @@ fn postgres_lock_reason_callback_semicolons_check_json_snapshot() {
         &mut |reports| {
             for (fixture, expected_lines) in fixtures {
                 let result = &reports[fixture];
-                assert_eq!(result["exitCode"], 1);
+                assert_eq!(result["exitCode"], 1, "{fixture} {result}");
                 let findings = result["report"]["rules"].as_array().unwrap();
-                assert_eq!(findings.len(), expected_lines.len(), "{findings:?}");
-                for (finding, line) in findings.iter().zip(expected_lines) {
-                    assert_eq!(finding["file"], "locks.ts");
-                    assert_eq!(finding["line"], *line);
-                }
+                let mut lines = findings
+                    .iter()
+                    .map(|finding| {
+                        assert_eq!(finding["file"], "locks.ts");
+                        finding["line"].as_u64().unwrap()
+                    })
+                    .collect::<Vec<_>>();
+                lines.sort_unstable();
+                assert_eq!(lines, expected_lines, "{fixture} {findings:?}");
             }
         },
     );

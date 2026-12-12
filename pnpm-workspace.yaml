@@ -8,11 +8,7 @@ linkWorkspacePackages: true
 
 overrides:
   minimatch: ^11.0.8
-  # glob <= 14.0.5 has GHSA-c6wh-w8c3-cv3g and GHSA-qxr8-q827-836c; 0.9.1 swaps glob for tinyglobby. Storybook pins ^0.7.0; remove when @storybook/react-vite allows >=0.9.
+  # glob <= 14.0.5 has GHSA-c6wh-w8c3-cv3g and GHSA-qxr8-q827-836c; 0.9.1 swaps glob for tinyglobby.
+  # Remove when @storybook/react-vite allows >=0.9 (currently ^0.7.0).
+  # https://github.com/jongleberry/no-mistakes/issues/5808
   "@joshwooding/vite-plugin-react-docgen-typescript": 0.9.1
-
-# cross-spawn 7.1.x fixes GHSA-ghv9-86vm-4v8m, but every patched release is
-# newer than the 7-day minimumReleaseAge, so installs refuse the lockfile.
-# Remove this after 2026-12-06 (tracked in the follow-up issue).
-minimumReleaseAgeExclude:
-  - cross-spawn@7.1.2

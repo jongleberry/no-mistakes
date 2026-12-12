@@ -15,6 +15,10 @@ rules:
         - { file: review-regressions.mts, symbol: defaultTable }
         - { file: review-regressions.mts, symbol: chainedOverride }
         - { file: review-regressions.mts, symbol: chainedOmission }
+        - { file: review-regressions.mts, symbol: boundOmitted }
+        - { file: review-regressions.mts, symbol: boundUndefined }
+        - { file: review-regressions.mts, symbol: boundSkipped }
+        - { file: review-regressions.mts, symbol: boundUncertain }
         - { file: review-regressions.mts, symbol: laterFixedKey }
         - { file: review-regressions.mts, symbol: computedMethodShadow }
         - { file: review-regressions.mts, symbol: fixedUnownedKey }

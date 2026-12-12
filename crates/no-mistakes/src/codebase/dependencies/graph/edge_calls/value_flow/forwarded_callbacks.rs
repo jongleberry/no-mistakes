@@ -77,9 +77,8 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         else {
             continue;
         };
-        if !assertion_execution_site(outer, file_facts) {
-            continue;
-        }
+        // Argument layout is independent of whether this call runs. The
+        // enclosing entry gates traversal into nested initializer calls.
         let defaults = sites::defaults_for_call(&mut flow, &outer.file, call, target_facts, *owner);
         let defaults = if defaults.is_empty() {
             &[][..]
@@ -88,6 +87,9 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 .entry((outer.offset, outer.invocation)).or_default()
                 .entry(outer.source_callee.clone()).or_insert(defaults).as_slice()
         };
+        if !assertion_execution_site(outer, file_facts) {
+            continue;
+        }
         let table = file_facts.value_flow.for_of.runner_dispatches.get(&outer.offset);
         for (inner, parameter) in calls {
             if inner.in_conditional_parameters(target_facts)

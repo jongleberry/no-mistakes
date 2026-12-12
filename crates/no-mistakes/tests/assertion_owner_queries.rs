@@ -193,6 +193,10 @@ fn assertion_owner_queries_use_the_active_default_and_skip_generator_bodies() {
         ("conditionalArm", false),
         ("chainedOverride", false),
         ("chainedOmission", true),
+        ("boundOmitted", true),
+        ("boundUndefined", true),
+        ("boundSkipped", false),
+        ("boundUncertain", false),
     ] {
         let producer = format!("review-regressions.mts#{producer}");
         let report = dependency_report(&root, &producer, &["assertion-owner"]);

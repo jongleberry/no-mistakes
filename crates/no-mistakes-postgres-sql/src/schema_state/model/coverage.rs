@@ -59,7 +59,7 @@ impl RelationCoverage {
 
     pub(crate) fn mark_possible_index_removal(&mut self, reason: &str, at: &SchemaProvenance) {
         if self.indexes.is_proven() {
-            self.mark_unknown(SchemaCoverageCategory::Indexes, reason, at);
+            self.mark_mutation_unknown(SchemaCoverageCategory::Indexes, reason, at);
             self.index_removals_only = true;
         }
     }
@@ -106,14 +106,8 @@ impl RelationCoverage {
             self.index_removals_only = false;
         }
         let slot = self.slot_mut(category);
-        // A mutation invalidation must not leave additive uncertainty in
-        // place: snapshot evidence matching the pre-mutation rows is no
-        // longer final once a conditional change may have rewritten them.
-        // The escalation flips only the mutation bit: the additive gap keeps
-        // its own provenance because the strict finding must stay at the
-        // evidence gap's location (an include filter scopes findings by
-        // migration path), and the opaque mutation already records its own
-        // location as a separate opaque statement.
+        // A mutation invalidates pre-mutation evidence. Keep the first gap's provenance
+        // for migration-path filtering. The opaque statement records its own location.
         if mutation {
             if let CategoryCoverage::Unknown {
                 mutation: slot_mutation,

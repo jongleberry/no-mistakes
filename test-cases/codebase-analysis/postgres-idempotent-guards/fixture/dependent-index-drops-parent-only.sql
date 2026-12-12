@@ -18,3 +18,7 @@ DO $$ BEGIN
     DROP INDEX public.parcels_label_idx;
   END IF;
 END $$;
+
+CREATE SCHEMA archive;
+CREATE TABLE archive.booking_labels (candidate_id integer);
+CREATE TABLE archive.reservations (label integer);

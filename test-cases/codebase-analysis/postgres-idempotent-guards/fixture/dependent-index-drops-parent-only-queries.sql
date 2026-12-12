@@ -44,3 +44,11 @@ DELETE FROM public.reservations
 WHERE id IN (SELECT id FROM public.booking_labels AS local_view(label) LIMIT 1);
 DELETE FROM public.reservations
 WHERE id IN (SELECT id FROM public.booking_labels AS local_view(label, other_id) LIMIT 1);
+
+SET search_path TO archive, public;
+DELETE FROM public.reservations
+WHERE id IN (SELECT id FROM booking_labels AS local_view(label) LIMIT 1);
+DELETE FROM public.reservations
+WHERE id IN (SELECT id FROM public.booking_labels AS local_view(label) LIMIT 1);
+DELETE FROM public.reservations
+WHERE id IN (SELECT candidate_id FROM reservations AS local_booking(label) LIMIT 1);

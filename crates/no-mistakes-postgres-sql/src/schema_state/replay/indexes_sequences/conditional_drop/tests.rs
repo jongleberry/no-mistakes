@@ -19,6 +19,7 @@ fn conditional_index_drops_preserve_unrelated_index_and_constraint_proof() {
     assert!(!parent.indexes["shipments_region_idx"].proven);
     assert!(parent.indexes["shipments_kept_idx"].proven);
     assert!(parent.coverage.index_removals_only());
+    assert!(parent.coverage.indexes.is_mutation_unknown());
     let child = state.relation("public", "shipments_north").unwrap();
     assert_eq!(child.indexes.len(), 2);
     assert!(child.indexes.values().all(|index| !index.proven));

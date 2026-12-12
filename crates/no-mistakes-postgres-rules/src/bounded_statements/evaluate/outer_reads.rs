@@ -1,4 +1,5 @@
 use super::super::arrays::{has_column_order, visible_name};
+use no_mistakes_postgres_engine::catalog::decoded_parts;
 use no_mistakes_postgres_engine::statements::{SqlBareRead, SqlBareTable};
 use no_mistakes_postgres_engine::SchemaCatalog;
 
@@ -46,6 +47,10 @@ fn owner(read: &SqlBareRead, catalog: &SchemaCatalog) -> Owner {
 
 fn owns_column(table: &SqlBareTable, requested: &str, catalog: &SchemaCatalog) -> Option<bool> {
     let aliases = &table.column_aliases;
+    // A schema-scoped catalog cannot rule out a shadowing relation on the query search path.
+    if !aliases.is_empty() && decoded_parts(&table.name).len() != 2 {
+        return None;
+    }
     let Some(relation) = catalog.bounded_proof_relation(&table.name) else {
         return owns_view_column(&table.name, aliases, requested, catalog);
     };

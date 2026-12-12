@@ -102,7 +102,7 @@ fn migration_shape_distinguishes_argument_labels_from_column_reads() {
     let gap = crate::catalog::CatalogObjectRef::View("event_intervals".into());
     assert_eq!(
         replay.view_definition_gaps().collect::<Vec<_>>(),
-        [gap.clone()]
+        std::slice::from_ref(&gap)
     );
     assert!(replay.recovered_view_reads("event_intervals").is_none());
 
@@ -122,7 +122,7 @@ fn migration_shape_distinguishes_argument_labels_from_column_reads() {
                 assert!(gaps.is_empty(), "{catalog}");
                 assert_eq!(reads.unwrap().columns, ["duration".into()].into());
             } else {
-                assert_eq!(gaps, [gap.clone()], "{catalog}");
+                assert_eq!(gaps, std::slice::from_ref(&gap), "{catalog}");
                 assert!(reads.is_none(), "{catalog}");
             }
         }

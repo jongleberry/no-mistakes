@@ -790,6 +790,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Cache Linux workspace artifacts by source
         id: linux-workspace-cache
+        continue-on-error: true
         if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -802,8 +803,13 @@ jobs:
             target/debug
             target/.rustc_info.json
             ${{ runner.temp }}/linux-cargo-inputs
+      - name: Discard incomplete Linux workspace cache restore
+        if: ${{ !cancelled() && steps.linux-workspace-cache.outcome != 'skipped' && steps.linux-workspace-cache.outcome != 'success' }}
+        timeout-minutes: 2
+        shell: bash
+        run: node .github/scripts/linux-cache-discard.mts linux
       - name: Restore verified Linux compiler input timestamps
-        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        if: ${{ steps.linux-workspace-cache.outcome == 'success' && steps.linux-workspace-cache.outputs.cache-matched-key }}
         timeout-minutes: 2
         shell: bash
         run: node .github/scripts/cargo-cache-inputs.mts restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
@@ -818,12 +824,18 @@ jobs:
           cargo build --locked -p no-mistakes-napi
           cp target/debug/libno_mistakes_napi.so target/debug/no-mistakes.node
       - name: Record verified Linux compiler inputs
-        if: ${{ env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.linux-workspace-cache.outputs.cache-hit != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        if: >-
+          ${{ github.ref == 'refs/heads/main' && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.linux-workspace-cache.outcome == 'success' && steps.linux-workspace-cache.outputs.cache-primary-key &&
+              steps.linux-workspace-cache.outputs.cache-hit != 'true' }}
         timeout-minutes: 2
         shell: bash
         run: node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
       - name: Save verified workspace artifacts
-        if: ${{ (success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.linux-workspace-cache.outputs.cache-hit != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        if: >-
+          ${{ success() && github.ref == 'refs/heads/main' && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.linux-workspace-cache.outcome == 'success' && steps.linux-workspace-cache.outputs.cache-primary-key &&
+              steps.linux-workspace-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

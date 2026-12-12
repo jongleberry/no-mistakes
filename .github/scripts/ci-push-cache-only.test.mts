@@ -94,6 +94,7 @@ const ALLOWED_STEPS = {
     "Install Rust",
     "Cache Linux runtime artifacts",
     "Cache Linux workspace artifacts by source",
+    "Discard incomplete Linux workspace cache restore",
     "Restore verified Linux compiler input timestamps",
     "Build Linux CLI",
     "Build Linux N-API addon",

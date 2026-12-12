@@ -187,9 +187,9 @@ async function discard(env = process.env, options = {}) {
   await stopExtractors(workspace, runnerTemp, options);
   const remove = options.rmSync ?? fs.rmSync;
   for (const targetPath of [
-    path.join(workspace, "target", "debug"),
+    path.join(workspace, "target", options.profile ?? "debug"),
     path.join(workspace, "target", ".rustc_info.json"),
-    path.join(runnerTemp, "nm-cargo-inputs"),
+    path.join(runnerTemp, options.inputs ?? "nm-cargo-inputs"),
   ]) {
     remove(targetPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }

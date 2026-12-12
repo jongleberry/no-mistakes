@@ -202,6 +202,11 @@ configuration, feature, and dependency fingerprints normally. The manifest is
 captured only after a successful build and saved with that build's artifacts;
 never restore it independently.
 
+If a Linux runtime or consumer-check workspace restore times out, the job
+discards the partially extracted artifacts and compiler input manifest before
+building cold. Only successful restores with a primary key can seed a new
+cache after a miss or prefix match. An exact hit needs no new entry.
+
 In macOS pull-request smoke CI, the runtime build replays timestamps when its
 workspace cache restores an exact or prefix match. When the runtime cache
 misses, Cargo builds from the fresh timestamp left by rewriting the runtime

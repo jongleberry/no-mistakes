@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "index-evidence.sql",
           "line": 15,
-          "message": "index-evidence.sql:15: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-expression-index-state",
+          "message": "index-evidence.sql:15: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)",
           "target": "uuid-predicates"
@@ -150,6 +150,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "non-indexable.sql",
+          "line": 2,
+          "message": "non-indexable.sql:2: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT reading_id FROM public.sensor_readings_202601 WHERE reading_id::text = $1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "non-indexable.sql",
           "line": 23,
           "message": "non-indexable.sql:23: JOIN ON applies COALESCE to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
           "rule": "postgres-no-transformed-uuid-predicates",
@@ -171,6 +179,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)",
           "target": "public.sensor_readings_202601.reading_id"
+        },
+        {
+          "file": "non-indexable.sql",
+          "line": 4,
+          "message": "non-indexable.sql:4: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "WHERE sensor_number = $1 AND num_nonnulls(reading_id) > sensor_number;",
+          "target": "unanalyzable"
         },
         {
           "file": "non-indexable.sql",
@@ -199,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sibling.sql",
           "line": 4,
-          "message": "sibling.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-expression-index-state",
+          "message": "sibling.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)",
           "target": "uuid-predicates"

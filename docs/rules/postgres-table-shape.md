@@ -23,11 +23,12 @@ A matching saved catalog or live database can provide the unavailable
 definition when its table and column reads agree with replay. After a guarded
 `ALTER VIEW reporting.source RENAME TO source_v2`, a dependent view can read
 either `reporting.source` or `reporting.source_v2` if the destination was free
-or a preceding guarded drop could have freed it.
+or a preceding guarded drop could have freed it without dropping the dependent view.
 Recovery through the new name requires matching column reads from each source.
 A whole-row reference can follow the rename when no column shadows either name.
 It does not count as a read of a same-named column on another table.
-A changed join source or ambiguous column binding leaves an evidence gap.
+A changed join source, a different `USING` column set or an ambiguous column
+binding leaves an evidence gap.
 A view that may have survived a cascade remains a write-only evidence gap
 until a catalog establishes its absence or supplies a compatible definition.
 A view that reads only system relations outside the catalog projection

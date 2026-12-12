@@ -53,6 +53,7 @@ pub(super) fn recovered_definition(
             &bindings,
             authored_columns,
             &mut observed.usage.columns,
+            snapshot,
         )?
     };
     let only_system_relations = !observed_relations.is_empty()

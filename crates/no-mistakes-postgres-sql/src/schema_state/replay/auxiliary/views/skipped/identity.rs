@@ -3,21 +3,26 @@ use crate::schema_state::{ConditionalRename, SchemaView};
 
 pub(super) fn record_rename(state: &mut SchemaState, source: &RelationKey, new: &str) {
     let destination = (source.0.clone(), new.to_owned());
-    if state.relations.get(&destination).is_some_and(|relation| {
-        relation
-            .view
-            .as_ref()
-            .is_none_or(SchemaView::has_proven_presence)
-    }) {
-        return;
-    }
+    let incompatible = match state.relations.get(&destination) {
+        None => Default::default(),
+        Some(relation)
+            if relation
+                .view
+                .as_ref()
+                .is_none_or(SchemaView::has_proven_presence) =>
+        {
+            return
+        }
+        // The old occupant and its dependents cannot survive freeing this name.
+        Some(_) => super::dependent_view_keys(state, std::slice::from_ref(&destination)),
+    };
     // Capture column evidence before the conditional DDL invalidates it.
     let dependents = state
         .relations
         .iter()
         .filter_map(|(key, relation)| {
             let view = relation.view.as_ref()?;
-            if !view.dependencies.contains(source) || view.dependencies.contains(&destination) {
+            if !view.dependencies.contains(source) || incompatible.contains(key) {
                 return None;
             }
             let unshadowed = view.dependencies_complete

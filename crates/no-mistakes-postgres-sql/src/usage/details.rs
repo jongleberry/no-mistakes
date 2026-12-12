@@ -22,7 +22,7 @@ pub(super) fn type_reference(kind: &DataType) -> Option<String> {
     }
 }
 
-pub(super) fn join_reads(table: &TableWithJoins, columns: &mut BTreeSet<String>) {
+pub fn join_reads(table: &TableWithJoins, columns: &mut BTreeSet<String>) {
     if let TableFactor::NestedJoin {
         table_with_joins, ..
     } = &table.relation

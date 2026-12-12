@@ -583,6 +583,9 @@ keys. In a selected test's reason, the `asset` hop includes a
 uses them. When the planner cannot narrow an asset safely, the
 `json-asset-key-fallback` warning states why the planner traced the whole
 file. Key selection can only narrow the ordinary plan. The changed-file
-inventory continues to list the original JSON path.
+inventory continues to list the original JSON path. With `keyJoin`, reason
+keys are the final accessor arguments. A change to a join file follows the
+remaining steps from both sides of the edit.
+
 This works with the configured Vitest, Playwright, and Jest plans and the
 combined plan. See [JSON asset configuration](../configuration/test-plan.md#json-assets).

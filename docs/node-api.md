@@ -1605,7 +1605,8 @@ The async `testsPlan(options)` API applies the same JSON asset policy as
 `tests plan`. It accepts a unified diff in `diff`. The `viaDetails` entry
 with type `json-asset-key` has the exported type
 `JsonAssetKeyImpactEdgeDetail` and lists the changed keys used by the next
-file in the reason path. A `json-asset-key-fallback` warning explains when
+file in the reason path. For a configured `keyJoin`, these keys are the
+final literal aliases. The changed file remains the edited JSON path. A `json-asset-key-fallback` warning explains when
 selection used the same whole-file tests as the policy-disabled plan. Key
 selection can only narrow that plan. See
 [JSON asset configuration](configuration/test-plan.md#json-assets).

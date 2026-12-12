@@ -14,7 +14,7 @@ export type ImpactEdgeDetail =
 
 export interface JsonAssetKeyImpactEdgeDetail {
   type: "json-asset-key";
-  /** Changed JSON keys used by the next file in the reason path. */
+  /** Keys used by the next file in the reason path, including final aliases after keyJoin. */
   keys: string[];
 }
 

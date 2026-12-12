@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod diff;
+mod join;
 mod keys;
 mod selection;
 mod uses;
@@ -44,15 +45,55 @@ impl JsonAssetChanges {
         {
             return changes;
         }
+        let mut joins = join::Joins {
+            root,
+            args,
+            collected,
+            sources,
+            revisions,
+            tables: BTreeMap::new(),
+        };
+        let patterns: Vec<_> = policies
+            .iter()
+            .map(|(pattern, policy)| {
+                let matcher = globset::GlobBuilder::new(pattern)
+                    .literal_separator(true)
+                    .build()
+                    .ok()
+                    .map(|glob| glob.compile_matcher());
+                (pattern, matcher, policy)
+            })
+            .collect();
         for path in &collected.files {
             if path.extension().and_then(|ext| ext.to_str()) != Some("json") {
                 continue;
             }
             let relative = relative_slash_path(root, path);
-            let Some(policy) = policies.get(&relative) else {
+            let mut matches = patterns.iter().flat_map(|(source, pattern, policy)| {
+                let primary = (*source == &relative
+                    || pattern
+                        .as_ref()
+                        .is_some_and(|glob| glob.is_match(&relative)))
+                .then_some((*policy, None));
+                let steps = policy
+                    .key_join
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, step)| step.file == relative)
+                    .map(|(index, _)| (*policy, Some(index)));
+                primary.into_iter().chain(steps)
+            });
+            let Some((policy, start)) = matches.next() else {
                 continue;
             };
-            let keys = match diff::asset_keys(args, collected, sources, revisions, path, policy) {
+            if matches.any(|other| other != (policy, start)) {
+                changes.warnings.push(fallback_warning(
+                    relative,
+                    "multiple JSON asset policies apply",
+                ));
+                continue;
+            }
+            let keys = match joins.keys(path, policy, start) {
                 Ok(keys) => Some(keys),
                 Err(error) => {
                     changes

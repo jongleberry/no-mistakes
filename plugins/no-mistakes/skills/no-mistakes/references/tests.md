@@ -452,6 +452,10 @@ The async APIs are `changesDiff(options)` and `testsPlan({ changes, ...options }
 
 ## JSON asset keys
 
+If the loader maps IDs to aliases, set `keyJoin` to an ordered list of
+`{ file, recordKey, select }` steps. Each JSON array maps matching string
+fields to the next keys. See the [join example](docs/configuration/test-plan.md#json-assets).
+
 Opt in for each repository-relative JSON path whose consumers use keys
 independently. Object keys can be nested. Arrays of records use a unique
 string field to identify each record, with `id` as the default.

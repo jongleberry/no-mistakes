@@ -316,6 +316,32 @@ existing trigger and lockfile routing behavior is unchanged.
 
 ### JSON assets
 
+When a loader exposes aliases, use an ordered `keyJoin` to translate changed
+IDs into the literal keys passed to the accessor. For example, a change to
+ID `a` matches both rows in
+`[{"copyId":"a","alias":"sky"},{"copyId":"a","alias":"blue"}]`.
+The planner follows `t("sky")` and `t("blue")`.
+
+```yaml
+testPlan:
+  jsonAssets:
+    catalog/translations/*.json:
+      recordKey: id
+      accessors: [t]
+      keyJoin:
+        - file: catalog/aliases.json
+          recordKey: copyId
+          select: alias
+```
+
+The source path accepts repository-relative globs. Each step reads one
+repository-relative JSON array and matches its string `recordKey` field
+against the previous keys. All matching `select` strings feed the next
+step. An empty match contributes no keys. Editing a step file starts with
+the old and new selected values of changed rows and runs the remaining
+steps. Missing files, invalid arrays or missing string fields keep whole-file
+selection and produce a `json-asset-key-fallback` warning naming the step.
+
 An opt-in `testPlan.jsonAssets` policy identifies JSON files whose consumers
 look up individual keys. Vitest, Playwright, Jest, and combined test plans use
 the change diff to follow those lookups into affected tests. A translation

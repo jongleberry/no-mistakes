@@ -1,0 +1,9 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+rules: []
+testPlan:
+  jsonAssets:
+    catalog/translations/en.json:
+      recordKey: id
+      accessors: [t]

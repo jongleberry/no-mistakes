@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 mod json_asset;
-pub use json_asset::TestPlanJsonAsset;
+pub use json_asset::{JsonKeyJoin, TestPlanJsonAsset};
 mod named_triggers;
 pub use named_triggers::NamedFullSuiteTrigger;
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
@@ -33,7 +33,6 @@ pub enum UnresolvedTestConfig {
     Warn,
     Error,
 }
-
 fn is_warn(value: &UnresolvedTestConfig) -> bool {
     *value == UnresolvedTestConfig::Warn
 }

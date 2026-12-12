@@ -135,6 +135,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "grouped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "grouped.sql",
+          "line": 2,
+          "message": "grouped.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        },
+        {
+          "file": "grouped.sql",
+          "line": 3,
+          "message": "grouped.sql: column:notes.source_v2: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.notes (source_v2 text);",
+          "target": "column:notes.source_v2"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "later_column": {
     "exitCode": 1,
     "report": {

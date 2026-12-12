@@ -23,6 +23,14 @@ impl ColumnReads {
         }
     }
 
+    fn record_row(&mut self, name: &ObjectName) -> ControlFlow<()> {
+        let Some(key) = self.row_argument(name) else {
+            return ControlFlow::Break(());
+        };
+        self.reads.expressions.insert((key, None));
+        ControlFlow::Continue(())
+    }
+
     fn resolve(&mut self, expr: &Expr) -> Option<(RelationKey, Option<String>)> {
         match expr {
             Expr::Identifier(ident) => {
@@ -63,15 +71,17 @@ impl Visitor for ColumnReads {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if let Expr::Function(function) = expr {
-            if let FunctionArguments::List(args) = &function.args {
-                for name in qualified_stars(&args.args) {
-                    let Some(key) = self.row_argument(name) else {
-                        return ControlFlow::Break(());
-                    };
-                    self.reads.expressions.insert((key, None));
+        match expr {
+            // Parenthesized arguments expose the wildcard as a nested expression.
+            Expr::QualifiedWildcard(name, _) => return self.record_row(name),
+            Expr::Function(function) => {
+                if let FunctionArguments::List(args) = &function.args {
+                    for name in qualified_stars(&args.args) {
+                        self.record_row(name)?;
+                    }
                 }
             }
+            _ => {}
         }
         // In a two-input USING join, both sources already read every merged
         // key. PostgreSQL may qualify that key when deparsing the projection.

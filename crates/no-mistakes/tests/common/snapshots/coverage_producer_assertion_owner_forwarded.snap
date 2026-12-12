@@ -728,5 +728,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "jobs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "runner table member target is unknown",
+              "file": "jobs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "export function modeledDispatch(run: (command: string) => unknown) { run('checks') }"
+            }
+          ],
+          "file": "jobs.mts",
+          "line": 13,
+          "message": "unanalyzable coverage producer: unresolved dispatch at jobs.mts:4 callee `run` (runner table member target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs.mts#mixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function mixedTable(key: keyof typeof mixed) {",
+          "target": "mixedTable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jobs.mts",
+          "line": 19,
+          "message": "runner table members have no reachable assertion owner (jobs.mts#emptyOwner); call an assertion-bearing helper from each member: jobs.mts#incompleteTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function incompleteTable(key: keyof typeof incomplete) {",
+          "target": "incompleteTable"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

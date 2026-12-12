@@ -341,3 +341,26 @@ fn assertion_owner_final_review_check_json_snapshot() {
         &mut |_| {},
     );
 }
+
+#[test]
+fn table_contract_edges_belong_only_to_the_caller_supplying_the_import() {
+    let root = forwarded_fixture();
+    for (producer, expected) in [
+        ("throughTable", true),
+        ("mixedTable", true),
+        ("unmatchedTable", false),
+        ("modeledDispatch", false),
+    ] {
+        let report =
+            dependency_report(&root, &format!("jobs.mts#{producer}"), &["assertion-owner"]);
+        assert_eq!(
+            report["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|node| { node["symbol"] == "contractOwner" && node["depth"] == 1 }),
+            expected,
+            "{report}"
+        );
+    }
+}

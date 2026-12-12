@@ -483,7 +483,11 @@ unconditional call or awaited call in the loop body. Use literals or
 when identifying the parameter that receives the runner.
 
 Each selectable member must call a configured assertion or reach an owner
-through its own calls. Use a literal key or a const binding initialized to one
+through its own calls. For an external runner such as `spawnSync`, the rule
+matches the dispatching helper and the member's import against each
+`ownership` contract. The configured owner must reach an assertion. A contract
+for `spawnSync` cannot cover an unmatched `execSync` in the same group.
+Use a literal key or a const binding initialized to one
 when the loop always selects the same entry. A direct assertion elsewhere in
 the producer cannot cover a missing member. Add an assertion-bearing call to
 each listed member.

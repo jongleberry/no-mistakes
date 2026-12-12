@@ -1,0 +1,19 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: jobs.mts, symbol: directly }
+        - { file: jobs.mts, symbol: throughTable }
+        - { file: jobs.mts, symbol: mixedTable }
+        - { file: jobs.mts, symbol: incompleteTable }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+      ownership:
+        - producer: { file: jobs.mts, symbol: modeledDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs.mts, symbol: contractOwner }
+        - producer: { file: jobs.mts, symbol: modeledDispatch }
+          via: { module: 'node:child_process', export: execFileSync }
+          owner: { file: jobs.mts, symbol: emptyOwner }

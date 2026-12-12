@@ -4,6 +4,12 @@ pub(super) struct Contract {
     pub to: NodeId,
     pub via: config::Import,
 }
+impl Contract {
+    pub(super) fn matches_member(&self, helper: &NodeId, target: KnownCallTargetRef<'_>) -> bool {
+        self.from == *helper && self.via.matches_target(target)
+    }
+}
+
 pub(super) fn resolve(
     root: &Path,
     options: &Options,
@@ -30,6 +36,7 @@ pub(crate) fn ownership_edges(
     facts: &dyn TsFactLookup,
 ) -> Result<Vec<(NodeId, NodeId, EdgeKind)>> {
     let mut edges = Vec::new();
+    let mut by_helper: FxHashMap<NodeId, Vec<Contract>> = FxHashMap::default();
     for application in applications {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
@@ -51,9 +58,60 @@ pub(crate) fn ownership_edges(
                         && contract.via.matches(site)
                 })
             {
-                edges.push((contract.from, contract.to, EdgeKind::AssertionOwner));
+                edges.push((
+                    contract.from.clone(),
+                    contract.to.clone(),
+                    EdgeKind::AssertionOwner,
+                ));
+            }
+            by_helper
+                .entry(contract.from.clone())
+                .or_default()
+                .push(contract);
+        }
+    }
+    if !by_helper.is_empty() {
+        project_table_owners(graph, &by_helper, &mut edges);
+    }
+    Ok(edges)
+}
+
+// Forwarded sites already exclude unreachable invocations. Only the caller
+// supplying this table can claim the relationship, even for a shared helper.
+fn project_table_owners(
+    graph: &DepGraph,
+    by_helper: &FxHashMap<NodeId, Vec<Contract>>,
+    edges: &mut Vec<(NodeId, NodeId, EdgeKind)>,
+) {
+    for caller in graph
+        .resolved_call_sites()
+        .iter()
+        .chain(graph.assertion_call_sites())
+    {
+        for projection in graph.forwarded_assertion_sites(caller) {
+            if projection.table_members.is_none() {
+                continue;
+            }
+            let helper = source(&projection.site);
+            let Some(contracts) = by_helper.get(&helper) else {
+                continue;
+            };
+            for contract in contracts {
+                let matched = projection.site.alternatives.iter().any(|member| {
+                    !member.has_unknown_target()
+                        && member.targets().any(|candidate| {
+                            candidate.node.is_none()
+                                && contract.matches_member(&helper, candidate.target)
+                        })
+                });
+                if matched {
+                    edges.push((
+                        source(caller),
+                        contract.to.clone(),
+                        EdgeKind::AssertionOwner,
+                    ));
+                }
             }
         }
     }
-    Ok(edges)
 }

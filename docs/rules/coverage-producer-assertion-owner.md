@@ -89,7 +89,11 @@ or plain-block abrupt exits stop that fallthrough. Unknown switch identities ret
 canonical graph's syntactic treatment.
 
 For a bounded runner table, an empty selected group has no member obligations and
-does not discard its sibling groups. When one member is definitively missing an
+does not discard its sibling groups. For an external runner such as `spawnSync`, the rule
+matches the dispatching helper and the member's import against each
+`ownership` contract. The configured owner must reach an assertion. A contract
+for `spawnSync` cannot cover an unmatched `execSync` in the same group.
+When one member is definitively missing an
 assertion owner, that definite missing-member finding takes precedence over
 `unanalyzable` even if another member is unresolved or cut off by a traversal bound.
 

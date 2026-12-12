@@ -1,0 +1,7 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+    testInclude: ["browser/*.spec.ts"]
+rules:
+  - rule: playwright-test-flow
+    scope: repository

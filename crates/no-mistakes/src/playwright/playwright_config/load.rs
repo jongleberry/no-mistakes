@@ -45,8 +45,7 @@ pub fn load_many(
     config_paths: &[PathBuf],
     config_name_filter: Option<&str>,
 ) -> Result<PlaywrightConfig> {
-    let configs = load_configs(root, config_paths)?;
-    select_loaded(root, config_paths, config_name_filter, &configs)
+    load_many_with_sources(root, config_paths, config_name_filter, None)
 }
 
 pub(crate) fn load_many_with_sources(
@@ -55,15 +54,11 @@ pub(crate) fn load_many_with_sources(
     config_name_filter: Option<&str>,
     sources: Option<&SourceStore>,
 ) -> Result<PlaywrightConfig> {
+    if config_name_filter.is_some() && config_paths.len() > 1 {
+        return super::selection::load(root, config_paths, config_name_filter, sources, None);
+    }
     let configs = load_configs_with_sources(root, config_paths, sources)?;
     select_loaded(root, config_paths, config_name_filter, &configs)
-}
-
-pub(crate) fn load_configs(
-    root: &Path,
-    config_paths: &[PathBuf],
-) -> Result<Vec<(PathBuf, PlaywrightConfig)>> {
-    load_configs_with_sources(root, config_paths, None)
 }
 
 pub(crate) fn load_configs_with_sources(
@@ -172,7 +167,7 @@ fn load_with_path(
     Ok((resolved_config_path(root, config_path), config))
 }
 
-fn resolved_config_path(root: &Path, config_path: &Path) -> PathBuf {
+pub(super) fn resolved_config_path(root: &Path, config_path: &Path) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, config_path))
 }
 

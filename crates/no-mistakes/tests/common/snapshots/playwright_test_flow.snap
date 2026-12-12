@@ -1361,6 +1361,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "explicit_specs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright.config.ts",
+          "message": "playwright.config.ts: cannot determine Playwright projects. Use an inline array of project objects.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "browser/known.spec.ts",
+          "line": 3,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"opens an order\", async ({ page }) => {"
+        },
+        {
+          "file": "browser/known.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "missing_test_dir": {
     "exitCode": 1,
     "report": {
@@ -1376,6 +1412,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "mixed_projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "mixed.config.ts",
+          "message": "mixed.config.ts: cannot determine Playwright projects. Use an inline array of project objects.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "browser/known.spec.ts",
+          "line": 3,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"opens an order\", async ({ page }) => {"
+        },
+        {
+          "file": "browser/known.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        }
+      ],
       "suppressed": [],
       "warnings": []
     }

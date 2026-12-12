@@ -3,7 +3,7 @@ pub use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_a
 pub(crate) use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_from_snapshot;
 pub use crate::playwright::analysis::pipeline_facts::standalone_fact_plan;
 pub(crate) use crate::playwright::analysis::pipeline_facts::{
-    extend_fact_plan_with_config, extend_standalone_fact_plan, standalone_facts,
+    extend_fact_plan_with_config, standalone_facts,
 };
 use crate::playwright::analysis::pipeline_occurrences::{
     prepare_test_files, PrepareTestFilesOptions,

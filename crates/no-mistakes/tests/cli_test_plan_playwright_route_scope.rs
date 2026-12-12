@@ -284,3 +284,21 @@ fn vitest_keeps_project_scope_seeding_for_server_projects_with_routes() {
     assert_eq!(plan["inventory"]["sources"]["projects"], 104);
     assert_eq!(plan["inventory"]["total_files"], 104);
 }
+
+#[test]
+fn imported_projects_keep_the_runner_inventory_during_graph_preparation() {
+    let plan = report_for(
+        "playwright-imported-projects",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "src/path.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "browser/orders.spec.ts",
+        "{plan}"
+    );
+}

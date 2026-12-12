@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: mixed.config.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository

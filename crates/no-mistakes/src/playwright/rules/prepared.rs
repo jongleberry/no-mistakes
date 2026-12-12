@@ -117,6 +117,8 @@ pub(super) fn prepare_with_settings(
             });
             continue;
         }
+        // A partial project list can still select known specs.
+        failures.extend(failed);
         let test_files = add_settings_facts(
             root,
             &settings,

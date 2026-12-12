@@ -13,6 +13,9 @@ pub struct CallbackFacts {
     pub dynamic_member_arguments: FxHashSet<(u32, u32, usize)>,
     /// The module writes to the global Promise constructor or its resolve method.
     pub writes_promise_resolve: bool,
+    /// Invocation overrides for expressions whose escape facts include dynamic receivers.
+    pub invocation_arguments: FxHashMap<(u32, u32, usize), ValueExpression>,
+    pub invocation_bindings: FxHashMap<usize, FxHashMap<String, ValueExpression>>,
     /// Callback alternatives retained separately from ordinary value bindings.
     pub bindings: FxHashMap<usize, FxHashMap<String, ValueExpression>>,
     /// Stored and returned callable values, ordered by source offset per owner.

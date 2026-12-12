@@ -1,0 +1,13 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    include: ["src/flows/**/*.ts"]
+    options:
+      unanalyzable: ignore
+      transactions:
+        - module: "./services"
+          export: transaction
+          callbackArgument: 1
+      publishers:
+        - module: "./services"
+          export: enqueue

@@ -240,6 +240,10 @@ check report; it defaults to empty, so TypeScript behavior is unchanged. There
 is no new binding. The exported `QueryReachedPerItemOptions` and
 `QueryReachedPerItemAllowEntry` describe that configuration; the async runtime
 entrypoints and report fields are unchanged.
+The report includes proven effect paths from conditional callback arguments,
+including conditionals assigned to a `const` before being passed to a per-item
+helper. When a factory arm can supply the callback and no sink is proven,
+`advisories` includes an `unresolved-dispatch` cause.
 Allow entries accept an optional `function` string to match the exact enclosing
 caller name, combined with any `callee` and `line` selectors. File-only entries
 retain their behavior, including unused-entry reporting.

@@ -16,6 +16,9 @@ use crate::config::v2::schema::EffectKindConfig;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+#[path = "resolve_conditional.rs"]
+mod conditional;
+
 #[derive(Clone, Copy)]
 pub(super) struct ResolveContext<'a> {
     pub graph: &'a DepGraph,
@@ -70,11 +73,7 @@ pub(super) fn resolve_arg(
                     }
                 }
             }
-            if matched {
-                CallbackValue::from_known_callable(stable_named(ctx, name, *scope))
-            } else {
-                resolve_named(ctx, name, *scope, out)
-            }
+            resolve_named(ctx, name, *scope, matched, out)
         }
         ValueExpression::Member(base, member) => resolve_member(ctx, base, member, out),
         ValueExpression::Default(left, right) | ValueExpression::Either(left, right) => {
@@ -145,8 +144,15 @@ fn resolve_named(
     ctx: &ResolveContext<'_>,
     name: &str,
     scope: Option<usize>,
+    matched: bool,
     out: &mut ArgOutcome,
 ) -> CallbackValue {
+    if let Some(value) = conditional::resolve_binding(ctx, name, scope, out) {
+        return value;
+    }
+    if matched {
+        return CallbackValue::from_known_callable(stable_named(ctx, name, scope));
+    }
     if let Some(s) = scope {
         if is_reassigned_local(ctx.ts, name, s) {
             return CallbackValue::UNKNOWN;

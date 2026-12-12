@@ -1,0 +1,52 @@
+use super::super::check_json_snapshot::assert_saved_fixture_report;
+use super::rule;
+
+#[test]
+fn query_reached_per_item_callback_selection_check_json_snapshot() {
+    check_selection(
+        "callback-selection",
+        "query_reached_per_item_callback_selection",
+        &[18, 20, 22, 24],
+        &[31, 36],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_selection_members_check_json_snapshot() {
+    check_selection(
+        "callback-selection-members",
+        "query_reached_per_item_callback_selection_members",
+        &[20, 21, 23, 25],
+        &[],
+    );
+}
+
+fn check_selection(dir: &str, name: &str, expected: &[u64], unresolved: &[u64]) {
+    let result = assert_saved_fixture_report(
+        name,
+        &[rule(
+            "selection",
+            &format!("query-reached-per-item/{dir}"),
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let findings = result["selection"]["report"]["rules"].as_array().unwrap();
+    let lines: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, expected);
+    let advisories = result["selection"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let lines: Vec<_> = advisories
+        .iter()
+        .map(|advisory| {
+            assert_eq!(advisory["causes"][0]["kind"], "unresolved-dispatch");
+            advisory["line"].as_u64().unwrap()
+        })
+        .collect();
+    assert_eq!(lines, unresolved);
+}

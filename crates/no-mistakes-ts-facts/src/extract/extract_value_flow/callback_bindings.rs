@@ -101,6 +101,9 @@ impl ImportCollector {
                         .then(|| ordinary.clone())
                     });
                 if let Some(value) = value {
+                    if !mutable && matches!(value, ValueExpression::Either(..)) {
+                        self.note_invocation_binding(scope, binding.name.as_str(), init);
+                    }
                     self.value_flow
                         .callbacks
                         .bindings

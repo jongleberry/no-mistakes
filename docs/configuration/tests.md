@@ -192,7 +192,9 @@ Graph preparation uses the runner’s project-list resolver for variable-backed
 and imported arrays. This preserves route and selector dependencies even if the
 spec never imports the changed frontend file. Test planning resolves aliases in
 the importing package and carries each project's `use.baseURL` and
-`use.testIdAttribute` into route and selector matching. If no project can be
+`use.testIdAttribute` into route and selector matching. Omitted settings inherit the root values.
+An opaque `use` factory can replace either setting, so graph discovery cannot
+assume the root URL or test ID attribute still applies. If no project can be
 evaluated, graph discovery uses the runner's root scope so direct imports still
 count. Standalone Playwright commands still reject unresolved lists.
 

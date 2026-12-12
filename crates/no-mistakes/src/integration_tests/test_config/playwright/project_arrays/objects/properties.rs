@@ -1,6 +1,7 @@
 use super::{shared, Ctx, Options};
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
+use crate::integration_tests::test_config::playwright::BrowserSetting;
 use anyhow::Result;
 use oxc_ast::ast::Expression;
 
@@ -22,12 +23,20 @@ pub(super) fn merge_property(
                 _ => None,
             };
             let read = |key| {
-                let expr = shared::property_expression_deep(object?, key, &ctx.bindings)?;
-                let value = shared::expression_value(expr, &ctx.bindings);
-                shared::optional_string(
-                    crate::codebase::ts_source::unwrap_ts_wrappers(value),
-                    ctx.source,
-                )
+                let Some(object) = object else {
+                    return BrowserSetting::Override(None);
+                };
+                match shared::property_lookup_deep(object, key, &ctx.bindings) {
+                    shared::PropertyLookup::Missing => BrowserSetting::Inherit,
+                    shared::PropertyLookup::Invalidated(_) => BrowserSetting::Override(None),
+                    shared::PropertyLookup::Value(expr) => {
+                        let value = shared::expression_value(expr, &ctx.bindings);
+                        BrowserSetting::Override(shared::optional_string(
+                            crate::codebase::ts_source::unwrap_ts_wrappers(value),
+                            ctx.source,
+                        ))
+                    }
+                }
             };
             options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
         }

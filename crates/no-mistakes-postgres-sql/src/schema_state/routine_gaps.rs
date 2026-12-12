@@ -68,11 +68,13 @@ impl SchemaState {
     ) -> Option<bool> {
         self.opaque_routine_statements.get(&index).map(|scope| {
             if let OpaqueRoutineScope::InventoryDrop {
-                database: Some(db), ..
+                database: Some(db),
+                order,
+                ..
             } = scope
             {
                 if Some(db.as_str()) != current_database {
-                    return true;
+                    return schema.is_none_or(|name| *order > self.unscoped_routine_start(name));
                 }
             }
             let schema_start = schema.and_then(|schema| self.routine_schema_start.get(schema));
@@ -114,6 +116,8 @@ impl SchemaState {
     }
 
     pub(super) fn clear_routines_in_schema(&mut self, schema: &str) {
+        self.routine_inventory_imports.remove(schema);
+        self.routine_import_start.remove(schema);
         let start = SchemaFunctionKey {
             schema: schema.to_owned(),
             name: String::new(),

@@ -24,3 +24,25 @@ impl InventoryGapIndex {
         }
     }
 }
+
+impl super::SchemaState {
+    // With no database proof, every qualified drop is potentially global. Its
+    // order still has to follow creation of the schema or a possible source.
+    pub(super) fn unscoped_routine_start(&self, schema: &str) -> usize {
+        let start = self
+            .routine_schema_start
+            .get(schema)
+            .copied()
+            .unwrap_or_default();
+        self.routine_import_start
+            .get(schema)
+            .map_or(start, |source| start.min(*source))
+    }
+
+    pub(super) fn inherit_routine_start(&mut self, destination: &str, start: usize) {
+        if start < self.unscoped_routine_start(destination) {
+            self.routine_import_start
+                .insert(destination.to_owned(), start);
+        }
+    }
+}

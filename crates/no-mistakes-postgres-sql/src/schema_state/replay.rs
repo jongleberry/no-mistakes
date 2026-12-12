@@ -154,7 +154,6 @@ fn apply_event<'a>(
                 // The earlier namespace may still have replayed definitions after DROP OWNED.
                 state.clear_routines_in_schema(name);
                 state.routine_schema_start.insert(name.clone(), order);
-                state.routine_inventory_imports.remove(name);
             }
         }
         Kind::Auxiliary(aux) => {

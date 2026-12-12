@@ -29,7 +29,9 @@ destination. The destination's original schema-creation evidence still applies.
 For `DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT`, a catalog
 that identifies the connected database as `warehouse` limits the gap to
 `archive`. A check of `app` can proceed. A missing or different database
-name leaves the routine inventory uncertain even for `app`.
+name leaves the routine inventory uncertain even for an existing `app`.
+An unconditional `CREATE SCHEMA app` after the drop still rules it out unless
+a later move could bring in a routine from an older schema.
 
 When `normalizeRaise` is true, each `RAISE` statement becomes
 `RAISE <level> ? ;`. The level is `EXCEPTION`, `WARNING`, `NOTICE`, `INFO`,

@@ -215,6 +215,105 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "database-arrays": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "arrays.sql",
+          "line": 2,
+          "message": "arrays.sql: column:items.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE app.items (tags text[]);",
+          "target": "column:items.tags"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "database-cascade": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cascade.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE IF EXISTS warehouse.archive.legacy() CASCADE;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "database-fresh": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "database-fresh-other": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "database-import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "import.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "database-import-match": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "database-match": {
     "exitCode": 0,
     "report": {

@@ -73,6 +73,16 @@ fn inherit_inventory_gaps(
         return;
     }
     let sources = possible_sources(state, qualified, resolved, known_path);
+    // An unresolved path may include a schema that predates every drop.
+    let start = sources
+        .as_ref()
+        .and_then(|names| {
+            names
+                .iter()
+                .map(|name| state.unscoped_routine_start(name))
+                .min()
+        })
+        .unwrap_or_default();
     let inherited: BTreeSet<_> = if let Some(sources) = sources {
         sources
             .into_iter()
@@ -105,6 +115,7 @@ fn inherit_inventory_gaps(
             })
             .collect()
     };
+    state.inherit_routine_start(destination, start);
     if !inherited.is_empty() {
         state
             .routine_inventory_imports

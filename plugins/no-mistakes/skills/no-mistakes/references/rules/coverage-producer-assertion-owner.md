@@ -53,6 +53,38 @@ export function produceCoverage() { execute(); }
 function neverCalled() { strictEqual(1, 1); }
 ```
 
+## Migrating callbacks and computed members
+
+With `unanalyzable: advise`, distinguish a known missing owner (exit 1) from
+an unresolved call (advisory, exit 0 when there are no errors). Check which
+code runs for the selected producer. The saved examples under
+`test-cases/rules/coverage-producer-assertion-owner-forwarded/fixture`
+show how resolving callbacks at each call site changes the report.
+
+| Configuration | Before call-site resolution | Current result |
+| --- | --- | --- |
+| `unowned-argument.yml` | Advisory, exit 0 | Missing owner, exit 1 |
+| `callback-defaults.yml` | Three advisories, exit 0 | Two missing owners, exit 1 |
+| `asserting-callback.yml` | Advisory, exit 0 | Clean, exit 0 |
+| `uncalled-method.yml` | Clean, exit 0 | Missing owner, exit 1 |
+| `inline-getter.yml` | Clean, exit 0 | Advisory, exit 0 |
+
+- **Forwarded callback.** In `unowned-argument.yml`, `runStep` calls the supplied
+  `unowned`, which only awaits a promise. Add a check of the result to that
+  callback. An asserting callback passed by another caller cannot cover it.
+- **Default callback.** In `callback-defaults.yml`, both `withDefault()` and
+  `withDefault(undefined)` invoke the empty default. Both fail. Supply a
+  callback that checks the result or make the default check it. The control
+  in `asserting-callback.yml` passes because `withDefault(verify)` calls
+  `verify`, which reaches the configured `equal` assertion.
+- **Uncalled method.** In `uncalled-method.yml`, creating an object evaluates
+  `[computedKey()]`. It never runs the method's parameter default or body,
+  so neither call to the asserting callback counts. Call the assertion helper
+  directly on the path that produces the result.
+- **Possible getter read.** In `inline-getter.yml`, `[key]` may select the
+  getter at key `0`. The rule reports an unresolved `<inline getter>` and
+  advises. Read the value and assert on it explicitly in the producer.
+
 ## Valid example
 
 Fix by calling an assertion-bearing owner from the producer, directly or through

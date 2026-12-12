@@ -216,3 +216,10 @@ fn cascade_tracks_the_original_destination_after_a_second_rename() {
     assert_eq!(replacement.kind, SchemaRelationKind::Table);
     assert!(state.relation("public", "later").is_none());
 }
+
+#[test]
+fn conditional_creation_can_reuse_a_vacated_view_name() {
+    let state = replay_review_fixture("follow-up-view-reused.sql");
+    let child = state.relation("public", "child").unwrap();
+    assert!(!child.view.as_ref().unwrap().has_proven_definition());
+}

@@ -23,14 +23,15 @@ pub(in crate::schema_state::replay::auxiliary) fn conditional_view(
             }
         });
         invalidate_view_mutation(state, event, true, target.as_ref(), at);
+        // An unknown creation schema can reuse a vacated name anywhere on the path.
+        super::super::super::apply_table::invalidate_dropped_name(
+            state,
+            target.as_ref().and_then(|target| target.schema.as_deref()),
+            &name.name,
+        );
         if let Some(target) = target {
             let schema = target.schema.as_ref().expect("qualified creation target");
             let key = (schema.clone(), target.name.clone());
-            super::super::super::apply_table::invalidate_dropped_name(
-                state,
-                Some(schema),
-                &target.name,
-            );
             state.record_possible_creation_kind(key.clone(), view_kind(view.materialized));
             state.possible_tables.entry(key).or_default();
             resolve::apply_scoped_opaque(state, &target, &categories, reason, at);

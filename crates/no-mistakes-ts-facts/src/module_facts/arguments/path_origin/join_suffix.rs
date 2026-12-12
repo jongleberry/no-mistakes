@@ -18,8 +18,12 @@ impl PathOrigin {
             return;
         };
         let text = crate::ast::template_quasi_text(last);
+        self.record_suffix(&text);
+    }
+
+    fn record_suffix(&mut self, text: &str) {
         if !self.dynamic && text.starts_with('/') {
-            let suffix = Self::literal(&text);
+            let suffix = Self::literal(text);
             if !suffix.raw_parent_steps && !suffix.ambiguous_segments && !suffix.dynamic {
                 self.known_join_suffix = suffix.segments.len();
             }
@@ -100,11 +104,14 @@ impl<'a> super::Projector<'a, '_> {
         let combined = self.template_text(template, depth, module)?;
         if module {
             let tail = PathOrigin::literal(combined.strip_prefix('/')?);
-            // Let the template projection retain a slash-delimited suffix after mixed separators.
-            if tail.ambiguous_segments {
-                return None;
+            let mut path = PathOrigin::anchored(PathAnchor::Module).append(tail);
+            // The prefix is platform-dependent, but the path remains fully folded.
+            if let Some((_, rest)) = combined.rsplit_once('\\') {
+                if let Some(start) = rest.find('/') {
+                    path.record_suffix(&rest[start..]);
+                }
             }
-            return Some(PathOrigin::anchored(PathAnchor::Module).append(tail));
+            return Some(path);
         }
         Some(PathOrigin::literal(&combined))
     }

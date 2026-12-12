@@ -8,3 +8,6 @@ readdirSync(join(root, "cases"));
 readdirSync(`${import.meta.dirname}/fixtures/${child}`);
 const suite = "cases\\nested";
 readdirSync(`${import.meta.dirname}/${suite}/fixtures`);
+
+import { globSync as list } from "glob";
+list(["*.ts"], { cwd: `${import.meta.dirname}/src\\nested` });

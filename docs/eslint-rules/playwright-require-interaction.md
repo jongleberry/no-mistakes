@@ -31,7 +31,10 @@ The lint analyzes inline callbacks containing direct call statements from a
 named `test` import in `@playwright/test`. It skips callbacks with declarations,
 helper calls, branches, or computed keys. A reachable direct `beforeEach` or
 `beforeAll` registration in the enclosing suite or file exempts the test
-regardless of the hook's contents.
+regardless of the hook's contents. A hook skipped by a literal condition,
+such as `false && test.beforeEach(setup)`, does not exempt the test.
+The rule skips tests in suites registered only behind a literal false condition,
+such as `if (false) { test.describe("orders", registerOrders); }`.
 
 ## Options
 

@@ -39,3 +39,9 @@ test.describe("computes the suite tag", { tag: "@smoke", ...details }, () => {
     await page.goto("/dynamic");
   });
 });
+
+false && test.describe("skipped @smoke", () => {
+  test("loads", async ({ page }) => {
+    await page.goto("/skipped");
+  });
+});

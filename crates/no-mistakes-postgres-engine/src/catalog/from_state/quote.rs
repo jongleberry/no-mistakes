@@ -1,5 +1,5 @@
+use crate::catalog::enum_types::EnumTypeKey;
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
-use no_mistakes_postgres_sql::schema_state::is_catalog_builtin_type_name;
 
 pub(in crate::catalog) fn format_relation_key(
     schema: &str,
@@ -30,6 +30,5 @@ pub(in crate::catalog) fn format_type_reference(
     ref_name: &str,
     selected_schema: Option<&str>,
 ) -> String {
-    let visible = !is_catalog_builtin_type_name(ref_name);
-    format_reference(ref_schema, ref_name, selected_schema.filter(|_| visible))
+    EnumTypeKey::new(ref_schema, ref_name).render(selected_schema)
 }

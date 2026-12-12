@@ -1,4 +1,5 @@
 //! Enum identity follows the catalog's schema-aware relation matching semantics.
+use super::enum_types::type_spelling_is_builtin;
 use super::{names, CatalogEnum, SchemaCatalog};
 use std::collections::BTreeMap;
 
@@ -75,6 +76,9 @@ impl SchemaCatalog {
     }
 
     pub fn enum_type(&self, name: &str) -> Option<&CatalogEnum> {
+        if type_spelling_is_builtin(name) {
+            return None;
+        }
         let index = self
             .projections()
             .enum_index

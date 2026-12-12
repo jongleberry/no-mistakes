@@ -1,0 +1,64 @@
+{
+  "coverage": "complete",
+  "currentDatabase": "postgres",
+  "formatVersion": 2,
+  "schema": "public",
+  "enums": {
+    "public.text": {
+      "values": [
+        "draft",
+        "archived"
+      ]
+    },
+    "row_state": {
+      "values": [
+        "new",
+        "archived"
+      ]
+    },
+    "retired_state": {
+      "values": [
+        "old"
+      ]
+    },
+    "public.bool": {
+      "values": [
+        "yes",
+        "no"
+      ]
+    }
+  },
+  "tables": {
+    "rooms": {
+      "columns": {
+        "title": {
+          "dataType": "text",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "public.text",
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "state": {
+          "dataType": "row_state",
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "states": {
+          "dataType": "row_state[]",
+          "nullable": false,
+          "ordinalPosition": 4
+        }
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "uniqueConstraints": {}
+    }
+  }
+}

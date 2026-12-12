@@ -1,8 +1,8 @@
 use crate::catalog::column::possible_owner;
-use crate::catalog::from_state::format_scoped_reference;
+use crate::catalog::enum_types::{type_spelling_is_builtin, EnumTypeKey};
 use crate::catalog::names::decoded_parts;
 use crate::catalog::snapshot::SnapshotColumn;
-use no_mistakes_postgres_sql::{schema_state::is_catalog_builtin_type_name, SchemaColumn};
+use no_mistakes_postgres_sql::SchemaColumn;
 
 #[cfg(test)]
 mod tests;
@@ -28,7 +28,7 @@ pub(super) fn reconcile(
     let parts = decoded_parts(actual);
     let (owner, name) = match parts.as_slice() {
         [name] => (
-            observed_schema.filter(|_| !is_catalog_builtin_type_name(actual)),
+            observed_schema.filter(|_| !type_spelling_is_builtin(actual)),
             name,
         ),
         [owner, name] => (Some(owner.as_str()), name),
@@ -46,7 +46,7 @@ pub(super) fn reconcile(
     let suffix = &observed.data_type[actual.len()..];
     replayed.data_type = format!(
         "{}{suffix}",
-        format_scoped_reference(owner, name, output_schema)
+        EnumTypeKey::new(owner, name).render(output_schema)
     );
     replayed.type_uncertainty = None;
     true

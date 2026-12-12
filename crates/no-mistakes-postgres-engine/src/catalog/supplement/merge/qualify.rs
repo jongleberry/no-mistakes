@@ -1,49 +1,59 @@
 use super::super::coverage::output_key;
-use crate::catalog::{
-    from_state::{format_relation_key, format_scoped_reference},
-    locations::CatalogLocations,
-    names,
-    snapshot::Snapshot,
-};
+use crate::catalog::{enum_types::EnumTypeKey, locations::CatalogLocations, snapshot::Snapshot};
 use std::collections::BTreeMap;
 
-pub(super) fn normalize_enum_type_spellings(source: &mut Snapshot, observed: &str) {
-    let spellings: BTreeMap<String, String> = source
+pub(super) fn normalize_enum_type_spellings(
+    source: &mut Snapshot,
+    observed: &str,
+    output_schema: Option<&str>,
+) {
+    let spellings: BTreeMap<(String, String), String> = source
         .enums
         .keys()
-        .map(|key| (key.clone(), canonical_enum_key(key, observed)))
+        .map(|key| {
+            let identity = EnumTypeKey::parse(key, observed);
+            (
+                (identity.schema().to_string(), identity.name().to_string()),
+                identity.render(output_schema),
+            )
+        })
         .collect();
     source.enums = std::mem::take(&mut source.enums)
         .into_iter()
-        .map(|(key, entry)| (canonical_enum_key(&key, observed), entry))
+        .map(|(key, entry)| {
+            (
+                EnumTypeKey::parse(&key, observed).render(output_schema),
+                entry,
+            )
+        })
         .collect();
     for table in source.tables.values_mut() {
         if let Some(columns) = &mut table.columns {
             for column in columns.values_mut() {
-                normalize_enum_data_type(&mut column.data_type, &spellings);
+                normalize_enum_data_type(&mut column.data_type, &spellings, observed);
             }
         }
     }
     for view in source.views.values_mut() {
         if let Some(columns) = &mut view.columns {
             for column in columns.values_mut() {
-                normalize_enum_data_type(&mut column.data_type, &spellings);
+                normalize_enum_data_type(&mut column.data_type, &spellings, observed);
             }
         }
     }
 }
 
-fn canonical_enum_key(key: &str, observed: &str) -> String {
-    let (qualifier, bare) = names::split_name(key);
-    match qualifier {
-        Some(owner) => format_scoped_reference(&owner, &bare, None),
-        None => format_scoped_reference(observed, &bare, Some(observed)),
-    }
-}
-
-fn normalize_enum_data_type(data_type: &mut String, spellings: &BTreeMap<String, String>) {
+fn normalize_enum_data_type(
+    data_type: &mut String,
+    spellings: &BTreeMap<(String, String), String>,
+    observed: &str,
+) {
     let (base, dims) = array_base(data_type);
-    if let Some(canonical) = spellings.get(base) {
+    let Some(identity) = EnumTypeKey::parse_type_spelling(base, observed) else {
+        return;
+    };
+    let key = (identity.schema().to_string(), identity.name().to_string());
+    if let Some(canonical) = spellings.get(&key) {
         let mut normalized = canonical.clone();
         for _ in 0..dims {
             normalized.push_str("[]");
@@ -67,14 +77,6 @@ pub(super) fn qualify_unscoped_observed_keys(
     locations: &mut CatalogLocations,
     observed: &str,
 ) {
-    let local_enums: BTreeMap<String, String> = source
-        .enums
-        .keys()
-        .filter_map(|key| {
-            let (qualifier, bare) = names::split_key(key);
-            qualifier.is_none().then_some((key.clone(), bare))
-        })
-        .collect();
     for table in source.tables.values_mut() {
         if let Some(parent) = &mut table.partition_of {
             *parent = output_key(parent, Some(observed), None);
@@ -85,18 +87,6 @@ pub(super) fn qualify_unscoped_observed_keys(
         for foreign_key in table.foreign_keys.values_mut() {
             foreign_key.referenced_table =
                 output_key(&foreign_key.referenced_table, Some(observed), None);
-        }
-        if let Some(columns) = &mut table.columns {
-            for column in columns.values_mut() {
-                qualify_enum_column_type(&mut column.data_type, observed, &local_enums);
-            }
-        }
-    }
-    for view in source.views.values_mut() {
-        if let Some(columns) = &mut view.columns {
-            for column in columns.values_mut() {
-                qualify_enum_column_type(&mut column.data_type, observed, &local_enums);
-            }
         }
     }
     locations.tables = std::mem::take(&mut locations.tables)
@@ -111,25 +101,4 @@ pub(super) fn qualify_unscoped_observed_keys(
         .into_iter()
         .map(|(view, line)| (output_key(&view, Some(observed), None), line))
         .collect();
-}
-
-fn qualify_enum_column_type(
-    data_type: &mut String,
-    observed: &str,
-    local_enums: &BTreeMap<String, String>,
-) {
-    let (base, dims) = array_base(data_type);
-    let (qualifier, decoded) = names::split_name(base);
-    let bare = if qualifier.is_none() {
-        local_enums.get(base).or_else(|| local_enums.get(&decoded))
-    } else {
-        None
-    };
-    if let Some(bare) = bare {
-        let mut qualified = format_relation_key(observed, bare, None);
-        for _ in 0..dims {
-            qualified.push_str("[]");
-        }
-        *data_type = qualified;
-    }
 }

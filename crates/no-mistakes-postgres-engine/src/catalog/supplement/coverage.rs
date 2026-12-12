@@ -165,4 +165,6 @@ pub(super) fn parent_omitted_leaves(source: &Snapshot) -> BTreeMap<String, u32> 
 }
 
 #[cfg(test)]
+mod enum_tests;
+#[cfg(test)]
 mod tests;

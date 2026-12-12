@@ -22,6 +22,8 @@ pub struct ImportFacts {
     pub value_flow: ValueFlowFacts,
     pub per_item_calls: Vec<PerItemCall>,
     pub imports: Vec<ExtractedImport>,
+    /// Sorted indices into imports evaluated on instance construction.
+    pub instance_field_imports: Vec<usize>,
     pub imported_bindings: Vec<ImportedBinding>,
     pub exported_bindings: Vec<ExportedBinding>,
     pub callable_aliases: Vec<CallableAlias>,

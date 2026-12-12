@@ -89,6 +89,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     ImportFacts {
         value_flow: collector.value_flow,
         imports: collector.imports,
+        instance_field_imports: collector.instance_field_imports,
         eager_require_specifiers: collector.eager_require_specifiers.into_iter().collect(),
         imported_bindings: collector.call_import_bindings,
         exported_bindings: collector.call_export_bindings,

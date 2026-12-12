@@ -143,11 +143,11 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
 }
 
 #[test]
-fn vitest_keeps_workspace_imports_awaited_during_module_evaluation() {
+fn vitest_distinguishes_module_loads_from_instance_initializers() {
     let plan = plan_fixture("vitest-barrel-initialization", "packages/lamp/boot.ts");
     assert_eq!(
         plan["groups"][0]["selected"],
-        json!(["tests/started.test.ts"])
+        json!(["tests/standby.test.ts", "tests/started.test.ts"])
     );
 }
 
@@ -155,10 +155,13 @@ fn vitest_keeps_workspace_imports_awaited_during_module_evaluation() {
 fn vitest_keeps_removed_initializers_and_narrows_literal_edits() {
     let name = "vitest-barrel-initialization";
     let plan = |file: &str| plan_input(name, "--diff", fixture(name).join(file).to_str().unwrap());
-    assert_eq!(
-        plan("remove-effect.diff")["groups"][0]["selected"],
-        json!(["tests/curated-label.test.ts", "tests/swatches.test.ts"])
-    );
+    for patch in ["remove-effect.diff", "remove-reexport.diff"] {
+        assert_eq!(
+            plan(patch)["groups"][0]["selected"],
+            json!(["tests/curated-label.test.ts", "tests/swatches.test.ts"]),
+            "{patch}"
+        );
+    }
     assert_eq!(
         plan("literal-edit.diff")["groups"][0]["selected"],
         json!(["tests/swatches.test.ts"])

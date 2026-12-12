@@ -67,6 +67,17 @@ fn inert_initializer(expression: &Expression<'_>) -> bool {
 impl super::TsFileFacts {
     /// The previous revision is a distinct input to the request's parser.
     pub(crate) fn inert_revision(path: &std::path::Path, source: &str) -> bool {
-        crate::ast::with_program(path, source, |program, _| is_inert(program)).unwrap_or(false)
+        // The current graph cannot account for dependencies that disappeared.
+        // Even a named import or re-export can have loaded an initializer.
+        crate::ast::with_program(path, source, |program, _| {
+            is_inert(program)
+                && program.body.iter().all(|statement| match statement {
+                    Statement::ImportDeclaration(import) => import.import_kind.is_type(),
+                    Statement::ExportAllDeclaration(export) => export.export_kind.is_type(),
+                    Statement::ExportFromDeclaration(export) => export.export_kind.is_type(),
+                    _ => true,
+                })
+        })
+        .unwrap_or(false)
     }
 }

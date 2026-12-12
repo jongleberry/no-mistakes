@@ -122,9 +122,12 @@ fn collect_workspace_edges(
             facts
                 .imports
                 .iter()
-                .filter(|imp| graph_edge_kind_for_extracted_import(imp, facts, reachable).is_some())
-                .filter(|imp| !matches!(imp.kind, ImportKind::RequireResolve))
-                .filter_map(|imp| {
+                .enumerate()
+                .filter(|(_, imp)| {
+                    graph_edge_kind_for_extracted_import(imp, facts, reachable).is_some()
+                })
+                .filter(|(_, imp)| !matches!(imp.kind, ImportKind::RequireResolve))
+                .filter_map(|(index, imp)| {
                     let spec = &imp.specifier;
                     if spec.starts_with('.') {
                         return None;
@@ -147,7 +150,8 @@ fn collect_workspace_edges(
                                 // during evaluation. An exported loader has a scope.
                                 track_eager
                                     && kind == EdgeKind::WorkspaceImport
-                                    && imp.function_scope_id.is_none(),
+                                    && imp.function_scope_id.is_none()
+                                    && facts.instance_field_imports.binary_search(&index).is_err(),
                             )
                         })
                 })

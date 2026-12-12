@@ -193,3 +193,18 @@ export function equivalentDefaults() {
 export function distinctDefaults() {
   for (const runner of proofRows['distinct']) invoke(runner)
 }
+
+function sendNull(callback: (setup?: void | null) => unknown) { callback(null) }
+function sendUndefined(callback: (setup?: void | null) => unknown) { callback(undefined) }
+function sendSpread(callback: (setup?: void | null) => unknown, ...values: [null?]) {
+  callback(...values)
+}
+export function dispatchedNull() {
+  for (const runner of defaultRunners['omitted']) sendNull(runner)
+}
+export function dispatchedUndefined() {
+  for (const runner of defaultRunners['omitted']) sendUndefined(runner)
+}
+export function dispatchedSpread() {
+  for (const runner of defaultRunners['omitted']) sendSpread(runner)
+}

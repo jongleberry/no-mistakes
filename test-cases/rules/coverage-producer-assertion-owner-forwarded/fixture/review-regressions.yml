@@ -16,6 +16,9 @@ rules:
         - { file: review-regressions.mts, symbol: chainedOverride }
         - { file: review-regressions.mts, symbol: chainedOmission }
         - { file: review-regressions.mts, symbol: boundOmitted }
+        - { file: review-regressions.mts, symbol: dispatchedNull }
+        - { file: review-regressions.mts, symbol: dispatchedUndefined }
+        - { file: review-regressions.mts, symbol: dispatchedSpread }
         - { file: review-regressions.mts, symbol: boundNestedTable }
         - { file: review-regressions.mts, symbol: boundSkippedNestedTable }
         - { file: review-regressions.mts, symbol: boundUndefined }

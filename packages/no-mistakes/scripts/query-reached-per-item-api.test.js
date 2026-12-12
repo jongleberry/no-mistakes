@@ -316,6 +316,13 @@ test(
       findings.map((finding) => finding.line),
       [18, 20, 22, 24],
     );
+    assert.deepEqual(
+      report.advisories.map(({ line, causes }) => [line, causes[0].kind]),
+      [
+        [31, "unresolved-dispatch"],
+        [36, "unresolved-dispatch"],
+      ],
+    );
     assert.deepEqual(await esm.check({ root }), report);
     const prepared = await cjs.analyzeProject({ root, reports: [{ type: "check" }] });
     assert.deepEqual(prepared.reports[0].result, report);

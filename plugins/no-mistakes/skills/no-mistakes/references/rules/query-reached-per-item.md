@@ -66,7 +66,9 @@ independently—even when multiple callers pass different callbacks to the same
 helper—and findings report at the call site where an effect-reaching callback is
 passed rather than inside the shared helper body. The rule follows the known
 callback arms of a conditional passed inline or through a `const` binding,
-including when another arm calls a factory whose result is opaque. A binding
+including when another arm calls a factory whose result is opaque. When no arm proves a sink,
+a reachable factory arm yields an `unresolved-dispatch` advisory. A known
+function in `clean || save` rules out the fallback to `save`. A binding
 that can be reassigned cannot use its initializer as proof. Merely passing,
 retaining, or storing a callback does not execute it. Unknown or dynamically
 computed callback arguments remain unresolved. Keep callback invocation

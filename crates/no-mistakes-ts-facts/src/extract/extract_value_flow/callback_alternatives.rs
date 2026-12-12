@@ -80,7 +80,9 @@ impl ImportCollector {
         preserve_nullishness: bool,
         projection: Projection,
     ) -> ValueExpression {
-        if let Some(value) = self.callback_alternative_inner(expression, preserve_nullishness, projection) {
+        if let Some(value) =
+            self.callback_alternative_inner(expression, preserve_nullishness, projection)
+        {
             return value;
         }
         let ordinary = self.value_expression(expression);

@@ -7,6 +7,7 @@ fn query_reached_per_item_callback_selection_check_json_snapshot() {
         "callback-selection",
         "query_reached_per_item_callback_selection",
         &[18, 20, 22, 24],
+        &[31, 36],
     );
 }
 
@@ -16,10 +17,11 @@ fn query_reached_per_item_callback_selection_members_check_json_snapshot() {
         "callback-selection-members",
         "query_reached_per_item_callback_selection_members",
         &[20, 21, 23, 25],
+        &[],
     );
 }
 
-fn check_selection(dir: &str, name: &str, expected: &[u64]) {
+fn check_selection(dir: &str, name: &str, expected: &[u64], unresolved: &[u64]) {
     let result = assert_saved_fixture_report(
         name,
         &[rule(
@@ -36,4 +38,15 @@ fn check_selection(dir: &str, name: &str, expected: &[u64]) {
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     assert_eq!(lines, expected);
+    let advisories = result["selection"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let lines: Vec<_> = advisories
+        .iter()
+        .map(|advisory| {
+            assert_eq!(advisory["causes"][0]["kind"], "unresolved-dispatch");
+            advisory["line"].as_u64().unwrap()
+        })
+        .collect();
+    assert_eq!(lines, unresolved);
 }

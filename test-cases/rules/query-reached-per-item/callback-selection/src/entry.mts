@@ -33,4 +33,5 @@ export async function run(rows: string[], flag: boolean, other: boolean, key: st
   await forEachRow(rows, dynamic);
   const computed = ((flag ? save : clean) as unknown as Record<string, Callback>)[key];
   await forEachRow(rows, computed);
+  await forEachRow(rows, flag ? make() : clean);
 }

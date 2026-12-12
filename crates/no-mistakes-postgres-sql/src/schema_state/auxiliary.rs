@@ -109,7 +109,9 @@ impl SchemaView {
             view_calls::unbound_call(&self.function_call_candidates, &self.function_candidates)
         });
         if let Some(item) = &self.unavailable_wildcard {
-            return Some(format!("cannot prove ordered source columns for wildcard {item}"));
+            return Some(format!(
+                "cannot prove ordered source columns for wildcard {item}"
+            ));
         }
         if !self.dependencies_complete {
             let reason = "unresolved relation or object reference";

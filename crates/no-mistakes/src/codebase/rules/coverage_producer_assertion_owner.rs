@@ -94,7 +94,7 @@ pub(crate) fn check(
         .collect::<Vec<_>>();
     let producer_scope = table_paths::producer_scope(graph, &producer_roots, &contracts)?;
     let table_paths = table_paths::executable_dependents(
-        graph,
+        |target| graph.dependents_of_node(target),
         facts,
         table_roots,
         &producer_scope,

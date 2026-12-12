@@ -60,6 +60,7 @@ struct AssertionCallSites {
 pub(crate) struct ForwardedAssertionSite {
     pub(crate) site: ResolvedCallSite,
     pub(crate) table_members: Option<Vec<Vec<ForwardedAssertionSite>>>,
+    pub(crate) failed_sources: std::collections::BTreeSet<PathBuf>,
     pub(crate) canonical_parameter: Option<usize>,
 }
 
@@ -81,6 +82,7 @@ type AssertionInputs =
 
 #[derive(PartialEq, Eq, Hash)]
 pub(crate) enum AssertionInput {
+    Failed(std::collections::BTreeSet<PathBuf>),
     Parameter(usize),
     Callable(ResolvedCallTarget, Option<NodeId>),
 }

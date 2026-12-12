@@ -32,6 +32,7 @@ pub(in super::super) fn resolve_value_exports(
                 cache: &pass.parameter_cache,
                 visiting: fx_set(),
                 calls_visiting: fx_set(), fields_visiting: fx_set(),
+                callback_failures: Default::default(),
                 default_origins: None,
                 acquisition_context: None,
                 invocation_read: None,

@@ -47,7 +47,13 @@ fn dead_table_fanout_indexes_the_caller_once() {
     let calls = builtins::CallIndex::new(&by_caller, &facts);
     let mut projections = 0;
     let scope = producer_scope(&graph, std::slice::from_ref(&caller), &[]).unwrap();
-    let paths = executable_dependents(&graph, &facts, table_roots, &scope, |node| {
+    let mut scans = Vec::new();
+    let incoming = |target: &NodeId| {
+        scans.push(target.clone());
+        graph.dependents_of_node(target)
+    };
+    let duplicates = vec![table_roots[0].clone(), table_roots[1].clone(), table_roots[0].clone()];
+    let paths = executable_dependents(incoming, &facts, duplicates, &scope, |node| {
         let Some(sites) = by_caller.get(node) else {
             return FxHashSet::default();
         };
@@ -57,6 +63,7 @@ fn dead_table_fanout_indexes_the_caller_once() {
     .unwrap();
     assert!(!paths.contains(&caller));
     assert_eq!(projections, 1);
+    assert_eq!(scans, table_roots.into_iter().rev().collect::<Vec<_>>());
 }
 
 
@@ -110,7 +117,8 @@ fn reverse_walk_skips_callers_outside_selected_producer_scope() {
     }
     let calls = builtins::CallIndex::new(&by_caller, &facts);
     let mut projected = FxHashSet::default();
-    executable_dependents(&graph, &facts, vec![dispatch], &scope, |node| {
+    let incoming = |target: &NodeId| graph.dependents_of_node(target);
+    executable_dependents(incoming, &facts, vec![dispatch], &scope, |node| {
         projected.insert(node.clone());
         let Some(sites) = by_caller.get(node) else {
             return FxHashSet::default();

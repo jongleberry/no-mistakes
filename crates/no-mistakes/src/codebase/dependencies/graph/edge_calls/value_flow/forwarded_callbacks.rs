@@ -31,6 +31,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                         ForwardedAssertionSite {
                             site: unknown_projection(site),
                             table_members: None,
+                            failed_sources: Default::default(),
                             canonical_parameter: None,
                         },
                     );
@@ -135,6 +136,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 )
                 .filter(|value| !value.is_undefined())
                 .unwrap_or_else(|| flow.parameter_default(file, parameter));
+            let failed_sources = std::mem::take(&mut flow.callback_failures);
             if let (Some(caller), Some(parameter)) = (outer.caller_id, canonical_parameter) {
                 demands.push((outer.file.clone(), caller, parameter));
             }
@@ -170,6 +172,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 .push(ForwardedAssertionSite {
                     site,
                     table_members,
+                    failed_sources,
                     canonical_parameter,
                 });
         }

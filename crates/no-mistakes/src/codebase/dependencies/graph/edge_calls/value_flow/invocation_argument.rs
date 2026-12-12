@@ -38,14 +38,25 @@ impl ValueFlowResolution<'_, '_> {
                 BoundArgument::Written(index) => index,
             }
         };
-        if call.spread_at.is_some_and(|spread| index >= spread) {
-            return Some(FlowValue::Unknown);
-        }
-        call.arguments
-            .get(index)
-            .map(|argument| evaluate(self, caller, Some(index), argument))
+        written_argument(Some(call), index, |argument| {
+            evaluate(self, caller, Some(index), argument)
+        })
     }
+}
 
+// Only a known omission can select a parameter default.
+pub(super) fn written_argument(
+    call: Option<&ValueCall>,
+    index: usize,
+    evaluate: impl FnOnce(&ValueExpression) -> FlowValue,
+) -> Option<FlowValue> {
+    let Some(call) = call else {
+        return Some(FlowValue::Unknown);
+    };
+    if call.spread_at.is_some_and(|spread| index >= spread) {
+        return Some(FlowValue::Unknown);
+    }
+    call.arguments.get(index).map(evaluate)
 }
 
 pub(super) enum BoundArgument<'a> {

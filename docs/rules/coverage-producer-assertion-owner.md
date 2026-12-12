@@ -88,6 +88,17 @@ the matching case (or default) and its fallthrough can supply evidence; direct
 or plain-block abrupt exits stop that fallthrough. Unknown switch identities retain the
 canonical graph's syntactic treatment.
 
+When a helper invokes a forwarded callback, a failed local import on the
+callback’s export path appears in `incomplete` even if the producer also
+asserts directly. This also applies when one helper forwards the callback
+to another. Passing the callback without invoking it does not require that
+source for this rule.
+
+A configured factory-built assertion keeps its exported name when passed
+as a callback through either a named import or a namespace import. For
+example, `invoke(api.check)` can match the configured export `check` of
+the module imported as `api`.
+
 For a bounded runner table, an empty selected group has no member obligations and
 does not discard its sibling groups. For an external runner such as `spawnSync`, the rule
 matches the dispatching helper and the member's import against each

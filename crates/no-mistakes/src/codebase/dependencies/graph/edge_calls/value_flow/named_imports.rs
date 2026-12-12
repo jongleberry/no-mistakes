@@ -18,17 +18,25 @@ impl ValueFlowResolution<'_, '_> {
                     .map(std::path::Path::to_path_buf)
             })
             .map(|target| {
-                resolve_exported_callable(
-                    self.inputs,
-                    self.facts,
-                    self.resolver,
-                    &target,
-                    &binding.imported,
-                    self.indexes,
-                    &mut ExportResolutionTrace::default(),
-                )
+                if self.cache.ownership_callbacks
+                    && binding.kind == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
+                {
+                    return ExportedCallableResolution::Namespace(target);
+                }
+                self.resolve_value_export(&target, &binding.imported, self.indexes)
             });
         match imported_value {
+            Some(ExportedCallableResolution::Namespace(file)) if self.cache.ownership_callbacks => {
+                FlowValue::CallbackNamespace {
+                    file,
+                    specifier: binding.specifier.clone(),
+                    export_path: if binding.kind == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace {
+                        String::new()
+                    } else {
+                        binding.imported.clone()
+                    },
+                }
+            }
             Some(ExportedCallableResolution::Value(target, local)) => {
                 let value = self.named(&target, &local, Some(0), u32::MAX, None, None);
                 // Keep the export identity for assertion selectors while
@@ -64,6 +72,7 @@ impl ValueFlowResolution<'_, '_> {
                         }
                     }
                     value @ (FlowValue::Promise(_)
+                    | FlowValue::CallbackNamespace { .. }
                     | FlowValue::Bound { .. }
                     | FlowValue::Uncallable) => value,
                     _ => self.imported_value(file, base),
@@ -98,5 +107,21 @@ impl ValueFlowResolution<'_, '_> {
             }
             _ => self.imported_value(file, base),
         }
+    }
+
+    pub(super) fn resolve_value_export(
+        &mut self,
+        file: &std::path::Path,
+        export: &str,
+        indexes: &CallableResolutionIndexes,
+    ) -> ExportedCallableResolution {
+        let mut trace = ExportResolutionTrace::default();
+        let resolved = resolve_exported_callable(
+            self.inputs, self.facts, self.resolver, file, export, indexes, &mut trace,
+        );
+        if self.cache.ownership_callbacks {
+            self.callback_failures.extend(trace.failures);
+        }
+        resolved
     }
 }

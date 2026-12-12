@@ -21,6 +21,17 @@ pub(super) enum FlowValue {
         target: Box<FlowValue>,
         arguments: Vec<BoundArguments>,
     },
+    // Keep the local source through object fields until a member selects an export.
+    CallbackNamespace {
+        file: std::path::PathBuf,
+        specifier: String,
+        export_path: String,
+    },
+    CallbackObject {
+        value: Box<FlowValue>,
+        specifier: String,
+        export_path: String,
+    },
     Target(ResolvedCallTarget),
     Returned {
         factory: Vec<(String, String)>,

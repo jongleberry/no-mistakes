@@ -1,0 +1,9 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: namespace.mts, symbol: objectCallback }
+      assertions: [{ module: './exports.mts', export: checks.verify }]

@@ -44,6 +44,7 @@ struct ValueFlowResolution<'a, 'b> {
     calls_visiting: FxHashSet<(std::path::PathBuf, u32, u32)>,
     // Immutable object/array fields retain identity throughout one projection.
     fields_visiting: FxHashSet<usize>,
+    callback_failures: std::collections::BTreeSet<std::path::PathBuf>,
     default_origins: default_origins::Origins,
     acquisition_context: default_origins::Origins,
     invocation_read: Option<default_origins::InvocationRead>,
@@ -96,7 +97,6 @@ pub(super) use exports::resolve_value_exports;
 mod inline_inputs;
 #[path = "value_flow/parameters.rs"]
 mod parameters;
-
 pub(super) type ConstructorRoutes = FxHashMap<std::path::PathBuf, FxHashMap<CallableId, NodeId>>;
 #[derive(Clone, Copy)]
 struct ValueInputs<'a> {

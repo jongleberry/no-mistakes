@@ -33,8 +33,8 @@ pub(super) fn producer_scope(
     Ok(scope)
 }
 
-pub(super) fn executable_dependents<'a>(
-    graph: &DepGraph,
+pub(super) fn executable_dependents<'a, 'g>(
+    mut incoming: impl FnMut(&NodeId) -> Option<&'g Vec<(NodeId, EdgeKind)>>,
     facts: &dyn TsFactLookup,
     table_roots: Vec<NodeId>,
     producer_scope: &FxHashSet<NodeId>,
@@ -42,10 +42,11 @@ pub(super) fn executable_dependents<'a>(
 ) -> Result<FxHashSet<NodeId>> {
     let mut executable = FxHashMap::default();
     let mut pending = table_roots;
-    let mut paths: FxHashSet<_> = pending.iter().cloned().collect();
+    let mut paths = FxHashSet::default();
+    pending.retain(|root| paths.insert(root.clone()));
     while let Some(target) = pending.pop() {
         crate::invocation::check_timeout()?;
-        for (caller, kind) in graph.dependents_of_node(&target).into_iter().flatten() {
+        for (caller, kind) in incoming(&target).into_iter().flatten() {
             if paths.contains(caller) || !producer_scope.contains(caller) || generator(caller, facts) {
                 continue;
             }

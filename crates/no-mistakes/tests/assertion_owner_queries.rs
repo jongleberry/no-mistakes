@@ -261,6 +261,7 @@ fn assertion_owner_queries_preserve_unknown_factory_bindings() {
 fn assertion_owner_review_regressions_check_json_snapshot() {
     let root = forwarded_fixture();
     let failure = root.with_file_name("source-failure");
+    let callback = root.with_file_name("callback");
     crate::check_json_snapshot::assert_saved_fixture_checked(
         "coverage_producer_assertion_owner_review_regressions",
         &[
@@ -274,6 +275,35 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
                 root.clone(),
                 root.join("callback-defaults.yml"),
             ),
+            (
+                "executed",
+                callback.clone(),
+                callback.join("no-mistakes.yml"),
+            ),
+            ("nested", callback.clone(), callback.join("nested.yml")),
+            (
+                "generator",
+                callback.clone(),
+                callback.join("generator.yml"),
+            ),
+            (
+                "non-callable",
+                callback.clone(),
+                callback.join("non-callable.yml"),
+            ),
+            ("factory", callback.clone(), callback.join("factory.yml")),
+            ("relayed", callback.clone(), callback.join("relayed.yml")),
+            (
+                "unused-relay",
+                callback.clone(),
+                callback.join("unusedRelayInput.yml"),
+            ),
+            ("object", callback.clone(), callback.join("object.yml")),
+            ("stored", callback.clone(), callback.join("stored.yml")),
+            ("selected", callback.clone(), callback.join("selected.yml")),
+            ("shadowed", callback.clone(), callback.join("shadowed.yml")),
+            ("unused", callback.clone(), callback.join("unused.yml")),
+            ("slots", callback.clone(), callback.join("slots.yml")),
             (
                 "initializer-source-failure",
                 failure.clone(),
@@ -289,11 +319,19 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
         false,
         &[],
         &mut |document| {
-            let message =
-                &mut document["initializer-source-failure"]["report"]["incomplete"][0]["message"];
-            let (prefix, detail) = message.as_str().unwrap().split_once(": ").unwrap();
-            assert!(!detail.is_empty());
-            *message = serde_json::Value::String(prefix.to_owned());
+            for case in [
+                "initializer-source-failure",
+                "executed",
+                "relayed",
+                "selected",
+                "stored",
+                "nested",
+            ] {
+                let message = &mut document[case]["report"]["incomplete"][0]["message"];
+                let (prefix, detail) = message.as_str().unwrap().split_once(": ").unwrap();
+                assert!(!detail.is_empty());
+                *message = serde_json::Value::String(prefix.to_owned());
+            }
         },
     );
 }

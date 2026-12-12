@@ -1,0 +1,9 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: relay.mts, symbol: nonCallable }
+      assertions: [{ module: './factory.mts', export: count }]

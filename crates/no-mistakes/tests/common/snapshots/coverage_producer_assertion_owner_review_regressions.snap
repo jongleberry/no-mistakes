@@ -31,6 +31,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "executed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "factory": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "generator": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "generator body execution is not modeled",
+              "file": "namespace.mts",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "function invoke(callback) { callback() }"
+            }
+          ],
+          "file": "namespace.mts",
+          "line": 29,
+          "message": "unanalyzable coverage producer: unresolved dispatch at namespace.mts:4 callee `callback` (generator body execution is not modeled); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: namespace.mts#generatorCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function generatorCallback() {",
+          "target": "generatorCallback"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "initializer-source-failure": {
     "exitCode": 1,
     "report": {
@@ -41,6 +103,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "coverage-producer-assertion-owner",
           "file": "initializer-broken-source.mts",
           "message": "source failure in initializer-broken-source.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "non-callable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "relay.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "function invoke(callback) { callback() }"
+            }
+          ],
+          "file": "relay.mts",
+          "line": 29,
+          "message": "unanalyzable coverage producer: unresolved dispatch at relay.mts:6 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: relay.mts#nonCallable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function nonCallable() { invoke(api.count) }",
+          "target": "nonCallable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "object": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "relayed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts"
         }
       ],
       "integration": [],
@@ -461,6 +604,146 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "recursiveTable"
         }
       ],
+      "warnings": []
+    }
+  },
+  "selected": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shadowed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "slots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "slots.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "function run(callback = noop) { callback() }"
+            }
+          ],
+          "file": "slots.mts",
+          "line": 11,
+          "message": "unanalyzable coverage producer: unresolved dispatch at slots.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: slots.mts#hidden",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function hidden(args) { run(...args) }",
+          "target": "hidden"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "slots.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "function run(callback = noop) { callback() }"
+            }
+          ],
+          "file": "slots.mts",
+          "line": 24,
+          "message": "unanalyzable coverage producer: unresolved dispatch at slots.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: slots.mts#tableHidden",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function tableHidden(key: keyof typeof table) {",
+          "target": "tableHidden"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "slots.mts",
+          "line": 10,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: slots.mts#omitted",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function omitted() { run() }",
+          "target": "omitted"
+        },
+        {
+          "file": "slots.mts",
+          "line": 21,
+          "message": "runner table members have no reachable assertion owner (slots.mts#run); call an assertion-bearing helper from each member: slots.mts#tableOmitted",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function tableOmitted(key: keyof typeof table) {",
+          "target": "tableOmitted"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stored": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unused": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unused-relay": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

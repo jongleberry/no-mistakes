@@ -10,6 +10,7 @@ const fixture = join(__dirname, "../../fixtures/napi/worker-invocation-lock/work
 const linux = process.platform === "linux";
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
 const { configureCompiledApiEnvironment } = require("./compiled-api-environment.js");
+const { forkOptions, terminateTree, withDeadline } = require("./child-deadlines.js");
 
 for (const platform of ["darwin", "win32"]) {
   test(`compiled ${platform} setup selects the existing process-isolated invocation lock`, () => {
@@ -47,33 +48,39 @@ test(
     let child;
     let exited;
     try {
-      child = fork(join(__dirname, "../../fixtures/napi/worker-invocation-lock/per-process.js"), {
-        env: { ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch },
-        stdio: ["ignore", "ignore", "inherit", "ipc"],
-      });
+      child = fork(
+        join(__dirname, "../../fixtures/napi/worker-invocation-lock/per-process.js"),
+        [],
+        forkOptions({ ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch }),
+      );
       exited = once(child, "exit");
-      const [message] = await Promise.race([
-        once(child, "message"),
-        exited.then(([code, signal]) => {
-          throw new Error(`process isolation fixture exited before reporting: ${code}/${signal}`);
-        }),
-      ]);
+      const [message] = await withDeadline(
+        Promise.race([
+          once(child, "message"),
+          exited.then(([code, signal]) => {
+            throw new Error(`process isolation fixture exited before reporting: ${code}/${signal}`);
+          }),
+        ]),
+        10_000,
+        "process isolation fixture result",
+      );
       assert.deepEqual(message, { success: true });
-      assert.deepEqual(await exited, [0, null]);
+      assert.deepEqual(await withDeadline(exited, 10_000, "process isolation fixture exit"), [
+        0,
+        null,
+      ]);
       assert.equal(existsSync(join(scratch, "no-mistakes-test-locks")), false);
     } finally {
-      child?.kill();
-      await exited?.catch(() => {});
+      // The fixture's own lock holder is a grandchild: terminate the whole
+      // process group and wait for the reap before removing scratch.
+      await terminateTree(child, exited);
       rmSync(scratch, { recursive: true, force: true });
     }
   },
 );
 
 function start(mode, initialize = "setup", environment = process.env) {
-  const child = fork(fixture, [mode, initialize], {
-    env: environment,
-    stdio: ["ignore", "ignore", "inherit", "ipc"],
-  });
+  const child = fork(fixture, [mode, initialize], forkOptions(environment));
   return { child, message: once(child, "message"), exited: once(child, "exit") };
 }
 
@@ -85,14 +92,17 @@ test(
     const first = start("environment", "setup", env);
     const second = start("environment", "setup", env);
     try {
-      const [[a], [b]] = await Promise.all([first.message, second.message]);
+      const [[a], [b]] = await Promise.all([
+        withDeadline(first.message, 10_000, "first runtime report"),
+        withDeadline(second.message, 10_000, "second runtime report"),
+      ]);
       assert.notEqual(a.runtime, env.XDG_RUNTIME_DIR);
       assert.notEqual(a.runtime, b.runtime);
-      assert.deepEqual(await first.exited, [0, null]);
-      assert.deepEqual(await second.exited, [0, null]);
+      assert.deepEqual(await withDeadline(first.exited, 10_000, "first exit"), [0, null]);
+      assert.deepEqual(await withDeadline(second.exited, 10_000, "second exit"), [0, null]);
     } finally {
-      first.child.kill();
-      second.child.kill();
+      await terminateTree(first.child, first.exited);
+      await terminateTree(second.child, second.exited);
     }
   },
 );
@@ -105,14 +115,14 @@ test(
     let independent;
     let inherited;
     try {
-      const [held] = await holder.message;
+      const [held] = await withDeadline(holder.message, 10_000, "holder report");
       independent = start("query");
-      const [free] = await independent.message;
+      const [free] = await withDeadline(independent.message, 10_000, "independent query");
       assert.equal(free.success, true);
       assert.notEqual(free.runtime, held.runtime);
       // A deliberate child of the same runtime must still observe the lock.
       inherited = start("query", "inherit", { ...process.env, XDG_RUNTIME_DIR: held.runtime });
-      const [busy] = await inherited.message;
+      const [busy] = await withDeadline(inherited.message, 10_000, "inherited query");
       assert.equal(busy.runtime, held.runtime);
       assert.match(busy.error, /another no-mistakes invocation is already running/);
       // Also exercise Rust environment access in the Vitest worker itself, not only child processes.
@@ -125,14 +135,17 @@ test(
         }),
         /another no-mistakes invocation is already running/,
       );
-      assert.deepEqual(await independent.exited, [0, null]);
-      assert.deepEqual(await inherited.exited, [0, null]);
+      assert.deepEqual(await withDeadline(independent.exited, 10_000, "independent exit"), [
+        0,
+        null,
+      ]);
+      assert.deepEqual(await withDeadline(inherited.exited, 10_000, "inherited exit"), [0, null]);
       holder.child.send("release");
-      assert.deepEqual(await holder.exited, [0, null]);
+      assert.deepEqual(await withDeadline(holder.exited, 10_000, "holder exit"), [0, null]);
     } finally {
-      holder.child.kill();
-      independent?.child.kill();
-      inherited?.child.kill();
+      await terminateTree(holder.child, holder.exited);
+      await terminateTree(independent?.child, independent?.exited);
+      await terminateTree(inherited?.child, inherited?.exited);
     }
   },
 );

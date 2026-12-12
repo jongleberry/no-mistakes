@@ -66,17 +66,27 @@ fn inert_initializer(expression: &Expression<'_>) -> bool {
 
 impl super::TsFileFacts {
     /// The previous revision is a distinct input to the request's parser.
-    pub(crate) fn inert_revision(path: &std::path::Path, source: &str) -> bool {
-        // The current graph cannot account for dependencies that disappeared.
-        // Even a named import or re-export can have loaded an initializer.
+    pub(crate) fn inert_revision(&self, path: &std::path::Path, source: &str) -> bool {
+        use crate::codebase::dependencies::extract::{
+            extract_import_facts_from_program_with_source_and_demands, ExtractedImport, ImportKind,
+        };
+
+        // Reuse the current import facts. A changed load order can also change
+        // observable initialization, even if every specifier still exists.
         crate::ast::with_program(path, source, |program, _| {
-            is_inert(program)
-                && program.body.iter().all(|statement| match statement {
-                    Statement::ImportDeclaration(import) => import.import_kind.is_type(),
-                    Statement::ExportAllDeclaration(export) => export.export_kind.is_type(),
-                    Statement::ExportFromDeclaration(export) => export.export_kind.is_type(),
-                    _ => true,
-                })
+            if !is_inert(program) {
+                return false;
+            }
+            let previous = extract_import_facts_from_program_with_source_and_demands(
+                program, source, false, false, false,
+            );
+            let runtime = |import: &&ExtractedImport| import.kind == ImportKind::Static;
+            previous
+                .imports
+                .iter()
+                .filter(runtime)
+                .map(|i| &i.specifier)
+                .eq(self.imports.iter().filter(runtime).map(|i| &i.specifier))
         })
         .unwrap_or(false)
     }

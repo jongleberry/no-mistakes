@@ -1,0 +1,7 @@
+diff --git a/src/tones.ts b/src/tones.ts
+--- a/src/tones.ts
++++ b/src/tones.ts
+@@ -1,2 +1,2 @@
+ export { label } from './label'
+-export const tones = ['red']
++export const tones = ['blue']

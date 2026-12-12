@@ -28,3 +28,8 @@ CREATE TABLE fabric_blue PARTITION OF fabric (
     CONSTRAINT blue_dye_fk FOREIGN KEY (dye_id) REFERENCES dyes (id)
 ) FOR VALUES FROM (0) TO (5);
 ALTER TABLE fabric ADD PRIMARY KEY (id);
+
+CREATE SCHEMA storage;
+CREATE TABLE yarn (id integer) PARTITION BY RANGE (id);
+CREATE TABLE storage.shelf PARTITION OF yarn FOR VALUES FROM (0) TO (10) PARTITION BY RANGE (id);
+CREATE TABLE bundles PARTITION OF storage.shelf FOR VALUES FROM (0) TO (5);

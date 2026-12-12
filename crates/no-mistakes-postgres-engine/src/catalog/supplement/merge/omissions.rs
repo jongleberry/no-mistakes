@@ -1,6 +1,6 @@
 use super::{format_relation_key, Snapshot};
 use no_mistakes_postgres_sql::{
-    schema_state::PartitionParent, SchemaCoverageCategory, SchemaState,
+    schema_state::PartitionParent, SchemaCoverageCategory, SchemaRelationKind, SchemaState,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -46,18 +46,25 @@ impl<'a> ParentOmissions<'a> {
     pub(super) fn record_minimums(&self, source: &Snapshot, sql: &mut Snapshot) {
         let mut missing = BTreeMap::<_, u32>::new();
         for ((owner, name), relation) in &self.state.relations {
-            if self.scope.is_some_and(|scope| owner != scope)
+            if relation.kind != SchemaRelationKind::Table
                 || relation.temporary
                 || relation.may_be_absent()
-                || !super::super::table::catalog_may_omit(relation, |parent| self.count(parent))
+                || !relation.coverage.partitions.is_proven()
             {
                 continue;
             }
-            let observed = format_relation_key(owner, name, self.scope);
-            if !source.tables.contains_key(&observed) && !source.views.contains_key(&observed) {
-                if let Some(parent) = &relation.partition_of {
-                    *missing.entry(parent).or_default() += 1;
+            // Outside the selected schema even a leaf with local keys is omitted.
+            if self.scope.is_none_or(|scope| owner == scope) {
+                let observed = format_relation_key(owner, name, self.scope);
+                if source.tables.contains_key(&observed)
+                    || source.views.contains_key(&observed)
+                    || !super::super::table::catalog_may_omit(relation, |parent| self.count(parent))
+                {
+                    continue;
                 }
+            }
+            if let Some(parent) = self.retained_parent(relation.partition_of.as_ref()) {
+                *missing.entry(parent).or_default() += 1;
             }
         }
         for ((schema, name), minimum) in missing {
@@ -69,6 +76,28 @@ impl<'a> ParentOmissions<'a> {
                 }
             }
         }
+    }
+
+    // catalog.sql traverses omitted branches only. An in-scope partitioned
+    // parent owns its count even if an older catalog did not supply the field.
+    fn retained_parent(
+        &self,
+        parent: Option<&'a (String, String)>,
+    ) -> Option<&'a (String, String)> {
+        let mut key = parent?;
+        let mut visited = BTreeSet::new();
+        while self.scope.is_some_and(|scope| scope != key.0) {
+            let branch = self.state.relations.get(key)?;
+            if !visited.insert(key)
+                || branch.kind != SchemaRelationKind::PartitionedTable
+                || branch.may_be_absent()
+                || !branch.coverage.partitions.is_proven()
+            {
+                return None;
+            }
+            key = branch.partition_of.as_ref()?;
+        }
+        Some(key)
     }
 
     pub(super) fn count(&self, parent: PartitionParent<'_>) -> Option<u32> {

@@ -37,6 +37,19 @@ fn partition_foreign_keys_follow_the_selected_parent() {
         .conflicts
         .iter()
         .any(|conflict| conflict.field == "attachedPartition"));
+    let deficit = result
+        .conflicts
+        .iter()
+        .find(|conflict| {
+            conflict.object == "table:public.yarn" && conflict.field == "omittedPartitionLeaves"
+        })
+        .unwrap();
+    assert_eq!(deficit.migration_value, 2);
+    assert_eq!(deficit.catalog_value, 1);
+    assert!(!result.conflicts.iter().any(|conflict| matches!(
+        conflict.relation.as_str(),
+        "public.bundles" | "public.skeins"
+    )));
     let sql = result.project(CatalogTreatment::Sql).unwrap();
     let db = result.project(CatalogTreatment::Database).unwrap();
     assert_eq!(sql.table("strips").unwrap().foreign_keys.len(), 2);

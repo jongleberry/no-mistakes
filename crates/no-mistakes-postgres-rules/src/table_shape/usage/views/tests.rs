@@ -18,10 +18,6 @@ fn materialized_view_parse_failure_names_its_migration() {
     );
 }
 
-thread_local! {
-    pub(super) static READ_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 #[test]
 fn recovered_view_reuses_direct_reads() {
     use no_mistakes_postgres_engine::catalog::supplement::supplement_from_value;
@@ -41,8 +37,12 @@ fn recovered_view_reuses_direct_reads() {
     let live = supplement_from_value(&state, schema, value).unwrap();
     let catalog = migration_shape_projection(&state, schema, Some(&live)).unwrap();
     assert_eq!(catalog.view_definition_gaps().count(), 0);
-    READ_SCANS.set(0);
-    let reads = collect(&catalog).unwrap();
+    let mut scans = 0;
+    let reads = super::collect_with(&catalog, |catalog, view| {
+        scans += 1;
+        super::collect_query(catalog, view)
+    })
+    .unwrap();
     assert_eq!(reads.columns, ["duration".into()].into());
-    assert_eq!(READ_SCANS.get(), 0, "unexpected additional view read scans");
+    assert_eq!(scans, 0, "unexpected additional view read scans");
 }

@@ -5,12 +5,19 @@ use sqlparser::ast::Statement;
 use std::borrow::Cow;
 
 pub(super) fn collect(catalog: &SchemaCatalog) -> Result<SqlCatalogUsage> {
+    collect_with(catalog, collect_query)
+}
+
+fn collect_with(
+    catalog: &SchemaCatalog,
+    mut scan: impl FnMut(&SchemaCatalog, &CatalogView) -> Result<SqlCatalogUsage>,
+) -> Result<SqlCatalogUsage> {
     let mut view_reads = SqlCatalogUsage::default();
     for view in catalog.views() {
         let recovered = catalog.recovered_view_reads(&view.name);
         let mut reads = match recovered.as_deref() {
             Some(reads) => Cow::Borrowed(reads),
-            None => Cow::Owned(collect_query(catalog, view)?),
+            None => Cow::Owned(scan(catalog, view)?),
         };
         // A routine can read application rows outside the selected catalog.
         if reads.functions.is_empty()
@@ -42,8 +49,6 @@ fn collect_query(catalog: &SchemaCatalog, view: &CatalogView) -> Result<SqlCatal
             origin.file, origin.line
         ))
     })?;
-    #[cfg(test)]
-    tests::READ_SCANS.update(|count| count + 1);
     Ok(SqlCatalogUsage::collect(&[Statement::Query(Box::new(
         (*query).clone(),
     ))]))

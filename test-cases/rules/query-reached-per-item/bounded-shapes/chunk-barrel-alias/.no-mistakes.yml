@@ -13,3 +13,6 @@ rules:
       single:
         - module: parcel-api
           export: enqueueParcel
+      bulk:
+        - module: bulk-api
+          export: scheduleParcel

@@ -168,9 +168,15 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
     }
     impl Names {
         fn selection(&mut self, object: &Expression<'_>) {
-            // An identifier lookup exposes an element. Composite receivers can
-            // select the source itself, including through nested alternatives.
-            if self.chunk && !matches!(object.get_inner_expression(), Expression::Identifier(_)) {
+            if !self.chunk {
+                return;
+            }
+            // Select from each possible receiver. Only containers can retain the source.
+            let object = object.get_inner_expression();
+            if let Some((left, right)) = chunk_alternatives(object) {
+                self.selection(left);
+                self.selection(right);
+            } else if !matches!(object, Expression::Identifier(_)) {
                 self.visit_expression(object);
             }
         }

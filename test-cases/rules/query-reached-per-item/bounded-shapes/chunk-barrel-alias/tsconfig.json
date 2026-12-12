@@ -1,5 +1,5 @@
 {
   "compilerOptions": {
-    "paths": { "parcel-api": ["./queue.mts"] }
+    "paths": { "parcel-api": ["./queue.mts"], "bulk-api": ["./barrel.mts"] }
   }
 }

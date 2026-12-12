@@ -74,3 +74,10 @@ export async function deep(ids: string[]) {
     await readRows(ids.slice(i, i + CAP));
   }
 }
+
+export async function element(ids: string[], backup: string[], flag: boolean) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    console.log((flag ? ids : backup)[0]);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}

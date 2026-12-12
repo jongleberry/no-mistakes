@@ -43,7 +43,7 @@ pub(super) fn prepare(
     let SqlBoundItemKind::Table(name) = &item.kind else {
         return (Vec::new(), None);
     };
-    let Some(table) = catalog.bounded_relation(name) else {
+    let Some(table) = catalog.bounded_proof_relation(name) else {
         // viewBounds is the cardinality contract, so a derived key must not override it.
         if views.get(name, catalog).is_some() {
             return (Vec::new(), None);

@@ -122,9 +122,11 @@ impl SkippedObjects {
         }
         // The partition walk must first see every descendant of a broader omission.
         for key in local_tables {
-            skipped_tables.insert(relation_id(key, schema));
-            skipped.tables.insert(normalize_table_name(key));
-            snapshot.tables.remove(key);
+            let name = normalize_table_name(key);
+            if snapshot.tables.contains_key(key) {
+                skipped.proof_only_tables.insert(name.clone());
+            }
+            skipped.tables.insert(name);
         }
         let skipped_columns: BTreeMap<_, _> = self
             .columns

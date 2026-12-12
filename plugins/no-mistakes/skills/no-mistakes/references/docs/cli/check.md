@@ -223,7 +223,8 @@ or when its configured catalog is outside the application scope.
 When migration replay can isolate uncertainty to particular relations, scoped
 PostgreSQL query checks can still use schema evidence for other relations. The
 warning lists the omitted relations by qualified name and includes known
-root-relative migration files and one-based line numbers.
+root-relative migration files and one-based line numbers. For an index-only
+omission, proven keys can still bound queries against other relations.
 
 JSON and YAML output list every configured, enabled rule skipped by selectors under
 `skippedRules` (`{ rule, reason, selector }`, where `reason` is `"matched-skip"` or

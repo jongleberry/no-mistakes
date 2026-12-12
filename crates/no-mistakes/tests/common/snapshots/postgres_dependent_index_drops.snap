@@ -28,7 +28,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "dependent-index-drops-parent-only": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "dependent-index-drops-parent-only-queries.sql",
+          "line": 9,
+          "message": "dependent-index-drops-parent-only-queries.sql:9: key \"relatedId\" written into parcels_north.details has no same-row foreign key column; write related_region with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "VALUES (2, jsonb_build_object('relatedId', $1));",
+          "target": "column:parcels_north.details"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -44,7 +53,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.parcels (dependent-index-drops-parent-only.sql:7) because migrations were uncertain"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.parcels (dependent-index-drops-parent-only.sql:14) because migrations were uncertain",
+        "postgres-json-relation-ids checked PostgreSQL relations with proven schema and skipped public.parcels (dependent-index-drops-parent-only.sql:14) because migrations were uncertain"
       ]
     }
   },

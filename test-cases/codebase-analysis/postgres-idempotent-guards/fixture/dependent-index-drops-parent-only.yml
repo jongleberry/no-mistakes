@@ -7,3 +7,10 @@ rules:
     options:
       executorNames: []
       sqlInclude: [dependent-index-drops-parent-only-queries.sql]
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      executorNames: []
+      idKeyPattern: 'Id$'
+      keyColumnMap: {relatedId: related_region}
+      sqlInclude: [dependent-index-drops-parent-only-queries.sql]

@@ -181,6 +181,15 @@ fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {
         parent_only["report"]["rules"][0]["target"],
         "table:parcels_north"
     );
+    assert_eq!(parent_only["report"]["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        parent_only["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(parent_only["report"]["advisories"][0]["line"], 9);
     let warning = parent_only["report"]["warnings"][0].as_str().unwrap();
     assert!(warning.contains("public.parcels ("));
     assert!(!warning.contains("public.parcels_north"));

@@ -5,6 +5,11 @@ impl SchemaCatalog {
     /// A name that spells a schema reaches a bare-keyed table only when it is this catalog's
     /// schema; `audit.accounts` is not the `accounts` of the catalog for `public`.
     pub fn relation(&self, name: &str) -> Option<&CatalogTable> {
+        self.relation_evidence(name)
+            .filter(|table| !self.is_proof_only_table(&table.name))
+    }
+
+    pub(super) fn relation_evidence(&self, name: &str) -> Option<&CatalogTable> {
         let normalized = names::normalize_table_name(name);
         if let Some(table) = self.model_tables.get(&normalized) {
             return Some(table);
@@ -37,7 +42,9 @@ impl SchemaCatalog {
     /// Tables are indexed by normalized name, so a quoted key such as `"Order Items"` is found
     /// by its quoted or unquoted spelling, the way it round-trips from the generator.
     pub fn table(&self, name: &str) -> Option<&CatalogTable> {
-        self.model_tables.get(&names::normalize_table_name(name))
+        self.model_tables
+            .get(&names::normalize_table_name(name))
+            .filter(|table| !self.is_proof_only_table(&table.name))
     }
 
     /// The line of a view's key in the catalog source.
@@ -75,7 +82,7 @@ impl SchemaCatalog {
     /// Declaratively partitioned tables enforce primary and unique keys across their
     /// partitions, so they return `false`.
     pub fn has_inheritance_descendants(&self, relation: &str) -> bool {
-        let Some(table) = self.relation(relation) else {
+        let Some(table) = self.relation_evidence(relation) else {
             return false;
         };
         table.relation_kind == super::RelationKind::Table

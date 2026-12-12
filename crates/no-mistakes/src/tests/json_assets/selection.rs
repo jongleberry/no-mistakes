@@ -28,7 +28,7 @@ impl JsonAssetChanges {
             let Some(keys) = &asset.keys else { continue };
             let relative = relative_slash_path(root, &asset.file);
             let users = match self.uses.as_deref() {
-                Some(index) if !keys.is_empty() => {
+                Some(index) if asset.trace_readers => {
                     key_users(root, asset, keys, index, graph, files)
                 }
                 _ => Ok(KeyUsers::new()),

@@ -1,0 +1,5 @@
+[
+  {"copyId":"a","alias":"sky"},
+  {"copyId":"b","alias":"sky"},
+  {"copyId":"b","alias":"rain"}
+]

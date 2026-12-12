@@ -2,7 +2,7 @@ use super::{diff, keys, ChangedFiles, ChangedKey, PlanArgs, RevisionSources, Sou
 use anyhow::{ensure, Context, Result};
 use no_mistakes::config::v2::schema::{JsonKeyJoin, TestPlanJsonAsset};
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path};
 
 type Lookup = BTreeMap<String, BTreeSet<String>>;
@@ -22,7 +22,7 @@ impl Joins<'_> {
         path: &Path,
         policy: &TestPlanJsonAsset,
         start: Option<usize>,
-    ) -> Result<Vec<ChangedKey>> {
+    ) -> Result<(Vec<ChangedKey>, bool)> {
         let (before, after) = diff::endpoints(
             self.args,
             self.collected,
@@ -40,6 +40,8 @@ impl Joins<'_> {
                 policy.record_key.as_deref().unwrap_or("id"),
             )?
         };
+        // Even an empty mapping must check for readers that bypass the join.
+        let trace_readers = !keys.is_empty();
         let git = self.collected.git_files.iter().any(|file| file == path);
         for (index, step) in policy
             .key_join
@@ -62,7 +64,7 @@ impl Joins<'_> {
             }
             keys = literal_keys(mapped);
         }
-        Ok(keys)
+        Ok((keys, trace_readers))
     }
 
     fn table(&mut self, step: &JsonKeyJoin, git: bool) -> Result<&Lookup> {
@@ -123,27 +125,27 @@ fn index_rows(table: &mut Lookup, source: &str, step: &JsonKeyJoin) -> Result<()
     Ok(())
 }
 
-// Neither column needs to be unique. Compare row counts so a rename keeps
-// both aliases without also selecting unchanged siblings of the same ID.
+// Preserve order within each selected key because a loader may use the
+// first matching row. Moving unrelated aliases does not change that lookup.
+fn grouped_rows(source: &str, step: &JsonKeyJoin) -> Result<BTreeMap<String, Vec<Value>>> {
+    let mut groups = BTreeMap::<String, Vec<Value>>::new();
+    for row in serde_json::from_str::<Vec<Value>>(source)? {
+        field(&row, &step.record_key)?;
+        let alias = field(&row, &step.select)?.to_owned();
+        groups.entry(alias).or_default().push(row);
+    }
+    Ok(groups)
+}
+
 fn edited_rows(before: &str, after: &str, step: &JsonKeyJoin) -> Result<Vec<ChangedKey>> {
-    let mut counts = HashMap::new();
-    for (source, delta) in [(before, -1_i64), (after, 1)] {
-        for row in serde_json::from_str::<Vec<Value>>(source)? {
-            field(&row, &step.record_key)?;
-            field(&row, &step.select)?;
-            *counts.entry(row).or_insert(0) += delta;
-        }
-    }
-    let mut mapped = BTreeMap::new();
-    for (row, count) in counts {
-        if count != 0 {
-            let alias = field(&row, &step.select)?.to_owned();
-            mapped
-                .entry(alias)
-                .and_modify(|added| *added &= count > 0)
-                .or_insert(count > 0);
-        }
-    }
+    let old = grouped_rows(before, step)?;
+    let new = grouped_rows(after, step)?;
+    let mapped = old
+        .keys()
+        .chain(new.keys())
+        .filter(|key| old.get(*key) != new.get(*key))
+        .map(|key| (key.clone(), !old.contains_key(key)))
+        .collect();
     Ok(literal_keys(mapped))
 }
 

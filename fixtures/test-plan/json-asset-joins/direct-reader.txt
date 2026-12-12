@@ -1,0 +1,3 @@
+import rows from './catalog/translations/en.json';
+
+test('catalog', () => expect(rows.length).toBeGreaterThan(0));

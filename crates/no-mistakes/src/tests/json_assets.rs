@@ -27,6 +27,7 @@ struct AssetChange {
     file: PathBuf,
     accessors: HashSet<String>,
     keys: Option<Vec<ChangedKey>>,
+    trace_readers: bool,
 }
 
 impl JsonAssetChanges {
@@ -93,19 +94,20 @@ impl JsonAssetChanges {
                 ));
                 continue;
             }
-            let keys = match joins.keys(path, policy, start) {
-                Ok(keys) => Some(keys),
+            let (keys, trace_readers) = match joins.keys(path, policy, start) {
+                Ok((keys, trace)) => (Some(keys), trace),
                 Err(error) => {
                     changes
                         .warnings
                         .push(fallback_warning(relative, &format!("{error:#}")));
-                    None
+                    (None, false)
                 }
             };
             changes.assets.push(AssetChange {
                 file: path.clone(),
                 accessors: policy.accessors.iter().cloned().collect(),
                 keys,
+                trace_readers,
             });
         }
         let keys: HashSet<_> = changes
@@ -118,14 +120,14 @@ impl JsonAssetChanges {
         let accessors: HashSet<_> = changes
             .assets
             .iter()
-            .filter(|asset| asset.keys.as_ref().is_some_and(|keys| !keys.is_empty()))
+            .filter(|asset| asset.trace_readers)
             .flat_map(|asset| asset.accessors.iter().cloned())
             .collect();
-        if !keys.is_empty() || !accessors.is_empty() {
+        if changes.assets.iter().any(|asset| asset.trace_readers) {
             let assets = changes
                 .assets
                 .iter()
-                .filter(|asset| asset.keys.as_ref().is_some_and(|keys| !keys.is_empty()))
+                .filter(|asset| asset.trace_readers)
                 .map(|asset| asset.file.clone())
                 .collect();
             changes.uses = Some(Arc::new(JsonKeyUseIndex::new(keys, accessors, assets)));

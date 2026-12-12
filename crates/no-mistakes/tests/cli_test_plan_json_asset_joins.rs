@@ -74,3 +74,36 @@ fn json_asset_joins_read_git_endpoint_even_with_dirty_aliases() {
     );
     assert_eq!(result["warnings"], json!([]));
 }
+
+#[test]
+fn json_asset_joins_preserve_duplicate_alias_order_and_check_unmapped_readers() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    std::fs::copy(
+        root.join("duplicate-alias.txt"),
+        root.join("catalog/aliases.json"),
+    )
+    .unwrap();
+    let reordered = plan(root, Some("vitest"), &["--diff", "reorder.diff"]);
+    assert_eq!(
+        selected(&reordered),
+        json!(["sky.test.ts"]),
+        "{reordered:#}"
+    );
+
+    std::fs::copy(root.join("direct-reader.txt"), root.join("direct.test.ts")).unwrap();
+    let run = |config: &str| {
+        plan(
+            root,
+            Some("vitest"),
+            &["--config", config, "--diff", "en.json.diff"],
+        )
+    };
+    let empty = run("empty.yml");
+    assert_eq!(selected(&empty), selected(&run("disabled.yml")));
+    super::assert_fallback(
+        &empty,
+        "catalog/translations/en.json",
+        "untraceable catalog access in direct.test.ts",
+    );
+}

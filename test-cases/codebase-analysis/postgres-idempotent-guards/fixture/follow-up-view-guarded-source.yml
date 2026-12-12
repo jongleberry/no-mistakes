@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [follow-up-view-guarded-source.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [follow-up-view-cascade-candidates-queries.sql]
+      viewBounds:
+        public.child_view: bounded

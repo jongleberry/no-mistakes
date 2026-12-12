@@ -2,6 +2,17 @@ use super::replay_review_fixture;
 use no_mistakes_postgres_sql::SchemaRelationKind;
 
 #[test]
+fn guarded_materialized_view_can_preserve_an_older_source() {
+    let state = replay_review_fixture("follow-up-view-guarded-source.sql");
+    let child = state.relation("public", "child_view").unwrap();
+    assert!(!child.view.as_ref().unwrap().has_proven_presence());
+    assert_eq!(
+        state.omitted_relation_kind(&("public".into(), "child_view".into())),
+        None
+    );
+}
+
+#[test]
 fn possible_cascade_excludes_views_created_after_the_dependent() {
     let state = replay_review_fixture("follow-up-view-late-source.sql");
     let child = state.relation("public", "child_view").unwrap();

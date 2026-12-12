@@ -207,6 +207,8 @@ intact, so replay preserves uncertainty for those dependent names.
 For unresolved view sources, replay follows possible cascades through bindings
 that were in scope when each view was created. A later namesake cannot be an
 older view's source. Replacing a view's definition preserves its identity.
+A guarded materialized view creation can keep an earlier source, so its
+dependents can still disappear in a later cascade.
 Conditional creation in a known schema scopes uncertainty to the created view,
 so query checks can still use evidence for unrelated tables.
 

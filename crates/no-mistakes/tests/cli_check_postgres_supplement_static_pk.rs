@@ -162,6 +162,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         "follow-up-view-cascade-root",
         "follow-up-view-cascade-table",
         "follow-up-view-create",
+        "follow-up-view-guarded-source",
         "follow-up-view-kind",
         "follow-up-view-late-source",
         "follow-up-view-rename",

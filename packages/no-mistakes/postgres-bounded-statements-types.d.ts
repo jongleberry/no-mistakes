@@ -45,7 +45,7 @@ export interface PostgresBoundedStatementsOptions {
   rawSqlTags?: PostgresRawSqlTag[];
   statements?: PostgresBoundedStatementKind[];
   allow?: { object: string; reason: string }[];
-  /** View cardinality assertions. Migration replay defers checks for views with uncertain bindings. */
+  /** View cardinality assertions. A possible table replacement invalidates a view-only assertion. */
   viewBounds?: Record<string, PostgresViewBoundMode>;
   /** Catalog `table.column` names, each with a nonempty reason. */
   columnBounds?: Record<string, PostgresColumnBound>;

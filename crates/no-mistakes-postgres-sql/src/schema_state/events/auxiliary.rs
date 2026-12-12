@@ -18,6 +18,7 @@ pub struct SqlSchemaCreateView {
     pub materialized: bool,
     pub temporary: bool,
     pub replace: bool,
+    pub if_not_exists: bool,
     pub conditional: bool,
 }
 

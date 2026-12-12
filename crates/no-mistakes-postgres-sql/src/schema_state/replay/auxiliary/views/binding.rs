@@ -1,8 +1,32 @@
 use super::super::super::possible_tables::may_have_untracked_binding;
 use super::{resolve, BTreeMap, BTreeSet, RelationKey, SchemaState, SchemaView, SqlQualifiedName};
-use crate::schema_state::SqlSchemaCreateView;
+use crate::schema_state::{SchemaProvenance, SqlSchemaCreateView};
 
 type SourceBindings<'a> = Vec<(&'a SqlQualifiedName, RelationKey)>;
+
+pub(super) fn creation_step(
+    state: &SchemaState,
+    key: &RelationKey,
+    create: &SqlSchemaCreateView,
+    at: &SchemaProvenance,
+) -> Option<usize> {
+    if create.replace {
+        return state
+            .relations
+            .get(key)?
+            .view
+            .as_ref()
+            .filter(|view| view.has_proven_presence())
+            .and_then(|view| view.creation_step);
+    }
+    // A skipped guard preserves the earlier occupant and its incoming dependencies.
+    if create.if_not_exists
+        && (state.possible_tables.contains_key(key) || state.relations.contains_key(key))
+    {
+        return None;
+    }
+    at.replay_step
+}
 
 pub(super) fn conditional_creation_schema<'a>(
     state: &'a SchemaState,

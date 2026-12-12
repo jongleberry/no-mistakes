@@ -105,6 +105,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "follow-up-view-guarded-source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option viewBounds: public.child_view does not resolve to one catalog view"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.child_view (follow-up-view-guarded-source.sql:9, follow-up-view-guarded-source.sql:13, follow-up-view-guarded-source.sql:16) because migrations were uncertain"
+      ]
+    }
+  },
   "follow-up-view-kind": {
     "exitCode": 0,
     "report": {

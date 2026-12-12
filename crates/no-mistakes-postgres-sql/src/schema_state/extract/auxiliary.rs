@@ -45,6 +45,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 materialized: view.materialized,
                 temporary: view.temporary,
                 replace: view.or_replace,
+                if_not_exists: view.if_not_exists,
                 conditional: false,
             })
         }),

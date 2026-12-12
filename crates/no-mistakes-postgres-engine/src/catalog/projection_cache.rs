@@ -2,9 +2,15 @@ use super::{
     view_definition::{PreparedView, ViewProjections},
     SchemaCatalog,
 };
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use sqlparser::ast::Query;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
+
+pub(super) struct RecoveredQuery {
+    pub query: Box<Query>,
+    pub usage: SqlCatalogUsage,
+}
 
 #[derive(Debug, Default)]
 pub(super) struct ProjectionCache {
@@ -23,7 +29,10 @@ impl SchemaCatalog {
         self.projections.get_or_init(Default::default)
     }
 
-    pub(super) fn cache_recovered_view_queries(&self, mut queries: BTreeMap<String, Box<Query>>) {
+    pub(super) fn cache_recovered_view_queries(
+        &self,
+        mut queries: BTreeMap<String, RecoveredQuery>,
+    ) {
         if queries.is_empty() {
             return;
         }
@@ -32,11 +41,10 @@ impl SchemaCatalog {
             .view_projections
             .get_or_init(Default::default);
         for view in self.views.values() {
-            if let Some(query) = queries.remove(&view.name) {
-                cache.insert(
-                    view.name.clone(),
-                    PreparedView::new(view, Some(query.into())),
-                );
+            if let Some(recovered) = queries.remove(&view.name) {
+                let mut prepared = PreparedView::new(view, Some(recovered.query.into()));
+                prepared.recovered_usage = Some(Arc::new(recovered.usage));
+                cache.insert(view.name.clone(), prepared);
             }
         }
     }

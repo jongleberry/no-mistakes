@@ -6,6 +6,6 @@ rules:
   - rule: postgres-table-shape
     scope: repository
     options:
-      schemaCatalogPath: rows.json
+      schemaCatalogPath: shadowed.json
       sqlInclude: [writes.sql]
       reportWriteOnlyColumns: true

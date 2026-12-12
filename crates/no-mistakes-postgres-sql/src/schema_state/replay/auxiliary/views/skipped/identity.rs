@@ -1,9 +1,14 @@
 use super::{RelationKey, SchemaProvenance, SchemaState};
-use crate::schema_state::ConditionalRename;
+use crate::schema_state::{ConditionalRename, SchemaView};
 
 pub(super) fn record_rename(state: &mut SchemaState, source: &RelationKey, new: &str) {
     let destination = (source.0.clone(), new.to_owned());
-    if state.relations.contains_key(&destination) {
+    if state.relations.get(&destination).is_some_and(|relation| {
+        relation
+            .view
+            .as_ref()
+            .is_none_or(SchemaView::has_proven_presence)
+    }) {
         return;
     }
     // Capture column evidence before the conditional DDL invalidates it.
@@ -12,7 +17,7 @@ pub(super) fn record_rename(state: &mut SchemaState, source: &RelationKey, new: 
         .iter()
         .filter_map(|(key, relation)| {
             let view = relation.view.as_ref()?;
-            if !view.dependencies.contains(source) {
+            if !view.dependencies.contains(source) || view.dependencies.contains(&destination) {
                 return None;
             }
             let unshadowed = view.dependencies_complete

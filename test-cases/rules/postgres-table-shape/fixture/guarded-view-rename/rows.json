@@ -3,6 +3,7 @@
   "coverage": "complete",
   "schema": "public",
   "tables": {
+    "notes": {"columns": {"source_v2": {"nullable": true, "dataType": "text", "ordinalPosition": 1}}},
     "items": {"columns": {
       "id": {"nullable": true, "dataType": "integer", "ordinalPosition": 1},
       "note": {"nullable": true, "dataType": "text", "ordinalPosition": 2}

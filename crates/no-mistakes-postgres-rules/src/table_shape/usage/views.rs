@@ -20,7 +20,11 @@ pub(super) fn collect(catalog: &SchemaCatalog) -> Result<SqlCatalogUsage> {
                 origin.file, origin.line
             ))
         })?;
-        let mut reads = SqlCatalogUsage::collect(&[Statement::Query(Box::new((*query).clone()))]);
+        // Recovery can prove that a bare name is a row, not a scalar column.
+        let mut reads = catalog.recovered_view_usage(&view.name).map_or_else(
+            || SqlCatalogUsage::collect(&[Statement::Query(Box::new((*query).clone()))]),
+            |usage| (*usage).clone(),
+        );
         // A routine can read application rows outside the selected catalog.
         if reads.functions.is_empty()
             && !reads.relations.is_empty()

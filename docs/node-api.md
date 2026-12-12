@@ -1518,8 +1518,9 @@ Vitest tracks eager initialization through runtime imports. Changes to
 closed array and object literals or lazily loaded workspace modules
 select the tests that reach those dependencies through the barrel.
 With a unified diff, the planner also retains runtime paths for removed
-initializers. A workspace load awaited at module scope runs during
-initialization.
+initializers, including dependencies loaded by prior runtime re-exports.
+A workspace load awaited at module scope runs during initialization. An
+instance field loads its dependency on construction.
 
 ## Test plan fallback policy
 

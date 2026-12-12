@@ -129,6 +129,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         fatal_parse_error: false,
         source: stored_source.or_else(|| plan.source.then(|| Arc::<str>::from(source))),
         imports: import_facts.imports,
+        instance_field_imports: import_facts.instance_field_imports,
         eager_require_specifiers: import_facts.eager_require_specifiers,
         imported_bindings: import_facts.imported_bindings,
         exported_bindings: import_facts.exported_bindings,

@@ -208,7 +208,8 @@ path. Namespace imports, dynamic imports, literal `vi.importActual` or
 `vi.importMock` calls, and module initialization keep file-level selection.
 For an initialization path, look for static runtime imports, workspace
 re-exports, or a module-scope workspace load such as `await import()`.
-Supply a unified diff to include removed initializers in the analysis.
+Supply a unified diff to include removed initializers and prior runtime
+re-exports in the analysis. Instance field imports run on construction.
 With only `--changed-file`, the planner sees the current file. An `import type` can explain a change to the imported
 type. A lazy workspace loader and a closed literal such as
 `{ warm: ['amber'] }` select their own consumers through a pure barrel.

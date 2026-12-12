@@ -469,7 +469,6 @@ declare the same entry, all enabled targets are returned deterministically.
 Configured package scopes still apply to the declaring packages; external
 entries do not make neighboring helpers or other packages eligible.
 
-
 ### Vitest barrel tracing
 
 Vitest dependency selection traces named imports through pure re-export
@@ -483,7 +482,8 @@ itself.
 
 A static workspace import or a top-level `await import()` can run an
 initializer as soon as the barrel loads. A workspace import inside a
-lazy loader selects callers of that loader. Type-only consumers stay eligible for changes to the types they
+lazy loader selects callers of that loader. Instance fields load their
+dependencies on construction. Type-only consumers stay eligible for changes to the types they
 import, but a sibling's initialization cannot reach them through a type
 edge. Closed literals such as `{ warm: ['amber'] }` select consumers of the
 export. Computed keys, spreads, and calls can run code while the module
@@ -491,7 +491,8 @@ loads, so the planner keeps the broader runtime paths for them.
 
 A path-only request describes the current checkout. When a patch removes
 code, the planner also checks the previous module body. If that body could
-run an initializer or the patch cannot reconstruct it, tests that load the
+run an initializer (including through a runtime import or re-export), or
+the patch cannot reconstruct it, tests that load the
 barrel can still observe the removal.
 
 ### Backend changes in Playwright plans

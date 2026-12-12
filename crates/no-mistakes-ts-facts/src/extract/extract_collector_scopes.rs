@@ -58,6 +58,9 @@ impl ImportCollector {
                 && self
                     .runtime_reachable_base_depth
                     .is_some_and(|base| self.function_stack.len() <= base + 1);
+            if self.deferred_field_owner.is_some() {
+                self.instance_field_imports.push(self.imports.len());
+            }
             self.imports.push(ExtractedImport {
                 specifier: specifier.to_string(),
                 kind,

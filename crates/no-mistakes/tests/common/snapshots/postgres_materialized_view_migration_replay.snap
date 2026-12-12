@@ -125,6 +125,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "migrations.sql",
+          "line": 15,
+          "message": "migrations.sql: materialized-view:counted_source: unbounded base table public.samples via view grouped_counts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW counted_source AS SELECT id, item_count FROM grouped_counts;",
+          "target": "materialized-view:counted_source"
+        },
+        {
+          "file": "migrations.sql",
           "line": 9,
           "message": "migrations.sql: materialized-view:grouped_source: cannot analyze definition: expected one static SELECT view definition; rewrite it as a supported static SELECT so refresh work is bounded, or allow this materialized view with a reason",
           "rule": "postgres-materialized-view-shape",

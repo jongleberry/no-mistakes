@@ -45,6 +45,11 @@ that retain the same output matches also keep their binding. If the list renames
 grouping may change. PostgreSQL gives input columns precedence over output
 aliases in `GROUP BY`, so substituting an output position could change the result.
 
+The same check applies when `ALTER VIEW` or `ALTER MATERIALIZED VIEW` renames a
+column. In `SELECT id, count(*) AS total FROM samples GROUP BY id`, renaming
+`total` preserves the definition. Renaming `id` leaves the definition unproven
+because the bare key loses its matching output name.
+
 Refresh scheduling and per-view EXPLAIN checks are outside its scope.
 
 ## What it catches/requires

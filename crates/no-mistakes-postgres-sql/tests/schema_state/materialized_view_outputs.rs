@@ -201,3 +201,21 @@ fn declared_columns_preserve_qualified_grouping_and_filtered_count_types() {
     assert!(!labels.coverage.columns.is_proven());
     assert!(!labels.view.as_ref().unwrap().has_proven_definition());
 }
+
+#[test]
+fn grouped_view_rename_keeps_non_key_outputs_but_rejects_a_renamed_bare_key() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-materialized-view-shape/fixture/migration-renames");
+    let loaded = load_sql_files(&fixture, &["migrations.sql"]);
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let counts = state.relation("public", "grouped_counts").unwrap();
+    let view = counts.view.as_ref().unwrap();
+    assert!(view.has_proven_definition());
+    assert_eq!(counts.columns[1].name, "item_count");
+    assert!(view.definition.contains("count(*) AS item_count"));
+    assert!(view.definition.ends_with("GROUP BY id"));
+
+    let ids = state.relation("public", "grouped_ids").unwrap();
+    assert_eq!(ids.columns[0].name, "widget_id");
+    assert!(!ids.view.as_ref().unwrap().has_proven_definition());
+}

@@ -1,0 +1,6 @@
+diff --git a/catalog/copies.json b/catalog/copies.json
+--- a/catalog/copies.json
++++ b/catalog/copies.json
+@@ -1 +1 @@
+-[{"id":"a","descriptor":"day"},{"id":"b","descriptor":"weather"}]
++[{"id":"a","descriptor":"light"},{"id":"b","descriptor":"weather"}]

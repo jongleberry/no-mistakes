@@ -1,0 +1,10 @@
+diff --git a/catalog/aliases.json b/catalog/aliases.json
+--- a/catalog/aliases.json
++++ b/catalog/aliases.json
+@@ -1,5 +1,5 @@
+ [
+-  {"copyId":"a","alias":"sky"},
++  {"copyId":"a","alias":"cloud"},
+   {"copyId":"a","alias":"blue"},
+   {"copyId":"b","alias":"rain"}
+ ]

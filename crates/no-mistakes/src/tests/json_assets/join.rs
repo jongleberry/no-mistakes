@@ -1,0 +1,159 @@
+use super::{diff, keys, ChangedFiles, ChangedKey, PlanArgs, RevisionSources, SourceStore};
+use anyhow::{ensure, Context, Result};
+use no_mistakes::config::v2::schema::{JsonKeyJoin, TestPlanJsonAsset};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Component, Path};
+
+type Lookup = BTreeMap<String, BTreeSet<String>>;
+
+pub(super) struct Joins<'a> {
+    pub root: &'a Path,
+    pub args: &'a PlanArgs,
+    pub collected: &'a ChangedFiles,
+    pub sources: &'a SourceStore,
+    pub revisions: &'a RevisionSources,
+    pub tables: BTreeMap<(JsonKeyJoin, bool), Lookup>,
+}
+
+impl Joins<'_> {
+    pub fn keys(
+        &mut self,
+        path: &Path,
+        policy: &TestPlanJsonAsset,
+        start: Option<usize>,
+    ) -> Result<Vec<ChangedKey>> {
+        let (before, after) = diff::endpoints(
+            self.args,
+            self.collected,
+            self.sources,
+            self.revisions,
+            path,
+        )?;
+        let mut keys = if let Some(index) = start {
+            let step = &policy.key_join[index];
+            edited_rows(&before, &after, step).with_context(|| label(index, step))?
+        } else {
+            keys::changed_keys(
+                &before,
+                &after,
+                policy.record_key.as_deref().unwrap_or("id"),
+            )?
+        };
+        let git = self.collected.git_files.iter().any(|file| file == path);
+        for (index, step) in policy
+            .key_join
+            .iter()
+            .enumerate()
+            .skip(start.map_or(0, |i| i + 1))
+        {
+            if keys.is_empty() {
+                break;
+            }
+            let table = self.table(step, git).with_context(|| label(index, step))?;
+            let mut mapped = BTreeMap::new();
+            for key in keys {
+                for alias in table.get(&key.name).into_iter().flatten() {
+                    mapped
+                        .entry(alias.clone())
+                        .and_modify(|added| *added &= key.added)
+                        .or_insert(key.added);
+                }
+            }
+            keys = literal_keys(mapped);
+        }
+        Ok(keys)
+    }
+
+    fn table(&mut self, step: &JsonKeyJoin, git: bool) -> Result<&Lookup> {
+        let key = (step.clone(), git);
+        if let std::collections::btree_map::Entry::Vacant(entry) = self.tables.entry(key.clone()) {
+            let file = Path::new(&step.file);
+            ensure!(
+                file.components()
+                    .all(|part| matches!(part, Component::Normal(_)))
+                    && file.extension().is_some_and(|ext| ext == "json"),
+                "expected a repository-relative JSON path"
+            );
+            let path = self.root.join(file);
+            let mut table = Lookup::new();
+            // A simultaneous edit can move a mapping. Follow both endpoints.
+            if self.collected.files.contains(&path) {
+                let (before, after) = diff::endpoints(
+                    self.args,
+                    self.collected,
+                    self.sources,
+                    self.revisions,
+                    &path,
+                )?;
+                index_rows(&mut table, &before, step)?;
+                index_rows(&mut table, &after, step)?;
+            } else if git {
+                let source = self
+                    .revisions
+                    .read_git_diff_head(&path)
+                    .context("cannot read Git endpoint")?;
+                index_rows(&mut table, &source, step)?;
+            } else {
+                index_rows(&mut table, &self.sources.read_path(&path)?, step)?;
+            }
+            entry.insert(table);
+        }
+        Ok(&self.tables[&key])
+    }
+}
+
+fn label(index: usize, step: &JsonKeyJoin) -> String {
+    format!("keyJoin step {} ({})", index + 1, step.file)
+}
+
+fn field<'a>(row: &'a Value, name: &str) -> Result<&'a str> {
+    row.get(name)
+        .and_then(Value::as_str)
+        .with_context(|| format!("missing string field {name:?}"))
+}
+
+fn index_rows(table: &mut Lookup, source: &str, step: &JsonKeyJoin) -> Result<()> {
+    for row in serde_json::from_str::<Vec<Value>>(source)? {
+        table
+            .entry(field(&row, &step.record_key)?.to_owned())
+            .or_default()
+            .insert(field(&row, &step.select)?.to_owned());
+    }
+    Ok(())
+}
+
+// Neither column needs to be unique. Compare row counts so a rename keeps
+// both aliases without also selecting unchanged siblings of the same ID.
+fn edited_rows(before: &str, after: &str, step: &JsonKeyJoin) -> Result<Vec<ChangedKey>> {
+    let mut counts = HashMap::new();
+    for (source, delta) in [(before, -1_i64), (after, 1)] {
+        for row in serde_json::from_str::<Vec<Value>>(source)? {
+            field(&row, &step.record_key)?;
+            field(&row, &step.select)?;
+            *counts.entry(row).or_insert(0) += delta;
+        }
+    }
+    let mut mapped = BTreeMap::new();
+    for (row, count) in counts {
+        if count != 0 {
+            let alias = field(&row, &step.select)?.to_owned();
+            mapped
+                .entry(alias)
+                .and_modify(|added| *added &= count > 0)
+                .or_insert(count > 0);
+        }
+    }
+    Ok(literal_keys(mapped))
+}
+
+fn literal_keys(mapped: BTreeMap<String, bool>) -> Vec<ChangedKey> {
+    mapped
+        .into_iter()
+        .map(|(name, added)| ChangedKey {
+            spellings: BTreeSet::from([name.clone()]),
+            name,
+            added,
+        })
+        .collect()
+}

@@ -175,3 +175,16 @@ fn postgres_no_generated_column_writes_issue_5667_followups_snapshot() {
     let rules = report["followups"]["report"]["rules"].as_array().unwrap();
     assert_eq!(rules.len(), 9, "{rules:?}");
 }
+
+#[test]
+fn postgres_no_generated_column_writes_guarded_readd_after_drop_snapshot() {
+    let rule = "postgres-no-generated-column-writes";
+    let root = rules_path(rule, "unit-fixture", "guarded-readd-after-drop");
+    let cases = [("guarded-readd", root.clone(), root.join(".no-mistakes.yml"))];
+    assert_saved_fixture_report(
+        "postgres_no_generated_column_writes_guarded_readd_after_drop",
+        &cases,
+        &[],
+        &[],
+    );
+}

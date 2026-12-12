@@ -1,0 +1,61 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "guarded-readd": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "public.controls.derived",
+          "line": 17,
+          "message": "migration.sql:17: do not write generated column `public.controls.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.controls SET derived = 2;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "public.counters.derived",
+          "line": 25,
+          "message": "migration.sql:25: do not write generated column `public.counters.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.counters SET derived = 2;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "public.samples.derived",
+          "line": 9,
+          "message": "migration.sql:9: do not write generated column `public.samples.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.samples SET derived = 2;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "line": 1,
+          "message": "migration.sql:1: write to `public.samples` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.samples SET derived = 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 19,
+          "message": "migration.sql:19: write to `public.counters` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.counters SET derived = 2;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

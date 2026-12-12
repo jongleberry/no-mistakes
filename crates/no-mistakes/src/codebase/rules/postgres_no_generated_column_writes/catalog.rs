@@ -74,6 +74,13 @@ pub(super) fn pending_generated_from_tables(tables: &LiveTables<'_>) -> Generate
             .iter()
             .filter(|column| column.generated_after_guard == Some(true))
             .map(|column| column.name.to_string())
+            .chain(
+                table
+                    .unreplayed_drops
+                    .iter()
+                    .filter(|(_, pending)| **pending)
+                    .map(|(&name, _)| name.to_owned()),
+            )
             .collect::<std::collections::BTreeSet<_>>();
         if generated.is_empty() {
             continue;

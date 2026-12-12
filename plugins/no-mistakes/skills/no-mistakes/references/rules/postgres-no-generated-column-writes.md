@@ -296,7 +296,11 @@ SQL files that themselves define schema (`CREATE` / `ALTER` / `DROP TABLE`) are
 matched statement by statement against the catalog as of that write, so an
 `INSERT` that precedes a later `DROP TABLE` or ordinary recreation is still
 checked against the generated definition. Other files (TypeScript, DML-only SQL)
-use the final catalog. DDL inside a `DO $$` body follows physical statement
+use the final catalog. When a catalogued generated column was dropped and
+re-added by `ADD COLUMN IF NOT EXISTS`, writes naming it before the drop follow
+`unanalyzableSql` if its earlier generated status is unknown. Writes to other
+named columns and `DEFAULT VALUES` are unaffected by that uncertainty.
+DDL inside a `DO $$` body follows physical statement
 order even when the body and an outer write share a line. `CREATE TABLE ... AS`,
 `LIKE`, `INHERITS`, and partition tables keep an unknown positional column
 order, so positional `INSERT` values are

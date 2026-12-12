@@ -11,6 +11,9 @@ fn unquoted_builtin_spellings_are_not_enum_types() {
         "dec",
         "decimal",
         "float",
+        "numeric(10,2)",
+        "character varying(32)",
+        "timestamp(3) with time zone",
     ] {
         assert!(type_spelling_is_builtin(spelling), "{spelling}");
     }
@@ -18,7 +21,12 @@ fn unquoted_builtin_spellings_are_not_enum_types() {
 
 #[test]
 fn quoted_or_qualified_spellings_can_name_enum_types() {
-    for spelling in ["\"bigint\"", "public.text", "row_state"] {
+    for spelling in [
+        "\"bigint\"",
+        "\"numeric(10,2)\"",
+        "public.text",
+        "row_state",
+    ] {
         assert!(!type_spelling_is_builtin(spelling), "{spelling}");
     }
 }

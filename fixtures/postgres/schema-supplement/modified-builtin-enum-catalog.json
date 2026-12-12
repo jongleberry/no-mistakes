@@ -1,0 +1,37 @@
+{
+  "coverage": "complete",
+  "currentDatabase": "postgres",
+  "formatVersion": 2,
+  "schema": "public",
+  "enums": {
+    "\"numeric(10,2)\"": {
+      "values": [
+        "exact",
+        "rounded"
+      ]
+    }
+  },
+  "tables": {
+    "measurements": {
+      "columns": {
+        "amount": {
+          "dataType": "numeric(10,2)",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "state": {
+          "dataType": "\"numeric(10,2)\"",
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "uniqueConstraints": {}
+    }
+  }
+}

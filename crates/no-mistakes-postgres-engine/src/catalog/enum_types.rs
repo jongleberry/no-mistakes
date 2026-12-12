@@ -4,7 +4,7 @@
 use super::names;
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
 use no_mistakes_postgres_sql::schema_state::{
-    catalog_name_for_display_type, is_catalog_builtin_type_name,
+    catalog_name_for_display_type, is_builtin_format_type, is_catalog_builtin_type_name,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -72,7 +72,8 @@ fn bare_type_spelling_is_builtin(spelling: &str) -> bool {
     }
     let quoted = part.starts_with('"') && part.ends_with('"') && part.len() >= 2;
     !quoted
-        && (catalog_name_for_display_type(&name) != name.as_str()
+        && (is_builtin_format_type(&name)
+            || catalog_name_for_display_type(&name) != name.as_str()
             || matches!(name.as_str(), "int" | "dec" | "decimal" | "float"))
 }
 

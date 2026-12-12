@@ -49,6 +49,44 @@ fn quote_all_identifier_spellings_reconcile_enum_inventory_and_column_types() {
 }
 
 #[test]
+fn modified_builtin_spellings_do_not_classify_as_same_named_enums() {
+    let root = fixture_root();
+    let state = migration_state(&root, "modified-builtin-enum.sql");
+
+    for scope in [None, Some("public")] {
+        let result = supplement_from_file(
+            &state,
+            scope,
+            &root,
+            "modified-builtin-enum-catalog.json",
+            &FsSources,
+        )
+        .unwrap();
+        assert!(
+            result.conflicts.is_empty(),
+            "{scope:?}: {:?}",
+            result.conflicts
+        );
+        let projected = result.project(CatalogTreatment::Sql).unwrap();
+        let table = projected.relation("public.measurements").unwrap();
+        let enum_type = if scope.is_some() {
+            "\"numeric(10,2)\""
+        } else {
+            "public.\"numeric(10,2)\""
+        };
+        assert_eq!(
+            table
+                .columns
+                .iter()
+                .map(|column| column.data_type.as_str())
+                .collect::<Vec<_>>(),
+            ["numeric(10,2)", enum_type],
+            "{scope:?}"
+        );
+    }
+}
+
+#[test]
 fn shadowed_enum_keys_do_not_classify_builtin_types_as_enum() {
     let root = fixture_root();
     let state = migration_state(&root, "shadowed-enum-mixed.sql");

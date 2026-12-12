@@ -19,7 +19,8 @@ pub fn narrowed_ctes(
     };
     let mut uses = CteUses::default();
     if narrowed {
-        uses.query_demands.insert(query, Demand::Narrowed);
+        uses.query_demands
+            .insert(query, Demand::Narrowed.for_query(query));
     }
     uses.record_order(&query.body, outer_order);
     let _ = query.visit_erased(&mut uses);
@@ -88,7 +89,7 @@ impl Visitor for CteUses {
         let demand = self
             .scope
             .enter(query)
-            .map(Demand::Consumer)
+            .map(|id| Demand::Consumer(id).for_query(query))
             .or_else(|| self.query_demands.remove(&(query as *const Query)))
             .unwrap_or(Demand::Whole);
         self.uses.resize_with(self.scope.len(), Uses::default);
@@ -116,7 +117,7 @@ impl Visitor for CteUses {
             let Some((id, alias)) = self.scope.reference(factor) else {
                 return;
             };
-            let narrows = |rows: &WholeRowUses| rows.narrows(Some(&alias));
+            let narrows = |rows: &WholeRowUses| rows.narrows(factor, Some(&alias));
             if order.as_ref().is_some_and(|order| !narrows(order)) {
                 return;
             }

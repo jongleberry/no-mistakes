@@ -99,6 +99,21 @@ fn cte_and_derived_stars_depend_on_the_consuming_projection() {
 }
 
 #[test]
+fn cte_stars_follow_union_width_and_natural_join_operands() {
+    let fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-explicit-columns/fixture/cte-chain-scope/review/boundaries.ts"
+    ));
+    let counts: Vec<_> = fixture
+        .split('`')
+        .skip(1)
+        .step_by(2)
+        .map(|sql| stars(sql).len())
+        .collect();
+    assert_eq!(counts, [1, 1, 1, 0, 1, 1, 0]);
+}
+
+#[test]
 fn returning_stars_follow_the_target_table() {
     assert_eq!(
         returning("UPDATE orders SET status = 'paid' WHERE id = $1 RETURNING *"),

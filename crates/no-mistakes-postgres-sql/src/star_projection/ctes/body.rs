@@ -2,7 +2,47 @@ use super::{CteUses, Demand};
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use crate::star_projection::keeps_narrowing;
-use sqlparser::ast::{OrderByExpr, SetExpr};
+use sqlparser::ast::{OrderByExpr, Query, SelectItem, SelectItemQualifiedWildcardKind, SetExpr};
+
+impl Demand {
+    /// Check width when assigning demand to a query root. Parenthesized arms
+    /// inherit that demand when the traversal reaches them.
+    pub(super) fn for_query(self, query: &Query) -> Self {
+        let mut body = query.body.as_ref();
+        while let SetExpr::Query(query) = body {
+            body = &query.body;
+        }
+        match body {
+            SetExpr::SetOperation { left, right, .. }
+                if has_fixed_width_arm(left) || has_fixed_width_arm(right) =>
+            {
+                Self::Whole
+            }
+            _ => self,
+        }
+    }
+}
+
+fn has_fixed_width_arm(body: &SetExpr) -> bool {
+    match body {
+        SetExpr::Select(select) => !select.projection.iter().any(|item| {
+            matches!(
+                item,
+                SelectItem::Wildcard(_)
+                    | SelectItem::QualifiedWildcard(
+                        SelectItemQualifiedWildcardKind::ObjectName(_),
+                        _,
+                    )
+            )
+        }),
+        SetExpr::Query(query) => has_fixed_width_arm(&query.body),
+        SetExpr::SetOperation { left, right, .. } => {
+            has_fixed_width_arm(left) || has_fixed_width_arm(right)
+        }
+        SetExpr::Table(_) => false,
+        _ => true,
+    }
+}
 
 impl CteUses {
     pub(super) fn record_order(&mut self, body: &SetExpr, order: &[OrderByExpr]) {

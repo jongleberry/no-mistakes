@@ -181,6 +181,11 @@ fn postgres_explicit_columns_narrowed_projections_check_json_snapshot() {
                 rules_path(rule, "fixture", "cte-chain-scope"),
                 rules_path(rule, "configs", "cte-chain-scope.yml"),
             ),
+            (
+                "cte_review_boundaries",
+                rules_path(rule, "fixture", "cte-chain-scope"),
+                rules_path(rule, "configs", "cte-review-boundaries.yml"),
+            ),
         ],
     );
 }

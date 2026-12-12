@@ -32,7 +32,10 @@ named columns from a CTE or derived table (including a `LATERAL` subquery),
 the rule skips that inner projection's star. This also applies through chains
 of non-recursive CTEs when every reference narrows the output. A whole-row use
 such as `cte.*` keeps the source star subject to the catalog and `relations`
-checks, even when another consumer selects named columns. Recursive WITH makes
+checks, even when another consumer selects named columns. A fixed-width
+`UNION ALL` arm keeps forwarded stars visible to the rule. A `NATURAL JOIN`
+uses whole rows from its operands, including inside a parenthesized join.
+Other relations keep their own projection demand. Recursive WITH makes
 every sibling alias local in each body. Non-recursive WITH makes an alias local
 after its definition, so a same-named relation in the body resolves in the
 enclosing scope. A nested declaration's consumers belong to that declaration.

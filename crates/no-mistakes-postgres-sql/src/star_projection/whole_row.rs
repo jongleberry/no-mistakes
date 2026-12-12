@@ -2,16 +2,18 @@ use super::shadow::Shadows;
 use crate::idents::{ident_key, object_name_key};
 use crate::{erased_visit::VisitErased, fx::FxHashSet};
 use sqlparser::ast::{
-    AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint,
-    JoinOperator, OrderByExpr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind,
-    TableFactor, TableWithJoins, Visitor,
+    AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, OrderByExpr, Query, Select,
+    SelectItem, SelectItemQualifiedWildcardKind, TableFactor, Visitor,
 };
 use std::ops::ControlFlow;
+
+mod from;
 
 #[derive(Default)]
 pub struct WholeRowUses {
     all: bool,
     names: FxHashSet<String>,
+    natural_operands: FxHashSet<*const TableFactor>,
     depth: usize,
     field_roots: Vec<*const Expr>,
     shadows: Shadows,
@@ -58,38 +60,20 @@ impl WholeRowUses {
         for expression in order {
             let _ = expression.visit_erased(&mut uses);
         }
-        uses.visit_from(&select.from);
+        uses.visit_from(&select.from, false);
         uses
     }
 
     pub fn narrows_derived(&self, factor: &TableFactor) -> bool {
         matches!(factor, TableFactor::Derived { alias, .. }
-            if self.narrows(alias.as_ref().map(|alias| ident_key(&alias.name)).as_deref()))
+            if self.narrows(factor, alias.as_ref().map(|alias| ident_key(&alias.name)).as_deref()))
     }
-    pub(super) fn narrows(&self, name: Option<&str>) -> bool {
-        !self.all && name.is_none_or(|name| !self.names.contains(name))
-    }
-
-    fn visit_factor(&mut self, factor: &TableFactor) {
-        if let TableFactor::NestedJoin {
-            table_with_joins, ..
-        } = factor
-        {
-            self.visit_from(std::slice::from_ref(table_with_joins));
-        } else if !matches!(factor, TableFactor::Derived { lateral: false, .. }) {
-            let _ = factor.visit_erased(self);
-        }
-    }
-
-    fn visit_from(&mut self, from: &[TableWithJoins]) {
-        for table in from {
-            self.visit_factor(&table.relation);
-            for join in &table.joins {
-                self.visit_factor(&join.relation);
-                let _ = join.join_operator.visit_erased(self);
-                self.all |= is_natural(&join.join_operator);
-            }
-        }
+    pub(super) fn narrows(&self, factor: &TableFactor, name: Option<&str>) -> bool {
+        !self.all
+            && !self
+                .natural_operands
+                .contains(&(factor as *const TableFactor))
+            && name.is_none_or(|name| !self.names.contains(name))
     }
 
     fn record_projection(&mut self, item: &SelectItem) {
@@ -107,20 +91,6 @@ impl WholeRowUses {
             self.names.insert(name);
         }
     }
-}
-
-fn is_natural(op: &JoinOperator) -> bool {
-    use JoinOperator::*;
-    matches!(
-        op,
-        Join(JoinConstraint::Natural)
-            | Inner(JoinConstraint::Natural)
-            | Left(JoinConstraint::Natural)
-            | LeftOuter(JoinConstraint::Natural)
-            | Right(JoinConstraint::Natural)
-            | RightOuter(JoinConstraint::Natural)
-            | FullOuter(JoinConstraint::Natural)
-    )
 }
 
 impl Visitor for WholeRowUses {

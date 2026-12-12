@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "matching": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:pg_jobs.added: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "ALTER TABLE public.pg_jobs ADD COLUMN added text;",
+          "target": "column:pg_jobs.added"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:owners.label: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.owners (event_id integer, label text);",
+          "target": "column:owners.label"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:events.later: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "ALTER TABLE public.events ADD COLUMN later text;",
+          "target": "column:events.later"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

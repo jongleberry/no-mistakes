@@ -130,7 +130,7 @@ fn migration_shape_distinguishes_argument_labels_from_column_reads() {
 }
 
 #[test]
-fn migration_shape_keeps_the_read_gap_when_a_catalog_only_confirms_view_presence() {
+fn migration_shape_recovers_a_surviving_joined_wildcard_from_its_original_columns() {
     let root = fixture_root();
     let migration = "joined-view-after-cascade.sql";
     let source = std::fs::read_to_string(root.join(migration)).unwrap();
@@ -161,12 +161,14 @@ fn migration_shape_keeps_the_read_gap_when_a_catalog_only_confirms_view_presence
 
     let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
     let view = observed.view_relation("joined_events").unwrap();
-    assert!(view.definition.is_empty());
+    assert!(!view.definition.is_empty());
+    assert_eq!(observed.view_definition_gaps().count(), 0);
     assert_eq!(
-        observed.view_definition_gaps().collect::<Vec<_>>(),
-        [crate::catalog::CatalogObjectRef::View(
-            "joined_events".into()
-        )]
+        observed
+            .recovered_view_reads("joined_events")
+            .unwrap()
+            .columns,
+        ["id".into(), "payload".into(), "event_id".into()].into()
     );
 }
 

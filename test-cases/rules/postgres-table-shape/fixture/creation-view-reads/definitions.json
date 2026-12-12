@@ -1,0 +1,17 @@
+{
+  "comma_sources": "SELECT e.event_id, e.details FROM events e, owners o WHERE e.event_id = o.event_id",
+  "derived": "SELECT e.event_id, e.details FROM (SELECT event_id, details FROM events) e JOIN owners o ON e.event_id = o.event_id",
+  "mixed_projection": "SELECT e.*, e.details FROM events e JOIN owners o ON e.event_id = o.event_id",
+  "extra_filter": "SELECT e.event_id, e.details FROM events e JOIN owners o ON e.event_id = o.event_id WHERE o.label IS NOT NULL",
+  "extra_column": "SELECT e.event_id, e.details, e.later FROM events e JOIN owners o ON e.event_id = o.event_id",
+  "wrong_owner": "SELECT o.event_id, e.details FROM events e JOIN owners o ON e.event_id = o.event_id",
+  "reordered": "SELECT e.details, e.event_id FROM events e JOIN owners o ON e.event_id = o.event_id",
+  "wrong_expression": "SELECT e.event_id, upper(e.details) FROM events e JOIN owners o ON e.event_id = o.event_id",
+  "ambiguous": "SELECT event_id, details FROM events e JOIN owners o ON e.event_id = o.event_id",
+  "after_add": "SELECT job_id, payload, added FROM pg_jobs",
+  "collision": "SELECT oid FROM public.pg_class",
+  "system_collision": "SELECT oid FROM pg_class",
+  "future": "SELECT id FROM pg_future",
+  "stale_routine": "SELECT name FROM pg_settings WHERE setting = pg_catalog.text(true)",
+  "qualified": "SELECT e.event_id, e.details, e.later FROM public.owners o JOIN public.events e ON e.event_id = o.event_id"
+}

@@ -545,6 +545,12 @@ the application’s repository or project file inventory. Use
   `--connection-env`. The supplied view's reads must agree with replay.
   If a stored view reads a system relation, export the saved catalog with
   `no-mistakes postgres catalog --search-path-schema pg_catalog`.
+  Include that inventory for bare application names such as `pg_jobs` too,
+  or qualify the table explicitly. For a joined `SELECT e.*`, keep the
+  original table layout in the migration history. PostgreSQL exports the
+  creation-time column list, so adding later columns to the saved definition
+  changes its reads. A literal `pg_catalog.text('on')` can appear in the
+  export as `'on'::text`. Keep actual routine calls in the export.
   A possibly surviving view after a cascade remains an evidence gap until
   the catalog provides a compatible definition or establishes its absence.
 

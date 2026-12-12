@@ -2,6 +2,10 @@
 
 ## Setup
 
+For overloaded functions with trailing defaults, qualify the call and give the
+supplied arguments exact types. If two declarations share that prefix, supply
+the remaining arguments to identify the intended overload.
+
 When replay warns about declared columns and `GROUP BY`, qualify an input key
 with its table alias. For an output alias, use the final name directly in the
 projection and keep the grouping reference consistent with it.

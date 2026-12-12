@@ -55,6 +55,11 @@ and ordinary tables without descendants keep their key proofs. An ordinary equal
 an arbitrary function name does not establish a window. Plain time ranges may
 use `now`, `current_timestamp`, `current_date`, or `localtimestamp`. Definitions use the existing SQL view parser and
 required-predicate analysis; the request catalog shares parsed definitions with other view checks. Unsupported definitions are reported for review.
+A qualified call such as `public.is_active(1)` can identify an integer overload
+even when a text overload also accepts one argument through trailing defaults.
+If two declarations have the same supplied integer prefix and both can omit
+their remaining arguments, replay keeps the definition unproven.
+
 Migration replay preserves `COUNT(*) FILTER (WHERE ...)` when the aggregate
 can be bound to `pg_catalog.count`. The `FILTER` applies to the aggregate's
 input rows and does not by itself bound the underlying table scan.

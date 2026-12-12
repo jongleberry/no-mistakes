@@ -2,6 +2,29 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "defaults": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations.sql",
+          "line": 6,
+          "message": "migrations.sql: materialized-view:active_items: unbounded base table public.items; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.active_items AS",
+          "target": "materialized-view:active_items"
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:ambiguous_items at migrations.sql:11 has no proven definition (unbound function call public.is_active); supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
   "grouped": {
     "exitCode": 1,
     "report": {

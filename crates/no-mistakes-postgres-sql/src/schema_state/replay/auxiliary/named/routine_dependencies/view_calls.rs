@@ -59,26 +59,24 @@ fn resolve_view_call(
     }
     call.name.schema.as_ref()?;
     let signature = super::super::canonical_arguments(state, call.argument_types.as_deref()?);
-    let default_match = candidates.iter().find(|key| {
-        let function = &state.functions[*key];
-        !function.has_variadic_input()
-            && key.argument_types.len() > signature.len()
-            && key.argument_types.starts_with(&signature)
+    // Arity filtering already proved the omitted tail is optional. An exact
+    // supplied prefix outranks coercions, but two identical prefixes tie.
+    let mut exact = candidates.iter().filter(|key| {
+        !state.functions[*key].has_variadic_input() && key.argument_types.starts_with(&signature)
     });
-    if let Some(key) = default_match {
-        // Only prove omitted defaults when there are no competing declarations.
-        return (candidates.len() == 1 && state.functions[key].has_proven_identity())
-            .then(|| key.clone());
+    let key = exact.next()?;
+    if exact.next().is_some() || !state.functions[key].has_proven_identity() {
+        return None;
     }
-    candidates
-        .iter()
-        .find(|key| {
-            let function = &state.functions[*key];
-            key.argument_types == signature
-                && function.has_proven_identity()
-                && !function.has_variadic_input()
+    if key.argument_types.len() > signature.len()
+        && candidates.iter().any(|other| {
+            let function = &state.functions[other];
+            function.has_variadic_input() || !function.has_proven_identity()
         })
-        .cloned()
+    {
+        return None;
+    }
+    Some(key.clone())
 }
 
 fn accepts_arity(state: &SchemaState, key: &SchemaFunctionKey, count: usize) -> bool {

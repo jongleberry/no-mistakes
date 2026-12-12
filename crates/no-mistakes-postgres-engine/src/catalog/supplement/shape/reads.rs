@@ -10,6 +10,8 @@ mod renamed;
 
 #[cfg(test)]
 mod conditional_source_tests;
+#[cfg(test)]
+mod creation_tests;
 
 pub(super) fn recovered_definition(
     view: &SchemaView,
@@ -21,7 +23,7 @@ pub(super) fn recovered_definition(
         .search_path_evidence
         .get("pg_catalog")
         .and_then(Option::as_ref);
-    let authored = view_query_evidence(
+    let mut authored = view_query_evidence(
         &view.definition,
         None,
         None,
@@ -48,10 +50,11 @@ pub(super) fn recovered_definition(
             )
         })
         .collect::<BTreeSet<_>>();
+    let bindings = matching_relations(view, &observed_relations, snapshot)?;
+    view.reconcile_projection(&mut authored, &observed.query, &observed_relations)?;
     let authored_columns = view
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
-    let bindings = matching_relations(view, &observed_relations, snapshot)?;
     let matching_columns = if bindings.renames.is_empty() && view.natural_join_columns.is_none() {
         authored_columns == &observed.usage.columns
     } else {
@@ -70,7 +73,7 @@ pub(super) fn recovered_definition(
             .iter()
             .all(|(schema, _)| schema == "pg_catalog");
     let same_system_read_exclusion = !only_system_relations
-        || authored.usage.functions.is_empty() == observed.usage.functions.is_empty();
+        || authored.has_routine_reads(view) != observed.usage.functions.is_empty();
     (same_system_read_exclusion
         && matching_columns
         && wildcard_reads(&authored.usage, &relation.schema, &bindings)

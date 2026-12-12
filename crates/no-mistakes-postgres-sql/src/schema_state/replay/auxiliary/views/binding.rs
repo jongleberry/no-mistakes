@@ -130,7 +130,7 @@ pub(super) fn unresolved_source_path_limits(
         .collect()
 }
 
-fn view_search_path(state: &SchemaState) -> Vec<String> {
+pub(super) fn view_search_path(state: &SchemaState) -> Vec<String> {
     // An implicit pg_catalog follows an implicit or first-position pg_temp.
     let mut path = resolve::effective_search_path(state);
     if !path.iter().any(|schema| schema == "pg_catalog") {

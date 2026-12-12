@@ -44,6 +44,18 @@ A view that reads only system relations outside the catalog projection
 and makes no routine calls contributes no direct reads for same-named
 application columns.
 
+PostgreSQL stores a view's wildcard as the columns visible at creation.
+A matching catalog can therefore establish the reads of `SELECT e.*` in a
+join even after a column is added to `e`. An export that includes the later
+column or reads it in a filter still leaves a gap. For an application table
+such as `pg_jobs`, the original search path and a system inventory must also
+rule out an earlier system table. A real collision such as `pg_class` cannot
+be resolved to the application table on the strength of its columns alone.
+
+For system-only views, PostgreSQL can store `pg_catalog.text('on')` as
+`'on'::text`. Both spellings represent the same literal conversion. A real
+routine call such as `pg_catalog.text(true)` still counts as a call.
+
 Use `commentReasonTokens` to require evidence in the table comment.
 A matching table passes when its comment contains any configured token as a
 case-sensitive, whitespace-delimited word. For example, `Owner: worker`

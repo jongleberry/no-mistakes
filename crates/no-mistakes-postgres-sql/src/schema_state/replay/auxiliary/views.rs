@@ -156,6 +156,9 @@ pub(in crate::schema_state::replay) fn create(
             provenance: at.clone(),
             view: Some(SchemaView {
                 creation_step,
+                wildcard_layout: unavailable_wildcard
+                    .as_ref()
+                    .and_then(|_| wildcard::recovery_layout(state, create, known_path)),
                 definition,
                 direct_columns,
                 natural_join_columns,
@@ -188,7 +191,6 @@ pub(in crate::schema_state::replay) fn create(
         },
     );
 }
-
 fn view_kind(materialized: bool) -> SchemaRelationKind {
     if materialized {
         SchemaRelationKind::MaterializedView

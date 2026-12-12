@@ -1,8 +1,10 @@
+mod recovery;
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use crate::schema_state::replay::alter::expressions::pg_ident;
 use crate::schema_state::{SchemaRelation, SchemaState};
 use crate::select_ast::select_from_relation;
+pub(super) use recovery::recovery_layout;
 use sqlparser::ast::{
     Expr, Ident, ObjectName, Query, SelectItem, SelectItemQualifiedWildcardKind, SetExpr,
     TableAlias, TableFactor, Visitor,

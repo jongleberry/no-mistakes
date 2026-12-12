@@ -189,3 +189,30 @@ fn guarded_view_rename_preserves_other_source_checks() {
         assert!(message.contains("could not prove this view definition"), "{report}");
     }
 }
+
+#[test]
+fn creation_view_reads_check_json_snapshot() {
+    use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path("postgres-table-shape", "fixture", "creation-view-reads");
+    let report = assert_saved_fixture_report(
+        "postgres_creation_view_reads",
+        &[("matching", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let targets: std::collections::BTreeSet<_> = report["matching"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| rule["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        std::collections::BTreeSet::from([
+            "column:events.later",
+            "column:owners.label",
+            "column:pg_jobs.added"
+        ])
+    );
+}

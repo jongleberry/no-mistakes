@@ -1,0 +1,5 @@
+[timing] read.source: 1.000ms (parallel; non-additive)
+[timing] tests_plan.graph_build: 70.000ms
+[timing] tests_plan.render: 5.000ms
+[timing] invocation.dispatch: 100.000ms
+[work] graph.builds: 1

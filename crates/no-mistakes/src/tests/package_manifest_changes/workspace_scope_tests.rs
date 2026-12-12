@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises package manifest handling through tests plan
 use crate::tests::{PlanArgs, TestFramework};
 use std::path::PathBuf;
 

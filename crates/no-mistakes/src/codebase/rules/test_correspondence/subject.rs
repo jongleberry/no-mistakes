@@ -11,7 +11,14 @@ impl Application<'_> {
     }
 
     pub(super) fn test_location(&self, file: &Path, package: &Path) -> Option<TestLocation> {
-        self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file), self.test_project_source(package))
+        let facts = &self.graph.rust_test_facts;
+        self.layout.test_location(
+            file,
+            package,
+            facts.explicit_test(file),
+            facts.test_only_module(file),
+            self.test_project_source(package),
+        )
     }
 
     pub(super) fn is_test_support(&self, file: &Path) -> bool {

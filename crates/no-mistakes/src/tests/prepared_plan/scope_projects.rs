@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::scope::extend_unique;
 use super::scope_server_routes::ServerRouteProjects;
 use crate::codebase::rules::path_filter::GlobMatcher;

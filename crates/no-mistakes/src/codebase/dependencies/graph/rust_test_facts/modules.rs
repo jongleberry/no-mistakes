@@ -13,10 +13,15 @@ pub(super) struct Module<'a> {
     pub(super) inline: Vec<String>,
 }
 
+struct Attachment<'a> {
+    module: Module<'a>,
+    test_only: bool,
+}
+
 pub(super) struct Modules<'a> {
     pub(super) files: &'a PathSet,
     roots: &'a PathSet,
-    parents: FxHashMap<PathBuf, Vec<Module<'a>>>,
+    parents: FxHashMap<PathBuf, Vec<Attachment<'a>>>,
     children: FxHashMap<Module<'a>, FxHashMap<&'a str, Option<&'a Path>>>,
     inventory: FxHashMap<&'a Path, (&'a Path, &'a Parsed)>,
 }
@@ -50,14 +55,22 @@ impl<'a> Modules<'a> {
             }));
         index.register_modules(parsed);
         for parents in index.parents.values_mut() {
-            parents.dedup();
+            parents.dedup_by(|right, left| {
+                if right.module != left.module {
+                    return false;
+                }
+                left.test_only &= right.test_only;
+                true
+            });
         }
         index
     }
 
     pub(super) fn attachments(&self) -> impl Iterator<Item = (&Path, &Path)> {
         self.parents.iter().flat_map(|(child, parents)| {
-            parents.iter().map(|parent| (parent.file, child.as_path()))
+            parents
+                .iter()
+                .map(|parent| (parent.module.file, child.as_path()))
         })
     }
 
@@ -68,7 +81,7 @@ impl<'a> Modules<'a> {
         let [parent] = self.parents.get(module.file)?.as_slice() else {
             return None;
         };
-        Some(parent.clone())
+        Some(parent.module.clone())
     }
 
     pub(super) fn crate_root(&self, file: &'a Path) -> Option<Module<'a>> {
@@ -84,7 +97,7 @@ impl<'a> Modules<'a> {
             let [parent] = parent.as_slice() else {
                 return None;
             };
-            module = parent.clone();
+            module = parent.module.clone();
         }
         None
     }

@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::{AssetChange, ChangedKey};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphFiles, NodeId};
 use no_mistakes::codebase::ts_source::{

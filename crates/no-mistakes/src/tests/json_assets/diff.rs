@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::keys::{self, ChangedKey};
 use crate::tests::changed_files::{has_explicit_diff_source, ChangedFiles};
 use crate::tests::config_invalidation::apply_unified_hunks;

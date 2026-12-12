@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::closure_edges::{advance_frontier, ClosureFiles, ClosureScope};
 use super::closure_repo::build_final_graph_files;
 use super::PreparedTestPlanRequest;

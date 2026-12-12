@@ -13,6 +13,13 @@ The location check reports tests without a matching source and can also report
 sources without tests. The subject check reports tests that reference a
 different module or only reference sources in another crate or package.
 
+For Rust, Cargo's crate-root `tests/` directory contains integration tests.
+A production module like `src/tests/format.rs` remains eligible for the
+source-to-test check. A `tests/mod.rs` sidecar qualifies when its declaration
+or file is gated by `cfg(test)`. Nested directories can help map identified
+tests to their sources. Repositories with a different layout can
+configure test-directory markers.
+
 ## Valid example
 
 `src/button.test.ts` sits next to `src/button.ts` and imports it.

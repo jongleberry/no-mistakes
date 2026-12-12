@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::ts_source::json_key_uses::{Binding, JsonKeyUseIndex};
 use std::collections::{BTreeSet, HashSet};

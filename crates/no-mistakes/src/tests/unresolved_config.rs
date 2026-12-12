@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::prepared_plan::PreparedTestPlanRequest;
 use super::{PlanArgs, TestFramework, TestPlan, Warning};
 use crate::config::v2::schema::UnresolvedTestConfig;

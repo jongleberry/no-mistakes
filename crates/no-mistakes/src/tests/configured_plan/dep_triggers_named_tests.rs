@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: pattern helpers are imported by the parent from the dependency trigger module
 use super::{compile_ordered_patterns, matches_ordered};
 
 #[test]

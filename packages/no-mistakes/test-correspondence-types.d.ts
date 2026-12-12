@@ -20,6 +20,7 @@ export type TestCorrespondenceCheck = "location" | "subject";
 export interface TestCorrespondenceOptions {
   language?: TestCorrespondenceLanguage;
   testNamePatterns?: string[];
+  /** For Rust, only the implicit crate-root tests directory identifies tests by path alone. */
   testDirectories?: string[];
   sourceDirectories?: string[];
   stemSuffixesToStrip?: string[];

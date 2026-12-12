@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::scope_server_routes::ServerRouteProjects;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_resolver::normalize_path;

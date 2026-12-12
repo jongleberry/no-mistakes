@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/shade/**"]
+    options:
+      language: rust
+      direction: test-to-source

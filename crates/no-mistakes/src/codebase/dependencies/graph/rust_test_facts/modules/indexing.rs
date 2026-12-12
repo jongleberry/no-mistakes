@@ -1,4 +1,4 @@
-use super::{declared_file, Module, Modules, ParsedFile};
+use super::{declared_file, Attachment, Module, Modules, ParsedFile};
 use crate::fx::FxHashSet;
 use std::path::Path;
 
@@ -53,7 +53,10 @@ impl<'a> Modules<'a> {
                 self.parents
                     .entry(child.to_path_buf())
                     .or_default()
-                    .push(parent);
+                    .push(Attachment {
+                        module: parent,
+                        test_only: declaration.test_only,
+                    });
                 pending.push((
                     child,
                     self.roots.contains(child) || declaration.path.is_some(),

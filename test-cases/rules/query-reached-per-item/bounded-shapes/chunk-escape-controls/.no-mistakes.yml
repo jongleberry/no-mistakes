@@ -1,0 +1,15 @@
+effects:
+  postgres:
+    targets:
+      - { module: ./rows.mjs, export: readRows }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]
+  - rule: no-single-enqueue-in-loop
+    scope: repository
+    options:
+      single:
+        - module: ./queue.mjs
+          export: enqueueParcel

@@ -100,6 +100,13 @@ fn target_matches(
     site: &ResolvedCallSite,
     resolved: &ResolvedModules,
 ) -> bool {
+    // Canonical identity also reaches local callers of the exported function.
+    if !site
+        .targets()
+        .all(|candidate| matches!(candidate.target, KnownCallTargetRef::ModuleExport { .. }))
+    {
+        return false;
+    }
     graph.matches_module_export(module, export, site)
         || resolved
             .files(module)

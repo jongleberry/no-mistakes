@@ -474,7 +474,9 @@ The async APIs are `changesDiff(options)` and `testsPlan({ changes, ...options }
 
 If the loader maps IDs to aliases, set `keyJoin` to an ordered list of
 `{ file, recordKey, select }` steps. Each JSON array maps matching string
-fields to the next keys. See the [join example](docs/configuration/test-plan.md#json-assets).
+fields to the next keys. For wrapped arrays, match the first step against
+the array path, record ID, full record path and enclosing object keys.
+Expect aliases for both the array and the record when both have rows. See the [join example](docs/configuration/test-plan.md#json-assets).
 
 For wrapped objects, match the original property name, including any dots.
 For a path like `messages.a.detail.text`, both `a` and `detail` could be IDs,

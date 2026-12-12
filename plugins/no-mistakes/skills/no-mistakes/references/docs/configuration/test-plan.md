@@ -321,6 +321,16 @@ IDs into the literal keys passed to the accessor. For example, a change to
 ID `a` matches both rows in
 `[{"copyId":"a","alias":"sky"},{"copyId":"a","alias":"blue"}]`.
 The planner follows `t("sky")` and `t("blue")`.
+For an array such as `{"a":[{"id":"ok","label":"Sky"}]}`, an edit to
+`label` matches the array path `a`, the record ID `ok` and its full path
+`a.ok`. A reader can look up the array by `a` and then read its first
+record. Dropping that path when `ok` has a row would miss that reader.
+Object ancestors above the array also remain eligible.
+
+This can select extra tests. In `{"messages":[{"id":"a"},{"id":"messages"}]}`,
+editing `a` can also select consumers of the unchanged record `messages`.
+The join table alone cannot distinguish that ID from a reader of the
+array, so the planner keeps both.
 
 ```yaml
 testPlan:

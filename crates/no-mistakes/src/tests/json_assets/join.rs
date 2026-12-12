@@ -68,7 +68,8 @@ impl Joins<'_> {
                         label(index, step)
                     );
                 }
-                // Source paths have multiple spellings. Later steps emit literal keys.
+                // The array path can itself be a joined ID. A matching record
+                // ID does not rule out readers of the enclosing array.
                 for alias in key
                     .spellings
                     .iter()

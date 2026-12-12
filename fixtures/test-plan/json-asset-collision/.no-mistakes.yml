@@ -1,0 +1,16 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+rules: []
+testPlan:
+  jsonAssets:
+    catalog/translations/*.json:
+      recordKey: id
+      accessors: [t]
+      keyJoin:
+        - file: catalog/copies.json
+          recordKey: id
+          select: id
+        - file: catalog/aliases.json
+          recordKey: copyId
+          select: alias

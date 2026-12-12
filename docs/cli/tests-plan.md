@@ -618,7 +618,8 @@ uses them. When the planner cannot narrow an asset safely, the
 `json-asset-key-fallback` warning states why the planner traced the whole
 file. Key selection can only narrow the ordinary plan. The changed-file
 inventory continues to list the original JSON path. With `keyJoin`, reason
-keys are the final accessor arguments. A change to a join file follows the
+keys are the final accessor arguments. Wrapped arrays join on the changed
+the array path, record IDs, full record paths and enclosing object keys. A change to a join file follows the
 remaining steps from both sides of the edit.
 
 This works with the configured Vitest, Playwright, and Jest plans and the

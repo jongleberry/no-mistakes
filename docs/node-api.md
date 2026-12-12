@@ -1661,7 +1661,10 @@ The async `testsPlan(options)` API applies the same JSON asset policy as
 with type `json-asset-key` has the exported type
 `JsonAssetKeyImpactEdgeDetail` and lists the changed keys used by the next
 file in the reason path. For a configured `keyJoin`, these keys are the
-final literal aliases. The changed file remains the edited JSON path. A `json-asset-key-fallback` warning explains when
+final literal aliases. For wrapped arrays, the first join retains record IDs,
+full record paths, the array path and enclosing object keys. Matches on
+the record and the array both contribute aliases.
+The changed file remains the edited JSON path. A `json-asset-key-fallback` warning explains when
 selection used the same whole-file tests as the policy-disabled plan. Key
 selection can only narrow that plan. Multiple potential ID levels or competing matches
 produce the same warning and keep the ordinary tests. See

@@ -117,7 +117,14 @@ fn json_asset_joins_preserve_duplicate_alias_order_and_check_unmapped_readers() 
 
 #[test]
 fn json_asset_joins_match_nested_object_and_wrapped_record_spellings() {
-    for shape in ["nested", "wrapped", "wrapped-object"] {
+    for (shape, reader) in [
+        ("nested", "nested"),
+        ("wrapped-object", "wrapped-object"),
+        ("wrapped", "wrapped"),
+        ("empty-object", "nested"),
+        ("nested-array", "nested-array"),
+        ("id-array", "id-array"),
+    ] {
         let fixture = gitignore_fixture::materialize_saved(FIXTURE);
         let root = fixture.path();
         std::fs::copy(
@@ -126,7 +133,7 @@ fn json_asset_joins_match_nested_object_and_wrapped_record_spellings() {
         )
         .unwrap();
         std::fs::copy(
-            root.join(format!("{shape}-reader.txt")),
+            root.join(format!("{reader}-reader.txt")),
             root.join("reader.ts"),
         )
         .unwrap();
@@ -195,4 +202,59 @@ fn json_asset_joins_do_not_treat_a_nested_field_as_a_sibling_record_id() {
         "ambiguous JSON object ID",
     );
     insta::assert_snapshot!("deep_object_join", result["warnings"].to_string());
+}
+
+#[test]
+fn json_asset_joins_retain_array_paths_even_when_record_ids_match() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-collision");
+    let result = plan(
+        fixture.path(),
+        Some("vitest"),
+        &["--diff", "collision.diff"],
+    );
+    assert_eq!(
+        selected(&result),
+        json!(["blue.test.ts", "rain.test.ts", "sky.test.ts"])
+    );
+    assert_eq!(result["warnings"], json!([]));
+    insta::assert_snapshot!(
+        "wrapped_record_reasons",
+        result["selected_tests"].to_string()
+    );
+}
+
+#[test]
+fn json_asset_joins_keep_an_edited_record_named_after_its_wrapper() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-collision");
+    let result = plan(
+        fixture.path(),
+        Some("vitest"),
+        &["--diff", "wrapper-id.diff"],
+    );
+    assert_eq!(selected(&result), json!(["rain.test.ts"]));
+    assert_eq!(result["warnings"], json!([]));
+}
+
+#[test]
+fn json_asset_joins_follow_both_a_record_and_the_array_that_contains_it() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    for (from, to) in [
+        ("id-array.txt", "catalog/translations/en.json"),
+        ("id-array-reader.txt", "reader.ts"),
+        ("id-array-copies.txt", "catalog/copies.json"),
+        ("id-array-aliases.txt", "catalog/aliases.json"),
+    ] {
+        std::fs::copy(root.join(from), root.join(to)).unwrap();
+    }
+    let result = plan(root, Some("vitest"), &["--diff", "id-array.diff"]);
+    assert_eq!(
+        selected(&result),
+        json!(["blue.test.ts", "rain.test.ts", "sky.test.ts"])
+    );
+    assert_eq!(result["warnings"], json!([]));
+    insta::assert_snapshot!(
+        "array_and_record_reasons",
+        result["selected_tests"].to_string()
+    );
 }

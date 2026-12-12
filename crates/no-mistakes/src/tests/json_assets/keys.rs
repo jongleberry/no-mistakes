@@ -60,6 +60,7 @@ fn compare(
             for key in keys {
                 if old.get(key) != new.get(key) {
                     let mut child = path.to_vec();
+                    // Keep the ID as one component, even when it contains dots.
                     child.push(key);
                     changed.push(path_key(&child, !old.contains_key(key)));
                 }

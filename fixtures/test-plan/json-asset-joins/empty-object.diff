@@ -1,0 +1,6 @@
+diff --git a/catalog/translations/en.json b/catalog/translations/en.json
+--- a/catalog/translations/en.json
++++ b/catalog/translations/en.json
+@@ -1 +1 @@
+-{"b":{"value":"Rain"}}
++{"a":{},"b":{"value":"Rain"}}

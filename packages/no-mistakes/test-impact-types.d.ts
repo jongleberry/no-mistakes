@@ -14,7 +14,8 @@ export type ImpactEdgeDetail =
 
 export interface JsonAssetKeyImpactEdgeDetail {
   type: "json-asset-key";
-  /** Keys used by the next file in the reason path, including final aliases after keyJoin. */
+  /** Keys used by the next file in the reason path, including final aliases after keyJoin.
+   * Wrapped arrays retain aliases for both the array path and the edited record. */
   keys: string[];
 }
 

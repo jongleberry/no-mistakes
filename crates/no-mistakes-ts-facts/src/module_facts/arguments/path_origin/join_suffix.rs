@@ -24,8 +24,14 @@ impl PathOrigin {
     fn record_suffix(&mut self, text: &str) {
         if !self.dynamic && text.starts_with('/') {
             let suffix = Self::literal(text);
-            if !suffix.raw_parent_steps && !suffix.ambiguous_segments && !suffix.dynamic {
-                self.known_join_suffix = suffix.segments.len();
+            if !suffix.ambiguous_segments && !suffix.dynamic {
+                // Literal normalization already canceled paired parent steps.
+                // Unpaired parents consume the prefix and prove no components.
+                self.known_join_suffix = suffix
+                    .segments
+                    .iter()
+                    .skip_while(|part| *part == "..")
+                    .count();
             }
         }
     }

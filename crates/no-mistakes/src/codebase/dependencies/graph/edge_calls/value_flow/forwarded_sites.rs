@@ -95,13 +95,12 @@ pub(super) fn defaults_for_call(
     flow: &mut ValueFlowResolution<'_, '_>,
     file: &std::path::Path,
     call: &ValueCall,
-    target: &TsFileFacts,
-    owner: CallableId,
+    slots: &std::collections::BTreeSet<usize>,
 ) -> Vec<(usize, bool)> {
     let mut defaults = Vec::new();
     let caller = flow.facts.get_ts_facts(file);
-    for init in target.value_flow.initializers.get(&owner).into_iter().flatten() {
-        let value = flow.invocation_argument_with(file, call, init.slot, |_, _, position, arg| {
+    for &slot in slots {
+        let value = flow.invocation_argument_with(file, call, slot, |_, _, position, arg| {
             if position.is_some_and(|slot| caller.is_some_and(|facts| {
                 facts.value_flow.callbacks.defined_literals.contains(&(call.offset, call.end, slot))
             })) {
@@ -114,8 +113,8 @@ pub(super) fn defaults_for_call(
             }
         });
         match value {
-            None | Some(FlowValue::Undefined) => defaults.push((init.slot, true)),
-            Some(FlowValue::Uncallable) => defaults.push((init.slot, false)),
+            None | Some(FlowValue::Undefined) => defaults.push((slot, true)),
+            Some(FlowValue::Uncallable) => defaults.push((slot, false)),
             _ => {}
         }
     }
@@ -140,13 +139,19 @@ pub(super) fn parameter_calls<'a>(
                     canonical_parameter: None,
                 },
             );
-            calls.entry((site.file.clone(), owner)).or_default().push((site, parameter));
-        } else if facts.get_ts_facts(&site.file).is_some_and(|file| {
-            site.in_conditional_parameters(file) && file.value_flow.initializers.contains_key(&owner)
-        }) {
-            // A default may call a helper directly. Its source prerequisites
-            // still depend on the incoming arguments even without a callback.
-            calls.entry((site.file.clone(), owner)).or_default();
+            calls.entry((site.file.clone(), owner)).or_default().callbacks.push((site, parameter));
+        }
+    }
+    // Include synthetic accessor and built-in callback occurrences as well
+    // as direct calls, even when no callback parameter is involved.
+    for site in sites.iter().chain(&assertions.sites) {
+        let Some(owner) = site.caller_id else { continue };
+        let Some(file) = facts.get_ts_facts(&site.file) else { continue };
+        let Some(initializers) = file.value_flow.initializers.get(&owner) else { continue };
+        if let Some(init) = initializers.iter().find(|init| init.span.contains(&site.offset)) {
+            if site.is_reachable(file) {
+                calls.entry((site.file.clone(), owner)).or_default().slots.insert(init.slot);
+            }
         }
     }
     calls

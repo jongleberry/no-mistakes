@@ -9,7 +9,14 @@ mod sites;
 pub(super) use sites::{assertion_execution_site, invoked_parameter, is_generator_target};
 use sites::{record_edges, unknown_projection, value_call};
 
-type ParameterCalls<'a> = FxHashMap<(PathBuf, CallableId), Vec<(&'a ResolvedCallSite, ValueParameter)>>;
+type ParameterCalls<'a> = FxHashMap<(PathBuf, CallableId), ParameterSites<'a>>;
+
+#[derive(Default)]
+struct ParameterSites<'a> {
+    callbacks: Vec<(&'a ResolvedCallSite, ValueParameter)>,
+    // Only slots with an occurrence can change an assertion traversal.
+    slots: std::collections::BTreeSet<usize>,
+}
 
 pub(in super::super::super) fn project_forwarded_callbacks(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -79,7 +86,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         };
         // Argument layout is independent of whether this call runs. The
         // enclosing entry gates traversal into nested initializer calls.
-        let defaults = sites::defaults_for_call(&mut flow, &outer.file, call, target_facts, *owner);
+        let defaults = sites::defaults_for_call(&mut flow, &outer.file, call, &calls.slots);
         let defaults = if defaults.is_empty() {
             &[][..]
         } else {
@@ -91,7 +98,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             continue;
         }
         let table = file_facts.value_flow.for_of.runner_dispatches.get(&outer.offset);
-        for (inner, parameter) in calls {
+        for (inner, parameter) in &calls.callbacks {
             if inner.in_conditional_parameters(target_facts)
                 && inner.initializer_execution(target_facts, defaults) != Some(true) {
                 continue;

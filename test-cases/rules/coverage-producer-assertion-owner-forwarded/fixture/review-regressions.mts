@@ -180,3 +180,16 @@ export function boundNestedTable() {
 export function boundSkippedNestedTable() {
   for (const runner of dualTable['skipped']) invoke(runner)
 }
+
+function labeled(callback: () => void, setup = callback(), label: null = null) {
+  return [setup, label]
+}
+const noLabel = labeled.bind(null, verify)
+const explicitLabel = labeled.bind(null, verify, undefined, null)
+const proofRows = { same: [noLabel, explicitLabel], distinct: [dual, dualSkipped] } as const
+export function equivalentDefaults() {
+  for (const runner of proofRows['same']) invoke(runner)
+}
+export function distinctDefaults() {
+  for (const runner of proofRows['distinct']) invoke(runner)
+}

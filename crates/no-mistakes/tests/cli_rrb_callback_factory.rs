@@ -118,6 +118,10 @@ fn query_reached_per_item_forwarded_suppression_check_json_snapshot() {
     let records = reports["forwarded"]["report"]["suppressed"]
         .as_array()
         .unwrap();
+    assert_eq!(
+        records.iter().filter(|record| record["line"] == 58).count(),
+        1
+    );
     for line in [53, 54] {
         assert!(records
             .iter()

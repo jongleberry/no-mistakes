@@ -24,6 +24,7 @@ fn dummy_site(target: CallTarget) -> CallSite {
         source_callee: "tx".to_owned(),
         callee_expr: ArgExpr::Unknown,
         arguments: vec![],
+        bound_count: 0,
         spread_at: None,
         target,
     }

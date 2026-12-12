@@ -53,3 +53,41 @@ export async function passed(url) {
   }
   await finish(client);
 }
+
+export async function captured(client, url) {
+  async function finish(connection) {
+    connection.release();
+    await fetch(url);
+  }
+  const run = finish.bind(null, client);
+  {
+    const client = await pool.connect();
+    await run();
+    client.release();
+  }
+}
+
+export async function releaseArgument(url) {
+  const client = await pool.connect();
+  async function finish(connection) {
+    connection.release(await fetch(url));
+  }
+  await finish(client);
+}
+
+export async function header(url) {
+  const client = await pool.connect();
+  async function finish() {
+    while (await fetch(url)) break;
+    client.release();
+  }
+  await finish();
+}
+
+export async function defaults(url) {
+  const client = await pool.connect();
+  async function finish(value = fetch(url)) {
+    client.release();
+  }
+  await finish();
+}

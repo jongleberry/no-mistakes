@@ -92,7 +92,7 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
                 parameter: param.map(|p| p.index),
                 owner: guard.owner.0,
                 name: guard.name.clone(),
-                before_release: guard.before_release.clone(),
+                after_release: guard.after_release.clone(),
             })
         })
         .collect()

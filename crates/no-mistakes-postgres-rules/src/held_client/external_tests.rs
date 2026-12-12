@@ -20,6 +20,7 @@ fn site(offset: u32, callee_expr: ArgExpr, target: CallTarget) -> CallSite {
         source_callee: "call".to_owned(),
         callee_expr,
         arguments: vec![],
+        bound_count: 0,
         spread_at: None,
         target,
     }

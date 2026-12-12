@@ -102,6 +102,11 @@ pub(in crate::schema_state::replay) fn create(
         None
     };
     let comment = previous.and_then(|old| old.comment.clone());
+    let creation_step = if create.replace {
+        previous.and_then(|old| old.view.as_ref()?.creation_step)
+    } else {
+        at.replay_step
+    };
     let comment_provenance = previous.and_then(|old| old.comment_provenance.clone());
     let triggers = previous.map(|old| old.triggers.clone()).unwrap_or_default();
     let mut coverage = RelationCoverage::proven();
@@ -154,6 +159,7 @@ pub(in crate::schema_state::replay) fn create(
             coverage,
             provenance: at.clone(),
             view: Some(SchemaView {
+                creation_step,
                 definition,
                 direct_columns,
                 type_dependencies: types.named_types,

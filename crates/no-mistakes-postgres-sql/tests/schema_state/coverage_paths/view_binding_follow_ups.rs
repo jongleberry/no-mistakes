@@ -2,6 +2,17 @@ use super::replay_review_fixture;
 use no_mistakes_postgres_sql::SchemaRelationKind;
 
 #[test]
+fn possible_cascade_excludes_views_created_after_the_dependent() {
+    let state = replay_review_fixture("follow-up-view-late-source.sql");
+    let child = state.relation("public", "child_view").unwrap();
+    assert!(child.view.as_ref().unwrap().has_proven_presence());
+    assert_eq!(
+        state.omitted_relation_kind(&("public".into(), "child_view".into())),
+        Some(SchemaRelationKind::View)
+    );
+}
+
+#[test]
 fn possible_view_cascade_matches_unresolved_creation_paths() {
     let state = replay_review_fixture("follow-up-view-cascade-candidates.sql");
     for name in ["child_view", "grandchild_view"] {

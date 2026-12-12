@@ -163,6 +163,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         "follow-up-view-cascade-table",
         "follow-up-view-create",
         "follow-up-view-kind",
+        "follow-up-view-late-source",
         "follow-up-view-rename",
         "follow-up-view-rename-cascade",
     ]
@@ -186,18 +187,14 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
     for case in [
         "follow-up-view-cascade-table",
         "follow-up-view-kind",
+        "follow-up-view-late-source",
         "follow-up-view-rename",
     ] {
         assert_eq!(result[case]["exitCode"], 0, "{case}: {result}");
         assert_eq!(result[case]["report"]["rules"], serde_json::json!([]));
     }
-    assert_eq!(
-        result["follow-up-view-cascade-table"]["report"]["warnings"]
-            .as_array()
-            .unwrap()
-            .len(),
-        1
-    );
+    let warnings = &result["follow-up-view-cascade-table"]["report"]["warnings"];
+    assert_eq!(warnings.as_array().unwrap().len(), 1);
 }
 
 #[test]

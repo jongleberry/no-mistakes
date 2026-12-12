@@ -2,12 +2,17 @@ use super::super::{BTreeMap, BTreeSet, RelationKey, SchemaState};
 
 struct UnresolvedSource<'a> {
     dependent: &'a RelationKey,
+    definition_step: Option<usize>,
     schema: Option<&'a str>,
     creation_path: Option<&'a [String]>,
 }
 
 impl UnresolvedSource<'_> {
-    fn matches_schema(&self, schema: &str) -> bool {
+    fn could_bind(&self, schema: &str, creation_step: Option<usize>) -> bool {
+        if matches!((creation_step, self.definition_step), (Some(created), Some(defined)) if created > defined)
+        {
+            return false;
+        }
         match self.schema {
             Some(qualified) => qualified == schema,
             None => self
@@ -24,11 +29,10 @@ pub(in crate::schema_state::replay::auxiliary::views) fn dependent_view_keys(
 ) -> BTreeSet<RelationKey> {
     let mut by_dependency = BTreeMap::<_, Vec<_>>::new();
     let mut by_unresolved_name = BTreeMap::<_, Vec<_>>::new();
-    for (key, view) in state
-        .relations
-        .iter()
-        .filter_map(|(key, rel)| rel.view.as_ref().map(|view| (key, view)))
-    {
+    for (key, relation) in &state.relations {
+        let Some(view) = &relation.view else {
+            continue;
+        };
         for dependency in view
             .dependencies
             .iter()
@@ -44,6 +48,7 @@ pub(in crate::schema_state::replay::auxiliary::views) fn dependent_view_keys(
                     .or_default()
                     .push(UnresolvedSource {
                         dependent: key,
+                        definition_step: relation.provenance.replay_step,
                         schema: source.schema.as_deref(),
                         creation_path: view.unresolved_source_path_for(&source.name),
                     });
@@ -58,10 +63,14 @@ pub(in crate::schema_state::replay::auxiliary::views) fn dependent_view_keys(
                 queue.extend(children);
             }
             if let Some(candidates) = by_unresolved_name.get(key.1.as_str()) {
+                let creation_step = state
+                    .relations
+                    .get(key)
+                    .and_then(|relation| relation.view.as_ref()?.creation_step);
                 queue.extend(
                     candidates
                         .iter()
-                        .filter(|source| source.matches_schema(&key.0))
+                        .filter(|source| source.could_bind(&key.0, creation_step))
                         .map(|source| source.dependent),
                 );
             }

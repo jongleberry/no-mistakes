@@ -239,3 +239,17 @@ fn postgres_runtime_table_shapes_check_json_snapshot() {
 mod finding_literals;
 #[path = "cli_check_postgres_supplement_scoping/schema_gap_policy.rs"]
 mod schema_gap_policy;
+
+#[test]
+fn postgres_bounded_join_database_check_json_snapshot() {
+    let root = coverage_scoping_root().join("supplement-relation");
+    let reports = assert_saved_fixture_report(
+        "postgres_bounded_join_database",
+        &[("database", root.clone(), root.join("check.yml"))],
+        &[],
+        &["--catalog-conflict-treatment", "database"],
+    );
+    let report = &reports["database"]["report"];
+    assert!(report["rules"].as_array().unwrap().is_empty());
+    assert_eq!(report["warnings"].as_array().unwrap().len(), 1);
+}

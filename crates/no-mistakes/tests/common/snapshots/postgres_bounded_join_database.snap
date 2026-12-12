@@ -1,0 +1,19 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "database": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL catalog conflict table:public.pending_items (relationKind), replay.sql:3: migration value \"table\", catalog value null"
+      ]
+    }
+  }
+}

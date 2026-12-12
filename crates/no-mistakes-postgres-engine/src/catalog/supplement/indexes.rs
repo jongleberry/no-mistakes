@@ -60,7 +60,9 @@ pub(super) fn merge(
         }
         known.valid = supplied.valid;
         known.ready = supplied.ready;
-        known.live = supplied.live.or(known.live);
+        // Replay withholds index state with a false placeholder. An omitted legacy live
+        // flag must use the same default as a directly loaded catalog.
+        known.live = supplied.live;
         known.static_uniqueness = false;
         known.state_unobserved = false;
         // A legacy supplement can leave liveness unknown. Preserve replay's ordering evidence

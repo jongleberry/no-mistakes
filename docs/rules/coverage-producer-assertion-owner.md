@@ -93,4 +93,17 @@ does not discard its sibling groups. When one member is definitively missing an
 assertion owner, that definite missing-member finding takes precedence over
 `unanalyzable` even if another member is unresolved or cut off by a traversal bound.
 
+## When a helper dispatches a runner table
+
+In the [saved fixture](../../test-cases/rules/coverage-producer-assertion-owner-forwarded/fixture/review-regressions.mts),
+`boundedNestedTable` calls `equal(1, 1)` directly, then calls `dispatchMixed(key)`.
+The direct assertion covers the producer. The rule still needs to check every
+runner that `mixed[key]` can select.
+
+With [`maxNodes: 1`](../../test-cases/rules/coverage-producer-assertion-owner-forwarded/fixture/review-regressions.yml),
+the producer uses the only node, so traversal stops before it reaches the
+table. The rule reports a `traversal-limit` cause. When checking this producer
+alone, `unanalyzable: advise` puts an advisory in `advisories` (exit 0), while
+`unanalyzable: report` puts a finding in `rules` (exit 1).
+
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-producer-assertion-owner.md).

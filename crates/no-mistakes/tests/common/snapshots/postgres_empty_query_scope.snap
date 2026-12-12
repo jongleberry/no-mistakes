@@ -2,6 +2,20 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "bounded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
   "empty": {
     "exitCode": 0,
     "report": {
@@ -31,6 +45,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "migration-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "native-only": {
     "exitCode": 0,
     "report": {
       "advisories": [],

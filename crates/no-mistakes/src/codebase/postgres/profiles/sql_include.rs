@@ -138,8 +138,24 @@ pub(in crate::codebase::postgres) fn has_query_input(
     if selected.is_empty() {
         return Ok(false);
     }
-    if let Some(options) = SqlOptions::for_rule(rule)? {
-        let (include, exclude) = options.native_filters(id);
+    let options: super::EmbeddedSqlRuleOptions = rule.try_rule_options()?;
+    let filter = rules::RuleGlobFilter::new(id, &options.include, &options.exclude)?;
+    if id == "postgres-no-generated-column-writes" {
+        // sqlInclude scopes the schema. The write scan independently accepts SQL files.
+        if selected.iter().any(|path| {
+            path.extension().is_some_and(|ext| ext == "sql")
+                && filter.includes(&relative_slash_path(root, path))
+        }) {
+            return Ok(true);
+        }
+    } else if let Some(options) = SqlOptions::for_rule(rule)? {
+        let (include, exclude): (&[String], &[String]) = match id {
+            "postgres-bounded-statements" => (&options.include, &options.exclude),
+            "postgres-grouping-not-aggregation"
+            | "postgres-json-relation-ids"
+            | "postgres-no-transformed-uuid-predicates" => (&[], &options.exclude),
+            _ => options.native_filters(id),
+        };
         let filter = rules::RuleGlobFilter::new(id, include, exclude)?;
         let sql = postgres::compile_sql_include(&options.sql_include)?;
         if selected.iter().any(|path| {
@@ -150,9 +166,10 @@ pub(in crate::codebase::postgres) fn has_query_input(
             return Ok(true);
         }
     }
-    let options: super::EmbeddedSqlRuleOptions = rule.try_rule_options()?;
-    let filter = rules::RuleGlobFilter::new(id, &options.include, &options.exclude)?;
     let profile = super::collect::embedded_profile(id, &options);
+    if !profile.selects_executors() && options.trusted_sql_tags.is_empty() {
+        return Ok(false);
+    }
     let non_ts = super::scans::supports_non_ts(id)
         && config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
     Ok(selected.iter().any(|path| {

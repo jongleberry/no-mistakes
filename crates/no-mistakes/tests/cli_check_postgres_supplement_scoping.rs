@@ -287,7 +287,13 @@ fn postgres_empty_query_scope_check_json_snapshot() {
         .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/query-include-scope");
     assert_saved_fixture(
         "postgres_empty_query_scope",
-        &["empty", "migration-only", "excluded"]
-            .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+        &[
+            "empty",
+            "migration-only",
+            "excluded",
+            "bounded",
+            "native-only",
+        ]
+        .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
     );
 }

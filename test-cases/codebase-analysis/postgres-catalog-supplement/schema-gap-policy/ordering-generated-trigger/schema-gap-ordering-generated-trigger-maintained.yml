@@ -5,6 +5,8 @@ rules:
   - rule: postgres-no-generated-column-writes
     scope: repository
     options:
+      include: [write.sql]
+      sqlInclude: [01_accounts.sql]
       executorNames: []
       schemaCatalogPath: catalog.json
       triggerMaintainedColumns: [updated_at]

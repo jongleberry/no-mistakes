@@ -150,7 +150,7 @@ fn query_reached_per_item_outer_routes_check_json_snapshot() {
         lines,
         [
             11, 19, 41, 42, 42, 50, 58, 71, 81, 85, 123, 131, 157, 167, 167, 199, 212, 217, 233,
-            237
+            237, 253
         ]
     );
     assert_eq!(report["advisories"][0]["line"], 41);
@@ -164,7 +164,7 @@ fn query_reached_per_item_outer_routes_check_json_snapshot() {
                     && item["reason"].as_str().unwrap().ends_with(&suffix))
         );
     }
-    for line in [23, 80, 103, 111, 149, 184, 188, 206, 229] {
+    for line in [23, 80, 103, 111, 149, 184, 188, 206, 229, 257] {
         assert!(records
             .iter()
             .any(|item| item["line"] == line && item["sourceFile"] == "pages.mts"));

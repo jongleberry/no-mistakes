@@ -90,6 +90,8 @@ in a loop, a local closure invoked per item, and a named iterator callback.
 For direct calls, a parameter default runs when the argument is omitted or
 proven `undefined`. Arguments supplied through `.bind()` count before the
 arguments at the call site. An unknown argument layout cannot prove a default runs.
+This proof requires one resolved target. If an override and fallback can
+receive different arguments, call the fallback directly in its own branch.
 A custom `map` method that directly invokes its first parameter inherits
 repetition from a loop around the method call. Returning the callback alone
 does not run it. A synchronous generator runs when its result is spread into

@@ -141,6 +141,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "routes.mts",
           "import": "load",
+          "line": 253,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via Reader/read → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "read(page = load(write)) {",
+          "target": "postgres: Reader/read → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
           "line": 50,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via one → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
@@ -341,6 +350,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceFile": "pages.mts",
           "sourceLine": "await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 257,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via Reader/supplied → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "supplied(page = load(write)) {"
         },
         {
           "directive": {

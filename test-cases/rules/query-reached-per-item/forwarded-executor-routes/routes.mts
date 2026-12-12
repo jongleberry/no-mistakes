@@ -248,3 +248,20 @@ export function bindings(ids: number[]) {
     withoutPrefix();
   }
 }
+
+export class Reader {
+  read(page = load(write)) {
+    return page;
+  }
+
+  supplied(page = load(write)) {
+    return page;
+  }
+
+  run(ids: number[]) {
+    for (const id of ids) {
+      this.read();
+      this.supplied(Promise.resolve());
+    }
+  }
+}

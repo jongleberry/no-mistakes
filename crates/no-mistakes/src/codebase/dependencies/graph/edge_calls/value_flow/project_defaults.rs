@@ -95,6 +95,22 @@ fn direct_method_default(
     owner: CallableId,
     slot: usize,
 ) -> bool {
+    if call.spread_at.is_some_and(|first| slot >= first)
+        || !matches!(
+            call.arguments.get(slot),
+            None | Some(ValueExpression::Undefined)
+        )
+    {
+        return false;
+    }
+    if let Some(method) = index.resolve_this_member(
+        site.caller.as_deref(),
+        site.caller_id,
+        &site.source_callee,
+        site.invocation,
+    ) {
+        return method.callable_id == Some(owner);
+    }
     let ValueExpression::Member(base, _) = &call.callee else {
         return false;
     };
@@ -119,9 +135,4 @@ fn direct_method_default(
     )
     .and_then(|scope| index.unique_scope_id(scope))
         == Some(owner)
-        && call.spread_at.is_none_or(|first| slot < first)
-        && matches!(
-            call.arguments.get(slot),
-            None | Some(ValueExpression::Undefined)
-        )
 }

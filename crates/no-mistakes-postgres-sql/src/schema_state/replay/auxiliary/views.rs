@@ -98,13 +98,10 @@ pub(in crate::schema_state::replay) fn create(
         || function_calls.has_unbound_call();
     let definition = definition.unwrap_or_else(|| create.query.to_string());
     let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
-    let direct_columns = if dependencies.len() == 1 {
-        dependencies
-            .first()
-            .and_then(|key| columns::direct_columns(&create.query, &state.relations[key]))
-    } else {
-        None
-    };
+    let direct_columns = dependencies
+        .first()
+        .filter(|_| dependencies.len() == 1)
+        .and_then(|key| columns::direct_columns(&create.query, &state.relations[key]));
     let comment = previous.and_then(|old| old.comment.clone());
     let creation_step = binding::creation_step(state, &key, create, at);
     let comment_provenance = previous.and_then(|old| old.comment_provenance.clone());

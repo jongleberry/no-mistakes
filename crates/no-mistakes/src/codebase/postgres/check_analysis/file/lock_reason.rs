@@ -1,23 +1,18 @@
 use oxc_allocator::Vec as ArenaVec;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, CallExpression, Comment, Function, Program, Statement,
+    Argument, ArrowFunctionExpression, CallExpression, Comment, Expression, Function, Program,
+    Statement, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::identifier::is_white_space;
 use oxc_syntax::scope::ScopeFlags;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum LockReasonScope {
-    Callback(u32),
-    StandaloneArrow(u32),
-}
-
 #[derive(Default)]
 pub(crate) struct LockReasonSyntax {
     pub(crate) semicolons: Vec<u32>,
     pub(crate) call_ends: crate::fx::FxHashMap<u32, u32>,
-    pub(crate) function_scope_changes: Vec<(u32, Option<LockReasonScope>)>,
+    pub(crate) function_scope_changes: Vec<(u32, Option<u32>)>,
 }
 
 impl LockReasonSyntax {
@@ -28,6 +23,7 @@ impl LockReasonSyntax {
             syntax: Self::default(),
             function_scope: None,
             inside_argument: false,
+            declared_arrow: None,
         };
         visitor.visit_program(program);
         visitor.syntax.semicolons.sort_unstable();
@@ -44,8 +40,9 @@ struct Collector<'s> {
     source: &'s str,
     comments: &'s [Comment],
     syntax: LockReasonSyntax,
-    function_scope: Option<LockReasonScope>,
+    function_scope: Option<u32>,
     inside_argument: bool,
+    declared_arrow: Option<u32>,
 }
 
 impl Collector<'_> {
@@ -58,12 +55,7 @@ impl Collector<'_> {
         if concise {
             span.end = self.trailing_comment_end(span.end);
         }
-        let scope = if self.inside_argument {
-            LockReasonScope::Callback(span.start)
-        } else {
-            LockReasonScope::StandaloneArrow(span.start)
-        };
-        let parent = self.function_scope.replace(scope);
+        let parent = self.function_scope.replace(span.start);
         let changes = &mut self.syntax.function_scope_changes;
         changes.push((span.start, self.function_scope));
         visit(self);
@@ -123,7 +115,26 @@ impl<'a> Visit<'a> for Collector<'_> {
         });
     }
 
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        let previous = self.declared_arrow;
+        self.declared_arrow = match declaration.declarations.as_slice() {
+            [only] => match only.init.as_ref().map(Expression::get_inner_expression) {
+                Some(Expression::ArrowFunctionExpression(arrow)) => Some(arrow.span.start),
+                _ => None,
+            },
+            _ => None,
+        };
+        walk::walk_variable_declaration(self, declaration);
+        self.declared_arrow = previous;
+    }
+
     fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'a>) {
+        // Only a single direct initializer shares its declaration's reason.
+        // Nested arrows and array elements need their own scope.
+        if !self.inside_argument && self.declared_arrow == Some(function.span.start) {
+            walk::walk_arrow_function_expression(self, function);
+            return;
+        }
         self.visit_in_function_scope(function.span, function.body.is_expression(), |visitor| {
             walk::walk_arrow_function_expression(visitor, function);
         });

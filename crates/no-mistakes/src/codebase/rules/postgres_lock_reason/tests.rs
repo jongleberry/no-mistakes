@@ -430,7 +430,10 @@ fn standalone_arrows_keep_their_own_lock_reasons() {
 
     for (file, expected) in [
         ("locks.ts", &[Valid, Absent, Valid][..]),
-        ("trailing.ts", &[Absent, Valid, Valid][..]),
+        (
+            "trailing.ts",
+            &[Absent, Valid, Valid, Valid, Absent, Valid, Absent][..],
+        ),
     ] {
         let source = std::fs::read_to_string(fixture("standalone-arrow-scope").join(file)).unwrap();
         let index = parse_ts_index(&source);

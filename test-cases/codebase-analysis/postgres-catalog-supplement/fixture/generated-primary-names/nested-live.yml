@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: loom
+  sqlInclude: [nested.sql]
+  conflicts: error
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: nested.json
+      patterns:
+        table: '^[a-z]+$'

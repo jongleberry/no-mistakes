@@ -67,7 +67,9 @@ available there. Suppress an intentional exception with a reasoned `allow`
 entry targeting the exact `constraint:<table>.<constraint>` identity. The
 catalog schema types are exported from `no-mistakes` for typed callers.
 Check reports retain findings for independently declared partition foreign keys
-when a conditional migration leaves the parent primary index name uncertain.
+even on nested leaves when a conditional migration leaves the parent primary
+index name uncertain. Catalog comparison skips inherited foreign keys on
+ordinary leaves, matching the generated catalog.
 
 The [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 rule also runs through async `check()` and prepared `analyzeProject()` check

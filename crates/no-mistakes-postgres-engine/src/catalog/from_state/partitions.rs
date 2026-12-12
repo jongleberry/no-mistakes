@@ -1,5 +1,5 @@
 use super::super::snapshot::SnapshotPartition;
-use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
+use no_mistakes_postgres_sql::{SchemaForeignKey, SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct PartitionFacts<'a> {
@@ -133,3 +133,12 @@ fn matching_rename_peer<'a>(
 
 #[cfg(test)]
 mod tests;
+
+// Match catalog.sql: only partitioned nodes expose cloned foreign keys.
+pub(in crate::catalog) fn catalog_foreign_keys(
+    relation: &SchemaRelation,
+) -> impl Iterator<Item = (&String, &SchemaForeignKey)> {
+    relation.foreign_keys.iter().filter(|(_, key)| {
+        key.partition_of.is_none() || relation.kind == SchemaRelationKind::PartitionedTable
+    })
+}

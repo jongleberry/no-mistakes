@@ -136,7 +136,7 @@ export function flow(
 ): Promise<WithInvocationResult<FlowReport>>;
 /**
  * Run configured checks, including migration-backed PostgreSQL key type checks.
- * An unresolved partition primary index preserves independent foreign-key findings.
+ * An unresolved partition primary index preserves local foreign-key findings throughout the subtree.
  */
 export function check(
   options?: WithInvocationOptions<CheckOptions>,

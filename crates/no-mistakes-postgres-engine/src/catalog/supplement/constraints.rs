@@ -33,7 +33,7 @@ pub(super) fn merge(
     compare_map(
         &baseline.foreign_keys,
         &candidate.foreign_keys,
-        &relation.foreign_keys,
+        crate::catalog::from_state::catalog_foreign_keys(relation),
         |key| &key.provenance,
         &relation.provenance,
         foreign_key_matches,
@@ -87,10 +87,10 @@ fn compare_primary_key(
     );
 }
 
-fn compare_map<T: Serialize + PartialEq, U>(
+fn compare_map<'a, T: Serialize + PartialEq, U: 'a>(
     baseline: &BTreeMap<String, T>,
     candidate: &BTreeMap<String, T>,
-    origins: &BTreeMap<String, U>,
+    origins: impl IntoIterator<Item = (&'a String, &'a U)>,
     provenance: impl Fn(&U) -> &SchemaProvenance,
     relation_provenance: &SchemaProvenance,
     equivalent: impl Fn(&T, &T) -> bool,

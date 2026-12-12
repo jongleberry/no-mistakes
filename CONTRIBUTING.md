@@ -429,8 +429,10 @@ when a changed path matches `isNativeInput` in
 packages, Cargo/toolchain/build scripts, or native CI/release wiring). A
 docs-only, postgres-rule-only, or non-platform Rust pull request skips those
 native jobs on `pull_request` (Linux Rust tests and coverage still run whenever
-the diff matches the Rust input allowlist, and Linux runtime and JavaScript
-checks always run); merge-queue runs, pushes to `main`, and manual dispatches
+the diff matches the Rust input allowlist). [Internal Rust source
+PRs](docs/development/ci-builds.md#internal-rust-source-pull-requests) keep
+Linux runtime and Cargo package verification but skip JS and Linux API checks.
+Merge-queue runs, pushes to `main`, and manual dispatches
 still select the native jobs for any Rust change. The pull request diff starts at
 the merge base with the base branch, so a workflow edit that exists only on the
 base does not count. `Tests with coverage` treats intentional skips as success.

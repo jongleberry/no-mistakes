@@ -425,7 +425,6 @@ test("internal Rust PRs skip JS consumers but still require patch coverage", () 
   assert.match(jobs.changes.outputs["internal-rust"], /github.event_name == 'pull_request'/);
   const results = { changes: { result: "success", outputs: { "internal-rust": "true" } } };
   for (const id of [
-    "packages",
     "javascript-shards",
     "javascript-coverage",
     "linux-api-tests",
@@ -444,6 +443,13 @@ test("internal Rust PRs skip JS consumers but still require patch coverage", () 
     }).status;
   assert.equal(gate("success"), 0);
   assert.equal(gate("skipped"), 1);
-  results.packages.result = "failure";
+  assert.doesNotMatch(jobs.packages.if, /internal-rust/);
+  const step = (name) => jobs.packages.steps.find((step) => step.name === name);
+  assert.equal(step("Check Cargo packages").if, "${{ needs.changes.outputs.rust == 'true' }}");
+  assert.match(step("Check npm packages").if, /internal-rust != 'true'/);
+  results.packages = { result: "skipped" };
+  assert.equal(gate("success"), 1);
+  results.packages.result = "success";
+  results["linux-api-tests"].result = "failure";
   assert.equal(gate("success"), 1);
 });

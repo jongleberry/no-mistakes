@@ -121,7 +121,7 @@ The current validation graph is organized as follows:
   suites, platform packaging, Cargo/toolchain/build scripts, and native
   CI/release wiring (#5818). Non-platform Rust crates, non-native fixtures, and
   docs skip macOS and Windows jobs on `pull_request` (non-platform Rust inputs
-  keep full Linux Rust coverage and API tests, while docs-only pull requests
+  keep Linux Rust coverage, while docs-only pull requests
   outside `FULL_TEST_PREFIXES` and `FULL_TEST_FILES` also skip Linux runtime
   builds, JavaScript shards, and package checks), and the merge queue and `main`
   pushes still select
@@ -325,6 +325,22 @@ rows keep the shared `linux-runtime-v1` snapshot that the Linux runtime,
 packages, N-API and merge-queue Rust test jobs restore. The source policy job
 scans tracked binaries before setting up pnpm and keeps running in parallel
 with Rust compilation.
+
+## Internal Rust source pull requests
+
+When every path matches `crates/<crate>/src/**/*.rs` (including files directly
+under `src`), CI checks the direct owners before expanding reverse dependencies.
+Changes to the CLI or N-API crate keep consumer checks. So do changes that
+select the lockfile or Actions rules crates through any dependency, since
+Linux API tests own their cross-runtime contracts. Unknown ownership and
+mixed diffs keep the normal checks.
+
+Other internal Rust source PRs skip JavaScript shards and their coverage merge,
+npm packaging, Linux API tests and shadow planning. Rust tests still cover
+reverse dependencies. Linux runtime builds, AST analysis, Cargo package
+verification and changed-line coverage still run. A downstream CLI or addon
+output regression may first surface in the merge queue, where JS and Linux API
+tests run. Cargo verification stays on the PR because the queue skips packaging.
 
 ## Rust input allowlist
 
@@ -1909,7 +1925,7 @@ its first parent, which a depth-two checkout includes. The source policy job
 runs the coverage tooling tests in parallel with the instrumented build.
 Merge-queue Rust tests run without instrumentation.
 
-The gate downloads the merged JavaScript LCOV, the merged `.github/scripts`
+The gate downloads JavaScript LCOV when JS shards run, the merged `.github/scripts`
 LCOV from `quality-source`, and, when Rust runs, the Linux Rust LCOV from the
 selected Cargo packages plus the Windows and macOS LCOV exports from
 `native-rust-tests`, `native-rust-tests-macos`, `native-api-tests`, and
@@ -1973,7 +1989,8 @@ scope. One test-only `#[cfg(not(coverage))]` gate remains:
 
 ## Shadow test planning
 
-Pull requests also run `shadow-test-plan` (`Shadow test planning`,
+Pull requests with Linux runtime builds outside the internal Rust scope run
+`shadow-test-plan` (`Shadow test planning`,
 [`.github/scripts/shadow-test-plan.mts`](../../.github/scripts/shadow-test-plan.mts))
 on `ubuntu-slim` after `changes` and `linux-runtime`. The job resolves the
 checked-out synthetic merge commit (`HEAD`) and its first parent (`HEAD^1`) from

@@ -21,7 +21,9 @@ import artifactFixture from "../../test-cases/build-artifact-source/scenarios.js
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 const graph = loadWorkspaceGraph(REPO_ROOT);
-const workflow = YAML.parse(readFileSync(path.join(import.meta.dirname, "../workflows/ci.yml"), "utf8"));
+const workflow = YAML.parse(
+  readFileSync(path.join(import.meta.dirname, "../workflows/ci.yml"), "utf8"),
+);
 
 const jobs = (...on) =>
   Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, on.includes(output)]));
@@ -480,6 +482,14 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
   assert.equal(clippy.stderr.match(/selecting all crates/g)?.length, 1);
 });
 
+test("a non-source change keeps JS consumers for an otherwise internal Rust PR", () => {
+  const rust = "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0";
+  const result = runScopeCli([], rust + "M\0README.md\0");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^rust-queues-rules=true$/m);
+  assert.doesNotMatch(result.stdout, /^internal-rust=/m);
+});
+
 test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
   const lines = (rust, enabled, packages = null, native = false) =>
     [
@@ -748,7 +758,10 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
   const queueCi = YAML.parse(readFileSync(path.join(workflows, "ci.yml"), "utf8"));
   const backstop = YAML.parse(readFileSync(path.join(workflows, "rust-backstop.yml"), "utf8"));
   const event = JSON.parse(
-    readFileSync(path.join(import.meta.dirname, "fixtures/merge-group/checks-requested.json"), "utf8"),
+    readFileSync(
+      path.join(import.meta.dirname, "fixtures/merge-group/checks-requested.json"),
+      "utf8",
+    ),
   );
   const step = (job, name) => job.steps.find((candidate) => candidate.name === name);
   const select = (...paths) =>

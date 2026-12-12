@@ -60,6 +60,7 @@ for (const [name, { result }] of Object.entries(jobs)) {
       event === "pull_request" &&
       jobs.changes?.outputs?.["internal-rust"] === "true" &&
       docsOnlySkipped.has(name) &&
+      name !== "packages" &&
       name !== "coverage-patch"
     )
       continue;

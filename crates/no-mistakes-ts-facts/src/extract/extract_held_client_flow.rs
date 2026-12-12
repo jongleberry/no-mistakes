@@ -27,7 +27,10 @@ impl Flow<'_> {
         self.seen.insert(statements.as_ptr() as usize);
         let helpers = ReleaseHelpers::new(statements);
         for stmt in statements {
-            if let Some(name) = helpers.released_client(stmt) {
+            if let Some((name, may_throw)) = helpers.released_client(stmt) {
+                if may_throw && self.track_throws {
+                    exits.add(Exit::Throw, active, stmt.span().start);
+                }
                 extend(active, stmt.span().end);
                 close_name(active, name, stmt.span().end, self.owner, self.out);
                 continue;

@@ -1,7 +1,7 @@
 use super::extract_held_client::HeldClientCheckout;
 use crate::extract::CallableId;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Hold {
     pub(super) names: Vec<String>,
     pub(super) connect_call_start: u32,

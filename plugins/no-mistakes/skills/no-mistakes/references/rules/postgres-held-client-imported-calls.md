@@ -60,6 +60,13 @@ passed directly, including through a matching object property. Releasing a
 different local client with the same name does not count. A bound argument
 may have captured an earlier value.
 
+A `finally` block updates aliases separately on normal and returning paths.
+If an awaited release helper fails while evaluating a release argument, the
+caller still holds the checkout in `catch`. In an eager mapper, the first
+nested `await` can suspend execution before later arguments run. For example,
+in `await wrap(await prepare(), pool.query(sql))` the query runs after the
+mapper suspends.
+
 A `break` or `continue` can skip a release in a loop. A `finally` block also
 runs on those exits. Calls in a release argument, a parameter default, or a
 loop condition can run before release, as can calls inside an inline or named

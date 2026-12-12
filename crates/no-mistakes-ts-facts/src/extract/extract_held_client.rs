@@ -7,6 +7,7 @@ use crate::extract::CallableId;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{AwaitExpression, BindingPattern, Expression, Statement};
+use oxc_ast_visit::Visit;
 
 /// Span where `client_names` from `await <pool>.connect()` may still be checked out.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -154,7 +155,11 @@ impl ImportCollector {
 // A top-level await suspends the callback after evaluating its operand.
 fn suspension_end(stmt: &Statement<'_>) -> Option<u32> {
     let awaited = |expr: &Expression<'_>| match unwrap_ts_wrappers(expr) {
-        Expression::AwaitExpression(wait) => Some(wait.span.end),
+        Expression::AwaitExpression(wait) => {
+            let mut first = FirstAwait(wait.span.end);
+            first.visit_expression(&wait.argument);
+            Some(first.0)
+        }
         _ => None,
     };
     match stmt {
@@ -166,4 +171,19 @@ fn suspension_end(stmt: &Statement<'_>) -> Option<u32> {
             .find_map(awaited),
         _ => None,
     }
+}
+
+// Nested operands finish before their enclosing await. Function bodies
+// execute on invocation, so their awaits belong to a different callback.
+struct FirstAwait(u32);
+
+impl<'a> Visit<'a> for FirstAwait {
+    fn visit_await_expression(&mut self, wait: &AwaitExpression<'a>) {
+        self.0 = self.0.min(wait.span.end);
+        self.visit_expression(&wait.argument);
+    }
+
+    fn visit_arrow_function_expression(&mut self, _: &oxc_ast::ast::ArrowFunctionExpression<'a>) {}
+
+    fn visit_function_body(&mut self, _: &oxc_ast::ast::FunctionBody<'a>) {}
 }

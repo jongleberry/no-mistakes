@@ -68,7 +68,9 @@ fn assignment_name<'a>(target: &'a AssignmentTarget<'a>) -> Option<&'a str> {
     Some(id.name.as_str())
 }
 
-pub(super) struct ReleaseHelpers<'a>(FxHashMap<&'a str, &'a str>);
+type Release<'a> = (&'a str, bool);
+
+pub(super) struct ReleaseHelpers<'a>(FxHashMap<&'a str, Release<'a>>);
 
 impl<'a> ReleaseHelpers<'a> {
     pub(super) fn new(statements: &'a [Statement<'a>]) -> Self {
@@ -81,7 +83,7 @@ impl<'a> ReleaseHelpers<'a> {
         helpers
     }
 
-    pub(super) fn released_client(&self, stmt: &Statement<'_>) -> Option<&'a str> {
+    pub(super) fn released_client(&self, stmt: &Statement<'_>) -> Option<Release<'a>> {
         let Statement::ExpressionStatement(stmt) = stmt else {
             return None;
         };
@@ -110,7 +112,7 @@ impl<'a> Visit<'a> for ReleaseHelpers<'a> {
     }
 }
 
-fn release_helper<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, &'a str)> {
+fn release_helper<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, Release<'a>)> {
     let Statement::FunctionDeclaration(function) = stmt else {
         return None;
     };
@@ -121,6 +123,6 @@ fn release_helper<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, &'a str)> {
         return None;
     };
     let name = function.id.as_ref()?.name.as_str();
-    let client = release_statement_name(stmt)?;
+    let client = release_statement(stmt)?;
     Some((name, client))
 }

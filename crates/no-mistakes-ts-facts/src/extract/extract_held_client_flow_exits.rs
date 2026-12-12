@@ -129,44 +129,30 @@ impl Flow<'_> {
         self.track_throws = track_outer_throws;
         if let Some(finalizer) = &stmt.finalizer {
             let start = finalizer.span.start;
-            let incoming = paths
-                .0
-                .iter()
-                .fold(clone_at(active, start), |all, (_, holds)| {
-                    union_holds(all, clone_at(holds, start), start)
-                });
-            let mut finished = incoming.clone();
-            if self.list(&finalizer.body, &mut finished, exits) {
-                retain_finished(active, &incoming, &finished);
-                for (_, holds) in &mut paths.0 {
-                    retain_finished(holds, &incoming, &finished);
+            // Keep normal and abrupt paths separate. A returning branch can
+            // lose an alias that still identifies the client on fallthrough.
+            let mut results = Vec::new();
+            let mut finish = |holds: &mut Vec<Hold>| {
+                let input = reset_at(std::mem::take(holds), start);
+                // Equivalent inputs need only one walk, including nested finally blocks.
+                for (before, after, falls_through) in &results {
+                    if before == &input {
+                        holds.clone_from(after);
+                        return *falls_through;
+                    }
                 }
-            } else {
-                return false;
+                holds.clone_from(&input);
+                let falls_through = self.list(&finalizer.body, holds, exits);
+                results.push((input, holds.clone(), falls_through));
+                falls_through
+            };
+            if normal {
+                normal = finish(active);
             }
+            paths.0.retain_mut(|(_, holds)| finish(holds));
         }
         exits.append(paths, at);
         *active = reset_at(std::mem::take(active), at);
         normal
     }
-}
-
-fn retain_finished(holds: &mut Vec<Hold>, incoming: &[Hold], finished: &[Hold]) {
-    // A finalizer release removes that checkout from every path. A checkout
-    // created by the finalizer is present whichever path entered it.
-    let had = |list: &[Hold], hold: &Hold| {
-        list.iter()
-            .any(|other| other.connect_call_start == hold.connect_call_start)
-    };
-    holds.retain_mut(|hold| {
-        let Some(after) = finished
-            .iter()
-            .find(|other| other.connect_call_start == hold.connect_call_start)
-        else {
-            return false;
-        };
-        hold.names.clone_from(&after.names);
-        true
-    });
-    holds.extend(finished.iter().filter(|hold| !had(incoming, hold)).cloned());
 }

@@ -857,7 +857,8 @@ The exported `Unanalyzable` type accepts `report`, `advise`, `ignore`, and
 rules such as `no-cross-package-relative-imports` default to `advise`). With
 `unanalyzable: error` in the YAML config,
 `check()` and `analyzeProject()` include unresolved schema replay gaps as
-findings with `target: "unanalyzable"` and the migration file and line. Other
+findings with `target: "unanalyzable"` and the migration file and line.
+Query rules emit these findings only when they select query files. Other
 uncertainty handling uses the rule's `report` behavior for `error`. See
 [PostgreSQL schema replay](configuration/README.md#postgresql-schema-replay).
 

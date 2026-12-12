@@ -179,6 +179,7 @@ mod lock_inventory;
 mod sql_include;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+pub(super) use sql_include::has_query_input;
 use sql_include::sql_patterns;
 mod prepare;
 mod prepare_requests;

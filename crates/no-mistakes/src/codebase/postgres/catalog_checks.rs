@@ -112,6 +112,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
         gaps::collect(
             root,
+            files,
             config,
             rule,
             schema,

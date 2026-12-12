@@ -51,9 +51,10 @@ to that callback. A reason comment on the next statement applies to that stateme
 
 Sibling arrow functions can run independently. A reason inside one arrow
 covers only that arrow, even when both locks appear on the same line.
-A reason just outside an arrow can also apply when only that arrow can use
-the comment. This includes a reason above an
-object property or after an array element's comma.
+A reason just outside an arrow can also apply when only that arrow has
+a configured lock that can use the comment. This includes a reason above an
+object property or after an array element's comma. A declaration reason
+can reach through curried arrows. Unrelated calls do not compete for it.
 
 Only the second call below needs a reason.
 

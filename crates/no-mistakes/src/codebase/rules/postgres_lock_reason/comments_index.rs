@@ -1,3 +1,7 @@
+use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
+use crate::codebase::ts_source::SourceStore;
+use std::path::Path;
+
 mod lexers;
 mod lookup;
 mod scan;
@@ -100,5 +104,29 @@ impl CommentIndex {
         self.function_scope_changes[..end]
             .last()
             .and_then(|&(_, scope)| scope)
+    }
+}
+
+pub(super) struct TsComments<'a> {
+    pub(super) path: &'a Path,
+    pub(super) sources: &'a SourceStore,
+    pub(super) syntax: Option<&'a LockReasonSyntax>,
+    pub(super) marker: &'a str,
+    pub(super) spans: &'a [(u32, u32)],
+    pub(super) lock_offsets: Vec<u32>,
+    pub(super) index: Option<CommentIndex>,
+}
+
+impl TsComments<'_> {
+    pub(super) fn get(&mut self) -> Option<&CommentIndex> {
+        if self.index.is_none() {
+            let syntax = self.syntax?;
+            let source = self.sources.read_source_path(self.path).ok()?;
+            self.index = Some(
+                CommentIndex::for_ts(&source, syntax, self.spans, &self.lock_offsets)
+                    .with_marker(self.marker),
+            );
+        }
+        self.index.as_ref()
     }
 }

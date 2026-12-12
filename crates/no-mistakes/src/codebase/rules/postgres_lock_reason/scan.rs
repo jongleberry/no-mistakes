@@ -1,7 +1,7 @@
-use super::comments_index::CommentIndex;
+use super::comments_index::{CommentIndex, TsComments};
 use super::findings::{
     is_lock_category, matches_sql_helper, statement_has_lock_work, unanalyzable_finding,
-    FileOutcome, SiteIdentity, TsComments, ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP,
+    FileOutcome, SiteIdentity, ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP,
 };
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
@@ -92,7 +92,8 @@ fn native(
             .filter(|call| matches_sql_helper(options, call))
         {
             let status = comments.status_for_sql_line(call.line, call.column);
-            let isolation = call.isolation_at(&statement.lock_isolation, call.line, call.column, None);
+            let isolation =
+                call.isolation_at(&statement.lock_isolation, call.line, call.column, None);
             out.push_reason(
                 rel,
                 (call.line, SiteIdentity::local(call.line, call.column)),
@@ -137,34 +138,40 @@ fn typescript(
             .embedded_sql
             .first()
             .map_or(&[], |(_, facts)| &facts.source_comment_spans),
+        lock_offsets: Vec::new(),
         index: None,
     };
+    let mut helpers = Vec::new();
     if options.has_helpers() {
         for call in &file.ts.call_sites {
             let terminal = call.callee.rsplit('.').next().unwrap_or(&call.callee);
             if !options.matches_helper(&call.callee, terminal) {
                 continue;
             }
-            let status = ts_comments
-                .get()
-                .map_or(super::comment::ReasonStatus::Absent, |comments| {
-                    comments.status_for_ts_offset(call.line as usize, call.offset)
-                });
-            out.push_reason(
-                rel,
-                (
-                    call.line as usize,
-                    SiteIdentity::local(0, call.offset as usize),
-                ),
-                "helper",
-                status,
-                &options.marker,
-                SqlIsolation::Unknown,
-            );
+            ts_comments.lock_offsets.push(call.offset);
+            helpers.push(call);
         }
     }
     if options.scans_executors() {
         super::embedded::collect(options, path, rel, facts, &mut ts_comments, &mut out)?;
+    }
+    for call in helpers {
+        let status = ts_comments
+            .get()
+            .map_or(super::comment::ReasonStatus::Absent, |comments| {
+                comments.status_for_ts_offset(call.line as usize, call.offset)
+            });
+        out.push_reason(
+            rel,
+            (
+                call.line as usize,
+                SiteIdentity::local(0, call.offset as usize),
+            ),
+            "helper",
+            status,
+            &options.marker,
+            SqlIsolation::Unknown,
+        );
     }
     Ok(out)
 }
@@ -176,10 +183,12 @@ fn record_sql_gaps(
     out: &mut FileOutcome,
 ) {
     for (_, line) in statement.parse_failure_sites() {
-        out.unanalyzable.push(unanalyzable_finding(rel, line, PARSE_GAP));
+        out.unanalyzable
+            .push(unanalyzable_finding(rel, line, PARSE_GAP));
     }
     for &(line, _) in &statement.lock_inventory_unanalyzed {
-        out.rule_local_gaps.push(unanalyzable_finding(rel, line, ROUTINE_GAP));
+        out.rule_local_gaps
+            .push(unanalyzable_finding(rel, line, ROUTINE_GAP));
     }
     for (line, _) in super::gaps::unmatched_advisories(options, statement) {
         out.rule_local_gaps

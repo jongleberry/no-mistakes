@@ -6,6 +6,7 @@ impl CommentIndex {
         source: &str,
         syntax: &LockReasonSyntax,
         spans: &[(u32, u32)],
+        lock_offsets: &[u32],
     ) -> Self {
         let mut index = Self::empty(source);
         index.line_starts = std::iter::once(0)
@@ -33,23 +34,28 @@ impl CommentIndex {
             before = end;
         }
         index.mark_ts_code(source, before, source.len());
-        index.index_arrow_parents(syntax);
+        index.index_arrow_parents(syntax, lock_offsets);
         index
     }
 
     // Index the scopes that can actually reach each comment. A direct call
     // keeps its own reason. Two different arrows cannot inherit the same one.
-    fn index_arrow_parents(&mut self, syntax: &LockReasonSyntax) {
+    fn index_arrow_parents(&mut self, syntax: &LockReasonSyntax, lock_offsets: &[u32]) {
         if syntax.arrow_parents.is_empty() {
             return;
         }
         let mut claims = crate::fx::FxHashMap::default();
-        for &offset in syntax.call_ends.keys() {
+        for &offset in lock_offsets {
             let start = self.position(offset as usize);
             let scope = self.function_scope_at(offset);
-            let parent = scope.and_then(|id| syntax.arrow_parents.get(&id));
-            let eligible =
-                |c: &CommentSpan| c.function_scope == scope || parent == Some(&c.function_scope);
+            // Each entry leads to the enclosing scope. Argument callbacks
+            // have no entry, so a declaration reason cannot cross one.
+            let eligible = |c: &CommentSpan| {
+                std::iter::successors(Some(scope), |current| {
+                    current.and_then(|id| syntax.arrow_parents.get(&id).copied())
+                })
+                .any(|ancestor| ancestor == c.function_scope)
+            };
             let (comments, above) = self.ts_comments(start, offset);
             let preceding = above.then(|| self.contiguous_above(start.0, eligible));
             for comment in comments

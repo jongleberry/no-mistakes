@@ -9,6 +9,7 @@ fn postgres_lock_reason_callback_semicolons_check_json_snapshot() {
         ("callback-reason-scope", &[4, 9][..]),
         ("concise-arrow-reasons", &[9, 14][..]),
         ("standalone-arrow-scope", &[4][..]),
+        ("standalone-arrow-claims", &[14][..]),
         ("standalone-arrow-outside", &[5, 22, 23][..]),
     ];
     let cases = fixtures.map(|(name, _)| {

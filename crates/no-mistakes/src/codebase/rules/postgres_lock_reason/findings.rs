@@ -1,13 +1,10 @@
 use super::comment::{reason_message, ReasonStatus};
-use super::comments_index::CommentIndex;
 use super::options::CompiledOptions;
 use super::{finding, RULE_ID};
-use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
 use crate::codebase::postgres::{
     SqlFunctionCallFact, SqlStatementFileFacts, UndeclaredExecutorType,
 };
 use crate::codebase::rules::RuleFinding;
-use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use std::path::{Path, PathBuf};
 
@@ -21,27 +18,6 @@ pub(super) struct FileOutcome {
     pub(super) unmarked: Vec<(SiteIdentity, RuleFinding)>,
     pub(super) unanalyzable: Vec<RuleFinding>,
     pub(super) rule_local_gaps: Vec<RuleFinding>,
-}
-
-pub(super) struct TsComments<'a> {
-    pub(super) path: &'a Path,
-    pub(super) sources: &'a SourceStore,
-    pub(super) syntax: Option<&'a LockReasonSyntax>,
-    pub(super) marker: &'a str,
-    pub(super) spans: &'a [(u32, u32)],
-    pub(super) index: Option<CommentIndex>,
-}
-
-impl TsComments<'_> {
-    pub(super) fn get(&mut self) -> Option<&CommentIndex> {
-        if self.index.is_none() {
-            let syntax = self.syntax?;
-            let source = self.sources.read_source_path(self.path).ok()?;
-            self.index =
-                Some(CommentIndex::for_ts(&source, syntax, self.spans).with_marker(self.marker));
-        }
-        self.index.as_ref()
-    }
 }
 
 pub(super) fn is_lock_category(category: &str) -> bool {

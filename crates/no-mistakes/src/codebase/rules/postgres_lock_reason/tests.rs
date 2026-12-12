@@ -18,7 +18,9 @@ fn parse_ts_index(source: &str) -> CommentIndex {
                 .iter()
                 .map(|c| (c.span.start, c.span.end))
                 .collect();
-            CommentIndex::for_ts(source, &LockReasonSyntax::collect(source, program), &spans)
+            let syntax = LockReasonSyntax::collect(source, program);
+            let locks: Vec<_> = syntax.call_ends.keys().copied().collect();
+            CommentIndex::for_ts(source, &syntax, &spans, &locks)
         },
     )
     .unwrap()

@@ -1,7 +1,10 @@
 mod transaction;
 mod variant;
 
-use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome, TsComments};
+use super::comments_index::TsComments;
+use super::findings::{
+    push_undeclared_executors, statement_has_lock_work, unanalyzable_finding, FileOutcome,
+};
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
@@ -42,6 +45,19 @@ pub(super) fn collect(
         let (versions, remaining) = statements.split_at(variant_count(call));
         statements = remaining;
         let unresolved = is_unresolved_call(call, versions.is_empty());
+        // Register every configured site before the first comment lookup.
+        if !unresolved
+            && versions.iter().enumerate().any(|(i, statement)| {
+                !statement.parse_failed
+                    && !call.variants.get(i).is_some_and(|v| v.variants_truncated)
+                    && statement_has_lock_work(options, statement)
+            })
+        {
+            ctx.ts_comments.lock_offsets.push(call.execution_range.0);
+            ctx.ts_comments
+                .lock_offsets
+                .extend(call.local_lock_helper_offset);
+        }
         let effect = transactions.effect(call, versions, unresolved);
         prepared_calls.push((call, versions, unresolved, effect, span));
     }
@@ -67,7 +83,10 @@ pub(super) fn collect(
                 span,
                 call.line,
                 (&options.embedded, false),
-                call.sql_text.iter().chain(call.variants.iter().map(|variant| &variant.sql_text)).map(String::as_str),
+                call.sql_text
+                    .iter()
+                    .chain(call.variants.iter().map(|variant| &variant.sql_text))
+                    .map(String::as_str),
             );
         }
     }

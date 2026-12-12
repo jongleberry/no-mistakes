@@ -16,6 +16,14 @@ pub(super) fn merge_property(
     }
     let value = shared::expression_value(value, &ctx.bindings);
     match name {
+        Some("use") => {
+            let object = super::expression_object(value, &ctx.bindings);
+            let read = |key| {
+                let expr = shared::property_expression_deep(object?, key, &ctx.bindings)?;
+                shared::optional_string(shared::expression_value(expr, &ctx.bindings), ctx.source)
+            };
+            options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
+        }
         Some("name") => options.name = shared::optional_string(value, ctx.source),
         Some("testDir") => {
             options.test_dir = Some(shared::required_string(value, ctx.source, "testDir")?);

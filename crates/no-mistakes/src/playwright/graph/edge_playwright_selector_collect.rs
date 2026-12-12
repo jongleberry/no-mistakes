@@ -20,7 +20,7 @@ fn collect_playwright_selector_edges_for_settings(
         settings,
         inputs.facts,
         inputs.snapshot,
-        inputs.graph_tsconfig,
+        inputs.graph_tsconfig.map(|config| (config, inputs.catalog)),
     );
     let (test_files, _) = test_files?;
     let app_setup = crate::playwright::analysis::pipeline_setup::collect_app_selectors(

@@ -162,6 +162,9 @@ pub(super) fn expression_object<'a>(
 
 fn merge_options(base: &mut Options, next: Options) {
     base.deadlines.overlay(next.deadlines);
+    if next.browser_use.is_some() {
+        base.browser_use = next.browser_use;
+    }
     if next.name.is_some() {
         base.name = next.name;
     }

@@ -322,3 +322,39 @@ fn imported_projects_keep_route_only_dependents_and_test_targets() {
     );
     assert_eq!(graph["files"][0]["via"], json!(["route-test"]));
 }
+
+#[test]
+fn imported_projects_keep_direct_imports_for_unresolved_factories() {
+    let plan = report_for(
+        "playwright-factory-arguments",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "src/path.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "browser/orders.spec.ts",
+        "{plan}"
+    );
+}
+
+#[test]
+fn imported_projects_keep_package_aliases_and_project_base_url() {
+    let plan = report_for(
+        "playwright-scoped-projects",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/orders/page.tsx",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "suite/browser/route.spec.ts",
+        "{plan}"
+    );
+}

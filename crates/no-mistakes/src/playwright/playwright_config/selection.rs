@@ -50,13 +50,18 @@ use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
 use std::sync::Arc;
 
 pub(crate) struct GraphProjects<'a> {
+    pub(crate) catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     tsconfig: &'a TsConfig,
     pub(crate) sources: Arc<SourceStore>,
 }
 
 impl<'a> GraphProjects<'a> {
     pub(crate) fn new(tsconfig: &'a TsConfig, sources: Arc<SourceStore>) -> Self {
-        Self { tsconfig, sources }
+        Self {
+            tsconfig,
+            sources,
+            catalog: None,
+        }
     }
 
     pub(super) fn resolve(
@@ -66,23 +71,37 @@ impl<'a> GraphProjects<'a> {
         source: &str,
         path: &Path,
     ) -> Result<Vec<super::types::ParsedOptions>> {
-        let resolver = ImportResolver::new(self.tsconfig).with_visible_lookup(self);
+        let scoped;
+        let legacy;
+        let resolver: &dyn crate::codebase::ts_resolver::ImportResolution =
+            if let Some(catalog) = self.catalog {
+                scoped =
+                    crate::codebase::ts_resolver::ScopedImportResolver::from_visible(catalog, self);
+                &scoped
+            } else {
+                legacy = ImportResolver::new(self.tsconfig).with_visible_lookup(self);
+                &legacy
+            };
         let projects = crate::integration_tests::runner_config::with_request_sources(
             Arc::clone(&self.sources),
             || {
                 crate::integration_tests::graph_project_options(
-                    program, object, source, path, &resolver,
+                    program, object, source, path, resolver,
                 )
             },
         )?;
         Ok(projects
             .into_iter()
-            .map(|project| super::types::ParsedOptions {
-                name: project.name,
-                test_dir: project.test_dir,
-                test_match: project.test_match,
-                test_ignore: project.test_ignore,
-                ..Default::default()
+            .map(|project| {
+                let (base_url, test_id_attribute) = project.browser_use.unwrap_or_default();
+                super::types::ParsedOptions {
+                    name: project.name,
+                    test_dir: project.test_dir,
+                    test_match: project.test_match,
+                    test_ignore: project.test_ignore,
+                    base_url,
+                    test_id_attribute,
+                }
             })
             .collect())
     }

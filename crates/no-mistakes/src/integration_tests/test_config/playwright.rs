@@ -48,6 +48,7 @@ pub(in crate::integration_tests) struct PlaywrightProject {
 #[derive(Default, Clone)]
 pub(crate) struct Options {
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
+    pub(crate) browser_use: Option<(Option<String>, Option<String>)>,
     pub(crate) name: Option<String>,
     pub(crate) test_dir: Option<String>,
     pub(crate) test_match: Option<Patterns>,

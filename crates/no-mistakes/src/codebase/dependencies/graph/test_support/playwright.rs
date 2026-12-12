@@ -63,7 +63,7 @@ pub(crate) fn collect_playwright_route_edges(
         config_path,
         all_files,
         facts,
-        (&snapshot, &TsConfig::default()),
+        (&snapshot, &TsConfig::default(), None),
         &[],
         &super::test_interner(),
     )

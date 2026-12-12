@@ -34,6 +34,7 @@ pub(crate) struct PlaywrightSelectorEdgeInputs<'a> {
     pub(crate) all_files: &'a [PathBuf],
     pub(crate) facts: Option<&'a dyn TsFactLookup>,
     pub(crate) partial_graph: Option<&'a DepGraph>,
+    pub(crate) catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     pub(crate) graph_tsconfig: Option<&'a TsConfig>,
     pub(crate) snapshot: &'a VisiblePathSnapshot,
     pub(crate) prepared_settings: &'a [Settings],
@@ -65,8 +66,13 @@ type GraphSettings = fn(
     &VisiblePathSnapshot,
     bool,
 ) -> Result<(Vec<Settings>, Vec<PlaywrightPreparationFailure>)>;
-type GraphFactPlan =
-    fn(&Path, &[Settings], &VisiblePathSnapshot, &TsConfig) -> Result<Option<PlaywrightFactPlan>>;
+type GraphFactPlan = fn(
+    &Path,
+    &[Settings],
+    &VisiblePathSnapshot,
+    &TsConfig,
+    Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+) -> Result<Option<PlaywrightFactPlan>>;
 type PartialGraphFactPlan = fn(
     &Path,
     &mut Vec<Settings>,
@@ -81,7 +87,11 @@ type RouteEdges = fn(
     Option<&Path>,
     &[PathBuf],
     Option<&dyn TsFactLookup>,
-    (&VisiblePathSnapshot, &TsConfig),
+    (
+        &VisiblePathSnapshot,
+        &TsConfig,
+        Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+    ),
     &[Settings],
     &PathInterner,
 ) -> Vec<Edge>;

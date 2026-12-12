@@ -8,12 +8,14 @@ pub(crate) fn fact_plan(
     settings: &[Settings],
     visible_paths: &VisiblePathSnapshot,
     tsconfig: &crate::codebase::ts_resolver::TsConfig,
+    catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
 ) -> anyhow::Result<Option<PlaywrightFactPlan>> {
     let mut merged: Option<PlaywrightFactPlan> = None;
-    let projects = crate::playwright::playwright_config::GraphProjects::new(
+    let mut projects = crate::playwright::playwright_config::GraphProjects::new(
         tsconfig,
         visible_paths.source_store_for(root),
     );
+    projects.catalog = catalog;
     for settings in settings {
         let plan = merged.get_or_insert_with(Default::default);
         // Runner discovery may resolve imported project lists beyond the

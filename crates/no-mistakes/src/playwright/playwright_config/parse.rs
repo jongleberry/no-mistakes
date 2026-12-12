@@ -114,8 +114,11 @@ fn parse_program_partial(
         graph.filter(|_| failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>()))
     {
         let recovered = graph.resolve(program, root_object, source, path)?;
-        if !recovered.is_empty() {
-            failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
+        failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
+        // The runner uses the root scope when no project can be evaluated.
+        if recovered.is_empty() && projects.is_empty() {
+            projects.push(merge_project(config_dir, &root_options, None));
+        } else {
             let literal_count = projects.len();
             for options in recovered {
                 let project = merge_project(config_dir, &root_options, Some(options));

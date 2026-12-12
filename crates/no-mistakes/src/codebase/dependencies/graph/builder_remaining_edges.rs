@@ -137,7 +137,7 @@ fn collect_remaining_edges(
                 edge_inputs.config_path,
                 graph_files.all(),
                 facts,
-                (snapshot, edge_inputs.tsconfig),
+                (snapshot, edge_inputs.tsconfig, edge_inputs.tsconfig_catalog),
                 edge_inputs.playwright_settings,
                 &edge_inputs.interner,
             );

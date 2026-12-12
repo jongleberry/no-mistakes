@@ -38,11 +38,23 @@ impl PreparedGraphConfig {
         tsconfig: &crate::codebase::ts_resolver::TsConfig,
         visible_paths: &crate::codebase::ts_source::VisiblePathSnapshot,
     ) -> anyhow::Result<Option<crate::codebase::check_facts::PlaywrightFactPlan>> {
+        self.scoped_playwright_fact_plan(root, tsconfig, visible_paths, None)
+    }
+
+    #[doc(hidden)]
+    pub fn scoped_playwright_fact_plan(
+        &self,
+        root: &Path,
+        tsconfig: &crate::codebase::ts_resolver::TsConfig,
+        visible_paths: &crate::codebase::ts_source::VisiblePathSnapshot,
+        catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+    ) -> anyhow::Result<Option<crate::codebase::check_facts::PlaywrightFactPlan>> {
         let mut merged = (crate::codebase::playwright_hooks::hooks().graph_fact_plan)(
             root,
             &self.playwright_settings,
             visible_paths,
             tsconfig,
+            catalog,
         )?;
         if let Some(plan) = merged.as_mut() {
             plan.configure_module_resolution(

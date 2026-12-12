@@ -31,9 +31,10 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
     config_path: Option<&Path>,
     all_files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
-    (snapshot, tsconfig): (
+    (snapshot, tsconfig, catalog): (
         &VisiblePathSnapshot,
         &crate::codebase::ts_resolver::TsConfig,
+        Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
     ),
     prepared_settings: &[Settings],
     interner: &PathInterner,
@@ -46,7 +47,7 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
                     root,
                     all_files,
                     facts,
-                    (snapshot, tsconfig),
+                    (snapshot, tsconfig, catalog),
                     settings,
                     interner,
                 )
@@ -64,7 +65,7 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
         root,
         all_files,
         facts,
-        (snapshot, tsconfig),
+        (snapshot, tsconfig, catalog),
         &settings,
         interner,
     )
@@ -74,9 +75,10 @@ fn collect_playwright_route_edges_for_settings(
     root: &Path,
     all_files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
-    (snapshot, tsconfig): (
+    (snapshot, tsconfig, catalog): (
         &VisiblePathSnapshot,
         &crate::codebase::ts_resolver::TsConfig,
+        Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
     ),
     settings: &Settings,
     interner: &PathInterner,
@@ -94,7 +96,7 @@ fn collect_playwright_route_edges_for_settings(
         settings,
         facts,
         snapshot,
-        Some(tsconfig),
+        Some((tsconfig, catalog)),
     ) else {
         return Vec::new();
     };

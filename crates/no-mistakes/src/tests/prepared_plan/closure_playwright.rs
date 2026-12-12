@@ -70,7 +70,12 @@ pub(super) fn collect_playwright_closure(
         .with_request_paths(&request.root, graph_files.all());
     let final_playwright = request
         .prepared_graph_config
-        .playwright_fact_plan(&request.root, &request.tsconfig, &final_visible)
+        .scoped_playwright_fact_plan(
+            &request.root,
+            &request.tsconfig,
+            &final_visible,
+            Some(&request.tsconfig_catalog),
+        )
         .map_err(|error| format!("{error:#}"))?;
     let final_plan = CheckFactPlan {
         graph: fact_plan,

@@ -20,6 +20,7 @@ fn collect_playwright_selector_edges(
             all_files,
             facts,
             partial_graph: None,
+            catalog: None,
             graph_tsconfig: None,
             snapshot: &snapshot,
             prepared_settings: &[],

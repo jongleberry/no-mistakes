@@ -73,7 +73,12 @@ fn build_scoped_graph(
                 .with_request_paths(&request.root, &request.discovery_files);
             request
                 .prepared_graph_config
-                .playwright_fact_plan(&request.root, &request.tsconfig, &discovery_visible)
+                .scoped_playwright_fact_plan(
+                    &request.root,
+                    &request.tsconfig,
+                    &discovery_visible,
+                    Some(&request.tsconfig_catalog),
+                )
                 .map_err(|error| format!("{error:#}"))?
         } else {
             None

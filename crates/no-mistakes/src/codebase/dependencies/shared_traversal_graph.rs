@@ -8,8 +8,8 @@ impl SharedTraversalContext {
         if crate::codebase::playwright_facts::integration::configured(&self.config)
             && self.facts.as_ref().is_none_or(|facts| facts.integration_route_links.is_empty())
         {
-            if let Ok(Some(playwright)) = self.prepared_graph.playwright_fact_plan(
-                &self.root, &self.tsconfig, self.dataset.visible_paths(),
+            if let Ok(Some(playwright)) = self.prepared_graph.scoped_playwright_fact_plan(
+                &self.root, &self.tsconfig, self.dataset.visible_paths(), Some(&self.tsconfig_catalog),
             ) {
                 let routes = self.prepared_test_projects.as_ref()
                     .map(|projects| projects.graph_route_occurrences().clone()).unwrap_or_default();

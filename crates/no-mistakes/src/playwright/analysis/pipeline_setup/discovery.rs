@@ -18,7 +18,10 @@ pub(crate) fn discover_graph_tests(
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,
     snapshot: &VisiblePathSnapshot,
-    tsconfig: Option<&TsConfig>,
+    tsconfig: Option<(
+        &TsConfig,
+        Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+    )>,
 ) -> Result<PreparedPlaywrightTests> {
     if let Some((files, warnings)) =
         facts.and_then(|facts| facts.get_playwright_test_selection(settings))
@@ -40,8 +43,9 @@ pub(crate) fn discover_graph_tests(
     let sources = snapshot.source_store_for(root);
     let paths = &settings.playwright_configs;
     let selected = settings.project.as_deref();
-    let playwright = if let Some(tsconfig) = tsconfig {
-        let graph = playwright_config::GraphProjects::new(tsconfig, Arc::clone(&sources));
+    let playwright = if let Some((tsconfig, catalog)) = tsconfig {
+        let mut graph = playwright_config::GraphProjects::new(tsconfig, Arc::clone(&sources));
+        graph.catalog = catalog;
         playwright_config::load_selected(root, paths, selected, Some(&sources), Some(&graph))?
     } else {
         playwright_config::load_many_with_sources(root, paths, selected, Some(&sources))?

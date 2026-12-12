@@ -100,6 +100,16 @@ PRIMARY KEY (palette_id)
 CREATE UNIQUE INDEX palettes_pkey ON ONLY catalog_studio.palettes USING btree (palette_id)
 ```
 
+### `samples`
+
+partitioned table
+
+Partition key `LIST (split_part(sample_path, '\'::text, 1))`
+
+| Column | Type | Nullable | Default | Generated expression | Identity | Collation | Comment |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sample_path` | `text` | Yes |  |  |  |  |  |
+
 ## Views
 
 ### `tile_labels`

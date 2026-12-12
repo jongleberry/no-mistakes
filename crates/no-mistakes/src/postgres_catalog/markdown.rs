@@ -60,7 +60,7 @@ fn table_sections(page: &Page<'_>, tables: &Value) {
         page.paragraph([text(field(table, "relationKind"))]);
         comment(page, table);
         if let Some(key) = table["physicalPartition"]["key"].as_str() {
-            page.paragraph([text("Partition key "), code(key)]);
+            page.paragraph([text("Partition key "), expression(key)]);
         }
         let columns = columns(table);
         if !columns.is_empty() {

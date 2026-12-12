@@ -7,6 +7,9 @@ CREATE TABLE palettes (
   palette_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY
 ) PARTITION BY RANGE (palette_id);
 
+CREATE TABLE samples (sample_path text)
+PARTITION BY LIST (split_part(sample_path, E'\\', 1));
+
 CREATE TABLE "tiles|`" (
   tile_id integer PRIMARY KEY,
   palette_id integer REFERENCES palettes (palette_id),

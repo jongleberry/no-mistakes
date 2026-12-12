@@ -47,6 +47,10 @@ fn postgres_catalog_cli_renders_markdown_snapshot() {
         event,
         Event::Code(labels) if labels.as_ref() == r"'matte', 'gloss|satin', 'line\nfeed', 'line\\nfeed'"
     )));
+    assert!(events.iter().any(|event| matches!(
+        event,
+        Event::Code(key) if key.as_ref() == r"LIST (split_part(sample_path, '\'::text, 1))"
+    )));
     assert!(!events
         .iter()
         .any(|event| matches!(event, Event::Html(_) | Event::InlineHtml(_))));

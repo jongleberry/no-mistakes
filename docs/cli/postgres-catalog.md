@@ -83,8 +83,8 @@ extensions. With `--coverage ordering`, the page reflects the smaller catalog an
 shows table columns, available key metadata, and indexes.
 
 In identifiers, enum labels, and comments, the page shows line breaks as `\n`
-or `\r` and literal backslashes as `\\`. Column expressions that span multiple
-lines use the same escaping and display an “Escaped SQL” label.
+or `\r` and literal backslashes as `\\`. Column expressions and partition keys
+that span multiple lines use the same escaping and display an “Escaped SQL” label.
 
 In Node, pass `format: "markdown"` to receive the page as a string. An optional
 `output` writes the same text atomically. Use JSON for `schemaCatalogPath` and

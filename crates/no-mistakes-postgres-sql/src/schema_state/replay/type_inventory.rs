@@ -6,30 +6,6 @@ pub(super) fn record_type_creation(state: &mut SchemaState, kind: &Kind) {
     if state.fresh_type_schemas.is_empty() {
         return;
     }
-    if let Kind::AddColumn { table, column, .. } = kind {
-        // Existing rows can evaluate a volatile default during ADD COLUMN.
-        // A column already present on the target cannot be added again.
-        if column
-            .default_expression
-            .as_deref()
-            .is_some_and(crate::migration::opaque_default)
-            && !table
-                .schema
-                .as_deref()
-                .filter(|schema| super::guards::proven_occupied_name(state, schema, &table.name))
-                .and_then(|schema| state.relation(schema, &table.name))
-                .is_some_and(|rel| {
-                    rel.coverage.columns.is_proven()
-                        && rel
-                            .columns
-                            .iter()
-                            .any(|existing| existing.name == column.name)
-                })
-        {
-            state.fresh_type_schemas.clear();
-        }
-        return;
-    }
     let (owner, created) = match kind {
         Kind::CreateTable(table) if !table.temporary => (&table.table.schema, &table.table.name),
         Kind::Auxiliary(event) => match event.as_ref() {
@@ -82,4 +58,28 @@ fn possible_destination(
     // The default path includes "$user". Its actual role schema is unknown,
     // and PostgreSQL can skip absent or inaccessible entries on explicit paths.
     !explicit || path.is_empty() || path.iter().any(|entry| entry == "$user" || entry == schema)
+}
+
+pub(super) fn default_may_create_type(state: &SchemaState, kind: &Kind) -> bool {
+    let Kind::AddColumn { table, column, .. } = kind else {
+        return false;
+    };
+    // A column already present on the target cannot be added again.
+    !state.fresh_type_schemas.is_empty()
+        && column
+            .default_expression
+            .as_deref()
+            .is_some_and(crate::migration::opaque_default)
+        && !table
+            .schema
+            .as_deref()
+            .filter(|schema| super::guards::proven_occupied_name(state, schema, &table.name))
+            .and_then(|schema| state.relation(schema, &table.name))
+            .is_some_and(|rel| {
+                rel.coverage.columns.is_proven()
+                    && rel
+                        .columns
+                        .iter()
+                        .any(|existing| existing.name == column.name)
+            })
 }

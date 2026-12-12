@@ -62,6 +62,13 @@ fn domain_casts_use_only_proven_schema_type_inventories() {
     assert!(original.coverage.columns.is_proven());
     assert_eq!(original.columns[0].name, "original_id");
 
+    let seed = state.relation("public", "seed_items").unwrap();
+    assert_eq!(seed.check_constraints.len(), 2);
+    for check in seed.check_constraints.values() {
+        let report = serde_json::to_value(check).unwrap();
+        assert_eq!(report["domain_casts"]["item_id"], "public.item_id");
+    }
+
     for (table, expected) in [
         ("conditional_cast", None),
         ("optional_cast", None),

@@ -1,7 +1,8 @@
 use super::{Kind, SqlQualifiedName, SqlSchemaConstraintDef};
 
 #[derive(Default)]
-pub(in crate::schema_state::replay) struct PendingForeignKeys<'a> {
+pub(in crate::schema_state::replay) struct PendingAlterTable<'a> {
+    opaque_default: bool,
     items: Vec<(
         &'a SqlQualifiedName,
         &'a SqlSchemaConstraintDef,
@@ -11,7 +12,7 @@ pub(in crate::schema_state::replay) struct PendingForeignKeys<'a> {
     validations: Vec<(&'a SqlQualifiedName, &'a str, bool)>,
 }
 
-impl<'a> PendingForeignKeys<'a> {
+impl<'a> PendingAlterTable<'a> {
     pub(in crate::schema_state::replay) fn apply_or_defer(
         &mut self,
         state: &mut crate::schema_state::SchemaState,
@@ -20,6 +21,7 @@ impl<'a> PendingForeignKeys<'a> {
         unknown_path: bool,
     ) {
         use super::super::apply_table::{add_column, add_constraint, AddColumnOptions};
+        self.opaque_default |= super::super::type_inventory::default_may_create_type(state, event);
         let (table, constraints, only) = match event {
             Kind::AddColumn {
                 table,
@@ -73,6 +75,11 @@ impl<'a> PendingForeignKeys<'a> {
         &mut self,
         state: &mut crate::schema_state::SchemaState,
     ) {
+        // PostgreSQL binds all CHECKs in the ALTER before it runs column
+        // defaults against existing rows, even across separate subcommands.
+        if std::mem::take(&mut self.opaque_default) {
+            state.fresh_type_schemas.clear();
+        }
         for (table, constraint, only, provenance) in self.items.drain(..) {
             super::super::apply_table::add_constraint(
                 state,

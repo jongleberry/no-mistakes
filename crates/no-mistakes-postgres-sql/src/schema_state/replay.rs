@@ -60,7 +60,7 @@ fn replay_file(
     );
     steps.sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));
     let mut tx = columns::TxState::default();
-    let mut pending = scope::PendingForeignKeys::default();
+    let mut pending = scope::PendingAlterTable::default();
     let mut previous = None;
     let mut active_do = None;
     let next_step = first_step + steps.len();
@@ -97,7 +97,7 @@ fn apply_event<'a>(
     state: &mut SchemaState,
     ctx: &mut columns::ReplayContext,
     tx: &mut columns::TxState,
-    pending: &mut scope::PendingForeignKeys<'a>,
+    pending: &mut scope::PendingAlterTable<'a>,
     mut provenance: SchemaProvenance,
     event: &'a SqlSchemaEvent,
 ) {

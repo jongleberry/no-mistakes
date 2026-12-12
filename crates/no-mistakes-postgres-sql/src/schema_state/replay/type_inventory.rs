@@ -3,6 +3,18 @@ use crate::schema_state::{
     SqlSchemaEventKind as Kind,
 };
 
+impl SchemaState {
+    pub(super) fn record_created_schema(&mut self, name: &str) {
+        self.fresh_type_schemas
+            .insert(name.to_owned(), Default::default());
+        if let Some(order) = self.last_routine_inventory_drop {
+            // The earlier namespace may still have replayed definitions after DROP OWNED.
+            self.clear_routines_in_schema(name);
+            self.routine_schema_start.insert(name.to_owned(), order);
+        }
+    }
+}
+
 pub(super) fn record_type_creation(state: &mut SchemaState, kind: &Kind) {
     if state.fresh_type_schemas.is_empty() {
         return;

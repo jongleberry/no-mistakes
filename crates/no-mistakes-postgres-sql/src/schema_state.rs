@@ -163,17 +163,6 @@ impl SchemaState {
         self.domain_storage.get(&key).map(String::as_str)
     }
 
-    fn record_created_schema(&mut self, name: &str) {
-        self.fresh_type_schemas
-            .insert(name.to_owned(), BTreeSet::new());
-        if let Some(order) = self.last_routine_inventory_drop {
-            // The earlier namespace may still have replayed definitions after DROP OWNED.
-            self.clear_routines_in_schema(name);
-            self.routine_schema_start.insert(name.to_owned(), order);
-            self.routine_inventory_imports.remove(name);
-        }
-    }
-
     fn fresh_schema_excludes_type(&self, schema: &str, name: &str) -> bool {
         // The type resolver already checks replayed domains, enums, and row types.
         // Leave generated array names and potentially truncated identifiers uncertain.

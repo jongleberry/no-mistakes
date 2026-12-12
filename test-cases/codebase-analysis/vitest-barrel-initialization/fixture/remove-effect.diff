@@ -1,0 +1,6 @@
+diff --git a/src/swatches.ts b/src/swatches.ts
+--- a/src/swatches.ts
++++ b/src/swatches.ts
+@@ -1 +1 @@
+-export const swatches = { warm: [Reflect.set(globalThis, 'fixtureSwatch', 'amber')] }
++export const swatches = { warm: ['amber'], emptySlots: [,] }

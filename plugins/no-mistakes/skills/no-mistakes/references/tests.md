@@ -206,8 +206,10 @@ For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
 path. Namespace imports, dynamic imports, literal `vi.importActual` or
 `vi.importMock` calls, and module initialization keep file-level selection.
-For an initialization path, look for static runtime imports, including
-workspace re-exports. An `import type` can explain a change to the imported
+For an initialization path, look for static runtime imports, workspace
+re-exports, or a module-scope workspace load such as `await import()`.
+Supply a unified diff to include removed initializers in the analysis.
+With only `--changed-file`, the planner sees the current file. An `import type` can explain a change to the imported
 type. A lazy workspace loader and a closed literal such as
 `{ warm: ['amber'] }` select their own consumers through a pure barrel.
 

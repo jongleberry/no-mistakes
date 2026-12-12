@@ -1517,6 +1517,9 @@ a named re-export, its `path` includes the hop as `file#export`.
 Vitest tracks eager initialization through runtime imports. Changes to
 closed array and object literals or lazily loaded workspace modules
 select the tests that reach those dependencies through the barrel.
+With a unified diff, the planner also retains runtime paths for removed
+initializers. A workspace load awaited at module scope runs during
+initialization.
 
 ## Test plan fallback policy
 

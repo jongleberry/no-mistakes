@@ -53,3 +53,13 @@ fn merge_vitest_barrel_runtime(
         .collect();
     merge_edges(forward, reverse, edges);
 }
+
+impl DepGraph {
+    /// A removed initializer can affect consumers that still load the module.
+    pub(crate) fn retain_previous_initialization(&mut self, path: &Path) {
+        self.selector_import_sites
+            .vitest_initialization
+            .effectful_files
+            .insert(FileNode::new(path.into()));
+    }
+}

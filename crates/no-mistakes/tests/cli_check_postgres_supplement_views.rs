@@ -189,6 +189,12 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
             ("rename_with_move", root.clone(), root.join("rename-on.yml")),
             ("drop_later_suffix", root.clone(), root.join("drop.yml")),
             ("leaf_writes", root.clone(), root.join("writes.yml")),
+            (
+                "remote_parent",
+                root.clone(),
+                root.join("remote-parent.yml"),
+            ),
+            ("deficit", root.clone(), root.join("deficit.yml")),
             ("nested", root.clone(), root.join("nested.yml")),
             ("nested_live", root.clone(), root.join("nested-live.yml")),
             (
@@ -200,6 +206,16 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
         &[],
         &[],
     );
+    let remote = reports["remote_parent"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(remote.len(), 1);
+    assert_eq!(remote[0]["target"], "constraint:strips.cloth_dye_fk");
+    assert_eq!(reports["deficit"]["exitCode"], 1);
+    assert!(reports["deficit"]["report"]["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("omittedPartitionLeaves"));
     let writes = reports["leaf_writes"]["report"]["advisories"]
         .as_array()
         .unwrap();

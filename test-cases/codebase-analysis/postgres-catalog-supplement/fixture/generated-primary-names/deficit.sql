@@ -1,0 +1,4 @@
+CREATE SCHEMA loom;
+CREATE TABLE loom.yarn (id integer) PARTITION BY RANGE (id);
+CREATE TABLE loom.bundles PARTITION OF loom.yarn FOR VALUES FROM (0) TO (5);
+CREATE TABLE loom.skeins PARTITION OF loom.yarn FOR VALUES FROM (5) TO (10);

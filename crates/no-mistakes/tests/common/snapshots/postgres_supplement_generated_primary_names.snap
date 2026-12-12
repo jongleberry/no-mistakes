@@ -2,6 +2,26 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "deficit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict table:loom.yarn (omittedPartitionLeaves), deficit.sql:2: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict table:loom.yarn (omittedPartitionLeaves), deficit.sql:2: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  },
   "drop_later_suffix": {
     "exitCode": 1,
     "report": {
@@ -128,6 +148,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": [
         "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
+    }
+  },
+  "remote_parent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "remote-parent.sql",
+          "line": 8,
+          "message": "remote-parent.sql: constraint:strips.cloth_dye_fk: foreign key uses integer column dye_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE loom.strips PARTITION OF storage.cloth FOR VALUES FROM (0) TO (5);",
+          "target": "constraint:strips.cloth_dye_fk"
+        }
+      ],
+      "warnings": []
     }
   },
   "rename_with_move": {

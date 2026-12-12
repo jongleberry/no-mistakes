@@ -10,7 +10,7 @@ pub(super) fn has_local_key(relation: &SchemaRelation) -> bool {
         .any(|key| key.partition_of.is_none())
 }
 
-pub(super) fn retain_local(relation: &SchemaRelation, table: &mut SnapshotTable) {
+fn retain_local(relation: &SchemaRelation, table: &mut SnapshotTable) {
     if relation.coverage.non_primary_constraints_proven() {
         for key in relation.foreign_keys.values() {
             if super::constraints::inherited_leaf_key(relation, key) {

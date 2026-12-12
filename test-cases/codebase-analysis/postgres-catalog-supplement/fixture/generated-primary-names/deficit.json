@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "loom",
+  "tables": {
+    "yarn": {
+      "relationKind": "partitioned table",
+      "hasDescendants": true,
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": { "id": { "dataType": "integer", "ordinalPosition": 1, "nullable": true } }
+    }
+  }
+}

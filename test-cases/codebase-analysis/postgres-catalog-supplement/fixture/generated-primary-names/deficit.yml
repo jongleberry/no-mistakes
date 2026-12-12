@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: loom
+  sqlInclude: [deficit.sql]
+  conflicts: error
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: deficit.json
+      patterns:
+        table: '^[a-z]+$'

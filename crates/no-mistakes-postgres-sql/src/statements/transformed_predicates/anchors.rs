@@ -139,7 +139,7 @@ fn record(
     out.push(Anchor {
         occurrence: occurrence.to_string(),
         correlated,
-        join_equality: join_equality && !correlated,
+        join_equality,
         probe: Probe {
             table,
             column,

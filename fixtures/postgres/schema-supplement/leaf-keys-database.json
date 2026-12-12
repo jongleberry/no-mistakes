@@ -771,6 +771,41 @@
       },
       "triggers": {},
       "uniqueConstraints": {}
+    },
+    "yarn": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {},
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultLeafOnly": false,
+        "defaultOnly": false,
+        "key": "RANGE (id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
     }
   },
   "views": {}

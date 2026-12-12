@@ -51,7 +51,9 @@ index attachment flag. Older catalogs may omit both fields. A known child
 primary index can have an unknown attachment when the parent index name is
 uncertain. A catalog can then supply the attachment without a false conflict.
 When more proven leaves are missing than the catalog omitted, reconciliation
-reports the deficit on the parent because the count cannot identify a child.
+reports the deficit on the nearest retained parent, following proven links
+through branches outside the selected schema. The count cannot identify a
+particular missing child.
 Foreign keys to partitioned tables appear once per declared relationship.
 PostgreSQL's internal rows for individual target partitions are excluded.
 

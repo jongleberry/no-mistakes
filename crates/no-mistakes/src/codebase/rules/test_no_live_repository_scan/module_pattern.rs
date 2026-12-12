@@ -7,7 +7,7 @@ pub(in super::super) fn module_pattern(atom: &PathOrigin, file: &Path, node: boo
         && atom.glob_cwd_len.is_none()
         && file.parent().is_some_and(|dir| {
             dir.iter().any(|part| {
-                let text = part.to_string_lossy();
+                let text = no_mistakes_invocation::RepoPath::slash_portable_cow(Path::new(part));
                 text.contains(['*', '?'])
                     || if node {
                         !PathOrigin::is_simple_node_glob(&text)

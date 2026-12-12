@@ -80,6 +80,28 @@ impl super::TsFileFacts {
             let previous = extract_import_facts_from_program_with_source_and_demands(
                 program, source, false, false, false,
             );
+            // A syntactically unchanged TS import can disappear at emit
+            // time when its final value use becomes type-only.
+            if previous
+                .imported_bindings
+                .iter()
+                .chain(&self.imported_bindings)
+                .any(|binding| !binding.is_type_only)
+                && (previous.exported_bindings != self.exported_bindings
+                    || previous.imported_bindings != self.imported_bindings
+                    || previous
+                        .symbol_references
+                        .iter()
+                        .map(|r| &r.callee)
+                        .ne(self.symbol_references.iter().map(|r| &r.callee))
+                    || previous
+                        .function_calls
+                        .iter()
+                        .map(|c| &c.callee)
+                        .ne(self.function_calls.iter().map(|c| &c.callee)))
+            {
+                return false;
+            }
             let runtime = |import: &&ExtractedImport| import.kind == ImportKind::Static;
             previous
                 .imports

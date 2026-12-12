@@ -211,6 +211,9 @@ re-exports, or a module-scope workspace load such as `await import()`.
 Supply a unified diff to compare the previous initializer and the order
 of static runtime loads. Unchanged re-exports keep literal edits narrow.
 Check for module-level construction when tracing an instance field import.
+An exported factory can also reach a field dependency when called. A
+returned loader runs when invoked. Check value exports in the patch if
+an unchanged import may have become type-only.
 With only `--changed-file`, the planner sees the current file. An `import type` can explain a change to the imported
 type. A lazy workspace loader and a closed literal such as
 `{ warm: ['amber'] }` select their own consumers through a pure barrel.

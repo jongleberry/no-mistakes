@@ -119,6 +119,7 @@ fn collect_workspace_edges(
     parsed_imports
         .par_iter()
         .flat_map_iter(|(path, facts, reachable)| {
+            let evaluation = std::cell::OnceCell::new();
             facts
                 .imports
                 .iter()
@@ -151,7 +152,10 @@ fn collect_workspace_edges(
                                 track_eager
                                     && kind == EdgeKind::WorkspaceImport
                                     && match imp.function_scope_id {
-                                        Some(id) => reachable.contains(&id),
+                                        Some(id) => reachable.contains(&id)
+                                            && evaluation
+                                                .get_or_init(|| import_scopes(facts, ImportRoots::Evaluation))
+                                                .contains(&id),
                                         None => facts
                                             .instance_field_imports
                                             .binary_search(&index)

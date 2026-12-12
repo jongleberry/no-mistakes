@@ -144,11 +144,18 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
 
 #[test]
 fn vitest_distinguishes_module_loads_from_instance_initializers() {
-    let plan = plan_fixture("vitest-barrel-initialization", "packages/lamp/boot.ts");
+    let fixture = "vitest-barrel-initialization";
+    let factory = plan_fixture(fixture, "src/brightness.cjs");
+    assert_eq!(
+        factory["groups"][0]["selected"],
+        json!(["tests/build.test.ts"])
+    );
+    let plan = plan_fixture(fixture, "packages/lamp/boot.ts");
     assert_eq!(
         plan["groups"][0]["selected"],
         json!([
             "tests/active.test.ts",
+            "tests/load.test.ts",
             "tests/standby.test.ts",
             "tests/started.test.ts"
         ])
@@ -162,6 +169,10 @@ fn vitest_keeps_removed_initializers_and_narrows_literal_edits() {
     assert_eq!(
         plan("tones.diff")["groups"][0]["selected"],
         json!(["tests/tones.test.ts"])
+    );
+    assert_eq!(
+        plan("elide.diff")["groups"][0]["selected"],
+        json!(["tests/evening.test.ts"])
     );
     for patch in ["remove-effect.diff", "remove-reexport.diff"] {
         assert_eq!(

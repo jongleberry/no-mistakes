@@ -83,15 +83,7 @@ impl Flow<'_> {
         }
         match stmt {
             Statement::VariableDeclaration(decl) => {
-                for item in &decl.declarations {
-                    let end = item.span.end;
-                    extend(active, end);
-                    if let (BindingPattern::BindingIdentifier(id), Some(init)) =
-                        (&item.id, &item.init)
-                    {
-                        self.bind(active, id.name.as_str(), Some(init), end);
-                    }
-                }
+                self.declaration(active, decl);
             }
             Statement::ExpressionStatement(_) => {
                 extend(active, stmt.span().end);
@@ -124,7 +116,17 @@ impl Flow<'_> {
         true
     }
 
-    fn bind(
+    pub(super) fn declaration(&mut self, active: &mut Vec<Hold>, decl: &VariableDeclaration<'_>) {
+        for item in &decl.declarations {
+            let end = item.span.end;
+            extend(active, end);
+            if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&item.id, &item.init) {
+                self.bind(active, id.name.as_str(), Some(init), end);
+            }
+        }
+    }
+
+    pub(super) fn bind(
         &mut self,
         active: &mut Vec<Hold>,
         name: &str,

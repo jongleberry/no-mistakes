@@ -1,7 +1,10 @@
-use super::extract_held_client_flow::{lexical_names, Flow};
+use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::{clone_at, extend, flush, reset_at, union_holds, Hold};
-use oxc_ast::ast::{ForStatementInit, ForStatementLeft, Statement, SwitchStatement};
+use oxc_ast::ast::{Statement, SwitchStatement};
+
+#[path = "extract_held_client_loop_head.rs"]
+mod loop_head;
 use oxc_span::GetSpan;
 
 impl Flow<'_> {
@@ -47,16 +50,7 @@ impl Flow<'_> {
                 normal || broke
             }
             _ => {
-                let head = match stmt {
-                    Statement::ForStatement(stmt) => match &stmt.init {
-                        Some(ForStatementInit::VariableDeclaration(decl)) => Some(decl.as_ref()),
-                        _ => None,
-                    },
-                    Statement::ForOfStatement(stmt) => loop_declaration(&stmt.left),
-                    Statement::ForInStatement(stmt) => loop_declaration(&stmt.left),
-                    _ => None,
-                };
-                let locals: Vec<_> = head.into_iter().flat_map(lexical_names).collect();
+                let locals = loop_head::names(stmt);
                 self.scoped(locals, span.end, active, exits, |flow, holds, paths| {
                     flow.cover_loop(stmt, holds, paths, label)
                 })
@@ -81,9 +75,11 @@ impl Flow<'_> {
         };
         let end = stmt.span().end;
         let always_enters = matches!(stmt, Statement::DoWhileStatement(_));
+        self.initialize_loop(stmt, active);
         self.cover_until(active, body.span().start);
         let mut next = clone_at(active, body.span().start);
         let mut paths = Exits::default();
+        self.iteration_target(stmt, &mut next, body.span().start);
         let completed = self.one(body, &mut next, &mut paths);
         let continued = take_join(&mut next, &mut paths, Exit::Continue(None), body.span().end);
         let continued_label = label.is_some_and(|name| {
@@ -96,7 +92,7 @@ impl Flow<'_> {
         });
         let repeats = completed || continued || continued_label;
         if repeats {
-            self.revisit_loop(body, active, &next);
+            self.revisit_loop(stmt, body, active, &next);
         }
         if let Statement::DoWhileStatement(stmt) = stmt {
             next = reset_at(next, stmt.test.span().start);
@@ -111,7 +107,13 @@ impl Flow<'_> {
         !always_enters || repeats || broke
     }
 
-    fn revisit_loop(&mut self, body: &Statement<'_>, entry: &[Hold], back_edge: &[Hold]) {
+    fn revisit_loop(
+        &mut self,
+        stmt: &Statement<'_>,
+        body: &Statement<'_>,
+        entry: &[Hold],
+        back_edge: &[Hold],
+    ) {
         if self.replaying_loop
             || !back_edge.iter().any(|hold| {
                 entry
@@ -125,6 +127,7 @@ impl Flow<'_> {
         // recursively or carry those extra paths into the enclosing flow.
         self.replaying_loop = true;
         let mut holds = clone_at(back_edge, body.span().start);
+        self.iteration_target(stmt, &mut holds, body.span().start);
         self.one(body, &mut holds, &mut Exits::default());
         self.replaying_loop = false;
     }
@@ -174,15 +177,6 @@ pub(super) fn loop_body<'a>(stmt: &'a Statement<'a>) -> Option<&'a Statement<'a>
         Statement::ForStatement(stmt) => Some(&stmt.body),
         Statement::ForInStatement(stmt) => Some(&stmt.body),
         Statement::ForOfStatement(stmt) => Some(&stmt.body),
-        _ => None,
-    }
-}
-
-fn loop_declaration<'a>(
-    left: &'a ForStatementLeft<'a>,
-) -> Option<&'a oxc_ast::ast::VariableDeclaration<'a>> {
-    match left {
-        ForStatementLeft::VariableDeclaration(decl) => Some(decl),
         _ => None,
     }
 }

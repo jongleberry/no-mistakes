@@ -14,6 +14,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/checkouts.ts",
           "import": "pool.query",
+          "line": 109,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 15\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "pool.query",
           "line": 19,
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
           "rule": "postgres-held-client-imported-calls",
@@ -90,6 +99,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await pool.query(\"select 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "pool.query",
+          "line": 99,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 14\");",
           "target": "held-pool-query"
         }
       ],

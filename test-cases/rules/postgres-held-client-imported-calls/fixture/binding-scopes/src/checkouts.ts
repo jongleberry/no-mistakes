@@ -81,3 +81,32 @@ export async function branch(other, replace) {
   await pool.query("select 12");
   client.release();
 }
+
+export async function loopAlias() {
+  const client = await pool.connect();
+  const saved = client;
+  for (let client = saved; client; client = null) {
+    client.release();
+    await pool.query("select 13");
+  }
+}
+
+export async function iteration(others) {
+  const client = await pool.connect();
+  var current = client;
+  for (var current of others) {
+    current.release();
+    await pool.query("select 14");
+  }
+  client.release();
+}
+
+export async function assigned(others) {
+  const client = await pool.connect();
+  let alias = client;
+  for (alias of others) {
+    alias.release();
+    await pool.query("select 15");
+  }
+  client.release();
+}

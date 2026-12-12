@@ -33,7 +33,7 @@ export interface PostgresOrderingCatalog {
   coverage: "ordering";
   schema: string;
   searchPathEvidence?: PostgresSearchPathEvidence;
-  /** Exact database name used to scope three-part routine drops. Older catalogs may omit it. */
+  /** Exact database name that database-qualified SQL is matched against. Older catalogs may omit it. */
   currentDatabase?: string;
   tables: Record<string, PostgresCatalogTable>;
 }
@@ -43,7 +43,7 @@ export interface PostgresCompleteCatalog {
   coverage: "complete";
   schema: string;
   searchPathEvidence?: PostgresSearchPathEvidence;
-  /** Exact database name used to scope three-part routine drops. Older catalogs may omit it. */
+  /** Exact database name that database-qualified SQL is matched against. Older catalogs may omit it. */
   currentDatabase?: string;
   tables: Record<string, PostgresCompleteCatalogTable>;
   functions: Record<string, PostgresCatalogFunction>;

@@ -94,6 +94,7 @@ export interface CheckReport {
   /**
    * Scoped PostgreSQL query warnings name omitted relations and include known migration locations.
    * Lifecycle checks warn about unresolved types when they could change a match.
+   * Materialized view replay warnings identify wildcards with unknown source layouts.
    */
   warnings: string[];
   /**

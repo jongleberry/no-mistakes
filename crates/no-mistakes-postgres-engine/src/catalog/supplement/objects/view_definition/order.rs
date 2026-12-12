@@ -3,7 +3,8 @@ use no_mistakes_postgres_sql::{
     implicit_output_label,
 };
 use sqlparser::ast::{
-    Expr, OrderByExpr, OrderByKind, Select, SelectItem, SetExpr, Statement, Value, ValueWithSpan,
+    Expr, OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, Statement, Value,
+    ValueWithSpan,
 };
 
 type Output<'a> = (String, &'a Expr);
@@ -52,20 +53,19 @@ fn is_column(expression: &Expr) -> bool {
 }
 
 pub(super) fn normalize_grouping(statements: &mut [Statement]) {
-    let Some((select, keys)) = ordered_select(statements) else {
-        return;
-    };
-    for item in &mut select.projection {
-        if let SelectItem::ExprWithAlias { expr, .. } | SelectItem::UnnamedExpr(expr) = item {
-            if let Expr::Nested(inner) = expr {
-                *expr = unwrap_expr(inner).clone();
+    ordered_selects(statements, |select, keys| {
+        for item in &mut select.projection {
+            if let SelectItem::ExprWithAlias { expr, .. } | SelectItem::UnnamedExpr(expr) = item {
+                if let Expr::Nested(inner) = expr {
+                    *expr = unwrap_expr(inner).clone();
+                }
+                strip_cast_grouping(expr);
             }
-            strip_cast_grouping(expr);
         }
-    }
-    for key in keys {
-        strip_cast_grouping(&mut key.expr);
-    }
+        for key in keys {
+            strip_cast_grouping(&mut key.expr);
+        }
+    });
 }
 
 fn strip_cast_grouping(expression: &mut Expr) {
@@ -78,34 +78,58 @@ fn normalize(
     statements: &mut [Statement],
     position: impl Fn(&Expr, &[Output<'_>]) -> Option<usize>,
 ) {
-    let Some((select, keys)) = ordered_select(statements) else {
-        return;
-    };
-    let Some(outputs) = select
-        .projection
-        .iter()
-        .map(output)
-        .collect::<Option<Vec<_>>>()
-    else {
-        return;
-    };
-    for key in keys {
-        if let Some(position) = position(unwrap_expr(&key.expr), &outputs) {
-            key.expr = Expr::value(Value::Number((position + 1).to_string(), false));
+    ordered_selects(statements, |select, keys| {
+        let Some(outputs) = select
+            .projection
+            .iter()
+            .map(output)
+            .collect::<Option<Vec<_>>>()
+        else {
+            return;
+        };
+        for key in keys {
+            if let Some(position) = position(unwrap_expr(&key.expr), &outputs) {
+                key.expr = Expr::value(Value::Number((position + 1).to_string(), false));
+            }
         }
+    });
+}
+
+fn ordered_selects(
+    statements: &mut [Statement],
+    mut apply: impl FnMut(&mut Select, &mut [OrderByExpr]),
+) {
+    if let [Statement::Query(query)] = statements {
+        visit(query, &mut apply);
     }
 }
 
-fn ordered_select(statements: &mut [Statement]) -> Option<(&mut Select, &mut [OrderByExpr])> {
-    let [Statement::Query(query)] = statements else {
-        return None;
+fn visit(query: &mut Query, apply: &mut impl FnMut(&mut Select, &mut [OrderByExpr])) {
+    if let Some(with) = &mut query.with {
+        for cte in &mut with.cte_tables {
+            visit(&mut cte.query, apply);
+        }
+    }
+    let Some(order) = query.order_by.as_mut() else {
+        return;
     };
     let (SetExpr::Select(select), OrderByKind::Expressions(keys)) =
-        (query.body.as_mut(), &mut query.order_by.as_mut()?.kind)
+        (query.body.as_mut(), &mut order.kind)
     else {
-        return None;
+        return;
     };
-    Some((select, keys))
+    apply(select, keys);
+}
+
+pub(super) fn known_outputs(query: &Query) -> bool {
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        return false;
+    };
+    let mut names = std::collections::BTreeSet::new();
+    select
+        .projection
+        .iter()
+        .all(|item| output(item).is_some_and(|(name, _)| names.insert(name)))
 }
 
 fn output(item: &SelectItem) -> Option<Output<'_>> {

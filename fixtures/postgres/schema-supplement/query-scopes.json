@@ -1,0 +1,24 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "parcels": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 },
+        "weight": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  },
+  "views": {
+    "ranked": {
+      "definition": " WITH batch AS (\n         SELECT (parcels.id + 1) AS score\n           FROM public.parcels\n          ORDER BY (parcels.id + 1)\n        )\n SELECT score\n   FROM batch;"
+    },
+    "routed": {
+      "definition": " SELECT id AS parcel,\n    weight AS id\n   FROM public.parcels\n  ORDER BY parcels.id;"
+    },
+    "redirected": {
+      "definition": " SELECT id AS parcel,\n    weight AS id\n   FROM public.parcels\n  ORDER BY parcels.id;"
+    }
+  }
+}

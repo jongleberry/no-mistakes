@@ -81,6 +81,11 @@ fn postgres_materialized_view_shape_check_json_snapshot() {
 
 #[test]
 fn postgres_materialized_view_migration_replay_check_json_snapshot() {
+    let scopes = fixture("query-scopes");
+    assert_saved_fixture(
+        "postgres_materialized_query_scopes",
+        &[("scopes", scopes.clone(), scopes.join(".no-mistakes.yml"))],
+    );
     let root = fixture("migration-replay");
     let renames = fixture("migration-renames");
     assert_saved_fixture(

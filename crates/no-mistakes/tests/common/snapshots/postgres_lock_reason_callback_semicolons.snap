@@ -92,6 +92,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "locks.ts",
+          "line": 22,
+          "message": "locks.ts:22: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "() => takeLock(",
+          "target": "helper"
+        },
+        {
+          "file": "locks.ts",
+          "line": 23,
+          "message": "locks.ts:23: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "1), () => takeLock(2), // lock-reason: prevents: duplicate claims; writer: worker retry",
+          "target": "helper"
+        },
+        {
+          "file": "locks.ts",
           "line": 5,
           "message": "locks.ts:5: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",

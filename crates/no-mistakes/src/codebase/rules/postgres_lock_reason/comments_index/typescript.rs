@@ -1,4 +1,4 @@
-use super::CommentIndex;
+use super::{CommentIndex, CommentSpan};
 use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
 
 impl CommentIndex {
@@ -25,8 +25,6 @@ impl CommentIndex {
             .function_scope_changes
             .clone_from(&syntax.function_scope_changes);
 
-        index.index_arrow_parents(syntax);
-
         let mut before = 0;
         for &(start, end) in spans {
             let (start, end) = (start as usize, end as usize);
@@ -35,36 +33,72 @@ impl CommentIndex {
             before = end;
         }
         index.mark_ts_code(source, before, source.len());
+        index.index_arrow_parents(syntax);
         index
     }
 
-    // A reason outside an arrow can document it only if calls in this
-    // statement on this line all belong to that arrow. An immediate call
-    // or another arrow makes the parent reason ambiguous.
+    // Index the scopes that can actually reach each comment. A direct call
+    // keeps its own reason. Two different arrows cannot inherit the same one.
     fn index_arrow_parents(&mut self, syntax: &LockReasonSyntax) {
         if syntax.arrow_parents.is_empty() {
             return;
         }
-        let mut calls: Vec<_> = syntax.call_ends.keys().copied().collect();
-        calls.sort_unstable();
-        let group = |offset: u32| {
-            let pos = self.position(offset as usize);
-            (pos.0, self.semicolons.partition_point(|&semi| semi < pos))
-        };
-        let mut parents = crate::fx::FxHashMap::default();
-        for offsets in calls.chunk_by(|&a, &b| group(a) == group(b)) {
-            let scope = self.function_scope_at(offsets[0]);
-            let Some(parent) = scope.and_then(|id| syntax.arrow_parents.get(&id)) else {
-                continue;
-            };
-            if offsets
+        let mut claims = crate::fx::FxHashMap::default();
+        for &offset in syntax.call_ends.keys() {
+            let start = self.position(offset as usize);
+            let scope = self.function_scope_at(offset);
+            let parent = scope.and_then(|id| syntax.arrow_parents.get(&id));
+            let eligible =
+                |c: &CommentSpan| c.function_scope == scope || parent == Some(&c.function_scope);
+            let (comments, above) = self.ts_comments(start, offset);
+            let preceding = above.then(|| self.contiguous_above(start.0, eligible));
+            for comment in comments
                 .iter()
-                .all(|&offset| self.function_scope_at(offset) == scope)
+                .filter(|c| eligible(c))
+                .chain(preceding.into_iter().flatten())
             {
-                parents.extend(offsets.iter().map(|&offset| (offset, *parent)));
+                let owner = scope.filter(|_| comment.function_scope != scope);
+                claims
+                    .entry((comment.start_line, comment.start_col))
+                    .and_modify(|current| {
+                        if *current != owner {
+                            *current = None;
+                        }
+                    })
+                    .or_insert(owner);
             }
         }
-        self.unambiguous_parents = parents;
+        self.inherited_by = claims;
+    }
+
+    pub(super) fn ts_comments(&self, start: (usize, usize), offset: u32) -> (&[CommentSpan], bool) {
+        let line = start.0;
+        let end = self.call_ends.get(&offset).copied().unwrap_or(start);
+        let end_line = end.0;
+        let before_call = self.semicolons.partition_point(|&pos| pos < start);
+        let prev_semi = before_call
+            .checked_sub(1)
+            .map(|idx| self.semicolons[idx])
+            .filter(|&(l, _)| l == line);
+        // A semicolon in a callback body cannot end the surrounding call's statement.
+        let after_call = self.semicolons.partition_point(|&pos| pos < end);
+        let next_semi = self
+            .semicolons
+            .get(after_call)
+            .copied()
+            .filter(|&(l, _)| l <= end_line);
+        let after_prev = prev_semi.map_or((1, 1), |(l, c)| (l, c + 1));
+        let trailing_limit = match next_semi {
+            Some((l, c)) if self.last_code_col(l) > c => (l, c),
+            Some((l, _)) => (l, usize::MAX),
+            None => (end_line, usize::MAX),
+        };
+        let first = self
+            .comments
+            .partition_point(|c| (c.end_line, c.end_col) < after_prev.max((line, 1)));
+        let rest = &self.comments[first..];
+        let count = rest.partition_point(|c| (c.start_line, c.start_col) <= trailing_limit);
+        (&rest[..count], prev_semi.is_none())
     }
 
     fn position(&self, offset: usize) -> (usize, usize) {

@@ -17,45 +17,19 @@ impl CommentIndex {
         let Some(col) = self.col_for_offset(line, offset as usize) else {
             return self.status_for_ts_line(line);
         };
-        let start = (line, col);
-        let end = self.call_ends.get(&offset).copied().unwrap_or(start);
-        let end_line = end.0;
-        let function_scope = self.function_scope_at(offset);
-        let parent = self.unambiguous_parents.get(&offset);
+        let scope = self.function_scope_at(offset);
         let same_scope = |comment: &CommentSpan| {
-            comment.function_scope == function_scope || parent == Some(&comment.function_scope)
+            comment.function_scope == scope
+                || scope.is_some_and(|id| {
+                    self.inherited_by
+                        .get(&(comment.start_line, comment.start_col))
+                        == Some(&Some(id))
+                })
         };
-        let before_call = self.semicolons.partition_point(|&pos| pos < start);
-        let prev_semi = before_call
-            .checked_sub(1)
-            .map(|idx| self.semicolons[idx])
-            .filter(|&(l, _)| l == line);
-        // A semicolon in a callback body cannot end the surrounding call's statement.
-        let after_call = self.semicolons.partition_point(|&pos| pos < end);
-        let next_semi = self
-            .semicolons
-            .get(after_call)
-            .copied()
-            .filter(|&(l, _)| l <= end_line);
-        let after_prev = prev_semi.map_or((1, 1), |(l, c)| (l, c + 1));
-        let trailing_limit = match next_semi {
-            Some((l, c)) if self.last_code_col(l) > c => (l, c),
-            Some((l, _)) => (l, usize::MAX),
-            None => (end_line, usize::MAX),
-        };
-        let in_stmt: Vec<_> = self
-            .comments
-            .iter()
-            .filter(|c| {
-                c.start_line <= end_line
-                    && c.end_line >= line
-                    && (c.end_line, c.end_col) >= after_prev
-                    && (c.start_line, c.start_col) <= trailing_limit
-                    && same_scope(c)
-            })
-            .collect();
+        let (comments, above) = self.ts_comments((line, col), offset);
+        let in_stmt: Vec<_> = comments.iter().filter(|c| same_scope(c)).collect();
         let mut status = eval_group(&in_stmt, &self.tag);
-        if prev_semi.is_none() {
+        if above {
             status = status.merge(self.eval_contiguous_above(line, same_scope));
         }
         status
@@ -139,12 +113,24 @@ impl CommentIndex {
         target_line: usize,
         include: impl Fn(&CommentSpan) -> bool,
     ) -> ReasonStatus {
+        eval_group(&self.contiguous_above(target_line, include), &self.tag)
+    }
+
+    pub(super) fn contiguous_above(
+        &self,
+        target_line: usize,
+        include: impl Fn(&CommentSpan) -> bool,
+    ) -> Vec<&CommentSpan> {
         let mut cursor = target_line.saturating_sub(1);
         let mut collected = Vec::new();
         while cursor >= 1 && !self.is_code_line(cursor) {
             let mut matched = false;
-            for comment in &self.comments {
-                if comment.start_line <= cursor && comment.end_line >= cursor && include(comment) {
+            let first = self.comments.partition_point(|c| c.end_line < cursor);
+            for comment in self.comments[first..]
+                .iter()
+                .take_while(|c| c.start_line <= cursor)
+            {
+                if include(comment) {
                     collected.push(comment);
                     matched = true;
                 }
@@ -156,7 +142,7 @@ impl CommentIndex {
         }
         collected.sort_by_key(|c| (c.start_line, c.start_col));
         collected.dedup_by_key(|c| (c.start_line, c.start_col));
-        eval_group(&collected, &self.tag)
+        collected
     }
 }
 

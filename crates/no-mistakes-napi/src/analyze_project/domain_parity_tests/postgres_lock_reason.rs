@@ -17,7 +17,7 @@ fn lock_reason_check_respects_function_scopes() {
         ("callback-reason-scope", &[4, 9][..]),
         ("concise-arrow-reasons", &[9, 14][..]),
         ("standalone-arrow-scope", &[4][..]),
-        ("standalone-arrow-outside", &[5][..]),
+        ("standalone-arrow-outside", &[5, 22, 23][..]),
     ] {
         let (standalone, aggregate) = lock_reason_reports(fixture);
         let findings = standalone["rules"].as_array().unwrap();

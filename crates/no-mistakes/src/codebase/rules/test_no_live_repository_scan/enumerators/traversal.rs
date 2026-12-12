@@ -1,4 +1,4 @@
-use super::{glob_target, is_import_meta_glob};
+use super::{fs_enumerator_name, glob_target, is_import_meta_glob};
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, ArgumentValues};
 
@@ -12,7 +12,12 @@ pub(in super::super) fn has_flat_traversal(
         || (!site.has_unknown_target()
             && !site.targets().is_empty()
             && site.targets().all(|candidate| {
-                let KnownCallTargetRef::ModuleExport { specifier, .. } = candidate.target else {
+                let KnownCallTargetRef::ModuleExport {
+                    specifier,
+                    export_path,
+                    ..
+                } = candidate.target
+                else {
                     return false;
                 };
                 let module = specifier.strip_prefix("node:").unwrap_or(specifier);
@@ -31,18 +36,32 @@ pub(in super::super) fn has_flat_traversal(
                     Some(ArgumentValue::Unknown) if options_absent => default,
                     Some(ArgumentValue::Object(options)) => match options.get(key) {
                         None => default,
-                        Some(value) => matches!(value, ArgumentValue::Scalar(serde_json::Value::Bool(false))),
+                        Some(value) => {
+                            matches!(value, ArgumentValue::Scalar(serde_json::Value::Bool(false)))
+                        }
                     },
                     _ => false,
                 };
                 match module {
                     "fs" | "fs/promises" | "fs-extra" => {
-                        matches!(options, Some(ArgumentValue::Scalar(serde_json::Value::String(_))))
-                            || disabled("recursive", true)
+                        // Configured exports can use the second argument for a destination.
+                        let path = export_path.strip_prefix("default.").unwrap_or(export_path);
+                        if !matches!(
+                            fs_enumerator_name(module, path),
+                            Some("readdir" | "readdirSync" | "opendir" | "opendirSync")
+                        ) {
+                            return false;
+                        }
+                        matches!(
+                            options,
+                            Some(ArgumentValue::Scalar(serde_json::Value::String(_)))
+                        ) || disabled("recursive", true)
                     }
                     "glob" => disabled("matchBase", true),
                     "fast-glob" => disabled("baseNameMatch", true),
-                    "globby" => disabled("expandDirectories", false) && disabled("baseNameMatch", true),
+                    "globby" => {
+                        disabled("expandDirectories", false) && disabled("baseNameMatch", true)
+                    }
                     "tinyglobby" => disabled("expandDirectories", false),
                     _ => false,
                 }

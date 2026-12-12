@@ -87,3 +87,17 @@ BEGIN
   END IF;
 END
 $migration$;
+
+DO $migration$
+DECLARE item record;
+BEGIN
+  <<configure>>
+  FOR item IN SELECT 1 LOOP
+    SET LOCAL work_mem = '16MB';
+  END LOOP configure;
+  <<allowed>>
+  FOR item IN SELECT 2 LOOP
+    SET LOCAL application_name = 'batch';
+  END LOOP allowed;
+END
+$migration$;

@@ -32,6 +32,7 @@ your shell (escaping any embedded `'`) so spaces or special shell characters
 such as `$(...)` are not interpreted by the shell.
 Set `DATABASE_URL` to the database whose schema you want to capture before
 running the command. Invalid catalogs also fail to load.
+[Catalog generation](../cli/postgres-catalog.md)
 
 Rule-level `include` and `exclude` filters select saved catalog paths before
 they are loaded. A catalog path excluded by an application is not prepared for
@@ -75,7 +76,7 @@ Checks skip work that requires unavailable database facts. Each affected check
 emits one warning naming the input that would enable it. This includes index validity and readiness or row-security
 state that cannot be proved from the selected SQL. A supplement can resolve only
 facts included in its coverage. Generated catalogs exclude extension-owned
-objects.
+objects. [Catalog contents and exclusions](../cli/postgres-catalog.md#what-the-catalog-leaves-out)
 
 Use `postgres catalog` or async `generatePostgresCatalog()` to inspect database
 metadata or save a supplement. `check --connection-env` uses the catalog directly.

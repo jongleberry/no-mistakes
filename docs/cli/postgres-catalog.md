@@ -326,8 +326,16 @@ with query diagnostics. Quantified equality does not add an ordinary equality
 fact or evaluate array contents. An otherwise supported `INSERT ... SELECT`
 with `x = ANY(t.aliases)` can therefore be complete.
 
-Complete catalogs record `physicalPartition.defaultOnly` when a partitioned
-table's sole direct child is DEFAULT, including a partitioned DEFAULT child.
+Complete catalogs write `physicalPartition.defaultOnly` for every partitioned
+table. It is `true` exactly when the sole direct child is DEFAULT, even if
+that child is itself partitioned. A table with both a range partition and a
+DEFAULT partition, or with no children, records `false`. For example, the
+mixed table's partition metadata looks like this.
+
+```json
+{ "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false, "defaultLeafOnly": false } }
+```
+
 The table-shape selector uses this fact. The partition-key predicate exemption
 uses `physicalPartition.defaultLeafOnly`, which requires a sole DEFAULT leaf.
 Both flags are explicit booleans in generated complete catalogs. A false

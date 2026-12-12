@@ -149,7 +149,7 @@ findings, and `database` uses the supplied database or catalog.
 
 When database-only evidence is unavailable, affected checks skip that work and
 warn once with the input that enables it. Regenerate an incompatible saved catalog with
-`postgres catalog`. See
+[`postgres catalog`](postgres-catalog.md). See
 [schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for coverage and conflict handling. Root `postgresCatalog` configuration supplies
 repository defaults and reasoned per-object allowances. Explicit invocation

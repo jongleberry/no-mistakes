@@ -25,6 +25,10 @@ pub(super) fn create_index(
         super::guards::record_unresolved_index(state, index, provenance);
         return;
     };
+    // PostgreSQL rejects indexes on foreign tables, even when they are partitions.
+    if state.relations[&key].kind == SchemaRelationKind::ForeignTable {
+        return;
+    }
     if index.name.is_none()
         && index
             .keys

@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
   "labeled-setting": {
@@ -88,6 +87,14 @@ assertion_line: 189
           "file": "labeled-setting.sql",
           "line": 85,
           "message": "labeled-setting.sql:85: SQL matching this rule must not change PostgreSQL setting `work_mem`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SET LOCAL work_mem = '16MB';",
+          "target": "setting:work_mem"
+        },
+        {
+          "file": "labeled-setting.sql",
+          "line": 96,
+          "message": "labeled-setting.sql:96: SQL matching this rule must not change PostgreSQL setting `work_mem`",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SET LOCAL work_mem = '16MB';",
           "target": "setting:work_mem"

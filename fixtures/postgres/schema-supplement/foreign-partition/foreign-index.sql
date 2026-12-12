@@ -1,0 +1,10 @@
+CREATE EXTENSION postgres_fdw;
+CREATE SERVER storage FOREIGN DATA WRAPPER postgres_fdw;
+CREATE TABLE items (id integer) PARTITION BY RANGE (id);
+CREATE FOREIGN TABLE items_remote PARTITION OF items FOR VALUES FROM (0) TO (10) SERVER storage;
+CREATE TABLE items_local PARTITION OF items DEFAULT;
+CREATE INDEX items_idx ON ONLY items (id);
+CREATE INDEX remote_idx ON items_remote (id);
+ALTER INDEX items_idx ATTACH PARTITION remote_idx;
+CREATE INDEX local_idx ON items_local (id);
+ALTER INDEX items_idx ATTACH PARTITION local_idx;

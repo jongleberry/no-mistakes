@@ -85,10 +85,8 @@ impl AttachmentCoverage {
         self.attachments.get(index).copied().unwrap_or_default() != required
     }
 
-    fn add_attachment(&mut self, child: &IndexKey, parent: &IndexKey, count_attachment: bool) {
-        if count_attachment {
-            *self.attachments.entry(parent.clone()).or_default() += 1;
-        }
+    fn add_attachment(&mut self, child: &IndexKey, parent: &IndexKey) {
+        *self.attachments.entry(parent.clone()).or_default() += 1;
         if self.incomplete.contains(child) {
             *self.incomplete_children.entry(parent.clone()).or_default() += 1;
         }
@@ -176,11 +174,10 @@ pub(super) fn remember_valid_attachments(
     child: IndexKey,
     parent: IndexKey,
     newly_attached: bool,
-    local: bool,
 ) {
     let mut coverage = if let Some(mut coverage) = state.attachment_coverage.take() {
         if newly_attached {
-            coverage.add_attachment(&child, &parent, local);
+            coverage.add_attachment(&child, &parent);
         }
         coverage
     } else {

@@ -96,7 +96,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
-          "message": "test on line 96: could not establish a shared page for composed locators at the statement on line 99"
+          "message": "test on line 96: could not establish a shared page and frame for composed locators at the statement on line 99"
         },
         {
           "consumer": "playwright-test-flow",
@@ -221,7 +221,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/parse-error.spec.ts",
-          "message": "OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "<parser diagnostic>"
         },
         {
           "consumer": "playwright-test-flow",
@@ -792,7 +792,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
-          "message": "test on line 96: could not establish a shared page for composed locators at the statement on line 99"
+          "message": "test on line 96: could not establish a shared page and frame for composed locators at the statement on line 99"
         },
         {
           "consumer": "playwright-test-flow",
@@ -917,7 +917,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/parse-error.spec.ts",
-          "message": "OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "<parser diagnostic>"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1402,6 +1402,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await page.goto(\"/orders\");"
         }
       ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "guards": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/guards.spec.ts",
+          "message": "test on line 10: could not resolve registrar `buildRegistrar` from `../support`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/guards.spec.ts",
+          "message": "test on line 14: could not resolve the Playwright event name at the statement on line 16"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/guards.spec.ts",
+          "message": "test on line 34: could not establish a shared page and frame for composed locators at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/guards.spec.ts",
+          "message": "test on line 39: could not establish a shared page and frame for composed locators at the statement on line 41"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/guards.spec.ts",
+          "message": "test on line 4: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/guards.spec.ts",
+          "message": "test on line 7: could not resolve registrar `buildRegistrar` from `../support`: the registrar returned by an imported factory is unsupported"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "suppressed": [],
       "warnings": []
     }

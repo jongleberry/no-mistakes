@@ -73,22 +73,43 @@ function directCall(node, page, context) {
   return callee ? { expression, callee } : null;
 }
 
-function subject(node, page, context) {
+function subject(node, page, context, frames = []) {
   if (node?.type === "Identifier" && resolveVariable(node, context) === page) return "page";
   const callee = member(call(node)?.callee);
   if (!callee) return null;
-  const receiver = subject(callee.object, page, context);
+  const receiver = subject(callee.object, page, context, frames);
   if (!receiver) return null;
   const method = callee.property.name;
   if (method === "frameLocator" || (method === "contentFrame" && receiver === "locator")) {
+    // Only equate repeated traversals when their selectors are statically known.
+    const selector = node.arguments[0];
+    frames.push(
+      method === "frameLocator" &&
+        receiver !== "locator" &&
+        selector?.type === "Literal" &&
+        typeof selector.value === "string"
+        ? selector.value
+        : node,
+    );
     return "frame";
   }
-  if (receiver === "frame" && ["first", "last", "nth"].includes(method)) return "frame";
+  if (receiver === "frame" && ["first", "last", "nth"].includes(method)) {
+    frames[frames.length - 1] = node;
+    return "frame";
+  }
   if (receiver === "locator" && ["and", "or"].includes(method)) {
-    return subject(node.arguments[0], page, context) === "locator" ? "locator" : null;
+    const other = [];
+    return subject(node.arguments[0], page, context, other) === "locator" &&
+      frames.length === other.length &&
+      frames.every((frame, index) => frame === other[index])
+      ? "locator"
+      : null;
   }
   if (LOCATORS.has(method)) return "locator";
-  if (receiver === "frame" && method === "owner") return "locator";
+  if (receiver === "frame" && method === "owner") {
+    frames.pop();
+    return "locator";
+  }
   if (receiver === "locator" && method === "describe") return "locator";
   return null;
 }

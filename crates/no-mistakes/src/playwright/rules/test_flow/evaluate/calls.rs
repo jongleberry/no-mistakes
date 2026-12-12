@@ -1,6 +1,6 @@
 use super::trial::trial_action;
 use super::{Effects, Frame, Modules, Runtime};
-use crate::playwright::test_flow::{Value, ACTIONS, LOCATORS, MATCHERS};
+use crate::playwright::test_flow::{Value, ACTIONS, MATCHERS};
 
 impl<'a> Frame<'a> {
     pub(super) fn call(
@@ -43,15 +43,15 @@ impl<'a> Frame<'a> {
             }
             return Ok(Runtime::Other);
         }
-        if let Some(locator) = locator_chain(&receiver, method) {
+        if let Some(locator) = super::locator::chain(&receiver, method, args) {
             return Ok(locator);
         }
         match receiver {
-            Runtime::Locator(page) if matches!(method, "and" | "or") => {
-                return if matches!(args, [Runtime::Locator(other)] if *other == page) {
-                    Ok(Runtime::Locator(page))
+            Runtime::Locator(location) if matches!(method, "and" | "or") => {
+                return if matches!(args, [Runtime::Locator(other)] if other == &location) {
+                    Ok(Runtime::Locator(location))
                 } else {
-                    Err("could not establish a shared page for composed locators")
+                    Err("could not establish a shared page and frame for composed locators")
                 };
             }
             Runtime::Page(_) if method == "context" => return Ok(Runtime::Context),
@@ -74,15 +74,19 @@ impl<'a> Frame<'a> {
             Runtime::Page(page) if method == "waitForURL" && awaited => {
                 effects.pending.remove(&page);
             }
-            Runtime::Page(_)
-                if method == "waitForEvent"
-                    && matches!(args.first(), Some(Runtime::PopupEvent)) =>
-            {
+            Runtime::Page(_) if method == "waitForEvent" => {
+                let Some(Runtime::Text(event)) = args.first() else {
+                    return Ok(Runtime::UnknownEvent);
+                };
+                if event.as_ref() != "popup" {
+                    return Ok(Runtime::Other);
+                }
                 if !awaited {
                     return Err("could not establish when the popup promise completes");
                 }
                 return Ok(effects.new_page());
             }
+            Runtime::UnknownEvent => return Err("could not resolve the Playwright event name"),
             Runtime::Context if method == "newPage" => {
                 if !awaited {
                     return Err("could not establish when the new page promise completes");
@@ -118,26 +122,6 @@ impl<'a> Frame<'a> {
     }
 }
 
-fn locator_chain<'a>(receiver: &Runtime<'a>, method: &str) -> Option<Runtime<'a>> {
-    let page = match receiver {
-        Runtime::Page(page) | Runtime::Locator(page) | Runtime::FrameLocator(page) => *page,
-        _ => return None,
-    };
-    match method {
-        "frameLocator" => Some(Runtime::FrameLocator(page)),
-        "contentFrame" if matches!(receiver, Runtime::Locator(_)) => {
-            Some(Runtime::FrameLocator(page))
-        }
-        "first" | "last" | "nth" if matches!(receiver, Runtime::FrameLocator(_)) => {
-            Some(Runtime::FrameLocator(page))
-        }
-        "owner" if matches!(receiver, Runtime::FrameLocator(_)) => Some(Runtime::Locator(page)),
-        "describe" if matches!(receiver, Runtime::Locator(_)) => Some(Runtime::Locator(page)),
-        _ if LOCATORS.contains(&method) => Some(Runtime::Locator(page)),
-        _ => None,
-    }
-}
-
 fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
     match receiver {
         Runtime::Page(_) | Runtime::Locator(_) => ACTIONS.contains(&method),
@@ -149,11 +133,8 @@ fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
 
 fn page(value: &Runtime<'_>) -> Option<u32> {
     match value {
-        Runtime::Page(page)
-        | Runtime::Locator(page)
-        | Runtime::FrameLocator(page)
-        | Runtime::Keyboard(page)
-        | Runtime::Mouse(page) => Some(*page),
+        Runtime::Page(page) | Runtime::Keyboard(page) | Runtime::Mouse(page) => Some(*page),
+        Runtime::Locator(location) | Runtime::FrameLocator(location) => Some(location.page),
         _ => None,
     }
 }
@@ -180,7 +161,7 @@ fn unknown<'a>(args: &[Runtime<'a>]) -> Result<Runtime<'a>, &'static str> {
 fn assertion_subject(value: &Runtime<'_>) -> Option<(u32, bool)> {
     match value {
         Runtime::Page(page) => Some((*page, false)),
-        Runtime::Locator(page) => Some((*page, true)),
+        Runtime::Locator(location) => Some((location.page, true)),
         _ => None,
     }
 }

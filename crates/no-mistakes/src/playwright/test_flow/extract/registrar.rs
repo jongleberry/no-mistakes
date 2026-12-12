@@ -2,7 +2,11 @@ use super::{Collector, Expression, ImportRef};
 
 impl Collector<'_, '_> {
     pub(super) fn registrar(&self, callee: &Expression<'_>) -> Option<(ImportRef, bool)> {
-        let (callee, factory) = match callee.get_inner_expression() {
+        let callee = match callee.get_inner_expression() {
+            Expression::AwaitExpression(awaited) => awaited.argument.get_inner_expression(),
+            expression => expression,
+        };
+        let (callee, factory) = match callee {
             Expression::CallExpression(factory) if !factory.optional => (&factory.callee, true),
             _ => (callee, false),
         };

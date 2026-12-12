@@ -1,5 +1,5 @@
 use super::check_json_case::case;
-use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env_and_args};
+use super::check_json_snapshot::assert_saved_fixture;
 
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
@@ -86,9 +86,10 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
 
 #[test]
 fn playwright_test_flow_json_matches_snapshot() {
-    assert_saved_fixture_with_env_and_args(
+    super::check_json_snapshot::assert_saved_fixture_checked(
         "playwright_test_flow",
         &[
+            c("guards", "playwright-test-flow/guards", ".no-mistakes.yml"),
             c(
                 "partial_flow_with_coverage",
                 "playwright-test-flow/projects",
@@ -171,8 +172,32 @@ fn playwright_test_flow_json_matches_snapshot() {
             ),
         ],
         &[],
+        false,
         &["--include-suppressed"],
+        &mut normalize_flow_parser_diagnostics,
     );
+}
+
+fn normalize_flow_parser_diagnostics(document: &mut serde_json::Value) {
+    for case in document.as_object_mut().unwrap().values_mut() {
+        let Some(failures) = case
+            .pointer_mut("/report/incomplete")
+            .and_then(serde_json::Value::as_array_mut)
+        else {
+            continue;
+        };
+        for failure in failures {
+            if failure["file"] == "e2e/parse-error.spec.ts" {
+                assert_eq!(failure["consumer"], "playwright-test-flow");
+                let message = failure["message"].as_str().unwrap();
+                assert!(
+                    message.contains("Expected `}` but found `EOF`"),
+                    "{message}"
+                );
+                failure["message"] = "<parser diagnostic>".into();
+            }
+        }
+    }
 }
 
 #[path = "cli_rrb_snapshot_playwright/diagnostics.rs"]

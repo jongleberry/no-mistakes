@@ -64,6 +64,7 @@ pub(super) fn collect(
             positions.insert(result.0.clone(), collected.len());
             collected.push(result);
         }
+        let mut imports = BTreeMap::new();
         for (path, request, key) in current {
             let Some(&position) = positions.get(&path) else {
                 continue;
@@ -76,21 +77,31 @@ pub(super) fn collect(
             }) else {
                 continue;
             };
-            let Some(resolver) = requests[request]
-                .playwright
-                .as_ref()
-                .and_then(|plan| plan.module_resolution())
-            else {
-                continue;
-            };
             references::visit(facts, key, |specifier, key| {
-                if let Some(target) = resolver.support_path(specifier, &path) {
-                    let demand = (target, request, key);
-                    if seen.insert(demand.clone()) {
-                        pending.insert(demand);
-                    }
-                }
+                imports
+                    .entry((path.clone(), request, specifier.to_owned()))
+                    .or_insert_with(BTreeSet::new)
+                    .insert(key);
             });
+        }
+        // Resolve each importer/specifier once per projection, even for multiple exports.
+        let resolved: Vec<_> = imports
+            .into_par_iter()
+            .filter_map(|((path, request, specifier), keys)| {
+                crate::diagnostics::with_observer(observer.clone(), || {
+                    let resolver = requests[request].playwright.as_ref()?.module_resolution()?;
+                    let target = resolver.support_path(&specifier, &path)?;
+                    Some((target, request, keys))
+                })
+            })
+            .collect();
+        for (target, request, keys) in resolved {
+            for key in keys {
+                let demand = (target.clone(), request, key);
+                if seen.insert(demand.clone()) {
+                    pending.insert(demand);
+                }
+            }
         }
     }
     for variants in demands.values_mut() {

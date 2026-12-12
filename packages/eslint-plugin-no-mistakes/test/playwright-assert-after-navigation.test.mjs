@@ -34,6 +34,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
           ],
           invalid: [
             spec("plain"),
+            spec("frame-composition"),
             spec("aria-snapshot-missing"),
             spec("unawaited-wait-for-url"),
             spec("screenshot"),

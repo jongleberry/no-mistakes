@@ -52,7 +52,7 @@ impl<'a> Frame<'a> {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
             Value::Boolean(value) => Runtime::Boolean(*value),
-            Value::PopupEvent => Runtime::PopupEvent,
+            Value::Text(text) => Runtime::Text(text.clone()),
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
                 self.check_container_operations(container)?;

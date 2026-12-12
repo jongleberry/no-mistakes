@@ -10,6 +10,7 @@ use std::{path::Path, rc::Rc};
 mod calls;
 mod failures;
 mod frame;
+mod locator;
 mod trial;
 use failures::{report_failure, report_source_failure};
 
@@ -20,15 +21,16 @@ enum Runtime<'a> {
     Other,
     Context,
     Page(u32),
-    Locator(u32),
-    FrameLocator(u32),
+    Locator(locator::Location),
+    FrameLocator(locator::Location),
     Keyboard(u32),
     Mouse(u32),
     Object(Rc<Object<'a>>),
     Expect,
     Assertion(Option<(u32, bool)>),
     Boolean(bool),
-    PopupEvent,
+    Text(std::sync::Arc<str>),
+    UnknownEvent,
     Options(Option<bool>),
     ContainerWithFixture { trial: Option<bool> },
 }

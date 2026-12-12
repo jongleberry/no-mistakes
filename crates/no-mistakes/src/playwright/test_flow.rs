@@ -52,7 +52,7 @@ pub(crate) enum Value {
     Import(ImportRef),
     This,
     Boolean(bool),
-    PopupEvent,
+    Text(std::sync::Arc<str>),
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
     New(Option<ImportRef>, Vec<Value>),

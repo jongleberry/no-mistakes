@@ -174,6 +174,7 @@ impl Collector<'_, '_> {
             Expression::Identifier(id) => (self.syntax.named_callback_params(id), None, true),
             Expression::StaticMemberExpression(_)
             | Expression::ComputedMemberExpression(_)
+            | Expression::ConditionalExpression(_)
             | Expression::CallExpression(_) => (None, None, true),
             _ => return None,
         };

@@ -30,6 +30,16 @@ page object and report missing assertions and actions. A substitution such
 as `` { name: `Panel ${page.url()}` } `` makes the flow `incomplete` because
 evaluating the option can run code.
 
+Locators combined with `and()` or `or()` must belong to the same page and
+frame. Two locators from the same frame binding can confirm a destination.
+Combining a page locator with a locator inside an iframe cannot.
+
+The rule reports incomplete analysis for conditional callbacks on shared
+registrars and for imported registrar factories, including inline awaited
+calls. It also reports when a test calls a method on the result of
+`page.waitForEvent()` and the event name could be an unresolved popup.
+Waiting for a known non-popup event does not create a page.
+
 The `incomplete` report gives the test's file, line, and reason when the
 registrar for a callback with a `page` or `context` fixture cannot be resolved,
 or when the evaluator cannot follow a statement in a Playwright test. This includes ambiguous re-exports, unsupported fixture wrappers or page-object

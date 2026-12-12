@@ -4,6 +4,9 @@
 
 An awaited assertion or an awaited `page.waitForURL()` on the same page
 confirms that the test reached the page it meant to exercise.
+When an assertion combines locators with `and()` or `or()`, both must target
+the same frame. A page locator combined with an iframe locator cannot
+confirm the destination.
 
 ## Disallowed
 

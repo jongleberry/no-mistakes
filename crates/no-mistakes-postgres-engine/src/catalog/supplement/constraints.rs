@@ -20,7 +20,7 @@ pub(super) fn merge(
     } else {
         baseline.primary_key.clone_from(&candidate.primary_key);
     }
-    if !relation.coverage.constraints.is_proven() {
+    if !relation.coverage.non_primary_constraints_proven() {
         baseline.foreign_keys.clone_from(&candidate.foreign_keys);
         baseline
             .check_constraints

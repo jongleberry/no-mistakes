@@ -66,6 +66,8 @@ options; `checkPrimaryKeys`, `checkForeignKeys`, and `allowEnumTypes` are also
 available there. Suppress an intentional exception with a reasoned `allow`
 entry targeting the exact `constraint:<table>.<constraint>` identity. The
 catalog schema types are exported from `no-mistakes` for typed callers.
+Check reports retain findings for independently declared partition foreign keys
+when a conditional migration leaves the parent primary index name uncertain.
 
 The [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 rule also runs through async `check()` and prepared `analyzeProject()` check

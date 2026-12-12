@@ -28,6 +28,9 @@ checked. A handwritten formatVersion 2 snapshot's explicit key facts on a leaf
 are checked as that leaf's own constraints; omit inherited clones to avoid
 duplicate findings. `partitionOf` records the immediate parent, including its
 schema when the parent is outside the catalog's schema.
+An uncertain parent primary index name leaves independently declared foreign
+keys eligible for checks when a partition is attached or when a primary key is
+added to an existing partition tree.
 
 ## Valid example
 

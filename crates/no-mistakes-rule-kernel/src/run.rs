@@ -1,6 +1,7 @@
 use crate::finding::RuleFinding;
 
 #[doc(hidden)]
+#[derive(Default)]
 pub struct PreparedRuleFindings {
     pub findings: Vec<RuleFinding>,
     pub suppression_sources: Vec<Option<String>>,

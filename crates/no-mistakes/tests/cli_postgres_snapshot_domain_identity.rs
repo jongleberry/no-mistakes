@@ -20,6 +20,11 @@ fn postgres_domain_identity_check_json_snapshot() {
             ),
             ("catalog_drift", catalog.clone(), catalog.join("drift.yml")),
             (
+                "quoted_types",
+                catalog.clone(),
+                catalog.join("quoted-types.yml"),
+            ),
+            (
                 "row_type_cascade",
                 cascade.clone(),
                 cascade.join(".no-mistakes.yml"),
@@ -33,6 +38,16 @@ fn postgres_domain_identity_check_json_snapshot() {
                 "uncertain_row_type",
                 cascade.clone(),
                 cascade.join("uncertain.yml"),
+            ),
+            (
+                "index_name_collision",
+                cascade.clone(),
+                cascade.join("index-name.yml"),
+            ),
+            (
+                "ambiguous_base_type",
+                cascade.clone(),
+                cascade.join("row-base.yml"),
             ),
         ],
     );

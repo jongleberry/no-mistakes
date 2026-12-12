@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "ambiguous_base_type": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "row-base.sql",
+          "line": 3,
+          "message": "row-base.sql: table:samples: (shape samples) column value must be integer, found public.shape_value",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.samples (value public.shape_value);",
+          "target": "table:samples"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "catalog_drift": {
     "exitCode": 1,
     "report": {
@@ -31,6 +52,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "index_name_collision": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "index-name.sql",
+          "line": 10,
+          "message": "index-name.sql: column:public.samples.remainingValue: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"remainingValue\" public.tone_label,",
+          "target": "column:public.samples.remainingValue"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "matching_catalog": {
     "exitCode": 1,
     "report": {
@@ -58,6 +100,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": []
+    }
+  },
+  "quoted_types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict column:public.samples.code (dataType), quoted-types.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.samples.codes (dataType), quoted-types.sql:5: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict column:public.samples.code (dataType), quoted-types.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.samples.codes (dataType), quoted-types.sql:5: migration value [redacted], catalog value [redacted]"
+      ]
     }
   },
   "renamed_row_type": {

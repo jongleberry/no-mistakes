@@ -88,7 +88,10 @@ fn matches_proven_domain_type(
     let bound = decoded_parts(domain_base.unwrap_or(domain));
     // Catalog generation resolves bare types with pg_catalog before the selected schema.
     match decoded_parts(observed).as_slice() {
-        [name] if !is_catalog_builtin_type_name(catalog_name_for_display_type(observed)) => {
+        [name]
+            if !is_catalog_builtin_type_name(name)
+                && !is_catalog_builtin_type_name(catalog_name_for_display_type(observed)) =>
+        {
             observed_schema.map(|schema| bound == [schema, name.as_str()])
         }
         [schema, name] => Some(bound == [schema.as_str(), name.as_str()]),

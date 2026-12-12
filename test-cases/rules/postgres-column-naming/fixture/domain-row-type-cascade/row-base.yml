@@ -1,0 +1,13 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [row-base.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: samples
+          tablePattern: '^samples$'
+          requiredColumns:
+            - name: value
+              type: integer

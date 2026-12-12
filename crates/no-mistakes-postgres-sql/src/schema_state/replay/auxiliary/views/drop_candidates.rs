@@ -34,9 +34,10 @@ pub(super) fn mark_ambiguous_drop(
         if retire {
             retire_view_binding(state, &first, kind);
         }
-        state.relations.remove(&first);
         if cascade {
             super::cascade_relation_dependents(state, &[first], at);
+        } else {
+            state.relations.remove(&first);
         }
     }
     let views = remaining
@@ -132,13 +133,12 @@ pub(in crate::schema_state::replay) fn drop(
     }
     let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
     if let Some(key) = key {
-        // Uncertainty recorded against the view dies with it: a strict finding
-        // about evidence for a relation that no longer exists cannot be
-        // resolved or acted on.
-        state.retain_opaque_statements(|gap| gap.target.as_ref() != Some(&key));
-        state.relations.remove(&key);
         if cascade {
             cascade_relation_dependents(state, &[key], at);
+        } else {
+            // Retirement of cascade targets is handled by the dependency traversal.
+            state.retain_opaque_statements(|gap| gap.target.as_ref() != Some(&key));
+            state.relations.remove(&key);
         }
     } else if cascade && (!if_exists || state.has_relation_opacity()) {
         resolve::poison_all_defined(

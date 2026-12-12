@@ -38,13 +38,13 @@ pub(super) fn create(
                         && state.search_path.first() == Some(&binding.0)))
         })
     });
-    let base_proven = bind_type(state, base).is_proven() && !uncertain_row;
+    let base_proven = bind_type(state, base).is_proven();
     if let Some(base) = base_key
         .as_ref()
         .filter(|_| !uncertain_binding && !uncertain_row)
     {
         state.domain_bases.insert(key.clone(), base.clone());
-    } else if let Some(base) = base.filter(|_| !base_proven) {
+    } else if let Some(base) = base.filter(|_| uncertain_row || !base_proven) {
         let mut candidates = possible_bases(state, base, uncertain_binding);
         if uncertain_row {
             candidates.extend(base_key);
@@ -68,11 +68,14 @@ pub(super) fn rename_relation_base(state: &mut SchemaState, old: &DomainKey, new
     }
 }
 
-pub(super) fn cascade_relation_bases(
+pub(in crate::schema_state::replay) fn cascade_relation_bases(
     state: &mut SchemaState,
     deleted: &BTreeSet<DomainKey>,
     at: &SchemaProvenance,
 ) {
+    if deleted.is_empty() {
+        return;
+    }
     let bases: BTreeSet<_> = state
         .domain_bases
         .values()

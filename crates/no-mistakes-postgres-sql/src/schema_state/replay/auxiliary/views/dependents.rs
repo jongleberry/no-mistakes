@@ -30,8 +30,11 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
             .as_ref()
             .is_none_or(|target| !deleted.contains(target))
     });
+    let mut row_types = BTreeSet::new();
     for key in &deleted {
-        state.relations.remove(key);
+        if state.relations.remove(key).is_some() {
+            row_types.insert(key.clone());
+        }
     }
     super::super::super::dependencies::invalidate_dropped_relation_expressions(
         state,
@@ -74,7 +77,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
         at,
         visited,
     );
-    super::super::domains::cascade_relation_bases(state, &deleted, at);
+    super::super::domains::cascade_relation_bases(state, &row_types, at);
 }
 
 pub(in crate::schema_state::replay) fn invalidate_possible_removals(

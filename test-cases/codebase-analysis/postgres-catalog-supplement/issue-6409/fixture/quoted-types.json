@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "samples": {
+      "relationKind": "table",
+      "columns": {
+        "code": { "dataType": "\"char\"", "nullable": true, "ordinalPosition": 1 },
+        "codes": { "dataType": "\"char\"[]", "nullable": true, "ordinalPosition": 2 },
+        "label": { "dataType": "\"integer\"", "nullable": true, "ordinalPosition": 3 }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+postgresCatalog:
+  sqlInclude: [quoted-types.sql]
+  conflicts: error
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: quoted-types.json
+      forbiddenColumnNames:
+        - pattern: '[A-Z]'
+          hint: Use snake case.

@@ -105,7 +105,7 @@ pub(super) fn build_dep_graph(
     import_resolution_cache: Option<&ImportResolutionCache>,
 ) -> Result<DepGraph, String> {
     crate::perf_trace::trace("tests_plan.graph_build", || {
-        let graph =
+        let mut graph =
             DepGraph::build_with_plan_files_prepared_config_and_all_facts(PreparedGraphBuild {
                 root: &request.root,
                 tsconfig: &request.tsconfig,
@@ -121,6 +121,9 @@ pub(super) fn build_dep_graph(
                 visible_paths: Some(graph_visible_paths),
             })
             .map_err(|error| format!("{error:#}"))?;
+        if request.graph_plan.vitest_barrel_runtime {
+            request.retain_removed_initializers(&mut graph, graph_files, facts);
+        }
         Ok(
             graph
                 .with_vitest_setup_projects(request.prepared_test_projects.vitest_setup_projects()),

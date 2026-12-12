@@ -43,6 +43,7 @@ fn visit_property_definition_with_decorators<'a>(
 fn visit_accessor_property_with_decorators<'a>(
     collector: &mut ImportCollector,
     property: &AccessorProperty<'a>,
+    owner: Option<(&str, CallableId)>,
 ) {
     walk_decorators_as_invocations(collector, &property.decorators);
     collector.visit_property_key(&property.key);
@@ -50,7 +51,16 @@ fn visit_accessor_property_with_decorators<'a>(
         collector.visit_ts_type_annotation(type_annotation);
     }
     if let Some(value) = &property.value {
+        // Only the instance value executes on construction. Keys and
+        // decorators above still belong to class evaluation.
+        let constructor = owner.filter(|_| !property.r#static);
+        if let Some((name, id)) = constructor {
+            collector.push_function_scope(Some(name.to_string()), id);
+        }
         visit_receiver_field_initializer(collector, property.r#static, value);
+        if constructor.is_some() {
+            collector.pop_function_scope(true);
+        }
     }
 }
 

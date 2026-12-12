@@ -61,6 +61,10 @@ pub struct TsFileFacts {
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
     pub imports: Vec<ExtractedImport>,
+    /// Sorted indices into imports evaluated on instance construction.
+    pub instance_field_imports: Vec<usize>,
+    /// Sorted offsets of callbacks passed to calls, distinct from closure ownership.
+    pub callback_arguments: Vec<u32>,
     pub eager_require_specifiers: Vec<String>,
     pub imported_bindings: Vec<ImportedBinding>,
     pub exported_bindings: Vec<ExportedBinding>,

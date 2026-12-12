@@ -5,30 +5,25 @@ struct ReachabilityTransition {
     constructs_callee: bool,
 }
 
-fn reachable_function_scopes(
+fn import_scopes(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    roots: ImportRoots,
 ) -> HashSet<crate::codebase::dependencies::extract::CallableId> {
+    use crate::codebase::dependencies::extract::InvocationKind;
     let known_scopes = known_function_scopes(facts);
     let index = CallableFileIndex::from_facts(facts);
     let mut by_caller: HashMap<Option<crate::codebase::dependencies::extract::CallableId>, Vec<ReachabilityTransition>> = HashMap::new();
     for call in facts.function_calls.iter().filter(|call| {
-        // Synthetic callbacks are ownership facts, not module execution
-        // evidence. Preserve the historical conservative edge from an
-        // executing parent into its nested anonymous callback, but do not make
-        // a merely declared module callback execution-reachable. Aggregate
-        // member callbacks remain excluded, except a constructor after its
-        // parent was constructed. A derived class's synthetic
-        // base-construction transition is likewise reachable only after its
-        // derived class was constructed.
+        // A callback passed to an executing call can run during evaluation.
+        // Merely returning a closure only establishes a dependency.
         !call.is_callback
-            || (call.invocation
-                == crate::codebase::dependencies::extract::InvocationKind::Membership
-                && call.callee == "constructor")
-            || call.invocation
-                == crate::codebase::dependencies::extract::InvocationKind::Construct
-            || (call.invocation
-                == crate::codebase::dependencies::extract::InvocationKind::Callback
-                && (call.caller.is_some() || !call.callee.starts_with("<anonymous:")))
+            || (call.invocation == InvocationKind::Membership && call.callee == "constructor")
+            || call.invocation == InvocationKind::Construct
+            || (call.invocation == InvocationKind::Callback
+                && match roots {
+                    ImportRoots::Evaluation => facts.callback_arguments.binary_search(&call.offset).is_ok(),
+                    _ => call.caller.is_some() || !call.callee.starts_with("<anonymous:"),
+                })
     }) {
         let Some(callee) = reachable_callee_scope(facts, call, &known_scopes, &index) else {
             continue;
@@ -38,13 +33,10 @@ fn reachable_function_scopes(
             .or_default()
             .push(ReachabilityTransition {
                 callee,
-                requires_constructed_caller: call.invocation
-                    == crate::codebase::dependencies::extract::InvocationKind::Membership
+                requires_constructed_caller: call.invocation == InvocationKind::Membership
                     || (call.is_callback
-                        && call.invocation
-                            == crate::codebase::dependencies::extract::InvocationKind::Construct),
-                constructs_callee: call.invocation
-                    == crate::codebase::dependencies::extract::InvocationKind::Construct,
+                        && call.invocation == InvocationKind::Construct),
+                constructs_callee: call.invocation == InvocationKind::Construct,
             });
     }
 
@@ -58,6 +50,11 @@ fn reachable_function_scopes(
         .filter(|transition| !transition.requires_constructed_caller)
         .map(|transition| (transition.callee, transition.constructs_callee))
         .collect();
+    if roots == ImportRoots::Exported {
+        queue.extend(facts.callable_scope_ids.iter().filter_map(|(id, scope)| {
+            exported_function_scope(facts, Some(scope), Some(*id)).then_some((*id, false))
+        }));
+    }
     while let Some((function, constructed)) = queue.pop_front() {
         if !visited.insert((function, constructed)) {
             continue;

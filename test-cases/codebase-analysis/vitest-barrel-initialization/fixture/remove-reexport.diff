@@ -1,0 +1,6 @@
+diff --git a/src/swatches.ts b/src/swatches.ts
+--- a/src/swatches.ts
++++ b/src/swatches.ts
+@@ -1,2 +1 @@
+-export { status } from '@fixture/lamp/boot'
+ export const swatches = { warm: ['amber'], emptySlots: [,] }

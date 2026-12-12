@@ -96,7 +96,7 @@ impl<'a> Visit<'a> for ImportCollector {
     }
 
     fn visit_accessor_property(&mut self, property: &AccessorProperty<'a>) {
-        visit_accessor_property_with_decorators(self, property);
+        visit_accessor_property_with_decorators(self, property, None);
     }
 
     fn visit_static_block(&mut self, block: &StaticBlock<'a>) {

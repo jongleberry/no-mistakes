@@ -79,26 +79,56 @@ fn collect_asset_edges(
         .collect()
 }
 
+#[derive(Default)]
+struct WorkspaceImportPass {
+    edges: Vec<Edge>,
+    eager: FxHashSet<(FileNode, FileNode)>,
+}
+
+fn collect_workspace_edges_for_core(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    parsed_imports: &ParsedImports<'_>,
+    resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+) -> WorkspaceImportPass {
+    if !edge_inputs.plan.workspace {
+        return WorkspaceImportPass::default();
+    }
+    collect_workspace_edges(
+        parsed_imports,
+        resolver,
+        workspace,
+        edge_inputs.graph_files,
+        &edge_inputs.interner,
+        edge_inputs.plan.vitest_barrel_runtime,
+    )
+}
+
 fn collect_workspace_edges(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
     interner: &PathInterner,
-) -> Vec<Edge> {
+    track_eager: bool,
+) -> WorkspaceImportPass {
     if workspace.packages.is_empty() {
-        return vec![];
+        return WorkspaceImportPass::default();
     }
 
     parsed_imports
         .par_iter()
         .flat_map_iter(|(path, facts, reachable)| {
+            let evaluation = std::cell::OnceCell::new();
             facts
                 .imports
                 .iter()
-                .filter(|imp| graph_edge_kind_for_extracted_import(imp, facts, reachable).is_some())
-                .filter(|imp| !matches!(imp.kind, ImportKind::RequireResolve))
-                .filter_map(|imp| {
+                .enumerate()
+                .filter(|(_, imp)| {
+                    graph_edge_kind_for_extracted_import(imp, facts, reachable).is_some()
+                })
+                .filter(|(_, imp)| !matches!(imp.kind, ImportKind::RequireResolve))
+                .filter_map(|(index, imp)| {
                     let spec = &imp.specifier;
                     if spec.starts_with('.') {
                         return None;
@@ -114,13 +144,41 @@ fn collect_workspace_edges(
                                 _ => EdgeKind::WorkspaceImport,
                             };
                             (
-                                NodeId::file_in(interner, *path),
-                                NodeId::file_in(interner, entry),
+                                FileNode::new(interner.intern_path(path)),
+                                FileNode::new(interner.intern_path(entry)),
                                 kind,
+                                // Only calls reached from module evaluation count.
+                                // Exported loaders are reachable to consumers too.
+                                track_eager
+                                    && kind == EdgeKind::WorkspaceImport
+                                    && match imp.function_scope_id {
+                                        Some(id) => evaluation
+                                            .get_or_init(|| import_scopes(facts, ImportRoots::Evaluation))
+                                            .contains(&id),
+                                        None => facts
+                                            .instance_field_imports
+                                            .binary_search(&index)
+                                            .is_err(),
+                                    },
                             )
                         })
                 })
                 .collect::<Vec<_>>()
         })
-        .collect()
+        .fold(
+            WorkspaceImportPass::default,
+            |mut pass, (importer, target, kind, eager)| {
+                if eager {
+                    pass.eager.insert((importer.clone(), target.clone()));
+                }
+                pass.edges
+                    .push((NodeId::File(importer), NodeId::File(target), kind));
+                pass
+            },
+        )
+        .reduce(WorkspaceImportPass::default, |mut left, right| {
+            left.edges.extend(right.edges);
+            left.eager.extend(right.eager);
+            left
+        })
 }

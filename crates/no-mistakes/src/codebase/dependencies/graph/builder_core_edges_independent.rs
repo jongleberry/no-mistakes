@@ -2,7 +2,7 @@ struct CoreIndependentEdges {
     imports: Vec<Edge>,
     import_targets: ImportTargetMap,
     route_imports: Vec<Edge>,
-    workspace: Vec<Edge>,
+    workspace: WorkspaceImportPass,
     package: Vec<Edge>,
     assets: Vec<Edge>,
     symbols: (Vec<Edge>, SelectorImportSites),
@@ -159,7 +159,7 @@ fn merge_independent_core_edges(
 ) {
     merge_edges(forward, reverse, edges.imports);
     merge_edges(forward, reverse, edges.route_imports);
-    merge_edges(forward, reverse, edges.workspace);
+    merge_edges(forward, reverse, edges.workspace.edges);
     merge_edges(forward, reverse, edges.package);
     merge_edges(forward, reverse, edges.assets);
     merge_edges(forward, reverse, edges.symbols.0);

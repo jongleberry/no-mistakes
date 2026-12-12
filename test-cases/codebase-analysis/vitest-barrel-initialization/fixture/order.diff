@@ -1,0 +1,6 @@
+diff --git a/src/formatter.ts b/src/formatter.ts
+--- a/src/formatter.ts
++++ b/src/formatter.ts
+@@ -6 +6 @@
+-  return earlier()
++  return later()

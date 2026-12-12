@@ -470,7 +470,6 @@ declare the same entry, all enabled targets are returned deterministically.
 Configured package scopes still apply to the declaring packages; external
 entries do not make neighboring helpers or other packages eligible.
 
-
 ### Vitest barrel tracing
 
 Vitest dependency selection traces named imports through pure re-export
@@ -481,6 +480,34 @@ imports, and literal `vi.importActual` or `vi.importMock` calls keep
 file-level selection. The planner also keeps file-level paths for project
 module initialization through runtime re-exports and for edits to the barrel
 itself.
+
+A static workspace import or a top-level `await import()` can run an
+initializer as soon as the barrel loads. A workspace import inside a
+lazy loader selects callers of that loader. A field import runs on
+construction, so a module that constructs the class while loading can
+also initialize the package. An exported factory can construct a private
+class later. Its field dependencies still reach tests of the factory.
+A callback passed to an executing call can run during initialization,
+including in an awaited promise chain. Returning a loader leaves its
+import deferred. Type-only consumers stay eligible for edits to the
+types they import. Initialization cannot cross a type-only edge.
+Closed literals such as `{ warm: ['amber'] }` select consumers of the
+export. Computed keys, spreads, and calls can run code while the module
+loads, so the planner keeps the broader runtime paths for them.
+
+A path-only request describes the current checkout. When a patch removes
+code, the planner checks the previous module body and compares its static
+runtime imports and re-exports in load order. A value export that becomes
+type-only can erase a load even when the import text stays the same.
+The planner compares the order of surviving TypeScript imports and
+runtime re-exports together. Switching between two imports of the same
+module can move its initialization across an intervening re-export.
+The planner checks load order with empty re-exports both retained and
+erased because TypeScript transforms differ on this point. Changing
+a method on the same imported value keeps the edit narrow. JavaScript
+imports remain present regardless of how the function uses them.
+A removed initializer, changed load order, or incomplete patch keeps
+tests that load the barrel.
 
 ### Backend changes in Playwright plans
 

@@ -36,19 +36,22 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     if parse_error.is_none() {
         context.record_plan_observations(path, source, program, semantic);
     }
-    let module_bindings = (plan.module_bindings || plan.call_arguments).then(|| {
-        Arc::new(match semantic {
-            Some(built) => module_facts::extract_from_semantic(
-                &built.semantic,
-                &built.diagnostics,
-                plan.call_arguments && parse_error.is_none(),
-            ),
-            None => module_facts::extract_with_arguments(
-                program,
-                plan.call_arguments && parse_error.is_none(),
-            ),
-        })
-    });
+    let compare_imports =
+        program.source_type.is_typescript() && context.vitest_diff_files.contains(path);
+    let module_bindings =
+        (plan.module_bindings || plan.call_arguments || compare_imports).then(|| {
+            Arc::new(match semantic {
+                Some(built) => module_facts::extract_from_semantic(
+                    &built.semantic,
+                    &built.diagnostics,
+                    plan.call_arguments && parse_error.is_none(),
+                ),
+                None => module_facts::extract_with_arguments(
+                    program,
+                    plan.call_arguments && parse_error.is_none(),
+                ),
+            })
+        });
     let forwarders = if plan.needs_import_facts() {
         module_bindings
             .as_ref()
@@ -129,6 +132,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         fatal_parse_error: false,
         source: stored_source.or_else(|| plan.source.then(|| Arc::<str>::from(source))),
         imports: import_facts.imports,
+        instance_field_imports: import_facts.instance_field_imports,
+        callback_arguments: import_facts.callback_arguments,
         eager_require_specifiers: import_facts.eager_require_specifiers,
         imported_bindings: import_facts.imported_bindings,
         exported_bindings: import_facts.exported_bindings,

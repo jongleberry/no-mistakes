@@ -92,6 +92,12 @@ fn walk_class_with_scoped_methods<'a>(
             } else {
                 walk::walk_class_element(collector, element);
             }
+        } else if let ClassElement::AccessorProperty(property) = element {
+            visit_accessor_property_with_decorators(
+                collector,
+                property,
+                Some((class_name, class_id)),
+            );
         } else {
             walk::walk_class_element(collector, element);
         }

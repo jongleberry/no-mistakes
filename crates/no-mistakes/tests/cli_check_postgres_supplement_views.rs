@@ -188,6 +188,7 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
             ),
             ("rename_with_move", root.clone(), root.join("rename-on.yml")),
             ("drop_later_suffix", root.clone(), root.join("drop.yml")),
+            ("leaf_writes", root.clone(), root.join("writes.yml")),
             ("nested", root.clone(), root.join("nested.yml")),
             ("nested_live", root.clone(), root.join("nested-live.yml")),
             (
@@ -199,6 +200,11 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
         &[],
         &[],
     );
+    let writes = reports["leaf_writes"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0]["line"], 2);
     assert!(reports["nested"]["report"]["rules"]
         .as_array()
         .unwrap()

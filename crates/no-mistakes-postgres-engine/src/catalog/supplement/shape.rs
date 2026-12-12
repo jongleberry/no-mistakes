@@ -114,6 +114,14 @@ fn project(
                 known.default_only = known.default_only.or(supplied.default_only);
             }
         }
+        if relation.coverage.non_primary_constraints_proven() {
+            for key in relation.foreign_keys.values() {
+                if super::constraints::inherited_leaf_key(relation, key) {
+                    let name = no_mistakes_postgres_sql::idents::pg_quote_ident(&key.name);
+                    table.foreign_keys.remove(&name);
+                }
+            }
+        }
         if !relation.coverage.columns.is_proven() || !relation.coverage.indexes.is_proven() {
             for index in relation.indexes.values().filter(|index| index.proven) {
                 let name = no_mistakes_postgres_sql::idents::pg_quote_ident(&index.name);

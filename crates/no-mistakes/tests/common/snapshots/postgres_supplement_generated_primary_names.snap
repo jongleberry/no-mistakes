@@ -56,6 +56,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "leaf_writes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "inserts.sql",
+          "line": 2,
+          "message": "inserts.sql:2: key \"dyeId\" written into batches_small.details has no same-row foreign key column; write dye_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO loom.batches_small (id, details) VALUES (2, jsonb_build_object('dyeId', $1));",
+          "target": "column:batches_small.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "nested": {
     "exitCode": 1,
     "report": {

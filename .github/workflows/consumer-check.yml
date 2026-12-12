@@ -153,7 +153,11 @@ jobs:
             target/.rustc_info.json
             ${{ runner.temp }}/consumer-check-cargo-inputs
       - name: Discard incomplete consumer-check workspace cache restore
-        if: ${{ !cancelled() && steps.consumer-check-workspace-cache.outcome != 'skipped' && steps.consumer-check-workspace-cache.outcome != 'success' }}
+        # Extraction errors can look like ordinary misses. Trust only a matched key.
+        if: >-
+          ${{ !cancelled() && steps.consumer-check-workspace-cache.outcome != 'skipped' &&
+              (steps.consumer-check-workspace-cache.outcome != 'success' ||
+               !steps.consumer-check-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
         shell: bash
         run: node .github/scripts/linux-cache-discard.mts consumer-check

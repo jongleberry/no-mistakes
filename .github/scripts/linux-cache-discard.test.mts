@@ -25,12 +25,12 @@ for (const [file, job, prefix, profile] of [
   const cleanup = steps[index + 1];
   const timestamps = steps[index + 2];
 
-  test(prefix + " can build cold after a workspace restore timeout", () => {
+  test(prefix + " builds cold after a timeout or missing matched key", () => {
     assert.equal(restore["continue-on-error"], true);
     assert.equal(restore["timeout-minutes"], 3);
     assert.equal(
-      cleanup.if,
-      `\${{ !cancelled() && steps.${id}.outcome != 'skipped' && steps.${id}.outcome != 'success' }}`,
+      cleanup.if.replace(/\s+/g, " "),
+      `\${{ !cancelled() && steps.${id}.outcome != 'skipped' && (steps.${id}.outcome != 'success' || !steps.${id}.outputs.cache-matched-key) }}`,
     );
     assert.equal(cleanup["timeout-minutes"], 2);
     assert.ok(!cleanup["continue-on-error"]);

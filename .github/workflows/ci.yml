@@ -804,7 +804,11 @@ jobs:
             target/.rustc_info.json
             ${{ runner.temp }}/linux-cargo-inputs
       - name: Discard incomplete Linux workspace cache restore
-        if: ${{ !cancelled() && steps.linux-workspace-cache.outcome != 'skipped' && steps.linux-workspace-cache.outcome != 'success' }}
+        # Extraction errors can look like ordinary misses. Trust only a matched key.
+        if: >-
+          ${{ !cancelled() && steps.linux-workspace-cache.outcome != 'skipped' &&
+              (steps.linux-workspace-cache.outcome != 'success' ||
+               !steps.linux-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
         shell: bash
         run: node .github/scripts/linux-cache-discard.mts linux

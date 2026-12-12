@@ -185,7 +185,7 @@ fn tests_plan_vitest_verbose_timings_report_phases_resources_and_one_graph_build
 }
 
 #[test]
-fn tests_plan_generic_and_direct_owner_verbose_timings_report_phases_and_one_graph_build() {
+fn tests_plan_generic_and_direct_owner_verbose_timings_report_phases_resources_and_one_graph_build() {
     let fixture = super::saved_fixture::materialize("performance", "graph-gates");
     let root = fixture.path().canonicalize().unwrap();
 

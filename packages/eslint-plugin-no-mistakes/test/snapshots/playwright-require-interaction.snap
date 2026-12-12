@@ -200,9 +200,9 @@
         {
           "column": 5,
           "endColumn": 7,
-          "endLine": 11,
+          "endLine": 16,
           "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/unreachable-setup.spec.ts",
-          "line": 9,
+          "line": 14,
           "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
           "messageId": "missingAction",
           "ruleId": "no-mistakes/playwright-require-interaction",

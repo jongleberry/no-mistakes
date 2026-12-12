@@ -156,7 +156,15 @@ function reachableScope(node, program) {
   let child = node;
   for (let parent = node.parent; parent && parent !== program; parent = parent.parent) {
     if (isFunction(parent)) return parent;
-    if (parent.type === "IfStatement") {
+    if (parent.type === "LogicalExpression" && child === parent.right) {
+      const left = unwrapExpression(parent.left);
+      if (left.type === "Literal") {
+        if (parent.operator === "&&" && !left.value) return undefined;
+        if (parent.operator === "||" && left.value) return undefined;
+        if (parent.operator === "??" && left.value != null) return undefined;
+      }
+    }
+    if (parent.type === "IfStatement" || parent.type === "ConditionalExpression") {
       const test = unwrapExpression(parent.test);
       if (test.type === "Literal" && typeof test.value === "boolean") {
         const unreachable = test.value ? parent.alternate : parent.consequent;

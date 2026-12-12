@@ -1,5 +1,5 @@
 use super::super::comment::{parse_reason_text, ReasonStatus};
-use super::{CommentIndex, CommentSpan, LockReasonScope};
+use super::{CommentIndex, CommentSpan};
 
 impl CommentIndex {
     pub(in super::super) fn status_for_ts_line(&self, line: usize) -> ReasonStatus {
@@ -21,17 +21,7 @@ impl CommentIndex {
         let end = self.call_ends.get(&offset).copied().unwrap_or(start);
         let end_line = end.0;
         let function_scope = self.function_scope_at(offset);
-        // A trailing reason after the declaration's semicolon belongs to the
-        // scope just outside this arrow, which may itself be another arrow.
-        let declaration_scope = match function_scope {
-            Some(LockReasonScope::StandaloneArrow(start)) => start
-                .checked_sub(1)
-                .and_then(|pos| self.function_scope_at(pos)),
-            _ => function_scope,
-        };
-        let same_scope = |comment: &CommentSpan| {
-            comment.function_scope == function_scope || comment.function_scope == declaration_scope
-        };
+        let same_scope = |comment: &CommentSpan| comment.function_scope == function_scope;
         let before_call = self.semicolons.partition_point(|&pos| pos < start);
         let prev_semi = before_call
             .checked_sub(1)

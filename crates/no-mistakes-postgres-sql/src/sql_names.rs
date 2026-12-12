@@ -71,3 +71,6 @@ pub fn plain_column(expression: &str) -> Option<String> {
         && !text[1..text.len() - 1].replace("\"\"", "").contains('"');
     (bare || quoted).then(|| normalize_identifier(text))
 }
+
+#[cfg(test)]
+mod tests;

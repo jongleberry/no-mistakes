@@ -190,8 +190,6 @@
   ["crates/no-mistakes-postgres-engine/src/catalog/tests/fixture_function_contracts.rs", "crates/no-mistakes-postgres-engine/src/catalog/tests/fixture_function_contracts.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes-postgres-engine/src/catalog/tests/function_body.rs", "crates/no-mistakes-postgres-engine/src/catalog/tests/function_body.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes-postgres-engine/src/catalog/tests/model.rs", "crates/no-mistakes-postgres-engine/src/catalog/tests/model.rs: test has no corresponding source in its expected location", null],
-  ["crates/no-mistakes-postgres-engine/src/catalog/tests/names.rs", "crates/no-mistakes-postgres-engine/src/catalog/tests/names.rs: test has no corresponding source in its expected location", null],
-  ["crates/no-mistakes-postgres-engine/src/catalog/tests/names.rs", "crates/no-mistakes-postgres-engine/src/catalog/tests/names.rs: test subject lives in another package; move the test to crates/no-mistakes-postgres-sql", "crates/no-mistakes-postgres-sql/src/sql_names.rs"],
   ["crates/no-mistakes-postgres-engine/src/catalog/tests/not_null.rs", "crates/no-mistakes-postgres-engine/src/catalog/tests/not_null.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes-postgres-engine/src/catalog/tests/order.rs", "crates/no-mistakes-postgres-engine/src/catalog/tests/order.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes-postgres-engine/src/catalog/tests/parse.rs", "crates/no-mistakes-postgres-engine/src/catalog/tests/parse.rs: test has no corresponding source in its expected location", null],

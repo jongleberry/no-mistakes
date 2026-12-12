@@ -280,6 +280,8 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
                 callback.clone(),
                 callback.join("no-mistakes.yml"),
             ),
+            ("nested", callback.clone(), callback.join("nested.yml")),
+            ("stored", callback.clone(), callback.join("stored.yml")),
             ("selected", callback.clone(), callback.join("selected.yml")),
             ("shadowed", callback.clone(), callback.join("shadowed.yml")),
             ("unused", callback.clone(), callback.join("unused.yml")),
@@ -299,7 +301,13 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
         false,
         &[],
         &mut |document| {
-            for case in ["initializer-source-failure", "executed", "selected"] {
+            for case in [
+                "initializer-source-failure",
+                "executed",
+                "selected",
+                "stored",
+                "nested",
+            ] {
                 let message = &mut document[case]["report"]["incomplete"][0]["message"];
                 let (prefix, detail) = message.as_str().unwrap().split_once(": ").unwrap();
                 assert!(!detail.is_empty());

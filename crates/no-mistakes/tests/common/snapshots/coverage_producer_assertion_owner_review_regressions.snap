@@ -69,6 +69,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "review-regressions": {
     "exitCode": 1,
     "report": {
@@ -577,6 +596,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "tableOmitted"
         }
       ],
+      "warnings": []
+    }
+  },
+  "stored": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

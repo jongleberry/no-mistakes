@@ -1,0 +1,9 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: namespace.mts, symbol: nested }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

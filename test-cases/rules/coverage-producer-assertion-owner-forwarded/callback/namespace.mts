@@ -12,3 +12,15 @@ export function shadowed() {
   invoke(api.verify)
   equal(1, 1)
 }
+
+const container = { api }
+export function stored() {
+  invoke(container.api.failed)
+  equal(1, 1)
+}
+
+import * as barrel from './barrel.mts'
+export function nested() {
+  invoke(barrel.nested.failed)
+  equal(1, 1)
+}

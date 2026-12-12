@@ -69,8 +69,7 @@ impl ValueFlowResolution<'_, '_> {
                 self.visiting.remove(&key);
                 return FlowValue::Unknown;
             };
-            let selected = member.or_else(|| projection.map(|hint| hint.member));
-            self.imported_named_value(path, &file, base, binding, selected)
+            self.imported_named_value(path, &file, base, binding)
         } else {
             FlowValue::Unknown
         };

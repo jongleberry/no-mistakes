@@ -79,17 +79,26 @@ impl ValueFlowResolution<'_, '_> {
                 },
                 |value| self.receiver_field_value(&file, value),
             ),
+            FlowValue::CallbackNamespace { file, specifier, export_path } => {
+                // A wildcard lookup would also trace unrelated star re-exports.
+                let export_path = member_path(&export_path, member);
+                if let ExportedCallableResolution::Namespace(file) = self.resolve_value_export(&file, member) {
+                    return FlowValue::CallbackNamespace { file, specifier, export_path };
+                }
+                FlowValue::Target(ResolvedCallTarget::ModuleExport {
+                    specifier,
+                    export_path,
+                    repository_target: None,
+                    callable_id: None,
+                })
+            }
             FlowValue::Target(ResolvedCallTarget::ModuleExport {
                 specifier,
                 export_path,
                 ..
             }) if !specifier.is_empty() => FlowValue::Target(ResolvedCallTarget::ModuleExport {
                 specifier,
-                export_path: if export_path.is_empty() {
-                    member.to_string()
-                } else {
-                    format!("{export_path}.{member}")
-                },
+                export_path: member_path(&export_path, member),
                 repository_target: None,
                 callable_id: None,
             }),
@@ -114,4 +123,12 @@ fn inherited_object_member(member: &str) -> bool {
             | "__lookupGetter__"
             | "__lookupSetter__"
     )
+}
+
+fn member_path(export_path: &str, member: &str) -> String {
+    if export_path.is_empty() {
+        member.to_owned()
+    } else {
+        format!("{export_path}.{member}")
+    }
 }

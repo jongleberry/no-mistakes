@@ -17,7 +17,7 @@ pub(super) struct Function {
     pub file: String,
     pub symbol: String,
 }
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, PartialEq, Eq, Hash)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Import {
     pub module: String,
@@ -32,6 +32,11 @@ pub(super) struct Ownership {
 }
 
 impl Options {
+    pub(super) fn terminal_assertion(&self, site: &ResolvedCallSite, facts: &dyn TsFactLookup) -> bool {
+        self.assertions.iter().any(|assertion| assertion.matches(site))
+            && !site.target_nodes().any(|target| generator(target, facts))
+    }
+
     pub fn validate(&self) -> Result<()> {
         ensure!(
             !self.producers.is_empty(),

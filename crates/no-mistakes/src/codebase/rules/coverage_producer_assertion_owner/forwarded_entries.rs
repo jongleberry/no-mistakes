@@ -21,7 +21,7 @@ impl<'a> Entry<'a> {
         let table_paths = cx.table_paths;
         if table_paths.contains(target) || cx.sites.get(target).is_some_and(|sites| {
             sites.iter().any(|site| {
-                table_paths::executes_default(site, cx.facts, self.key.defaults)
+                table_paths::executes_default(site, cx.facts, self.key.defaults, cx.options)
                     && site.target_nodes().any(|node| table_paths.contains(node))
             })
         }) {

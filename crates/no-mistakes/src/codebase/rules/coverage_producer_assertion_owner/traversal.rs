@@ -149,12 +149,7 @@ fn visit_site<'a>(
         }
         return;
     }
-    if cx
-        .options
-        .assertions
-        .iter()
-        .any(|assertion| assertion.matches(site))
-    {
+    if cx.options.terminal_assertion(site, cx.facts) {
         out.assertion = true;
         return;
     }

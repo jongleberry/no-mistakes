@@ -53,12 +53,12 @@ fn dead_table_fanout_indexes_the_caller_once() {
         graph.dependents_of_node(target)
     };
     let duplicates = vec![table_roots[0].clone(), table_roots[1].clone(), table_roots[0].clone()];
-    let paths = executable_dependents(incoming, &facts, duplicates, &scope, (&graph, &by_caller), |node| {
+    let paths = executable_dependents(incoming, &facts, duplicates, &scope, (&graph, &by_caller), &Options::default(), |node| {
         let Some(sites) = by_caller.get(node) else {
             return FxHashSet::default();
         };
         projections += 1;
-        executable_targets(&facts, sites, &calls)
+        executable_targets(&facts, sites, &calls, &Options::default())
     })
     .unwrap();
     assert!(!paths.contains(&caller));
@@ -118,12 +118,12 @@ fn reverse_walk_skips_callers_outside_selected_producer_scope() {
     let calls = builtins::CallIndex::new(&by_caller, &facts);
     let mut projected = FxHashSet::default();
     let incoming = |target: &NodeId| graph.dependents_of_node(target);
-    executable_dependents(incoming, &facts, vec![dispatch], &scope, (&graph, &by_caller), |node| {
+    executable_dependents(incoming, &facts, vec![dispatch], &scope, (&graph, &by_caller), &Options::default(), |node| {
         projected.insert(node.clone());
         let Some(sites) = by_caller.get(node) else {
             return FxHashSet::default();
         };
-        executable_targets(&facts, sites, &calls)
+        executable_targets(&facts, sites, &calls, &Options::default())
     })
     .unwrap();
     assert!(projected.contains(&middle));

@@ -122,3 +122,27 @@ fn view<'a>(state: &'a SchemaState, name: &str) -> &'a SchemaView {
         .as_ref()
         .unwrap()
 }
+
+#[test]
+fn cte_wildcards_freeze_in_source_order_before_later_ddl() {
+    let state = replay("cte-wildcards.sql");
+    let delivery = view(&state, "delivery");
+    assert!(delivery.has_proven_definition(), "{}", delivery.definition);
+    assert!(delivery
+        .definition
+        .contains("SELECT seq, sent FROM public.packets"));
+    assert!(delivery
+        .definition
+        .contains("SELECT number, delivered FROM batch"));
+    assert_eq!(
+        state.relation("public", "delivery").unwrap().columns[0].data_type,
+        "bigint"
+    );
+    assert!(view(&state, "renamed")
+        .definition
+        .contains("SELECT number, delivered FROM batch"));
+    assert_eq!(
+        view(&state, "ambiguous").definition_gap().as_deref(),
+        Some("cannot prove ordered source columns for wildcard batch.*")
+    );
+}

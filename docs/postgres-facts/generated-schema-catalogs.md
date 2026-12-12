@@ -46,6 +46,11 @@ conflicts and follow the configured treatment. Catalog-only objects remain
 catalog facts because migrations are not a complete inventory of objects created
 outside the migration source.
 
+View reconciliation compares sort expressions within each CTE and the outer
+query. A bare sort name selects an output alias first. A qualified name such
+as `parcels.id` selects the input even if another output is named `id`.
+Different positions of repeated volatile expressions remain distinct.
+
 Conflicts name the object, migration file and line, and supplied catalog value.
 `check --catalog-conflicts warn` is the default. `error` fails a check with
 conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.

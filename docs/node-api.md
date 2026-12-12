@@ -324,7 +324,9 @@ Vitest config failures identify the config file and property (for example,
 
 [`postgres-materialized-view-shape`](rules/postgres-materialized-view-shape.md) runs through
 the existing async `check()` → `checkJson` binding and `analyzeProject()` check
-reports. The rule uses the shared application `severity`: the default `error`
+reports. Replay warnings in `CheckReport.warnings` identify unavailable
+projection wildcards. Findings for unresolved calls through ordinary views
+name the view and routine in the finding message. The rule uses the shared application `severity`: the default `error`
 fails the check, while `severity: advisory` returns non-failing advisories.
 The package exports `PostgresMaterializedViewShapeOptions`,
 `PostgresMaterializedViewBaseTableAllowance`, and

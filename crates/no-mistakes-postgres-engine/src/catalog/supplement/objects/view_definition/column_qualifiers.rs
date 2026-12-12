@@ -32,6 +32,8 @@ struct QueryShape {
     unknown_sources: usize,
     outputs: Vec<outputs::OutputColumn>,
     top_level: bool,
+    ctes: Vec<usize>,
+    resolved_order: Option<usize>,
 }
 
 impl QueryShape {
@@ -58,7 +60,7 @@ impl Columns {
             sources,
             unknown_sources,
             outputs: outputs::collect(select),
-            top_level: false,
+            ..QueryShape::default()
         }
     }
 
@@ -84,7 +86,26 @@ impl VisitorMut for Columns {
 
     fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
         let mut shape = self.shape(query);
-        shape.top_level = self.shapes.is_empty();
+        // A root WITH item cannot correlate to the SELECT that consumes it.
+        // CTEs within correlated subqueries must retain their qualifiers.
+        shape.top_level = self.shapes.last().is_none_or(|parent| {
+            parent.top_level && parent.ctes.contains(&(std::ptr::from_ref(query) as usize))
+        });
+        if let Some(with) = &query.with {
+            shape.ctes = with
+                .cte_tables
+                .iter()
+                .map(|cte| std::ptr::from_ref(cte.query.as_ref()) as usize)
+                .collect();
+        }
+        // Bare output aliases have already become positions. A qualified
+        // input can now lose its qualifier without becoming an alias.
+        if shape.top_level && super::order::known_outputs(query) {
+            shape.resolved_order = query
+                .order_by
+                .as_ref()
+                .map(|order| std::ptr::from_ref(order) as usize);
+        }
         self.shapes.push(shape);
         ControlFlow::Continue(())
     }
@@ -104,6 +125,11 @@ impl VisitorMut for Columns {
     }
 
     fn pre_visit_order_by(&mut self, order_by: &mut OrderBy) -> ControlFlow<()> {
+        if self.shapes.last().and_then(|shape| shape.resolved_order)
+            == Some(std::ptr::from_ref(order_by) as usize)
+        {
+            return ControlFlow::Continue(());
+        }
         if let OrderByKind::Expressions(expressions) = &order_by.kind {
             for sort in expressions {
                 self.protect_root(&sort.expr);

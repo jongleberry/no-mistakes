@@ -46,6 +46,8 @@ pub struct SchemaView {
     pub(crate) type_candidate_search_path: Option<Vec<String>>,
     #[serde(default)]
     pub(crate) definition_stale: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) unavailable_wildcard: Option<String>,
     #[serde(default)]
     pub(crate) possibly_removed: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -106,6 +108,11 @@ impl SchemaView {
         let unbound_call = self.unbound_function_signature.as_ref().or_else(|| {
             view_calls::unbound_call(&self.function_call_candidates, &self.function_candidates)
         });
+        if let Some(item) = &self.unavailable_wildcard {
+            return Some(format!(
+                "cannot prove ordered source columns for wildcard {item}"
+            ));
+        }
         if !self.dependencies_complete {
             let reason = "unresolved relation or object reference";
             return Some(unbound_call.map_or_else(

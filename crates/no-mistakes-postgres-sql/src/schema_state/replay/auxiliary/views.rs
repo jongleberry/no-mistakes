@@ -71,8 +71,10 @@ pub(in crate::schema_state::replay) fn create(
     let dependencies_complete = create.dependencies_complete
         && bindings.len() == create.relations.len()
         && !regclass.unresolved;
-    let bound = view_sources::qualify(&create.query, &bindings)
-        .and_then(|query| wildcard::freeze(state, query));
+    let (bound, unavailable_wildcard) = match view_sources::qualify(&create.query, &bindings) {
+        Some(query) => wildcard::freeze(state, query),
+        None => (None, wildcard::unavailable(&create.query)),
+    };
     let calls = aggregates::remaining_calls(state, &create.functions, known_path);
     let types = super::type_references::bound_types(state, &create.query);
     let unqualified_type = types.candidates.iter().any(|ty| ty.schema.is_none());
@@ -158,6 +160,7 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidates: types.candidates,
                 type_candidate_search_path,
                 definition_stale,
+                unavailable_wildcard,
                 dependencies,
                 unresolved_source_path,
                 unresolved_source_path_limits,

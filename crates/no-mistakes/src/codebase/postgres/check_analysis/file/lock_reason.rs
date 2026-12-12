@@ -1,6 +1,7 @@
 use oxc_allocator::Vec as ArenaVec;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, CallExpression, Comment, Function, Program, Statement,
+    Argument, ArrowFunctionExpression, CallExpression, Comment, ExportDefaultDeclaration,
+    Expression, Function, Program, Statement, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -22,6 +23,7 @@ impl LockReasonSyntax {
             syntax: Self::default(),
             function_scope: None,
             inside_argument: false,
+            declared_arrow: None,
         };
         visitor.visit_program(program);
         visitor.syntax.semicolons.sort_unstable();
@@ -40,6 +42,7 @@ struct Collector<'s> {
     syntax: LockReasonSyntax,
     function_scope: Option<u32>,
     inside_argument: bool,
+    declared_arrow: Option<u32>,
 }
 
 impl Collector<'_> {
@@ -49,10 +52,6 @@ impl Collector<'_> {
         concise: bool,
         visit: impl FnOnce(&mut Self),
     ) {
-        if !self.inside_argument {
-            visit(self);
-            return;
-        }
         if concise {
             span.end = self.trailing_comment_end(span.end);
         }
@@ -62,6 +61,30 @@ impl Collector<'_> {
         visit(self);
         self.function_scope = parent;
         self.syntax.function_scope_changes.push((span.end, parent));
+    }
+
+    fn leading_comment_start(&self, mut start: u32) -> u32 {
+        // Only trivia may separate a reason from the arrow it introduces.
+        // In particular a return expression or another array item stops us.
+        let end = self
+            .comments
+            .partition_point(|comment| comment.span.end <= start);
+        let mut leading = start;
+        let mut inline = true;
+        for comment in self.comments[..end].iter().rev() {
+            let gap = &self.source[comment.span.end as usize..start as usize];
+            if !gap.trim().is_empty() {
+                break;
+            }
+            // Oxc marks only the first comment after a newline. Keep walking
+            // across adjacent comments, but leave earlier trailing groups alone.
+            inline &= !gap.contains('\n');
+            start = comment.span.start;
+            if inline || comment.preceded_by_newline() {
+                leading = start;
+            }
+        }
+        leading
     }
 
     fn trailing_comment_end(&self, mut end: u32) -> u32 {
@@ -107,14 +130,52 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
+        if !self.inside_argument {
+            walk::walk_function(self, function, flags);
+            return;
+        }
         self.visit_in_function_scope(function.span, false, |visitor| {
             walk::walk_function(visitor, function, flags);
         });
     }
 
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
+        let previous = self.declared_arrow;
+        self.declared_arrow = declared_arrow(export.declaration.as_expression());
+        walk::walk_export_default_declaration(self, export);
+        self.declared_arrow = previous;
+    }
+
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        let previous = self.declared_arrow;
+        self.declared_arrow = match declaration.declarations.as_slice() {
+            [only] => declared_arrow(only.init.as_ref()),
+            _ => None,
+        };
+        walk::walk_variable_declaration(self, declaration);
+        self.declared_arrow = previous;
+    }
+
     fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'a>) {
-        self.visit_in_function_scope(function.span, function.body.is_expression(), |visitor| {
+        // A direct initializer or default export shares its declaration's reason.
+        // Nested arrows and array elements need their own scope.
+        if !self.inside_argument && self.declared_arrow == Some(function.span.start) {
+            walk::walk_arrow_function_expression(self, function);
+            return;
+        }
+        let mut span = function.span;
+        if !self.inside_argument {
+            span.start = self.leading_comment_start(span.start);
+        }
+        self.visit_in_function_scope(span, function.body.is_expression(), |visitor| {
             walk::walk_arrow_function_expression(visitor, function);
         });
+    }
+}
+
+fn declared_arrow(expression: Option<&Expression<'_>>) -> Option<u32> {
+    match expression?.get_inner_expression() {
+        Expression::ArrowFunctionExpression(arrow) => Some(arrow.span.start),
+        _ => None,
     }
 }

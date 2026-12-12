@@ -8,6 +8,7 @@ fn postgres_lock_reason_callback_semicolons_check_json_snapshot() {
         ("callback-semicolons", &[14][..]),
         ("callback-reason-scope", &[4, 9][..]),
         ("concise-arrow-reasons", &[9, 14][..]),
+        ("standalone-arrow-scope", &[4][..]),
     ];
     let cases = fixtures.map(|(name, _)| {
         let root = rules_path("postgres-lock-reason", "fixture", name);

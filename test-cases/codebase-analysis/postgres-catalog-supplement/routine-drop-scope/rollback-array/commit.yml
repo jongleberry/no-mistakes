@@ -1,0 +1,7 @@
+unanalyzable: ignore
+postgresCatalog:
+  sqlInclude: [commit.sql]
+  schema: app
+rules:
+  - rule: postgres-array-columns
+    scope: repository

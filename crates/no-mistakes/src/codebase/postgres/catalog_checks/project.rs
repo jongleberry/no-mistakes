@@ -6,6 +6,7 @@ use no_mistakes_postgres_engine::catalog::supplement::{
 use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 mod standalone;
 mod static_evidence;
+use static_evidence::query_schema_complete;
 
 pub(super) fn observe_catalog(
     connection_env: Option<&str>,
@@ -160,22 +161,20 @@ pub(super) fn project(
         alternate,
         evidence: evidence(primary),
         unresolved: if collect_gaps {
-            uncertainty::unresolved(state, schema, |target, category, exact| {
-                uncertainty::supplement_resolution(&supplement, target, category, exact, |c| {
-                    complete_category(primary, c)
-                })
-            })
+            uncertainty::unresolved_in(
+                state,
+                schema,
+                supplement.current_database(),
+                |target, category, exact| {
+                    uncertainty::supplement_resolution(&supplement, target, category, exact, |c| {
+                        complete_category(primary, c)
+                    })
+                },
+            )
         } else {
             Vec::new()
         },
     }))
-}
-
-fn query_schema_complete(proven: impl FnMut(Category) -> bool) -> bool {
-    use Category::{Columns, Constraints, Indexes, Partitions};
-    [Columns, Constraints, Partitions, Indexes]
-        .into_iter()
-        .all(proven)
 }
 
 #[derive(Clone, Copy)]

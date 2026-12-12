@@ -62,17 +62,26 @@ pub(super) fn project_shape(
                     CatalogConflictTreatment::Database => CatalogTreatment::Database,
                     CatalogConflictTreatment::Skip => CatalogTreatment::Skip,
                 };
-                uncertainty::unresolved(state, input.schema, |target, category, exact| {
-                    uncertainty::supplement_resolution(supplement, target, category, exact, |c| {
-                        match primary {
-                            CatalogTreatment::Database => {
-                                supplement.has_complete_database_category(c)
-                            }
-                            CatalogTreatment::Sql => supplement.has_complete_category(c),
-                            CatalogTreatment::Skip => supplement.has_complete_skip_category(c),
-                        }
-                    })
-                })
+                uncertainty::unresolved_in(
+                    state,
+                    input.schema,
+                    supplement.current_database(),
+                    |target, category, exact| {
+                        uncertainty::supplement_resolution(
+                            supplement,
+                            target,
+                            category,
+                            exact,
+                            |c| match primary {
+                                CatalogTreatment::Database => {
+                                    supplement.has_complete_database_category(c)
+                                }
+                                CatalogTreatment::Sql => supplement.has_complete_category(c),
+                                CatalogTreatment::Skip => supplement.has_complete_skip_category(c),
+                            },
+                        )
+                    },
+                )
             }
             (None, None) => uncertainty::unresolved(state, input.schema, |_, _, _| {
                 uncertainty::Resolution::Unresolved

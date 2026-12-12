@@ -72,13 +72,26 @@ pub(super) fn unresolved(
         Option<&[(no_mistakes_postgres_sql::SchemaFunctionKey, bool)]>,
     ) -> Resolution,
 ) -> Vec<ReplayGap> {
+    unresolved_in(state, schema, None, resolved)
+}
+
+pub(super) fn unresolved_in(
+    state: &SchemaState,
+    schema: Option<&str>,
+    database: Option<&str>,
+    resolved: impl Fn(
+        Option<&(String, String)>,
+        Category,
+        Option<&[(no_mistakes_postgres_sql::SchemaFunctionKey, bool)]>,
+    ) -> Resolution,
+) -> Vec<ReplayGap> {
     let in_scope = |schema_name: &str| {
         schema_name != "pg_temp" && schema.is_none_or(|selected| selected == schema_name)
     };
     let mut gaps = BTreeSet::new();
     for (index, statement) in state.opaque_statements.iter().enumerate() {
         let target = statement.target.as_ref();
-        let routine_applies = state.opaque_routine_applies(index, schema);
+        let routine_applies = state.opaque_routine_applies_in(index, schema, database);
         if target.is_some_and(|(schema, _)| !in_scope(schema)) && routine_applies != Some(true) {
             continue;
         }

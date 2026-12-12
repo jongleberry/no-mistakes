@@ -1,0 +1,9 @@
+unanalyzable: error
+postgresCatalog:
+  sqlInclude: [replay.sql]
+  schema: app
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository
+    options:
+      schemaCatalogPath: other.json

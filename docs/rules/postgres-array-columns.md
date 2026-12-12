@@ -69,3 +69,23 @@ An allow entry for `column:orders.coupon_ids` does not remove that finding. It
 adds `allow entry column:orders.coupon_ids cannot excuse a uuid[] column`.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-array-columns.md).
+
+## Rolling back a cascading drop
+
+A cascading routine drop can remove dependent columns. Before the rollback
+below, replay cannot prove that `items.tags` survives. Rolling back to the
+savepoint restores the table evidence, so the rule reports the original
+`text[]` column at line 2.
+
+```sql
+CREATE SCHEMA app;
+CREATE TABLE app.items (tags text[]);
+BEGIN;
+SAVEPOINT keep_columns;
+DROP ROUTINE IF EXISTS app.retired() CASCADE;
+ROLLBACK TO SAVEPOINT keep_columns;
+COMMIT;
+```
+
+If the transaction commits without the rollback, replay leaves the column
+uncertain and the rule skips it.

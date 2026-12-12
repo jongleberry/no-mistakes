@@ -7,6 +7,7 @@ mod auxiliary;
 pub(crate) mod call_arguments;
 mod events;
 pub(crate) mod extract;
+mod inventory_index;
 mod model;
 mod objects;
 pub(crate) mod oid_literals;
@@ -116,6 +117,9 @@ pub struct SchemaState {
     /// For each proven new schema, the last routine drop before it was created.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     routine_schema_start: BTreeMap<String, usize>,
+    /// Earliest source cutoff for moves when a database qualifier cannot narrow the schema.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    routine_import_start: BTreeMap<String, usize>,
     /// Opaque statement indexes that may affect routines moved into each schema.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     routine_inventory_imports: BTreeMap<String, BTreeSet<usize>>,

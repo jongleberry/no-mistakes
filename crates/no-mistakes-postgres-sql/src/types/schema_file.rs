@@ -67,9 +67,9 @@ pub struct SqlUnanalyzableStatement {
     pub cascade_drop: bool,
     #[doc(hidden)]
     pub drop_routine: bool,
-    /// Complete target schema set for a recovered non-cascading DROP ROUTINE.
+    /// Required database identity and complete target schema set for a recovered non-cascading DROP ROUTINE.
     #[doc(hidden)]
-    pub restricted_routine_schemas: Option<BTreeSet<String>>,
+    pub restricted_routine_schemas: Option<(Option<String>, BTreeSet<String>)>,
     #[doc(hidden)]
     pub preserves_table_presence: bool,
 }

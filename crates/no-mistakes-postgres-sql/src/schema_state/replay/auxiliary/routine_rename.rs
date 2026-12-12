@@ -26,6 +26,7 @@ pub(super) fn apply(
             resolved,
             known_path,
             destination,
+            || {},
         );
     }
     if keys.is_empty() {
@@ -66,29 +67,45 @@ fn inherit_inventory_gaps(
     resolved: Option<&str>,
     known_path: bool,
     destination: &str,
+    visit: impl Fn() + Copy,
 ) {
     if state.last_routine_inventory_drop.is_none() {
         return;
     }
     let sources = possible_sources(state, qualified, resolved, known_path);
+    // An unresolved path may include a schema that predates every drop.
+    let start = sources
+        .as_ref()
+        .and_then(|names| {
+            names
+                .iter()
+                .map(|name| state.unscoped_routine_start(name))
+                .min()
+        })
+        .unwrap_or_default();
     let inherited: BTreeSet<_> = if let Some(sources) = sources {
         sources
             .into_iter()
-            .flat_map(|schema| inventory_gaps(state, schema))
+            .flat_map(|schema| inventory_gaps(state, schema, visit))
             .collect()
     } else {
         state
             .opaque_routine_statements
             .iter()
             .filter_map(|(&index, scope)| {
-                let OpaqueRoutineScope::InventoryDrop { schemas, .. } = scope else {
+                let OpaqueRoutineScope::InventoryDrop { order, schemas, .. } = scope else {
                     return None;
                 };
                 schemas
                     .as_ref()
                     .is_none_or(|schemas| {
                         schemas.iter().any(|schema| {
-                            state.opaque_routine_applies(index, Some(schema)) == Some(true)
+                            // Database identity gates final diagnostics only. A move
+                            // cannot carry a drop older than its source namespace.
+                            state
+                                .routine_schema_start
+                                .get(schema)
+                                .is_none_or(|start| order > start)
                         }) || state
                             .routine_inventory_imports
                             .values()
@@ -98,6 +115,7 @@ fn inherit_inventory_gaps(
             })
             .collect()
     };
+    state.inherit_routine_start(destination, start);
     if !inherited.is_empty() {
         state
             .routine_inventory_imports
@@ -107,20 +125,35 @@ fn inherit_inventory_gaps(
     }
 }
 
-fn inventory_gaps<'a>(state: &'a SchemaState, schema: &'a str) -> impl Iterator<Item = usize> + 'a {
+fn inventory_gaps<'a>(
+    state: &'a SchemaState,
+    schema: &'a str,
+    visit: impl Fn() + Copy + 'a,
+) -> impl Iterator<Item = usize> + 'a {
     let index = &state.routine_gap_index;
-    index
-        .global
-        .iter()
+    let start = state
+        .routine_schema_start
+        .get(schema)
+        .copied()
+        .unwrap_or_default();
+    let recent = move |entries: &'a [(usize, usize)]| {
+        let offset = entries.partition_point(|&(order, _)| {
+            visit();
+            order <= start
+        });
+        entries[offset..].iter().map(move |&(_, gap)| {
+            visit();
+            gap
+        })
+    };
+    recent(&index.global)
         .chain(
             index
                 .by_schema
                 .get(crate::idents::stored_identifier(schema))
                 .into_iter()
-                .flatten(),
+                .flat_map(move |entries| recent(entries)),
         )
-        .copied()
-        .filter(move |&gap| state.opaque_routine_applies(gap, Some(schema)) == Some(true))
         .chain(
             state
                 .routine_inventory_imports
@@ -157,3 +190,6 @@ fn possible_sources<'a>(
     }
     (!sources.contains(&"$user")).then_some(sources)
 }
+
+#[cfg(test)]
+mod tests;

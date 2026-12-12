@@ -1,0 +1,5 @@
+CREATE SCHEMA legacy;
+DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT;
+CREATE SCHEMA app;
+CREATE FUNCTION legacy.f() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+ALTER FUNCTION legacy.f() SET SCHEMA app;

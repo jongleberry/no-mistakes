@@ -44,3 +44,9 @@ pub struct CatalogSupplement {
     /// keys with declared argument names while replay uses types only.
     pub(super) canonical_functions: BTreeMap<String, Vec<String>>,
 }
+
+impl CatalogSupplement {
+    pub fn current_database(&self) -> Option<&str> {
+        self.sql.current_database.as_deref()
+    }
+}

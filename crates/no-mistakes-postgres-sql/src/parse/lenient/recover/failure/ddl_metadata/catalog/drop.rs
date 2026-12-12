@@ -76,30 +76,40 @@ pub(super) fn parse<'a>(c: &mut Cursor<'a>) -> bool {
     true
 }
 
-pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<Option<BTreeSet<String>>> {
+pub(in super::super) type RoutineScope = (Option<String>, BTreeSet<String>);
+
+fn identifier(c: &Cursor<'_>, offset: usize) -> Option<String> {
+    let Token::Word(word) = c.0.peek_nth_token(offset).token else {
+        return None;
+    };
+    let mut ident = Ident::new(word.value);
+    ident.quote_style = word.quote_style;
+    Some(crate::idents::truncate_identifier(
+        crate::idents::ident_key(&ident),
+    ))
+}
+
+pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<Option<RoutineScope>> {
     c.words(&["IF", "EXISTS"]);
     let mut qualified = true;
     let mut schemas = BTreeSet::new();
+    let mut database = None;
     loop {
-        let schema = if c.0.peek_nth_token(1).token == Token::Period {
-            match c.0.peek_token().token {
-                Token::Word(word) => Some(word),
-                _ => None,
-            }
-        } else {
-            None
-        };
-        if !c.routine_signature() {
-            return None;
-        }
-        if let Some(word) = schema {
-            let mut ident = Ident::new(word.value);
-            ident.quote_style = word.quote_style;
-            schemas.insert(crate::idents::truncate_identifier(
-                crate::idents::ident_key(&ident),
-            ));
+        if c.0.peek_nth_token(1).token == Token::Period {
+            let offset = if c.0.peek_nth_token(3).token == Token::Period {
+                let name = identifier(c, 0)?;
+                qualified &= database.as_ref().is_none_or(|db| db == &name);
+                database = Some(name);
+                2
+            } else {
+                0
+            };
+            schemas.insert(identifier(c, offset)?);
         } else {
             qualified = false;
+        }
+        if !c.routine_signature() {
+            return None;
         }
         if !c.token(Token::Comma) {
             break;
@@ -109,7 +119,7 @@ pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<Option<BTr
         return Some(None);
     }
     c.word("RESTRICT");
-    Some(qualified.then_some(schemas))
+    Some(qualified.then_some((database, schemas)))
 }
 
 fn list<'a>(c: &mut Cursor<'a>, item: fn(&mut Cursor<'a>) -> bool) -> bool {

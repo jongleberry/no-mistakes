@@ -182,3 +182,8 @@ nothing is reported as a stale allow entry.
 
 [`postgres-column-requires-trigger`](postgres-column-requires-trigger.md)
 checks that each column that needs trigger maintenance has a matching trigger.
+
+For a database-qualified `DROP ROUTINE ... RESTRICT`, supply a catalog whose
+`currentDatabase` matches the SQL database identifier. Without that proof,
+keep the diagnostic or use a schema-qualified name when the migration
+targets the connected database.

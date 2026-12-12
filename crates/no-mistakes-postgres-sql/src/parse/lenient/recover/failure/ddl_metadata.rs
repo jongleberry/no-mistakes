@@ -34,7 +34,7 @@ fn matches_grammar(code: &[TokenWithSpan], f: fn(&mut Cursor<'_>) -> bool) -> bo
 
 pub(super) fn routine_drop(
     tokens: &[TokenWithSpan],
-) -> Option<Option<std::collections::BTreeSet<String>>> {
+) -> Option<Option<catalog::drop::RoutineScope>> {
     let mut prefix = tokens
         .iter()
         .filter(|token| !matches!(token.token, Token::Whitespace(_)));

@@ -17,6 +17,7 @@ pub struct PoolId {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArgExpr {
+    Object(FxHashMap<String, ArgExpr>),
     Local { scope: usize, name: String },
     Callable(u32),
     Call(u32),
@@ -80,6 +81,7 @@ pub struct HeldCheckout {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClosureGuard {
     pub parameter: Option<usize>,
+    pub properties: Vec<String>,
     pub owner: u32,
     pub name: String,
     pub after_release: Vec<u32>,

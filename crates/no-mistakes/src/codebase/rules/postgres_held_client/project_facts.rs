@@ -1,5 +1,5 @@
 use super::project_calls::project_arg_expr;
-use crate::codebase::dependencies::extract::{InvocationKind, ValueFlowFacts};
+use crate::codebase::dependencies::extract::{InvocationKind, ValueFlowFacts, ValueProjection};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget};
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
@@ -85,10 +85,26 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
                 .parameters
                 .iter()
                 .find(|p| p.owner == guard.owner && p.name == guard.name);
-            if param.is_some_and(|p| !p.projection.is_empty() || p.invalidated_at.is_some()) {
+            if flow
+                .bindings
+                .iter()
+                .any(|b| b.owner == Some(guard.owner) && b.name == guard.name)
+                || param
+                    .and_then(|p| p.invalidated_at)
+                    .is_some_and(|at| at < guard.last_release)
+            {
                 return None;
             }
+            let properties = param
+                .into_iter()
+                .flat_map(|p| &p.projection)
+                .map(|step| match step {
+                    ValueProjection::Member(key) => Some(key.clone()),
+                    _ => None,
+                })
+                .collect::<Option<Vec<_>>>()?;
             Some(ClosureGuard {
+                properties,
                 parameter: param.map(|p| p.index),
                 owner: guard.owner.0,
                 name: guard.name.clone(),

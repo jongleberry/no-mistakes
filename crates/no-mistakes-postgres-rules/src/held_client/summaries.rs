@@ -89,7 +89,7 @@ impl<'a> SummaryIndex<'a> {
     }
 
     pub(super) fn before_release(&mut self, key: CallableKey, offsets: &[u32]) -> CallableSummary {
-        let sites = self
+        let sites: Vec<_> = self
             .calls_by_callable
             .get(&key)
             .into_iter()
@@ -97,8 +97,24 @@ impl<'a> SummaryIndex<'a> {
             .filter(|site| !offsets.contains(&site.offset))
             .copied()
             .collect();
-        self.summarize_sites(key, sites, &mut FxHashSet::default())
-            .0
+        // An inline callback owns its calls. Its effects can invalidate a release
+        // proof even when the enclosing call has no repository target.
+        let mut callbacks = Vec::new();
+        for arg in sites.iter().flat_map(|site| &site.arguments) {
+            if let ArgExpr::Callable(id) = arg {
+                callbacks.push(CallableKey {
+                    file: key.file,
+                    callable_id: *id,
+                });
+            }
+        }
+        let (mut summary, _) = self.summarize_sites(key, sites, &mut FxHashSet::default());
+        for callback in callbacks {
+            let effects = self.summarize(callback);
+            summary.queried_pools.extend(effects.queried_pools);
+            summary.has_external_call |= effects.has_external_call;
+        }
+        summary
     }
 
     fn summarize_sites(

@@ -24,6 +24,7 @@ pub struct HeldClientCheckout {
 pub struct HeldClosureGuard {
     pub owner: CallableId,
     pub name: String,
+    pub last_release: u32,
     pub after_release: Vec<u32>,
 }
 

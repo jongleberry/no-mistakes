@@ -1,12 +1,14 @@
 use super::extract_held_client::HeldClosureGuard;
 use super::extract_held_client_closure_scan::collect_release_names;
 use super::extract_held_client_flow_control::loop_body;
+use super::extract_held_client_flow_exits::Exit;
 use super::extract_held_client_release::release_statement_name;
 use crate::extract::CallableId;
 use oxc_ast::ast::{CallExpression, Statement};
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 
-/// A helper releases `name` before a later pool or `fetch` call on every path that does one.
+/// For each name a helper releases, records the calls proven to follow the release.
 pub(super) fn record_closure_guards(
     statements: &[Statement<'_>],
     owner: CallableId,
@@ -22,6 +24,7 @@ pub(super) fn record_closure_guards(
         guards.push(HeldClosureGuard {
             owner,
             name,
+            last_release: state.last_release,
             after_release: state.calls,
         });
     }
@@ -31,7 +34,8 @@ pub(super) fn record_closure_guards(
 pub(super) struct PathState {
     pub(super) released: bool,
     pub(super) calls: Vec<u32>,
-    skipped_release: bool,
+    pending: Vec<Exit>,
+    last_release: u32,
 }
 
 fn walk_statements(statements: &[Statement<'_>], name: &str, state: &mut PathState) {
@@ -65,7 +69,7 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
             );
         }
         Statement::TryStatement(try_stmt) => {
-            let mut body = state.clone();
+            let mut body = state.branch();
             walk_statements(&try_stmt.block.body, name, &mut body);
             if let Some(handler) = &try_stmt.handler {
                 let mut catch_state = state.branch();
@@ -73,9 +77,18 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
                 body.merge(catch_state);
             }
             if let Some(finalizer) = &try_stmt.finalizer {
+                // Every abrupt exit runs finally, including paths that bypassed release.
+                let normal_released = body.released;
+                body.released &= body.pending.is_empty();
+                let pending = std::mem::take(&mut body.pending);
                 walk_statements(&finalizer.body, name, &mut body);
+                if !body.released {
+                    body.pending.extend(pending);
+                }
+                body.released |= normal_released;
             }
-            *state = body;
+            state.released = body.released;
+            state.absorb(body);
         }
         Statement::WhileStatement(_)
         | Statement::DoWhileStatement(_)
@@ -86,16 +99,19 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
             for case in &switch_stmt.cases {
                 let mut arm = state.branch();
                 walk_statements(&case.consequent, name, &mut arm);
-                state.calls.extend(arm.calls);
-                state.skipped_release |= arm.skipped_release;
+                arm.pending.retain(|exit| *exit != Exit::Break(None));
+                state.absorb(arm);
             }
         }
         Statement::ExpressionStatement(_) if release_statement_name(stmt) == Some(name) => {
+            state.last_release = stmt.span().start;
             state.released = true;
         }
-        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => return false,
-        Statement::BreakStatement(_) | Statement::ContinueStatement(_) => {
-            state.skipped_release |= !state.released;
+        Statement::ReturnStatement(_)
+        | Statement::ThrowStatement(_)
+        | Statement::BreakStatement(_)
+        | Statement::ContinueStatement(_) => {
+            state.pending.push(Exit::from_statement(stmt));
             return false;
         }
         _ => {}
@@ -109,10 +125,20 @@ fn note_loop(stmt: &Statement<'_>, name: &str, state: &mut PathState) {
     };
     let mut body_state = state.branch();
     let _ = walk_statement(body, name, &mut body_state);
-    state.calls.extend(body_state.calls);
-    if matches!(stmt, Statement::DoWhileStatement(_)) {
-        state.released = body_state.released && !body_state.skipped_release;
+    if let Statement::DoWhileStatement(loop_stmt) = stmt {
+        state.released = body_state.released
+            && !body_state
+                .pending
+                .iter()
+                .any(|exit| matches!(exit, Exit::Break(_) | Exit::Continue(_)));
+        if state.released {
+            CallFinder(&mut state.calls).visit_expression(&loop_stmt.test);
+        }
     }
+    body_state
+        .pending
+        .retain(|exit| !matches!(exit, Exit::Break(None) | Exit::Continue(None)));
+    state.absorb(body_state);
 }
 
 fn join_arms(
@@ -135,9 +161,14 @@ impl PathState {
     }
 
     fn merge(&mut self, other: Self) {
-        self.calls.extend(other.calls);
-        self.skipped_release |= other.skipped_release;
         self.released &= other.released;
+        self.absorb(other);
+    }
+
+    fn absorb(&mut self, other: Self) {
+        self.calls.extend(other.calls);
+        self.pending.extend(other.pending);
+        self.last_release = self.last_release.max(other.last_release);
     }
 }
 

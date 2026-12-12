@@ -68,7 +68,15 @@ pub(super) fn guard_suppresses(
                         {
                             return false;
                         }
-                        let Some(ArgExpr::Local { name, .. }) = site.arguments.get(index) else {
+                        let arg =
+                            guard
+                                .properties
+                                .iter()
+                                .fold(site.arguments.get(index), |arg, key| match arg {
+                                    Some(ArgExpr::Object(fields)) => fields.get(key),
+                                    _ => None,
+                                });
+                        let Some(ArgExpr::Local { name, .. }) = arg else {
                             return false;
                         };
                         name

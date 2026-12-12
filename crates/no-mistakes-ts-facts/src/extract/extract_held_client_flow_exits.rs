@@ -3,7 +3,7 @@ use super::extract_held_client_hold::{clone_at, reset_at, union_holds, Hold};
 use oxc_ast::ast::{BindingPattern, Statement, TryStatement, VariableDeclarationKind};
 use oxc_span::GetSpan;
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) enum Exit {
     Return,
     Throw,

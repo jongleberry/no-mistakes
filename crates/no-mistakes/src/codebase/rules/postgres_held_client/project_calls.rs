@@ -88,6 +88,12 @@ pub(super) fn project_arg_expr(expr: &ValueExpression) -> ArgExpr {
             name: name.clone(),
         },
         ValueExpression::Callable(id) => ArgExpr::Callable(id.0),
+        ValueExpression::Object(fields, _) => ArgExpr::Object(
+            fields
+                .iter()
+                .map(|(key, value)| (key.clone(), project_arg_expr(value)))
+                .collect(),
+        ),
         ValueExpression::Call(start, _) => ArgExpr::Call(*start),
         ValueExpression::Awaited(inner) => project_arg_expr(inner),
         ValueExpression::Member(inner, prop) => {

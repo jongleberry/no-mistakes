@@ -55,28 +55,42 @@ impl AnalysisSession {
         Ok(())
     }
 
-    /// A rule application that aborts before producing anything analyzed none
-    /// of its files, so every file it would have analyzed is a gap, not only
-    /// the file named in the diagnostic.
-    pub fn record_application_failure_analysis_gaps(
+    pub(crate) fn capture_application_error(
         &self,
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,
         consumer: &str,
         files: &[PathBuf],
+        error: anyhow::Error,
     ) -> anyhow::Result<()> {
-        let failures: Vec<_> = self
-            .check_failures()
-            .into_iter()
-            .filter(|failure| failure.consumer == consumer)
-            .collect();
-        if failures.is_empty() {
+        let failure = self.partial_check_failure(consumer, error)?;
+        self.record_application_failure_analysis_gaps(
+            root,
+            config,
+            std::slice::from_ref(&failure),
+            files,
+        )?;
+        self.record_check_failure(failure);
+        Ok(())
+    }
+
+    /// A rule application that aborts before producing anything analyzed none
+    /// of its files, so every file it would have analyzed is a gap, not only
+    /// the file named in the diagnostic.
+    pub(crate) fn record_application_failure_analysis_gaps(
+        &self,
+        root: &Path,
+        config: &crate::config::v2::NoMistakesConfig,
+        failures: &[CheckFailure],
+        files: &[PathBuf],
+    ) -> anyhow::Result<()> {
+        let Some(first) = failures.first() else {
             return Ok(());
-        }
-        for rule in config.rule_applications(consumer) {
+        };
+        for rule in config.rule_applications(&first.consumer) {
             self.record_rule_application_analysis_gaps(root, config, rule, files)?;
         }
-        for failure in &failures {
+        for failure in failures {
             self.record_check_failure_analysis_gaps(failure, []);
         }
         Ok(())

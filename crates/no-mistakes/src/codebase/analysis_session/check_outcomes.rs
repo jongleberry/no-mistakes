@@ -155,19 +155,28 @@ impl AnalysisSession {
     ) -> anyhow::Result<Option<T>> {
         match result {
             Ok(value) => Ok(Some(value)),
-            Err(error) if self.partial_checks_enabled() => {
-                let input =
-                    error.downcast_ref::<crate::codebase::check_outcome::CheckInputFailure>();
-                self.record_check_failure(CheckFailure {
-                    consumer: consumer.to_owned(),
-                    file: input.and_then(|input| input.file.clone()),
-                    property: input.and_then(|input| input.property.clone()),
-                    message: format!("{error:#}"),
-                });
+            Err(error) => {
+                self.record_check_failure(self.partial_check_failure(consumer, error)?);
                 Ok(None)
             }
-            Err(error) => Err(error),
         }
+    }
+
+    fn partial_check_failure(
+        &self,
+        consumer: &str,
+        error: anyhow::Error,
+    ) -> anyhow::Result<CheckFailure> {
+        if !self.partial_checks_enabled() {
+            return Err(error);
+        }
+        let input = crate::codebase::check_outcome::CheckInputFailure::from_error(error);
+        Ok(CheckFailure {
+            consumer: consumer.to_owned(),
+            file: input.file,
+            property: input.property,
+            message: input.message,
+        })
     }
 
     pub fn record_runner_bare_required_covered(&self, covered: bool) {

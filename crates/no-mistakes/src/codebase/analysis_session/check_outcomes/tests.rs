@@ -134,10 +134,17 @@ fn application_failure_gaps_union_across_applications_sharing_a_failure() {
         message: "could not be analyzed".into(),
     };
     let files = ["src/broken.ts", "src/entrypoint.ts", "src/valid.ts"].map(|file| root.join(file));
-    session.record_check_failure(failure.clone());
+    let unrelated = CheckFailure::new(consumer, "earlier failure");
+    session.record_check_failure(unrelated.clone());
+    let error = crate::codebase::check_outcome::CheckInputFailure::source(
+        root.join("src/broken.ts"),
+        "could not be analyzed",
+    );
     session
-        .record_application_failure_analysis_gaps(&root, &config, consumer, &files)
+        .capture_application_error(&root, &config, consumer, &files, error.into())
         .unwrap();
+    assert!(session.check_failures().contains(&failure));
+    assert!(!session.check_failure_has_analysis_gaps(&unrelated));
     assert!(session.check_failure_has_analysis_gaps(&failure));
     assert_eq!(
         session.check_file_analysis_gaps(),

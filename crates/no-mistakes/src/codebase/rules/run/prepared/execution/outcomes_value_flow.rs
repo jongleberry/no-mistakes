@@ -6,8 +6,7 @@ pub(super) fn register_value_flow_failures(
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &AnalysisSession,
 ) -> Result<()> {
-    let mut failures = Vec::new();
-    let mut consumers = None;
+    let mut exhausted = Vec::new();
     let complete_imports = forbidden_dependencies::eligible_partial_graph_plan(config).is_some();
     let files: std::collections::BTreeSet<_> = shared
         .files()
@@ -22,16 +21,23 @@ pub(super) fn register_value_flow_failures(
         else {
             continue;
         };
-        let consumers = consumers.get_or_insert_with(|| {
-            configured_graph_consumers(config)
-                .filter(|consumer| *consumer != FORBIDDEN_DEPENDENCIES || !complete_imports)
-                .filter(|consumer| *consumer != crate::codebase::rules::TEST_CORRESPONDENCE)
-                .collect::<Vec<_>>()
-        });
-        for &consumer in consumers.iter() {
-            if consumer == postgres_sql_fragment_escape::RULE_ID {
-                continue;
-            }
+        exhausted.push((file, reason));
+    }
+    if exhausted.is_empty() {
+        return Ok(());
+    }
+    let mut failures = Vec::new();
+    let mut blocked = false;
+    for consumer in configured_graph_consumers(config)
+        .filter(|consumer| *consumer != FORBIDDEN_DEPENDENCIES || !complete_imports)
+        .filter(|consumer| *consumer != crate::codebase::rules::TEST_CORRESPONDENCE)
+    {
+        blocked = true;
+        if consumer == postgres_sql_fragment_escape::RULE_ID {
+            continue;
+        }
+        let start = failures.len();
+        for &(file, reason) in &exhausted {
             failures.push(CheckFailure {
                 consumer: consumer.into(),
                 file: Some(file.clone()),
@@ -39,8 +45,14 @@ pub(super) fn register_value_flow_failures(
                 message: reason.clone(),
             });
         }
+        session.record_application_failure_analysis_gaps(
+            root,
+            config,
+            &failures[start..],
+            shared.graph_file_universe(),
+        )?;
     }
-    if let Some(consumers) = consumers.filter(|consumers| !consumers.is_empty()) {
+    if blocked {
         if let Some(crate::codebase::check_outcome::Prerequisite::Failed(previous)) =
             session.check_prerequisite("codebase.canonical-graph")
         {
@@ -50,16 +62,6 @@ pub(super) fn register_value_flow_failures(
             "codebase.canonical-graph",
             crate::codebase::check_outcome::Prerequisite::Failed(failures),
         );
-        for consumer in consumers {
-            if consumer != postgres_sql_fragment_escape::RULE_ID {
-                session.record_application_failure_analysis_gaps(
-                    root,
-                    config,
-                    consumer,
-                    shared.graph_file_universe(),
-                )?;
-            }
-        }
     }
     Ok(())
 }

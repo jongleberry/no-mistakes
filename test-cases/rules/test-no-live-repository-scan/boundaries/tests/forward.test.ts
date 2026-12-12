@@ -36,3 +36,7 @@ mixed(join(import.meta.dirname, "fixtures/*.json"));
 const unsafe = (pattern: string) => globSync(pattern);
 unsafe("fixtures/*.json");
 unsafe(join(import.meta.dirname, "src/*.json"));
+const scan = (pattern: string) => globSync(pattern);
+const from = (base: string) => scan(join(base, "{../src,ok}/*.json"));
+scan("fixtures/*.json");
+from(join(import.meta.dirname, "fixtures"));

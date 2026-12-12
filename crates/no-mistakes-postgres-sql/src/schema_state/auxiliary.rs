@@ -2,12 +2,12 @@ use super::model::SchemaProvenance;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(crate) mod view_calls;
-
+mod conditional_rename;
 mod functions;
+pub(crate) mod view_calls;
+pub use conditional_rename::ConditionalRename;
 pub(crate) use functions::SchemaFunctionRelations;
 pub use functions::{SchemaFunction, SchemaFunctionArgument, SchemaFunctionKey};
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaEnum {
     pub values: Vec<String>,
@@ -72,20 +72,9 @@ pub struct SchemaView {
     pub dependencies_complete: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct ConditionalRename {
-    pub source: (String, String),
-    pub destination: (String, String),
-    pub unshadowed_row_names: bool,
-}
-
 impl SchemaView {
     pub(crate) fn has_proven_identity(&self) -> bool {
         self.has_proven_presence() && !self.identity_uncertain
-    }
-
-    pub fn conditional_renames(&self) -> &BTreeSet<ConditionalRename> {
-        &self.conditional_renames
     }
 
     /// Authored source names replay could not bind to a relation.

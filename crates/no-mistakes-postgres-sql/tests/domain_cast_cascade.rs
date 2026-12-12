@@ -58,6 +58,10 @@ fn domain_casts_use_only_proven_schema_type_inventories() {
     let facts = extract_migration_facts(sql);
     let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
 
+    let original = state.relation("public", "existing_items").unwrap();
+    assert!(original.coverage.columns.is_proven());
+    assert_eq!(original.columns[0].name, "original_id");
+
     for (table, expected) in [
         ("conditional_cast", None),
         ("optional_cast", None),
@@ -68,6 +72,9 @@ fn domain_casts_use_only_proven_schema_type_inventories() {
         ("range_cast", None),
         ("procedure_cast", None),
         ("function_cast", None),
+        ("skipped_query_cast", Some("public.item_id")),
+        ("guarded_query_cast", Some("public.item_id")),
+        ("executed_query_cast", None),
         ("moved_view_cast", None),
         ("renamed_view_cast", None),
         ("role_cast", None),

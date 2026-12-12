@@ -25,21 +25,27 @@ pub(in crate::migration) fn record_schema_events(
         return;
     }
     let start = schema_events.len();
-    // Queries and DML can install types through routines. Keep any other
-    // effects of the same statement, such as SELECT INTO creating a table.
-    if crate::migration::definitions::opaque::calls_opaque_function(statement) {
-        let mut event = SqlSchemaEvent::at(line, schema_order.clone(), Kind::OpaqueTypeInventory);
-        event.position_column = column;
-        schema_events.push(event);
-    }
     crate::schema_state::extract::record_statement(
         statement,
         tokens,
         (line, column),
-        schema_order,
+        schema_order.clone(),
         procedural_body,
         schema_events,
     );
+    if crate::migration::definitions::opaque::calls_opaque_function(statement) {
+        // A guarded CREATE TABLE AS is one event. Its query only runs when
+        // replay cannot prove that the table already exists.
+        if let Some(Kind::CreateTable(create)) =
+            schema_events.get_mut(start).map(|event| &mut event.kind)
+        {
+            create.opaque_query = true;
+        } else {
+            let mut event = SqlSchemaEvent::at(line, schema_order, Kind::OpaqueTypeInventory);
+            event.position_column = column;
+            schema_events.insert(start, event);
+        }
+    }
     if !executed {
         let events = &mut schema_events[start..];
         let settled = if let [event] = events {

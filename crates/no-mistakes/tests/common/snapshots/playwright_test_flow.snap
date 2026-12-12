@@ -1364,7 +1364,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "explicit_specs": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "browser/known.spec.ts",
+          "line": 1,
+          "message": "directive for `playwright-test-flow` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line playwright-test-flow -- fixture checks unused suppression auditing",
+          "target": "playwright-test-flow"
+        }
+      ],
       "codebase": [],
       "incomplete": [
         {
@@ -1380,14 +1389,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "browser/known.spec.ts",
-          "line": 3,
+          "line": 4,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"opens an order\", async ({ page }) => {"
         },
         {
           "file": "browser/known.spec.ts",
-          "line": 4,
+          "line": 5,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
@@ -1419,7 +1428,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "mixed_projects": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "browser/known.spec.ts",
+          "line": 1,
+          "message": "directive for `playwright-test-flow` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line playwright-test-flow -- fixture checks unused suppression auditing",
+          "target": "playwright-test-flow"
+        }
+      ],
       "codebase": [],
       "incomplete": [
         {
@@ -1435,14 +1453,65 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "browser/known.spec.ts",
-          "line": 3,
+          "line": 4,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"opens an order\", async ({ page }) => {"
         },
         {
           "file": "browser/known.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "partial_flow_with_coverage": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "browser/known.spec.ts",
+          "line": 1,
+          "message": "directive for `playwright-test-flow` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line playwright-test-flow -- fixture checks unused suppression auditing",
+          "target": "playwright-test-flow"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-coverage",
+          "file": "mixed.config.ts",
+          "message": "mixed.config.ts: cannot determine Playwright projects. Use an inline array of project objects.",
+          "property": "projects"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "mixed.config.ts",
+          "message": "mixed.config.ts: cannot determine Playwright projects. Use an inline array of project objects.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "browser/known.spec.ts",
           "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"opens an order\", async ({ page }) => {"
+        },
+        {
+          "file": "browser/known.spec.ts",
+          "line": 5,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"

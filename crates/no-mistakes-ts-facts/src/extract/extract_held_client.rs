@@ -32,6 +32,7 @@ pub struct HeldClosureGuard {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldClientFacts {
     pub enabled: bool,
+    pub first_suspension: FxHashMap<CallableId, u32>,
     /// Links `(scope, binding_name)` of an immutable binding initialized directly
     /// by `new ...(...)` to `(new_expr.span.start, new_expr.span.end)`.
     pub binding_constructs: FxHashMap<(usize, String), (u32, u32)>,
@@ -107,6 +108,20 @@ impl ImportCollector {
         }
         if let Some(owner) = self.current_function_id() {
             if self.held_client_guarded.insert(owner) {
+                // A top-level await suspends the callback after evaluating its operand.
+                for stmt in statements {
+                    if let Statement::ExpressionStatement(expr) = stmt {
+                        if let Expression::AwaitExpression(wait) =
+                            unwrap_ts_wrappers(&expr.expression)
+                        {
+                            self.value_flow
+                                .held_client
+                                .first_suspension
+                                .insert(owner, wait.span.end);
+                            break;
+                        }
+                    }
+                }
                 record_closure_guards(
                     statements,
                     owner,

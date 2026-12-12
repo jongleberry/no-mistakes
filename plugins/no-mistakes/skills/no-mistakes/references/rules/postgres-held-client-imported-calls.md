@@ -62,7 +62,11 @@ may have captured an earlier value.
 
 A `break` or `continue` can skip a release in a loop. A `finally` block also
 runs on those exits. Calls in a release argument, a parameter default, or a
-loop condition can run before release, as can calls inside a `.map()` callback.
+loop condition can run before release, as can calls inside an eager array mapper
+or an awaited promise continuation. Creating a lazy iterator or registering
+a timer alone does not execute the callback. An async mapper can suspend
+before the external call. Waiting for its tasks before release can still
+hold the client across that call.
 
 Pool identity tracks `const p = new Pool(...)` bindings where `Pool` comes from
 `pg` or a module listed in `extraModules`, as well as calls to repository pool

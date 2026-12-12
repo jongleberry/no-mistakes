@@ -29,10 +29,17 @@ reports a star when the table has more than
 It does not report `EXISTS (SELECT *)`, `NOT EXISTS (SELECT *)`, `COUNT(*)`, a
 star inside `allowWholeRowFunctions`. When the consuming query selects only
 named columns from a CTE or derived table (including a `LATERAL` subquery),
-the rule skips that inner projection's star. A whole-row selection such as
-`cte.*` keeps the inner star subject to the catalog and `relations` checks.
-Recursive WITH makes every sibling alias local in each body. Non-recursive
-WITH makes an alias local only after its definition. Schema-qualified physical
+the rule skips that inner projection's star. This also applies through chains
+of non-recursive CTEs when every reference narrows the output. A whole-row use
+such as `cte.*` keeps the source star subject to the catalog and `relations`
+checks, even when another consumer selects named columns. A fixed-width
+`UNION ALL` arm keeps forwarded stars visible to the rule. A `NATURAL JOIN`
+uses whole rows from its operands, including inside a parenthesized join.
+Other relations keep their own projection demand. Recursive WITH makes
+every sibling alias local in each body. Non-recursive WITH makes an alias local
+after its definition, so a same-named relation in the body resolves in the
+enclosing scope. A nested declaration's consumers belong to that declaration.
+Schema-qualified physical
 relations remain checked. One finding is emitted per star and relation. `RETURNING *` uses the same rule when
 `checkReturning` is true, including data-modifying CTEs. Bare RETURNING stars
 expand the mutation target; qualified stars can also refer to UPDATE FROM or

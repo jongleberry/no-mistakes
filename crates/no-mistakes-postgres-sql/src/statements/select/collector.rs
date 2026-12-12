@@ -68,7 +68,7 @@ fn collect_ordered<P: Projection>(input: OrderedQuery<'_, '_, P>, out: &mut Vec<
                     .map(|cte| crate::idents::ident_key(&cte.alias.name)),
             );
         }
-        let narrowed_ctes = narrowed_ctes(query);
+        let narrowed_ctes = narrowed_ctes(query, narrowed, outer_order);
         for cte in &with.cte_tables {
             let name = crate::idents::ident_key(&cte.alias.name);
             collect_query_projected(

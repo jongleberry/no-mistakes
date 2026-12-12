@@ -1,0 +1,25 @@
+effects:
+  postgres:
+    targets:
+      - { module: ./rows.mjs, export: readRows }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]
+  - rule: no-single-enqueue-in-loop
+    scope: repository
+    options:
+      single:
+        - module: ./factory.mjs
+          export: sendParcel
+        - module: parcel-api
+          export: enqueueParcel
+      bulk:
+        - module: bulk-api
+          export: scheduleParcel
+        - module: ./bulk.mjs
+          export: scheduleMany
+        - module: ./factory.mjs
+          export: sendBatch
+      singleExportPattern: '^sendBatch$'

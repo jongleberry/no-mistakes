@@ -11,6 +11,20 @@ impl MapperReads<'_, '_> {
             );
             return;
         }
+        if let Some(Expression::LogicalExpression(logical)) =
+            value.map(Expression::get_inner_expression)
+        {
+            // Both operands can supply the result. A scalar fallback is safe
+            // under an element-dependent left operand, as for a conditional.
+            let previous_return = std::mem::take(&mut self.parameter_return);
+            self.record_return(Some(&logical.left));
+            let fallback = self.literal_fallback;
+            self.literal_fallback |= self.parameter_return;
+            self.parameter_return |= previous_return;
+            self.record_return(Some(&logical.right));
+            self.literal_fallback = fallback;
+            return;
+        }
         self.parameter = false;
         if let Some(value) = value {
             self.visit_expression(value);

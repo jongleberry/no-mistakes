@@ -79,7 +79,10 @@ impl ImportCollector {
     fn chunk_step_member_roots(&self, step: ChunkStep<'_>) -> Vec<String> {
         self.chunk_step_names(step)
             .into_iter()
-            .filter_map(|name| name.split_once('.').map(|(root, _)| root.to_string()))
+            .flat_map(|name| {
+                // Any parent of a nested limit can be passed to a mutating helper.
+                name.match_indices('.').map(|(end, _)| name[..end].to_owned()).collect::<Vec<_>>()
+            })
             .collect()
     }
 
@@ -109,4 +112,55 @@ fn stable_operand_name(expression: &Expression<'_>) -> Option<String> {
     .then(|| simple_callee_name(expression))
     .flatten()
     .filter(|name| !name.contains("<unknown>"))
+}
+
+// Record the selected object, not its parents. Reading options.batch.limit
+// exposes a number, whereas passing options.batch can change that number.
+fn chunk_member_paths(object: &Expression<'_>, suffix: &str, names: &mut FxHashSet<String>) -> bool {
+    let object = object.get_inner_expression();
+    if let Some((left, right)) = chunk_alternatives(object) {
+        let a = chunk_member_paths(left, suffix, names);
+        let b = chunk_member_paths(right, suffix, names);
+        return a && b;
+    }
+    match object {
+        Expression::Identifier(id) => {
+            names.insert(format!("{}.{suffix}", id.name));
+            true
+        }
+        Expression::StaticMemberExpression(member) => {
+            let suffix = format!("{}.{suffix}", member.property.name);
+            chunk_member_paths(&member.object, &suffix, names)
+        }
+        Expression::ComputedMemberExpression(member) => computed_chunk_key(member).is_some_and(|key| {
+            chunk_member_paths(&member.object, &format!("{key}.{suffix}"), names)
+        }),
+        _ => false,
+    }
+}
+
+fn computed_chunk_key<'a>(member: &ComputedMemberExpression<'a>) -> Option<&'a str> {
+    member.static_property_name()?.as_str()
+}
+
+fn direct_spread(spread: &oxc_ast::ast::SpreadElement<'_>) -> bool {
+    matches!(
+        spread.argument.get_inner_expression(),
+        Expression::Identifier(_)
+    )
+}
+
+fn restore_outer_escapes(
+    escapes: &mut FxHashSet<String>,
+    params: &oxc_ast::ast::FormalParameters<'_>,
+    outer: FxHashSet<String>,
+) {
+    for binding in params
+        .items
+        .iter()
+        .flat_map(|param| param.pattern.get_binding_identifiers())
+    {
+        escapes.retain(|path| path.split('.').next() != Some(binding.name.as_str()));
+    }
+    escapes.extend(outer);
 }

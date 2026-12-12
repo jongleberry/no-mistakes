@@ -72,10 +72,12 @@ impl ImportCollector {
         true
     }
 
-    fn slice_source_written(&self, guards: &CursorGuards, array: &str) -> bool {
-        let origin = self.array_origin(array);
-        let same_array =
-            |root: &str| root == array || (origin.is_some() && self.array_origin(root) == origin);
+    fn same_chunk_source(&self, array: &str, root: &str) -> bool {
+        root == array || self.array_origin(array).is_some_and(|origin| self.array_origin(root) == Some(origin))
+    }
+
+    fn slice_source_written(&self, guards: &CursorGuards<'_>, array: &str) -> bool {
+        let same_array = |root: &str| self.same_chunk_source(array, root);
         guards.writes.keys().any(|target| {
             let (root, property) = target
                 .split_once('.')
@@ -83,6 +85,6 @@ impl ImportCollector {
                     (root, Some(property))
                 });
             !property.is_some_and(array_index_property) && same_array(root)
-        }) || (origin.is_some() && guards.escaped.iter().any(|root| same_array(root)))
+        }) || guards.escaped.iter().any(|root| same_array(root))
     }
 }

@@ -37,6 +37,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             scoped_transaction_handles: true,
             held_client_facts: true,
             per_item_calls: true,
+            query_chunk_proofs: true,
             call_sites: true,
             resources: true,
             symbols: true,

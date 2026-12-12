@@ -1,22 +1,49 @@
 #[derive(Default)]
-struct CursorGuards {
+struct CursorGuards<'c> {
     bindings: FxHashSet<String>,
     shadowed_bindings: FxHashSet<String>,
     writes: FxHashMap<String, Vec<u32>>,
     opaque: bool,
-    chunk_arguments: bool,
+    chunk_source: Option<(&'c ImportCollector, &'c str)>,
     chunk_mapper: bool,
     chunk_tags: FxHashSet<String>,
     escaped: FxHashSet<String>,
 }
 
-impl<'a> Visit<'a> for CursorGuards {
+impl CursorGuards<'_> {
+    fn visit_mapper(
+        &mut self,
+        callee: &Expression<'_>,
+        params: &oxc_ast::ast::FormalParameters<'_>,
+        visit_body: impl FnOnce(&mut Self),
+    ) {
+        self.visit_expression(callee);
+        // Only captures can expose an outer array. Preserve escapes before this call.
+        let outer = std::mem::take(&mut self.escaped);
+        visit_body(self);
+        restore_outer_escapes(&mut self.escaped, params, outer);
+    }
+
+    fn record_escape(&mut self, expression: &Expression<'_>) {
+        // A chunk source read through ids[i] exposes the element alone.
+        let names = if self.chunk_source.is_some() {
+            exposed_bindings(expression, true)
+        } else {
+            cursor_plain_references(expression, false)
+        };
+        self.escaped.extend(names);
+    }
+}
+
+impl<'a> Visit<'a> for CursorGuards<'_> {
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
         if let (true, Some(Expression::Identifier(id))) = (
-            self.chunk_arguments,
-            declaration.init.as_ref().map(Expression::get_inner_expression),
-        )
-        {
+            self.chunk_source.is_some(),
+            declaration
+                .init
+                .as_ref()
+                .map(Expression::get_inner_expression),
+        ) {
             self.escaped.insert(id.name.to_string());
         }
         walk::walk_variable_declarator(self, declaration);
@@ -26,7 +53,7 @@ impl<'a> Visit<'a> for CursorGuards {
         if self.chunk_mapper {
             return;
         }
-        if !self.bindings.insert(identifier.name.to_string()) && self.chunk_arguments {
+        if !self.bindings.insert(identifier.name.to_string()) && self.chunk_source.is_some() {
             self.shadowed_bindings.insert(identifier.name.to_string());
         }
     }
@@ -38,8 +65,7 @@ impl<'a> Visit<'a> for CursorGuards {
                 .or_default()
                 .push(assignment.span.start);
         }
-        self.escaped
-            .extend(cursor_plain_references(&assignment.right, false));
+        self.record_escape(&assignment.right);
         walk::walk_assignment_expression(self, assignment);
     }
 
@@ -59,37 +85,44 @@ impl<'a> Visit<'a> for CursorGuards {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.opaque |= simple_callee_name(&call.callee).as_deref() == Some("eval");
-        let chunk_slice = self.chunk_arguments
-            && !call.optional
-            && matches!(&call.callee, Expression::StaticMemberExpression(member)
-                if !member.optional && member.property.name == "slice");
-        if !chunk_slice {
+        if let (Some((collector, source)), Some(member)) =
+            (self.chunk_source, call.callee.as_member_expression())
+        {
+            if !chunk_source_read(collector, source, member) {
+                self.record_escape(member.object());
+            }
+        } else {
             self.escaped
                 .extend(cursor_plain_references(&call.callee, true));
         }
         for argument in &call.arguments {
             if let Some(expression) = argument.as_expression() {
-                self.escaped
-                    .extend(cursor_plain_references(expression, false));
-            } else if let (true, Argument::SpreadElement(spread)) = (self.chunk_arguments, argument) {
-                self.escaped
-                    .extend(cursor_plain_references(&spread.argument, false));
+                self.record_escape(expression);
+            } else if let (true, Argument::SpreadElement(spread)) =
+                (self.chunk_source.is_some(), argument)
+            {
+                // A direct spread exposes elements, while ...[ids] passes ids itself.
+                if !direct_spread(spread) {
+                    self.record_escape(&spread.argument);
+                }
             } else {
                 self.opaque = true;
             }
         }
-        let chunk_map = self.chunk_arguments
+        let chunk_map = self.chunk_source.is_some()
             && matches!(&call.callee, Expression::StaticMemberExpression(member) if member.property.name == "map");
         let previous_mapper = self.chunk_mapper;
         self.chunk_mapper |= chunk_map;
         match (chunk_map, call.arguments.as_slice()) {
             (true, [Argument::ArrowFunctionExpression(mapper)]) => {
-                self.visit_expression(&call.callee);
-                walk::walk_arrow_function_expression(self, mapper);
+                self.visit_mapper(&call.callee, &mapper.params, |guards| {
+                    walk::walk_arrow_function_expression(guards, mapper);
+                });
             }
             (true, [Argument::FunctionExpression(mapper)]) => {
-                self.visit_expression(&call.callee);
-                walk::walk_function(self, mapper, oxc_syntax::scope::ScopeFlags::Function);
+                self.visit_mapper(&call.callee, &mapper.params, |guards| {
+                    walk::walk_function(guards, mapper, oxc_syntax::scope::ScopeFlags::Function);
+                });
             }
             _ => walk::walk_call_expression(self, call),
         }
@@ -105,10 +138,10 @@ impl<'a> Visit<'a> for CursorGuards {
         walk::walk_unary_expression(self, expression);
     }
     fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
-        if let (true, Expression::Identifier(tag)) = (self.chunk_arguments, &tagged.tag) {
+        if let (true, Expression::Identifier(tag)) = (self.chunk_source.is_some(), &tagged.tag) {
             self.chunk_tags.insert(tag.name.to_string());
             for expression in &tagged.quasi.expressions {
-                self.escaped.extend(cursor_plain_references(expression, false));
+                self.record_escape(expression);
                 self.visit_expression(expression);
             }
         } else {

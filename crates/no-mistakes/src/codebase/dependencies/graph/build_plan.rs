@@ -13,6 +13,9 @@ pub struct GraphBuildPlan {
     pub builtin_receivers: bool,
     /// Retain import-selector mappings for effects consumers of call records.
     pub effect_selectors: bool,
+    /// Resolve configured call targets through alternate module export spellings.
+    #[doc(hidden)]
+    pub call_module_lookup: bool,
     /// Retain exact runtime value-import selectors during call graph builds.
     #[doc(hidden)]
     pub value_import_selectors: bool,
@@ -122,6 +125,7 @@ impl GraphBuildPlan {
             calls: allowed.contains(&EdgeKind::Call) || allowed.contains(&EdgeKind::AssertionOwner),
             mock_boundaries: false,
             effect_selectors: false,
+            call_module_lookup: false,
             value_import_selectors: false,
             identifier_provenance: false,
             scoped_transaction_handles: false,

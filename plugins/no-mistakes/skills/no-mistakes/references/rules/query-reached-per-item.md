@@ -275,11 +275,29 @@ factory result gives no evidence that the factory uses the standard
 `slice` method. Use a fresh array literal, such as a spread copy of the
 result, or a justified suppression when the runtime input is known.
 Spreading the chunk or mapping it with an inline callback that uses its
-element or index parameter in the returned value preserves the batch. A
+element or index parameter in the returned value preserves the batch. For a
+short-circuit return, each possible result must satisfy the mapper proof.
+A guarded scalar literal can serve as a fallback, while `id ?? ids[i]`
+can repeat the same indexed input for every missing element and reports. A
 mapper can also capture a local `const` snapshot of the chunk counter, and a
 mapper-local binding can reuse the batch's name. A write to a literal array index on the input keeps a
 direct slice eligible. Reassigning the input or its slice method removes that
-proof.
+proof. Passing the input array or a known alias to a helper inside the loop
+also removes the proof because the helper can replace the method.
+This includes a possible input selected from a literal such as
+`({primary: ids, backup})[key]` or passed through `...[ids]`. A direct
+spread `...ids` passes only the elements. A mapper parameter named `ids`
+also refers to its own value, so passing that parameter preserves the proof.
+Reading the input or its known alias with `ids.includes(value)` or `ids.join()`, calling a method
+on an element, and mapping a fresh slice inline preserve the batch. Selecting
+an alias from a nested or conditional array can expose the source itself.
+Passing a parent of a nested clamp operand, such as `options.batch` for
+`options.batch.limit`, lets a helper change the step between the slice
+and the increment. Such a loop loses its batch exemption. Reading the scalar
+limit with dot notation or a literal bracket key preserves it.
+A mapper parameter that shadows the limit object has its own properties.
+Calling a custom method on the actual limit object can change the step,
+even if that method shares a name with an array method.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag or its immutable alias, or a spread tuple such as
 `read(...[chunk])` also counts. A batch length or an independent array-literal

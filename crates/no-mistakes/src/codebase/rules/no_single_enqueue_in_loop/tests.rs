@@ -115,7 +115,7 @@ fn configured_targets_demand_calls_and_the_full_file_universe() {
     assert!(!plan.imports);
     assert!(crate::codebase::rules::canonical_graph_requires_full_file_universe(&config));
     let canonical = crate::codebase::rules::canonical_graph_plan(&config).unwrap();
-    assert!(canonical.calls);
+    assert!(canonical.calls && canonical.call_module_lookup);
 }
 
 #[test]

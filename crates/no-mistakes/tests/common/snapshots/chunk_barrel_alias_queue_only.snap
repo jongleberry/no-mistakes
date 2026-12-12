@@ -1,0 +1,61 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "queue_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "enqueue.mts",
+          "import": "scheduleParcel",
+          "line": 7,
+          "message": "single enqueue `scheduleParcel` (`parcel-api#enqueueParcel`) inside for; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "await scheduleParcel(ids.slice(i, i + CAP));",
+          "target": "parcel-api#enqueueParcel"
+        },
+        {
+          "file": "external/publish.mts",
+          "import": "enqueueParcel",
+          "line": 4,
+          "message": "single enqueue `enqueueParcel` (`parcel-api#enqueueParcel`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) enqueueParcel(item);",
+          "target": "parcel-api#enqueueParcel"
+        },
+        {
+          "file": "other/caller.mts",
+          "import": "enqueueParcel",
+          "line": 4,
+          "message": "single enqueue `enqueueParcel` (`parcel-api#enqueueParcel`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const group of groups) enqueueParcel(group);",
+          "target": "parcel-api#enqueueParcel"
+        },
+        {
+          "file": "senders.mts",
+          "import": "sendParcel",
+          "line": 4,
+          "message": "single enqueue `sendParcel` (`./factory.mjs#sendParcel`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) sendParcel(item);",
+          "target": "./factory.mjs#sendParcel"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "matched-skip",
+          "rule": "query-reached-per-item",
+          "selector": "query-reached-per-item"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

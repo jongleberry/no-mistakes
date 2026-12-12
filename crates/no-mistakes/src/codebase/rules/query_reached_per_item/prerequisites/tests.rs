@@ -31,7 +31,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         CheckFactPlan {
             graph: crate::codebase::ts_source::facts::TsFactPlan {
                 function_calls: true,
-                per_item_calls: true,
+                query_chunk_proofs: true,
                 ..Default::default()
             },
             ..Default::default()
@@ -275,7 +275,7 @@ fn chunk_mapper_reuses_prepared_semantics_and_only_builds_on_demand() {
             collect_check_facts(&root, vec![file.clone()], CheckFactPlan {
                 graph: crate::codebase::ts_source::facts::TsFactPlan {
                     function_calls: true,
-                    per_item_calls: true,
+                    query_chunk_proofs: true,
                     ..Default::default()
                 },
                 test_reliability_paths: std::sync::Arc::new(test_reliability_paths),

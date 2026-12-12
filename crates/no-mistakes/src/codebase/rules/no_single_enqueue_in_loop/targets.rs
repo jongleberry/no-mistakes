@@ -9,12 +9,8 @@ pub(super) fn matching_target(
     site: &ResolvedCallSite,
     resolved: &ResolvedModules,
 ) -> Option<String> {
-    if targets.bulk.iter().any(|(module, export)| {
-        target_matches(graph, module, export, site, resolved)
-            && !same_resolved_export(module, export, &targets.single, resolved)
-    }) {
-        return None;
-    }
+    // A bulk alias of the same callable must not hide an explicit single.
+    // Pattern matching below still excludes each configured bulk candidate.
     targets
         .single
         .iter()
@@ -52,10 +48,21 @@ fn matching_pattern(
                 .as_ref()
                 .is_none_or(|globs| globs.is_match(specifier))
             && !targets.bulk.iter().any(|(module, export)| {
-                graph.candidate_matches_module_export(module, export, candidate)
-                    || resolved.files(module).is_some_and(|files| {
-                        super::modules::matches_resolved_candidate(files, export, candidate.target)
-                    })
+                exact_import(candidate.target, module, export)
+                    || match resolved.local_files(&site.file, module) {
+                        Some(files) => {
+                            super::modules::matches_resolved_candidate(
+                                files,
+                                export,
+                                candidate.target,
+                            ) || graph.candidate_matches_file_export(
+                                files.iter(),
+                                export,
+                                candidate,
+                            )
+                        }
+                        None => graph.candidate_matches_module_export(module, export, candidate),
+                    }
             }))
         .then_some((specifier, export_path))
     });
@@ -76,23 +83,6 @@ fn matching_pattern(
     )
 }
 
-fn same_resolved_export(
-    module: &str,
-    export: &str,
-    single: &[(String, String)],
-    resolved: &ResolvedModules,
-) -> bool {
-    let Some(bulk_files) = resolved.files(module) else {
-        return false;
-    };
-    single.iter().any(|(single_module, single_export)| {
-        single_export == export
-            && resolved
-                .files(single_module)
-                .is_some_and(|files| files.iter().any(|file| bulk_files.contains(file)))
-    })
-}
-
 fn target_matches(
     graph: &DepGraph,
     module: &str,
@@ -100,8 +90,28 @@ fn target_matches(
     site: &ResolvedCallSite,
     resolved: &ResolvedModules,
 ) -> bool {
-    graph.matches_module_export(module, export, site)
-        || resolved
-            .files(module)
-            .is_some_and(|files| super::modules::matches_resolved(files, export, site))
+    // Canonical identity also reaches local callers of the exported function.
+    if !site
+        .targets()
+        .all(|candidate| matches!(candidate.target, KnownCallTargetRef::ModuleExport { .. }))
+    {
+        return false;
+    }
+    let Some(files) = resolved.local_files(&site.file, module) else {
+        return graph.matches_module_export(module, export, site);
+    };
+    super::modules::matches_resolved(files, export, site)
+        || (!site.has_unknown_target()
+            && !site.targets().is_empty()
+            && site.targets().all(|candidate| {
+                exact_import(candidate.target, module, export)
+                    || graph.candidate_matches_file_export(files.iter(), export, candidate)
+                    || super::modules::matches_resolved_candidate(files, export, candidate.target)
+            }))
+}
+
+// Factory results and external packages can retain only the import spelling.
+fn exact_import(target: KnownCallTargetRef<'_>, module: &str, export: &str) -> bool {
+    matches!(target, KnownCallTargetRef::ModuleExport { specifier, export_path, .. }
+        if specifier == module && export_path == export)
 }

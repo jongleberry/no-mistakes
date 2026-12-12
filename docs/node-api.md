@@ -245,6 +245,11 @@ caller name, combined with any `callee` and `line` selectors. File-only entries
 retain their behavior, including unused-entry reporting.
 See the [cursor exemption contract](rules/query-reached-per-item.md#capped-sequential-page-reads).
 
+For TypeScript chunk loops, both `check()` and `analyzeProject()` report a
+query when a helper receives the slice source or a mapper can return a
+repeated indexed fallback. Explicit `NoSingleEnqueueInLoopOptions.single`
+targets match renamed re-exports even with `skip: ["query-reached-per-item"]`.
+
 `GithubActionsActionTimeoutPairOptions` describes the YAML options for
 [`github-actions-action-timeout-pair`](rules/github-actions-action-timeout-pair.md).
 Pass the YAML path in `config` for async `check()` (`checkJson`) or an

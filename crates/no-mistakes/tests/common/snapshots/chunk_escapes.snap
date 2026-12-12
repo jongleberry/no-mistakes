@@ -1,0 +1,99 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "combined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.mts",
+          "import": "enqueueParcel",
+          "line": 43,
+          "message": "single enqueue `enqueueParcel` (`./queue.mjs#enqueueParcel`) inside for; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "await enqueueParcel(batch);",
+          "target": "./queue.mjs#enqueueParcel"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 119,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via customMethods → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));",
+          "target": "postgres: customMethods → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 13,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via selected → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: selected → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 27,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via nested → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: nested → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 41,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via capture → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(batch.map(id => (replaceSlice(ids), id)));",
+          "target": "postgres: capture → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 42,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via capture → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: capture → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 66,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via conditional → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: conditional → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 74,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via deep → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: deep → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 94,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via resize → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));",
+          "target": "postgres: resize → readRows"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

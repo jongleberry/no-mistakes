@@ -2,6 +2,7 @@
 pub struct ExtractDemands {
     pub resources: bool,
     pub per_item_calls: bool,
+    pub query_chunk_proofs: bool,
     pub value_flow: bool,
     pub identifier_provenance: bool,
     pub call_eligibility: bool,
@@ -51,6 +52,7 @@ pub fn extract_import_facts_from_program_with_source_and_demands(
         ExtractDemands {
             resources: collect_resource_roots,
             per_item_calls: collect_per_item_calls,
+            query_chunk_proofs: collect_per_item_calls,
             value_flow: collect_value_flow,
             identifier_provenance: collect_value_flow,
             ..Default::default()
@@ -82,6 +84,7 @@ fn extract_import_facts_with_rhs_probe(
         ExtractDemands {
             resources: collect_resource_roots,
             per_item_calls: collect_per_item_calls,
+            query_chunk_proofs: collect_per_item_calls,
             value_flow: collect_value_flow,
             identifier_provenance: collect_value_flow,
             call_eligibility: collect_call_eligibility,
@@ -131,6 +134,7 @@ pub fn needs_chunk_mapper_bindings(program: &Program<'_>) -> bool {
     if !program.source_text.contains("map") && !program.source_text.contains('\\') {
         return false;
     }
+    crate::hooks::record_work("ts_facts.chunk_mapper_demand_walks", 1);
     let mut demand = ChunkMapperDemand::default();
     demand.visit_program(program);
     demand.found

@@ -136,5 +136,12 @@ fn per_item_demand_survives_plan_union_and_requires_complete_facts() {
     assert!(!shared.covers(required));
     shared.include(required);
     assert!(shared.covers(required));
+    let query = TsFactPlan {
+        query_chunk_proofs: true,
+        ..required
+    };
+    assert!(!shared.covers(query));
+    shared.include(query);
+    assert!(shared.covers(query));
     assert!(!shared.is_empty());
 }

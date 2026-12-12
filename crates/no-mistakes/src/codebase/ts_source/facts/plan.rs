@@ -19,6 +19,9 @@ pub struct TsFactPlan {
     pub held_client_facts: bool,
     /// Per-item invocation positions, collected with canonical call facts.
     pub per_item_calls: bool,
+    /// Query exemptions for matching slices and their mapped results.
+    #[doc(hidden)]
+    pub query_chunk_proofs: bool,
     pub call_sites: bool,
     pub resources: bool,
     pub symbols: bool,
@@ -57,6 +60,7 @@ impl TsFactPlan {
         self.scoped_transaction_handles |= other.scoped_transaction_handles;
         self.held_client_facts |= other.held_client_facts;
         self.per_item_calls |= other.per_item_calls;
+        self.query_chunk_proofs |= other.query_chunk_proofs;
         self.call_sites |= other.call_sites;
         self.resources |= other.resources;
         self.symbols |= other.symbols;
@@ -87,6 +91,7 @@ impl TsFactPlan {
             || self.held_client_facts
             || self.effect_calls
             || self.per_item_calls
+            || self.query_chunk_proofs
     }
 
     pub(crate) fn needs_import_facts(self) -> bool {

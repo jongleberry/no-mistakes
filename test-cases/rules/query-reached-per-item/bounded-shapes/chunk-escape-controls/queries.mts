@@ -1,0 +1,131 @@
+import { readRows } from './rows.mjs';
+import { enqueueParcel } from './queue.mjs';
+
+const CAP = 100;
+function replaceSlice(ids: string[]) {
+  ids.slice = start => [ids[start ?? 0]];
+}
+
+export async function selected(ids: string[], backup: string[], key: 'primary' | 'backup') {
+  const alias = ids;
+  for (let i = 0; i < ids.length; i += CAP) {
+    replaceSlice(({ primary: alias, backup })[key]);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function elements(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    console.log(...ids, [...ids]);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function nested(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    replaceSlice(...[ids] as const);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function shadow(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const batch = ids.slice(i, i + CAP);
+    await readRows(batch.map(ids => String(ids)));
+  }
+}
+
+export async function capture(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const batch = ids.slice(i, i + CAP);
+    await readRows(batch.map(id => (replaceSlice(ids), id)));
+    await readRows(ids.slice(i, i + CAP));
+    await enqueueParcel(batch);
+  }
+}
+
+export async function mapped(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    await readRows(ids.slice(i, i + CAP).map(id => JSON.stringify(id)));
+  }
+}
+
+export async function reads(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    ids.includes('sample');
+    ids.join();
+    ids[i].trim();
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function conditional(ids: string[], backup: string[], flag: boolean) {
+  const alias = ids;
+  for (let i = 0; i < ids.length; i += CAP) {
+    replaceSlice((flag ? [alias] : [backup])[0]);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function deep(ids: string[]) {
+  const alias = ids;
+  for (let i = 0; i < ids.length; i += CAP) {
+    replaceSlice([[alias]][0][0]);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function element(ids: string[], backup: string[], flag: boolean) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    console.log((flag ? ids : backup)[0]);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+type Limits = { batch: { limit: number } };
+
+function setLimit(batch: Limits['batch'], limit: number) {
+  batch.limit = limit;
+}
+
+export async function resize(ids: string[], options: Limits, defaults: Limits, flag: boolean) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    setLimit((flag ? options : defaults).batch, 1);
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+    setLimit((flag ? options : defaults).batch, 2);
+  }
+}
+
+export async function stable(ids: string[], options: Limits) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    console.log(options.batch['limit'], options['batch'].limit);
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+  }
+}
+
+export async function shadowPath(ids: { batch: string }[], options: Limits) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    const batch = ids.slice(i, i + Math.min(options.batch.limit, 100));
+    await readRows(batch.map(options => String(options.batch)));
+    await readRows(batch.map(options => String(options['batch'])));
+  }
+}
+
+type Changing = { batch: { limit: number; includes(): void; indexOf(): void } };
+
+export async function customMethods(ids: string[], options: Changing) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    options.batch.includes();
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+    options.batch.indexOf();
+  }
+}
+
+export async function aliasReads(ids: string[]) {
+  const alias = ids;
+  for (let i = 0; i < ids.length; i += CAP) {
+    alias.includes('sample');
+    alias['join']();
+    await readRows(ids.slice(i, i + CAP));
+  }
+}

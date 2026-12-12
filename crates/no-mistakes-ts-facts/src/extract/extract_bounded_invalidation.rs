@@ -11,12 +11,17 @@ impl ImportCollector {
                 .get_mut(scope)
                 .and_then(|values| values.get_mut(name))
             {
-                if let Some(origin) = self.bounded_domains.array_origins
-                    .get(scope).and_then(|origins| origins.get(name))
+                if let Some(origin) = self
+                    .bounded_domains
+                    .array_origins
+                    .get(scope)
+                    .and_then(|origins| origins.get(name))
                 {
                     self.bounded_domains.invalidated_arrays.insert(*origin);
                 }
-                if !container_only || !matches!(value, BoundedValue::Number(_) | BoundedValue::Clamped(_)) {
+                if !container_only
+                    || !matches!(value, BoundedValue::Number(_) | BoundedValue::Clamped(_))
+                {
                     *value = BoundedValue::Unknown;
                 }
                 return;
@@ -31,20 +36,7 @@ impl ImportCollector {
         if !self.collect_per_item_calls {
             return;
         }
-        #[derive(Default)]
-        struct Names {
-            names: FxHashSet<String>,
-        }
-        impl<'a> Visit<'a> for Names {
-            fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
-                self.names.insert(identifier.name.to_string());
-            }
-            fn visit_static_member_expression(&mut self, _: &StaticMemberExpression<'a>) {}
-            fn visit_computed_member_expression(&mut self, _: &ComputedMemberExpression<'a>) {}
-        }
-        let mut names = Names::default();
-        names.visit_expression(expression);
-        for name in names.names {
+        for name in exposed_bindings(expression, false) {
             self.invalidate_bounded_name(&name, true);
         }
     }
@@ -101,8 +93,10 @@ impl ImportCollector {
         };
         match method {
             "slice" | "toSorted" => true,
-            "includes" => matches!(self.bounded_value(name), Some(BoundedValue::FreshArray))
-                && matches!(call.arguments.as_slice(), [arg] if arg.as_expression().is_some()),
+            "includes" => {
+                matches!(self.bounded_value(name), Some(BoundedValue::FreshArray))
+                    && matches!(call.arguments.as_slice(), [arg] if arg.as_expression().is_some())
+            }
             _ => false,
         }
     }
@@ -138,4 +132,67 @@ impl ImportCollector {
             }
         }
     }
+}
+
+fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<String> {
+    #[derive(Default)]
+    struct Names {
+        names: FxHashSet<String>,
+        chunk: bool,
+    }
+    impl<'a> Visit<'a> for Names {
+        fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
+            self.names.insert(identifier.name.to_string());
+        }
+        fn visit_expression(&mut self, expression: &Expression<'a>) {
+            let params = match expression {
+                Expression::ArrowFunctionExpression(f) if self.chunk => &f.params,
+                Expression::FunctionExpression(f) if self.chunk => &f.params,
+                _ => return walk::walk_expression(self, expression),
+            };
+            let outer = std::mem::take(&mut self.names);
+            walk::walk_expression(self, expression);
+            restore_outer_escapes(&mut self.names, params, outer);
+        }
+        fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
+            self.member(&member.object, Some(member.property.name.as_str()));
+        }
+        fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
+            self.member(&member.object, computed_chunk_key(member));
+        }
+        fn visit_spread_element(&mut self, spread: &oxc_ast::ast::SpreadElement<'a>) {
+            if !self.chunk || !direct_spread(spread) {
+                self.visit_expression(&spread.argument);
+            }
+        }
+    }
+    impl Names {
+        fn member(&mut self, object: &Expression<'_>, key: Option<&str>) {
+            if self.chunk
+                && !key.is_some_and(|key| chunk_member_paths(object, key, &mut self.names))
+            {
+                self.selection(object);
+            }
+        }
+
+        fn selection(&mut self, object: &Expression<'_>) {
+            if !self.chunk {
+                return;
+            }
+            // Select from each possible receiver. Only containers can retain the source.
+            let object = object.get_inner_expression();
+            if let Some((left, right)) = chunk_alternatives(object) {
+                self.selection(left);
+                self.selection(right);
+            } else if !matches!(object, Expression::Identifier(_)) {
+                self.visit_expression(object);
+            }
+        }
+    }
+    let mut names = Names {
+        chunk,
+        ..Default::default()
+    };
+    names.visit_expression(expression);
+    names.names
 }

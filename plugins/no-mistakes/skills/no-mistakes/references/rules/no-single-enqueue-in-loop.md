@@ -103,9 +103,14 @@ use forward slashes. These globs filter import specifiers, not repository file
 paths or local variable names. External package re-exports follow the external
 origin selector recorded by the graph. Blank or invalid globs are errors.
 
-Explicit targets retain their existing matching rules. An explicit single
-target can report even if the pattern scope excludes it or the bulk regex
-matches its name. An explicit bulk target excludes an otherwise pattern-selected
+Explicit targets resolve through renamed barrel re-exports, including when
+only this rule runs. Each caller uses its own TypeScript resolution scope. Exact imports of
+external packages and factory-created exports still match when the graph
+has only the module and export names. A configured tsconfig alias can name the producer even
+when every barrel uses a relative import. A call to the producer's own local
+binding stays out of scope. A bulk alias of an explicit single callable cannot suppress that single. An explicit single target can report even if the pattern
+scope excludes it or the bulk regex matches its name. An explicit bulk target
+excludes an otherwise pattern-selected
 call. Neither `bulkExportPattern` nor `moduleGlobs` alone enables findings.
 When a call has multiple possible targets, every target must match the pattern
 selection; unknown or excluded alternatives keep it silent. A finding lists

@@ -54,7 +54,7 @@ pub(super) fn record_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
     incoming: &ResolvedCallSite,
-    (callback, members): (&ResolvedCallSite, Option<&[Vec<ForwardedAssertionSite>]>),
+    (callback, members): (&ResolvedCallSite, Option<&[AssertionMember]>),
     edges: &mut Vec<Edge>,
 ) {
     // Attribute the relationship to the caller that supplied the callback.
@@ -71,10 +71,10 @@ pub(super) fn record_edges(
         .flatten()
         .zip(&callback.alternatives)
         .filter(|(_, member)| !member.has_unknown_target())
-        .flat_map(|(projections, member)| {
+        .flat_map(|(proof, member)| {
             member
                 .target_nodes()
-                .chain(projections.iter().flat_map(|projection| projection.site.target_nodes()))
+                .chain(proof.projections.iter().flat_map(|projection| projection.site.target_nodes()))
         });
     let targets = ordinary_targets.chain(table_targets);
     edges.extend(targets.filter(|target| !is_generator_target(target, facts)).map(|target| {
@@ -107,12 +107,10 @@ pub(super) fn defaults_for_call(
             })) {
                 return FlowValue::Uncallable;
             }
-            match arg {
-                ValueExpression::Undefined => FlowValue::Undefined,
-                ValueExpression::Scalar(_) | ValueExpression::Null | ValueExpression::Callable(_)
-                | ValueExpression::Array(_) | ValueExpression::Object(..)
-                | ValueExpression::OpenObject(..) => FlowValue::Uncallable,
-                _ => FlowValue::Unknown,
+            match selects_default(arg) {
+                Some(true) => FlowValue::Undefined,
+                Some(false) => FlowValue::Uncallable,
+                None => FlowValue::Unknown,
             }
         });
         match value {
@@ -152,4 +150,14 @@ pub(super) fn parameter_calls<'a>(
         }
     }
     calls
+}
+
+pub(super) fn selects_default(value: &ValueExpression) -> Option<bool> {
+    match value {
+        ValueExpression::Undefined => Some(true),
+        ValueExpression::Scalar(_) | ValueExpression::Null | ValueExpression::Callable(_)
+        | ValueExpression::Array(_) | ValueExpression::Object(..)
+        | ValueExpression::OpenObject(..) => Some(false),
+        _ => None,
+    }
 }

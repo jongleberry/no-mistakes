@@ -61,11 +61,19 @@ struct AssertionCallSites {
     parameter_invocations: FxHashMap<PathBuf, FxHashMap<u32, ForwardedAssertionSite>>,
 }
 
+/// A member can execute multiple defaults, including non-callback calls.
+/// Keep their argument decisions with the projections for this member.
+#[derive(Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct AssertionMember {
+    pub(crate) projections: Vec<ForwardedAssertionSite>,
+    pub(crate) defaults: Vec<(usize, bool)>,
+}
+
 /// The supplied target belongs to one incoming call and one parameter invocation.
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub(crate) struct ForwardedAssertionSite {
     pub(crate) site: ResolvedCallSite,
-    pub(crate) table_members: Option<Vec<Vec<ForwardedAssertionSite>>>,
+    pub(crate) table_members: Option<Vec<AssertionMember>>,
     pub(crate) canonical_parameter: Option<usize>,
 }
 

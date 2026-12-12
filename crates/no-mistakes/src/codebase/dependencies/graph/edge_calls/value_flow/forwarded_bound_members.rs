@@ -7,7 +7,7 @@ pub(super) fn project(
     members: &[FlowValue],
     alternatives: &[ResolvedCallSite],
     dispatch: &ResolvedCallSite,
-) -> Vec<Vec<ForwardedAssertionSite>> {
+) -> Vec<AssertionMember> {
     let facts = flow.facts;
     let dispatch_call = flow.indexes.file(flow.facts, &dispatch.file);
     let dispatch_call = dispatch_call
@@ -25,17 +25,18 @@ pub(super) fn project(
                 },
             ) = &alternative.target_node
             else {
-                return Vec::new();
+                return AssertionMember::default();
             };
             let Some(invocations) = calls.get(&(file.to_path_buf(), *owner)) else {
-                return Vec::new();
+                return AssertionMember::default();
             };
-            let Some(target) = facts.get_ts_facts(file) else { return Vec::new() };
+            let Some(target) = facts.get_ts_facts(file) else { return AssertionMember::default() };
             let defaults = target.value_flow.initializers.get(owner).into_iter().flatten()
-                .filter(|init| selects_default(member, dispatch_call, init.slot))
-                .map(|init| (init.slot, true))
+                .filter_map(|init| {
+                    default_decision(member, dispatch_call, init.slot).map(|runs| (init.slot, runs))
+                })
                 .collect::<Vec<_>>();
-            invocations
+            let projections = invocations
                 .iter()
                 .filter(|(call, _)| !call.in_conditional_parameters(target)
                     || call.initializer_execution(target, &defaults) == Some(true))
@@ -59,7 +60,8 @@ pub(super) fn project(
                         canonical_parameter: None,
                     }
                 })
-                .collect()
+                .collect();
+            AssertionMember { projections, defaults }
         })
         .collect()
 }
@@ -81,13 +83,18 @@ fn dispatch_argument(
     })
 }
 
-fn selects_default(member: &FlowValue, dispatch: Option<&ValueCall>, slot: usize) -> bool {
-    match bound_argument(member, slot) {
-        BoundArgument::Known(_, value) => matches!(value, ValueExpression::Undefined),
-        BoundArgument::Unknown => false,
-        BoundArgument::Written(position) => dispatch.is_some_and(|call| {
-            call.spread_at.is_none_or(|spread| position < spread)
-                && matches!(call.arguments.get(position), None | Some(ValueExpression::Undefined))
-        }),
-    }
+fn default_decision(member: &FlowValue, dispatch: Option<&ValueCall>, slot: usize) -> Option<bool> {
+    let value = match bound_argument(member, slot) {
+        BoundArgument::Known(_, value) => value,
+        BoundArgument::Unknown => return None,
+        BoundArgument::Written(position) => {
+            let call = dispatch?;
+            if call.spread_at.is_some_and(|spread| position >= spread) {
+                return None;
+            }
+            let Some(value) = call.arguments.get(position) else { return Some(true) };
+            value
+        }
+    };
+    sites::selects_default(value)
 }

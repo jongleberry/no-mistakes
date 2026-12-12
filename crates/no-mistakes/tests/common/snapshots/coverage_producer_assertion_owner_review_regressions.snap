@@ -354,24 +354,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "review-regressions.mts",
-          "line": 164,
-          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:137 callee `callback` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#boundSkipped",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function boundSkipped() {",
-          "target": "boundSkipped"
-        },
-        {
-          "causes": [
-            {
-              "callee": "callback",
-              "detail": "parameter initialization executes conditionally",
-              "file": "review-regressions.mts",
-              "kind": "unresolved-dispatch",
-              "line": 137,
-              "sourceLine": "function runDefault(callback: () => void, setup: void | null = callback()) { return setup }"
-            }
-          ],
-          "file": "review-regressions.mts",
           "line": 167,
           "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:137 callee `callback` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#boundUncertain",
           "rule": "coverage-producer-assertion-owner",
@@ -505,6 +487,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function chainedOverride() { makeDefault()(verify, null) }",
           "target": "chainedOverride"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 164,
+          "message": "runner table members have no reachable assertion owner (review-regressions.mts#runDefault); call an assertion-bearing helper from each member: review-regressions.mts#boundSkipped",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundSkipped() {",
+          "target": "boundSkipped"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 177,
+          "message": "runner table members have no reachable assertion owner (review-regressions.mts#noop); call an assertion-bearing helper from each member: review-regressions.mts#boundNestedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundNestedTable() {",
+          "target": "boundNestedTable"
         },
         {
           "file": "review-regressions.mts",

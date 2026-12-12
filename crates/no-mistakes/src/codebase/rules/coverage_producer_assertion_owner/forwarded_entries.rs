@@ -11,7 +11,7 @@ pub(super) struct EntryKey<'a> {
     caller: Bindings<'a>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq, Eq)]
 pub(in super::super) struct Entry<'a> {
     key: EntryKey<'a>,
 }
@@ -43,9 +43,13 @@ impl<'a> Entry<'a> {
         })
     }
 
-    pub(in super::super) fn root(projections: &'a [ForwardedAssertionSite]) -> Self {
+    pub(super) fn member(member: &'a AssertionMember) -> Self {
         Self {
-            key: EntryKey { projections, ..EntryKey::default() },
+            key: EntryKey {
+                projections: &member.projections,
+                defaults: &member.defaults,
+                ..EntryKey::default()
+            },
         }
     }
 
@@ -152,11 +156,6 @@ pub(in super::super) fn handle_conditional_dispatch(
     }
     if let Some(runs) = site.initializer_execution(facts, entry.key.defaults) {
         return !runs;
-    }
-    // A required runner entry only carries projections whose bound and
-    // dispatch arguments proved that this exact parameter call executes.
-    if entry.key.projections.iter().any(|p| occurrence(&p.site) == occurrence(site)) {
-        return false;
     }
     for failed in cx.graph.failed_call_sources(site) {
         out.record_source_failure(failed, cx.facts);

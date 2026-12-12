@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import YAML from "yaml";
+
+for (const workflow of ["ci", "benchmarks"]) {
+  test(`${workflow} uses the shared Rust download retry`, () => {
+    const file = new URL(`../workflows/${workflow}.yml`, import.meta.url);
+    const { jobs } = YAML.parse(readFileSync(file, "utf8"));
+    let installs = 0;
+    for (const job of Object.values<{ steps?: { uses?: string; with?: { toolchain?: string } }[] }>(
+      jobs,
+    )) {
+      for (const step of job.steps ?? []) {
+        if (step.with?.toolchain !== "stable") continue;
+        assert.equal(step.uses, "./.github/actions/install-rust");
+        installs++;
+      }
+    }
+    assert.ok(installs > 0);
+  });
+}
+
+for (const [failure, attempts] of [
+  ["could not download file: tcp connect error: Connection timed out (os error 110)", 5],
+  [
+    "checksum failed for x: this is likely due to an ongoing update of the official release server",
+    5,
+  ],
+  ["checksum failed for x", 1],
+  ["could not download file: status code: 404", 1],
+  ["component unavailable", 1],
+] as const) {
+  test(`rustup attempts ${attempts} times for ${failure}`, () => {
+    const run = spawnSync(
+      "bash",
+      [
+        "-c",
+        `
+      rustup() { echo "$FAILURE" >&2; return 17; }
+      sleep() { :; }
+      source .github/actions/install-rust/install.sh
+    `,
+      ],
+      {
+        cwd: new URL("../../", import.meta.url),
+        env: { ...process.env, FAILURE: failure, CHANNEL: "stable", COMPONENTS: "" },
+        encoding: "utf8",
+      },
+    );
+    assert.equal(run.status, 17, run.stderr);
+    assert.equal(run.stderr.split(failure).length - 1, attempts);
+  });
+}
+
+test("a recovered install forwards components and preserves the cache key", () => {
+  const run = spawnSync(
+    "bash",
+    [
+      "-c",
+      `
+    rustup() {
+      echo "$*" >&2
+      if [[ $1 == toolchain && $retried == no ]]; then
+        echo "could not download file: Connection reset" >&2
+        return 1
+      fi
+    }
+    sleep() { retried=yes; }
+    rustc() { printf 'commit-date: 2026-01-02\\ncommit-hash: abcdef\\n'; }
+    set -o pipefail
+    source .github/actions/install-rust/install.sh | cat
+  `,
+    ],
+    {
+      cwd: new URL("../../", import.meta.url),
+      env: {
+        ...process.env,
+        retried: "no",
+        CHANNEL: "stable",
+        COMPONENTS: "clippy, rustfmt",
+        GITHUB_OUTPUT: "/dev/stdout",
+        GITHUB_ENV: "/dev/stdout",
+      },
+      encoding: "utf8",
+    },
+  );
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal((run.stdout + run.stderr).split("--component clippy,rustfmt").length - 1, 2);
+  assert.match(run.stdout, /cachekey=20260102abcd/);
+});

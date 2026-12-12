@@ -1,3 +1,5 @@
+mod partitions;
+
 use super::{CategoryCoverage, SchemaCoverageCategory, SchemaProvenance};
 use serde::{Deserialize, Serialize};
 
@@ -14,6 +16,8 @@ pub struct RelationCoverage {
     primary_key_preserved: bool,
     #[serde(skip)]
     index_removals_only: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    non_primary_constraints_preserved: bool,
 }
 
 impl RelationCoverage {
@@ -27,6 +31,7 @@ impl RelationCoverage {
             rls: CategoryCoverage::Proven,
             primary_key_preserved: false,
             index_removals_only: false,
+            non_primary_constraints_preserved: false,
         }
     }
 
@@ -62,6 +67,16 @@ impl RelationCoverage {
             self.mark_mutation_unknown(SchemaCoverageCategory::Indexes, reason, at);
             self.index_removals_only = true;
         }
+    }
+
+    pub fn non_primary_constraints_proven(&self) -> bool {
+        self.constraints.is_proven() || self.non_primary_constraints_preserved
+    }
+
+    pub(crate) fn mark_primary_key_unknown(&mut self, reason: &str, provenance: &SchemaProvenance) {
+        let preserved = self.non_primary_constraints_proven();
+        self.mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
+        self.non_primary_constraints_preserved = preserved;
     }
 
     pub(crate) fn mark_non_primary_constraint_unknown(
@@ -101,6 +116,7 @@ impl RelationCoverage {
     ) {
         if category == SchemaCoverageCategory::Constraints {
             self.primary_key_preserved = false;
+            self.non_primary_constraints_preserved = false;
         }
         if category == SchemaCoverageCategory::Indexes {
             self.index_removals_only = false;
@@ -120,42 +136,6 @@ impl RelationCoverage {
         }
         if slot.has_proven_partition_links() || slot.allows_only_removal() {
             *slot = unknown_coverage(reason, provenance, mutation);
-        }
-    }
-
-    pub(crate) fn mark_possible_new_partition(
-        &mut self,
-        reason: &str,
-        provenance: &SchemaProvenance,
-    ) {
-        if self.partitions.is_proven() {
-            self.partitions = CategoryCoverage::Unknown {
-                reason: reason.to_string(),
-                file: provenance.file.clone(),
-                line: provenance.line,
-                removal_only: false,
-                children_only: true,
-                replay_step: provenance.replay_step,
-                mutation: false,
-            };
-        }
-    }
-
-    pub(crate) fn mark_possible_partition_removal(
-        &mut self,
-        reason: &str,
-        provenance: &SchemaProvenance,
-    ) {
-        if self.partitions.has_proven_partition_links() {
-            self.partitions = CategoryCoverage::Unknown {
-                reason: reason.to_string(),
-                file: provenance.file.clone(),
-                line: provenance.line,
-                removal_only: true,
-                children_only: false,
-                replay_step: provenance.replay_step,
-                mutation: false,
-            };
         }
     }
 

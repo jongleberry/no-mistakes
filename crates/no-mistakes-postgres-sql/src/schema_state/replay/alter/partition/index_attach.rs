@@ -55,6 +55,7 @@ pub(in crate::schema_state::replay) fn attach_index(
         {
             let newly_attached = index.partition_of.is_none();
             index.partition_of = Some(link.clone());
+            index.attachment_unknown = false;
             let local = relation.kind != crate::schema_state::SchemaRelationKind::ForeignTable;
             let child_index = (child.0, child.1, attach.partition.name.clone());
             coverage::remember_valid_attachments(state, child_index, link, newly_attached, local);

@@ -7,6 +7,7 @@ mod foreign_keys;
 mod index_attach;
 pub(in crate::schema_state) use index_attach::AttachmentCoverage;
 mod indexes;
+mod inherit;
 pub(in crate::schema_state::replay) use foreign_keys::{
     copy_foreign_keys, invalidate_partition_foreign_keys, propagate_foreign_key,
     validate_foreign_key,
@@ -17,6 +18,7 @@ pub(in crate::schema_state::replay) use index_attach::{
 pub(in crate::schema_state::replay) use indexes::{
     copy_indexes, propagate_index, CopyMode, OccupiedIndexNames,
 };
+use inherit::inherit_partition_facts;
 
 pub(super) fn mark_unresolved_attachment(
     state: &mut SchemaState,
@@ -96,33 +98,6 @@ pub(super) fn attach(
         inherit_partition_facts(state, &parent, &descendant, provenance);
     }
 }
-fn inherit_partition_facts(
-    state: &mut SchemaState,
-    parent: &RelationKey,
-    child: &RelationKey,
-    provenance: &SchemaProvenance,
-) {
-    copy_foreign_keys(state, parent, child, provenance);
-    super::super::auxiliary::clone_partition_triggers(state, parent, child);
-    let parent_coverage = state.relations[parent].coverage.clone();
-    let parent_checks: Vec<_> = state.relations[parent]
-        .check_constraints
-        .keys()
-        .cloned()
-        .collect();
-    let relation = state.relations.get_mut(child).expect("existing partition");
-    for check in relation.check_constraints.values_mut() {
-        if parent_checks.contains(&check.name) {
-            check.local = false;
-            check.inheritance_count = 1;
-        }
-    }
-    for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
-        if !parent_coverage.category(category).is_proven() {
-            relation.mark_unknown(category, "attached parent facts are unproven", provenance);
-        }
-    }
-}
 pub(super) fn detach(
     state: &mut SchemaState,
     parent: RelationKey,
@@ -178,6 +153,7 @@ pub(super) fn detach(
     }
     for index in relation.indexes.values_mut() {
         index.partition_of = None;
+        index.attachment_unknown = false;
     }
     for fk in relation.foreign_keys.values_mut() {
         fk.partition_of = None;

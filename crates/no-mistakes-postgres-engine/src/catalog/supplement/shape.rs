@@ -114,6 +114,7 @@ fn project(
                 known.default_only = known.default_only.or(supplied.default_only);
             }
         }
+        super::leaf_keys::retain_local(relation, table);
         if !relation.coverage.columns.is_proven() || !relation.coverage.indexes.is_proven() {
             for index in relation.indexes.values().filter(|index| index.proven) {
                 let name = no_mistakes_postgres_sql::idents::pg_quote_ident(&index.name);

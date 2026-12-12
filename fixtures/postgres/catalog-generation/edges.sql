@@ -95,3 +95,8 @@ ALTER EXTENSION citext ADD TABLE member_table;
 ALTER EXTENSION citext ADD VIEW member_view;
 ALTER EXTENSION citext ADD FUNCTION member_fn();
 ALTER EXTENSION citext ADD TYPE member_enum;
+
+CREATE TABLE edge_demo.links (event_id bigint, event_at timestamptz) PARTITION BY RANGE (event_id);
+CREATE TABLE edge_demo.links_group PARTITION OF edge_demo.links (
+  CONSTRAINT links_event_fk FOREIGN KEY (event_id, event_at) REFERENCES edge_demo.events (id, created_at)
+) FOR VALUES FROM (0) TO (10) PARTITION BY RANGE (event_id);

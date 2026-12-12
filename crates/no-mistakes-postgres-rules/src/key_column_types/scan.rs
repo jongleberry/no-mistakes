@@ -86,7 +86,7 @@ pub fn evaluate(
 pub(super) fn eligible_tables(catalog: &SchemaCatalog) -> impl Iterator<Item = &CatalogTable> {
     catalog.tables().filter(|table| {
         catalog.shape_category_known(&table.name, Category::Columns)
-            && catalog.shape_category_known(&table.name, Category::Constraints)
+            && catalog.shape_non_primary_constraints_known(&table.name)
     })
 }
 

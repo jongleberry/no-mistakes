@@ -66,6 +66,16 @@ options; `checkPrimaryKeys`, `checkForeignKeys`, and `allowEnumTypes` are also
 available there. Suppress an intentional exception with a reasoned `allow`
 entry targeting the exact `constraint:<table>.<constraint>` identity. The
 catalog schema types are exported from `no-mistakes` for typed callers.
+Check reports retain findings for independently declared partition foreign keys
+even on nested leaves when a conditional migration leaves the parent primary
+index name uncertain. Catalog comparison skips inherited foreign keys on
+ordinary leaves, matching the generated catalog. Migration-backed query checks
+retain those foreign keys for writes directly to a leaf. When database facts
+win a conflict, a dropped parent key no longer excuses a write to that leaf.
+The selected parent supplies inherited keys even after a rename or a local
+leaf change. A nested partitioned table keeps its own observed constraints.
+Internal foreign-key rows for individual target partitions are excluded.
+An insufficient omitted-leaf count produces a conflict on the parent.
 
 The [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 rule also runs through async `check()` and prepared `analyzeProject()` check

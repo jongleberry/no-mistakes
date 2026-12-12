@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 pub struct SchemaIndex {
     #[serde(skip)]
     pub(crate) name_uncertain: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) attachment_unknown: bool,
     #[doc(hidden)]
     #[serde(default)]
     pub creation_order: usize,
@@ -45,4 +47,15 @@ pub struct SchemaIndexKey {
     pub descending: bool,
     pub nulls_first: bool,
     pub ordering_supported: bool,
+}
+
+impl SchemaIndex {
+    /// A known definition can still have an unresolved parent index.
+    pub fn attached_partition(&self) -> Option<bool> {
+        if self.partition_of.is_some() {
+            Some(true)
+        } else {
+            (!self.attachment_unknown).then_some(false)
+        }
+    }
 }

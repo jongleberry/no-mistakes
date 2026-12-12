@@ -141,6 +141,7 @@ export interface PostgresCompleteCatalogTable extends Omit<PostgresCatalogTable,
      * Older catalogs may omit this field. */
     defaultLeafOnly?: boolean;
   } | null;
+  /** Excludes PostgreSQL bookkeeping rows for individual referenced partitions. */
   foreignKeys: Record<string, PostgresCatalogForeignKey>;
   /** `definition` is `pg_get_constraintdef` text; NOT NULL constraints are not checks. */
   checkConstraints: Record<string, { definition: string; validated: boolean }>;

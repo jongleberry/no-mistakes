@@ -1,0 +1,159 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "drop_later_suffix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "drop.sql",
+          "line": 13,
+          "message": "drop.sql: table:kilns: (shape kilns) primary key column id must be uuid, found bigint",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE firing.kilns (id bigint PRIMARY KEY, temperature integer NOT NULL);",
+          "target": "table:kilns"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "independent_foreign_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "partitions.sql",
+          "line": 18,
+          "message": "partitions.sql: constraint:warps_blue.warps_blue_dye_fk: foreign key uses integer column dye_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "dye_id integer CONSTRAINT warps_blue_dye_fk REFERENCES loom.dyes (id)",
+          "target": "constraint:warps_blue.warps_blue_dye_fk"
+        },
+        {
+          "file": "partitions.sql",
+          "line": 26,
+          "message": "partitions.sql: constraint:wefts_red.wefts_red_dye_fk: foreign key uses integer column dye_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CONSTRAINT wefts_red_dye_fk FOREIGN KEY (dye_id) REFERENCES loom.dyes (id)",
+          "target": "constraint:wefts_red.wefts_red_dye_fk"
+        }
+      ],
+      "warnings": [
+        "postgres-key-column-types skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "leaf_writes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "inserts.sql",
+          "line": 2,
+          "message": "inserts.sql:2: key \"dyeId\" written into batches_small.details has no same-row foreign key column; write dye_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO loom.batches_small (id, details) VALUES (2, jsonb_build_object('dyeId', $1));",
+          "target": "column:batches_small.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "nested.sql",
+          "line": 14,
+          "message": "nested.sql: constraint:cloth.cloth_base_fk: foreign key uses integer column base_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "base_id integer CONSTRAINT cloth_base_fk REFERENCES loom.dyes (id),",
+          "target": "constraint:cloth.cloth_base_fk"
+        },
+        {
+          "file": "nested.sql",
+          "line": 20,
+          "message": "nested.sql: constraint:strips.strips_dye_fk: foreign key uses integer column dye_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CONSTRAINT strips_dye_fk FOREIGN KEY (dye_id) REFERENCES loom.dyes (id)",
+          "target": "constraint:strips.strips_dye_fk"
+        },
+        {
+          "file": "nested.sql",
+          "line": 22,
+          "message": "nested.sql: constraint:rolls.cloth_base_fk: foreign key uses integer column base_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER TABLE loom.cloth ATTACH PARTITION loom.rolls FOR VALUES FROM (0) TO (10);",
+          "target": "constraint:rolls.cloth_base_fk"
+        }
+      ],
+      "warnings": [
+        "postgres-key-column-types skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "nested_live": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "rename_with_move": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "rename_without_move": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

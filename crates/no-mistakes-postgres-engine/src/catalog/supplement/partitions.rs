@@ -95,7 +95,18 @@ pub(super) fn merge(
             .physical_partition
             .clone_from(&candidate.physical_partition);
     }
-    baseline.omitted_partition_leaves = candidate.omitted_partition_leaves;
+    if let Some(minimum) = baseline.omitted_partition_leaves {
+        context.record(
+            ("table", None),
+            category,
+            &relation.provenance,
+            "omittedPartitionLeaves",
+            &Some(minimum),
+            &candidate.omitted_partition_leaves,
+        );
+    } else {
+        baseline.omitted_partition_leaves = candidate.omitted_partition_leaves;
+    }
 }
 
 #[cfg(test)]

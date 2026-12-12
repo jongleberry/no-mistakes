@@ -2,10 +2,12 @@ use super::{RelationKey, SchemaProvenance, SchemaState};
 use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaIndex, SchemaRelationKind};
 use std::collections::BTreeSet;
 
+mod attachment_evidence;
 mod expression_names;
 mod matching;
 mod occupied;
 mod propagate;
+use attachment_evidence::{mark_attachment_unknown, AttachmentGap};
 pub(in crate::schema_state::replay) use occupied::OccupiedIndexNames;
 pub(super) use propagate::attach_indexes;
 pub(in crate::schema_state::replay) use propagate::propagate_index;
@@ -32,16 +34,17 @@ pub(in crate::schema_state::replay) fn copy_indexes(
     occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) {
+    for index in indexes_in_creation_order(state, parent) {
+        copy_index(state, parent, child, index, mode, occupied, provenance);
+    }
     if matches!(mode, CopyMode::Partition) && propagate::has_unresolved_primary_index(state, parent)
     {
         mark_attachment_unknown(
             state.relations.get_mut(child).expect("existing partition"),
-            true,
+            AttachmentGap::UnresolvedPrimary,
             provenance,
         );
-    }
-    for index in indexes_in_creation_order(state, parent) {
-        copy_index(state, parent, child, index, mode, occupied, provenance);
+        occupied.mark_uncertain(&child.0);
     }
 }
 
@@ -75,15 +78,19 @@ fn copy_index(
         let relation = state.relations.get_mut(child).expect("existing partition");
         match matching::attachment_candidate(relation, &index, &link, excluded) {
             matching::Candidate::Reusable(name) => {
-                relation
-                    .indexes
-                    .get_mut(&name)
-                    .expect("existing index")
-                    .partition_of = Some(link);
+                let reused = relation.indexes.get_mut(&name).expect("existing index");
+                reused.partition_of = Some(link);
+                reused.attachment_unknown = false;
                 return CopyIndex::Reused;
             }
             matching::Candidate::Unknown => {
-                mark_attachment_unknown(relation, index.constraint_backed, provenance);
+                mark_attachment_unknown(
+                    relation,
+                    AttachmentGap::UnprovenIndex {
+                        constraint_backed: index.constraint_backed,
+                    },
+                    provenance,
+                );
                 occupied.mark_uncertain(&child.0);
                 return CopyIndex::Unknown;
             }
@@ -143,6 +150,7 @@ fn copy_index(
         primary.name.clone_from(&new_name);
         primary.provenance = provenance.clone();
         primary.uncertain_name_base = None;
+        primary.possible_names = None;
         for column in &mut target.columns {
             if primary.columns.contains(&column.name) {
                 column.nullable = false;
@@ -162,19 +170,8 @@ fn copy_index(
     }
     index.comment_provenance = index.comment.as_ref().map(|_| provenance.clone());
     index.partition_of = attach_partition.then_some(link);
+    index.attachment_unknown = false;
     super::super::expressions::render_index(&mut index, child);
     target.indexes.insert(new_name.clone(), index);
     CopyIndex::Created(new_name)
-}
-
-fn mark_attachment_unknown(
-    relation: &mut crate::schema_state::SchemaRelation,
-    constraint_backed: bool,
-    provenance: &SchemaProvenance,
-) {
-    let reason = "partition index attachment depends on unproven index metadata";
-    relation.mark_unknown(Cat::Indexes, reason, provenance);
-    if constraint_backed {
-        relation.mark_unknown(Cat::Constraints, reason, provenance);
-    }
 }

@@ -74,6 +74,7 @@ pub(super) fn finish_database_projection(
     observed: &ObservedCoverage,
     scope: Option<&str>,
 ) {
+    super::super::leaf_keys::remove_clones(state, &mut result.database_conflicts);
     apply_database_conflicts(
         &mut result.database_conflicts,
         overlay.tables,

@@ -47,7 +47,15 @@ Complete catalogs also record `omittedPartitionLeaves`, the number of absent
 leaf partitions reached through omitted children of each retained partitioned
 table. Traversal stops at retained children, which report their own counts. Retained
 partition children record `attachedPartition` on each index, using PostgreSQL’s
-index attachment flag. Older catalogs may omit both fields.
+index attachment flag. Older catalogs may omit both fields. A known child
+primary index can have an unknown attachment when the parent index name is
+uncertain. A catalog can then supply the attachment without a false conflict.
+When more proven leaves are missing than the catalog omitted, reconciliation
+reports the deficit on the nearest retained parent, following proven links
+through branches outside the selected schema. The count cannot identify a
+particular missing child.
+Foreign keys to partitioned tables appear once per declared relationship.
+PostgreSQL's internal rows for individual target partitions are excluded.
 
 `postgres-key-column-types` reads primary-key columns, foreign-key referencing
 columns, enum types, and partition relationships. `postgres-finite-text-columns` reads column types, foreign keys, and `CHECK`

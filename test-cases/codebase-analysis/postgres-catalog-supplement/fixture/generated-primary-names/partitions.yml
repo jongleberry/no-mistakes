@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: loom
+  sqlInclude: [partitions.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [uuid]
+      checkPrimaryKeys: false

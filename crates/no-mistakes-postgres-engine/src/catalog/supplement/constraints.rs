@@ -20,7 +20,7 @@ pub(super) fn merge(
     } else {
         baseline.primary_key.clone_from(&candidate.primary_key);
     }
-    if !relation.coverage.constraints.is_proven() {
+    if !relation.coverage.non_primary_constraints_proven() {
         baseline.foreign_keys.clone_from(&candidate.foreign_keys);
         baseline
             .check_constraints
@@ -33,7 +33,10 @@ pub(super) fn merge(
     compare_map(
         &baseline.foreign_keys,
         &candidate.foreign_keys,
-        &relation.foreign_keys,
+        relation
+            .foreign_keys
+            .iter()
+            .filter(|(_, key)| !inherited_leaf_key(relation, key)),
         |key| &key.provenance,
         &relation.provenance,
         foreign_key_matches,
@@ -87,15 +90,16 @@ fn compare_primary_key(
     );
 }
 
-fn compare_map<T: Serialize + PartialEq, U>(
+fn compare_map<'a, T: Serialize + PartialEq, U: 'a>(
     baseline: &BTreeMap<String, T>,
     candidate: &BTreeMap<String, T>,
-    origins: &BTreeMap<String, U>,
+    origins: impl IntoIterator<Item = (&'a String, &'a U)>,
     provenance: impl Fn(&U) -> &SchemaProvenance,
     relation_provenance: &SchemaProvenance,
     equivalent: impl Fn(&T, &T) -> bool,
     context: &mut Comparison<'_>,
 ) {
+    let mut compared = std::collections::BTreeSet::new();
     for (name, origin) in origins {
         let quoted = pg_quote_ident(name);
         let known = &baseline[&quoted];
@@ -110,10 +114,11 @@ fn compare_map<T: Serialize + PartialEq, U>(
                 &supplied,
             );
         }
+        compared.insert(quoted);
     }
     for (name, supplied) in candidate
         .iter()
-        .filter(|(name, _)| !baseline.contains_key(*name))
+        .filter(|(name, _)| !compared.contains(*name))
     {
         context.record(
             ("constraint", Some(name)),
@@ -175,6 +180,15 @@ fn foreign_key_matches(left: &SnapshotForeignKey, right: &SnapshotForeignKey) ->
         && left.on_update.eq_ignore_ascii_case(&right.on_update)
         && left.validated == right.validated
         && left.deferrable == right.deferrable
+}
+
+// catalog.sql omits clones on ordinary leaves. Query checks still need those keys.
+pub(super) fn inherited_leaf_key(
+    relation: &SchemaRelation,
+    key: &no_mistakes_postgres_sql::SchemaForeignKey,
+) -> bool {
+    key.partition_of.is_some()
+        && relation.kind != no_mistakes_postgres_sql::SchemaRelationKind::PartitionedTable
 }
 
 #[cfg(test)]

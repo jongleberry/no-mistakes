@@ -119,7 +119,7 @@ fn convert_table(
     let foreign_keys = rel
         .foreign_keys
         .values()
-        .filter(|_| rel.coverage.constraints.is_proven())
+        .filter(|_| rel.coverage.non_primary_constraints_proven())
         .map(|fk| {
             let referenced_table =
                 format_reference(&fk.referenced_schema, &fk.referenced_table, selected_schema);
@@ -140,7 +140,7 @@ fn convert_table(
     let check_constraints = rel
         .check_constraints
         .values()
-        .filter(|_| rel.coverage.constraints.is_proven())
+        .filter(|_| rel.coverage.non_primary_constraints_proven())
         .map(|check| {
             (
                 pg_quote_ident(&check.name),
@@ -154,7 +154,7 @@ fn convert_table(
     let unique_constraints = rel
         .unique_constraints
         .values()
-        .filter(|_| rel.coverage.constraints.is_proven())
+        .filter(|_| rel.coverage.non_primary_constraints_proven())
         .map(|unique| {
             (
                 pg_quote_ident(&unique.name),

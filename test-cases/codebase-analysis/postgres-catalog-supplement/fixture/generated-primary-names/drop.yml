@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: firing
+  sqlInclude: [drop.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: kilns
+          tablePattern: '^kilns$'
+          primaryKeyTypes: [uuid]

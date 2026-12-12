@@ -66,6 +66,11 @@ checked. A handwritten formatVersion 2 snapshot's explicit key facts on a leaf
 are checked as that leaf's own constraints; omit inherited clones to avoid
 duplicate findings. `partitionOf` records the immediate parent, including its
 schema when the parent is outside the catalog's schema.
+An independently declared foreign key remains eligible when migration replay
+cannot determine the parent primary index name, even on nested leaves.
+Omit inherited foreign keys on ordinary leaves in supplemental catalogs.
+Supply a catalog to resolve
+the remaining primary index evidence if needed.
 
 ## Options and defaults
 

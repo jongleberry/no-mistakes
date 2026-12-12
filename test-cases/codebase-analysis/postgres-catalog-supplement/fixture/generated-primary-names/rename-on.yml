@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: glaze
+  sqlInclude: [rename.sql]
+  conflicts: error
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: rename-on.json
+      patterns:
+        table: '^glazes$'

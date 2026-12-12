@@ -41,7 +41,7 @@ pub(in crate::catalog) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
         unique: index.unique,
         primary: index.primary,
         constraint_backed: index.constraint_backed,
-        attached_partition: Some(index.partition_of.is_some()),
+        attached_partition: index.attached_partition(),
         valid: true,
         ready: true,
         keys: index

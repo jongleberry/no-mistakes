@@ -74,6 +74,8 @@ pub struct SchemaPrimaryKey {
     pub provenance: SchemaProvenance,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) uncertain_name_base: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) possible_names: Option<BTreeSet<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

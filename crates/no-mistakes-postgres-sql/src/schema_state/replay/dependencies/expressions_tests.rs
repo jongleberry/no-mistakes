@@ -171,6 +171,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
             definition: String::new(),
             ast: Some(Box::new(idx_ast)),
             partition_of: None,
+            attachment_unknown: false,
             comment: None,
             comment_provenance: None,
             proven: true,

@@ -16,6 +16,12 @@ dedicated static CI command and keep the Vitest test for bounded fixtures that
 exercise the evaluator. The rule does not ban filesystem access: reading a
 fixture, or a directory the test created, is fine.
 
+A test can enumerate shipped runtime assets when every possible scan path
+resolves inside a declared tree. For example, a loop over the existing
+`local` and `archived` directories under a module-anchored `assets/migrations`
+can read both when that tree is declared. Adding a sibling outside the tree
+or a missing directory keeps the finding because containment is unproven.
+
 ## What it catches
 
 Starting from the configured roots (every discovered or configured Vitest

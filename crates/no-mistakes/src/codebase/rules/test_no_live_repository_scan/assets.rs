@@ -112,21 +112,23 @@ impl<'a> AssetPaths<'a> {
             return false;
         }
         let node_glob = glob && uses_node_glob_syntax(site);
-        let Some(base) = scan_base(origin, self.root, &site.file, glob, node_glob) else {
-            return false;
-        };
         if glob
             && uses_glob_root(site)
             && !facts.is_some_and(|facts| preserves_glob_root(facts, site.offset))
         {
             return false;
         }
-        assets.iter().any(|asset| {
-            contains(&asset.root, &base)
-                && (!glob || !asset.root.contains(['*', '?']))
-                && self
-                    .resolved_base(&base)
-                    .is_some_and(|real| contains(&asset.root, real))
+        origin.atoms().iter().all(|atom| {
+            let Some(base) = scan_base(atom, self.root, &site.file, glob, node_glob) else {
+                return false;
+            };
+            assets.iter().any(|asset| {
+                contains(&asset.root, &base)
+                    && (!glob || !asset.root.contains(['*', '?']))
+                    && self
+                        .resolved_base(&base)
+                        .is_some_and(|real| contains(&asset.root, real))
+            })
         })
     }
 

@@ -175,3 +175,13 @@ fn issue_6420_check_json_snapshot() {
         &[("exports", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn runtime_asset_alternatives_check_json_snapshot() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6367", "");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6367",
+        &[("alternatives", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

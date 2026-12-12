@@ -84,7 +84,13 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
     );
     let index = PerItemParamIndex::build(&graph, &facts);
     let params = incomplete_params(&PropagateCtx {
-        exempt_capped_cursor_page_reads: false,
+        repetition: &super::super::repetition::Repetition::build(
+            &graph,
+            &facts,
+            &index.positions,
+            &BTreeSet::new(),
+            false,
+        ),
         graph: &graph,
         facts: &facts,
         file_params: &index.file_params,

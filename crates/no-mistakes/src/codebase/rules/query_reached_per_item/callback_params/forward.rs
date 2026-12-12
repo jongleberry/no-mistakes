@@ -1,6 +1,6 @@
 use super::super::{DepGraph, ResolvedCallSite};
 use super::index::{FileEagerParents, FileParamTargets};
-use super::propagate::caller_executes_within;
+use super::propagate::repetition_within;
 use super::{node_callable_key, usable_ts, CheckFactMap, NodeId, ParamIndices, Route};
 use crate::codebase::dependencies::extract::ValueExpression;
 use crate::fx::FxHashMap;
@@ -23,7 +23,7 @@ pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
 }
 
 pub(super) struct PropagateCtx<'a> {
-    pub exempt_capped_cursor_page_reads: bool,
+    pub repetition: &'a super::repetition::Repetition<'a>,
     pub graph: &'a DepGraph,
     pub facts: &'a CheckFactMap,
     pub file_params: &'a FileParamTargets,
@@ -97,22 +97,23 @@ fn propagate_sites<'a>(
                 continue;
             };
             if let Some((owner, caller_idx)) = param_map.get(&(*scope, name.clone())) {
-                if !caller_executes_within(
+                let Some(repeated) = repetition_within(
                     &site.file,
                     site.caller_id,
                     *owner,
                     eager,
                     ctx.excluded_sites,
-                ) {
+                    ctx.repetition.roots(&site.file),
+                ) else {
                     continue;
-                }
+                };
                 let routes = params
                     .entry((site.file.clone(), *owner))
                     .or_default()
                     .entry(*caller_idx)
                     .or_default();
                 if route.origin.is_some() {
-                    route.repeated |= repeated(ts, site, ctx.exempt_capped_cursor_page_reads);
+                    route.repeated |= repeated || ctx.repetition.direct(site);
                     path.insert(0, site.source_callee.clone());
                 }
                 // A cycle can never improve the shortest witness.
@@ -127,18 +128,4 @@ fn propagate_sites<'a>(
         }
     }
     changed
-}
-
-pub(super) fn repeated(
-    ts: &crate::codebase::ts_source::facts::TsFileFacts,
-    site: &ResolvedCallSite,
-    exempt_capped_cursor_page_reads: bool,
-) -> bool {
-    ts.per_item_calls.iter().any(|position| {
-        !(position.bounded_batch
-            || position.is_callback
-            || (exempt_capped_cursor_page_reads && position.capped_cursor_page_read))
-            && position.offset == site.offset
-            && position.caller_id == site.caller_id
-    })
 }

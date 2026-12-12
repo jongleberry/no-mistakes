@@ -10,3 +10,4 @@ rules:
     scope: repository
     options:
       effects: [postgres, audit]
+      exemptCappedCursorPageReads: true

@@ -30,6 +30,7 @@ impl PerItemParamIndex {
     }
 
     pub(in super::super) fn build(graph: &DepGraph, facts: &CheckFactMap) -> Self {
+        let mut positions = super::repetition::Positions::default();
         let mut direct_params = Vec::new();
         let mut file_params: FileParamTargets = BTreeMap::new();
         let mut param_defaults = BTreeMap::new();
@@ -76,6 +77,7 @@ impl PerItemParamIndex {
             let Some(ts) = usable_ts(facts, file) else {
                 continue;
             };
+            positions.index(file, ts);
             if ts.value_flow.callbacks.writes_promise_resolve {
                 promise_override_writers.push(NodeId::file(file));
             }
@@ -173,6 +175,7 @@ impl PerItemParamIndex {
             }
         }
         Self {
+            positions,
             direct_params,
             file_params,
             param_defaults,

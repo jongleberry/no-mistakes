@@ -77,7 +77,9 @@ jobs:
       windows: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
       internal-rust: ${{ github.event_name == 'pull_request' && steps.rust-paths.outputs.internal-rust == 'true' }}
       shadow: ${{ steps.rust-paths.outputs.shadow != 'false' }}
-      rust: ${{ steps.rust-paths.outputs.rust != 'false' }}
+      docs-contracts: ${{ steps.rust-paths.outputs.docs-contracts == 'true' }}
+      rust-source: ${{ steps.rust-paths.outputs.rust != 'false' && steps.rust-paths.outputs.rust-source != 'false' }}
+      rust: ${{ steps.rust-paths.outputs.rust != 'false' && steps.rust-paths.outputs.docs-contracts != 'true' }}
       rust-coverage-packages: ${{ steps.rust-paths.outputs.rust-coverage-packages || 'null' }}
       rust-coverage-core: ${{ !steps.rust-paths.outputs.rust-coverage-packages || steps.rust-paths.outputs.rust-coverage-packages == 'null' || contains(steps.rust-paths.outputs.rust-coverage-packages, '"no-mistakes"') }}
       rust-actions-rules: ${{ steps.rust-paths.outputs.rust-actions-rules != 'false' }}
@@ -211,6 +213,7 @@ jobs:
         timeout-minutes: 2
         shell: bash
         env:
+          PR_VALIDATION: ${{ github.event_name == 'pull_request' }}
           BASE_SHA: ${{ steps.diff-base.outputs.rust-base-sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -450,7 +453,7 @@ jobs:
   quality-rust:
     name: Rust quality (${{ matrix.name }})
     needs: changes
-    if: ${{ needs.changes.outputs.rust == 'true' }}
+    if: ${{ needs.changes.outputs.rust-source == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.name == 'PostgreSQL source identities' && 40 || 25 }}
     strategy:
@@ -663,7 +666,7 @@ jobs:
         timeout-minutes: 1
         env:
           RESULTS: ${{ toJSON(needs) }}
-          RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
+          RUST_REQUIRED: ${{ needs.changes.outputs.rust-source }}
         run: |
           node -e 'const jobs=JSON.parse(process.env.RESULTS); for(const [name,job] of Object.entries(jobs)) {if(job.result==="skipped" && process.env.RUST_REQUIRED==="false" && name==="quality-rust") continue; if(job.result!=="success") {console.error(name+": "+job.result);process.exitCode=1;}}'
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
@@ -3002,7 +3005,7 @@ jobs:
   docs-tests:
     name: Docs tests
     needs: changes
-    if: ${{ needs.changes.outputs.rust == 'true' }}
+    if: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.docs-contracts == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -3028,15 +3031,25 @@ jobs:
           cache-workspace-crates: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Start isolated PostgreSQL for catalog fixtures
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-contracts != 'true' }}
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
       - name: Build Rust doctest dependencies without running doctests
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         timeout-minutes: 20
         run: bash .github/scripts/rust-validation.sh doc-build
+      - name: Install nextest
+        if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs-contracts == 'true' }}
+        timeout-minutes: 5
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Run docs contracts and executable rule examples
+        if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs-contracts == 'true' }}
+        timeout-minutes: 20
+        run: cargo nextest run --locked -p no-mistakes --all-features --test suite_contracts -E 'test(/^docs_/)' --ignore-default-filter
       - name: Run Rust doctests
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-contracts != 'true' }}
         timeout-minutes: 20
         env:
           COVERAGE_PACKAGES: ${{ needs.changes.outputs.rust-coverage-packages }}

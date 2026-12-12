@@ -5,6 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
 import {
+  validationScope,
   nativeRequired,
   shadowRequired,
   rustRequired,
@@ -241,7 +242,10 @@ for (const [name, allowed, forbidden] of [
 }
 test("Rust validation scopes PR native jobs to native inputs while non-PR events keep full Rust scope", () => {
   const outputs = parse(workflow).jobs.changes.outputs;
-  assert.equal(outputs.rust, "${{ steps.rust-paths.outputs.rust != 'false' }}");
+  assert.equal(
+    outputs.rust,
+    "${{ steps.rust-paths.outputs.rust != 'false' && steps.rust-paths.outputs.docs-contracts != 'true' }}",
+  );
   for (const scope of ["macos", "windows"]) {
     assert.equal(
       outputs[scope],
@@ -272,8 +276,8 @@ test("Rust validation scopes PR native jobs to native inputs while non-PR events
     }).status,
     0,
   );
-  for (const name of ["quality-rust", "docs-tests"])
-    assert.match(job(name), /if: \$\{\{ needs.changes.outputs.rust == 'true' \}\}/);
+  assert.match(job("quality-rust"), /outputs.rust-source == 'true'/);
+  assert.match(job("docs-tests"), /outputs.docs-contracts == 'true'/);
   assert.match(
     job("rust-coverage-build"),
     /if: >-\n\s+\$\{\{ needs\.changes\.outputs\.rust == 'true' &&/,
@@ -311,4 +315,38 @@ test("shadow planning runs for JS, TS, package changes and unknown scope", () =>
   assert.equal(shadowRequired([]), true);
   assert.equal(shadowRequired([{ path: "src/lib.rs" }]), false);
   assert.match(job("shadow-test-plan"), /outputs.shadow == 'true'/);
+});
+
+test("docs contracts replace coverage only for Rust-visible docs on PRs", () => {
+  const scope = (...paths) => validationScope(paths.map((path) => ({ path })));
+  const doc = "docs/rules/test-no-duplicate-bodies.md";
+  assert.deepEqual(scope(doc, "README.md"), { source: false, contracts: true });
+  assert.deepEqual(scope(doc, "crates/no-mistakes/src/lib.rs"), { source: true, contracts: false });
+  assert.deepEqual(scope(doc, ".github/workflows/ci.yml"), { source: false, contracts: false });
+  assert.deepEqual(scope(), { source: true, contracts: false });
+  const jobs = parse(workflow).jobs;
+  assert.match(
+    jobs.changes.steps.find((step) => step.id === "rust-paths").env.PR_VALIDATION,
+    /pull_request/,
+  );
+  assert.match(job("docs-tests"), /--test suite_contracts -E 'test\(\/\^docs_\/\)'/);
+  const results = {
+    changes: { result: "success", outputs: { "docs-contracts": "true" } },
+    tests: { result: "skipped" },
+    "docs-tests": { result: "success" },
+  };
+  assert.equal(gate("tests-gate", results, "false").status, 0);
+  results["docs-tests"].result = "skipped";
+  assert.equal(gate("tests-gate", results, "false").status, 1);
+});
+
+test("only PR scope emits the docs contract override", () => {
+  const args = [path.join(import.meta.dirname, "rust-pr-scope.mts")];
+  const result = spawnSync(process.execPath, args, {
+    input: "M\0docs/rules/test-no-duplicate-bodies.md\0",
+    env: { ...process.env, PR_VALIDATION: "true" },
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^rust-source=false\ndocs-contracts=true\n/);
 });

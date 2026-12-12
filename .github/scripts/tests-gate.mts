@@ -31,6 +31,11 @@ for (const [name, { result }] of Object.entries(jobs)) {
   const windows = windowsJobs.has(name);
   if (result === "skipped") {
     if (name === "javascript-coverage" && process.env.PATCH_REQUIRED === "false") continue;
+    if (name === "docs-tests" && jobs.changes?.outputs?.["docs-contracts"] === "true") {
+      console.error("Missing required docs contracts");
+      process.exitCode = 1;
+      continue;
+    }
     if (rustJobs.has(name) && process.env.RUST_REQUIRED === "false") continue;
     if (crateJobEnv[name] && process.env[crateJobEnv[name]] === "false") continue;
     if (

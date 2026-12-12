@@ -124,6 +124,8 @@ fn initializer_callers(
         for &incoming in sites.get(caller).into_iter().flatten() {
             let defaults = graph.assertion_defaults(incoming);
             if defaults.is_empty() || !eligible(incoming, facts)
+                || generator(caller, facts)
+                || facts.get_ts_facts(&incoming.file).is_some_and(|f| incoming.in_conditional_parameters(f))
                 || options.terminal_assertion(incoming, facts)
             {
                 continue;

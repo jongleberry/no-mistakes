@@ -30,10 +30,15 @@ pub(super) fn project(
             let Some(invocations) = calls.get(&(file.to_path_buf(), *owner)) else {
                 return Vec::new();
             };
+            let Some(target) = facts.get_ts_facts(file) else { return Vec::new() };
+            let defaults = target.value_flow.initializers.get(owner).into_iter().flatten()
+                .filter(|init| selects_default(member, dispatch_call, init.slot))
+                .map(|init| (init.slot, true))
+                .collect::<Vec<_>>();
             invocations
                 .iter()
-                .filter(|(call, _)| facts.get_ts_facts(&call.file)
-                    .is_some_and(|facts| !call.in_conditional_parameters(facts)))
+                .filter(|(call, _)| !call.in_conditional_parameters(target)
+                    || call.initializer_execution(target, &defaults) == Some(true))
                 .map(|(call, parameter)| {
                     let value = match bound_argument(member, parameter.index) {
                         BoundArgument::Known(file, argument) => flow.value(file, argument),
@@ -74,4 +79,15 @@ fn dispatch_argument(
     call.arguments.get(position).map_or(FlowValue::Undefined, |argument| {
         flow.value(&dispatch.file, argument)
     })
+}
+
+fn selects_default(member: &FlowValue, dispatch: Option<&ValueCall>, slot: usize) -> bool {
+    match bound_argument(member, slot) {
+        BoundArgument::Known(_, value) => matches!(value, ValueExpression::Undefined),
+        BoundArgument::Unknown => false,
+        BoundArgument::Written(position) => dispatch.is_some_and(|call| {
+            call.spread_at.is_none_or(|spread| position < spread)
+                && matches!(call.arguments.get(position), None | Some(ValueExpression::Undefined))
+        }),
+    }
 }

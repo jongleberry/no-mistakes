@@ -153,6 +153,11 @@ pub(in super::super) fn handle_conditional_dispatch(
     if let Some(runs) = site.initializer_execution(facts, entry.key.defaults) {
         return !runs;
     }
+    // A required runner entry only carries projections whose bound and
+    // dispatch arguments proved that this exact parameter call executes.
+    if entry.key.projections.iter().any(|p| occurrence(&p.site) == occurrence(site)) {
+        return false;
+    }
     for failed in cx.graph.failed_call_sources(site) {
         out.record_source_failure(failed, cx.facts);
     }

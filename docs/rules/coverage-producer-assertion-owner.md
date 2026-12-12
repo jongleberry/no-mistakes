@@ -95,6 +95,10 @@ iterator advances. Ordinary helpers use the same argument test.
 An unknown argument keeps those prerequisites without proving execution.
 A conditional argument inside `cb(flag ? 1 : 2)` still calls `cb`, while
 `flag ? cb() : null` leaves the call uncertain. Generator bodies stay deferred.
+A nested call keeps its own argument choices. For example, if an outer
+default calls `inner(1)`, the first parameter of `inner` skips its default.
+For a bound runner-table member, the preset arguments come before the
+arguments from the dispatcher when selecting a callback default.
 An eager default that calls a runner table must satisfy its member checks.
 A traversal limit that prevents those checks leaves the result uncertain.
 Each rule application stops at its configured assertions. A table behind

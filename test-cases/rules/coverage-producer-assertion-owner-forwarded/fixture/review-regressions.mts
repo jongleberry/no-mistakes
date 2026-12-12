@@ -143,3 +143,27 @@ function throughWrapper() { defaultTableCall() }
 function throughSkippedWrapper() { defaultTableCall(null) }
 export function boundedWrapper() { equal(1, 1); throughWrapper() }
 export function boundedSkippedWrapper() { equal(1, 1); throughSkippedWrapper() }
+
+const omittedRunner = runDefault.bind(null, verify)
+const undefinedRunner = runDefault.bind(null, verify, undefined)
+const skippedRunner = runDefault.bind(null, verify, null)
+declare const unknownSetup: void | null
+const uncertainRunner = runDefault.bind(null, verify, unknownSetup)
+const defaultRunners = {
+  omitted: [omittedRunner],
+  explicit: [undefinedRunner],
+  skipped: [skippedRunner],
+  uncertain: [uncertainRunner],
+} as const
+export function boundOmitted() {
+  for (const runner of defaultRunners['omitted']) invoke(runner)
+}
+export function boundUndefined() {
+  for (const runner of defaultRunners['explicit']) invoke(runner)
+}
+export function boundSkipped() {
+  for (const runner of defaultRunners['skipped']) invoke(runner)
+}
+export function boundUncertain() {
+  for (const runner of defaultRunners['uncertain']) invoke(runner)
+}

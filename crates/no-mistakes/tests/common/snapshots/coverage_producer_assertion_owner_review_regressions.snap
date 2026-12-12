@@ -345,6 +345,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "callback",
+              "detail": "parameter initialization executes conditionally",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 137,
+              "sourceLine": "function runDefault(callback: () => void, setup: void | null = callback()) { return setup }"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 164,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:137 callee `callback` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#boundSkipped",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundSkipped() {",
+          "target": "boundSkipped"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "parameter initialization executes conditionally",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 137,
+              "sourceLine": "function runDefault(callback: () => void, setup: void | null = callback()) { return setup }"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 167,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:137 callee `callback` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#boundUncertain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundUncertain() {",
+          "target": "boundUncertain"
+        },
+        {
+          "causes": [
+            {
               "callee": "prepare",
               "detail": "generator body execution is not modeled",
               "file": "review-regressions.mts",

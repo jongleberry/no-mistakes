@@ -111,7 +111,7 @@ Insta configuration outside its scope. The environment check covers the declarat
 each scope, including one overridden by a job or step. The rule is specific
 to Insta. It leaves Vitest and Jest `-u` alone.
 
-See Insta's snapshot update modes
+See [Insta's snapshot update modes](https://insta.rs/docs/advanced/#controlling-snapshot-updating)
 for the runner's behavior.
 
 ## Analysis

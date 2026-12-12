@@ -137,7 +137,37 @@ test("skill markdown only references documents inside its own skill directory", 
   );
 });
 
-test("split rule references do not navigate to the web", () => {
+function repositoryLinks(content) {
+  const links = [];
+  for (const [, href] of content.matchAll(/\]\((https?:\/\/[^)\s]+)/gi)) {
+    const { hostname, pathname } = new URL(href);
+    const [, owner, repo] = pathname.toLowerCase().split("/");
+    if (
+      (["github.com", "www.github.com", "raw.githubusercontent.com"].includes(hostname) &&
+        owner === "jongleberry" &&
+        repo === "no-mistakes") ||
+      (hostname === "jongleberry.github.io" && owner === "no-mistakes")
+    ) {
+      links.push(href);
+    }
+  }
+  return links;
+}
+
+test("split references can cite outside authorities but must bundle repository docs", () => {
+  const authority = readFileSync("fixtures/skill-links/authority.md", "utf8");
+  assert.deepEqual(repositoryLinks(authority), []);
+  const links = readFileSync("fixtures/skill-links/repository.md", "utf8")
+    .replaceAll("OWNER", "jongleberry")
+    .replaceAll("REPO", "no-mistakes");
+  assert.deepEqual(repositoryLinks(links), [
+    "https://github.com/jongleberry/no-mistakes/blob/main/docs/a.md",
+    "https://raw.githubusercontent.com/jongleberry/no-mistakes/main/docs/a.md",
+    "https://jongleberry.github.io/no-mistakes/guide",
+  ]);
+});
+
+test("split rule references do not link back to this repository", () => {
   const rulesDir = join(
     repoRoot,
     "plugins",
@@ -161,14 +191,14 @@ test("split rule references do not navigate to the web", () => {
     if (!name.endsWith(".md") || copiedRuleDocs.has(name)) continue;
     const file = join(rulesDir, name);
     const content = readFileSync(file, "utf8");
-    for (const match of content.matchAll(/\]\((https?:\/\/[^)\s]+)/g)) {
-      violations.push(`${relative(repoRoot, file)}: ${match[1]}`);
+    for (const href of repositoryLinks(content)) {
+      violations.push(`${relative(repoRoot, file)}: ${href}`);
     }
   }
   assert.deepEqual(
     violations,
     [],
-    `Split rule references must be self-contained; keep the cited fact in the reference instead of linking out:\n${violations.join("\n")}`,
+    `Split rule references must be self-contained; keep the cited fact in the reference instead of linking back to this repository:\n${violations.join("\n")}`,
   );
 });
 

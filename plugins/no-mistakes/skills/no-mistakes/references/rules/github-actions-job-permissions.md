@@ -10,9 +10,9 @@ permission boundary visible when a job calls a reusable workflow.
 GitHub lets workflow and job `permissions` set `read`, `write`, or `none` for
 token scopes. A write grant includes read access, and `id-token: write` allows
 the job to request an OIDC token. When a permissions map is specified, scopes
-omitted from that map are set to `none`. See GitHub's workflow syntax
-reference and reusable workflow
-permissions.
+omitted from that map are set to `none`. See GitHub's [workflow syntax
+reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) and [reusable workflow
+permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#supported-keywords-for-jobs-that-call-a-reusable-workflow).
 
 ## What it catches
 

@@ -107,4 +107,4 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 [`workflow-topology-policy`](workflow-topology-policy.md)
 checks declared jobs and their dependency edges in configured workflows.
 
-GitHub workflow syntax
+[GitHub workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore)

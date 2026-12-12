@@ -5,7 +5,7 @@
 Checks that jobs calling local reusable workflows grant the permissions their
 callees request. A reusable workflow can maintain or reduce its caller's
 token grant. GitHub rejects a request to elevate that grant when it starts the
-call. GitHub's reusable workflow permissions
+call. [GitHub's reusable workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-and-permissions-for-nested-workflows)
 
 ## Configuration options and defaults
 

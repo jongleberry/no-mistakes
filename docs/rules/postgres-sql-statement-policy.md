@@ -14,9 +14,9 @@ The rule reports each configured banned statement kind, setting, and clause in
 included SQL and configured executor calls. This includes statically recoverable
 statements inside supported PL/pgSQL bodies and static `EXECUTE` strings.
 
-Earlier versions could skip the first statement after a labeled PL/pgSQL
-block opener such as `<<setup>> BEGIN`. The rule now checks that statement
-against both policies. With `bannedStatements: [CREATE SCHEMA]` and
+The rule checks the first statement after a labeled PL/pgSQL block opener
+such as `<<setup>> BEGIN` against both policies. With
+`bannedStatements: [CREATE SCHEMA]` and
 `bannedClauses: [create-extension-version]`, separate labeled `DO` blocks
 report `CREATE SCHEMA reporting` and the `VERSION '1.6'` clause of `CREATE EXTENSION`
 on their respective SQL lines. The clause policy permits

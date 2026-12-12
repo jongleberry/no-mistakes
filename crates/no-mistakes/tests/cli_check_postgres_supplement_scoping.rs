@@ -280,3 +280,14 @@ fn conditional_column_comment_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_empty_query_scope_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/query-include-scope");
+    assert_saved_fixture(
+        "postgres_empty_query_scope",
+        &["empty", "migration-only", "excluded"]
+            .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+    );
+}

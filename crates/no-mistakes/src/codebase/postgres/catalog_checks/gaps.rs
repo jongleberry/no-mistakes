@@ -21,6 +21,7 @@ pub(super) fn migration_patterns(rule: &RuleDef, live: bool, scope: &Scope) -> O
 )]
 pub(super) fn collect(
     root: &std::path::Path,
+    files: &[std::path::PathBuf],
     config: &NoMistakesConfig,
     rule: &RuleDef,
     schema: Option<&str>,
@@ -54,6 +55,15 @@ pub(super) fn collect(
             let migration_objects =
                 crate::codebase::rules::catalog_rule::scans_migrations_directly(&rule.rule)
                     || super::scope::is_shape_rule(&rule.rule);
+            if !migration_objects
+                && projections
+                    .unresolved
+                    .get(key)
+                    .is_some_and(|gaps| !gaps.is_empty())
+                && !super::super::profiles::has_query_input(root, config, rule, files)?
+            {
+                return Ok(());
+            }
             unresolved.extend(
                 projections
                     .unresolved

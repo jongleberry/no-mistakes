@@ -29,11 +29,10 @@ impl<'a> Projector<'a, '_> {
         projected
     }
 
-    pub(super) fn array_cwd(&mut self, options: &Expression<'a>, cwd: &PathOrigin) -> bool {
+    pub(super) fn array_cwd(&mut self, value: &Expression<'a>, cwd: &PathOrigin) -> bool {
         if cwd.param.is_some() {
-            let value = self.member_initializer(options, "cwd", 0);
-            return matches!(value.map(Expression::get_inner_expression),
-                Some(Expression::Identifier(id)) if self.param_origin(id).is_some());
+            return matches!(value.get_inner_expression(),
+                Expression::Identifier(id) if self.param_origin(id).is_some());
         }
         cwd.atoms()
             .iter()

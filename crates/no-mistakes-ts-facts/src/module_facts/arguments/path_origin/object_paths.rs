@@ -8,6 +8,17 @@ impl<'a> Projector<'a, '_> {
         expression: &Expression<'a>,
         depth: usize,
     ) -> (FxHashMap<String, PathOrigin>, bool) {
+        self.project_object(expression, depth, |origin, _| origin)
+    }
+
+    // Keep any initializer evidence in the same map as its origin so a
+    // spread or computed key replaces or invalidates both together.
+    pub(super) fn project_object<'b, T>(
+        &mut self,
+        expression: &'b Expression<'a>,
+        depth: usize,
+        project: fn(PathOrigin, &'b Expression<'a>) -> T,
+    ) -> (FxHashMap<String, T>, bool) {
         let mut paths = FxHashMap::default();
         let mut unknown = false;
         if depth >= 16 || !self.take() {
@@ -24,7 +35,7 @@ impl<'a> Projector<'a, '_> {
                 let Some(init) = self.const_init(id) else {
                     return (paths, true);
                 };
-                return self.object_shape(init, depth + 1);
+                return self.project_object(init, depth + 1, project);
             }
             other => other,
         };
@@ -37,7 +48,8 @@ impl<'a> Projector<'a, '_> {
         for property in &object.properties {
             match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    let (spread_paths, opaque) = self.object_shape(&spread.argument, depth + 1);
+                    let (spread_paths, opaque) =
+                        self.project_object(&spread.argument, depth + 1, project);
                     // An unknown spread may replace any earlier property.
                     if opaque {
                         paths.retain(|key, _| self.spread_excludes(&spread.argument, key));
@@ -66,7 +78,7 @@ impl<'a> Projector<'a, '_> {
                     {
                         origin = PathOrigin::unknown();
                     }
-                    paths.insert(key.into_owned(), origin);
+                    paths.insert(key.into_owned(), project(origin, &property.value));
                 }
             }
         }

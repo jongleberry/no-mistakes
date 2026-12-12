@@ -192,7 +192,7 @@ export interface ProjectOptions {
 /** Analysis effort for configured rules. `max` preserves the current analysis. */
 export type Effort = "low" | "max";
 
-/** Policy for uncertain rule inputs. `error` makes unresolved PostgreSQL schema replay gaps findings. */
+/** Policy for uncertain rule inputs. `error` reports unresolved PostgreSQL replay gaps for selected queries and schema checks. */
 export type Unanalyzable = "report" | "advise" | "ignore" | "error";
 
 /** YAML options for the opt-in playwright-consistent-component-attribute rule. */

@@ -115,3 +115,48 @@ pub(super) fn record_native_ratchet_scopes(
     scopes.extend(super::plan::write_ratchet_scopes(root, config)?);
     Ok(())
 }
+
+/// Strict replay only matters to a query application with a selected input.
+/// Keep native SQL filters separate from embedded executor filters.
+pub(in crate::codebase::postgres) fn has_query_input(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    files: &[std::path::PathBuf],
+) -> Result<bool> {
+    use crate::codebase::{
+        dependencies::extract::is_indexable, postgres, rules, ts_source::relative_slash_path,
+    };
+
+    let id = rule.rule.as_str();
+    if !super::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(&id)
+        || id == "postgres-lock-written-rows-only"
+    {
+        return Ok(true);
+    }
+    let selected = rules::selected_rule_files(root, config, rule, files)?;
+    if selected.is_empty() {
+        return Ok(false);
+    }
+    if let Some(options) = SqlOptions::for_rule(rule)? {
+        let (include, exclude) = options.native_filters(id);
+        let filter = rules::RuleGlobFilter::new(id, include, exclude)?;
+        let sql = postgres::compile_sql_include(&options.sql_include)?;
+        if selected.iter().any(|path| {
+            let relative = relative_slash_path(root, path);
+            filter.includes(&relative)
+                && postgres::matches_sql_include_relative(path, &relative, &sql)
+        }) {
+            return Ok(true);
+        }
+    }
+    let options: super::EmbeddedSqlRuleOptions = rule.try_rule_options()?;
+    let filter = rules::RuleGlobFilter::new(id, &options.include, &options.exclude)?;
+    let profile = super::collect::embedded_profile(id, &options);
+    let non_ts = super::scans::supports_non_ts(id)
+        && config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
+    Ok(selected.iter().any(|path| {
+        (is_indexable(path) || (non_ts && postgres::supports_non_ts_sql(path, &profile)))
+            && filter.includes(&relative_slash_path(root, path))
+    }))
+}

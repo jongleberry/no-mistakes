@@ -133,7 +133,10 @@ and `advise` retain the warnings for skipped rules or partial evidence.
 `ignore` also skips unresolved checks and retains coverage warnings.
 `error` adds a rule finding when an opaque DDL statement still leaves a
 category of evidence required by the rule unresolved. The finding points to
-the statement and supports the usual SQL disable directives. A saved catalog
+the statement and supports the usual SQL disable directives. A query rule
+that selects no query files emits no replay gap finding. When it selects a
+query file, its migration evidence can still come from outside the query
+include patterns. Coverage warnings remain visible. A saved catalog
 or live database can supply the missing evidence. Ordering-coverage catalogs
 resolve only the column and key metadata their rows prove; a rule that needs
 comments or enum definitions keeps the gap, since ordering rows never carry

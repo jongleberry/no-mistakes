@@ -43,3 +43,34 @@ export async function capture(ids: string[]) {
     await enqueueParcel(batch);
   }
 }
+
+export async function mapped(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    await readRows(ids.slice(i, i + CAP).map(id => JSON.stringify(id)));
+  }
+}
+
+export async function reads(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    ids.includes('sample');
+    ids.join();
+    ids[i].trim();
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function conditional(ids: string[], backup: string[], flag: boolean) {
+  const alias = ids;
+  for (let i = 0; i < ids.length; i += CAP) {
+    replaceSlice((flag ? [alias] : [backup])[0]);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function deep(ids: string[]) {
+  const alias = ids;
+  for (let i = 0; i < ids.length; i += CAP) {
+    replaceSlice([[alias]][0][0]);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}

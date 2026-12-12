@@ -85,11 +85,17 @@ impl<'a> Visit<'a> for CursorGuards {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.opaque |= simple_callee_name(&call.callee).as_deref() == Some("eval");
-        let chunk_slice = self.chunk_arguments
-            && !call.optional
-            && matches!(&call.callee, Expression::StaticMemberExpression(member)
-                if !member.optional && member.property.name == "slice");
-        if !chunk_slice {
+        if let (true, Expression::StaticMemberExpression(member)) =
+            (self.chunk_arguments, &call.callee)
+        {
+            // The receiver of a chained call can be a fresh slice or a single element.
+            if !matches!(
+                member.property.name.as_str(),
+                "slice" | "includes" | "join" | "indexOf" | "lastIndexOf" | "at"
+            ) {
+                self.record_escape(&member.object);
+            }
+        } else {
             self.escaped
                 .extend(cursor_plain_references(&call.callee, true));
         }
@@ -99,10 +105,7 @@ impl<'a> Visit<'a> for CursorGuards {
             } else if let (true, Argument::SpreadElement(spread)) = (self.chunk_arguments, argument)
             {
                 // A direct spread exposes elements, while ...[ids] passes ids itself.
-                if !matches!(
-                    spread.argument.get_inner_expression(),
-                    Expression::Identifier(_)
-                ) {
+                if !direct_spread(spread) {
                     self.record_escape(&spread.argument);
                 }
             } else {

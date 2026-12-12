@@ -55,6 +55,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await readRows(ids.slice(i, i + CAP));",
           "target": "postgres: capture → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 66,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via conditional → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: conditional → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 74,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via deep → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: deep → readRows"
         }
       ],
       "warnings": []

@@ -173,3 +173,23 @@ fn chunk_escape_check_json_snapshot() {
         &[("combined", root, config)],
     );
 }
+
+#[test]
+fn chunk_barrel_alias_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(
+        "query-reached-per-item",
+        "bounded-shapes",
+        "chunk-barrel-alias",
+    );
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "chunk_barrel_alias",
+        &[("combined", root.clone(), config.clone())],
+    );
+    crate::check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "chunk_barrel_alias_queue_only",
+        &[("queue_only", root, config)],
+        &[],
+        &["--skip", "query-reached-per-item"],
+    );
+}

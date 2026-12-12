@@ -1,4 +1,5 @@
-use super::{PathAnchor, PathOrigin};
+use super::{super::ArgumentValue, PathAnchor, PathOrigin};
+use oxc_ast::ast::{Expression, TemplateLiteral};
 
 impl PathOrigin {
     /// Only a proven suffix survives an opaque prefix or lossy projection.
@@ -11,7 +12,7 @@ impl PathOrigin {
     }
 
     /// A slash in the final literal separates it from the interpolation.
-    pub(super) fn template_suffix(&mut self, template: &oxc_ast::ast::TemplateLiteral<'_>) {
+    pub(super) fn template_suffix(&mut self, template: &TemplateLiteral<'_>) {
         self.mark_inexact();
         let Some(last) = template.quasis.last() else {
             return;
@@ -83,6 +84,57 @@ impl PathOrigin {
 }
 
 impl<'a> super::Projector<'a, '_> {
+    pub(super) fn folded_template_path(
+        &mut self,
+        template: &TemplateLiteral<'a>,
+        depth: usize,
+    ) -> Option<PathOrigin> {
+        // A stable module directory is an anchor. Fold the rest as one string
+        // so substitutions cannot introduce artificial component boundaries.
+        let module = matches!(template.expressions.first().map(Expression::get_inner_expression),
+            Some(Expression::StaticMemberExpression(member))
+                if matches!(member.object, Expression::ImportMeta(_))
+                    && member.property.name == "dirname")
+            && template.quasis.first()?.value.raw.is_empty()
+            && self.module_meta_paths_stable();
+        let combined = self.template_text(template, depth, module)?;
+        if module {
+            let tail = PathOrigin::literal(combined.strip_prefix('/')?);
+            return Some(PathOrigin::anchored(PathAnchor::Module).append(tail));
+        }
+        Some(PathOrigin::literal(&combined))
+    }
+
+    pub(super) fn template_text(
+        &mut self,
+        template: &TemplateLiteral<'a>,
+        depth: usize,
+        skip_module: bool,
+    ) -> Option<String> {
+        let mut combined = String::new();
+        for (index, quasi) in template
+            .quasis
+            .iter()
+            .enumerate()
+            .skip(usize::from(skip_module))
+        {
+            quasi.value.cooked?;
+            combined.push_str(&crate::ast::template_quasi_text(quasi));
+            if let Some(expression) = template.expressions.get(index) {
+                let ArgumentValue::Scalar(serde_json::Value::String(value)) =
+                    self.value(expression, depth + 1)
+                else {
+                    return None;
+                };
+                combined.push_str(&value);
+            }
+            if combined.len() > 4096 {
+                return None;
+            }
+        }
+        Some(combined)
+    }
+
     pub(super) fn required_path_join(
         &mut self,
         id: &oxc_ast::ast::IdentifierReference<'a>,

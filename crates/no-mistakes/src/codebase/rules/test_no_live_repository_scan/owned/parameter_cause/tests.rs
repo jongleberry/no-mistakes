@@ -28,6 +28,8 @@ fn parameter_origin(owner: u32) -> PathOrigin {
         inexact_components: false,
         known_join_suffix: 0,
         parameter_parent: false,
+        glob_array_pattern:
+            crate::codebase::ts_source::module_facts::arguments::GlobArrayPattern::None,
         captured_env: None,
         param: Some(0),
         param_member: None,

@@ -1,4 +1,7 @@
-use super::{super::PathValueKind, PathAnchor, PathOrigin};
+use super::{
+    super::{GlobArrayPattern, PathValueKind},
+    PathAnchor, PathOrigin,
+};
 
 impl PathOrigin {
     pub fn unknown() -> Self {
@@ -17,6 +20,7 @@ impl PathOrigin {
             unsafe_node_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
+            glob_array_pattern: GlobArrayPattern::None,
             env: None,
             env_diagnostic: None,
             captured_getter: None,
@@ -49,6 +53,7 @@ impl PathOrigin {
             unsafe_node_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
+            glob_array_pattern: GlobArrayPattern::None,
             env: None,
             env_diagnostic: None,
             captured_getter: None,
@@ -86,6 +91,7 @@ impl PathOrigin {
             unsafe_node_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
+            glob_array_pattern: GlobArrayPattern::None,
             env: None,
             env_diagnostic: None,
             captured_getter: None,

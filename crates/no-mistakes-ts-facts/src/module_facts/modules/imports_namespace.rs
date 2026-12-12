@@ -40,7 +40,7 @@ pub(super) fn runtime_members(
     (!members.is_empty()).then_some(members)
 }
 
-pub(super) fn receiver_use(
+pub(in crate::module_facts) fn receiver_use(
     nodes: &oxc_semantic::AstNodes<'_>,
     member: oxc_semantic::NodeId,
 ) -> bool {

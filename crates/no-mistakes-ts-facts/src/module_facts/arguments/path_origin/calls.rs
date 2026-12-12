@@ -1,6 +1,7 @@
 //! Path arguments for imported calls and the exact import.meta glob API.
 use super::super::{ArgumentValue, ArgumentValues};
 use super::composite::callee_root;
+use super::glob_evidence::{apply_glob_cwd, CwdError};
 use super::{PathAnchor, PathOrigin, Projector};
 use crate::fx::FxHashSet;
 use oxc_ast::ast::*;
@@ -38,27 +39,49 @@ impl<'a> Projector<'a, '_> {
         if !meta_glob && !self.imported_callee(&call.callee, imported, 0) {
             return None;
         }
-        let mut origin = self.argument_origin(call, 0)?;
         if meta_glob {
-            return Some(vite_glob_path(origin, arguments));
+            return Some(vite_glob_path(self.argument_origin(call, 0)?, arguments));
         }
-        // `glob(pattern, { cwd })` resolves the pattern against `cwd`; options this
-        // pass cannot read leave a relative pattern with an unknown base.
+        if let Some(Expression::ArrayExpression(array)) = self
+            .argument_expression(call, 0)
+            .map(Expression::get_inner_expression)
+        {
+            if array.elements.is_empty() || array.elements.len() > 16 {
+                return Some(PathOrigin::unknown());
+            }
+            let cwd = self.glob_cwd(call, true);
+            let elements = array
+                .elements
+                .iter()
+                .map(|element| {
+                    self.project_glob_array_element(element.as_expression(), cwd.clone())
+                })
+                .collect();
+            return Some(PathOrigin::alternatives(elements));
+        }
+        let origin = self.argument_origin(call, 0)?;
         if origin.anchor != PathAnchor::Relative {
             return Some(origin);
         }
+        Some(apply_glob_cwd(origin, self.glob_cwd(call, false)))
+    }
+
+    fn glob_cwd(
+        &mut self,
+        call: &CallExpression<'a>,
+        array: bool,
+    ) -> Result<Option<PathOrigin>, CwdError> {
+        // `glob(pattern, { cwd })` resolves the pattern against `cwd`; options this
+        // pass cannot read leave a relative pattern with an unknown base.
         let options = match self.expanded_argument(call, 1) {
             Some(Some(options)) => options,
-            Some(None) => return Some(origin),
-            None => {
-                origin.mark_inexact();
-                return Some(origin);
-            }
+            Some(None) => return Ok(None),
+            None => return Err(CwdError::Inexact),
         };
         if matches!(options.get_inner_expression(), Expression::Identifier(id)
             if id.name == "undefined" && self.binding_symbol(id).is_none())
         {
-            return Some(origin);
+            return Ok(None);
         }
         let kind = match options.get_inner_expression() {
             Expression::Identifier(id) => self
@@ -71,18 +94,18 @@ impl<'a> Projector<'a, '_> {
             kind,
             Expression::ObjectExpression(_) | Expression::Identifier(_)
         ) {
-            origin.mark_inexact();
-            return Some(origin);
+            return Err(CwdError::Inexact);
         }
         let (mut paths, unknown) = self.object_shape(options, 0);
-        Some(match paths.remove("cwd") {
+        match paths.remove("cwd") {
+            Some(ref cwd) if array && !self.array_cwd(options, cwd) => Err(CwdError::Unknown),
             Some(mut cwd) => {
                 cwd.clear_glob_syntax();
-                cwd.append(origin)
+                Ok(Some(cwd))
             }
-            None if unknown => PathOrigin::unknown(),
-            None => origin,
-        })
+            None if unknown => Err(CwdError::Unknown),
+            None => Ok(None),
+        }
     }
 }
 

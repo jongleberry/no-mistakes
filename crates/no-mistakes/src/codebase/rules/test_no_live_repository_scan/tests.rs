@@ -19,6 +19,8 @@ fn origin(anchor: PathAnchor, segments: &[&str]) -> PathOrigin {
         inexact_components: false,
         known_join_suffix: 0,
         parameter_parent: false,
+        glob_array_pattern:
+            crate::codebase::ts_source::module_facts::arguments::GlobArrayPattern::None,
         captured_env: None,
         param: None,
         param_member: None,

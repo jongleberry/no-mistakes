@@ -96,3 +96,62 @@ fn issue_6346_owned_roots_check_json_snapshot() {
         &cases,
     );
 }
+
+#[test]
+fn downstream_owned_roots_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(
+        "test-no-live-repository-scan",
+        "issue-6346-downstream",
+        "",
+    );
+    let result = crate::check_json_snapshot::assert_saved_fixture_report(
+        "test_no_live_repository_scan_issue_6346_downstream",
+        &[("downstream", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &result["downstream"]["report"];
+    let files = |field: &str| {
+        report[field]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["file"].as_str().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        files("advisories"),
+        ["tests/05-mock.test.ts", "tests/09-cleanup.test.ts"]
+    );
+    assert_eq!(files("rules"), ["tests/live.test.ts"]);
+}
+
+#[test]
+fn downstream_ownership_guards_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(
+        "test-no-live-repository-scan",
+        "issue-6346-downstream-guards",
+        "",
+    );
+    let result = crate::check_json_snapshot::assert_saved_fixture_report(
+        "test_no_live_repository_scan_issue_6346_downstream_guards",
+        &[(
+            "downstream_guards",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let report = &result["downstream_guards"]["report"];
+    let advice = report["advisories"].as_array().unwrap();
+    let live = report["rules"].as_array().unwrap();
+    assert_eq!(advice.len(), 9, "{report}");
+    assert_eq!(live.len(), 7, "{report}");
+    assert_eq!(live[0]["file"], "assets-events.test.ts");
+    assert_eq!(live[0]["line"], 6);
+    assert_eq!(live[1]["file"], "glob-array-origins.test.ts");
+    assert_eq!(live[1]["line"], 11);
+    assert_eq!(live[2]["file"], "glob-escape.test.ts");
+    assert_eq!(live[2]["line"], 21);
+}

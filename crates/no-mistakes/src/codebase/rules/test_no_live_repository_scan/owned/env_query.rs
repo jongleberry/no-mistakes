@@ -84,6 +84,28 @@ impl Owners<'_> {
 }
 
 impl Owners<'_> {
+    pub(super) fn env_path_owned(
+        &self,
+        path: &crate::codebase::ts_source::module_facts::arguments::PathOrigin,
+        site: &ResolvedCallSite,
+        facts: &dyn TsFactLookup,
+    ) -> bool {
+        let Some((name, capture)) = path.environment() else {
+            return false;
+        };
+        let Some(entry) = path.captured_env.as_ref().and_then(|capture| capture.entry) else {
+            return self.env_owned(name, capture, site, facts);
+        };
+        let source = site_source_node(site);
+        !path.inexact_components
+            && site.caller_id.is_some_and(|id| id.0 == entry)
+            && self.env.all_owned(name)
+            && self.proven_target(&source)
+            && !self.closure_unknown(&site.file)
+            && self.caller_blocked(&source, facts).is_none()
+            && self.env_owned(name, None, site, facts)
+    }
+
     pub(super) fn captured_env_owned(
         &self,
         name: &str,

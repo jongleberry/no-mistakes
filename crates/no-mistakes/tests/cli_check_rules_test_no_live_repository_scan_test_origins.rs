@@ -139,7 +139,6 @@ fn test_no_live_repository_scan_test_origin_check_json_snapshot() {
                 | "colocated-options-live"
                 | "colocated-options-unknown"
                 | "module-env-unproven"
-                | "captured-env-function-owned"
                 | "captured-env-setup-live"
                 | "captured-env-setup-unknown"
                 | "captured-env-hook-owned"

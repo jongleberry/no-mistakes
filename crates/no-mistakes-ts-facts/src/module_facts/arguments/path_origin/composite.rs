@@ -105,9 +105,7 @@ impl<'a> Projector<'a, '_> {
                     if !native || self.dirname_has_lexical_dot(inner, depth) {
                         origin.mark_inexact();
                     }
-                    origin
-                        .parent(native && matches!(callee, Expression::Identifier(_)))
-                        .with_value_kind(kind)
+                    origin.parent(native).with_value_kind(kind)
                 } else {
                     if self.exact_url_conversion(call, name, inner) {
                         origin.resolve_relative_base();

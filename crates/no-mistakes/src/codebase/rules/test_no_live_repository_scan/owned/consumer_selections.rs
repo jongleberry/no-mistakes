@@ -24,12 +24,19 @@ pub(super) fn collect(
         .filter(|site| site.detail == specifier)
     {
         let names = match site.kind {
-            RouteKind::Default if !provenance.dynamic_scope => &default_export[..],
+            RouteKind::Default if !provenance.dynamic_scope => {
+                if graph.file_export_is_node_builtin(target, "default") {
+                    &[]
+                } else {
+                    &default_export[..]
+                }
+            }
             RouteKind::Namespace if !provenance.dynamic_scope => {
-                let Some(names) = provenance.namespace_selectors.get(&site.start) else {
+                let Some((names, receiver_calls)) = provenance.namespace_selectors.get(&site.start)
+                else {
                     continue;
                 };
-                if !names
+                if !receiver_calls
                     .iter()
                     .all(|name| graph.file_export_receiver_safe(target, name, facts))
                 {

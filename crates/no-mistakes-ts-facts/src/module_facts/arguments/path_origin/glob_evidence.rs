@@ -1,5 +1,91 @@
 //! Pattern safety before and after verified runtime normalization.
-use super::{PathAnchor, PathOrigin};
+use super::{super::GlobArrayPattern, PathAnchor, PathOrigin, Projector};
+use oxc_ast::ast::Expression;
+
+impl<'a> Projector<'a, '_> {
+    pub(super) fn project_glob_array_element(
+        &mut self,
+        expression: Option<&Expression<'a>>,
+        cwd: Result<Option<PathOrigin>, CwdError>,
+    ) -> PathOrigin {
+        let role = match expression.map(Expression::get_inner_expression) {
+            Some(Expression::StringLiteral(text)) => {
+                literal_glob_role(&crate::ast::js_literal(text))
+            }
+            _ => GlobArrayPattern::Include,
+        };
+        let origin = self.array_glob_pattern(expression);
+        let mut projected = apply_glob_cwd(origin, cwd);
+        let atoms = if projected.alternatives.is_empty() {
+            std::slice::from_mut(&mut projected)
+        } else {
+            &mut projected.alternatives
+        };
+        for atom in atoms {
+            if atom.glob_array_pattern != GlobArrayPattern::Parameter {
+                atom.glob_array_pattern = role;
+            }
+        }
+        projected
+    }
+
+    pub(super) fn array_cwd(&mut self, options: &Expression<'a>, cwd: &PathOrigin) -> bool {
+        if cwd.param.is_some() {
+            let value = self.member_initializer(options, "cwd", 0);
+            return matches!(value.map(Expression::get_inner_expression),
+                Some(Expression::Identifier(id)) if self.param_origin(id).is_some());
+        }
+        cwd.atoms()
+            .iter()
+            .all(|path| !path.dynamic && !path.inexact_components && path.root_tails.is_empty())
+    }
+
+    fn array_glob_pattern(&mut self, expression: Option<&Expression<'a>>) -> PathOrigin {
+        let Some(expression) = expression else {
+            return PathOrigin::unknown();
+        };
+        let origin = self.path_of(expression);
+        if origin.alternatives.is_empty() {
+            return array_pattern_atom(origin);
+        }
+        PathOrigin::alternatives(
+            origin
+                .alternatives
+                .into_iter()
+                .map(array_pattern_atom)
+                .collect(),
+        )
+    }
+}
+
+fn literal_glob_role(pattern: &str) -> GlobArrayPattern {
+    // Brace expansion and escape handling can change the prefix before fast-glob
+    // separates includes from exclusions.
+    if !pattern.starts_with('!') || pattern.starts_with("!(") || pattern.contains(['{', '}', '\\'])
+    {
+        return GlobArrayPattern::Include;
+    }
+    if pattern.contains('/') {
+        GlobArrayPattern::Exclusion
+    } else {
+        GlobArrayPattern::BasenameExclusion
+    }
+}
+
+fn array_pattern_atom(mut pattern: PathOrigin) -> PathOrigin {
+    // An inexact expression or a runtime suffix needs its own glob syntax proof.
+    if pattern.inexact_components || !pattern.root_tails.is_empty() {
+        return PathOrigin::unknown();
+    }
+    if pattern.param.is_some() {
+        if !pattern.segments.is_empty() || pattern.parameter_parent {
+            return PathOrigin::unknown();
+        }
+        // Mark the pattern before applying cwd, which can have its own parameter.
+        pattern.glob_array_pattern = GlobArrayPattern::Parameter;
+    }
+    pattern
+}
 
 impl PathOrigin {
     pub(super) fn normalized_parent_steps(&mut self) {
@@ -58,5 +144,29 @@ impl PathOrigin {
                         .any(|segment| segment.contains(['(', ')']));
             }
         }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum CwdError {
+    Inexact,
+    Unknown,
+}
+
+pub(super) fn apply_glob_cwd(
+    mut pattern: PathOrigin,
+    cwd: Result<Option<PathOrigin>, CwdError>,
+) -> PathOrigin {
+    if pattern.anchor != PathAnchor::Relative {
+        return pattern;
+    }
+    match cwd {
+        Ok(Some(cwd)) => cwd.append(pattern),
+        Err(CwdError::Inexact) => {
+            pattern.mark_inexact();
+            pattern
+        }
+        Err(CwdError::Unknown) => PathOrigin::unknown(),
+        Ok(None) => pattern,
     }
 }

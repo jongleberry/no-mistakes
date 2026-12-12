@@ -106,7 +106,12 @@ pub(crate) fn check_with_graph(
                 {
                     continue;
                 }
-                let origin = ts.and_then(|ts| provenance::scan_origin(ts, site));
+                let std::ops::ControlFlow::Continue(origin) =
+                    asset_paths.scan_origin(ts, site, &options, &fixture_dirs)
+                else {
+                    continue;
+                };
+                let origin = origin.as_deref();
                 let verdict = match scan {
                     Scan::Unresolved => {
                         Verdict::Unresolved("the receiver of this call is not resolved")
@@ -115,7 +120,7 @@ pub(crate) fn check_with_graph(
                 };
                 let ownership = ((matches!(verdict, Verdict::Unresolved(_))
                     || origin.is_some_and(|origin| {
-                        origin.anchor == PathAnchor::SharedTemp && origin.env.is_some()
+                        origin.anchor == PathAnchor::SharedTemp && origin.environment().is_some()
                     }))
                     && scan == Scan::Resolved
                     && !provenance::unsafe_glob_pattern(origin, site))

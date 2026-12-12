@@ -1,4 +1,7 @@
 //! Match a live enumeration root against the configured runtime-asset roots.
+#[path = "assets/array.rs"]
+mod array;
+
 use super::config::RuntimeAsset;
 use super::enumerators::{has_flat_traversal, is_glob, uses_glob_root, uses_node_glob_syntax};
 use super::owned::path_provenance;
@@ -8,8 +11,8 @@ use crate::codebase::rules::call_policy::call_argument_values;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnchor, PathOrigin};
 use crate::fx::FxHashMap;
-use no_mistakes_invocation::RepoPath;
 use no_mistakes_invocation::platform::path::is_windows_host;
+use no_mistakes_invocation::RepoPath;
 use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
 

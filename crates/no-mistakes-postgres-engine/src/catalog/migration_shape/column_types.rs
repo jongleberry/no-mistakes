@@ -9,6 +9,21 @@ pub(in crate::catalog) struct ColumnTypeGap {
     pub(in crate::catalog) comment_known: bool,
 }
 
+#[derive(Debug, Clone)]
+pub(super) struct DomainType {
+    name: String,
+    storage: Option<String>,
+}
+
+impl DomainType {
+    pub(super) fn new(state: &super::SchemaState, name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            storage: state.domain_storage_type(name).map(str::to_owned),
+        }
+    }
+}
+
 impl SchemaCatalog {
     pub(in crate::catalog) fn with_unknown_column_types(
         mut self,
@@ -33,7 +48,17 @@ impl SchemaCatalog {
             .domain_types
             .get(table)?
             .get(column)
-            .map(String::as_str)
+            .map(|domain| domain.name.as_str())
+    }
+
+    pub fn shape_domain_storage(&self, table: &str, column: &str) -> Option<&str> {
+        self.locations
+            .shape
+            .domain_types
+            .get(table)?
+            .get(column)?
+            .storage
+            .as_deref()
     }
 
     pub fn shape_column_type_known(&self, table: &str, column: &str) -> bool {

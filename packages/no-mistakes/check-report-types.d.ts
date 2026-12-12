@@ -87,7 +87,10 @@ export interface CheckReport {
   /** Present only when requested; declaration evidence, not runtime closure. */
   runnerConfigDeadlines?: RunnerConfigDeadlineEvidence[];
   codebase: UniqueExportFinding[];
-  /** Scoped PostgreSQL query warnings name omitted relations and include known migration locations. */
+  /**
+   * Scoped PostgreSQL query warnings name omitted relations and include known migration locations.
+   * Lifecycle checks warn about unresolved types when they could change a match.
+   */
   warnings: string[];
   /**
    * SQL-looking member `.query` calls that were not proven to be executors.

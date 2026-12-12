@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "03-controls.sql",
+          "line": 2,
+          "message": "03-controls.sql: table:public.archived: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE archived (status text, sent_at timestamptz, failed_at timestamp, retry_sent_at public.event_time);",
+          "target": "table:public.archived"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "omitted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02-tables.sql",
+          "line": 2,
+          "message": "02-tables.sql: table:public.letters: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE letters (status text, sent_at timestamptz, failed_at timestamp);",
+          "target": "table:public.letters"
+        }
+      ],
+      "warnings": [
+        "postgres-status-with-lifecycle-timestamps skipped checks with unresolved PostgreSQL column types (first at 02-tables.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "supplied": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02-tables.sql",
+          "line": 1,
+          "message": "02-tables.sql: table:public.parcels: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE parcels (status text, sent_at public.event_time, failed_at public.clock_time);",
+          "target": "table:public.parcels"
+        },
+        {
+          "file": "02-tables.sql",
+          "line": 2,
+          "message": "02-tables.sql: table:public.letters: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE letters (status text, sent_at timestamptz, failed_at timestamp);",
+          "target": "table:public.letters"
+        },
+        {
+          "file": "02-tables.sql",
+          "line": 5,
+          "message": "02-tables.sql: table:public.dispatches: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE dispatches (status text, sent_at public.dispatch_time, failed_at timestamp);",
+          "target": "table:public.dispatches"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -12,7 +12,6 @@ mod members;
 mod ordering;
 mod primary_keys;
 pub(super) use column_types::{ColumnTypeGap, UnknownColumnTypes};
-
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Default)]
@@ -21,7 +20,7 @@ pub(super) struct MigrationLocations {
     unknown: BTreeMap<String, BTreeSet<Category>>,
     incomplete: BTreeSet<Category>,
     unknown_types: UnknownColumnTypes,
-    domain_types: BTreeMap<String, BTreeMap<String, String>>,
+    domain_types: BTreeMap<String, BTreeMap<String, column_types::DomainType>>,
     complete_before_type_gaps: bool,
     pub(super) unobserved_view_moves: bool,
     known_primary_keys: BTreeSet<String>,
@@ -126,7 +125,10 @@ impl SchemaCatalog {
                             .domain_types
                             .entry(table.clone())
                             .or_default()
-                            .insert(column.name.clone(), domain_type.clone());
+                            .insert(
+                                column.name.clone(),
+                                column_types::DomainType::new(state, domain_type),
+                            );
                     }
                 }
             }

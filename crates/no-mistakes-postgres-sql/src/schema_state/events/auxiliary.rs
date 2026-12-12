@@ -49,6 +49,7 @@ pub enum SqlSchemaAuxiliaryEvent {
     CreateDomain {
         name: SqlQualifiedName,
         base: Option<SqlQualifiedName>,
+        base_type: String,
     },
     DropDomain {
         name: SqlQualifiedName,

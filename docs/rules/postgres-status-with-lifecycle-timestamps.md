@@ -15,7 +15,11 @@ whose `generated` is not set. An enum is reported the same way as `text`.
 A lifecycle column is not generated, stores one timestamp, and has a name
 that is `<verb>_at` or ends with `_<verb>_at` for a verb in `lifecycleVerbs`.
 The type is `timestamp` or `timestamptz`, optionally with a precision and
-`with time zone` or `without time zone`. A name such as `timestamp_status`
+`with time zone` or `without time zone`. A domain over a scalar timestamp also counts.
+For example, after `CREATE DOMAIN public.event_time AS timestamptz`,
+`sent_at public.event_time` counts for `sent`. A domain over `text` or
+`timestamp[]` and an array of timestamp domains do not count.
+A name such as `timestamp_status`
 does not count. Array types such as `timestamp[]` do not count, and neither does
 a generated projection of `status`. `payment_failed_at` counts for `failed`.
 `resent_at` does not count for `sent`. A `date` column does not count.
@@ -28,9 +32,9 @@ names the first stored status column in ordinal order, then the lifecycle
 columns in ordinal order. A generated `status` beside a stored `state` names
 `state`. A generated status alone passes.
 
-When unresolved type evidence prevents identifying a stored status beside
-enough lifecycle timestamps, the rule warns. A resolved stored status still
-produces a finding.
+The rule warns when an unresolved status or lifecycle type could change
+whether a table matches. If known columns already meet the threshold, the
+rule reports the table. If even all candidates together fall short, it stays silent.
 
 ## Valid example
 

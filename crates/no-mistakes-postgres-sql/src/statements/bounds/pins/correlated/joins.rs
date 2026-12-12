@@ -17,7 +17,7 @@ impl JoinScope {
 
     pub(super) fn finish(self, frame: &mut Frame) {
         // Resolve child reads before exposing the alias for the whole join.
-        self.reads.finish(frame, Scope::resolve_reads);
+        self.reads.finish_join(frame);
         // LATERAL already used its preceding-source snapshot. Later children cannot shadow it.
         frame.join_qualifiers.extend(
             frame

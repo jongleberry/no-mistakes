@@ -52,3 +52,19 @@ DELETE FROM public.reservations
 WHERE id IN (SELECT id FROM public.booking_labels AS local_view(label) LIMIT 1);
 DELETE FROM public.reservations
 WHERE id IN (SELECT candidate_id FROM reservations AS local_booking(label) LIMIT 1);
+DELETE FROM public.reservations WHERE id IN (
+  SELECT paired.candidate_id
+  FROM (
+    JSON_TABLE((SELECT to_jsonb(id)), '$' COLUMNS (candidate_id int PATH '$')) AS j
+    CROSS JOIN (VALUES (1)) AS seed(n)
+  ) AS paired CROSS JOIN pg_catalog.abs(1) AS extra
+  LIMIT 1
+);
+DELETE FROM public.reservations WHERE id IN (
+  SELECT paired.candidate_id
+  FROM (
+    JSON_TABLE((SELECT to_jsonb(1)), '$' COLUMNS (candidate_id int PATH '$')) AS j
+    CROSS JOIN (VALUES (1)) AS seed(n)
+  ) AS paired CROSS JOIN pg_catalog.abs(1) AS extra
+  LIMIT 1
+);

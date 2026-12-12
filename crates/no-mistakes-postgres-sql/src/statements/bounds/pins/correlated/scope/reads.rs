@@ -21,6 +21,22 @@ impl ScopedReads {
         frame: &mut Frame,
         resolve: fn(&Scope, &mut Vec<SqlBareRead>),
     ) {
+        let reads = frame.reads.split_off(self.reads);
+        self.resolve(frame, reads, resolve);
+    }
+
+    pub(in super::super) fn finish_join(self, frame: &mut Frame) {
+        // A join alias scopes its direct references. Nested queries still propagate
+        // their unresolved reads to the enclosing query's complete FROM scope.
+        self.resolve(frame, Vec::new(), Scope::resolve_reads);
+    }
+
+    fn resolve(
+        self,
+        frame: &mut Frame,
+        mut reads: Vec<SqlBareRead>,
+        resolve: fn(&Scope, &mut Vec<SqlBareRead>),
+    ) {
         let mut candidates = None;
         frame.join_qualifiers.extend(
             frame
@@ -37,7 +53,6 @@ impl ScopedReads {
                     read
                 }),
         );
-        let mut reads = frame.reads.split_off(self.reads);
         for (column, sites) in std::mem::replace(&mut frame.bare, self.bare) {
             if !frame.scope.whole_rows.contains(&column) {
                 reads.push(bare::read(column, sites));

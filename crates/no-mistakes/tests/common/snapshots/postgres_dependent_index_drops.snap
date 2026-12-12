@@ -106,6 +106,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM public.reservations",
           "target": "table:reservations"
+        },
+        {
+          "file": "dependent-index-drops-parent-only-queries.sql",
+          "line": 55,
+          "message": "dependent-index-drops-parent-only-queries.sql:55: DELETE can remove every row of reservations; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM public.reservations WHERE id IN (",
+          "target": "table:reservations"
         }
       ],
       "warnings": [

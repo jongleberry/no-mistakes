@@ -56,6 +56,7 @@ fn exact_candidate_hashing_covers_values_and_map_order_without_erasing_identity(
         ValueExpression::Callable(CallableId(1)),
         ValueExpression::Super(CallableId(1)),
         ValueExpression::Awaited(Arc::clone(&base)),
+        ValueExpression::OpaqueMember(Arc::clone(&base)),
         ValueExpression::Member(Arc::clone(&base), "get".into()),
         ValueExpression::Nullish(Arc::clone(&base), Arc::new(ValueExpression::Null)),
         ValueExpression::Default(Arc::clone(&base), Arc::new(ValueExpression::Undefined)),

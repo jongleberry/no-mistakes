@@ -86,6 +86,7 @@ impl ValueFlowResolution<'_, '_> {
             ValueExpression::Call(offset, end) => self.returned(path, *offset, *end),
             // A conditional element used to be Unknown. Keep that flow value.
             ValueExpression::Derived(_)
+            | ValueExpression::OpaqueMember(_)
             | ValueExpression::Either(_, _)
             | ValueExpression::ShortCircuit(_, _, _)
             | ValueExpression::Scalar(_)

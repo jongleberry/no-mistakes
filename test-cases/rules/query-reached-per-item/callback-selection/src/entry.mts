@@ -1,7 +1,7 @@
 import { write } from './db.mjs';
 
 type Callback = (id: string) => Promise<void>;
-declare function make(): Callback;
+declare function make(): Callback & Record<string, Callback>;
 
 async function clean(_id: string) {}
 async function save(id: string) {
@@ -34,4 +34,11 @@ export async function run(rows: string[], flag: boolean, other: boolean, key: st
   const computed = ((flag ? save : clean) as unknown as Record<string, Callback>)[key];
   await forEachRow(rows, computed);
   await forEachRow(rows, flag ? make() : clean);
+
+  await forEachRow(rows, make()[key]);
+  const registry = make();
+  await forEachRow(rows, registry[key]);
+  await forEachRow(rows, flag ? make()[key] : clean);
+  const selectedRegistry = flag ? make()[key] : clean;
+  await forEachRow(rows, selectedRegistry);
 }

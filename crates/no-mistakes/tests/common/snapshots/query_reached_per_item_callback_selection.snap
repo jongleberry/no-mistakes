@@ -41,6 +41,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:13)",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, flag ? make() : clean);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 38,
+              "sourceLine": "await forEachRow(rows, make()[key]);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 38,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:13)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, make()[key]);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 40,
+              "sourceLine": "await forEachRow(rows, registry[key]);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 40,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:13)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, registry[key]);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 41,
+              "sourceLine": "await forEachRow(rows, flag ? make()[key] : clean);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 41,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:13)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, flag ? make()[key] : clean);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 43,
+              "sourceLine": "await forEachRow(rows, selectedRegistry);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 43,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:13)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, selectedRegistry);"
         }
       ],
       "codebase": [],

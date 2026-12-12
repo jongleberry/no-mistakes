@@ -28,6 +28,10 @@ fn walks_member_awaited_alternatives_and_containers() {
         names(&ValueExpression::Awaited(Arc::new(named("inner")))),
         ["inner"]
     );
+    assert_eq!(
+        names(&ValueExpression::OpaqueMember(Arc::new(named("receiver")))),
+        ["receiver"]
+    );
     let left = Arc::new(named("left"));
     let right = Arc::new(named("right"));
     assert_eq!(

@@ -223,3 +223,13 @@ export function skippedInner() { equal(1, 1); skipInner() }
 export function skippedChain() { equal(1, 1); activateInner(null) }
 function throughChain() { activateInner() }
 export function wrappedChain() { equal(1, 1); throughChain() }
+
+function byMode(mode: number, callback: () => void) { callback() }
+function chooseMode(flag: boolean) {
+  if (flag) return byMode.bind(null, 1)
+  return byMode.bind(null, -1)
+}
+export function boundFactory(flag: boolean) {
+  const runner = chooseMode(flag)
+  runner(verify)
+}

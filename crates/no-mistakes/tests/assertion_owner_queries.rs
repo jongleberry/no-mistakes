@@ -193,6 +193,7 @@ fn assertion_owner_queries_use_the_active_default_and_skip_generator_bodies() {
         ("conditionalArm", false),
         ("chainedOverride", false),
         ("chainedOmission", true),
+        ("boundFactory", true),
         ("boundOmitted", true),
         ("dispatchedNull", false),
         ("dispatchedUndefined", true),

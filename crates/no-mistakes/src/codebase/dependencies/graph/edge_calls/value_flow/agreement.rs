@@ -15,8 +15,9 @@ pub(super) fn agreed_value(values: Vec<FlowValue>) -> FlowValue {
         (value, provenance)
     });
     // Parameters supply a default candidate; indexed return lists are non-empty.
-    let (first, mut shared) = values.next().expect("agreement requires a candidate value");
-    for (value, provenance) in values {
+    let (mut first, mut shared) = values.next().expect("agreement requires a candidate value");
+    for (mut value, provenance) in values {
+        intersect_literals(&mut first, &mut value);
         if value != first {
             return FlowValue::Unknown;
         }
@@ -81,5 +82,45 @@ fn normalize(value: FlowValue, provenance: &mut Provenance) -> FlowValue {
             receiver,
         },
         other => other,
+    }
+}
+
+// A literal proof can differ without changing the layout of later arguments.
+// Keep only common proofs before comparing the normalized callable shapes.
+fn intersect_literals(left: &mut FlowValue, right: &mut FlowValue) {
+    match (left, right) {
+        (
+            FlowValue::Bound {
+                target: a,
+                arguments: left,
+            },
+            FlowValue::Bound {
+                target: b,
+                arguments: right,
+            },
+        ) => {
+            intersect_literals(a, b);
+            for (a, b) in left.iter_mut().zip(right) {
+                if let (
+                    BoundArguments::Known {
+                        defined_literals: a,
+                        ..
+                    },
+                    BoundArguments::Known {
+                        defined_literals: b,
+                        ..
+                    },
+                ) = (a, b)
+                {
+                    a.retain(|slot| b.binary_search(slot).is_ok());
+                    b.clone_from(a);
+                }
+            }
+        }
+        (FlowValue::Promise(a), FlowValue::Promise(b))
+        | (FlowValue::Returned { executor: a, .. }, FlowValue::Returned { executor: b, .. }) => {
+            intersect_literals(a, b);
+        }
+        _ => {}
     }
 }

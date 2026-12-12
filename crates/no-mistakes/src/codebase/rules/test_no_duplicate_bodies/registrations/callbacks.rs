@@ -21,7 +21,7 @@ pub(super) fn registered_callback<'a>(
         [_, callback] => inline_callback(callback),
         [_, second, last] => match runner {
             Runner::Node | Runner::Playwright => inline_callback(second).or_else(|| {
-                object_options(semantic, second)?;
+                known_options(semantic, runner, second)?;
                 inline_callback(last)
             }),
             Runner::Vitest | Runner::Global => match inline_callback(second) {
@@ -35,14 +35,18 @@ pub(super) fn registered_callback<'a>(
 }
 
 // A function in the second slot makes both runners ignore the third argument.
-// Only a literal or a direct const binding proves that the value is an object.
-fn object_options(semantic: &Semantic<'_>, arg: &Argument<'_>) -> Option<()> {
+fn known_options(semantic: &Semantic<'_>, runner: Runner, arg: &Argument<'_>) -> Option<()> {
     let value = arg.as_expression()?.get_inner_expression();
+    if runner == Runner::Node && (value.is_null() || value.is_void()) {
+        return Some(());
+    }
     let Expression::Identifier(id) = value else {
         return matches!(value, Expression::ObjectExpression(_)).then_some(());
     };
     let scope = semantic.scoping();
-    let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
+    let Some(symbol) = scope.get_reference(id.reference_id.get()?).symbol_id() else {
+        return (runner == Runner::Node && value.is_undefined()).then_some(());
+    };
     let AstKind::VariableDeclarator(decl) = semantic.nodes().kind(scope.symbol_declaration(symbol))
     else {
         return None;

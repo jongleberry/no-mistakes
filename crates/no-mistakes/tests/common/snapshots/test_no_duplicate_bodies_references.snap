@@ -1,8 +1,27 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
+  "omitted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "omitted.test.js",
+          "line": 4,
+          "message": "Identical test bodies: \"left\" at omitted.test.js:4, \"right\" at omitted.test.js:5, \"ahead\" at omitted.test.js:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"left\", null, () => turn());"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "references": {
     "exitCode": 1,
     "report": {

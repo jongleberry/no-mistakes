@@ -18,9 +18,11 @@ files to compare. Use `exclude` to omit files from the comparison.
 
 For imports from `node:test` and `@playwright/test`, the rule compares the
 inline function in the second argument even when a third argument is present.
-It compares an inline third argument only when the second argument is an
+It compares an inline third argument when the second argument is an
 object literal or a local `const` bound directly to one. For example,
 `const options = {};` lets the rule compare `test("east", options, () => shared())`.
+Node also accepts `null`, the global `undefined` and `void` expressions in place
+of options, so the rule compares the third argument in those cases too.
 It skips `test("north", northCallback, () => ignored())` because a function
 in the second slot makes the runner ignore the third. The rule also skips
 ambiguous values such as imported options, mutable variables and factory calls.

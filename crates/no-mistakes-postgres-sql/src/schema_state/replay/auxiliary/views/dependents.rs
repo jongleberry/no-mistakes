@@ -1,6 +1,7 @@
-use super::{
-    resolve, BTreeMap, BTreeSet, Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName,
-};
+mod edges;
+
+use super::{resolve, BTreeSet, Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName};
+pub(super) use edges::dependent_view_keys;
 
 pub(in crate::schema_state::replay) fn cascade_relation_dependents(
     state: &mut SchemaState,
@@ -27,7 +28,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
     if roots.is_empty() {
         return;
     }
-    let deleted = dependent_view_keys(state, roots);
+    let deleted = dependent_view_keys(state, roots, false);
     let mut retired = if proven_roots {
         super::rename::retire_cascade_destinations(state, &deleted)
     } else {
@@ -122,7 +123,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
         return;
     }
     let mut possible: BTreeSet<_> = if cascade {
-        dependent_view_keys(state, roots)
+        dependent_view_keys(state, roots, true)
     } else {
         roots.iter().cloned().collect()
     };
@@ -173,38 +174,4 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
     if cascade && !possible.is_empty() {
         super::named::invalidate_relation_cascade_in(state, &possible, at, visited);
     }
-}
-
-pub(super) fn dependent_view_keys(
-    state: &SchemaState,
-    roots: &[RelationKey],
-) -> BTreeSet<RelationKey> {
-    let mut by_dependency = BTreeMap::<_, Vec<_>>::new();
-    for (key, view) in state
-        .relations
-        .iter()
-        .filter_map(|(key, rel)| rel.view.as_ref().map(|view| (key, view)))
-    {
-        for dependency in view
-            .dependencies
-            .iter()
-            .chain(&view.regclass_dependencies)
-            .chain(&view.row_type_dependencies)
-        {
-            by_dependency
-                .entry(dependency.clone())
-                .or_default()
-                .push(key.clone());
-        }
-    }
-    let mut visited = BTreeSet::new();
-    let mut queue = roots.to_vec();
-    while let Some(key) = queue.pop() {
-        if visited.insert(key.clone()) {
-            if let Some(children) = by_dependency.remove(&key) {
-                queue.extend(children);
-            }
-        }
-    }
-    visited
 }

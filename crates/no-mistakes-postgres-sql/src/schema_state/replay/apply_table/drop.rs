@@ -1,4 +1,4 @@
-use super::super::{auxiliary, resolve};
+use super::super::{auxiliary, dependencies, resolve};
 use super::owned_index_keys;
 use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName,
@@ -76,6 +76,7 @@ mod dependents;
 pub(in crate::schema_state::replay) use conditional::{
     mark_possible_drop, record_conditional_drop, retire_absent_table,
 };
+use dependents::invalidate_possible_dependents;
 mod markers;
 mod rename;
 mod renamed;

@@ -2,6 +2,35 @@ use super::replay_review_fixture;
 use no_mistakes_postgres_sql::SchemaRelationKind;
 
 #[test]
+fn possible_view_cascade_matches_unresolved_creation_paths() {
+    let state = replay_review_fixture("follow-up-view-cascade-candidates.sql");
+    for name in ["child_view", "grandchild_view"] {
+        let view = state
+            .relation("public", name)
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap();
+        assert!(!view.has_proven_presence(), "{name}");
+        assert_eq!(
+            state.omitted_relation_kind(&("public".into(), name.into())),
+            None
+        );
+    }
+    let independent = state
+        .relation("archive", "independent_view")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(independent.has_proven_presence());
+    assert_eq!(
+        state.omitted_relation_kind(&("archive".into(), "independent_view".into())),
+        Some(SchemaRelationKind::View)
+    );
+}
+
+#[test]
 fn view_binding_follow_up_cascade_requires_proven_root_removal() {
     let state = replay_review_fixture("follow-up-view-cascade-root.sql");
     for name in ["moved_child", "table_moved"] {

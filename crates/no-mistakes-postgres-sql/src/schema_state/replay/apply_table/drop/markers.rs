@@ -1,5 +1,4 @@
-use crate::schema_state::{OpaqueTablePresence, SchemaProvenance, SchemaState, SqlQualifiedName};
-use std::collections::BTreeSet;
+use crate::schema_state::{OpaqueTablePresence, SchemaState, SqlQualifiedName};
 
 pub(super) fn table_roots_are_proven(state: &SchemaState, keys: &[(String, String)]) -> bool {
     keys.iter().all(|key| {

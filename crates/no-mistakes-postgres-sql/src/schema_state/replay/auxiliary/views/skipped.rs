@@ -145,7 +145,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_targets(
     if targets.is_empty() {
         return;
     }
-    let affected = dependent_view_keys(state, &targets);
+    let affected = dependent_view_keys(state, &targets, false);
     super::super::relations::invalidate_policy_relation_references(state, &affected, at);
     for key in affected {
         if let Some(view) = state

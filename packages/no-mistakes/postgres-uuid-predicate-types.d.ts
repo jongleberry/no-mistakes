@@ -24,6 +24,6 @@ export interface PostgresNoTransformedUuidPredicatesOptions {
   checkTransformedJoins?: boolean;
   effort?: Effort;
   unanalyzable?: Unanalyzable;
-  /** Covers unknown index state when a sibling equality binds a runtime join key. */
+  /** Compatible alias of `unanalyzable`, using the legacy `fail` spelling. */
   unanalyzableSql?: PostgresUuidPredicateUnanalyzableSql;
 }

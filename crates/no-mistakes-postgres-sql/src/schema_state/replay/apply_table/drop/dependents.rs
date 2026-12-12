@@ -5,6 +5,7 @@ pub(super) fn cascade_proven_dependents<'a>(
     tables: impl Iterator<Item = &'a (String, String)>,
     other_roots: impl Iterator<Item = (String, String)>,
     at: &SchemaProvenance,
+    proven_roots: bool,
 ) {
     let row_types: BTreeSet<_> = tables.cloned().collect();
     let roots = row_types
@@ -12,7 +13,7 @@ pub(super) fn cascade_proven_dependents<'a>(
         .cloned()
         .chain(other_roots)
         .collect::<Vec<_>>();
-    auxiliary::cascade_relation_dependents(state, &roots, at);
+    auxiliary::cascade_relation_dependents(state, &roots, at, proven_roots);
     auxiliary::cascade_relation_bases(state, &row_types, at);
 }
 

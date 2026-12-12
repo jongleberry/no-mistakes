@@ -6,12 +6,14 @@ pub(in crate::schema_state::replay) fn cascade_relation_dependents(
     state: &mut SchemaState,
     roots: &[RelationKey],
     at: &SchemaProvenance,
+    proven_roots: bool,
 ) {
     cascade_relation_dependents_in(
         state,
         roots,
         at,
         &mut super::named::CascadeVisited::default(),
+        proven_roots,
     );
 }
 
@@ -20,24 +22,24 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
     roots: &[RelationKey],
     at: &SchemaProvenance,
     visited: &mut super::named::CascadeVisited,
+    proven_roots: bool,
 ) {
     if roots.is_empty() {
         return;
     }
     let deleted = dependent_view_keys(state, roots);
+    let mut retired = if proven_roots {
+        super::rename::retire_cascade_destinations(state, &deleted)
+    } else {
+        BTreeSet::new()
+    };
     let mut row_types = BTreeSet::new();
-    let mut retired = super::rename::retire_cascade_destinations(state, &deleted);
     for key in &deleted {
-        if state
-            .relations
-            .remove(key)
-            .is_some_and(|rel| {
-                row_types.insert(key.clone());
-                rel.view.is_some()
-            })
-            && !state.possible_tables.contains_key(key)
-        {
-            retired.insert(key.clone());
+        if let Some(relation) = state.relations.remove(key) {
+            row_types.insert(key.clone());
+            if relation.view.is_some() && proven_roots && !state.possible_tables.contains_key(key) {
+                retired.insert(key.clone());
+            }
         }
     }
     if !retired.is_empty() {

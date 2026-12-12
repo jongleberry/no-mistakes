@@ -41,7 +41,7 @@ pub(super) fn drop_function_in(
             uncertain.push(relation.clone());
         }
     }
-    views::cascade_relation_dependents_in(state, &dropped, at, visited);
+    views::cascade_relation_dependents_in(state, &dropped, at, visited, false);
     views::invalidate_possible_removals_in(
         state,
         &uncertain,

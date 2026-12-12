@@ -158,6 +158,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let cases = [
         "follow-up-view-cascade",
+        "follow-up-view-cascade-root",
         "follow-up-view-cascade-table",
         "follow-up-view-create",
         "follow-up-view-kind",
@@ -173,6 +174,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
     );
     for (case, target) in [
         ("follow-up-view-cascade", "table:sample_view"),
+        ("follow-up-view-cascade-root", "table:confirmed_moved"),
         ("follow-up-view-create", "table:samples"),
         ("follow-up-view-rename-cascade", "table:moved"),
     ] {

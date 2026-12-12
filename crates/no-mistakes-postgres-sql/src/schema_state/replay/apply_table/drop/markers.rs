@@ -1,4 +1,14 @@
-use crate::schema_state::{OpaqueTablePresence, SchemaState, SqlQualifiedName};
+use crate::schema_state::{OpaqueTablePresence, SchemaProvenance, SchemaState, SqlQualifiedName};
+use std::collections::BTreeSet;
+
+pub(super) fn table_roots_are_proven(state: &SchemaState, keys: &[(String, String)]) -> bool {
+    keys.iter().all(|key| {
+        let relation = &state.relations[key];
+        relation.view.is_none()
+            && !state.possibly_removed_tables.contains(key)
+            && !relation.may_be_absent()
+    })
+}
 
 pub(super) fn unambiguous_persistent_schema<'a>(
     state: &'a SchemaState,

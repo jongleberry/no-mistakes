@@ -68,7 +68,7 @@ pub(super) fn drop_server_tables(
         })
         .collect();
     let replacement_keys = replacements.iter().map(|(key, _)| key.clone()).collect();
-    apply_table::drop_resolved_keys(state, tables, true, &replacement_keys, provenance);
+    apply_table::drop_resolved_keys(state, tables, true, &replacement_keys, provenance, false);
     for (key, candidates) in replacements {
         let mut replacement =
             apply_table::empty_relation(key.clone(), SchemaRelationKind::Table, provenance);

@@ -2,6 +2,22 @@ use super::replay_review_fixture;
 use no_mistakes_postgres_sql::SchemaRelationKind;
 
 #[test]
+fn view_binding_follow_up_cascade_requires_proven_root_removal() {
+    let state = replay_review_fixture("follow-up-view-cascade-root.sql");
+    for name in ["moved_child", "table_moved"] {
+        assert!(state.relation("public", name).is_none(), "{name}");
+        let binding = ("public".into(), name.into());
+        assert!(state
+            .opaque_statements
+            .iter()
+            .any(|gap| gap.target.as_ref() == Some(&binding)));
+    }
+    let replacement = state.relation("public", "confirmed_moved").unwrap();
+    assert_eq!(replacement.kind, SchemaRelationKind::Table);
+    assert!(replacement.coverage.all_proven());
+}
+
+#[test]
 fn view_binding_follow_up_cascade_keeps_the_possible_table_definition() {
     let state = replay_review_fixture("follow-up-view-cascade-table.sql");
     let key = ("public".into(), "sample_view".into());

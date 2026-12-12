@@ -89,4 +89,5 @@ fixture. Keep comments out of published JSON manifests.
 ## Related rules
 
 [`package-json-required-fields`](package-json-required-fields.md) checks
-manifest conventions. Node.js package export requirements
+manifest conventions. Node.js requires every `exports` target to be a relative
+URL that starts with `./`; this rule enforces that prefix.

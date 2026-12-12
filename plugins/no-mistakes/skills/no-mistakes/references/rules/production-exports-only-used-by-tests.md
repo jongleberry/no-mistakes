@@ -194,9 +194,9 @@ ternary, spread, object or array element, class field, `return wrap(...)`,
 binding with any other reference (an alias, `{ r }`, `[r]`, `return r`, `r || o`,
 a call, spread or reassignment). Whole-binding use is judged only inside the
 declaring module: an exported `const X = dynamic(...)` that another module
-consumes still proves `default`, an accepted limitation. A block-bodied arrow loader and a dynamic import
-sharing a line and specifier with an unproven one. A proven name the target does
-not export, or a specifier that does not resolve, is also still reported.
+consumes still proves `default`, an accepted limitation. A block-bodied arrow loader, and a dynamic import sharing
+a line and specifier with an unproven one, also keep the advisory. A proven name
+the target does not export, or a specifier that does not resolve, is also still reported.
 Rewrite the import into one of the forms above, or use a static import.
 
 ## Type-only references

@@ -243,7 +243,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
   `debounce-ttl` for dead `ttl` values in debounce-mode `deduplication`.
 - [`no-single-enqueue-in-loop`](no-single-enqueue-in-loop.md) reports single
   enqueues inside open loops.
-- Unbounded job retention enforces bounded job
+- `unbounded-job-retention` enforces bounded job
   retention.
 
 CLI: `no-mistakes check --root . --format json`. Node API: `check()` and

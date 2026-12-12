@@ -98,6 +98,7 @@ export async function resize(ids: string[], options: Limits, defaults: Limits, f
 
 export async function stable(ids: string[], options: Limits) {
   for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    console.log(options.batch['limit'], options['batch'].limit);
     await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
   }
 }

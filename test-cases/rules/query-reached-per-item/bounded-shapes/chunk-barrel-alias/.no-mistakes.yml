@@ -11,6 +11,8 @@ rules:
     scope: repository
     options:
       single:
+        - module: ./factory.mjs
+          export: sendParcel
         - module: parcel-api
           export: enqueueParcel
       bulk:
@@ -18,3 +20,6 @@ rules:
           export: scheduleParcel
         - module: ./bulk.mjs
           export: scheduleMany
+        - module: ./factory.mjs
+          export: sendBatch
+      singleExportPattern: '^sendBatch$'

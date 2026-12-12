@@ -3,6 +3,42 @@ use super::check_json_snapshot::{
 };
 
 #[test]
+fn postgres_lock_reason_callback_semicolons_check_json_snapshot() {
+    let fixtures = [
+        ("callback-semicolons", &[14][..]),
+        ("callback-reason-scope", &[4, 9][..]),
+        ("concise-arrow-reasons", &[9, 14][..]),
+    ];
+    let cases = fixtures.map(|(name, _)| {
+        let root = rules_path("postgres-lock-reason", "fixture", name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture_checked(
+        "postgres_lock_reason_callback_semicolons",
+        &cases,
+        &[],
+        false,
+        &[],
+        &mut |reports| {
+            for (fixture, expected_lines) in fixtures {
+                let result = &reports[fixture];
+                assert_eq!(result["exitCode"], 1, "{fixture} {result}");
+                let findings = result["report"]["rules"].as_array().unwrap();
+                let mut lines = findings
+                    .iter()
+                    .map(|finding| {
+                        assert_eq!(finding["file"], "locks.ts");
+                        finding["line"].as_u64().unwrap()
+                    })
+                    .collect::<Vec<_>>();
+                lines.sort_unstable();
+                assert_eq!(lines, expected_lines, "{fixture} {findings:?}");
+            }
+        },
+    );
+}
+
+#[test]
 fn postgres_lock_reason_isolation_gaps_check_json_snapshot() {
     let root = rules_path("postgres-lock-reason", "fixture", "isolation-gaps");
     let cases = [

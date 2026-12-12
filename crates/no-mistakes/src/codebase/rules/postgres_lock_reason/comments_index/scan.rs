@@ -23,14 +23,14 @@ pub(super) fn for_sql(source: &str) -> CommentIndex {
                 let start = i + 2;
                 let (end, chars) = find_eol(bytes, start);
                 col += 2 + chars;
-                index.push_comment(sl, sc, line, col, &source[start..end], true);
+                index.push_comment((sl, sc), (line, col), &source[start..end], true, None);
                 i = end;
             }
             b'/' if bytes.get(i + 1) == Some(&b'*') => {
                 let (sl, sc) = (line, col);
                 let start = i + 2;
                 let (body_end, next_i, nl, nc) = scan_block_comment(bytes, i, line, col);
-                index.push_comment(sl, sc, nl, nc, &source[start..body_end], false);
+                index.push_comment((sl, sc), (nl, nc), &source[start..body_end], false, None);
                 (i, line, col) = (next_i, nl, nc);
             }
             b'\'' | b'"' => {

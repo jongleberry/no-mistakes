@@ -16,11 +16,12 @@ impl CommentIndex {
             .iter()
             .map(|&byte| index.position(byte as usize))
             .collect();
-        index.call_end_lines = syntax
+        index.call_ends = syntax
             .call_ends
             .iter()
-            .map(|(&start, &end)| (start, index.position(end.saturating_sub(1) as usize).0))
+            .map(|(&start, &end)| (start, index.position(end as usize)))
             .collect();
+        index.function_scope_changes.clone_from(&syntax.function_scope_changes);
 
         let mut before = 0;
         for &(start, end) in spans {
@@ -55,16 +56,17 @@ impl CommentIndex {
     }
 
     fn push_ts_comment(&mut self, source: &str, start: usize, end: usize) {
-        let (start_line, start_col) = self.position(start);
-        let (end_line, end_col) = self.position(end);
+        let start_position = self.position(start);
+        let end_position = self.position(end);
+        let function_scope = self.function_scope_at(start as u32);
         let comment = &source[start..end];
         if let Some(body) = comment.strip_prefix("//") {
-            self.push_comment(start_line, start_col, end_line, end_col, body, true);
+            self.push_comment(start_position, end_position, body, true, function_scope);
         } else if let Some(body) = comment
             .strip_prefix("/*")
             .and_then(|body| body.strip_suffix("*/"))
         {
-            self.push_comment(start_line, start_col, end_line, end_col, body, false);
+            self.push_comment(start_position, end_position, body, false, function_scope);
         }
     }
 }

@@ -3,7 +3,7 @@ use super::{CommentIndex, CommentSpan};
 
 impl CommentIndex {
     pub(in super::super) fn status_for_ts_line(&self, line: usize) -> ReasonStatus {
-        let mut status = self.eval_contiguous_above(line);
+        let mut status = self.eval_contiguous_above(line, |_| true);
         let same_line: Vec<_> = self
             .comments
             .iter()
@@ -17,19 +17,21 @@ impl CommentIndex {
         let Some(col) = self.col_for_offset(line, offset as usize) else {
             return self.status_for_ts_line(line);
         };
-        let end_line = self.call_end_lines.get(&offset).copied().unwrap_or(line);
-        self.status_for_ts_span(line, col, end_line)
-    }
-
-    fn status_for_ts_span(&self, line: usize, col: usize, end_line: usize) -> ReasonStatus {
-        let split = self.semicolons.partition_point(|&pos| pos < (line, col));
-        let prev_semi = split
+        let start = (line, col);
+        let end = self.call_ends.get(&offset).copied().unwrap_or(start);
+        let end_line = end.0;
+        let function_scope = self.function_scope_at(offset);
+        let same_scope = |comment: &CommentSpan| comment.function_scope == function_scope;
+        let before_call = self.semicolons.partition_point(|&pos| pos < start);
+        let prev_semi = before_call
             .checked_sub(1)
             .map(|idx| self.semicolons[idx])
             .filter(|&(l, _)| l == line);
+        // A semicolon in a callback body cannot end the surrounding call's statement.
+        let after_call = self.semicolons.partition_point(|&pos| pos < end);
         let next_semi = self
             .semicolons
-            .get(split)
+            .get(after_call)
             .copied()
             .filter(|&(l, _)| l <= end_line);
         let after_prev = prev_semi.map_or((1, 1), |(l, c)| (l, c + 1));
@@ -46,11 +48,12 @@ impl CommentIndex {
                     && c.end_line >= line
                     && (c.end_line, c.end_col) >= after_prev
                     && (c.start_line, c.start_col) <= trailing_limit
+                    && same_scope(c)
             })
             .collect();
         let mut status = eval_group(&in_stmt, &self.tag);
         if prev_semi.is_none() {
-            status = status.merge(self.eval_contiguous_above(line));
+            status = status.merge(self.eval_contiguous_above(line, same_scope));
         }
         status
     }
@@ -104,7 +107,7 @@ impl CommentIndex {
         let first_on_line = prev_semi.is_none_or(|(l, _)| l < start_line)
             && self.first_code_col(start_line) >= start_col;
         if first_on_line {
-            status = status.merge(self.eval_contiguous_above(start_line));
+            status = status.merge(self.eval_contiguous_above(start_line, |_| true));
         }
         status
     }
@@ -128,13 +131,17 @@ impl CommentIndex {
         self.status_for_sql_statement(start_line, start_col, end_line)
     }
 
-    fn eval_contiguous_above(&self, target_line: usize) -> ReasonStatus {
+    fn eval_contiguous_above(
+        &self,
+        target_line: usize,
+        include: impl Fn(&CommentSpan) -> bool,
+    ) -> ReasonStatus {
         let mut cursor = target_line.saturating_sub(1);
         let mut collected = Vec::new();
         while cursor >= 1 && !self.is_code_line(cursor) {
             let mut matched = false;
             for comment in &self.comments {
-                if comment.start_line <= cursor && comment.end_line >= cursor {
+                if comment.start_line <= cursor && comment.end_line >= cursor && include(comment) {
                     collected.push(comment);
                     matched = true;
                 }

@@ -65,7 +65,10 @@ The opt-in [`postgres-lock-reason`](rules/postgres-lock-reason.md) rule also
 runs through CLI `check`, Node `check()`, and `analyzeProject()` check reports
 with `PostgresLockReasonOptions` describing its YAML options. It defaults to
 `severity: advisory` and shares the prepared lock-site projection with
-`postgres-lock-inventory`.
+`postgres-lock-inventory`. A reason comment in a TypeScript call's arguments
+can follow a semicolon inside a callback body. A reason inside a callback
+belongs to that callback's scope, including a same-line reason immediately
+after a concise arrow's expression.
 
 Configured [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
 accepts optional `schemaCatalogPath` through `PostgresLockWrittenRowsOnlyOptions`.

@@ -1,11 +1,40 @@
 #[test]
 fn prepared_lock_reason_check_matches_standalone() {
+    let (standalone, aggregate) = lock_reason_reports("advisory");
+    assert!(standalone["rules"].as_array().unwrap().is_empty());
+    let advisories = standalone["advisories"].as_array().unwrap();
+    assert!(!advisories.is_empty());
+    assert!(advisories
+        .iter()
+        .all(|item| item["rule"] == "postgres-lock-reason"));
+    assert_eq!(aggregate, standalone);
+}
+
+#[test]
+fn lock_reason_check_handles_callback_semicolons() {
+    for (fixture, expected_lines) in [
+        ("callback-semicolons", &[14][..]),
+        ("callback-reason-scope", &[4, 9][..]),
+        ("concise-arrow-reasons", &[9, 14][..]),
+    ] {
+        let (standalone, aggregate) = lock_reason_reports(fixture);
+        let findings = standalone["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), expected_lines.len(), "{findings:?}");
+        for (finding, line) in findings.iter().zip(expected_lines) {
+            assert_eq!(finding["rule"], "postgres-lock-reason");
+            assert_eq!(finding["line"], *line);
+        }
+        assert_eq!(aggregate, standalone);
+    }
+}
+
+fn lock_reason_reports(fixture: &str) -> (serde_json::Value, serde_json::Value) {
     let root = repo_fixture(&[
         "test-cases",
         "rules",
         "postgres-lock-reason",
         "fixture",
-        "advisory",
+        fixture,
     ]);
     let standalone = parse_json(
         crate::check_json_impl(crate::options::test_json_arg(json!({
@@ -19,11 +48,5 @@ fn prepared_lock_reason_check_matches_standalone() {
         })))
         .unwrap(),
     );
-    assert!(standalone["rules"].as_array().unwrap().is_empty());
-    let advisories = standalone["advisories"].as_array().unwrap();
-    assert!(!advisories.is_empty());
-    assert!(advisories
-        .iter()
-        .all(|item| item["rule"] == "postgres-lock-reason"));
-    assert_eq!(aggregate["reports"][0]["result"], standalone);
+    (standalone, aggregate["reports"][0]["result"].clone())
 }

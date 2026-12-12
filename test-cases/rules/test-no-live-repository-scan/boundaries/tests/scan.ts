@@ -12,4 +12,8 @@ export function scan() {
   globSync("*.json", { cwd: "suites/case?/fixtures" });
   globSync(directory());
   globSync("*.json", { cwd: directory() });
+  globSync(process.env.CLASS_ROOT!);
+  globSync(process.env.BRACE_ROOT!);
+  globSync("*.json", { cwd: process.env.CLASS_ROOT });
+  readdirSync(process.env.CHILD_ROOT!);
 }

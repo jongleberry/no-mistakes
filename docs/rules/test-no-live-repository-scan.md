@@ -53,7 +53,9 @@ A glob must enter a configured fixture directory before its first wildcard
 to qualify for the fixture exemption. For example, `crates/**/fixtures/*.json`
 walks the live tree. Use `crates/sample/fixtures/**/*.json` to limit the walk.
 This boundary also applies when a helper parameter or environment variable
-supplies the pattern. Directory reads treat wildcard characters literally.
+supplies the pattern. Character classes and brace expansions cannot prove
+a fixture boundary, even after a fixture component. Directory reads and
+glob working directories treat wildcard characters literally.
 A local function named `dirname` cannot prove a fixture boundary. A native
 `node:path` join can establish a literal fixture suffix for a directory read,
 including a join imported with CommonJS. A stable module directory or fixture

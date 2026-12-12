@@ -4,7 +4,9 @@ use oxc_ast::ast::{Expression, TemplateLiteral};
 impl PathOrigin {
     /// Only a proven suffix survives an opaque prefix or lossy projection.
     pub fn fixed_components(&self, glob: bool) -> impl Iterator<Item = &String> {
-        let start = if self.dynamic || self.inexact_components || self.ambiguous_segments {
+        let start = if glob && self.unsafe_node_glob_segments {
+            self.segments.len()
+        } else if self.dynamic || self.inexact_components || self.ambiguous_segments {
             self.segments.len().saturating_sub(self.known_join_suffix)
         } else {
             0
@@ -112,8 +114,10 @@ impl<'a> super::Projector<'a, '_> {
         // so substitutions cannot introduce artificial component boundaries.
         let first = template.expressions.first()?.get_inner_expression();
         let base = if template.quasis.first()?.value.raw.is_empty()
-            && (matches!(first, Expression::Identifier(_))
-                || matches!(first, Expression::StaticMemberExpression(member)
+            && (matches!(
+                first,
+                Expression::Identifier(_) | Expression::CallExpression(_)
+            ) || matches!(first, Expression::StaticMemberExpression(member)
                     if matches!(member.object, Expression::ImportMeta(_)) && member.property.name == "dirname"))
         {
             Some(self.origin(first, depth + 1)).filter(|path| {

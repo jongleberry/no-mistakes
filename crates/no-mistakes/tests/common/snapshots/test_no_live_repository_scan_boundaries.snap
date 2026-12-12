@@ -18,6 +18,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/forward.test.ts",
           "import": "globSync",
+          "line": 12,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forward.test.ts:13 passes `join(import.meta.dirname, \"crates/[ab]/fixtures/*.json\")`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const classes = (pattern: string) => globSync(pattern);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/forward.test.ts",
+          "import": "globSync",
+          "line": 14,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forward.test.ts:15 passes `join(import.meta.dirname, \"fixtures/{../src,ok}/**\")`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const braces = (pattern: string) => globSync(pattern);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/forward.test.ts",
+          "import": "globSync",
           "line": 4,
           "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forward.test.ts:7 passes `\"crates/**/fixtures/*.json\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
@@ -28,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "tests/scan.ts",
           "import": "globSync",
           "line": 13,
-          "message": "unresolved root: `globSync` enumerates a root derived from `process.env.LATE_ROOT`, with literal fallback \"\", but tests/env.test.ts:7 sets a glob that can traverse live directories before reaching the fixture directory. Fix: at tests/env.test.ts:7, use vi.stubEnv(\"LATE_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `globSync` enumerates a root derived from `process.env.LATE_ROOT`, with literal fallback \"\", but tests/env.test.ts:7 sets a glob whose traversal is not proven to stay inside the fixture directory. Fix: at tests/env.test.ts:7, use vi.stubEnv(\"LATE_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(directory());",
           "target": "unresolved root"
@@ -36,8 +54,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/scan.ts",
           "import": "globSync",
+          "line": 15,
+          "message": "unresolved root: `globSync` enumerates a root derived from `process.env.CLASS_ROOT`, but tests/env.test.ts:10 sets a glob whose traversal is not proven to stay inside the fixture directory. Fix: at tests/env.test.ts:10, use vi.stubEnv(\"CLASS_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(process.env.CLASS_ROOT!);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.ts",
+          "import": "globSync",
+          "line": 16,
+          "message": "unresolved root: `globSync` enumerates a root derived from `process.env.BRACE_ROOT`, but tests/env.test.ts:11 sets a glob whose traversal is not proven to stay inside the fixture directory. Fix: at tests/env.test.ts:11, use vi.stubEnv(\"BRACE_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(process.env.BRACE_ROOT!);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.ts",
+          "import": "globSync",
           "line": 7,
-          "message": "unresolved root: `globSync` enumerates a root derived from `process.env.LATE_ROOT`, but tests/env.test.ts:7 sets a glob that can traverse live directories before reaching the fixture directory. Fix: at tests/env.test.ts:7, use vi.stubEnv(\"LATE_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `globSync` enumerates a root derived from `process.env.LATE_ROOT`, but tests/env.test.ts:7 sets a glob whose traversal is not proven to stay inside the fixture directory. Fix: at tests/env.test.ts:7, use vi.stubEnv(\"LATE_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(process.env.LATE_ROOT!);",
           "target": "unresolved root"
@@ -181,6 +217,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(`${import.meta.dirname}/${suite}/fixtures/../src`);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/templates.test.ts",
+          "import": "readdirSync",
+          "line": 19,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(`${join(__dirname, \"fixtures\")}/../src`);",
           "target": "live repository scan"
         }
       ],

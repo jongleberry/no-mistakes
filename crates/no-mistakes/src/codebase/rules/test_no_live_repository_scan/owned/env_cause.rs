@@ -41,7 +41,7 @@ impl Owners<'_> {
                     hint,
                     file: file.clone(),
                     line: *line,
-                    reason: "sets a glob that can traverse live directories before reaching the fixture directory",
+                    reason: "sets a glob whose traversal is not proven to stay inside the fixture directory",
                     concrete: true,
                     branch: None,
                 });

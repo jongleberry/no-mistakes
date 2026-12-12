@@ -15,3 +15,5 @@ list(["*.ts"], { cwd: `${import.meta.dirname}/src\\nested` });
 const stepped = "cases\\nested/../data";
 readdirSync(`${import.meta.dirname}/${stepped}/fixtures`);
 readdirSync(`${import.meta.dirname}/${suite}/fixtures/../src`);
+readdirSync(`${join(__dirname, "fixtures")}/cases`);
+readdirSync(`${join(__dirname, "fixtures")}/../src`);

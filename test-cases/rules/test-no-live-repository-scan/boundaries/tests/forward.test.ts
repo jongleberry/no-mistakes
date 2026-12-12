@@ -9,3 +9,7 @@ bounded(join(import.meta.dirname, "sample/fixtures/**/*.json"));
 read(join(import.meta.dirname, "crates/?/fixtures/data"));
 const joined = (pattern: string) => globSync(pattern);
 joined(join(import.meta.dirname, "crates/**/fixtures/*.json"));
+const classes = (pattern: string) => globSync(pattern);
+classes(join(import.meta.dirname, "crates/[ab]/fixtures/*.json"));
+const braces = (pattern: string) => globSync(pattern);
+braces(join(import.meta.dirname, "fixtures/{../src,ok}/**"));

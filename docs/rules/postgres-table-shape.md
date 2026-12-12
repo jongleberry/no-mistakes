@@ -26,7 +26,11 @@ either `reporting.source` or `reporting.source_v2` if the destination was free
 or a preceding guarded drop could have freed it without dropping the dependent view.
 Recovery through the new name requires matching column reads from each source.
 A whole-row reference can follow the rename when no column shadows either name.
-It does not count as a read of a same-named column on another table.
+For example, PostgreSQL can export `to_json(source)` as `to_json(source_v2.*)`.
+The explicit whole-row argument still identifies the view if a later migration
+adds a column named `source_v2` to a joined table. A bare name then remains
+ambiguous. A whole-row read does not count as a read of a same-named column
+on another table.
 A changed join source, a different `USING` column set or an ambiguous column
 binding leaves an evidence gap.
 For a single natural join between two known sources, replay uses the common

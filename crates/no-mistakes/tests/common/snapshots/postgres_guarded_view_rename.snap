@@ -2,6 +2,55 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "bare_later": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "later-column.sql",
+          "line": 5,
+          "message": "later-column.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bare_row": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rows.sql",
+          "line": 2,
+          "message": "rows.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        },
+        {
+          "file": "rows.sql",
+          "line": 3,
+          "message": "rows.sql: column:notes.source_v2: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.notes (source_v2 text);",
+          "target": "column:notes.source_v2"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "cascade": {
     "exitCode": 1,
     "report": {
@@ -97,10 +146,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "later-column.sql",
-          "line": 5,
-          "message": "later-column.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "line": 2,
+          "message": "later-column.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
           "rule": "postgres-table-shape",
-          "sourceLine": "CREATE VIEW public.summary AS"
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        },
+        {
+          "file": "later-column.sql",
+          "line": 3,
+          "message": "later-column.sql: column:notes.source_v2: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.notes (source_v2 text);",
+          "target": "column:notes.source_v2"
         }
       ],
       "warnings": []
@@ -250,6 +308,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "qualified_row": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rows.sql",
+          "line": 2,
+          "message": "rows.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        },
+        {
+          "file": "rows.sql",
+          "line": 3,
+          "message": "rows.sql: column:notes.source_v2: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.notes (source_v2 text);",
+          "target": "column:notes.source_v2"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "renamed": {
     "exitCode": 1,
     "report": {
@@ -374,6 +461,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "using.sql",
           "line": 5,
           "message": "using.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "wrong_owner": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rows.sql",
+          "line": 5,
+          "message": "rows.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.summary AS"
         }

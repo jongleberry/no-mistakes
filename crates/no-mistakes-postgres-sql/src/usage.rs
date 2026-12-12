@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 mod details;
 pub(crate) use details::join_constraint;
 pub use details::join_reads;
-pub(crate) use details::qualified_stars;
+pub use details::qualified_stars;
 mod dml;
 mod order;
 mod scope;

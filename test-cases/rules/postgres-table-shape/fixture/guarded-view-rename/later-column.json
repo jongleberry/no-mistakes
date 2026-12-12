@@ -13,7 +13,7 @@
   "views": {
     "summary": {
       "columns": {"payload": {"nullable": true, "dataType": "json", "ordinalPosition": 1}},
-      "definition": "SELECT to_json(source_v2) AS payload FROM items i JOIN reporting.source_v2 ON i.id = source_v2.id"
+      "definition": " SELECT to_json(source_v2.*) AS payload\n   FROM items i\n     JOIN reporting.source_v2 ON i.id = source_v2.id;"
     }
   }
 }

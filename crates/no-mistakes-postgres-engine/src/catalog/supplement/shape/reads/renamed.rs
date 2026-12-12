@@ -16,24 +16,24 @@ pub(super) fn matching_reads(
     observed_columns: &mut BTreeSet<String>,
     snapshot: &Snapshot,
 ) -> Option<bool> {
-    let expected = reads(authored, schema, bindings, true)?;
-    let actual = reads(observed, schema, bindings, false)?;
-    // USING columns and other non-expression reads still need the usage check.
-    // Only a verified whole-row reference may change its spelling.
+    let (expected, authored_rows) = reads(authored, schema, bindings, true)?;
+    let (actual, observed_rows) = reads(observed, schema, bindings, false)?;
+    // The usage visitor also counts bare row names as scalar columns.
+    // Explicit relation.* arguments never need that correction.
     let mut columns = authored_columns.clone();
-    for (old, new) in &bindings.renames {
-        if expected.expressions.contains(&(new.clone(), None)) {
-            if actual.using.contains(&new.1)
-                || actual
-                    .sources
-                    .iter()
-                    .any(|source| shadows(snapshot, source, &new.1))
-            {
-                return None;
-            }
-            columns.remove(&old.1);
-            observed_columns.remove(&new.1);
+    for name in authored_rows {
+        columns.remove(&name);
+    }
+    for name in observed_rows {
+        if actual.using.contains(&name)
+            || actual
+                .sources
+                .iter()
+                .any(|source| shadows(snapshot, source, &name))
+        {
+            return None;
         }
+        observed_columns.remove(&name);
     }
     Some(expected == actual && columns == *observed_columns)
 }
@@ -68,7 +68,12 @@ fn shadows(snapshot: &Snapshot, (schema, name): &RelationKey, column: &str) -> b
             .is_some_and(|columns| columns.contains_key(column))
 }
 
-fn reads(query: &Query, schema: &str, bindings: &Bindings<'_>, authored: bool) -> Option<Reads> {
+fn reads(
+    query: &Query,
+    schema: &str,
+    bindings: &Bindings<'_>,
+    authored: bool,
+) -> Option<(Reads, BTreeSet<String>)> {
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;
     };
@@ -88,12 +93,13 @@ fn reads(query: &Query, schema: &str, bindings: &Bindings<'_>, authored: bool) -
     let mut visitor = ColumnReads {
         sources,
         reads: evidence,
+        bare_rows: BTreeSet::new(),
         entered: false,
     };
     query
         .visit_erased(&mut visitor)
         .is_continue()
-        .then_some(visitor.reads)
+        .then_some((visitor.reads, visitor.bare_rows))
 }
 
 fn source(

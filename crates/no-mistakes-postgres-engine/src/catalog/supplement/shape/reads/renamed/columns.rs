@@ -1,21 +1,34 @@
 use super::{Reads, RelationKey};
 use no_mistakes_postgres_sql::idents::ident_key;
-use sqlparser::ast::{Expr, Query, Visitor};
-use std::collections::BTreeMap;
+use no_mistakes_postgres_sql::usage::qualified_stars;
+use sqlparser::ast::{Expr, FunctionArguments, ObjectName, Query, Visitor};
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
 pub(super) struct ColumnReads {
     pub(super) sources: BTreeMap<String, (RelationKey, bool)>,
     pub(super) reads: Reads,
+    pub(super) bare_rows: BTreeSet<String>,
     pub(super) entered: bool,
 }
 
 impl ColumnReads {
-    fn resolve(&self, expr: &Expr) -> Option<(RelationKey, Option<String>)> {
+    fn row_argument(&self, name: &ObjectName) -> Option<RelationKey> {
+        let (table, qualifier) = name.0.split_last()?;
+        let (key, _) = self.sources.get(&ident_key(table.as_ident()?))?;
+        match qualifier {
+            [] => Some(key.clone()),
+            [schema] if ident_key(schema.as_ident()?) == key.0 => Some(key.clone()),
+            _ => None,
+        }
+    }
+
+    fn resolve(&mut self, expr: &Expr) -> Option<(RelationKey, Option<String>)> {
         match expr {
             Expr::Identifier(ident) => {
                 let name = ident_key(ident);
                 if let Some((key, true)) = self.sources.get(&name) {
+                    self.bare_rows.insert(name);
                     return Some((key.clone(), None));
                 }
                 if self.sources.len() != 1 {
@@ -50,17 +63,28 @@ impl Visitor for ColumnReads {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if let Expr::Function(function) = expr {
+            if let FunctionArguments::List(args) = &function.args {
+                for name in qualified_stars(&args.args) {
+                    let Some(key) = self.row_argument(name) else {
+                        return ControlFlow::Break(());
+                    };
+                    self.reads.expressions.insert((key, None));
+                }
+            }
+        }
         // In a two-input USING join, both sources already read every merged
         // key. PostgreSQL may qualify that key when deparsing the projection.
-        let merged = |name: &String| self.sources.len() == 2 && self.reads.using.contains(name);
-        if matches!(expr, Expr::Identifier(ident) if merged(&ident_key(ident))) {
+        let merged =
+            |this: &Self, name: &String| this.sources.len() == 2 && this.reads.using.contains(name);
+        if matches!(expr, Expr::Identifier(ident) if merged(self, &ident_key(ident))) {
             return ControlFlow::Continue(());
         }
         if matches!(expr, Expr::Identifier(_) | Expr::CompoundIdentifier(_)) {
             let Some(read) = self.resolve(expr) else {
                 return ControlFlow::Break(());
             };
-            if !read.1.as_ref().is_some_and(merged) {
+            if !read.1.as_ref().is_some_and(|name| merged(self, name)) {
                 self.reads.expressions.insert(read);
             }
         }

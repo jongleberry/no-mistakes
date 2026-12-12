@@ -13,7 +13,7 @@ fn extract_import_facts_with_plan_and_rhs_probe(
     >,
 ) -> ImportFacts {
     let mapper_semantic = (prepared_mapper_bindings.is_none()
-        && plan.per_item_calls
+        && plan.query_chunk_proofs
         && needs_chunk_mapper_bindings(program))
     .then(|| {
         crate::hooks::record_work("ts_facts.chunk_mapper_semantic_builds", 1);
@@ -39,7 +39,8 @@ fn extract_import_facts_with_plan_and_rhs_probe(
         || {
             let mut collector = ImportCollector {
                 transparent_receiver_writes: forwarders.unwrap_or_else(|| crate::module_facts::arguments::transparent_receiver_writes_from_program(program)),
-                collect_per_item_calls: plan.per_item_calls,
+                collect_per_item_calls: plan.per_item_calls || plan.query_chunk_proofs,
+                collect_query_chunk_proofs: plan.query_chunk_proofs,
                 collect_value_flow: plan.value_flow,
                 collect_identifier_provenance: plan.identifier_provenance,
                 collect_call_eligibility: plan.call_eligibility,

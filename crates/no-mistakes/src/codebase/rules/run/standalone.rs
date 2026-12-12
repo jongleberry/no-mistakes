@@ -1,13 +1,12 @@
+mod fact_plan;
 mod graph_files;
 use super::{
     any_codebase_rule_enabled, rule_enabled, try_canonical_graph_plan, PreparedRulesCheck,
-    NEXTJS_NO_API_ROUTES, NEXTJS_NO_CACHING, REQUIRE_STORYBOOK_STORIES,
-    SERVER_ROUTE_CLIENT_BOUNDARY, TEST_NO_UNMOCKED_DYNAMIC_IMPORTS,
+    TEST_NO_UNMOCKED_DYNAMIC_IMPORTS,
 };
-use crate::codebase::check_facts::{
-    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
-};
+use crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources;
 use anyhow::Result;
+use fact_plan::standalone_fact_plan;
 use graph_files::standalone_graph_files;
 use std::path::Path;
 use std::sync::Arc;
@@ -83,8 +82,9 @@ pub(super) fn run_check(
         fact_plan.graph = graph_facts;
         fact_plan.graph_context = graph_context;
     }
-    fact_plan.graph.per_item_calls |= config.rule_configured(super::QUERY_REACHED_PER_ITEM)
-        || super::super::no_single_enqueue_in_loop::demands_analysis(&config);
+    fact_plan.graph.query_chunk_proofs |= config.rule_configured(super::QUERY_REACHED_PER_ITEM);
+    fact_plan.graph.per_item_calls |=
+        super::super::no_single_enqueue_in_loop::demands_analysis(&config);
     crate::codebase::rules::forbidden_calls::configure_argument_facts(
         root,
         &config,
@@ -182,26 +182,3 @@ pub(super) fn run_check(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-
-fn standalone_fact_plan(config: &crate::config::v2::NoMistakesConfig) -> Result<CheckFactPlan> {
-    let dynamic_imports = rule_enabled(config, TEST_NO_UNMOCKED_DYNAMIC_IMPORTS);
-    let boundary = rule_enabled(config, SERVER_ROUTE_CLIENT_BOUNDARY);
-    let nextjs_api_routes = rule_enabled(config, NEXTJS_NO_API_ROUTES);
-    let nextjs_caching = rule_enabled(config, NEXTJS_NO_CACHING);
-    let storybook = rule_enabled(config, REQUIRE_STORYBOOK_STORIES);
-    let mut plan = CheckFactPlan {
-        imports: dynamic_imports,
-        symbols: storybook,
-        react: storybook,
-        dynamic_imports,
-        nextjs_caching,
-        storybook,
-        server_route_client_boundary: boundary,
-        raw_source: nextjs_api_routes,
-        source: dynamic_imports || nextjs_caching || storybook,
-        ..CheckFactPlan::default()
-    };
-    super::nextjs_no_caching::configure_effort_plan(config, &mut plan)?;
-    super::require_storybook_stories::configure_effort_plan(config, &mut plan)?;
-    Ok(plan)
-}

@@ -155,6 +155,7 @@ fn unbounded_read_lines(source: &str) -> Vec<u32> {
         source,
         ExtractDemands {
             per_item_calls: true,
+            query_chunk_proofs: true,
             ..Default::default()
         },
         Default::default(),

@@ -51,3 +51,44 @@ test(
     }
   },
 );
+
+test(
+  "chunk query and renamed enqueue findings agree across CLI and native checks",
+  { skip: !addon?.endsWith(".node") },
+  async () => {
+    const { check, analyzeProject } = require("../index.js");
+    const root = join(
+      __dirname,
+      "../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-review-controls",
+    );
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    for (const [skip, queryLines] of [
+      [[], [13, 21, 28, 29, 30, 31, 34]],
+      [["query-reached-per-item"], []],
+    ]) {
+      const report = await check({ root, skip });
+      assert.deepEqual(
+        report.rules
+          .filter(({ rule }) => rule === "query-reached-per-item")
+          .map(({ line }) => line),
+        queryLines,
+      );
+      assert.deepEqual(
+        report.rules
+          .filter(({ rule }) => rule === "no-single-enqueue-in-loop")
+          .map(({ file, line, target }) => [file, line, target]),
+        [["enqueue.mts", 7, "./queue.mjs#enqueueParcel"]],
+      );
+      const batch = await analyzeProject({ root, reports: [{ type: "check", skip }] });
+      assert.deepEqual(batch.reports[0].result, report);
+      const selection = skip.flatMap((rule) => ["--skip", rule]);
+      const child = spawnSync(cli, ["check", "--root", root, "--format", "json", ...selection], {
+        encoding: "utf8",
+      });
+      assert.equal(child.status, 1, child.stderr);
+      assert.deepEqual(JSON.parse(child.stdout), report);
+    }
+  },
+);

@@ -14,6 +14,7 @@ pub(crate) fn extract_import_facts_with_forwarders(
     let demands = ExtractDemands {
         resources: plan.resources,
         per_item_calls: plan.per_item_calls,
+        query_chunk_proofs: plan.query_chunk_proofs,
         value_flow: plan.needs_value_flow(),
         identifier_provenance: plan.identifier_provenance,
         call_eligibility: plan.call_eligibility,

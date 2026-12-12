@@ -26,7 +26,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         super::queue_semantic_demand(path, context, source, queue_enabled, needs_semantic);
     let (additional_semantic, mapper_bindings_needed) = mapper::prepare(
         program,
-        plan.per_item_calls,
+        plan.query_chunk_proofs,
         needs_semantic,
         build_queue_semantic,
         parse_error.is_none() && context.json_key_uses.is_some(),

@@ -1,0 +1,90 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "combined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "enqueue.mts",
+          "import": "scheduleParcel",
+          "line": 7,
+          "message": "single enqueue `scheduleParcel` (`./queue.mjs#enqueueParcel`) inside for; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "await scheduleParcel(ids.slice(i, i + CAP));",
+          "target": "./queue.mjs#enqueueParcel"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 13,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via escapedSource → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(batch);",
+          "target": "postgres: escapedSource → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via escapedAlias → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: escapedAlias → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 28,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via mapperReturns → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(batch.map(id => id ?? ids[i]));",
+          "target": "postgres: mapperReturns → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 29,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via mapperReturns → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(batch.map(id => id === null ? ids[i] : id));",
+          "target": "postgres: mapperReturns → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 30,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via mapperReturns → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(batch.map(id => id || ids[i]));",
+          "target": "postgres: mapperReturns → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 31,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via mapperReturns → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(batch.map(id => id && ids[i]));",
+          "target": "postgres: mapperReturns → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 34,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via mapperReturns → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(batch.map(id => id ?? fallback));",
+          "target": "postgres: mapperReturns → readRows"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -7,9 +7,9 @@ mod targets;
 pub(crate) use modules::module_catalog;
 
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
 pub const RULE_ID: &str = "no-single-enqueue-in-loop";
@@ -28,6 +28,14 @@ pub fn demands_analysis(config: &NoMistakesConfig) -> bool {
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     demands_analysis(config).then(|| GraphBuildPlan {
         calls: true,
+        call_module_lookup: config.rule_applications(RULE_ID).iter().any(|application| {
+            application
+                .try_rule_options::<options::Options>()
+                .is_ok_and(|options| {
+                    options.has_single_targets()
+                        && (!options.single.is_empty() || !options.bulk.is_empty())
+                })
+        }),
         ..GraphBuildPlan::default()
     })
 }

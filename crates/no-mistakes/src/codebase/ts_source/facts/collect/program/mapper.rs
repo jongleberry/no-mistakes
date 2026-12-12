@@ -4,12 +4,12 @@ use oxc_semantic::SemanticBuilderReturn;
 
 pub(super) fn prepare<'a>(
     program: &'a Program<'a>,
-    collect_per_item_calls: bool,
+    query_chunk_proofs: bool,
     needs_semantic: bool,
     build_queue_semantic: bool,
     observe_json_keys: bool,
 ) -> (Option<SemanticBuilderReturn<'a>>, bool) {
-    let mapper_bindings_needed = collect_per_item_calls && needs_chunk_mapper_bindings(program);
+    let mapper_bindings_needed = query_chunk_proofs && needs_chunk_mapper_bindings(program);
     let build_mapper_semantic = needs_semantic && mapper_bindings_needed && !build_queue_semantic;
     let additional_semantic =
         (build_queue_semantic || build_mapper_semantic || (needs_semantic && observe_json_keys))

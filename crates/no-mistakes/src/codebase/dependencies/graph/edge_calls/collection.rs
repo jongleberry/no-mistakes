@@ -12,6 +12,7 @@ fn collect_call_edges_for_core(
 ) -> CallPass {
     use rayon::prelude::*;
     let plan = edge_inputs.plan;
+    let module_lookup = plan.effect_selectors || plan.call_module_lookup;
     let indexes = CallableResolutionIndexes {
         external_namespaces: plan.assertion_owners,
         ..Default::default()
@@ -44,7 +45,7 @@ fn collect_call_edges_for_core(
                 call_prerequisites: Default::default(),
             };
             let mut output = CallPass::default();
-            if plan.calls && plan.effect_selectors {
+            if plan.calls && module_lookup {
                 output.modules = project_call_module_files(edge_inputs, resolver, path, file);
             }
             if plan.calls {
@@ -119,7 +120,7 @@ fn collect_call_edges_for_core(
         if plan.assertion_owners {
             value_flow::project_builtin_callbacks(edge_inputs, facts, resolver, &indexes, &mut pass);
         }
-        if plan.effect_selectors {
+        if module_lookup {
             value_flow::resolve_value_exports(
                 edge_inputs,
                 facts,

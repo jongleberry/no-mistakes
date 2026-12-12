@@ -227,6 +227,12 @@ worker pool. `rules.finalize` measures result assembly and any rule-local
 suppression after the join. The enclosing domain also includes prerequisite
 checks and dispatch.
 
+For a check that needs query chunk proofs, `ts_facts.chunk_mapper_demand_walks`
+counts files visited to find candidate inline chunk mappers.
+`ts_facts.chunk_mapper_semantic_builds` counts semantic models built
+specifically for those mappers. A check with only `no-single-enqueue-in-loop`
+has no mapper work to count.
+
 Verbose timings report work done by request-scoped disable-comment indexes.
 Counters appear when the corresponding work is recorded.
 

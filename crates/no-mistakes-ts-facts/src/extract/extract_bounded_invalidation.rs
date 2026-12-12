@@ -31,20 +31,7 @@ impl ImportCollector {
         if !self.collect_per_item_calls {
             return;
         }
-        #[derive(Default)]
-        struct Names {
-            names: FxHashSet<String>,
-        }
-        impl<'a> Visit<'a> for Names {
-            fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
-                self.names.insert(identifier.name.to_string());
-            }
-            fn visit_static_member_expression(&mut self, _: &StaticMemberExpression<'a>) {}
-            fn visit_computed_member_expression(&mut self, _: &ComputedMemberExpression<'a>) {}
-        }
-        let mut names = Names::default();
-        names.visit_expression(expression);
-        for name in names.names {
+        for name in exposed_bindings(expression) {
             self.invalidate_bounded_name(&name, true);
         }
     }
@@ -138,4 +125,21 @@ impl ImportCollector {
             }
         }
     }
+}
+
+fn exposed_bindings(expression: &Expression<'_>) -> FxHashSet<String> {
+    #[derive(Default)]
+    struct Names {
+        names: FxHashSet<String>,
+    }
+    impl<'a> Visit<'a> for Names {
+        fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
+            self.names.insert(identifier.name.to_string());
+        }
+        fn visit_static_member_expression(&mut self, _: &StaticMemberExpression<'a>) {}
+        fn visit_computed_member_expression(&mut self, _: &ComputedMemberExpression<'a>) {}
+    }
+    let mut names = Names::default();
+    names.visit_expression(expression);
+    names.names
 }

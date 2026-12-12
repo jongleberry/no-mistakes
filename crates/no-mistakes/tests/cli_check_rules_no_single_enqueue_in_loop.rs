@@ -93,3 +93,69 @@ fn no_single_enqueue_in_loop_patterns_check_json_snapshot() {
         assert_eq!(lines, expected, "{label}: {findings:#?}");
     }
 }
+
+fn chunk_review_fixture() -> PathBuf {
+    crate::check_json_snapshot::rules_path(
+        "query-reached-per-item",
+        "bounded-shapes",
+        "chunk-review-controls",
+    )
+}
+
+#[test]
+fn chunk_review_check_json_snapshot() {
+    let root = chunk_review_fixture();
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "chunk_review",
+        &[("combined", root.clone(), config.clone())],
+    );
+    crate::check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "chunk_review_queue_only",
+        &[("queue_only", root, config)],
+        &[],
+        &["--skip", "query-reached-per-item"],
+    );
+}
+
+#[test]
+fn chunk_review_mapper_work_requires_query_rule() {
+    let cli = env!("CARGO_BIN_EXE_no-mistakes");
+    let root = chunk_review_fixture();
+    for (selection, demand_walks, semantic_builds) in [
+        (&[][..], 1, 1),
+        (&["--skip", "query-reached-per-item"][..], 0, 0),
+    ] {
+        let output = std::process::Command::new(cli)
+            .env("CARGO_BIN_EXE_no-mistakes", cli)
+            .args([
+                "--lock-timeout",
+                "0",
+                "--jobs",
+                "1",
+                "--verbose-timings",
+                "check",
+                "--root",
+            ])
+            .arg(&root)
+            .args(selection)
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(1), "{stderr}");
+        for (metric, count) in [
+            ("ts_facts.chunk_mapper_demand_walks", demand_walks),
+            ("ts_facts.chunk_mapper_semantic_builds", semantic_builds),
+        ] {
+            let prefix = format!("[work] {metric}: ");
+            let observed = stderr
+                .lines()
+                .find_map(|line| line.strip_prefix(&prefix))
+                .map_or(0, |value| value.parse::<u64>().unwrap());
+            assert_eq!(
+                observed, count,
+                "{metric}, selection={selection:?}: {stderr}"
+            );
+        }
+    }
+}

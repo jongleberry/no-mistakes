@@ -11,6 +11,8 @@ export interface QueryReachedPerItemAllowEntry {
  * Options in a `query-reached-per-item` rule application selected by `config`.
  * Findings include proven effect paths from inline and const-bound conditional callbacks.
  * A reachable factory arm without a proven sink produces an unresolved-dispatch advisory.
+ * Chunk exemptions require a stable slice source and a proven result for each
+ * branch of a short-circuit mapper return.
  */
 export interface QueryReachedPerItemOptions {
   /** Effect sinks to check. Proven whole-chunk reads, including element-dependent label maps, are exempt. */

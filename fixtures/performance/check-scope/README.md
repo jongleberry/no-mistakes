@@ -1,0 +1,21 @@
+# Mixed SQL and graph check
+
+This workload separates worker scaling from the cost of adding a max-effort
+SQL consumer to low-effort checks. Each copy keeps helper imports local.
+The graph rule crosses the copy boundary. The insert rule reads a shared
+schema with a statement trigger, so excluding the schema can hide a finding
+even when the file containing the insert stays in scope.
+
+From the repository root, supply a checkout-built executable and an existing
+scratch directory on disk.
+
+```sh
+python3 fixtures/performance/check-scope/measure.py "$binary" "$scratch" 2>"$scratch/timings.log"
+```
+
+Compare the full report hashes across worker counts. The two runs without
+the insert rule are a cost control and should agree with each other.
+Their timing difference includes fact demand and report generation. It
+cannot isolate trigger replay. Compare the statement projection and trigger
+timeline counters alongside fact preparation and rule wall times. Parallel
+rule times overlap, and parse time is part of fact preparation.

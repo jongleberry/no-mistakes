@@ -358,6 +358,11 @@ The rule reports each configured banned statement kind, setting, and clause in
 included SQL and configured executor calls. This includes statically recoverable
 statements inside supported PL/pgSQL bodies and static `EXECUTE` strings.
 
+The first statement after `<<label>> BEGIN` is checked too. For example,
+ban `CREATE SCHEMA` with `bannedStatements` and `create-extension-version`
+with `bannedClauses` to reject schema creation and pinned extension versions
+while allowing `CREATE EXTENSION pg_trgm`.
+
 ## Options and defaults
 
 `unanalyzableSql: advise` reports residual uncertainty in non-failing advisories.

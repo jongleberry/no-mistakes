@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      sqlInclude: [policy.sql]
+      bannedStatements: [CREATE SCHEMA]
+      bannedClauses: [create-extension-version]
+      unanalyzableSql: ignore

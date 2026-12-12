@@ -82,14 +82,21 @@ impl ValueFlowResolution<'_, '_> {
             FlowValue::CallbackNamespace { file, specifier, export_path } => {
                 // A wildcard lookup would also trace unrelated star re-exports.
                 let export_path = member_path(&export_path, member);
-                if let ExportedCallableResolution::Namespace(file) = self.resolve_value_export(&file, member) {
-                    return FlowValue::CallbackNamespace { file, specifier, export_path };
-                }
+                let (repository_target, callable_id) = match self.resolve_value_export(&file, member) {
+                    ExportedCallableResolution::Namespace(file) => {
+                        return FlowValue::CallbackNamespace { file, specifier, export_path };
+                    }
+                    ExportedCallableResolution::Callable(file, scope, id) => (Some((file, scope)), id),
+                    ExportedCallableResolution::Unknown | ExportedCallableResolution::Absent => {
+                        return FlowValue::Unknown;
+                    }
+                    _ => (None, None),
+                };
                 FlowValue::Target(ResolvedCallTarget::ModuleExport {
                     specifier,
                     export_path,
-                    repository_target: None,
-                    callable_id: None,
+                    repository_target,
+                    callable_id,
                 })
             }
             FlowValue::Target(ResolvedCallTarget::ModuleExport {

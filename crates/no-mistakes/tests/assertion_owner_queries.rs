@@ -281,6 +281,11 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
                 callback.join("no-mistakes.yml"),
             ),
             ("nested", callback.clone(), callback.join("nested.yml")),
+            (
+                "generator",
+                callback.clone(),
+                callback.join("generator.yml"),
+            ),
             ("stored", callback.clone(), callback.join("stored.yml")),
             ("selected", callback.clone(), callback.join("selected.yml")),
             ("shadowed", callback.clone(), callback.join("shadowed.yml")),

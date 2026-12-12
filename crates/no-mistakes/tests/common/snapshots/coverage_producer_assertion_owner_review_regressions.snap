@@ -50,6 +50,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "generator": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "generator body execution is not modeled",
+              "file": "namespace.mts",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "function invoke(callback) { callback() }"
+            }
+          ],
+          "file": "namespace.mts",
+          "line": 29,
+          "message": "unanalyzable coverage producer: unresolved dispatch at namespace.mts:4 callee `callback` (generator body execution is not modeled); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: namespace.mts#generatorCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function generatorCallback() {",
+          "target": "generatorCallback"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "initializer-source-failure": {
     "exitCode": 1,
     "report": {

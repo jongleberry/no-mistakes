@@ -24,3 +24,8 @@ export function nested() {
   invoke(barrel.nested.failed)
   equal(1, 1)
 }
+
+import { nested as checks } from './barrel.mts'
+export function generatorCallback() {
+  invoke(checks.deferred)
+}

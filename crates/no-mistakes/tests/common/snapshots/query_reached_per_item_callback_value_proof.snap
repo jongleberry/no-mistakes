@@ -15,19 +15,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 16,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/entry.mts:7) → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, ((flag ? clean : null) ?? optional) ?? write);",
-          "target": "postgres: run → runBatch → write"
+          "target": "postgres: run → runBatch → callback (src/entry.mts:7) → write"
         },
         {
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 17,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/entry.mts:7) → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, ((flag ? clean : false) ?? clean) || write);",
-          "target": "postgres: run → runBatch → write"
+          "target": "postgres: run → runBatch → callback (src/entry.mts:7) → write"
         }
       ],
       "warnings": []

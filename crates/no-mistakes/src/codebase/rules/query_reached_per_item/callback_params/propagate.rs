@@ -1,9 +1,9 @@
 use super::super::config::exempt;
 use super::super::traces::source_node;
 use super::super::{CheckFactMap, DepGraph, NodeId};
+use super::forward::{incomplete_params, propagate_transitive, PropagateCtx};
 use super::index::EagerEdge;
 use super::page_reads;
-use super::forward::{incomplete_params, propagate_transitive, PropagateCtx};
 use super::{EffectParamIndex, PerItemParamIndex};
 use crate::codebase::dependencies::extract::CallableId;
 use crate::config::v2::schema::EffectKindConfig;
@@ -39,9 +39,9 @@ impl PerItemParamIndex {
             })
             .map(|site| (site.file.clone(), site.offset, site.source_callee.clone()))
             .collect();
-        let mut params: BTreeMap<(PathBuf, CallableId), BTreeSet<usize>> = BTreeMap::new();
+        let mut params = super::ParamIndices::new();
         let mut param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId> = BTreeMap::new();
-        for site in &self.direct_params {
+        for (id, site) in self.direct_params.iter().enumerate() {
             let key = (site.file.clone(), site.offset, site.callee.clone());
             if exempt(effect, &site.callee)
                 || page_reads::exempts(exempt_capped_cursor_page_reads, site)
@@ -52,22 +52,41 @@ impl PerItemParamIndex {
             {
                 continue;
             }
-            if !caller_executes_within(
+            if repetition_within(
                 &site.file,
                 site.caller_id,
                 site.owner,
                 self.file_eager.get(&site.file),
                 &excluded_sites,
-            ) {
+                None,
+            )
+            .is_none()
+            {
                 continue;
             }
             params
                 .entry((site.file.clone(), site.owner))
                 .or_default()
-                .insert(site.param_idx);
+                .entry(site.param_idx)
+                .or_default()
+                .insert(
+                    super::Route {
+                        origin: Some(id),
+                        repeated: false,
+                    },
+                    Vec::new(),
+                );
             param_call_sites.insert(key, site.owner);
         }
+        let repetition = super::repetition::Repetition::build(
+            graph,
+            facts,
+            &self.positions,
+            &excluded_sites,
+            exempt_capped_cursor_page_reads,
+        );
         let ctx = PropagateCtx {
+            repetition: &repetition,
             graph,
             facts,
             file_params: &self.file_params,
@@ -79,6 +98,7 @@ impl PerItemParamIndex {
         propagate_transitive(&ctx, &mut params);
         let incomplete_params = incomplete_params(&ctx);
         EffectParamIndex {
+            repetition,
             shared: self,
             params,
             incomplete_params,
@@ -87,23 +107,29 @@ impl PerItemParamIndex {
     }
 }
 
-pub(super) fn caller_executes_within(
+// Stop at the parameter owner. Other invocations of that shared helper
+// must not turn a one-shot caller into a repeated one.
+pub(super) fn repetition_within(
     file: &Path,
     caller_id: Option<CallableId>,
     owner: CallableId,
     eager_parents: Option<&FxHashMap<CallableId, Vec<EagerEdge>>>,
     excluded_sites: &BTreeSet<(PathBuf, u32, String)>,
-) -> bool {
-    let Some(start) = caller_id else {
-        return false;
-    };
-    let mut stack = vec![start];
+    roots: Option<&FxHashSet<CallableId>>,
+) -> Option<bool> {
+    let mut stack = vec![(caller_id?, false)];
+    let mut found = None;
     let mut visited = FxHashSet::default();
-    while let Some(current) = stack.pop() {
+    while let Some((current, repeated)) = stack.pop() {
         if current == owner {
-            return true;
+            if repeated || roots.is_none() {
+                return Some(repeated);
+            }
+            found = Some(false);
+            continue;
         }
-        if !visited.insert(current) {
+        let repeated = repeated || roots.is_some_and(|ids| ids.contains(&current));
+        if !visited.insert((current, repeated)) {
             continue;
         }
         if let Some(parents) = eager_parents.and_then(|map| map.get(&current)) {
@@ -113,9 +139,9 @@ pub(super) fn caller_executes_within(
                         continue;
                     }
                 }
-                stack.push(*parent);
+                stack.push((*parent, repeated));
             }
         }
     }
-    false
+    found
 }

@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "pages.mts",
+          "line": 1,
+          "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file query-reached-per-item: keyset pagination within a single request",
+          "target": "query-reached-per-item"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "capped.mts",
+          "import": "forwardPages",
+          "line": 28,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardPages` reaches `postgres` via runPages → forwardPages → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return forwardPages(write, maximum);",
+          "target": "postgres: runPages → forwardPages → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "capped.mts",
+          "import": "load",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via directPages → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "const page = await load(write, token);",
+          "target": "postgres: directPages → load → pages → execute (pages.mts:5) → write"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "exempt": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "capped.mts",
+          "line": 14,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via directPages → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "const page = await load(write, token);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "capped.mts",
+          "line": 28,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardPages` reaches `postgres` via runPages → forwardPages → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "return forwardPages(write, maximum);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -5,6 +5,7 @@ use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod accounting;
 mod arguments;
 mod eager;
 mod effect_index;
@@ -13,6 +14,7 @@ mod forward;
 mod index;
 mod page_reads;
 mod propagate;
+mod repetition;
 mod resolve;
 mod resolve_awaited;
 mod resolve_import;
@@ -20,6 +22,7 @@ mod resolve_member;
 mod resolve_member_import;
 mod value_proof;
 
+pub(super) use accounting::account_downstream;
 use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
 pub(super) use resolve_import::{known_imports, CallbackSinks};
@@ -27,6 +30,7 @@ pub(super) use resolve_import::{known_imports, CallbackSinks};
 pub(super) struct DirectParamSite {
     pub file: PathBuf,
     pub offset: u32,
+    pub line: u32,
     pub caller_id: Option<CallableId>,
     pub iter_site: Option<(u32, String)>,
     pub owner: CallableId,
@@ -36,6 +40,7 @@ pub(super) struct DirectParamSite {
 }
 
 pub(super) struct PerItemParamIndex {
+    positions: repetition::Positions,
     direct_params: Vec<DirectParamSite>,
     file_params: index::FileParamTargets,
     param_defaults: BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
@@ -47,17 +52,28 @@ pub(super) struct PerItemParamIndex {
 }
 
 pub(super) struct EffectParamIndex<'a> {
+    repetition: repetition::Repetition<'a>,
     shared: &'a PerItemParamIndex,
     params: ParamIndices,
     incomplete_params: ParamIndices,
     param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId>,
 }
 
-type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeSet<usize>>;
+// A shorter single-use path must never mask an independently repeated path.
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+struct Route {
+    // Failed calls have no known invocation.
+    origin: Option<usize>,
+    repeated: bool,
+}
+type Routes = BTreeMap<Route, Vec<String>>;
+type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeMap<usize, Routes>>;
 
 pub(super) struct CallbackArgCandidate<'a> {
     pub site: &'a ResolvedCallSite,
     pub known: ArgOutcome,
+    routes: Routes,
+    repeated: bool,
     pub incomplete: ArgOutcome,
 }
 

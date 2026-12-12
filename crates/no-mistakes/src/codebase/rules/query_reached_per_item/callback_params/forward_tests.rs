@@ -84,6 +84,13 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
     );
     let index = PerItemParamIndex::build(&graph, &facts);
     let params = incomplete_params(&PropagateCtx {
+        repetition: &super::super::repetition::Repetition::build(
+            &graph,
+            &facts,
+            &index.positions,
+            &BTreeSet::new(),
+            false,
+        ),
         graph: &graph,
         facts: &facts,
         file_params: &index.file_params,
@@ -93,7 +100,10 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
         excluded: &[],
     });
     assert_eq!(
-        params.get(&(site.file.clone(), site.caller_id.unwrap())),
-        Some(&BTreeSet::from([0, 1]))
+        params[&(site.file.clone(), site.caller_id.unwrap())]
+            .keys()
+            .copied()
+            .collect::<Vec<_>>(),
+        [0, 1]
     );
 }

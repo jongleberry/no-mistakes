@@ -1,7 +1,7 @@
 use super::super::{DepGraph, ResolvedCallSite};
 use super::index::{FileEagerParents, FileParamTargets};
-use super::propagate::caller_executes_within;
-use super::{node_callable_key, usable_ts, CheckFactMap, NodeId, ParamIndices};
+use super::propagate::repetition_within;
+use super::{node_callable_key, usable_ts, CheckFactMap, NodeId, ParamIndices, Route};
 use crate::codebase::dependencies::extract::ValueExpression;
 use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,6 +23,7 @@ pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
 }
 
 pub(super) struct PropagateCtx<'a> {
+    pub repetition: &'a super::repetition::Repetition<'a>,
     pub graph: &'a DepGraph,
     pub facts: &'a CheckFactMap,
     pub file_params: &'a FileParamTargets,
@@ -66,18 +67,24 @@ fn propagate_sites<'a>(
         };
         let eager = ctx.file_eager.get(&site.file);
         // A failed target leaves every forwarded parameter's role unresolved.
-        let forwarded: Vec<usize> = if seed_failed_calls {
-            (0..call.arguments.len()).collect()
+        let forwarded: Vec<_> = if seed_failed_calls {
+            (0..call.arguments.len())
+                .map(|idx| (idx, Route::default(), Vec::new()))
+                .collect()
         } else {
             site.target_nodes()
                 .filter(|node| ctx.excluded.binary_search(node).is_err())
                 .filter_map(|node| node_callable_key(ctx.facts, node))
                 .filter_map(|key| params.get(&key))
                 .flatten()
-                .copied()
+                .flat_map(|(&idx, routes)| {
+                    routes
+                        .iter()
+                        .map(move |(&route, path)| (idx, route, path.clone()))
+                })
                 .collect()
         };
-        for idx in forwarded {
+        for (idx, mut route, mut path) in forwarded {
             if call.spread_at.is_some_and(|spread| idx >= spread) {
                 continue;
             }
@@ -90,20 +97,31 @@ fn propagate_sites<'a>(
                 continue;
             };
             if let Some((owner, caller_idx)) = param_map.get(&(*scope, name.clone())) {
-                if !caller_executes_within(
+                let Some(repeated) = repetition_within(
                     &site.file,
                     site.caller_id,
                     *owner,
                     eager,
                     ctx.excluded_sites,
-                ) {
+                    ctx.repetition.roots(&site.file),
+                ) else {
                     continue;
-                }
-                if params
+                };
+                let routes = params
                     .entry((site.file.clone(), *owner))
                     .or_default()
-                    .insert(*caller_idx)
+                    .entry(*caller_idx)
+                    .or_default();
+                if route.origin.is_some() {
+                    route.repeated |= repeated || ctx.repetition.direct(site);
+                    path.insert(0, site.source_callee.clone());
+                }
+                // A cycle can never improve the shortest witness.
+                if routes
+                    .get(&route)
+                    .is_none_or(|old| (path.len(), &path) < (old.len(), old))
                 {
+                    routes.insert(route, path);
                     changed = true;
                 }
             }

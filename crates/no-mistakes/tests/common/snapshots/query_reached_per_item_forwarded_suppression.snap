@@ -1,0 +1,94 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "forwarded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.mts",
+          "import": "forward",
+          "line": 49,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forward` reaches `postgres` via mixed → forward → combine → readEach → execute (entry.mts:37) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return forward(write, ids);",
+          "target": "postgres: mixed → forward → combine → readEach → execute (entry.mts:37) → write"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 8
+          },
+          "domain": "advisories",
+          "file": "entry.mts",
+          "line": 58,
+          "reason": "per-item callback argument to `load` has an unresolved target via load → assemble → readPages → execute (entry.mts:9)",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "return load(select());"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 8
+          },
+          "domain": "rules",
+          "file": "entry.mts",
+          "line": 25,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via replay → load → assemble → readPages → execute (entry.mts:9) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "return load(execute);"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 8
+          },
+          "domain": "rules",
+          "file": "entry.mts",
+          "line": 49,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forward` reaches `postgres` via mixed → forward → combine → assemble → readPages → execute (entry.mts:9) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "return forward(write, ids);"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 8
+          },
+          "domain": "rules",
+          "file": "entry.mts",
+          "line": 53,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via twice → load → assemble → readPages → execute (entry.mts:9) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 8
+          },
+          "domain": "rules",
+          "file": "entry.mts",
+          "line": 54,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via twice → load → assemble → readPages → execute (entry.mts:9) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "await load(write);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

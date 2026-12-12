@@ -1,0 +1,94 @@
+import { write } from './db.mjs';
+import { pages } from './pages.mjs';
+
+type Execute = (cursor: number) => Promise<{ id: number }[]>;
+
+function load(execute: Execute) {
+  return pages(execute);
+}
+
+export async function callerLoop(ids: number[]) {
+  for (const id of ids) await load(write);
+}
+
+async function forwardLoop(execute: Execute, ids: number[]) {
+  for (const id of ids) await load(execute);
+}
+
+export function run(ids: number[]) {
+  return forwardLoop(write, ids);
+}
+
+export async function direct() {
+  await load(write);
+  // no-mistakes-disable-next-line query-reached-per-item: caller owns this page walk
+  await load(write);
+}
+
+async function both(a: Execute, b: Execute, ids: number[]) {
+  for (const id of ids) {
+    await a(id);
+    await b(id);
+  }
+}
+
+async function twoLoops(execute: Execute, ids: number[]) {
+  for (const id of ids) await execute(id);
+  for (const id of ids) await execute(id);
+}
+
+export async function independent(select: () => Execute, ids: number[]) {
+  await both(write, select(), ids);
+  await twoLoops(write, ids);
+}
+
+export function noop() {
+  return load(async () => []);
+}
+
+async function one() {
+  await load(write);
+}
+
+export async function wrapped(ids: number[]) {
+  for (const id of ids) await one();
+}
+
+async function mapped() {
+  await load(write);
+}
+
+export function named(ids: number[]) {
+  return ids.map(mapped);
+}
+
+async function forwardClosure(execute: Execute, ids: number[]) {
+  const run = () => load(execute);
+  for (const id of ids) await run();
+}
+
+export function viaClosure(ids: number[]) {
+  return forwardClosure(write, ids);
+}
+
+function throughClosure(execute: Execute) {
+  const read = () => load(execute);
+  return read();
+}
+
+export async function shared(ids: number[]) {
+  await throughClosure(write);
+  for (const id of ids) await throughClosure(write);
+}
+
+function nested() {
+  return load(write);
+}
+
+function wrapper() {
+  return nested();
+}
+
+export function repeatedWrapper(ids: number[]) {
+  return ids.map(wrapper);
+}

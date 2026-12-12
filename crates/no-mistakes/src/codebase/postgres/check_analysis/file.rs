@@ -11,7 +11,7 @@ use std::{
 mod collect;
 mod lock_reason;
 pub(crate) use collect::{collect_program, failed_source, recover_program};
-pub(crate) use lock_reason::LockReasonSyntax;
+pub(crate) use lock_reason::{LockReasonScope, LockReasonSyntax};
 #[path = "file/program_annotation.rs"]
 mod annotation;
 #[path = "file/program_embedded.rs"]

@@ -1,3 +1,5 @@
+use crate::codebase::postgres::check_analysis::file::LockReasonScope;
+
 mod lexers;
 mod lookup;
 mod scan;
@@ -11,7 +13,7 @@ struct CommentSpan {
     end_col: usize,
     body: String,
     is_line: bool,
-    function_scope: Option<u32>,
+    function_scope: Option<LockReasonScope>,
 }
 
 pub(super) struct CommentIndex {
@@ -23,7 +25,7 @@ pub(super) struct CommentIndex {
     line_starts: Vec<usize>,
     source_len: usize,
     call_ends: crate::fx::FxHashMap<u32, (usize, usize)>,
-    function_scope_changes: Vec<(u32, Option<u32>)>,
+    function_scope_changes: Vec<(u32, Option<LockReasonScope>)>,
 }
 
 impl CommentIndex {
@@ -78,7 +80,7 @@ impl CommentIndex {
         (end_line, end_col): (usize, usize),
         body: &str,
         is_line: bool,
-        function_scope: Option<u32>,
+        function_scope: Option<LockReasonScope>,
     ) {
         self.comments.push(CommentSpan {
             start_line,
@@ -91,7 +93,7 @@ impl CommentIndex {
         });
     }
 
-    fn function_scope_at(&self, offset: u32) -> Option<u32> {
+    fn function_scope_at(&self, offset: u32) -> Option<LockReasonScope> {
         let end = self
             .function_scope_changes
             .partition_point(|&(boundary, _)| boundary <= offset);

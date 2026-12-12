@@ -66,7 +66,13 @@ impl PerItemParamIndex {
                 .or_default()
                 .entry(site.param_idx)
                 .or_default()
-                .insert(Some(id), Vec::new());
+                .insert(
+                    super::Route {
+                        origin: Some(id),
+                        repeated: false,
+                    },
+                    Vec::new(),
+                );
             param_call_sites.insert(key, site.owner);
         }
         let ctx = PropagateCtx {

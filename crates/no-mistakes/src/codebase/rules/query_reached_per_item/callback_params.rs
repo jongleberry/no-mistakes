@@ -56,15 +56,21 @@ pub(super) struct EffectParamIndex<'a> {
     param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId>,
 }
 
-// Keep one shortest forwarding path per invocation. None denotes a failed
-// call whose parameter use could not be established.
-type Routes = BTreeMap<Option<usize>, Vec<String>>;
+// A shorter single-use path must never mask an independently repeated path.
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+struct Route {
+    // Failed calls have no known invocation.
+    origin: Option<usize>,
+    repeated: bool,
+}
+type Routes = BTreeMap<Route, Vec<String>>;
 type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeMap<usize, Routes>>;
 
 pub(super) struct CallbackArgCandidate<'a> {
     pub site: &'a ResolvedCallSite,
     pub known: ArgOutcome,
-    pub routes: Routes,
+    routes: Routes,
+    repeated: bool,
     pub incomplete: ArgOutcome,
 }
 

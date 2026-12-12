@@ -78,8 +78,17 @@ finding on its own.
 When a page query is intentional, a justified `no-mistakes-disable-line` or
 `no-mistakes-disable-next-line` on the repeated invocation also covers callers
 that forward the executor to that invocation. A file directive there works
-the same way. Other loops using the same parameter still report. Suppress at
-the caller instead when the justification applies only to that caller.
+the same way. A caller directive takes precedence when both apply. An outer
+loop that calls the helper or forwards the executor still reports because each
+iteration starts another page walk. Suppress at the caller when the
+justification applies only to that caller.
+
+A call can produce several findings. Two loops invoking the same parameter
+produce two traces. If one callback reaches a sink and another has an unresolved
+target, the caller gets both the finding and an advisory. This can add entries
+to an advisory baseline. Moving the invocation within the helper leaves the
+existing caller fingerprint unchanged. See the
+[outer loops and independent callbacks fixture](../../test-cases/rules/query-reached-per-item/forwarded-executor-routes/routes.mts).
 
 A callback call inside a helper keeps the same exemptions as any other call:
 with `exemptCappedCursorPageReads: true`, a proven capped cursor page loop that

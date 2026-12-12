@@ -72,23 +72,16 @@ impl<'a> Projector<'a, '_> {
                         .get()
                         .is_some_and(|symbol| self.path_object_calls_only(symbol)),
                     BindingPattern::ObjectPattern(pattern) => {
-                        pattern.properties.iter().all(|property| {
-                            !property.key.is_computed()
-                                && matches!(
-                                    crate::ast::property_key_name(&property.key).as_deref(),
-                                    Some(
-                                        "join"
-                                            | "resolve"
-                                            | "dirname"
-                                            | "sep"
-                                            | "delimiter"
-                                            | "basename"
-                                            | "extname"
-                                            | "relative"
-                                            | "normalize"
-                                    )
-                                )
-                        })
+                        pattern.rest.is_none()
+                            && pattern.properties.iter().all(|property| {
+                                !property.key.is_computed()
+                                    && crate::ast::property_key_name(&property.key)
+                                        .as_deref()
+                                        .is_some_and(|name| {
+                                            matches!(name, "sep" | "delimiter")
+                                                || path_function(name)
+                                        })
+                            })
                     }
                     _ => false,
                 }
@@ -106,11 +99,27 @@ impl<'a> Projector<'a, '_> {
                 if matches!(access.property.name.as_str(), "sep" | "delimiter") {
                     return !super::member_mutations::member_assignment_target(semantic.nodes(), member);
                 }
-                matches!(access.property.name.as_str(),
-                    "basename" | "dirname" | "extname" | "format" | "isAbsolute" | "join"
-                        | "normalize" | "parse" | "relative" | "resolve" | "toNamespacedPath")
+                path_function(access.property.name.as_str())
                     && matches!(semantic.nodes().parent_kind(member),
                         AstKind::CallExpression(call) if call.callee.get_inner_expression().span() == access.span)
             })
     }
+}
+
+fn path_function(name: &str) -> bool {
+    matches!(
+        name,
+        "basename"
+            | "dirname"
+            | "extname"
+            | "format"
+            | "isAbsolute"
+            | "join"
+            | "normalize"
+            | "parse"
+            | "relative"
+            | "resolve"
+            | "toNamespacedPath"
+            | "matchesGlob"
+    )
 }

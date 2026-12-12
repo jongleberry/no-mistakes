@@ -55,45 +55,43 @@ for (const [file, job, prefix, profile] of [
     assert.equal(save.with.path, restore.with.path);
   });
 
-  for (const legacy of prefix === "linux" ? [false] : [false, true]) {
-    const label = legacy ? "historical consumer-check" : prefix;
-    test(
-      label + " discards partial workspace artifacts",
-      { skip: process.platform === "win32" },
-      (t) => {
-        const scratch = mkdtempSync(join(tmpdir(), "linux-cache-"));
-        t.after(() => rmSync(scratch, { recursive: true, force: true }));
-        const workspace = join(scratch, "workspace");
-        const runnerTemp = join(scratch, "runner temp");
-        const target = join(workspace, "target");
-        const inputs = join(runnerTemp, prefix + "-cargo-inputs");
-        if (!legacy) {
-          mkdirSync(join(workspace, ".github"), { recursive: true });
-          symlinkSync(import.meta.dirname, join(workspace, ".github/scripts"), "dir");
-        }
-        cpSync(join(fixture, "workspace/target/debug"), join(target, profile), { recursive: true });
-        cpSync(
-          join(fixture, "workspace/target/.rustc_info.json"),
-          join(target, ".rustc_info.json"),
-        );
-        cpSync(join(fixture, "runner-temp/nm-cargo-inputs"), inputs, { recursive: true });
-        cpSync(join(fixture, "workspace/target/debug"), join(target, "keep"), { recursive: true });
-        assert.deepEqual(restore.with.path.trim().split("\n"), [
-          "target/" + profile,
-          "target/.rustc_info.json",
-          "${{ runner.temp }}/" + prefix + "-cargo-inputs",
-        ]);
-        const result = spawnSync("bash", ["-euc", cleanup.run], {
-          cwd: workspace,
-          env: { ...process.env, GITHUB_WORKSPACE: workspace, RUNNER_TEMP: runnerTemp },
-          encoding: "utf8",
-        });
-        assert.equal(result.status, 0, result.stderr);
-        for (const p of [join(target, profile), join(target, ".rustc_info.json"), inputs]) {
-          assert.ok(!existsSync(p), p);
-        }
-        assert.ok(existsSync(join(target, "keep")));
-      },
-    );
+  if (prefix === "consumer-check") {
+    test("historical refs without extractor cleanup skip the workspace restore", () => {
+      assert.equal(restore.if, "${{ hashFiles('.github/scripts/linux-cache-discard.mts') != '' }}");
+    });
   }
+
+  test(
+    prefix + " discards partial workspace artifacts",
+    { skip: process.platform === "win32" },
+    (t) => {
+      const scratch = mkdtempSync(join(tmpdir(), "linux-cache-"));
+      t.after(() => rmSync(scratch, { recursive: true, force: true }));
+      const workspace = join(scratch, "workspace");
+      const runnerTemp = join(scratch, "runner temp");
+      const target = join(workspace, "target");
+      const inputs = join(runnerTemp, prefix + "-cargo-inputs");
+      mkdirSync(join(workspace, ".github"), { recursive: true });
+      symlinkSync(import.meta.dirname, join(workspace, ".github/scripts"), "dir");
+      cpSync(join(fixture, "workspace/target/debug"), join(target, profile), { recursive: true });
+      cpSync(join(fixture, "workspace/target/.rustc_info.json"), join(target, ".rustc_info.json"));
+      cpSync(join(fixture, "runner-temp/nm-cargo-inputs"), inputs, { recursive: true });
+      cpSync(join(fixture, "workspace/target/debug"), join(target, "keep"), { recursive: true });
+      assert.deepEqual(restore.with.path.trim().split("\n"), [
+        "target/" + profile,
+        "target/.rustc_info.json",
+        "${{ runner.temp }}/" + prefix + "-cargo-inputs",
+      ]);
+      const result = spawnSync("bash", ["-euc", cleanup.run], {
+        cwd: workspace,
+        env: { ...process.env, GITHUB_WORKSPACE: workspace, RUNNER_TEMP: runnerTemp },
+        encoding: "utf8",
+      });
+      assert.equal(result.status, 0, result.stderr);
+      for (const p of [join(target, profile), join(target, ".rustc_info.json"), inputs]) {
+        assert.ok(!existsSync(p), p);
+      }
+      assert.ok(existsSync(join(target, "keep")));
+    },
+  );
 }

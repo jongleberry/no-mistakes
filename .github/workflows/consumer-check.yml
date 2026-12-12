@@ -139,6 +139,8 @@ jobs:
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Cache consumer-check workspace artifacts by source
         id: consumer-check-workspace-cache
+        # Historical source refs without extractor cleanup must build without this cache.
+        if: ${{ hashFiles('.github/scripts/linux-cache-discard.mts') != '' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -154,13 +156,7 @@ jobs:
         if: ${{ !cancelled() && steps.consumer-check-workspace-cache.outcome != 'skipped' && steps.consumer-check-workspace-cache.outcome != 'success' }}
         timeout-minutes: 2
         shell: bash
-        run: |
-          # A dispatched source_ref can predate the cleanup helper.
-          if [[ -f .github/scripts/linux-cache-discard.mts ]]; then
-            node .github/scripts/linux-cache-discard.mts consumer-check
-          else
-            rm -rf target/consumer-check target/.rustc_info.json "$RUNNER_TEMP/consumer-check-cargo-inputs"
-          fi
+        run: node .github/scripts/linux-cache-discard.mts consumer-check
       - name: Restore verified consumer-check compiler input timestamps
         if: ${{ steps.consumer-check-workspace-cache.outcome == 'success' && steps.consumer-check-workspace-cache.outputs.cache-matched-key }}
         timeout-minutes: 2

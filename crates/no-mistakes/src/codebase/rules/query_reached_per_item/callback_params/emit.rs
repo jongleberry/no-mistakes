@@ -2,14 +2,12 @@ use super::super::allow as allow_rules;
 use super::super::config::{Allowance, Options};
 use super::super::traces::{build_finding, prefer_nontransaction, shortest, Reach, SiteFinding};
 use super::super::NodeId;
+use super::accounting::Downstream;
 use super::{ArgOutcome, CallbackArgCandidate};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
-use no_mistakes_rule_kernel::suppression::{
-    suppress_domain_findings_with_source_locations, SuppressedFinding, SuppressionTarget,
-};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -30,10 +28,9 @@ pub(in super::super) struct EmitContext<'a> {
 pub(in super::super) fn emit_findings(
     ctx: &EmitContext<'_>,
     arg_candidates: Vec<CallbackArgCandidate<'_>>,
-    suppressed: &mut Vec<SuppressedFinding>,
+    downstream: &mut Vec<Downstream>,
     findings: &mut Vec<(u32, RuleFinding)>,
 ) {
-    let mut downstream = Vec::new();
     for candidate in arg_candidates {
         if ctx
             .reported_offsets
@@ -78,7 +75,7 @@ pub(in super::super) fn emit_findings(
                 if ctx.disabled(&invocation.file, invocation.line)
                     && !ctx.disabled(&site.file, site.line)
                 {
-                    location = Some((source, invocation.line as usize));
+                    location = Some((source, invocation.line as usize, invocation.offset));
                 }
             }
             let item = if let Some(mut reach) = reach.clone() {
@@ -98,7 +95,7 @@ pub(in super::super) fn emit_findings(
                     &reach,
                 )
             } else {
-                let mut finding = unresolved_finding(site, file.clone(), site.line as usize);
+                let mut finding = unresolved_finding(site, file.clone());
                 if origin.is_some() {
                     finding
                         .message
@@ -113,36 +110,13 @@ pub(in super::super) fn emit_findings(
             }
         }
     }
-    if let Some(sources) = ctx.sources {
-        downstream.sort();
-        downstream.dedup();
-        suppressed.extend(suppress_domain_findings_with_source_locations(
-            ctx.root,
-            &mut downstream,
-            sources,
-            |((_, finding), _)| SuppressionTarget {
-                domain: if finding.causes.is_empty() {
-                    "rules"
-                } else {
-                    "advisories"
-                },
-                rule: &finding.rule,
-                file: &finding.file,
-                line: Some(finding.line),
-                reason: &finding.message,
-                identity: None,
-            },
-            |(_, (file, line))| Some((file.as_str(), Some(*line))),
-        ));
-        findings.extend(downstream.into_iter().map(|(item, _)| item));
-    }
 }
 
 fn unresolved_finding(
     site: &crate::codebase::dependencies::graph::ResolvedCallSite,
     file: String,
-    line: usize,
 ) -> RuleFinding {
+    let line = site.line as usize;
     let callee = &site.source_callee;
     RuleFinding {
         rule: super::super::RULE_ID.to_string(),

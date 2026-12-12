@@ -27,6 +27,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "nextLine",
             "line": 8
           },
+          "domain": "advisories",
+          "file": "entry.mts",
+          "line": 58,
+          "reason": "per-item callback argument to `load` has an unresolved target via load → assemble → readPages → execute (entry.mts:9)",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "return load(select());"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 8
+          },
           "domain": "rules",
           "file": "entry.mts",
           "line": 25,

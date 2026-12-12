@@ -5,6 +5,7 @@ use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod accounting;
 mod arguments;
 mod eager;
 mod effect_index;
@@ -20,6 +21,7 @@ mod resolve_member;
 mod resolve_member_import;
 mod value_proof;
 
+pub(super) use accounting::account_downstream;
 use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
 pub(super) use resolve_import::{known_imports, CallbackSinks};

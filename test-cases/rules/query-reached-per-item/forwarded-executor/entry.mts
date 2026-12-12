@@ -53,3 +53,7 @@ export async function twice() {
   await load(write);
   await load(write);
 }
+
+export function dynamic(select: () => Execute) {
+  return load(select());
+}

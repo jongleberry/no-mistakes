@@ -1,16 +1,16 @@
 #[derive(Default)]
-struct CursorGuards {
+struct CursorGuards<'c> {
     bindings: FxHashSet<String>,
     shadowed_bindings: FxHashSet<String>,
     writes: FxHashMap<String, Vec<u32>>,
     opaque: bool,
-    chunk_source: Option<String>,
+    chunk_source: Option<(&'c ImportCollector, &'c str)>,
     chunk_mapper: bool,
     chunk_tags: FxHashSet<String>,
     escaped: FxHashSet<String>,
 }
 
-impl CursorGuards {
+impl CursorGuards<'_> {
     fn visit_mapper(
         &mut self,
         callee: &Expression<'_>,
@@ -35,7 +35,7 @@ impl CursorGuards {
     }
 }
 
-impl<'a> Visit<'a> for CursorGuards {
+impl<'a> Visit<'a> for CursorGuards<'_> {
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
         if let (true, Some(Expression::Identifier(id))) = (
             self.chunk_source.is_some(),
@@ -85,11 +85,11 @@ impl<'a> Visit<'a> for CursorGuards {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.opaque |= simple_callee_name(&call.callee).as_deref() == Some("eval");
-        if let (Some(source), Expression::StaticMemberExpression(member)) =
-            (&self.chunk_source, &call.callee)
+        if let (Some((collector, source)), Some(member)) =
+            (self.chunk_source, call.callee.as_member_expression())
         {
-            if !chunk_source_read(source, member) {
-                self.record_escape(&member.object);
+            if !chunk_source_read(collector, source, member) {
+                self.record_escape(member.object());
             }
         } else {
             self.escaped

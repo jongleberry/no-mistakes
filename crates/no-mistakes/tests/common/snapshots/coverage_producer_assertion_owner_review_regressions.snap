@@ -31,6 +31,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "executed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "initializer-source-failure": {
     "exitCode": 1,
     "report": {
@@ -461,6 +480,84 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "recursiveTable"
         }
       ],
+      "warnings": []
+    }
+  },
+  "slots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "slots.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "function run(callback = noop) { callback() }"
+            }
+          ],
+          "file": "slots.mts",
+          "line": 11,
+          "message": "unanalyzable coverage producer: unresolved dispatch at slots.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: slots.mts#hidden",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function hidden(args) { run(...args) }",
+          "target": "hidden"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "slots.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "function run(callback = noop) { callback() }"
+            }
+          ],
+          "file": "slots.mts",
+          "line": 24,
+          "message": "unanalyzable coverage producer: unresolved dispatch at slots.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: slots.mts#tableHidden",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function tableHidden(key: keyof typeof table) {",
+          "target": "tableHidden"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "slots.mts",
+          "line": 10,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: slots.mts#omitted",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function omitted() { run() }",
+          "target": "omitted"
+        },
+        {
+          "file": "slots.mts",
+          "line": 21,
+          "message": "runner table members have no reachable assertion owner (slots.mts#run); call an assertion-bearing helper from each member: slots.mts#tableOmitted",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function tableOmitted(key: keyof typeof table) {",
+          "target": "tableOmitted"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unused": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

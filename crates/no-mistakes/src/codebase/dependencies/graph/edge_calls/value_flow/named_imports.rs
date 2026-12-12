@@ -18,15 +18,20 @@ impl ValueFlowResolution<'_, '_> {
                     .map(std::path::Path::to_path_buf)
             })
             .map(|target| {
-                resolve_exported_callable(
+                let mut trace = ExportResolutionTrace::default();
+                let resolved = resolve_exported_callable(
                     self.inputs,
                     self.facts,
                     self.resolver,
                     &target,
                     &binding.imported,
                     self.indexes,
-                    &mut ExportResolutionTrace::default(),
-                )
+                    &mut trace,
+                );
+                if self.cache.ownership_callbacks {
+                    self.callback_failures.extend(trace.failures);
+                }
+                resolved
             });
         match imported_value {
             Some(ExportedCallableResolution::Value(target, local)) => {

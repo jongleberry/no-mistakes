@@ -48,6 +48,7 @@ pub(super) fn project(
                     ForwardedAssertionSite {
                         site,
                         table_members: None,
+                        failed_sources: std::mem::take(&mut flow.callback_failures),
                         canonical_parameter: None,
                     }
                 })
@@ -62,13 +63,8 @@ fn dispatch_argument(
     call: Option<&ValueCall>,
     position: usize,
 ) -> FlowValue {
-    let Some(call) = call else {
-        return FlowValue::Unknown;
-    };
-    if call.spread_at.is_some_and(|spread| position >= spread) {
-        return FlowValue::Unknown;
-    }
-    call.arguments.get(position).map_or(FlowValue::Undefined, |argument| {
+    invocation_argument::written_argument(call, position, |argument| {
         flow.value(&dispatch.file, argument)
     })
+    .unwrap_or(FlowValue::Undefined)
 }

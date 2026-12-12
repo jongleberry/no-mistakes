@@ -346,6 +346,11 @@ initializer execution and currently stays uncertain. Construction
 executes the instance constructor. Static members named `constructor` can
 contribute an owner through their own invocation.
 
+When a helper invokes a forwarded callback, a failed local import on the
+callback’s export path appears in `incomplete` even if the producer also
+asserts directly. Passing the callback to a helper that never invokes it
+does not require that source for this rule.
+
 A module-private `as const` object can map keys to literal arrays of
 statically resolved functions. It can also reference module-private `as const`
 array bindings. A `for (const runner of table[key])` loop can pass the runner

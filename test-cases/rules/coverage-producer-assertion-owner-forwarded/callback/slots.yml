@@ -1,0 +1,14 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: slots.mts, symbol: explicit }
+        - { file: slots.mts, symbol: omitted }
+        - { file: slots.mts, symbol: hidden }
+        - { file: slots.mts, symbol: tableExplicit }
+        - { file: slots.mts, symbol: tableOmitted }
+        - { file: slots.mts, symbol: tableHidden }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

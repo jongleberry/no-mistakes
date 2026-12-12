@@ -60,6 +60,7 @@ struct AssertionCallSites {
 pub(crate) struct ForwardedAssertionSite {
     pub(crate) site: ResolvedCallSite,
     pub(crate) table_members: Option<Vec<Vec<ForwardedAssertionSite>>>,
+    pub(crate) failed_sources: std::collections::BTreeSet<PathBuf>,
     pub(crate) canonical_parameter: Option<usize>,
 }
 

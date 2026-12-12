@@ -16,8 +16,8 @@ pub(super) fn json_raw_report<T: serde::Serialize + ?Sized>(value: &T) -> Box<Ra
 pub(super) fn json_raw_text(output: String) -> AnyhowResult<Box<RawValue>> {
     if OLD_TYPED_SERIALIZER.get() {
         // Prior symbols path: parse writer JSON to Value, compact stringify, wrap as RawValue.
-        // `--all-features` includes mermaid-validation, which enables
-        // serde_json/preserve_order, so this does not sort object keys.
+        // no-mistakes/mermaid-validation explicitly enables serde_json/preserve_order,
+        // so the Value round trip retains writer order in CI (--all-features).
         SYMBOLS_VALUE_SERIALIZER_RUNS.set(SYMBOLS_VALUE_SERIALIZER_RUNS.get() + 1);
         let value = serde_json::from_str::<Value>(&output)
             .expect("symbols raw JSON parses for the original serializer");

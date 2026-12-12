@@ -43,7 +43,7 @@ crate-type = ["rlib"]
 
 [features]
 default = ["mermaid-validation"]
-mermaid-validation = ["dep:merman-analysis"]
+mermaid-validation = ["dep:merman-analysis", "serde_json/preserve_order"]
 test-support = []
 test-instrumentation = [
   "no-mistakes-invocation/test-instrumentation",

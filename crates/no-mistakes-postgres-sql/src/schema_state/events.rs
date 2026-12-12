@@ -147,6 +147,7 @@ pub enum SqlSchemaEventKind {
         comment: Option<String>,
     },
     CommentColumn {
+        conditional: bool,
         table: SqlQualifiedName,
         column: String,
         comment: Option<String>,

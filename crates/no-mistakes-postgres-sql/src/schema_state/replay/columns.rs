@@ -95,6 +95,7 @@ pub(super) fn build_column(
             comment: None,
             comment_provenance: None,
             comment_removed_at: None,
+            comment_uncertain: false,
             provenance: col_prov,
         },
         seq,

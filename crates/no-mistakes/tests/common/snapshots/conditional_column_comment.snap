@@ -1,0 +1,60 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: column:public.items.restored: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 4 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint, stable bigint, short_note bigint, restored bigint);",
+          "target": "column:public.items.restored"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: column:public.items.stable: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 4 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint, stable bigint, short_note bigint, restored bigint);",
+          "target": "column:public.items.stable"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 6,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 7,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.short_note IS NULL;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.restored IS 'temporary';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

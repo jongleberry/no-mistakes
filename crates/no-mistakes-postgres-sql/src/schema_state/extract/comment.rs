@@ -41,6 +41,7 @@ pub(super) fn record_comment(
                 line,
                 source_order,
                 SqlSchemaEventKind::CommentColumn {
+                    conditional: false,
                     table: SqlQualifiedName {
                         schema,
                         name: table,

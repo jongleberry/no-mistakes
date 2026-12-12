@@ -64,9 +64,10 @@ impl EnvWrites {
                 if write.origin.atoms().iter().any(|atom| {
                     atom.anchor != PathAnchor::Temp
                         && owned_origin(atom, fixture_dirs)
-                        && !atom
-                            .fixed_components(true)
-                            .any(|part| fixture_dirs.contains(part))
+                        && (super::super::provenance::module_pattern(atom, file, true)
+                            || !atom
+                                .fixed_components(true)
+                                .any(|part| fixture_dirs.contains(part)))
                 }) {
                     writes
                         .late_fixture

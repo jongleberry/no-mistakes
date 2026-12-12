@@ -1057,6 +1057,7 @@ and opt-in `analyzers` entries, `TestNoLiveRepositoryScanAnalyzer`),
 exported from `no-mistakes`. For glob scans, `fixtureDirs` matches only proven
 components before the first wildcard. Glob working directories can append fixed children to owned roots.
 Static data imports preserve caller ownership for sibling scans.
+Glob patterns include module directory syntax. Literal working directories do not.
 A read passes when its scan base is independent
 of the process working directory and resolves within a declared runtime asset
 root. A configured analyzer launch

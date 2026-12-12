@@ -216,3 +216,13 @@ fn static_import_scan_consumers() {
         &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn glob_module_pattern_and_literal_cwd() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6559", "");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6559",
+        &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

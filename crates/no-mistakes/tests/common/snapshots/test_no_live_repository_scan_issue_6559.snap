@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scan": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 11,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/[id]/route.test.ts:12 passes `join(import.meta.dirname, \"fixtures\", pattern)`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const scan = (value: string) => globSync(value);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.ts",
+          "import": "globSync",
+          "line": 4,
+          "message": "unresolved root: `globSync` enumerates a root derived from `process.env.SAMPLE_ROOT`, but tests/[id]/route.test.ts:14 sets a glob whose traversal is not proven to stay inside the fixture directory. Fix: at tests/[id]/route.test.ts:14, use vi.stubEnv(\"SAMPLE_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(process.env.SAMPLE_ROOT!);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 13,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"src/**\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 5,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(`${import.meta.dirname}/fixtures/${pattern}`);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 7,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(join(__dirname, \"fixtures\", pattern));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 9,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(resolve(import.meta.dirname, \"fixtures\", pattern));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "list",
+          "line": 18,
+          "message": "live repository scan: `list` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "list(join(__dirname, \"fixtures\", pattern));",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

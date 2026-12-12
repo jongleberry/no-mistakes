@@ -1,0 +1,20 @@
+import { globSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const pattern = "*.json";
+globSync(`${import.meta.dirname}/fixtures/${pattern}`);
+globSync(pattern, { cwd: `${import.meta.dirname}/fixtures` });
+globSync(join(__dirname, "fixtures", pattern));
+globSync(pattern, { cwd: join(__dirname, "fixtures") });
+globSync(resolve(import.meta.dirname, "fixtures", pattern));
+readdirSync(join(__dirname, "fixtures"));
+const scan = (value: string) => globSync(value);
+scan(join(import.meta.dirname, "fixtures", pattern));
+globSync("src/**");
+process.env.SAMPLE_ROOT = join(import.meta.dirname, "fixtures");
+import { it } from "vitest";
+import { fromEnvironment } from "../scan.js";
+import { globSync as list } from "glob";
+list(join(__dirname, "fixtures", pattern));
+list(pattern, { cwd: join(__dirname, "fixtures") });
+it("reads fixtures", () => fromEnvironment());

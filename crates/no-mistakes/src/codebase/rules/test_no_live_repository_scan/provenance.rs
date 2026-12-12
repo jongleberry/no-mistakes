@@ -69,19 +69,9 @@ pub(super) fn classify_scan(
     verdict
 }
 
-pub(super) fn unsafe_glob_pattern(origin: Option<&PathOrigin>, site: &ResolvedCallSite) -> bool {
-    super::enumerators::is_glob(site)
-        && origin.is_some_and(|origin| {
-            let node_glob = super::enumerators::uses_node_glob_syntax(site);
-            origin.atoms().iter().any(|atom| {
-                if node_glob {
-                    atom.unsafe_node_glob_segments
-                } else {
-                    atom.unsafe_glob_segments
-                }
-            })
-        })
-}
+#[path = "module_pattern.rs"]
+mod pattern;
+pub(super) use pattern::{module_pattern, unsafe_glob_pattern};
 
 pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Verdict {
     classify_path(origin, fixture_dirs, false)

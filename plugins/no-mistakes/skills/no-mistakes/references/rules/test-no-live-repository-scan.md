@@ -77,6 +77,11 @@ A sibling export can still have known callers when another test reads
 `helpers.label`, `helpers["label"]`, or a default literal. Passing the whole
 namespace or invoking a receiver-dependent method keeps the conservative check.
 
+A module directory is part of an interpolated glob pattern. In
+`tests/[id]/case.test.ts`, the brackets in `join(__dirname, "fixtures", "*.json")`
+can match a sibling directory. Use `globSync("*.json", { cwd: join(__dirname, "fixtures") })`
+to keep the directory literal.
+
 A local function named `dirname` cannot prove a fixture boundary. A native
 `node:path` join can establish a literal fixture suffix for a directory read,
 including a join imported with CommonJS. A stable module directory or fixture

@@ -29,6 +29,9 @@ impl Owners<'_> {
         if let Some(block) = arg_block(argument, fixture_dirs) {
             return Step::Block(caller_cause(caller, block, text));
         }
+        if glob && super::super::provenance::module_pattern(argument, &caller.file, true) {
+            return Step::Block(caller_cause(caller, ArgBlock::Live, text));
+        }
         match classify_path(Some(argument), fixture_dirs, glob) {
             Verdict::Allowed => return Step::Seed,
             Verdict::Live(_) if argument.param.is_none() && argument.environment().is_none() => {

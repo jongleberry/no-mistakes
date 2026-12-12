@@ -19,6 +19,9 @@ pub(super) struct SummaryIndex<'a> {
     cache: FxHashMap<CallableKey, CallableSummary>,
 }
 
+#[path = "continuation.rs"]
+mod continuation;
+
 impl<'a> SummaryIndex<'a> {
     pub(super) fn build(
         project: &'a ProjectProjection,

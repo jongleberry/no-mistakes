@@ -150,15 +150,19 @@ fn redundant_alias(expr: &Expr, alias: &Ident) -> bool {
     let column = match expr {
         Expr::Identifier(ident) => Some(ident),
         Expr::CompoundIdentifier(parts) => parts.last(),
+        Expr::Function(function) if matches!(function.args, FunctionArguments::None) => {
+            return no_mistakes_postgres_sql::implicit_output_label(expr) == Some(ident_key(alias));
+        }
         _ => None,
     };
     column.is_some_and(|column| ident_key(column) == ident_key(alias))
 }
 
-// Other PostgreSQL value keywords are parsed as functions.
+// SYSTEM_USER can still be a column on supported pre-16 servers. Saved
+// catalogs carry no server version, so retain its ordinary identifier handling.
 pub(super) fn is_keyword(ident: &Ident) -> bool {
     ident.quote_style.is_none()
-        && ["current_schema", "current_role", "system_user"]
+        && ["current_schema", "current_role"]
             .iter()
             .any(|name| ident.value.eq_ignore_ascii_case(name))
 }

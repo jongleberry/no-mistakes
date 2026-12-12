@@ -3,6 +3,8 @@
   "coverage": "complete",
   "schema": "public",
   "views": {
+    "session_name": { "materialized": false, "definition": "SELECT USER AS \"user\"" },
+    "owner_name": { "materialized": false, "definition": "SELECT system_user FROM owners" },
     "quoted_user": { "materialized": false, "definition": "SELECT jobs.\"user\" FROM jobs" },
     "bare_user": { "materialized": false, "definition": "SELECT jobs.\"user\" FROM jobs" },
     "quoted_schema": { "materialized": false, "definition": "SELECT \"current_schema\" FROM jobs" },

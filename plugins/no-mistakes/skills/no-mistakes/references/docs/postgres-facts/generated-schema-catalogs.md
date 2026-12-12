@@ -47,6 +47,12 @@ conflicts and follow the configured treatment. Catalog-only objects remain
 catalog facts because migrations are not a complete inventory of objects created
 outside the migration source.
 
+For a top-level view query with a single table source, the comparison ignores
+a redundant column qualifier even when the column name is a SQL keyword.
+For example, `SELECT "user" FROM jobs` matches `SELECT jobs."user" FROM jobs`.
+Changing the projection to `SELECT user FROM jobs` produces a definition
+conflict because the bare keyword returns the current user.
+
 Conflicts name the object, migration file and line, and supplied catalog value.
 `check --catalog-conflicts warn` is the default. `error` fails a check with
 conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.

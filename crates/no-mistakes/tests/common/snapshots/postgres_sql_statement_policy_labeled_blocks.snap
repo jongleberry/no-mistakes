@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "policy.sql",
+          "line": 3,
+          "message": "policy.sql:3: SQL files matching this rule must not use CREATE SCHEMA",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE SCHEMA reporting;",
+          "target": "CREATE SCHEMA"
+        },
+        {
+          "file": "policy.sql",
+          "line": 9,
+          "message": "policy.sql:9: CREATE EXTENSION must omit VERSION so PostgreSQL can select an available default version",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE EXTENSION pg_trgm VERSION '1.6';",
+          "target": "clause:create-extension-version"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

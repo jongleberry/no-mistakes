@@ -375,3 +375,20 @@ fn postgres_sql_statement_policy_labeled_setting_partition_review_check_json_sna
     lines.sort_unstable();
     assert_eq!(lines, [4, 11, 17, 28, 36, 48, 61, 68, 75, 85]);
 }
+
+#[test]
+fn labeled_block_statement_and_clause_check_json_snapshot() {
+    let root = rules_path("postgres-sql-statement-policy", "fixture", "labeled-blocks");
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_labeled_blocks",
+        &[("policy", root.clone(), root.join("policy.yml"))],
+        &[],
+        &[],
+    );
+    let findings = reports["policy"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2);
+    assert!(findings.iter().any(|f| f["target"] == "CREATE SCHEMA"));
+    assert!(findings
+        .iter()
+        .any(|f| f["target"] == "clause:create-extension-version"));
+}

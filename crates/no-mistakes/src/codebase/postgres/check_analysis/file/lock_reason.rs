@@ -1,7 +1,6 @@
 use oxc_allocator::Vec as ArenaVec;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, CallExpression, Comment, ExportDefaultDeclaration,
-    Expression, Function, Program, Statement, VariableDeclaration,
+    Argument, ArrowFunctionExpression, CallExpression, Comment, Function, Program, Statement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -12,6 +11,7 @@ use oxc_syntax::scope::ScopeFlags;
 pub(crate) struct LockReasonSyntax {
     pub(crate) semicolons: Vec<u32>,
     pub(crate) call_ends: crate::fx::FxHashMap<u32, u32>,
+    pub(crate) arrow_parents: crate::fx::FxHashMap<u32, Option<u32>>,
     pub(crate) function_scope_changes: Vec<(u32, Option<u32>)>,
 }
 
@@ -23,7 +23,6 @@ impl LockReasonSyntax {
             syntax: Self::default(),
             function_scope: None,
             inside_argument: false,
-            declared_arrow: None,
         };
         visitor.visit_program(program);
         visitor.syntax.semicolons.sort_unstable();
@@ -42,7 +41,6 @@ struct Collector<'s> {
     syntax: LockReasonSyntax,
     function_scope: Option<u32>,
     inside_argument: bool,
-    declared_arrow: Option<u32>,
 }
 
 impl Collector<'_> {
@@ -139,43 +137,16 @@ impl<'a> Visit<'a> for Collector<'_> {
         });
     }
 
-    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
-        let previous = self.declared_arrow;
-        self.declared_arrow = declared_arrow(export.declaration.as_expression());
-        walk::walk_export_default_declaration(self, export);
-        self.declared_arrow = previous;
-    }
-
-    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
-        let previous = self.declared_arrow;
-        self.declared_arrow = match declaration.declarations.as_slice() {
-            [only] => declared_arrow(only.init.as_ref()),
-            _ => None,
-        };
-        walk::walk_variable_declaration(self, declaration);
-        self.declared_arrow = previous;
-    }
-
     fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'a>) {
-        // A direct initializer or default export shares its declaration's reason.
-        // Nested arrows and array elements need their own scope.
-        if !self.inside_argument && self.declared_arrow == Some(function.span.start) {
-            walk::walk_arrow_function_expression(self, function);
-            return;
-        }
         let mut span = function.span;
         if !self.inside_argument {
             span.start = self.leading_comment_start(span.start);
+            self.syntax
+                .arrow_parents
+                .insert(span.start, self.function_scope);
         }
         self.visit_in_function_scope(span, function.body.is_expression(), |visitor| {
             walk::walk_arrow_function_expression(visitor, function);
         });
-    }
-}
-
-fn declared_arrow(expression: Option<&Expression<'_>>) -> Option<u32> {
-    match expression?.get_inner_expression() {
-        Expression::ArrowFunctionExpression(arrow) => Some(arrow.span.start),
-        _ => None,
     }
 }

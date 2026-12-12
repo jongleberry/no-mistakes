@@ -21,7 +21,11 @@ impl CommentIndex {
             .iter()
             .map(|(&start, &end)| (start, index.position(end as usize)))
             .collect();
-        index.function_scope_changes.clone_from(&syntax.function_scope_changes);
+        index
+            .function_scope_changes
+            .clone_from(&syntax.function_scope_changes);
+
+        index.index_arrow_parents(syntax);
 
         let mut before = 0;
         for &(start, end) in spans {
@@ -32,6 +36,35 @@ impl CommentIndex {
         }
         index.mark_ts_code(source, before, source.len());
         index
+    }
+
+    // A reason outside an arrow can document it only if calls in this
+    // statement on this line all belong to that arrow. An immediate call
+    // or another arrow makes the parent reason ambiguous.
+    fn index_arrow_parents(&mut self, syntax: &LockReasonSyntax) {
+        if syntax.arrow_parents.is_empty() {
+            return;
+        }
+        let mut calls: Vec<_> = syntax.call_ends.keys().copied().collect();
+        calls.sort_unstable();
+        let group = |offset: u32| {
+            let pos = self.position(offset as usize);
+            (pos.0, self.semicolons.partition_point(|&semi| semi < pos))
+        };
+        let mut parents = crate::fx::FxHashMap::default();
+        for offsets in calls.chunk_by(|&a, &b| group(a) == group(b)) {
+            let scope = self.function_scope_at(offsets[0]);
+            let Some(parent) = scope.and_then(|id| syntax.arrow_parents.get(&id)) else {
+                continue;
+            };
+            if offsets
+                .iter()
+                .all(|&offset| self.function_scope_at(offset) == scope)
+            {
+                parents.extend(offsets.iter().map(|&offset| (offset, *parent)));
+            }
+        }
+        self.unambiguous_parents = parents;
     }
 
     fn position(&self, offset: usize) -> (usize, usize) {

@@ -21,7 +21,10 @@ impl CommentIndex {
         let end = self.call_ends.get(&offset).copied().unwrap_or(start);
         let end_line = end.0;
         let function_scope = self.function_scope_at(offset);
-        let same_scope = |comment: &CommentSpan| comment.function_scope == function_scope;
+        let parent = self.unambiguous_parents.get(&offset);
+        let same_scope = |comment: &CommentSpan| {
+            comment.function_scope == function_scope || parent == Some(&comment.function_scope)
+        };
         let before_call = self.semicolons.partition_point(|&pos| pos < start);
         let prev_semi = before_call
             .checked_sub(1)

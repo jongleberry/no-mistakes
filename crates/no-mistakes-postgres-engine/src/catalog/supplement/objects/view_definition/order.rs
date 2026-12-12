@@ -1,11 +1,14 @@
 use no_mistakes_postgres_sql::{
+    erased_visit_mut::VisitMutErased,
     idents::{ident_key, unwrap_expr},
     implicit_output_label,
 };
 use sqlparser::ast::{
     Expr, OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, Statement, Value,
-    ValueWithSpan,
+    ValueWithSpan, VisitorMut,
 };
+
+use std::ops::ControlFlow;
 
 type Output<'a> = (String, &'a Expr);
 
@@ -119,28 +122,28 @@ fn normalize(
 
 fn ordered_selects(
     statements: &mut [Statement],
-    mut apply: impl FnMut(&mut Select, &mut [OrderByExpr]),
+    apply: impl FnMut(&mut Select, &mut [OrderByExpr]),
 ) {
     if let [Statement::Query(query)] = statements {
-        visit(query, &mut apply);
+        let _ = query.visit_mut_erased(&mut OrderedSelects(apply));
     }
 }
 
-fn visit(query: &mut Query, apply: &mut impl FnMut(&mut Select, &mut [OrderByExpr])) {
-    if let Some(with) = &mut query.with {
-        for cte in &mut with.cte_tables {
-            visit(&mut cte.query, apply);
+struct OrderedSelects<F>(F);
+
+impl<F: FnMut(&mut Select, &mut [OrderByExpr])> VisitorMut for OrderedSelects<F> {
+    type Break = ();
+
+    fn post_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
+        // Normalize subqueries before comparing the enclosing query's expressions.
+        if let (SetExpr::Select(select), Some(OrderByKind::Expressions(keys))) = (
+            query.body.as_mut(),
+            query.order_by.as_mut().map(|order| &mut order.kind),
+        ) {
+            (self.0)(select, keys);
         }
+        ControlFlow::Continue(())
     }
-    let Some(order) = query.order_by.as_mut() else {
-        return;
-    };
-    let (SetExpr::Select(select), OrderByKind::Expressions(keys)) =
-        (query.body.as_mut(), &mut order.kind)
-    else {
-        return;
-    };
-    apply(select, keys);
 }
 
 pub(super) fn known_outputs(query: &Query) -> bool {

@@ -1,0 +1,46 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "parcels": {
+      "relationKind": "table",
+      "columns": {
+        "weight": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    }
+  },
+  "views": {
+    "ranked": {
+      "materialized": false,
+      "definition": "SELECT score\n   FROM ( WITH batch AS (\n                 SELECT parcels.weight,\n                    (parcels.weight + 1) AS score\n                   FROM public.parcels\n                  ORDER BY (parcels.weight + 1)\n                )\n         SELECT batch.score\n           FROM batch) d;",
+      "columns": {
+        "score": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": "Parcels in score order"
+    },
+    "first_score": {
+      "materialized": false,
+      "definition": "SELECT ( WITH batch AS (\n                 SELECT (parcels.weight + 1) AS score\n                   FROM public.parcels\n                  ORDER BY (parcels.weight + 1)\n                )\n         SELECT batch.score\n           FROM batch\n         LIMIT 1) AS score;",
+      "columns": {
+        "score": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": "Lowest parcel score"
+    }
+  }
+}

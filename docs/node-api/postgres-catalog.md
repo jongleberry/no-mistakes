@@ -30,7 +30,10 @@ Checks that need observed index state skip that work and warn.
 
 Async `check()` and batched `analyzeProject()` check reports use the same
 replayed column types as the CLI, including bracket spellings for confirmed
-built-in aliases such as `pg_catalog._uuid`.
+built-in aliases such as `pg_catalog._uuid`. Both APIs compare view sort keys
+within each query's output scope. An alias inside a nested CTE matches the
+equivalent expression emitted by PostgreSQL, even when the enclosing query
+uses the same alias for a different output.
 
 Conflicts retain migration provenance and the supplied value. Missing
 database-only evidence causes a named skip warning. A saved catalog with an

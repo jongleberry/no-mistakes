@@ -288,3 +288,19 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
         ]
     );
 }
+
+#[test]
+fn postgres_supplement_nested_view_order_check_json_snapshot() {
+    let root = fixture().join("nested-view-order");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_nested_view_order",
+        &[
+            ("matching", root.clone(), root.join(".no-mistakes.yml")),
+            ("different_slot", root.clone(), root.join("drift.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["matching"]["exitCode"], 0);
+    assert_eq!(reports["different_slot"]["exitCode"], 1);
+}

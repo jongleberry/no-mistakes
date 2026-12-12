@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [01-views.sql, 02-drift.sql]
+  conflicts: error
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      objects: [view]

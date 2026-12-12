@@ -39,6 +39,9 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     }
     if let [key] = candidates.as_slice() {
+        if *conditional && single_binding && state.relations.contains_key(key) {
+            super::skipped::identity::record_rename(state, key, new);
+        }
         // A qualified rename vacates the source even if IF EXISTS skips an absent view.
         let destination = (key.0.clone(), new.clone());
         let qualified_move = name.schema.is_some()

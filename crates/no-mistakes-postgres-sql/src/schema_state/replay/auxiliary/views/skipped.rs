@@ -127,6 +127,7 @@ fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationK
             .expect("matched view");
         view.dependencies_complete = false;
         view.dependencies.clear();
+        view.conditional_renames.clear();
         view.regclass_dependencies.clear();
         view.row_type_dependencies.clear();
         view.direct_columns = None;

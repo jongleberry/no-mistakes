@@ -166,6 +166,7 @@ pub(in crate::schema_state::replay) fn create(
                 grouping_unproven,
                 unavailable_wildcard,
                 dependencies,
+                conditional_renames: BTreeSet::new(),
                 unresolved_source_path,
                 unresolved_source_path_limits,
                 unresolved_relations,

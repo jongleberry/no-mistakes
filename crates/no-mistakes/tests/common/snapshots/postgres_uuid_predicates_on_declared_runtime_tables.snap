@@ -51,6 +51,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text LIKE $1;",
           "target": "public.parcels_203002.id"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: WHERE applies COALESCE to UUID columns public.parcels_203002.id, public.parcels_203002.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics; for a residual filter, first select rows by an indexed or primary-key equality on the same table, then apply COALESCE to those rows",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id IS DISTINCT FROM COALESCE(p.token, p.id);",
+          "target": "public.parcels_203002.id, public.parcels_203002.token"
         }
       ],
       "warnings": []
@@ -105,6 +113,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text LIKE $1;",
           "target": "public.parcels_203002.id"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: WHERE applies COALESCE to UUID columns public.parcels_203002.id, public.parcels_203002.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics; for a residual filter, first select rows by an indexed or primary-key equality on the same table, then apply COALESCE to those rows",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id IS DISTINCT FROM COALESCE(p.token, p.id);",
+          "target": "public.parcels_203002.id, public.parcels_203002.token"
         }
       ],
       "warnings": []
@@ -150,6 +166,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text LIKE $1;",
           "target": "public.parcels_203002.id"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: WHERE applies COALESCE to UUID columns public.parcels_203002.id, public.parcels_203002.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics; for a residual filter, first select rows by an indexed or primary-key equality on the same table, then apply COALESCE to those rows",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id IS DISTINCT FROM COALESCE(p.token, p.id);",
+          "target": "public.parcels_203002.id, public.parcels_203002.token"
         },
         {
           "file": "queries.sql",

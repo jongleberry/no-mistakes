@@ -12,17 +12,66 @@ fn per_item_graph_projection_reuses_each_source_and_parse() {
 fn prepared_per_item_audit_marks_only_allowances_suppressing_actual_findings() {
     let saved =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/unused-allow-entries");
-    assert_prepared_projection(saved, true);
+    assert_prepared_projection(saved, true, |_, _, count| assert!(count > 0));
 }
 
 fn assert_prepared_per_item_projection(fixture: &str) {
     let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/query-reached-per-item")
         .join(fixture);
-    assert_prepared_projection(saved, false);
+    assert_prepared_projection(saved, false, |_, _, count| assert!(count > 0));
 }
 
-fn assert_prepared_projection(saved: PathBuf, audit: bool) {
+#[test]
+fn per_item_alone_resolves_callback_initialization_imports() {
+    for (fixture, importer, specifier, writer) in [
+        (
+            "callback-init-workspace",
+            "src/registry.mts",
+            "@fixture/setup",
+            "packages/setup/override.mjs",
+        ),
+        (
+            "callback-init-awaited",
+            "src/registry.mts",
+            "./override.mjs",
+            "src/override.mjs",
+        ),
+        (
+            "callback-init-sibling",
+            "src/start.mts",
+            "./override.mjs",
+            "src/override.mjs",
+        ),
+    ] {
+        let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/query-reached-per-item")
+            .join(fixture);
+        assert_prepared_projection(saved, false, |root, graph, _| {
+            assert_eq!(
+                graph.resolved_import_file(&root.join(importer), specifier),
+                Some(root.join(writer).as_path()),
+                "{fixture}"
+            );
+            assert_eq!(
+                graph.resolved_import_file(&root.join("src/isolated-registry.mts"), specifier),
+                None
+            );
+            if importer == "src/start.mts" {
+                assert_eq!(
+                    graph.resolved_import_file(&root.join(importer), "./entry.mjs"),
+                    Some(root.join("src/entry.mts").as_path())
+                );
+            }
+        });
+    }
+}
+
+fn assert_prepared_projection(
+    saved: PathBuf,
+    audit: bool,
+    inspect: impl FnOnce(&std::path::Path, &crate::codebase::dependencies::graph::DepGraph, usize),
+) {
     use crate::codebase::dependencies::graph::{
         DepGraph, PreparedCheckFactGraphBuildRequest, TsFactLookup,
     };
@@ -98,7 +147,7 @@ fn assert_prepared_projection(saved: PathBuf, audit: bool) {
         None,
     )
     .unwrap();
-    assert!(!findings.is_empty());
+    inspect(&root, &graph, findings.len());
     if audit {
         assert_eq!(findings.len(), 2, "{findings:?}");
         assert_eq!(findings[0].rule, "unused-allow-entry");

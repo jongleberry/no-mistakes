@@ -361,6 +361,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await publish();",
           "target": "held-pool-query"
+        },
+        {
+          "file": "src/shadow.ts",
+          "import": "finish",
+          "line": 34,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish(other);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/shadow.ts",
+          "import": "pool.query",
+          "line": 12,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 2\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/shadow.ts",
+          "import": "pool.query",
+          "line": 23,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 2\");",
+          "target": "held-pool-query"
         }
       ],
       "suppressed": [],

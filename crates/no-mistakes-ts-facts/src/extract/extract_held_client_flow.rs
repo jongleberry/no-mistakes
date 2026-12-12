@@ -18,7 +18,7 @@ pub(super) struct Flow<'a> {
 }
 
 impl Flow<'_> {
-    pub(super) fn list(
+    pub(super) fn statements(
         &mut self,
         statements: &[Statement<'_>],
         active: &mut Vec<Hold>,

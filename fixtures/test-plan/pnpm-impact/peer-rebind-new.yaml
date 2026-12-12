@@ -1,0 +1,22 @@
+lockfileVersion: '9.0'
+importers:
+  app:
+    dependencies:
+      adapter: {specifier: 1.0.0, version: 1.0.0}
+  worker:
+    dependencies:
+      types: {specifier: 1.0.0, version: 1.0.0}
+packages:
+  adapter@1.0.0: {}
+  bridge@1.0.0: {}
+  types@1.0.0: {}
+  types@1.0.1: {}
+snapshots:
+  adapter@1.0.0:
+    dependencies:
+      bridge: 1.0.0(types@1.0.1)
+  bridge@1.0.0(types@1.0.1):
+    dependencies:
+      types: 1.0.1
+  types@1.0.0: {}
+  types@1.0.1: {}

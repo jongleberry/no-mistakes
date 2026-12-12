@@ -73,6 +73,9 @@ Key flags:
 - `--changed-file <FILE>` — explicit changed file path; repeatable.
 - `--changed-files <FILE>` — path to a file containing one changed path per line.
 - `--base <REF>` / `--head <REF>` — compute changed files from a git diff.
+  For pnpm, inspect `selected_tests[].reasons[].path[0]` for the changed
+  peer when only a resolved peer suffix differs. The unchanged package
+  carrying the suffix does not seed selection.
   Also required as `--base <pre-change revision>` when changed files include
   dependency manifests or lockfiles. Without it, the plan does not invent old
   package versions. JSON then includes

@@ -42,6 +42,7 @@ export interface TestsPlanOptionsBase {
   config?: string;
   /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
   tsconfig?: string;
+  /** Baseline for dependency changes. pnpm peer-only suffix changes target the peer. */
   base?: string;
   /** Head revision. Requires `base`. */
   head?: string;

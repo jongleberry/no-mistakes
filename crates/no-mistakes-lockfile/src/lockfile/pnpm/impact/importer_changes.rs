@@ -111,6 +111,16 @@ fn add_changed_dependency_group(
         .copied()
         .collect();
     for alias in aliases {
+        if let (Some(before), Some(after)) = (old_by_alias.get(alias), new_by_alias.get(alias)) {
+            if before.specifier == after.specifier
+                && before.resolution_name == after.resolution_name
+            {
+                if let Some(peers) = super::graph::changed_peers(&before.version, &after.version) {
+                    impacted.extend(peers);
+                    continue;
+                }
+            }
+        }
         for dependency in old_by_alias
             .get(alias)
             .copied()

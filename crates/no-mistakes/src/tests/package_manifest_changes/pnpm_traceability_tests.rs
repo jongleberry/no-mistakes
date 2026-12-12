@@ -217,3 +217,27 @@ fn frameworkless_plan_warns_when_imported_parent_has_no_test_and_skips_covered_c
         warning.r#type == "package-dependency-untraceable" && warning.file == "pnpm-lock.yaml"
     }));
 }
+
+#[test]
+fn pnpm_peer_bump_selects_only_the_peer_importer() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/pnpm-impact/peer-bump/fixture");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    git_init(&root);
+    git_commit_all(&root, "base");
+    for file in ["worker/package.json", "pnpm-lock.yaml"] {
+        std::fs::copy(root.join("changes").join(file), root.join(file)).unwrap();
+    }
+    git_commit_all(&root, "bump peer");
+
+    let plan = crate::tests::plan::generate_plan(&workspace_plan_args(root)).unwrap();
+    assert!(!plan.fallback_triggered, "{plan:#?}");
+    assert!(plan.warnings.is_empty(), "{plan:#?}");
+    assert_eq!(plan.selected_tests.len(), 1, "{plan:#?}");
+    assert_eq!(plan.selected_tests[0].test_file, "worker/types.test.ts");
+    insta::assert_snapshot!(
+        "pnpm_peer_bump",
+        serde_json::to_string_pretty(&plan).unwrap()
+    );
+}

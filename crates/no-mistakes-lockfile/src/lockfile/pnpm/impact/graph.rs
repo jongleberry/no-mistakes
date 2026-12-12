@@ -1,5 +1,9 @@
+mod peers;
+#[cfg(test)]
+mod peers_tests;
 use super::PnpmLocator;
 use crate::lockfile::pnpm::{split_name_version, yaml_key_to_string, PnpmImporterDependency};
+pub(super) use peers::changed_peers;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub(super) struct ChangedLocator {
@@ -9,25 +13,11 @@ pub(super) struct ChangedLocator {
 }
 
 pub(super) fn changed_locator_closures(old: &str, new: &str) -> Vec<ChangedLocator> {
-    let old_graph = locator_graph(old);
-    let new_graph = locator_graph(new);
+    let mut old_graph = locator_graph(old);
+    let mut new_graph = locator_graph(new);
     let mut closures = Vec::new();
-    for (graph, other, is_new) in [
-        (&old_graph, &new_graph, false),
-        (&new_graph, &old_graph, true),
-    ] {
-        for key in graph
-            .records
-            .keys()
-            .filter(|key| graph.records.get(*key) != other.records.get(*key))
-        {
-            closures.push(ChangedLocator {
-                locator: key.clone(),
-                closure: reverse_closure(&graph.reverse, vec![key.clone()]),
-                is_new,
-            });
-        }
-    }
+    peers::collect_changes(&mut old_graph, &new_graph, false, &mut closures);
+    peers::collect_changes(&mut new_graph, &old_graph, true, &mut closures);
     closures
 }
 
@@ -133,7 +123,7 @@ fn locator_from_key(key: &str) -> Option<PnpmLocator> {
 
 fn peer_context(key: &str, name: &str, version: &str) -> String {
     if let Some((_, context)) = key.split_once('(') {
-        return context.trim_end_matches(')').to_string();
+        return format!("({context}");
     }
     // pnpm v5/v6 encode peer contexts as `/name/version_peer@version`.
     key.strip_prefix('/')

@@ -1552,6 +1552,13 @@ appears as an `invalid-baseline` finding. See the
 [rule](rules/postgres-lock-inventory.md) and
 [command](cli/postgres-lock-inventory.md) for keys and baseline workflow.
 
+## pnpm peer changes
+
+`testsPlan` and `impactedChecks` share the CLI's dependency selection.
+When only a resolved pnpm peer suffix changes, the peer supplies the
+dependency reason. An unchanged package carrying that suffix does not
+select its own importers.
+
 ## Vitest barrel tracing
 
 `testsPlan({ root, framework: "vitest", changedFiles })` uses the CLI's

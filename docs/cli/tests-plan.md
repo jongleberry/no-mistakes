@@ -155,6 +155,12 @@ Key options: `--root`, `--config`, `--tsconfig`, `--environment`
 
 ## Dependency manifests and lockfiles
 
+A pnpm peer suffix can change while the package carrying it stays the same.
+For example, when `adapter@1.0.0(types@1.0.0)` becomes
+`adapter@1.0.0(types@1.0.1)`, the plan follows imports of `types`.
+Tests that only import `adapter` stay out of the plan. A change to the adapter
+version, integrity, or an ordinary dependency still reaches its importers.
+
 Pass `--base <pre-change revision>` when the changed files include a package
 manifest or lockfile (`package.json`, `pnpm-lock.yaml`, `package-lock.json`,
 `yarn.lock`, `bun.lock`, and the other supported dependency inputs). Without

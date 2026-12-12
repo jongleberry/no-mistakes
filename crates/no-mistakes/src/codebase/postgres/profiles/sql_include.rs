@@ -134,13 +134,22 @@ pub(in crate::codebase::postgres) fn has_query_input(
     {
         return Ok(true);
     }
+    let generated_writes = id == "postgres-no-generated-column-writes";
+    if generated_writes {
+        // Configured columns are audited against the schema even without a write.
+        let audit: rules::postgres_no_generated_column_writes::Options = rule.try_rule_options()?;
+        if !audit.extra_generated_columns.is_empty() || !audit.trigger_maintained_columns.is_empty()
+        {
+            return Ok(true);
+        }
+    }
     let selected = rules::selected_rule_files(root, config, rule, files)?;
     if selected.is_empty() {
         return Ok(false);
     }
     let options: super::EmbeddedSqlRuleOptions = rule.try_rule_options()?;
     let filter = rules::RuleGlobFilter::new(id, &options.include, &options.exclude)?;
-    if id == "postgres-no-generated-column-writes" {
+    if generated_writes {
         // sqlInclude scopes the schema. The write scan independently accepts SQL files.
         if selected.iter().any(|path| {
             path.extension().is_some_and(|ext| ext == "sql")

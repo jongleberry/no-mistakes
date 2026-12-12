@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 6,
+          "message": "PostgreSQL schema replay could not verify postgres-no-generated-column-writes: trigger function cannot be resolved. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "CREATE TRIGGER touch_updated_at BEFORE UPDATE ON accounts",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,13 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    include: [queries/read.sql]
+    options:
+      idKeyPattern: "Id$"
+      keyColumnMap: {accountId: account_id}
+      exclude: [queries/read.sql]
+      sqlInclude: [queries/read.sql]
+      executorNames: []
+unanalyzable: error

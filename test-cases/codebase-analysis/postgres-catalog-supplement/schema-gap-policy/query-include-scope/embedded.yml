@@ -1,0 +1,11 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    include: [queries/helper.ts]
+    options:
+      sqlInclude: [queries/read.sql]
+      importSpecifier: "db-client"
+      executorNames: [query]
+unanalyzable: error

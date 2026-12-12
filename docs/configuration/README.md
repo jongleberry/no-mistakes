@@ -134,7 +134,9 @@ and `advise` retain the warnings for skipped rules or partial evidence.
 `error` adds a rule finding when an opaque DDL statement still leaves a
 category of evidence required by the rule unresolved. The finding points to
 the statement and supports the usual SQL disable directives. A query rule
-that selects no query files emits no replay gap finding. When it selects a
+that selects no query files emits no replay gap finding for those queries.
+Configured generated-column audits still require schema evidence even when
+no writes are selected. When the rule selects a
 query file, its migration evidence can still come from outside the query
 include patterns. Coverage warnings remain visible. A saved catalog
 or live database can supply the missing evidence. Ordering-coverage catalogs

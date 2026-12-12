@@ -81,8 +81,10 @@ LEFT JOIN public.sensor_readings_202602 AS b
 
 With only a runtime declaration for `b`, the rule abstains with
 `unobserved-expression-index-state`. Removing the second equality, putting
-it under `OR`, or binding a different alias or key leaves the finding on
-`a.reading_id`.
+it under `OR`, binding a different alias or key, or reading the whole row
+through `row_to_json(b.*)` leaves the finding on
+`a.reading_id`. A resolved column from an outer query can supply the lookup
+value because it is available before the join reads `b`.
 
 A grouped `HAVING` cast
 can still report a violation from the declared UUID type. A catalog or live

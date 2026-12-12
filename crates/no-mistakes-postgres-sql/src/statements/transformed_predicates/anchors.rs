@@ -1,15 +1,13 @@
+mod bound;
 mod occurrence;
 pub(super) use occurrence::{has_join_equality, reads_probe_row};
 use occurrence::{key, occurrence};
 
-use super::super::row_variant::is_row_variant;
 use super::super::select::uses::{columns::bare, scope::BaseRel};
 use super::super::value::PlaceholderPositions;
 use super::super::SqlTransformedColumnProbeFact as Probe;
 use super::scope::{base_relations, outer_column, owner, push_factor, qualifier};
-use crate::erased_visit_fn::visit_expressions;
 use sqlparser::ast::{BinaryOperator as Op, Expr, InTarget, JoinOperator, TableWithJoins};
-use std::ops::ControlFlow;
 
 pub(super) struct Anchor {
     occurrence: String,
@@ -110,7 +108,7 @@ fn conjuncts(
             negated: false,
             low,
             high,
-        } if independent(low, occurrence(rels, expr), rels, positions) => {
+        } if bound::inspect(low, occurrence(rels, expr), rels, positions).independent => {
             record(expr, high, false, (rels, &[]), positions, out);
         }
         _ => {}
@@ -132,9 +130,15 @@ fn record(
         return;
     };
     let correlated = outer_column(other, rels, outer, positions);
-    if !correlated && !independent(other, Some(occurrence), rels, positions) {
-        return;
-    }
+    let join_equality = if correlated {
+        join_equality
+    } else {
+        let bound = bound::inspect(other, Some(occurrence), rels, positions);
+        if !bound.independent {
+            return;
+        }
+        join_equality && !bound.reads_whole_row
+    };
     let (table, candidate_tables) = owner(rels, qualifier(expr).as_deref());
     out.push(Anchor {
         occurrence: occurrence.to_string(),
@@ -146,38 +150,6 @@ fn record(
             candidate_tables,
         },
     });
-}
-
-fn independent(
-    expr: &Expr,
-    target: Option<&str>,
-    rels: &[BaseRel],
-    positions: PlaceholderPositions<'_>,
-) -> bool {
-    visit_expressions(expr, |child| {
-        let unsafe_value = match child {
-            Expr::Subquery(_)
-            | Expr::Exists { .. }
-            | Expr::In {
-                target: InTarget::Subquery(_),
-                ..
-            }
-            | Expr::Collate { .. } => true,
-            Expr::Function(function) if is_row_variant(&function.name) => true,
-            Expr::Identifier(_) | Expr::CompoundIdentifier(_)
-                if bare(child, positions).is_some() =>
-            {
-                occurrence(rels, child).is_none_or(|source| Some(source) == target)
-            }
-            _ => false,
-        };
-        if unsafe_value {
-            ControlFlow::Break(())
-        } else {
-            ControlFlow::Continue(())
-        }
-    })
-    .is_continue()
 }
 
 pub(super) fn for_column(

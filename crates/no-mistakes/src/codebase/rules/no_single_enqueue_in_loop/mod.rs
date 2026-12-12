@@ -28,6 +28,19 @@ pub fn demands_analysis(config: &NoMistakesConfig) -> bool {
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     demands_analysis(config).then(|| GraphBuildPlan {
         calls: true,
+        // Dotted selectors need the imported receiver even if the method is inherited.
+        imports: config.rule_applications(RULE_ID).iter().any(|application| {
+            application
+                .try_rule_options::<options::Options>()
+                .is_ok_and(|options| {
+                    options.has_single_targets()
+                        && options
+                            .single
+                            .iter()
+                            .chain(&options.bulk)
+                            .any(|target| target.export.contains('.'))
+                })
+        }),
         call_module_lookup: config.rule_applications(RULE_ID).iter().any(|application| {
             application
                 .try_rule_options::<options::Options>()

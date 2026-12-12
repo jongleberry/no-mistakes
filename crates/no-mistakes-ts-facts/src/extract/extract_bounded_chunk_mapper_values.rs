@@ -18,6 +18,19 @@ impl MapperReads<'_, '_> {
         if let Some(Expression::LogicalExpression(logical)) =
             value.map(Expression::get_inner_expression)
         {
+            use oxc_ast::ast::LogicalOperator;
+            let left = crate::syntax_helpers::unwrap_ts_wrappers(&logical.left);
+            let take_right = match logical.operator {
+                LogicalOperator::And => literal_truthiness(left),
+                LogicalOperator::Or => literal_truthiness(left).map(|truthy| !truthy),
+                LogicalOperator::Coalesce => self.scalar_fallback(left).then_some({
+                    matches!(left, Expression::NullLiteral(_) | Expression::Identifier(_))
+                }),
+            };
+            if let Some(right) = take_right {
+                self.record_return(Some(if right { &logical.right } else { left }));
+                return;
+            }
             // Both operands can supply the result. A scalar fallback is safe
             // under an element-dependent left operand, as for a conditional.
             let previous_return = std::mem::take(&mut self.parameter_return);

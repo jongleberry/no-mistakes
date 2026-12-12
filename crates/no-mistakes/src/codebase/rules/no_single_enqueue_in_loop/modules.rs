@@ -1,5 +1,7 @@
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef, ResolvedCallSite};
+use crate::codebase::dependencies::graph::{
+    DepGraph, ImportTarget, KnownCallTargetRef, ResolvedCallSite,
+};
 use crate::codebase::ts_resolver::{
     normalize_path, ImportResolution, ScopedImportResolver, TsConfigCatalog,
     WorkspaceFallbackResolver,
@@ -139,10 +141,11 @@ pub(in crate::codebase::rules) fn matches_resolved(
     })
 }
 
-// Static methods have a callable node, but only their class is indexed as an export.
-// Resolve the configured class before comparing its local scope with the method owner.
+// An inherited method's owner can differ from its receiver. Compare both
+// exported receiver bindings without changing the graph's call target.
 pub(super) fn matches_enqueue_export(
     graph: &DepGraph,
+    caller: &Path,
     files: &BTreeSet<PathBuf>,
     export: &str,
     target: KnownCallTargetRef<'_>,
@@ -152,21 +155,33 @@ pub(super) fn matches_enqueue_export(
         return matches_resolved_candidate(files, export, target);
     }
     let KnownCallTargetRef::ModuleExport {
-        repository_target: Some((file, scope)),
+        specifier,
+        export_path,
         ..
     } = target
     else {
         return false;
     };
-    let (Some((class, method)), Some((owner, member))) =
-        (export.rsplit_once('.'), scope.rsplit_once('/'))
+    let (Some((class, method)), Some((receiver, member))) =
+        (export.rsplit_once('.'), export_path.rsplit_once('.'))
+    else {
+        return false;
+    };
+    let Some(ImportTarget::File(import)) = graph
+        .import_targets
+        .get(caller)
+        .and_then(|m| m.get(specifier))
     else {
         return false;
     };
     method == member
-        && files
-            .iter()
-            .any(|path| graph.file_export_binding(path, class) == Some((file, owner)))
+        && graph
+            .file_export_binding(import, receiver)
+            .is_some_and(|binding| {
+                files
+                    .iter()
+                    .any(|path| graph.file_export_binding(path, class) == Some(binding))
+            })
 }
 
 pub(in crate::codebase::rules) fn matches_resolved_candidate(

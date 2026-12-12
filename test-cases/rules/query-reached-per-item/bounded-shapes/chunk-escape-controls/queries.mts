@@ -194,3 +194,21 @@ export async function scalarMetadata(ids: string[], original: string[]) {
     await readRows(ids.slice(i, i + CAP));
   }
 }
+
+export async function dynamicLimit(ids: string[], options: Limits, key: keyof Limits) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    setLimit(options[key], 1);
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+  }
+}
+
+function resizeCopy(options: Limits) {
+  options.batch.limit = 1;
+}
+
+export async function copiedLimit(ids: string[], options: Limits) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    resizeCopy({ ...options });
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+  }
+}

@@ -162,6 +162,12 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
         fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
             self.member(&member.object, computed_chunk_key(member));
         }
+        fn visit_object_property_kind(&mut self, property: &oxc_ast::ast::ObjectPropertyKind<'a>) {
+            match property {
+                oxc_ast::ast::ObjectPropertyKind::SpreadProperty(s) if self.chunk => self.member(&s.argument, None),
+                _ => walk::walk_object_property_kind(self, property),
+            }
+        }
         fn visit_spread_element(&mut self, spread: &oxc_ast::ast::SpreadElement<'a>) {
             if !self.chunk || !direct_spread(spread) {
                 self.visit_expression(&spread.argument);
@@ -171,16 +177,12 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
     impl Names {
         fn member(&mut self, object: &Expression<'_>, key: Option<&str>) {
             if self.chunk
-                && !key.is_some_and(|key| chunk_member_paths(object, key, &mut self.names))
+                && !chunk_member_paths(object, key.unwrap_or("*"), &mut self.names)
             {
                 self.selection(object);
             }
         }
-
         fn selection(&mut self, object: &Expression<'_>) {
-            if !self.chunk {
-                return;
-            }
             // Select from each possible receiver. Only containers can retain the source.
             let object = object.get_inner_expression();
             if let Some((left, right)) = chunk_alternatives(object) {

@@ -53,6 +53,7 @@ fn matching_pattern(
                         Some(files) => {
                             super::modules::matches_enqueue_export(
                                 graph,
+                                &site.file,
                                 files,
                                 export,
                                 candidate.target,
@@ -110,6 +111,7 @@ fn target_matches(
                     || graph.candidate_matches_file_export(files.iter(), export, candidate)
                     || super::modules::matches_enqueue_export(
                         graph,
+                        &site.file,
                         files,
                         export,
                         candidate.target,

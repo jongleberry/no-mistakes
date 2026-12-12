@@ -4,7 +4,7 @@ export interface NoSingleEnqueueInLoopTarget {
 }
 
 export interface NoSingleEnqueueInLoopOptions {
-  /** Imported targets match renamed barrel re-exports by callable identity across resolved module spellings. Static methods use the exported class and method name. */
+  /** Imported targets match renamed barrel re-exports by callable identity across resolved module spellings. Inherited static methods match the imported receiver class and method name. */
   single?: NoSingleEnqueueInLoopTarget[];
   bulk?: NoSingleEnqueueInLoopTarget[];
   singleExportPattern?: string;

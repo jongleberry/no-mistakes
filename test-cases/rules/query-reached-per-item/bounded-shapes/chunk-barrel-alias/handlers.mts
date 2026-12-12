@@ -9,3 +9,6 @@ class BatchQueue {
 }
 
 export { Queue as Other, BatchQueue as Queue };
+
+export class Standard extends Queue {}
+export class Separate extends Queue {}

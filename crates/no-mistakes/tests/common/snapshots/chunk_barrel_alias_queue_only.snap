@@ -49,6 +49,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "external/handlers.mts",
+          "import": "Alias.enqueue",
+          "line": 16,
+          "message": "single enqueue `Alias.enqueue` (`./handlers.mjs#Standard.enqueue`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) Alias.enqueue(item);",
+          "target": "./handlers.mjs#Standard.enqueue"
+        },
+        {
+          "file": "external/handlers.mts",
           "import": "Configured.enqueue",
           "line": 7,
           "message": "single enqueue `Configured.enqueue` (`./handlers.mjs#Queue.enqueue`) inside for-of; call the configured bulk API once with the collection",
@@ -64,6 +73,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-single-enqueue-in-loop",
           "sourceLine": "for (const item of items) Queue.sendBatch([item]);",
           "target": "../barrel.mjs#Queue.sendBatch"
+        },
+        {
+          "file": "external/handlers.mts",
+          "import": "Separate.sendBatch",
+          "line": 20,
+          "message": "single enqueue `Separate.sendBatch` (`../barrel.mjs#Separate.sendBatch`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) Separate.sendBatch([item]);",
+          "target": "../barrel.mjs#Separate.sendBatch"
+        },
+        {
+          "file": "external/handlers.mts",
+          "import": "Standard.enqueue",
+          "line": 15,
+          "message": "single enqueue `Standard.enqueue` (`./handlers.mjs#Standard.enqueue`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) Standard.enqueue(item);",
+          "target": "./handlers.mjs#Standard.enqueue"
         },
         {
           "file": "external/publish.mts",

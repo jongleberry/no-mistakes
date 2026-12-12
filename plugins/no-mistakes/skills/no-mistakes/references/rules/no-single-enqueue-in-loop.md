@@ -106,6 +106,7 @@ origin selector recorded by the graph. Blank or invalid globs are errors.
 Explicit targets resolve through renamed barrel re-exports, including when
 only this rule runs. Static methods such as `Queue.enqueue` match across relative paths by the exported class and method.
 A barrel that exports another class under the same name does not match.
+For inherited methods the imported class determines the match, even when two classes share an implementation.
 Renaming a resolved bulk export to the single export’s name does not make it a single.
 Package names and path aliases use the caller's TypeScript resolution scope.
 Relative targets, including `.` and `..`, can match the same file from another directory across

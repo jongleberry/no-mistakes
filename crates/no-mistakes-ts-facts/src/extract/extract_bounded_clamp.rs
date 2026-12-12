@@ -81,7 +81,16 @@ impl ImportCollector {
             .into_iter()
             .flat_map(|name| {
                 // Any parent of a nested limit can be passed to a mutating helper.
-                name.match_indices('.').map(|(end, _)| name[..end].to_owned()).collect::<Vec<_>>()
+                let mut roots = Vec::new();
+                for (end, _) in name.match_indices('.') {
+                    let parent = &name[..end];
+                    roots.push(parent.to_owned());
+                    // Dynamic keys and shallow copies can expose any nested object.
+                    if let Some((base, _)) = parent.rsplit_once('.') {
+                        roots.push(format!("{base}.*"));
+                    }
+                }
+                roots
             })
             .collect()
     }

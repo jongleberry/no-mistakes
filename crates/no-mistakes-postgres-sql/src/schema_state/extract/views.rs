@@ -159,3 +159,6 @@ pub(super) fn record_sequence_owner(
     }
     false
 }
+
+#[cfg(test)]
+mod tests;

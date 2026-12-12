@@ -166,7 +166,7 @@ fn barrel_index_distinguishes_pure_reexports_from_direct_and_unknown_consumers()
     ]
     .into_iter()
     .collect();
-    let (rev_hits, _) = graph.barrel_aware_reverse_bfs(&file_node(worker_file), &targets, &index);
+    let rev_hits = graph.barrel_aware_reverse_bfs(&file_node(worker_file), &targets, &index);
     let hit_files: HashSet<PathBuf> = rev_hits
         .into_iter()
         .filter_map(|(n, _)| n.as_file().map(PathBuf::from))

@@ -1,0 +1,23 @@
+#[test]
+fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
+    let plan = tests_plan_json_impl(crate::options::test_json_arg(
+        json!({
+            "root": fixture_root("vitest-barrel-initialization"),
+            "framework": "vitest",
+            "environment": "pullRequest",
+            "changedFiles": ["packages/lamp/install.ts", "src/swatches.ts"]
+        })
+        .to_string(),
+    ))
+    .unwrap();
+    let plan: serde_json::Value = serde_json::from_str(&plan).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(
+        plan["groups"][0]["selected"],
+        json!([
+            "tests/lazy.test.ts",
+            "tests/registered.test.ts",
+            "tests/swatches.test.ts"
+        ])
+    );
+}

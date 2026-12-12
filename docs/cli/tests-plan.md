@@ -481,6 +481,14 @@ file-level selection. The planner also keeps file-level paths for project
 module initialization through runtime re-exports and for edits to the barrel
 itself.
 
+A static workspace import can run an initializer as soon as the barrel
+loads. A workspace import inside a lazy loader selects callers of that
+loader. Type-only consumers stay eligible for changes to the types they
+import, but a sibling's initialization cannot reach them through a type
+edge. Closed literals such as `{ warm: ['amber'] }` select consumers of the
+export. Computed keys, spreads, and calls can run code while the module
+loads, so the planner keeps the broader runtime paths for them.
+
 ### Backend changes in Playwright plans
 
 A [configured HTTP client call](../configuration/tests.md#http-client-helpers)

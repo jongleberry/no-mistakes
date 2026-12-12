@@ -1,5 +1,6 @@
 use oxc_ast::ast::{
-    BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, Program, Statement,
+    ArrayExpressionElement, BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression,
+    ObjectPropertyKind, Program, Statement,
 };
 
 /// Proves that evaluating the module body does no observable work of its own.
@@ -49,10 +50,16 @@ fn inert_declaration(declaration: &Declaration<'_>) -> bool {
 }
 
 fn inert_initializer(expression: &Expression<'_>) -> bool {
-    let expression = expression.get_inner_expression();
-    expression.is_literal()
-        || matches!(
-            expression,
-            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
-        )
+    match expression.get_inner_expression() {
+        Expression::ArrayExpression(array) => array.elements.iter().all(|element| {
+            matches!(element, ArrayExpressionElement::Elision(_))
+                || element.as_expression().is_some_and(inert_initializer)
+        }),
+        Expression::ObjectExpression(object) => object.properties.iter().all(|property| {
+            matches!(property, ObjectPropertyKind::ObjectProperty(property)
+                if !property.key.is_computed() && inert_initializer(&property.value))
+        }),
+        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => true,
+        expression => expression.is_literal(),
+    }
 }

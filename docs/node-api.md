@@ -1514,6 +1514,9 @@ appears as an `invalid-baseline` finding. See the
 `testsPlan({ root, framework: "vitest", changedFiles })` uses the CLI's
 export-level barrel tracing for dependency selection. When a reason follows
 a named re-export, its `path` includes the hop as `file#export`.
+Vitest tracks eager initialization through runtime imports. Changes to
+closed array and object literals or lazily loaded workspace modules
+select the tests that reach those dependencies through the barrel.
 
 ## Test plan fallback policy
 

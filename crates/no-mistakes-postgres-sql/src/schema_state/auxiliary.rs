@@ -46,6 +46,8 @@ pub struct SchemaView {
     pub(crate) type_candidate_search_path: Option<Vec<String>>,
     #[serde(default)]
     pub(crate) definition_stale: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) grouping_unproven: bool,
     #[serde(default)]
     pub(crate) possibly_removed: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -115,6 +117,9 @@ impl SchemaView {
         }
         if let Some(call) = unbound_call {
             return Some(view_calls::unbound_call_message(call));
+        }
+        if self.grouping_unproven {
+            return Some("declared view columns may change GROUP BY binding".into());
         }
         Some("view definition could not be bound or preserved during replay".into())
     }

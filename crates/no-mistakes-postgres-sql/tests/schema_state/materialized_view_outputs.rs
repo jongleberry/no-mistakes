@@ -177,3 +177,27 @@ fn unknown_creation_search_path_withholds_shadowable_casts() {
     let fixed = state.relation("public", "unknown_fixed_cast").unwrap();
     assert_eq!(fixed.columns[0].data_type, "integer");
 }
+
+#[test]
+fn declared_columns_preserve_qualified_grouping_and_filtered_count_types() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-materialized-view-shape/fixture/grouped-view-outputs",
+    );
+    let loaded = load_sql_files(&fixture, &["migrations.sql"]);
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let keys = state.relation("public", "batch_keys").unwrap();
+    assert!(keys.coverage.columns.is_proven());
+    assert_eq!(
+        keys.columns
+            .iter()
+            .map(|column| (column.name.as_str(), column.data_type.as_str()))
+            .collect::<Vec<_>>(),
+        [("key_id", "integer"), ("total", "bigint")]
+    );
+    let view = keys.view.as_ref().unwrap();
+    assert!(view.has_proven_definition());
+    assert!(view.definition.ends_with("GROUP BY b.batch_id"));
+    let labels = state.relation("public", "batch_labels").unwrap();
+    assert!(!labels.coverage.columns.is_proven());
+    assert!(!labels.view.as_ref().unwrap().has_proven_definition());
+}

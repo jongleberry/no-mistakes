@@ -52,35 +52,62 @@ fn renamed_definition(
     }
     aliases[position] = new.into();
     let aliases: Vec<_> = aliases.iter().map(|name| pg_ident(name)).collect();
-    render(query, &aliases)
+    render(query, &aliases).ok()
 }
 
-pub(super) fn render(query: &Query, aliases: &[Ident]) -> Option<String> {
+pub(super) enum RelabelError {
+    Grouping,
+    Unsupported,
+}
+
+pub(super) fn render(query: &Query, aliases: &[Ident]) -> Result<String, RelabelError> {
     if aliases.is_empty() {
-        return Some(query.to_string());
+        return Ok(query.to_string());
     }
     let mut query = query.clone();
     let SetExpr::Select(select) = query.body.as_mut() else {
-        return None;
+        return Err(RelabelError::Unsupported);
     };
+    if !grouping_preserved(select, aliases) {
+        return Err(RelabelError::Grouping);
+    }
     if !can_relabel(select) {
-        return None;
+        return Err(RelabelError::Unsupported);
     }
     if let Some(order_by) = &mut query.order_by {
-        preserve_order(order_by, &select.projection, aliases)?;
+        preserve_order(order_by, &select.projection, aliases).ok_or(RelabelError::Unsupported)?;
     }
     relabel(select, aliases);
-    Some(query.to_string())
+    Ok(query.to_string())
 }
 
 fn can_relabel(select: &Select) -> bool {
     select.distinct.is_none()
-        && matches!(&select.group_by, GroupByExpr::Expressions(exprs, modifiers) if exprs.is_empty() && modifiers.is_empty())
         && select.projection.iter().all(|item| {
             matches!(
                 item,
                 SelectItem::ExprWithAlias { .. } | SelectItem::UnnamedExpr(_)
             )
+        })
+}
+
+fn grouping_preserved(select: &Select, aliases: &[Ident]) -> bool {
+    let GroupByExpr::Expressions(keys, modifiers) = &select.group_by else {
+        return false;
+    };
+    // GROUP BY prefers input columns over output aliases. Rewriting a bare
+    // name as an ordinal could silently group by a different expression.
+    modifiers.is_empty()
+        && keys.iter().all(|key| match unwrap_expr(key) {
+            Expr::CompoundIdentifier(_) => true,
+            Expr::Value(value) => matches!(value.value, Value::Number(..)),
+            Expr::Identifier(key) => {
+                let name = ident_key(key);
+                select.projection.iter().zip(aliases).all(|(item, alias)| {
+                    output_name(item).is_some_and(|old| (old == name) == (ident_key(alias) == name))
+                })
+            }
+            _ => false,
         })
 }
 

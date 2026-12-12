@@ -2,6 +2,10 @@
 
 ## Setup
 
+When replay warns about declared columns and `GROUP BY`, qualify an input key
+with its table alias. For an output alias, use the final name directly in the
+projection and keep the grouping reference consistent with it.
+
 Use `postgres-materialized-view-shape` to require refresh and read indexes and
 bounded base-table reads. Adopt with application-level `severity: advisory`.
 The default severity is `error`. [PostgreSQL source analysis](../postgres-source.md).
@@ -33,6 +37,14 @@ unbounded history. The rule replays SQL selected by `options.sqlInclude`, projec
 state or fill gaps in replay, use `schemaCatalogPath` or
 `--connection-env` (`connectionEnv` in the Node API). See the
 [schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+A declared column list can rename a grouped result without hiding its base-table
+reads. For example, `SELECT b.id FROM batches AS b GROUP BY b.id` keeps the same
+grouping key when the view names the result `key_id`. Ordinals and bare names
+that retain the same output matches also keep their binding. If the list renames
+`id AS label` to `key_id` in a query grouped by `label`, replay warns that the
+grouping may change. PostgreSQL gives input columns precedence over output
+aliases in `GROUP BY`, so substituting an output position could change the result.
+
 Refresh scheduling and per-view EXPLAIN checks are outside its scope.
 
 ## What it catches/requires

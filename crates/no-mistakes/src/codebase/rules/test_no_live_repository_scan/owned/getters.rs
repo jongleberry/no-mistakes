@@ -25,7 +25,7 @@ impl Owners<'_> {
         let Some(call) = sites.get(index).filter(|call| call.offset == offset) else {
             return false;
         };
-        self.getter_call_owned(call, site, facts)
+        self.getter_call_owned(call, site, facts, origin.glob_cwd_len.is_none())
     }
 
     fn getter_call_owned(
@@ -33,6 +33,7 @@ impl Owners<'_> {
         call: &ResolvedCallSite,
         site: &ResolvedCallSite,
         facts: &dyn TsFactLookup,
+        pattern: bool,
     ) -> bool {
         let Some(
             target @ NodeId::Symbol {
@@ -58,9 +59,12 @@ impl Owners<'_> {
             return false;
         };
         !root.segments.iter().any(|part| part == "..")
-            && root
-                .environment()
-                .is_some_and(|(name, capture)| self.env_owned(name, capture, site, facts))
+            && root.environment().is_some_and(|(name, capture)| {
+                !(pattern
+                    && super::super::enumerators::is_glob(site)
+                    && self.env.late_fixture(name).is_some())
+                    && self.env_owned(name, capture, site, facts)
+            })
     }
 }
 

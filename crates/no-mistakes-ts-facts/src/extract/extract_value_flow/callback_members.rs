@@ -16,6 +16,7 @@ pub(super) fn has_dynamic_member(expression: &Expression<'_>) -> bool {
                 || has_dynamic_member(&member.object)
         }
         Expression::StaticMemberExpression(member) => has_dynamic_member(&member.object),
+        Expression::AwaitExpression(value) => has_dynamic_member(&value.argument),
         Expression::ConditionalExpression(value) => {
             has_dynamic_member(&value.consequent) || has_dynamic_member(&value.alternate)
         }

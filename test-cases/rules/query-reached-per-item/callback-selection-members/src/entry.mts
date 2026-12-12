@@ -28,4 +28,6 @@ export async function run(rows: string[], flag: boolean, key: string, override?:
   const { preview = clean } = { preview: clean };
   const skipped = flag ? (save && clean) : preview;
   await forEachRow(rows, skipped);
+  const awaited = flag ? (await (save as Callback & { preview?: Callback })[key as "preview"]) ?? clean : clean;
+  await forEachRow(rows, awaited);
 }

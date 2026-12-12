@@ -161,6 +161,8 @@ fn guarded_view_rename_preserves_other_source_checks() {
         ("cascade", "cascade.yml"),
         ("moved", "moved.yml"),
         ("natural", "natural.yml"),
+        ("missing_key", "keys.yml"),
+        ("complete_keys", "complete.yml"),
         ("using", "using.yml"),
         ("later_column", "later-column.yml"),
         ("predicate", "predicate.yml"),
@@ -170,10 +172,10 @@ fn guarded_view_rename_preserves_other_source_checks() {
     .map(|(case, config)| (case, root.clone(), root.join(config)));
     let report = assert_saved_fixture_report("postgres_guarded_view_rename", &cases, &[], &[]);
     assert_eq!(report["rows"]["report"]["rules"][1]["target"], "column:notes.source_v2");
-    for case in ["renamed", "skipped", "rows", "freed", "moved", "natural"] {
+    for case in ["renamed", "skipped", "rows", "freed", "moved", "natural", "complete_keys"] {
         assert_eq!(report[case]["report"]["rules"][0]["target"], "column:items.note");
     }
-    for case in ["unrelated", "changed_join", "occupied", "predicate", "shadowed", "cascade", "using", "later_column"] {
+    for case in ["unrelated", "changed_join", "occupied", "predicate", "shadowed", "cascade", "using", "later_column", "missing_key"] {
         let message = report[case]["report"]["rules"][0]["message"].as_str().unwrap();
         assert!(message.contains("could not prove this view definition"), "{report}");
     }

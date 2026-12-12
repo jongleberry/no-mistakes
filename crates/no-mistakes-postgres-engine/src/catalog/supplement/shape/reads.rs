@@ -52,7 +52,7 @@ pub(super) fn recovered_definition(
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
     let bindings = matching_relations(view, &observed_relations, snapshot)?;
-    let matching_columns = if bindings.renames.is_empty() {
+    let matching_columns = if bindings.renames.is_empty() && view.natural_join_columns.is_none() {
         authored_columns == &observed.usage.columns
     } else {
         renamed::matching_reads(

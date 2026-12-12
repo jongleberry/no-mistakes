@@ -33,7 +33,7 @@ pub(super) fn project(
             let Some(target) = facts.get_ts_facts(file) else { return AssertionMember::default() };
             let defaults = invocations.slots.iter()
                 .filter_map(|&slot| {
-                    default_decision(member, dispatch_call, slot).map(|runs| (slot, runs))
+                    default_decision(member, dispatch_call, facts.get_ts_facts(&dispatch.file), slot).map(|runs| (slot, runs))
                 })
                 .collect::<Vec<_>>();
             let projections = invocations.callbacks
@@ -83,7 +83,7 @@ fn dispatch_argument(
     })
 }
 
-fn default_decision(member: &FlowValue, dispatch: Option<&ValueCall>, slot: usize) -> Option<bool> {
+fn default_decision(member: &FlowValue, dispatch: Option<&ValueCall>, caller: Option<&TsFileFacts>, slot: usize) -> Option<bool> {
     let value = match bound_argument(member, slot) {
         BoundArgument::Known(_, value) => value,
         BoundArgument::Unknown => return None,
@@ -91,6 +91,9 @@ fn default_decision(member: &FlowValue, dispatch: Option<&ValueCall>, slot: usiz
             let call = dispatch?;
             if call.spread_at.is_some_and(|spread| position >= spread) {
                 return None;
+            }
+            if sites::defined_literal(caller, call, position) {
+                return Some(false);
             }
             let Some(value) = call.arguments.get(position) else { return Some(true) };
             value

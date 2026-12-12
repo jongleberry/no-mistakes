@@ -17,6 +17,7 @@ rules:
         - { file: review-regressions.mts, symbol: chainedOmission }
         - { file: review-regressions.mts, symbol: boundOmitted }
         - { file: review-regressions.mts, symbol: dispatchedNull }
+        - { file: review-regressions.mts, symbol: dispatchedNumber }
         - { file: review-regressions.mts, symbol: dispatchedUndefined }
         - { file: review-regressions.mts, symbol: dispatchedSpread }
         - { file: review-regressions.mts, symbol: boundNestedTable }
@@ -53,6 +54,10 @@ rules:
         - { file: review-regressions.mts, symbol: boundedNestedTable }
         - { file: review-regressions.mts, symbol: boundedDefaultTable }
         - { file: review-regressions.mts, symbol: boundedWrapper }
+        - { file: review-regressions.mts, symbol: selectedChain }
+        - { file: review-regressions.mts, symbol: skippedInner }
+        - { file: review-regressions.mts, symbol: skippedChain }
+        - { file: review-regressions.mts, symbol: wrappedChain }
         - { file: assert-boundary.mts, symbol: ordinaryHelper }
         - { file: assert-boundary.mts, symbol: ordinaryDispatch }
         - { file: review-regressions.mts, symbol: boundedSkippedWrapper }

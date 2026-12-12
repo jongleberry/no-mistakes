@@ -10,7 +10,7 @@ struct Context<'a, 'f> {
     facts: &'f dyn TsFactLookup,
     calls: &'a builtins::CallIndex<'f>,
     contracts: &'a [ownership::Contract],
-    table_paths: &'a FxHashSet<NodeId>,
+    table_paths: &'a table_paths::TablePaths,
 }
 pub(super) fn analyze<'f>(
     root: &NodeId,
@@ -21,7 +21,7 @@ pub(super) fn analyze<'f>(
         &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
         &builtins::CallIndex<'f>,
     ),
-    (contracts, table_paths): (&[ownership::Contract], &FxHashSet<NodeId>),
+    (contracts, table_paths): (&[ownership::Contract], &table_paths::TablePaths),
 ) -> Outcome {
     let (sites, calls) = site_inputs;
     let cx = Context {

@@ -479,6 +479,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "detail": "maxNodes=1; last module review-regressions.mts#selectedChain",
+              "file": "review-regressions.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 221,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module review-regressions.mts#selectedChain; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#selectedChain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function selectedChain() { equal(1, 1); activateInner() }",
+          "target": "selectedChain"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module review-regressions.mts#wrappedChain",
+              "file": "review-regressions.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 225,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module review-regressions.mts#wrappedChain; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#wrappedChain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedChain() { equal(1, 1); throughChain() }",
+          "target": "wrappedChain"
+        },
+        {
+          "causes": [
+            {
               "detail": "maxNodes=4; last module review-regressions.mts#dualDefault",
               "file": "review-regressions.mts",
               "kind": "traversal-limit"
@@ -552,6 +582,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function dispatchedNull() {",
           "target": "dispatchedNull"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 215,
+          "message": "runner table members have no reachable assertion owner (review-regressions.mts#numericDefault); call an assertion-bearing helper from each member: review-regressions.mts#dispatchedNumber",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function dispatchedNumber() {",
+          "target": "dispatchedNumber"
         },
         {
           "file": "review-regressions.mts",

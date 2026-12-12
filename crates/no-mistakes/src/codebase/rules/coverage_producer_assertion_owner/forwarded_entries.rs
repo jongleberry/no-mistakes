@@ -19,12 +19,7 @@ pub(in super::super) struct Entry<'a> {
 impl<'a> Entry<'a> {
     pub(super) fn reaches_runner_table(&self, cx: &Context<'_, '_>, target: &NodeId) -> bool {
         let table_paths = cx.table_paths;
-        if table_paths.contains(target) || cx.sites.get(target).is_some_and(|sites| {
-            sites.iter().any(|site| {
-                table_paths::executes_default(site, cx.facts, self.key.defaults, cx.options)
-                    && site.target_nodes().any(|node| table_paths.contains(node))
-            })
-        }) {
+        if table_paths.selected(target, self.key.defaults) {
             return true;
         }
         // A callback supplied by this caller can reach a table even when

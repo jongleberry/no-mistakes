@@ -151,6 +151,12 @@ impl DepGraph {
 }
 
 impl ResolvedCallSite {
+    pub(crate) fn direct_initializer_slot(&self, facts: &TsFileFacts) -> Option<usize> {
+        facts.value_flow.initializers.get(&self.caller_id?)?.iter()
+            .find(|init| init.direct_call == Some(self.offset) && self.invocation == InvocationKind::Call)
+            .map(|init| init.slot)
+    }
+
     /// False bypasses the entire initializer, including source prerequisites.
     /// True proves only the direct call, never a nested conditional arm.
     pub(crate) fn initializer_execution(

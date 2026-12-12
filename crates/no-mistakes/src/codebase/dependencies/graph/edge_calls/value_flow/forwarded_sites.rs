@@ -101,9 +101,7 @@ pub(super) fn defaults_for_call(
     let caller = flow.facts.get_ts_facts(file);
     for &slot in slots {
         let value = flow.invocation_argument_with(file, call, slot, |_, _, position, arg| {
-            if position.is_some_and(|slot| caller.is_some_and(|facts| {
-                facts.value_flow.callbacks.defined_literals.contains(&(call.offset, call.end, slot))
-            })) {
+            if position.is_some_and(|slot| defined_literal(caller, call, slot)) {
                 return FlowValue::Uncallable;
             }
             match selects_default(arg) {
@@ -165,4 +163,10 @@ pub(super) fn selects_default(value: &ValueExpression) -> Option<bool> {
         | ValueExpression::OpenObject(..) => Some(false),
         _ => None,
     }
+}
+
+pub(super) fn defined_literal(caller: Option<&TsFileFacts>, call: &ValueCall, slot: usize) -> bool {
+    caller.is_some_and(|facts| {
+        facts.value_flow.callbacks.defined_literals.contains(&(call.offset, call.end, slot))
+    })
 }

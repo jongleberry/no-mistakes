@@ -430,6 +430,7 @@ fn standalone_arrows_keep_their_own_lock_reasons() {
 
     for (file, expected) in [
         ("locks.ts", &[Valid, Absent, Valid][..]),
+        ("leading.ts", &[Valid, Absent, Valid, Absent, Valid][..]),
         (
             "trailing.ts",
             &[Absent, Valid, Valid, Valid, Absent, Valid, Absent][..],

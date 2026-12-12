@@ -93,7 +93,10 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
         excluded: &[],
     });
     assert_eq!(
-        params.get(&(site.file.clone(), site.caller_id.unwrap())),
-        Some(&BTreeSet::from([0, 1]))
+        params[&(site.file.clone(), site.caller_id.unwrap())]
+            .keys()
+            .copied()
+            .collect::<Vec<_>>(),
+        [0, 1]
     );
 }

@@ -15,10 +15,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/pages.ts",
           "import": "runPerItem",
           "line": 44,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runPerItem` reaches `postgres` via sweepPerItem → runPerItem → sweepPerItem/<anonymous:2> → read",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runPerItem` reaches `postgres` via sweepPerItem → runPerItem → fn (src/pages.ts:35) → sweepPerItem/<anonymous:2> → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await runPerItem(ids, (id) => read({ id }));",
-          "target": "postgres: sweepPerItem → runPerItem → sweepPerItem/<anonymous:2> → read"
+          "target": "postgres: sweepPerItem → runPerItem → fn (src/pages.ts:35) → sweepPerItem/<anonymous:2> → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forwarded_executor": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.mts",
+          "import": "forward",
+          "line": 49,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forward` reaches `postgres` via mixed → forward → combine → readEach → execute (entry.mts:37) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return forward(write, ids);",
+          "target": "postgres: mixed → forward → combine → readEach → execute (entry.mts:37) → write"
         }
       ],
       "warnings": []
@@ -42,7 +64,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/app.mts",
           "import": "deleteEach",
           "line": 17,
-          "message": "per-item callback argument to `deleteEach` has an unresolved target",
+          "message": "per-item callback argument to `deleteEach` has an unresolved target via deleteEach → query (src/app.mts:8)",
           "rule": "query-reached-per-item",
           "sourceLine": "await deleteEach(ids, pickRunner());"
         }

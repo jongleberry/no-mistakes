@@ -1,15 +1,16 @@
 use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::eager::{collect_file_iterators, push_eager_edge, IterCallbackInvocations};
-use super::{
-    direct_param_at, node_callable_key, usable_ts, DirectParamSite, PerItemParamIndex,
+use super::{direct_param_at, node_callable_key, usable_ts, DirectParamSite, PerItemParamIndex};
+use crate::codebase::dependencies::extract::{
+    CallableId, InvocationKind, ValueCall, ValueExpression,
 };
-use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(super) type FileParamTargets = BTreeMap<PathBuf, FxHashMap<(usize, String), (CallableId, usize)>>;
+pub(super) type FileParamTargets =
+    BTreeMap<PathBuf, FxHashMap<(usize, String), (CallableId, usize)>>;
 pub(super) type EagerEdge = (CallableId, Option<(u32, String)>);
 pub(super) type FileEagerParents = BTreeMap<PathBuf, FxHashMap<CallableId, Vec<EagerEdge>>>;
 
@@ -21,7 +22,10 @@ impl PerItemParamIndex {
         offset: u32,
         source_callee: &str,
     ) -> Option<&'a ValueCall> {
-        let index = self.file_call_indices.get(file)?.get(&(offset, source_callee.to_owned()))?;
+        let index = self
+            .file_call_indices
+            .get(file)?
+            .get(&(offset, source_callee.to_owned()))?;
         ts.value_flow.calls.get(*index)
     }
 
@@ -52,8 +56,9 @@ impl PerItemParamIndex {
                         .push(site.file.clone());
                     if site.invocation == InvocationKind::Call {
                         if let Some(caller) = site.caller_id {
-                            let is_gen = usable_ts(facts, &site.file)
-                                .is_some_and(|ts| ts.value_flow.generator_callables.contains(&key.1));
+                            let is_gen = usable_ts(facts, &site.file).is_some_and(|ts| {
+                                ts.value_flow.generator_callables.contains(&key.1)
+                            });
                             if key.0 == site.file && key.1 != caller && !is_gen {
                                 let edge = Some((site.offset, site.source_callee.clone()));
                                 push_eager_edge(
@@ -81,7 +86,7 @@ impl PerItemParamIndex {
                 .enumerate()
                 .map(|(idx, call)| ((call.offset, call.source_callee.clone()), idx))
                 .collect();
-            let param_map = build_param_map(file, ts, &mut param_defaults);
+            let param_map = super::arguments::build_param_map(file, ts, &mut param_defaults);
             if !param_map.is_empty() {
                 file_params.insert(file.to_path_buf(), param_map);
             }
@@ -110,6 +115,7 @@ impl PerItemParamIndex {
                     direct_params.push(DirectParamSite {
                         file: file.clone(),
                         offset: pos.offset,
+                        line: pos.line,
                         caller_id: pos.caller_id,
                         iter_site: None,
                         owner,
@@ -120,6 +126,11 @@ impl PerItemParamIndex {
                 }
             }
             if let Some(iter_invocations) = file_iter_invocations.get(file) {
+                let lines: FxHashMap<_, _> = ts
+                    .function_calls
+                    .iter()
+                    .map(|call| (call.offset, call.line))
+                    .collect();
                 for call in &ts.value_flow.calls {
                     if call.bound
                         || seen_direct.contains(&(call.offset, call.source_callee.as_str()))
@@ -140,10 +151,14 @@ impl PerItemParamIndex {
                     };
                     if let Some(&(owner, param_idx)) = param_map.get(&(*scope, name.clone())) {
                         if call.context != Some(owner) {
+                            let Some(&line) = lines.get(&call.offset) else {
+                                continue;
+                            };
                             for (iter_caller, iter_site) in invocations {
                                 direct_params.push(DirectParamSite {
                                     file: file.clone(),
                                     offset: call.offset,
+                                    line,
                                     caller_id: Some(*iter_caller),
                                     iter_site: Some(iter_site.clone()),
                                     owner,
@@ -173,25 +188,4 @@ impl PerItemParamIndex {
             ),
         }
     }
-}
-
-fn build_param_map(
-    file: &Path,
-    ts: &TsFileFacts,
-    defaults: &mut BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
-) -> FxHashMap<(usize, String), (CallableId, usize)> {
-    let mut map = FxHashMap::default();
-    for p in &ts.value_flow.parameters {
-        if !p.projection.is_empty() || p.invalidated_at.is_some() {
-            continue;
-        }
-        if !matches!(
-            p.default,
-            ValueExpression::Undefined | ValueExpression::Unknown
-        ) {
-            defaults.insert((file.to_path_buf(), p.owner, p.index), p.default.clone());
-        }
-        map.insert((p.scope, p.name.clone()), (p.owner, p.index));
-    }
-    map
 }

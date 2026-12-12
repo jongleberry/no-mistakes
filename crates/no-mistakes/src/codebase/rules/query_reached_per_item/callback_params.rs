@@ -27,6 +27,7 @@ pub(super) use resolve_import::{known_imports, CallbackSinks};
 pub(super) struct DirectParamSite {
     pub file: PathBuf,
     pub offset: u32,
+    pub line: u32,
     pub caller_id: Option<CallableId>,
     pub iter_site: Option<(u32, String)>,
     pub owner: CallableId,
@@ -53,11 +54,15 @@ pub(super) struct EffectParamIndex<'a> {
     param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId>,
 }
 
-type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeSet<usize>>;
+// Keep one shortest forwarding path per invocation. None denotes a failed
+// call whose parameter use could not be established.
+type Routes = BTreeMap<Option<usize>, Vec<String>>;
+type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeMap<usize, Routes>>;
 
 pub(super) struct CallbackArgCandidate<'a> {
     pub site: &'a ResolvedCallSite,
     pub known: ArgOutcome,
+    pub routes: Routes,
     pub incomplete: ArgOutcome,
 }
 

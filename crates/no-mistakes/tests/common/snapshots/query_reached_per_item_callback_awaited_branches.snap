@@ -15,28 +15,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → run/<anonymous:1> → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/entry.mts:7) → run/<anonymous:1> → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await (optional ?? ((id) => write(id))));",
-          "target": "postgres: run → runBatch → run/<anonymous:1> → write"
+          "target": "postgres: run → runBatch → callback (src/entry.mts:7) → run/<anonymous:1> → write"
         },
         {
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 13,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → run/<anonymous:2> → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/entry.mts:7) → run/<anonymous:2> → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await (optional || ((id) => write(id))));",
-          "target": "postgres: run → runBatch → run/<anonymous:2> → write"
+          "target": "postgres: run → runBatch → callback (src/entry.mts:7) → run/<anonymous:2> → write"
         },
         {
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 14,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → run/<anonymous:3> → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/entry.mts:7) → run/<anonymous:3> → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, (await (optional && ((id) => write(id)))) ?? (async () => {}));",
-          "target": "postgres: run → runBatch → run/<anonymous:3> → write"
+          "target": "postgres: run → runBatch → callback (src/entry.mts:7) → run/<anonymous:3> → write"
         }
       ],
       "warnings": []

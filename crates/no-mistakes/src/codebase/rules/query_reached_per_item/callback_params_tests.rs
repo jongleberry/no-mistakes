@@ -5,21 +5,25 @@ use crate::codebase::ts_source::facts::TsFileFacts;
 
 #[test]
 fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() {
-    assert!(
-        exact_local_callable(
-            &crate::codebase::ts_source::facts::TsFileFacts::default(),
-            "missing",
-            0,
-        )
-        .is_none()
-    );
+    assert!(exact_local_callable(
+        &crate::codebase::ts_source::facts::TsFileFacts::default(),
+        "missing",
+        0,
+    )
+    .is_none());
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/query-reached-per-item/callback-param-edge-cases");
     let findings = crate::codebase::rules::run_check(&root, None, None).unwrap();
     let entries: Vec<_> = findings
         .iter()
         .filter(|finding| finding.rule == RULE_ID)
-        .map(|finding| (finding.file.as_str(), finding.line, finding.target.as_deref()))
+        .map(|finding| {
+            (
+                finding.file.as_str(),
+                finding.line,
+                finding.target.as_deref(),
+            )
+        })
         .collect();
     assert_eq!(
         entries,
@@ -27,96 +31,96 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
             (
                 "src/barrel_entry.mjs",
                 17,
-                Some("postgres: runRenamedReexport → forEachWithDefault → writeRow")
+                Some("postgres: runRenamedReexport → forEachWithDefault → cb (src/helpers.mjs:4) → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
                 21,
-                Some("postgres: runStarReexport → forEachWithDefault → writeRow")
+                Some("postgres: runStarReexport → forEachWithDefault → cb (src/helpers.mjs:4) → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
                 33,
-                Some("postgres: runReexportedDefault → forEachWithDefault → writeRow")
+                Some("postgres: runReexportedDefault → forEachWithDefault → cb (src/helpers.mjs:4) → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
                 37,
-                Some("postgres: runImportedThenExported → forEachWithDefault → repo/save → writeRow")
+                Some("postgres: runImportedThenExported → forEachWithDefault → cb (src/helpers.mjs:4) → repo/save → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
                 45,
-                Some("postgres: runNamespaceMember → forEachWithDefault → writeRow")
+                Some("postgres: runNamespaceMember → forEachWithDefault → cb (src/helpers.mjs:4) → writeRow")
             ),
             (
                 "src/barrel_entry.mjs", 63,
-                Some("postgres: runNullishDefault → forEachWithDefault → writeRow")
+                Some("postgres: runNullishDefault → forEachWithDefault → cb (src/helpers.mjs:4) → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
                 75,
-                Some("postgres: runDefaultImportMember → forEachWithDefault → writeRow")
+                Some("postgres: runDefaultImportMember → forEachWithDefault → cb (src/helpers.mjs:4) → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
                 79,
-                Some("postgres: runDefaultImportCallback → forEachWithDefault → defaultWrite → writeRow")
+                Some("postgres: runDefaultImportCallback → forEachWithDefault → cb (src/helpers.mjs:4) → defaultWrite → writeRow")
             ),
             (
                 "src/entry.mjs",
                 27,
-                Some("postgres: runDefaultOmitted → forEachWithDefault → writeRow")
+                Some("postgres: runDefaultOmitted → forEachWithDefault → cb (src/helpers.mjs:4) → writeRow")
             ),
             (
                 "src/entry.mjs",
                 31,
-                Some("postgres: runDefaultUndefined → forEachWithDefault → writeRow")
+                Some("postgres: runDefaultUndefined → forEachWithDefault → cb (src/helpers.mjs:4) → writeRow")
             ),
             (
                 "src/entry.mjs",
                 39,
-                Some("postgres: runNestedMember → forEachWithDefault → api.v1.write")
+                Some("postgres: runNestedMember → forEachWithDefault → cb (src/helpers.mjs:4) → api.v1.write")
             ),
             (
                 "src/entry.mjs",
                 51,
-                Some("audit: runNonExemptedAudit → forwardToExempted → writeAudit")
+                Some("audit: runNonExemptedAudit → forwardToExempted → exemptedForwarder → cb (src/helpers.mjs:8) → writeAudit")
             ),
             (
                 "src/entry.mjs",
                 59,
-                Some("postgres: runFactoryDirty → <unknown> → writeRow")
+                Some("postgres: runFactoryDirty → <unknown> → cb (src/helpers.mjs:16) → writeRow")
             ),
             (
                 "src/entry.mjs",
                 67,
-                Some("postgres: runLocalHelperDirty → batchViaLocalHelper → writeRow")
+                Some("postgres: runLocalHelperDirty → batchViaLocalHelper → cb (src/helpers.mjs:22) → writeRow")
             ),
             (
                 "src/entry.mjs",
                 83,
-                Some("postgres: runNamedIteratorDirty → batchViaNamedIteratorStep → writeRow")
+                Some("postgres: runNamedIteratorDirty → batchViaNamedIteratorStep → cb (src/helpers.mjs:37) → writeRow")
             ),
             (
                 "src/entry.mjs",
                 124,
-                Some("audit: runViaExemptedLocalAudit → outerViaExemptedLocal → writeAudit")
+                Some("audit: runViaExemptedLocalAudit → outerViaExemptedLocal → cb (src/helpers.mjs:95) → writeAudit")
             ),
             (
                 "src/entry.mjs",
                 128,
-                Some("postgres: runImportedObjectMethod → forEachWithDefault → repo/save → writeRow")
+                Some("postgres: runImportedObjectMethod → forEachWithDefault → cb (src/helpers.mjs:4) → repo/save → writeRow")
             ),
             (
                 "src/entry.mjs",
                 148,
-                Some("postgres: runConditionalCallback → forEachWithDefault → runConditionalCallback/<anonymous:1> → writeRow")
+                Some("postgres: runConditionalCallback → forEachWithDefault → cb (src/helpers.mjs:4) → runConditionalCallback/<anonymous:1> → writeRow")
             ),
             (
                 "src/entry.mjs",
                 159,
-                Some("postgres: runStaticAliasImport → forEachWithDefault → aliasWrite")
+                Some("postgres: runStaticAliasImport → forEachWithDefault → cb (src/helpers.mjs:4) → aliasWrite")
             ),
             (
                 "src/helpers.mjs",
@@ -141,12 +145,12 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
             (
                 "src/ts_entry.mts",
                 15,
-                Some("postgres: runAssertedArrow → batchAssertedArrow → writeRow")
+                Some("postgres: runAssertedArrow → batchAssertedArrow → cb (src/ts_entry.mts:6) → writeRow")
             ),
             (
                 "src/ts_entry.mts",
                 19,
-                Some("postgres: runAssertedNamed → batchAssertedNamed → writeRow")
+                Some("postgres: runAssertedNamed → batchAssertedNamed → cb (src/ts_entry.mts:10) → writeRow")
             ),
             (
                 "src/ts_legacy.ts",
@@ -156,7 +160,7 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
             (
                 "src/ts_legacy.ts",
                 11,
-                Some("postgres: runAngleAssertedNamed → batchAngleAssertedNamed → writeRow")
+                Some("postgres: runAngleAssertedNamed → batchAngleAssertedNamed → cb (src/ts_legacy.ts:6) → writeRow")
             ),
         ],
         "{findings:#?}"

@@ -174,7 +174,7 @@ pub(crate) fn check_with_graph_and_session(
             }
             callback_params::emit_findings(
                 &callback_params::EmitContext {
-                    root, options: &options, audit: &audit, kind, message,
+                    root, options: &options, audit: &audit, kind, message, sources, index: &param_index,
                     excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets, session,
                 },
                 arg_candidates,

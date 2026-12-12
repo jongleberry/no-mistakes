@@ -56,6 +56,23 @@ function call(node) {
   return node?.type === "CallExpression" && !node.optional ? node : null;
 }
 
+function directCall(node, page, context) {
+  if (node?.type === "ChainExpression") {
+    const expression = call(node.expression);
+    const callee = expression?.callee;
+    return callee?.type === "MemberExpression" &&
+      !callee.computed &&
+      callee.optional &&
+      callee.property.name === "goto" &&
+      subject(callee.object, page, context) === "page"
+      ? { expression, callee }
+      : null;
+  }
+  const expression = call(node);
+  const callee = member(expression?.callee);
+  return callee ? { expression, callee } : null;
+}
+
 function subject(node, page, context) {
   if (node?.type === "Identifier" && resolveVariable(node, context) === page) return "page";
   const callee = member(call(node)?.callee);
@@ -129,9 +146,13 @@ function directTestFlow(node, context) {
   for (const statement of callback.body.body) {
     if (statement.type !== "ExpressionStatement") return null;
     const awaited = statement.expression.type === "AwaitExpression";
-    const expression = call(awaited ? statement.expression.argument : statement.expression);
-    const callee = member(expression?.callee);
-    if (!callee) return null;
+    const direct = directCall(
+      awaited ? statement.expression.argument : statement.expression,
+      page,
+      context,
+    );
+    if (!direct) return null;
+    const { expression, callee } = direct;
     const checked = assertion(callee, page, context);
     if (checked !== null) {
       if (checked && awaited) pending = undefined;

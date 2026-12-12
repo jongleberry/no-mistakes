@@ -62,9 +62,8 @@ pattern is omitted.
 When plural checks cover only tables, a conditional `CREATE TYPE ... AS ENUM`
 leaves the table inventory unchanged. For example, if the only table is
 `jobs`, the audit reports `^retired_jobs$` in `plural.ignorePatterns` as
-unused. Remove that pattern. If `plural.objects` includes `enum`, the audit
-waits for complete enum names. Key and storage checks still need evidence
-of which type a column uses on the active `search_path`.
+unused. Key and storage checks still need evidence of which type a column
+uses on the active `search_path`.
 
 ## Valid example
 

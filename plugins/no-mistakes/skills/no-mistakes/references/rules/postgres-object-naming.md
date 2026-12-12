@@ -314,5 +314,10 @@ naming finding for a configured object kind. Every matching entry counts, includ
 overlapping expressions. A pattern that only matches an already plural name is
 stale. `unused-allow-entry` reports stale patterns on their configuration entries;
 remove them to keep naming exceptions intentional. Auditing requires enabled
-plural checking and a complete catalog that the application includes. Ordering-only
+plural checking and complete names for the configured object kinds. Ordering-only
 catalogs and excluded catalog paths cannot prove an entry stale.
+
+When `plural.objects` is `[table]`, a conditional `CREATE TYPE ... AS ENUM`
+does not prevent the audit. If the only table is `jobs`, remove the unused
+`^retired_jobs$` pattern from `plural.ignorePatterns`. If `plural.objects`
+includes `enum`, the audit also needs a complete list of enum names.

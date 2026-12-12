@@ -58,8 +58,17 @@ impl SkippedObjects {
     }
 
     pub(in super::super) fn apply(&self, snapshot: &mut Snapshot) -> SkippedCatalogObjects {
+        self.apply_with_local_table_omissions(snapshot, &BTreeSet::new())
+    }
+
+    pub(in super::super) fn apply_with_local_table_omissions(
+        &self,
+        snapshot: &mut Snapshot,
+        local_tables: &BTreeSet<String>,
+    ) -> SkippedCatalogObjects {
         let mut skipped = SkippedCatalogObjects::default();
         if self.tables.is_empty()
+            && local_tables.is_empty()
             && self.columns.is_empty()
             && self.views.is_empty()
             && self.functions.is_empty()
@@ -110,6 +119,12 @@ impl SkippedObjects {
                 skipped.tables.insert(normalize_table_name(&child));
                 snapshot.tables.remove(&child);
             }
+        }
+        // The partition walk must first see every descendant of a broader omission.
+        for key in local_tables {
+            skipped_tables.insert(relation_id(key, schema));
+            skipped.tables.insert(normalize_table_name(key));
+            snapshot.tables.remove(key);
         }
         let skipped_columns: BTreeMap<_, _> = self
             .columns

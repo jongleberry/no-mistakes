@@ -12,6 +12,8 @@ pub struct RelationCoverage {
     pub rls: CategoryCoverage,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     primary_key_preserved: bool,
+    #[serde(skip)]
+    index_removals_only: bool,
 }
 
 impl RelationCoverage {
@@ -24,6 +26,7 @@ impl RelationCoverage {
             partitions: CategoryCoverage::Proven,
             rls: CategoryCoverage::Proven,
             primary_key_preserved: false,
+            index_removals_only: false,
         }
     }
 
@@ -47,6 +50,18 @@ impl RelationCoverage {
     #[doc(hidden)]
     pub fn primary_key_proven(&self) -> bool {
         self.constraints.is_proven() || self.primary_key_preserved
+    }
+
+    /// Uncertainty about index bindings comes from drops of known indexes.
+    pub fn index_removals_only(&self) -> bool {
+        self.index_removals_only
+    }
+
+    pub(crate) fn mark_possible_index_removal(&mut self, reason: &str, at: &SchemaProvenance) {
+        if self.indexes.is_proven() {
+            self.mark_unknown(SchemaCoverageCategory::Indexes, reason, at);
+            self.index_removals_only = true;
+        }
     }
 
     pub(crate) fn mark_non_primary_constraint_unknown(
@@ -86,6 +101,9 @@ impl RelationCoverage {
     ) {
         if category == SchemaCoverageCategory::Constraints {
             self.primary_key_preserved = false;
+        }
+        if category == SchemaCoverageCategory::Indexes {
+            self.index_removals_only = false;
         }
         let slot = self.slot_mut(category);
         // A mutation invalidation must not leave additive uncertainty in

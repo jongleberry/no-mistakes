@@ -20,6 +20,8 @@ pub fn static_query_projection(
     let mut omitted_views = std::collections::BTreeSet::new();
     let mut unresolved = std::collections::BTreeSet::new();
     let mut tables = std::collections::BTreeSet::new();
+    let mut local_tables = std::collections::BTreeSet::new();
+    let index_removals = omissions::local_index_removals(state, &omitted);
     use crate::catalog::from_state::format_relation_key;
     use crate::catalog::names::normalize_table_name;
     use no_mistakes_postgres_sql::SchemaRelationKind;
@@ -35,7 +37,11 @@ pub fn static_query_projection(
                 | SchemaRelationKind::PartitionedTable
                 | SchemaRelationKind::ForeignTable,
             ) => {
-                tables.insert(name);
+                if index_removals.contains(&key) {
+                    local_tables.insert(name);
+                } else {
+                    tables.insert(name);
+                }
             }
             None => {
                 unresolved.insert(normalize_table_name(&name));
@@ -43,7 +49,8 @@ pub fn static_query_projection(
             }
         }
     }
-    let mut skipped = skip::SkippedObjects::from_tables(tables).apply(&mut snapshot);
+    let mut skipped = skip::SkippedObjects::from_tables(tables)
+        .apply_with_local_table_omissions(&mut snapshot, &local_tables);
     skipped.tables.retain(|key| !unresolved.contains(key));
     skipped.views = omitted_views;
     skipped.unresolved_relations = unresolved;

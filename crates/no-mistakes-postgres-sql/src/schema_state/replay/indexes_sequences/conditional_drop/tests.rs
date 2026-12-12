@@ -16,9 +16,11 @@ fn conditional_index_drops_preserve_unrelated_index_and_constraint_proof() {
     let state = replay("dependent-index-drops.sql", sql);
     let parent = state.relation("public", "shipments").unwrap();
     assert!(!parent.indexes["shipments_label_idx"].proven);
-    assert!(parent.indexes["shipments_region_idx"].proven);
+    assert!(!parent.indexes["shipments_region_idx"].proven);
+    assert!(parent.indexes["shipments_kept_idx"].proven);
+    assert!(parent.coverage.index_removals_only());
     let child = state.relation("public", "shipments_north").unwrap();
-    assert_eq!(child.indexes.len(), 1);
+    assert_eq!(child.indexes.len(), 2);
     assert!(child.indexes.values().all(|index| !index.proven));
     let bookings = state.relation("public", "bookings").unwrap();
     assert!(!bookings.coverage.constraints.is_proven());

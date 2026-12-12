@@ -156,8 +156,12 @@ fn idempotent_guard_fixture() -> PathBuf {
 #[test]
 fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {
     let root = idempotent_guard_fixture();
-    let cases = ["dependent-index-drops", "dependent-index-drops-unresolved"]
-        .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let cases = [
+        "dependent-index-drops",
+        "dependent-index-drops-parent-only",
+        "dependent-index-drops-unresolved",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
     let report = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_dependent_index_drops",
         &cases,
@@ -171,6 +175,15 @@ fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {
     for table in ["bookings", "shipments", "shipments_north", "venues"] {
         assert!(warning.contains(&format!("public.{table} (")), "{scoped}");
     }
+    let parent_only = &report["dependent-index-drops-parent-only"];
+    assert_eq!(parent_only["exitCode"], 1, "{parent_only}");
+    assert_eq!(
+        parent_only["report"]["rules"][0]["target"],
+        "table:parcels_north"
+    );
+    let warning = parent_only["report"]["warnings"][0].as_str().unwrap();
+    assert!(warning.contains("public.parcels ("));
+    assert!(!warning.contains("public.parcels_north"));
     let fallback = &report["dependent-index-drops-unresolved"];
     assert_eq!(fallback["exitCode"], 0, "{fallback}");
     assert_eq!(fallback["report"]["rules"], serde_json::json!([]));

@@ -11,6 +11,38 @@ const QUERY_CATEGORIES: [Category; 4] = [
     Category::Partitions,
 ];
 
+pub(super) fn local_index_removals(
+    state: &SchemaState,
+    omitted: &BTreeSet<(String, String)>,
+) -> BTreeSet<(String, String)> {
+    let mut local = omitted
+        .iter()
+        .filter(|key| {
+            state.relations.get(*key).is_some_and(|relation| {
+                relation.coverage.index_removals_only()
+                    && relation.coverage.columns.is_proven()
+                    && relation.coverage.constraints.is_proven()
+                    && relation.coverage.partitions.is_proven()
+            })
+        })
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    if local.is_empty() {
+        return local;
+    }
+    for gap in &state.opaque_statements {
+        if let Some(key) = &gap.target {
+            if gap.categories.iter().any(|cat| {
+                QUERY_CATEGORIES.contains(cat)
+                    && (*cat != Category::Indexes || gap.query_catalog_only)
+            }) {
+                local.remove(key);
+            }
+        }
+    }
+    local
+}
+
 pub(super) fn collect(
     state: &SchemaState,
     catalog: &SchemaCatalog,

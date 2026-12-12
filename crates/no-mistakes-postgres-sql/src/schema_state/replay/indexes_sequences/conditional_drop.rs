@@ -36,7 +36,7 @@ fn apply_resolved_drop(
     let index = &relation.indexes[&name.name];
     if index.partition_of.is_some() {
         // PostgreSQL rejects a direct drop of an attached index.
-        return (relation.coverage.indexes.is_proven() && relation.coverage.partitions.is_proven())
+        return (known_attachments(relation) && relation.coverage.partitions.is_proven())
             .then_some(());
     }
     if !cascade && relation.kind == SchemaRelationKind::Table {
@@ -57,13 +57,7 @@ fn apply_resolved_drop(
         .map(|(key, index)| (key, index.name.clone()))
         .collect();
     for (key, name) in targets {
-        state
-            .relations
-            .get_mut(&key)
-            .and_then(|relation| relation.indexes.get_mut(&name))
-            .expect("resolved index")
-            .proven = false;
-        resolve::apply_additive_index_opaque(state, key, REASON, at);
+        resolve::mark_index_removal_gap(state, key, &name, REASON, at);
     }
     for key in constraints {
         resolve::mark_resolved_gap(state, key, &[Cat::Constraints], REASON, at);
@@ -78,8 +72,7 @@ fn attached_indexes<'a>(
 ) -> Option<Vec<IndexTarget<'a>>> {
     let root = &state.relations[&owner];
     let partitioned = root.kind == SchemaRelationKind::PartitionedTable;
-    if !root.coverage.indexes.is_proven() || (partitioned && !root.coverage.partitions.is_proven())
-    {
+    if !known_attachments(root) || (partitioned && !root.coverage.partitions.is_proven()) {
         return None;
     }
     let mut indexes = vec![(owner.clone(), index)];
@@ -93,7 +86,7 @@ fn attached_indexes<'a>(
     let mut links = BTreeSet::from([(owner.0, owner.1, index.name.clone())]);
     for key in descendants.dropped.into_iter().skip(1) {
         let relation = &state.relations[&key];
-        if !relation.coverage.indexes.is_proven() {
+        if !known_attachments(relation) {
             return None;
         }
         for index in relation.indexes.values() {
@@ -111,6 +104,10 @@ fn attached_indexes<'a>(
         }
     }
     Some(indexes)
+}
+
+fn known_attachments(relation: &crate::schema_state::SchemaRelation) -> bool {
+    relation.coverage.indexes.is_proven() || relation.coverage.index_removals_only()
 }
 
 fn referencing_constraints(

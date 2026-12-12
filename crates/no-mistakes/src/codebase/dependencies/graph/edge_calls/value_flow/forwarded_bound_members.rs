@@ -44,7 +44,7 @@ pub(super) fn project(
                         return None;
                     }
                     let value = match bound_argument(member, parameter.index) {
-                        BoundArgument::Known(file, argument) => flow.value(file, argument),
+                        BoundArgument::Known(file, argument, _) => flow.value(file, argument),
                         BoundArgument::Unknown => FlowValue::Unknown,
                         BoundArgument::Written(position) => {
                             dispatch_argument(flow, dispatch, dispatch_call, position)
@@ -87,14 +87,15 @@ fn dispatch_argument(
 
 fn default_decision(member: &FlowValue, dispatch: Option<&ValueCall>, caller: Option<&TsFileFacts>, slot: usize) -> Option<bool> {
     let value = match bound_argument(member, slot) {
-        BoundArgument::Known(_, value) => value,
+        BoundArgument::Known(_, _, true) => return Some(false),
+        BoundArgument::Known(_, value, false) => value,
         BoundArgument::Unknown => return None,
         BoundArgument::Written(position) => {
             let call = dispatch?;
             if call.spread_at.is_some_and(|spread| position >= spread) {
                 return None;
             }
-            if sites::defined_literal(caller, call, position) {
+            if invocation_argument::defined_literal(caller, call, position) {
                 return Some(false);
             }
             let Some(value) = call.arguments.get(position) else { return Some(true) };

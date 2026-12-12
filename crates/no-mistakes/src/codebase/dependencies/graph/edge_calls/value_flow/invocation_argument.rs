@@ -7,7 +7,7 @@ impl ValueFlowResolution<'_, '_> {
         call: &ValueCall,
         index: usize,
     ) -> Option<FlowValue> {
-        self.invocation_argument_with(caller, call, index, |flow, file, _, argument| {
+        self.invocation_argument_with(caller, call, index, |flow, file, _, _, argument| {
             flow.value(file, argument)
         })
     }
@@ -17,7 +17,7 @@ impl ValueFlowResolution<'_, '_> {
         caller: &std::path::Path,
         call: &ValueCall,
         index: usize,
-        evaluate: impl FnOnce(&mut Self, &std::path::Path, Option<usize>, &ValueExpression) -> FlowValue,
+        evaluate: impl FnOnce(&mut Self, &std::path::Path, Option<usize>, bool, &ValueExpression) -> FlowValue,
     ) -> Option<FlowValue> {
         let origins = self.default_origins.take();
         let callee = self.value(caller, &call.callee);
@@ -31,15 +31,15 @@ impl ValueFlowResolution<'_, '_> {
         }
         let index = {
             match bound_argument(&callee, index) {
-                BoundArgument::Known(file, argument) => {
-                    return Some(evaluate(self, file, None, argument));
+                BoundArgument::Known(file, argument, literal) => {
+                    return Some(evaluate(self, file, None, literal, argument));
                 }
                 BoundArgument::Unknown => return Some(FlowValue::Unknown),
                 BoundArgument::Written(index) => index,
             }
         };
         written_argument(Some(call), index, |argument| {
-            evaluate(self, caller, Some(index), argument)
+            evaluate(self, caller, Some(index), false, argument)
         })
     }
 }
@@ -60,7 +60,7 @@ pub(super) fn written_argument(
 }
 
 pub(super) enum BoundArgument<'a> {
-    Known(&'a std::path::Path, &'a ValueExpression),
+    Known(&'a std::path::Path, &'a ValueExpression, bool),
     Unknown,
     Written(usize),
 }
@@ -83,14 +83,14 @@ pub(super) fn bound_argument(value: &FlowValue, index: usize) -> BoundArgument<'
         preset => return preset,
     };
     for bound in arguments {
-        let BoundArguments::Known { file, arguments, spread_at } = bound else {
+        let BoundArguments::Known { file, arguments, spread_at, defined_literals } = bound else {
             return BoundArgument::Unknown;
         };
         if spread_at.is_some_and(|spread| index >= spread) {
             return BoundArgument::Unknown;
         }
         if let Some(argument) = arguments.get(index) {
-            return BoundArgument::Known(file, argument);
+            return BoundArgument::Known(file, argument, defined_literals.contains(&index));
         }
         index -= arguments.len();
     }
@@ -131,4 +131,10 @@ pub(super) fn invocation_parameter(
         .flatten()
         .filter(|parameter| Some(parameter.owner) == context)
         .map(|parameter| parameter.index)
+}
+
+pub(super) fn defined_literal(caller: Option<&TsFileFacts>, call: &ValueCall, slot: usize) -> bool {
+    caller.is_some_and(|facts| {
+        facts.value_flow.callbacks.defined_literals.contains(&(call.offset, call.end, slot))
+    })
 }

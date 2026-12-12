@@ -98,7 +98,8 @@ callback’s export path appears in `incomplete` even if the producer also
 asserts directly. This also applies when one helper forwards the callback
 to another. For `run(callback, setup = callback())`, an unknown setup
 argument retains the callback’s source requirement without proving execution.
-A known non-undefined setup skips that requirement. Passing the callback without invoking it does not require that
+A known non-undefined setup skips that requirement, including a literal
+supplied through `.bind(null, callback, 1)`. Passing the callback without invoking it does not require that
 source for this rule.
 
 A configured factory-built assertion keeps its exported name when passed

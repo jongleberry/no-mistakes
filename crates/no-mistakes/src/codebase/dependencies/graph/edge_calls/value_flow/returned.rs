@@ -25,6 +25,14 @@ impl ValueFlowResolution<'_, '_> {
                             file: path.to_path_buf(),
                             arguments: std::sync::Arc::clone(&call.arguments),
                             spread_at: call.spread_at,
+                            defined_literals: if self.cache.ownership_callbacks {
+                                let facts = self.facts.get_ts_facts(path);
+                                (0..call.arguments.len())
+                                    .filter(|&slot| invocation_argument::defined_literal(facts, &call, slot))
+                                    .collect()
+                            } else {
+                                Vec::new()
+                            },
                         });
                         FlowValue::Bound { target, arguments }
                     });

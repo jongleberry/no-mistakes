@@ -110,7 +110,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                     &outer.file,
                     call,
                     parameter.index,
-                    |flow, file, position, expression| {
+                    |flow, file, position, _, expression| {
                         if let Some((_, members)) =
                             table.filter(|(argument, _)| Some(*argument) == position)
                         {

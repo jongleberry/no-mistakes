@@ -93,7 +93,7 @@ fn trace_input(
     let call = value_call(site, &index)?;
     let mut forwarded = None;
     let value =
-        flow.invocation_argument_with(&site.file, call, slot, |flow, file, _, argument| {
+        flow.invocation_argument_with(&site.file, call, slot, |flow, file, _, _, argument| {
             forwarded = invocation_argument::invocation_parameter(
                 &index,
                 (file, &site.file),

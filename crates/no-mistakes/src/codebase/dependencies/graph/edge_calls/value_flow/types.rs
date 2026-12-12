@@ -63,6 +63,7 @@ pub(super) enum BoundArguments {
         file: std::path::PathBuf,
         arguments: std::sync::Arc<Vec<ValueExpression>>,
         spread_at: Option<usize>,
+        defined_literals: Vec<usize>,
     },
     Opaque,
 }

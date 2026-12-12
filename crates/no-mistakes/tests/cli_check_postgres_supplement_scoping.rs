@@ -245,5 +245,11 @@ fn conditional_column_comment_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/column-mutation");
     let config = root.join("schema-gap-column-mutation.yml");
-    assert_saved_fixture("conditional_column_comment", &[("ordering", root, config)]);
+    assert_saved_fixture(
+        "conditional_column_comment",
+        &[
+            ("ordering", root.clone(), config),
+            ("noop", root.clone(), root.join("noop.yml")),
+        ],
+    );
 }

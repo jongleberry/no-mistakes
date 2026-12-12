@@ -39,6 +39,7 @@ impl GraphBuildPlan {
         self.calls |= other.calls;
         self.mock_boundaries |= other.mock_boundaries;
         self.effect_selectors |= other.effect_selectors;
+        self.call_module_lookup |= other.call_module_lookup;
         self.value_import_selectors |= other.value_import_selectors;
         self.identifier_provenance |= other.identifier_provenance;
         self.scoped_transaction_handles |= other.scoped_transaction_handles;

@@ -83,6 +83,6 @@ impl ImportCollector {
                     (root, Some(property))
                 });
             !property.is_some_and(array_index_property) && same_array(root)
-        }) || (origin.is_some() && guards.escaped.iter().any(|root| same_array(root)))
+        }) || guards.escaped.iter().any(|root| same_array(root))
     }
 }

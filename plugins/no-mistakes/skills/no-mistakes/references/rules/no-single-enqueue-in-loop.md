@@ -103,9 +103,10 @@ use forward slashes. These globs filter import specifiers, not repository file
 paths or local variable names. External package re-exports follow the external
 origin selector recorded by the graph. Blank or invalid globs are errors.
 
-Explicit targets retain their existing matching rules. An explicit single
-target can report even if the pattern scope excludes it or the bulk regex
-matches its name. An explicit bulk target excludes an otherwise pattern-selected
+Explicit targets resolve through renamed barrel re-exports, including when
+only this rule runs. An explicit single target can report even if the pattern
+scope excludes it or the bulk regex matches its name. An explicit bulk target
+excludes an otherwise pattern-selected
 call. Neither `bulkExportPattern` nor `moduleGlobs` alone enables findings.
 When a call has multiple possible targets, every target must match the pattern
 selection; unknown or excluded alternatives keep it silent. A finding lists

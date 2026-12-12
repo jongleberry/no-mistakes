@@ -10,6 +10,18 @@ struct CursorGuards {
     escaped: FxHashSet<String>,
 }
 
+impl CursorGuards {
+    fn record_escape(&mut self, expression: &Expression<'_>) {
+        // A chunk source read through ids[i] exposes the element alone.
+        let names = if self.chunk_arguments {
+            exposed_bindings(expression)
+        } else {
+            cursor_plain_references(expression, false)
+        };
+        self.escaped.extend(names);
+    }
+}
+
 impl<'a> Visit<'a> for CursorGuards {
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
         if let (true, Some(Expression::Identifier(id))) = (
@@ -38,8 +50,7 @@ impl<'a> Visit<'a> for CursorGuards {
                 .or_default()
                 .push(assignment.span.start);
         }
-        self.escaped
-            .extend(cursor_plain_references(&assignment.right, false));
+        self.record_escape(&assignment.right);
         walk::walk_assignment_expression(self, assignment);
     }
 
@@ -69,11 +80,9 @@ impl<'a> Visit<'a> for CursorGuards {
         }
         for argument in &call.arguments {
             if let Some(expression) = argument.as_expression() {
-                self.escaped
-                    .extend(cursor_plain_references(expression, false));
+                self.record_escape(expression);
             } else if let (true, Argument::SpreadElement(spread)) = (self.chunk_arguments, argument) {
-                self.escaped
-                    .extend(cursor_plain_references(&spread.argument, false));
+                self.record_escape(&spread.argument);
             } else {
                 self.opaque = true;
             }
@@ -108,7 +117,7 @@ impl<'a> Visit<'a> for CursorGuards {
         if let (true, Expression::Identifier(tag)) = (self.chunk_arguments, &tagged.tag) {
             self.chunk_tags.insert(tag.name.to_string());
             for expression in &tagged.quasi.expressions {
-                self.escaped.extend(cursor_plain_references(expression, false));
+                self.record_escape(expression);
                 self.visit_expression(expression);
             }
         } else {

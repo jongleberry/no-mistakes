@@ -1,6 +1,6 @@
 impl ImportCollector {
     fn record_chunk_calls(&mut self, statement: &oxc_ast::ast::ForStatement<'_>) {
-        if !self.collect_per_item_calls || self.inside_per_item(statement.span) {
+        if !self.collect_query_chunk_proofs || self.inside_per_item(statement.span) {
             return;
         }
         let Some((counter, array, step)) = chunk_loop(self, statement) else {

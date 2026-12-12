@@ -36,8 +36,8 @@ rejects the same module and export in both lists. A bulk spelling that resolves
 to the same file and export as a single target does not skip that call. A
 different bulk export still skips. For explicit lists, the same local name imported from a different module stays
 silent. An alias and a namespace member are judged by the resolved module file
-and export name. A namespace member is reported when the canonical graph
-resolves it to the configured export.
+and export name. A renamed barrel re-export of an explicitly configured single
+target reports even when the query rule is skipped.
 
 The rule does not count iterations. It reports when the shared per-item proof
 includes the call. A `for` whose counter, bound, and step are closed numbers,

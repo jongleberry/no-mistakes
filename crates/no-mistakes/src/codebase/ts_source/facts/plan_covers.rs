@@ -23,7 +23,8 @@ impl TsFactPlan {
             && (!required.identifier_provenance || self.identifier_provenance)
             && (!required.scoped_transaction_handles || self.scoped_transaction_handles)
             && (!required.held_client_facts || self.held_client_facts)
-            && (!required.per_item_calls || self.per_item_calls)
+            && (!required.per_item_calls || self.per_item_calls || self.query_chunk_proofs)
+            && (!required.query_chunk_proofs || self.query_chunk_proofs)
             && (!required.call_sites || self.call_sites)
             && (!required.resources || self.resources)
     }

@@ -275,11 +275,15 @@ factory result gives no evidence that the factory uses the standard
 `slice` method. Use a fresh array literal, such as a spread copy of the
 result, or a justified suppression when the runtime input is known.
 Spreading the chunk or mapping it with an inline callback that uses its
-element or index parameter in the returned value preserves the batch. A
+element or index parameter in the returned value preserves the batch. For a
+short-circuit return, each possible result must satisfy the mapper proof.
+A guarded scalar literal can serve as a fallback, while `id ?? ids[i]`
+can repeat the same indexed input for every missing element and reports. A
 mapper can also capture a local `const` snapshot of the chunk counter, and a
 mapper-local binding can reuse the batch's name. A write to a literal array index on the input keeps a
 direct slice eligible. Reassigning the input or its slice method removes that
-proof.
+proof. Passing the input array or a known alias to a helper inside the loop
+also removes the proof because the helper can replace the method.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag or its immutable alias, or a spread tuple such as
 `read(...[chunk])` also counts. A batch length or an independent array-literal

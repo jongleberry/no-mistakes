@@ -7,7 +7,11 @@ export interface QueryReachedPerItemAllowEntry {
   line?: number;
 }
 
-/** Options in a `query-reached-per-item` rule application selected by `config`. */
+/**
+ * Options in a `query-reached-per-item` rule application selected by `config`.
+ * Chunk exemptions require a stable slice source and a proven result for each
+ * branch of a short-circuit mapper return.
+ */
 export interface QueryReachedPerItemOptions {
   effects: string[];
   allow?: QueryReachedPerItemAllowEntry[];

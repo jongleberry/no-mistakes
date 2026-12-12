@@ -276,7 +276,9 @@ A type annotation on a
 factory result gives no evidence that the factory uses the standard
 `slice` method. Use a fresh array literal, such as a spread copy of the
 result (`const ids = [...input]` or `let ids = [...input]`), or a justified
-suppression when the runtime input is known. Reassigning `ids` loses the proof.
+suppression when the runtime input is known. Use the `let` copy in the same
+function before reassignment. A nested helper could run after reassignment,
+so use `const` for a captured copy.
 Spreading the chunk or mapping it with an inline callback that uses its
 element or index parameter in the returned value preserves the batch.
 An element-dependent conditional can select distinct literal values, as in

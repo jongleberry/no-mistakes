@@ -1,5 +1,4 @@
 type BoundedGuard = Vec<(usize, String)>;
-
 #[derive(Clone, Copy)]
 enum BoundedValue {
     Unknown,
@@ -7,6 +6,7 @@ enum BoundedValue {
     Clamped(f64),
     Array,
     FreshArray,
+    MutableArray(Option<CallableId>),
     Tuple,
     Sequence,
     Keys,

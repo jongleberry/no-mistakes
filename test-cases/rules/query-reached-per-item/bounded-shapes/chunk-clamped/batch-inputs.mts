@@ -54,3 +54,14 @@ export async function labels(rows: { active: boolean }[]) {
     await read(chunk.map(row => row.active ? `yes` : 'yes'));
   }
 }
+
+export async function replacedCapture(input: string[]) {
+  let ids = [...input];
+  async function run() {
+    for (let i = 0; i < ids.length; i += CAP) {
+      await read(ids.slice(i, i + CAP));
+    }
+  }
+  ids = Object.assign([...input], { slice: (start: number) => [input[start]] });
+  await run();
+}

@@ -1,12 +1,17 @@
 impl ImportCollector {
     fn record_fresh_array(&mut self, binding: Option<&str>) {
         if let Some(name) = binding {
+            let value = BoundedValue::MutableArray(self.current_function_id());
             self.bounded_domains.values.entry(self.current_lexical_scope_id())
-                .or_default().insert(name.to_string(), BoundedValue::FreshArray);
+                .or_default().insert(name.to_string(), value);
         }
     }
 
     fn bounded_array(&self, name: &str) -> bool {
+        // A closure can run after a later reassignment of its captured binding.
+        if let Some(BoundedValue::MutableArray(owner)) = self.bounded_value(name) {
+            return owner == self.current_function_id();
+        }
         self.array_origin(name)
             .is_none_or(|origin| !self.bounded_domains.invalidated_arrays.contains(&origin))
             && matches!(

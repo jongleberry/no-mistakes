@@ -37,7 +37,9 @@ to the same callable as a single target, even through a renamed barrel, does not
 different bulk export still skips. For explicit lists, the same local name imported from a different module stays
 silent. An alias and a namespace member are judged by the resolved module file
 and export name. A renamed barrel re-export of an explicitly configured single
-target reports even when the query rule is skipped. Each caller uses its own TypeScript resolution scope. A configured path alias
+target reports even when the query rule is skipped. Each caller uses its own TypeScript resolution scope. Exact imports of
+external packages and factory-created exports still match when the graph
+has only the module and export names. A configured path alias
 and a relative barrel import can identify the same export. Calls inside the
 producer to its own local function stay outside the imported-call scope.
 

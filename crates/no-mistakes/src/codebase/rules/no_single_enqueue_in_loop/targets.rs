@@ -48,13 +48,21 @@ fn matching_pattern(
                 .as_ref()
                 .is_none_or(|globs| globs.is_match(specifier))
             && !targets.bulk.iter().any(|(module, export)| {
-                match resolved.local_files(&site.file, module) {
-                    Some(files) => {
-                        super::modules::matches_resolved_candidate(files, export, candidate.target)
-                            || graph.candidate_matches_file_export(files.iter(), export, candidate)
+                exact_import(candidate.target, module, export)
+                    || match resolved.local_files(&site.file, module) {
+                        Some(files) => {
+                            super::modules::matches_resolved_candidate(
+                                files,
+                                export,
+                                candidate.target,
+                            ) || graph.candidate_matches_file_export(
+                                files.iter(),
+                                export,
+                                candidate,
+                            )
+                        }
+                        None => graph.candidate_matches_module_export(module, export, candidate),
                     }
-                    None => graph.candidate_matches_module_export(module, export, candidate),
-                }
             }))
         .then_some((specifier, export_path))
     });
@@ -96,6 +104,14 @@ fn target_matches(
         || (!site.has_unknown_target()
             && !site.targets().is_empty()
             && site.targets().all(|candidate| {
-                graph.candidate_matches_file_export(files.iter(), export, candidate)
+                exact_import(candidate.target, module, export)
+                    || graph.candidate_matches_file_export(files.iter(), export, candidate)
+                    || super::modules::matches_resolved_candidate(files, export, candidate.target)
             }))
+}
+
+// Factory results and external packages can retain only the import spelling.
+fn exact_import(target: KnownCallTargetRef<'_>, module: &str, export: &str) -> bool {
+    matches!(target, KnownCallTargetRef::ModuleExport { specifier, export_path, .. }
+        if specifier == module && export_path == export)
 }

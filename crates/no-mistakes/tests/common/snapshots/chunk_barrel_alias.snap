@@ -21,6 +21,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "parcel-api#enqueueParcel"
         },
         {
+          "file": "external/publish.mts",
+          "import": "enqueueParcel",
+          "line": 4,
+          "message": "single enqueue `enqueueParcel` (`parcel-api#enqueueParcel`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) enqueueParcel(item);",
+          "target": "parcel-api#enqueueParcel"
+        },
+        {
           "file": "other/caller.mts",
           "import": "enqueueParcel",
           "line": 4,
@@ -28,6 +37,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-single-enqueue-in-loop",
           "sourceLine": "for (const group of groups) enqueueParcel(group);",
           "target": "parcel-api#enqueueParcel"
+        },
+        {
+          "file": "senders.mts",
+          "import": "sendParcel",
+          "line": 4,
+          "message": "single enqueue `sendParcel` (`./factory.mjs#sendParcel`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) sendParcel(item);",
+          "target": "./factory.mjs#sendParcel"
         }
       ],
       "warnings": []

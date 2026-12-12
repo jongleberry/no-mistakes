@@ -155,18 +155,10 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
             restore_outer_escapes(&mut self.names, params, outer);
         }
         fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-            if self.chunk
-                && !chunk_member_paths(
-                    &member.object,
-                    member.property.name.as_str(),
-                    &mut self.names,
-                )
-            {
-                self.selection(&member.object);
-            }
+            self.member(&member.object, Some(member.property.name.as_str()));
         }
         fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
-            self.selection(&member.object);
+            self.member(&member.object, computed_chunk_key(member));
         }
         fn visit_spread_element(&mut self, spread: &oxc_ast::ast::SpreadElement<'a>) {
             if !self.chunk || !direct_spread(spread) {
@@ -175,6 +167,14 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
         }
     }
     impl Names {
+        fn member(&mut self, object: &Expression<'_>, key: Option<&str>) {
+            if self.chunk
+                && !key.is_some_and(|key| chunk_member_paths(object, key, &mut self.names))
+            {
+                self.selection(object);
+            }
+        }
+
         fn selection(&mut self, object: &Expression<'_>) {
             if !self.chunk {
                 return;

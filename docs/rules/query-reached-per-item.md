@@ -291,7 +291,8 @@ on an element, and mapping a fresh slice inline preserve the batch. Selecting
 an alias from a nested or conditional array can expose the source itself.
 Passing a parent of a nested clamp operand, such as `options.batch` for
 `options.batch.limit`, lets a helper change the step between the slice
-and the increment. Such a loop loses its batch exemption.
+and the increment. Such a loop loses its batch exemption. Reading the scalar
+limit with dot notation or a literal bracket key preserves it.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag or its immutable alias, or a spread tuple such as
 `read(...[chunk])` also counts. A batch length or an independent array-literal

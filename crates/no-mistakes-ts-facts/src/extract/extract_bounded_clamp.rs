@@ -132,8 +132,15 @@ fn chunk_member_paths(object: &Expression<'_>, suffix: &str, names: &mut FxHashS
             let suffix = format!("{}.{suffix}", member.property.name);
             chunk_member_paths(&member.object, &suffix, names)
         }
+        Expression::ComputedMemberExpression(member) => computed_chunk_key(member).is_some_and(|key| {
+            chunk_member_paths(&member.object, &format!("{key}.{suffix}"), names)
+        }),
         _ => false,
     }
+}
+
+fn computed_chunk_key<'a>(member: &ComputedMemberExpression<'a>) -> Option<&'a str> {
+    member.static_property_name()?.as_str()
 }
 
 fn direct_spread(spread: &oxc_ast::ast::SpreadElement<'_>) -> bool {

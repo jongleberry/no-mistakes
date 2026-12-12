@@ -1,10 +1,10 @@
-use super::{merge_local_ts_reason, VariantContext};
-use crate::codebase::postgres::{statements::SqlFactSite, SqlStatementFileFacts};
-use no_mistakes_postgres_engine::lock_inventory::Positions;
+use super::{merge_local_ts_reason, origins, VariantContext};
+use crate::codebase::postgres::SqlStatementFileFacts;
 use crate::codebase::rules::postgres_lock_reason::{
     findings::{matches_sql_helper, FileOutcome, SiteIdentity},
     options::CompiledOptions,
 };
+use no_mistakes_postgres_engine::lock_inventory::Positions;
 
 pub(super) fn check_embedded_helpers(
     options: &CompiledOptions,
@@ -17,20 +17,8 @@ pub(super) fn check_embedded_helpers(
         if !matches_sql_helper(options, function) {
             continue;
         }
-        let origin = statement
-            .variant_locations
-            .as_ref()
-            .and_then(|locations| locations.position(SqlFactSite::Function(index)));
-        let (sql_line, sql_column) = origin.map_or(
-            (
-                function.line.saturating_sub(statement.origin_line) + 1,
-                function.column,
-            ),
-            |position| (position.sql_line, position.sql_column),
-        );
-        let imported = origin.filter(|position| position.source_path.is_some());
+        let (sql_line, sql_column, imported) = origins::helper_site(statement, index);
         let (path, origin_line, offset, fragment_column) = positions.origin(sql_line, sql_column);
-        let is_local = imported.is_none() && path.is_none() && !check.helper_application;
         let (report_line, identity) = if let Some(origin) = imported {
             let (column, mapped_offset) = if path == origin.source_path {
                 (
@@ -83,13 +71,20 @@ pub(super) fn check_embedded_helpers(
             .merge(check.call_status);
         let status = merge_local_ts_reason(
             base,
-            is_local,
-            report_line,
-            positions.mapped_offset(sql_line, sql_column),
+            origins::local_site(
+                positions,
+                sql_line,
+                sql_column,
+                imported.is_some() || check.helper_application,
+            ),
             check,
         );
-        let isolation =
-            function.isolation_at(&statement.lock_isolation, sql_line, sql_column, check.isolation);
+        let isolation = function.isolation_at(
+            &statement.lock_isolation,
+            sql_line,
+            sql_column,
+            check.isolation,
+        );
         out.push_reason(
             check.rel,
             (report_line, identity),

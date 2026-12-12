@@ -12,3 +12,15 @@ export const handlers = [
 ].map(wrap);
 
 export const deferred = () => takeLock(1), immediate = takeLock(2); // lock-reason: prevents: duplicate claims; writer: worker retry
+
+import { query } from "@example/db";
+
+// lock-reason: prevents: duplicate claims; writer: worker retry
+export const localSql = async () => { const text = "SELECT id FROM jobs WHERE id = $1 FOR UPDATE", id = compute();
+  return query(text, [id]);
+};
+
+// lock-reason: prevents: duplicate claims; writer: worker retry
+export const localHelper = async () => { const text = "SELECT acquire_lock($1)", id = compute();
+  return query(text, [id]);
+};

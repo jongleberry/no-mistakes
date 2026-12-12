@@ -1,4 +1,10 @@
+use super::{EmbeddedCtx, EmbeddedSqlCall, SqlStatementFileFacts};
 use super::{Positions, ReasonStatus, VariantContext};
+use crate::codebase::postgres::statements::SqlFactSite;
+use crate::codebase::rules::postgres_lock_reason::findings::{
+    is_lock_category, matches_sql_helper, statement_has_lock_work,
+};
+use no_mistakes_postgres_sql::statement_facts::SqlFactPosition;
 
 impl VariantContext<'_> {
     pub(super) fn variant_offset(
@@ -16,12 +22,10 @@ impl VariantContext<'_> {
 
 pub(super) fn merge_local_ts_reason(
     status: ReasonStatus,
-    is_local: bool,
-    source_line: usize,
-    source_offset: Option<u32>,
+    site: Option<(usize, Option<u32>)>,
     check: &VariantContext<'_>,
 ) -> ReasonStatus {
-    if is_local {
+    if let Some((source_line, source_offset)) = site {
         if let Some(comments) = check.ts_index {
             if let Some(offset) = source_offset {
                 return status.merge(comments.status_for_ts_offset(source_line, offset));
@@ -32,4 +36,87 @@ pub(super) fn merge_local_ts_reason(
         }
     }
     status
+}
+
+pub(in super::super) fn prepare<'c>(
+    ctx: &mut EmbeddedCtx<'_, '_>,
+    call: &'c EmbeddedSqlCall,
+    versions: &[SqlStatementFileFacts],
+) -> Vec<Option<Positions<'c>>> {
+    let offsets = &mut ctx.ts_comments.lock_offsets;
+    versions
+        .iter()
+        .enumerate()
+        .map(|(index, statement)| {
+            if statement.parse_failed
+                || call
+                    .variants
+                    .get(index)
+                    .is_some_and(|v| v.variants_truncated)
+                || !statement_has_lock_work(ctx.options, statement)
+            {
+                return None;
+            }
+            offsets.push(call.execution_range.0);
+            offsets.extend(call.local_lock_helper_offset);
+            let positions = Positions::new(call, index);
+            if call.lock_helper.is_none() {
+                let mut register = |line, column, imported| {
+                    if let Some((_, Some(offset))) = local_site(&positions, line, column, imported)
+                    {
+                        offsets.push(offset);
+                    }
+                };
+                for lock in &statement.lock_inventory {
+                    if is_lock_category(&lock.category) {
+                        register(
+                            lock.statement_start_line,
+                            lock.statement_start_column,
+                            false,
+                        );
+                    }
+                }
+                for (i, function) in statement.function_calls.iter().enumerate() {
+                    if matches_sql_helper(ctx.options, function) {
+                        let (line, column, imported) = helper_site(statement, i);
+                        register(line, column, imported.is_some());
+                    }
+                }
+            }
+            Some(positions)
+        })
+        .collect()
+}
+
+pub(super) fn helper_site(
+    statement: &SqlStatementFileFacts,
+    index: usize,
+) -> (usize, usize, Option<&SqlFactPosition>) {
+    let function = &statement.function_calls[index];
+    let origin = statement
+        .variant_locations
+        .as_ref()
+        .and_then(|locations| locations.position(SqlFactSite::Function(index)));
+    let (line, column) = origin.map_or(
+        (
+            function.line.saturating_sub(statement.origin_line) + 1,
+            function.column,
+        ),
+        |position| (position.sql_line, position.sql_column),
+    );
+    (
+        line,
+        column,
+        origin.filter(|position| position.source_path.is_some()),
+    )
+}
+
+pub(super) fn local_site(
+    positions: &Positions<'_>,
+    line: usize,
+    column: usize,
+    excluded: bool,
+) -> Option<(usize, Option<u32>)> {
+    let (path, source_line, _) = positions.source(line, column);
+    (!excluded && path.is_none()).then(|| (source_line, positions.mapped_offset(line, column)))
 }

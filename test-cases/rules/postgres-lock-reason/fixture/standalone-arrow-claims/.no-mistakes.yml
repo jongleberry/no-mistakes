@@ -4,4 +4,6 @@ rules:
     severity: error
     include: ["locks.ts"]
     options:
-      helpers: [takeLock]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      helpers: [takeLock, acquire_lock]

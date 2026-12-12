@@ -2,9 +2,7 @@ mod transaction;
 mod variant;
 
 use super::comments_index::TsComments;
-use super::findings::{
-    push_undeclared_executors, statement_has_lock_work, unanalyzable_finding, FileOutcome,
-};
+use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome};
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
@@ -46,24 +44,17 @@ pub(super) fn collect(
         statements = remaining;
         let unresolved = is_unresolved_call(call, versions.is_empty());
         // Register every configured site before the first comment lookup.
-        if !unresolved
-            && versions.iter().enumerate().any(|(i, statement)| {
-                !statement.parse_failed
-                    && !call.variants.get(i).is_some_and(|v| v.variants_truncated)
-                    && statement_has_lock_work(options, statement)
-            })
-        {
-            ctx.ts_comments.lock_offsets.push(call.execution_range.0);
-            ctx.ts_comments
-                .lock_offsets
-                .extend(call.local_lock_helper_offset);
-        }
+        let positions = if unresolved {
+            Vec::new()
+        } else {
+            variant::origins::prepare(&mut ctx, call, versions)
+        };
         let effect = transactions.effect(call, versions, unresolved);
-        prepared_calls.push((call, versions, unresolved, effect, span));
+        prepared_calls.push((call, versions, unresolved, effect, span, positions));
     }
     // An executor runs after calls evaluated inside its arguments.
     prepared_calls.sort_by_key(|(call, ..)| call.execution_range.1);
-    for (call, versions, unresolved, effect, span) in prepared_calls {
+    for (call, versions, unresolved, effect, span, positions) in prepared_calls {
         let prior_gaps = ctx.out.unanalyzable.len();
         let inherited = transactions.record(call, effect);
         if unresolved {
@@ -73,8 +64,17 @@ pub(super) fn collect(
                 "executor SQL could not be resolved",
             ));
         } else {
-            for (variant_index, statement) in versions.iter().enumerate() {
-                variant::check_variant(&mut ctx, call, variant_index, statement, inherited);
+            for (variant_index, (statement, positions)) in
+                versions.iter().zip(positions).enumerate()
+            {
+                variant::check_variant(
+                    &mut ctx,
+                    call,
+                    variant_index,
+                    statement,
+                    inherited,
+                    positions,
+                );
             }
         }
         if ctx.out.unanalyzable.len() > prior_gaps {

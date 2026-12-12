@@ -1,20 +1,20 @@
 use super::EmbeddedCtx;
 mod helper;
-mod origins;
+pub(super) mod origins;
 #[cfg(test)]
 mod tests;
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlByteOrigins, SqlStatementFileFacts};
-use no_mistakes_postgres_engine::lock_inventory::Positions;
 use crate::codebase::rules::postgres_lock_reason::{
     comment::ReasonStatus,
     comments_index::CommentIndex,
     findings::{
-        is_lock_category, statement_has_lock_work, unanalyzable_finding, FileOutcome, SiteIdentity,
-        ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP,
+        is_lock_category, unanalyzable_finding, FileOutcome, SiteIdentity, ADVISORY_GAP, PARSE_GAP,
+        ROUTINE_GAP,
     },
     gaps::unmatched_advisories,
     options::CompiledOptions,
 };
+use no_mistakes_postgres_engine::lock_inventory::Positions;
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use origins::merge_local_ts_reason;
 
@@ -31,12 +31,13 @@ struct VariantContext<'a> {
     isolation: Option<SqlIsolation>,
 }
 
-pub(super) fn check_variant(
+pub(super) fn check_variant<'c>(
     ctx: &mut EmbeddedCtx<'_, '_>,
-    call: &EmbeddedSqlCall,
+    call: &'c EmbeddedSqlCall,
     variant_index: usize,
     statement: &SqlStatementFileFacts,
     inherited: Option<SqlIsolation>,
+    mut positions: Option<Positions<'c>>,
 ) {
     if call
         .variants
@@ -50,7 +51,7 @@ pub(super) fn check_variant(
         ));
         return;
     }
-    let mut positions = None;
+    let has_lock_work = positions.is_some();
     record_variant_gaps(
         ctx.options,
         ctx.rel,
@@ -60,7 +61,7 @@ pub(super) fn check_variant(
         &mut positions,
         ctx.out,
     );
-    if statement.parse_failed || !statement_has_lock_work(ctx.options, statement) {
+    if !has_lock_work {
         return;
     }
     let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index))
@@ -109,7 +110,8 @@ fn record_variant_gaps<'c>(
             .and_then(|locations| locations.position(site))
             .is_some_and(|pos| pos.source_path.is_some());
         let report_line = if imported { call.line as usize } else { line };
-        out.unanalyzable.push(unanalyzable_finding(rel, report_line, PARSE_GAP));
+        out.unanalyzable
+            .push(unanalyzable_finding(rel, report_line, PARSE_GAP));
     }
     let unmatched = unmatched_advisories(options, statement).map(|pos| (pos, ADVISORY_GAP));
     for (pos, message) in statement
@@ -144,10 +146,6 @@ fn check_embedded_locks(
         } else {
             origin_line
         };
-        let (stmt_source_file, stmt_source_line, _) =
-            positions.source(lock.statement_start_line, lock.statement_start_column);
-        let stmt_offset =
-            positions.mapped_offset(lock.statement_start_line, lock.statement_start_column);
         let base = check
             .sql_comments
             .status_for_sql_statement(
@@ -158,9 +156,12 @@ fn check_embedded_locks(
             .merge(check.call_status);
         let status = merge_local_ts_reason(
             base,
-            !check.helper_application && stmt_source_file.is_none(),
-            stmt_source_line,
-            stmt_offset,
+            origins::local_site(
+                positions,
+                lock.statement_start_line,
+                lock.statement_start_column,
+                check.helper_application,
+            ),
             check,
         );
         let identity_column = if source_file.is_some() {

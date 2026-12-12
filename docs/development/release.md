@@ -107,6 +107,10 @@ example, after the `0.109.73` validation failure in #3552, dispatch the correcte
 workflow from fixed `main` with `resume_version: 0.109.73`. The prepare job
 validates and archives the existing tag, without a new bump, commit, or tag.
 Current workflow tooling and resource limits validate that original source.
+Cargo builds the archives from the prepared tag before the workflow checks out
+its own archive guard. This lets a guard fix validate an unchanged release.
+Resumed tags that predate the guard still undergo Cargo verification and skip
+the archive policy check.
 A normal patch dispatch instead prepares the next patch version; it does not
 repair the earlier release automatically. Do not move or delete the prepared tag.
 

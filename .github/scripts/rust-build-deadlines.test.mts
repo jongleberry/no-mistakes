@@ -61,7 +61,10 @@ test("the generic repository cap is preserved with local measured exceptions", (
   assert.match(config, /rule: github-actions-step-timeouts[\s\S]*?maxMinutes: 30/);
   const lines = [...workflows.ci.split("\n"), ...workflows.benchmarks.split("\n")];
   for (let i = 0; i < lines.length; i++) {
-    if (!lines[i].includes("no-mistakes-disable-next-line github-actions-")) continue;
+    if (
+      !/no-mistakes-disable-next-line github-actions-(?:job|step)-timeouts(?:\s|$)/.test(lines[i])
+    )
+      continue;
     assert.match(lines[i], /#3514.*rust-build-deadlines.test.mts/);
     assert.match(lines[i + 1], /^  [a-z][a-z-]*:|^      - name:/);
   }

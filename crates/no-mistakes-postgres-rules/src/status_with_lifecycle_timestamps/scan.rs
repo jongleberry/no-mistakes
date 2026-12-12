@@ -14,7 +14,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
     let mut findings = Vec::new();
     let mut deferred = Vec::new();
     for table in catalog.logical_tables() {
-        match table_evidence(compiled, table) {
+        match table_evidence(catalog, compiled, table) {
             Some(TableEvidence::Known { status, timestamps }) => {
                 let object = CatalogObjectRef::Table(table.name.clone());
                 let finding = table_finding(compiled, &object, status, &timestamps);
@@ -60,7 +60,7 @@ pub fn first_unknown_type<'a>(
 ) -> Option<&'a SchemaProvenance> {
     catalog
         .logical_tables()
-        .filter_map(|table| match table_evidence(compiled, table) {
+        .filter_map(|table| match table_evidence(catalog, compiled, table) {
             Some(TableEvidence::Unresolved(origin)) => Some(origin),
             _ => None,
         })
@@ -75,7 +75,11 @@ enum TableEvidence<'a> {
     Unresolved(&'a SchemaProvenance),
 }
 
-fn table_evidence<'a>(compiled: &Compiled, table: &'a CatalogTable) -> Option<TableEvidence<'a>> {
+fn table_evidence<'a>(
+    catalog: &'a SchemaCatalog,
+    compiled: &Compiled,
+    table: &'a CatalogTable,
+) -> Option<TableEvidence<'a>> {
     let mut unresolved_status = None;
     let status = table
         .columns
@@ -84,6 +88,9 @@ fn table_evidence<'a>(compiled: &Compiled, table: &'a CatalogTable) -> Option<Ta
             column.generated.is_none()
                 && !is_array(&column.data_type)
                 && compiled.status_columns.contains(&column.name)
+                && !catalog
+                    .shape_domain_storage(&table.name, &column.name)
+                    .is_some_and(is_array)
         })
         .find(|column| {
             if let Some(origin) = unknown_status_type(column) {
@@ -96,16 +103,32 @@ fn table_evidence<'a>(compiled: &Compiled, table: &'a CatalogTable) -> Option<Ta
         return None;
     }
 
-    let timestamps = table
-        .columns
-        .iter()
-        .filter(|column| {
-            is_lifecycle(column, &compiled.lifecycle_verbs) && column.type_uncertainty.is_none()
-        })
-        .map(|column| column.name.as_str())
-        .collect::<Vec<_>>();
+    let mut timestamps = Vec::new();
+    let mut unknown = Vec::new();
+    for column in &table.columns {
+        if !is_lifecycle(column, &compiled.lifecycle_verbs) {
+            continue;
+        }
+        if let Some(origin) = catalog.unresolved_storage(&table.name, column) {
+            unknown.push(origin);
+            continue;
+        }
+        let storage = catalog
+            .shape_domain_storage(&table.name, &column.name)
+            .unwrap_or(&column.data_type);
+        if is_scalar_timestamp(storage) {
+            timestamps.push(column.name.as_str());
+        }
+    }
     if timestamps.len() < compiled.min_lifecycle_columns {
-        return None;
+        if timestamps.len() + unknown.len() < compiled.min_lifecycle_columns {
+            return None;
+        }
+        return unknown
+            .into_iter()
+            .chain(unresolved_status.filter(|_| status.is_none()))
+            .min()
+            .map(TableEvidence::Unresolved);
     }
     match status {
         Some(status) => Some(TableEvidence::Known {
@@ -130,7 +153,7 @@ fn unknown_status_type(column: &CatalogColumn) -> Option<&SchemaProvenance> {
 }
 
 fn is_lifecycle(column: &CatalogColumn, verbs: &[String]) -> bool {
-    if column.generated.is_some() || !is_scalar_timestamp(&column.data_type) {
+    if column.generated.is_some() || is_array(&column.data_type) {
         return false;
     }
     verbs.iter().any(|verb| {

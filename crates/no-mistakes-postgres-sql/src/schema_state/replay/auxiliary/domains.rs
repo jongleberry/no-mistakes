@@ -12,6 +12,7 @@ pub(super) fn create(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
     base: Option<&SqlQualifiedName>,
+    base_type: &str,
 ) {
     let schema = resolve::creation_schema(state, name.schema.as_deref());
     let key = (schema, name.name.clone());
@@ -39,6 +40,21 @@ pub(super) fn create(
         })
     });
     let base_proven = bind_type(state, base).is_proven();
+    // Lookup strips array dimensions for dependencies. Storage keeps them,
+    // including when a scalar declaration inherits an array from its parent.
+    if base_proven {
+        let storage = match &base_key {
+            _ if base_type.ends_with("[]") => Some(base_type.to_owned()),
+            Some(parent) => state.domain_storage.get(parent).cloned(),
+            None => Some(match base {
+                Some(name) if name.schema.as_deref() == Some("pg_catalog") => name.name.clone(),
+                _ => base_type.to_owned(),
+            }),
+        };
+        if let Some(storage) = storage {
+            state.domain_storage.insert(key.clone(), storage);
+        }
+    }
     if let Some(base) = base_key
         .as_ref()
         .filter(|_| !uncertain_binding && !uncertain_row)
@@ -89,6 +105,7 @@ pub(in crate::schema_state::replay) fn cascade_relation_bases(
 }
 
 pub(super) fn forget_base(state: &mut SchemaState, key: &DomainKey) {
+    state.domain_storage.remove(key);
     state.domain_bases.remove(key);
     state.domain_base_candidates.remove(key);
 }

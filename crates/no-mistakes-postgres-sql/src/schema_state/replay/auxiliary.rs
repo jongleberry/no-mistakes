@@ -60,7 +60,11 @@ pub(super) fn apply(
     known_path: bool,
 ) {
     match event {
-        Event::CreateDomain { name, base } => domains::create(state, name, base.as_ref()),
+        Event::CreateDomain {
+            name,
+            base,
+            base_type,
+        } => domains::create(state, name, base.as_ref(), base_type),
         Event::DropDomain {
             name,
             cascade,
@@ -180,7 +184,7 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
             argument_types,
             ..
         } => unqualified(name) || arguments_use_search_path(argument_types.as_deref()),
-        Event::CreateDomain { name, base } => {
+        Event::CreateDomain { name, base, .. } => {
             unqualified(name) || base.as_ref().is_some_and(unqualified)
         }
         Event::DropDomain { name, .. }

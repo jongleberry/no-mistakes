@@ -1,5 +1,5 @@
 use super::{qualified_name, Event};
-use crate::schema_state::pg_type::lookup_name;
+use crate::schema_state::pg_type::{format_pg_type, lookup_name};
 use sqlparser::ast::{DropBehavior, Statement};
 
 pub(super) fn extract(statement: &Statement) -> Option<Event> {
@@ -7,6 +7,7 @@ pub(super) fn extract(statement: &Statement) -> Option<Event> {
         Statement::CreateDomain(domain) => {
             qualified_name(&domain.name).map(|name| Event::CreateDomain {
                 name,
+                base_type: format_pg_type(&domain.data_type),
                 base: lookup_name(&domain.data_type),
             })
         }

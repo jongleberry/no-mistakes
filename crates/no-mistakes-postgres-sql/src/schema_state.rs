@@ -91,6 +91,8 @@ pub struct SchemaState {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) domain_bases: BTreeMap<DomainKey, DomainKey>,
     #[serde(skip)]
+    pub(crate) domain_storage: BTreeMap<DomainKey, String>,
+    #[serde(skip)]
     pub(crate) domain_base_candidates: BTreeMap<DomainKey, BTreeSet<DomainKey>>,
     #[serde(skip)]
     pub(crate) uncertain_domains: BTreeSet<(String, String)>,
@@ -141,6 +143,16 @@ struct PossibleMovedIndexes {
     names: BTreeSet<String>,
     incomplete: bool,
     cleared: BTreeSet<String>,
+}
+
+impl SchemaState {
+    /// The column binding is already schema-qualified at its declaration site.
+    pub fn domain_storage_type(&self, domain: &str) -> Option<&str> {
+        let [schema, name]: [String; 2] = crate::decoded_parts(domain).try_into().ok()?;
+        let key = (schema, name);
+        self.domains.get(&key).filter(|known| **known)?;
+        self.domain_storage.get(&key).map(String::as_str)
+    }
 }
 
 fn is_zero(value: &usize) -> bool {

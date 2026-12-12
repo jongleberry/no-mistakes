@@ -12,7 +12,6 @@ mod members;
 mod ordering;
 mod primary_keys;
 pub(super) use column_types::{ColumnTypeGap, UnknownColumnTypes};
-
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Default)]
@@ -21,7 +20,7 @@ pub(super) struct MigrationLocations {
     unknown: BTreeMap<String, BTreeSet<Category>>,
     incomplete: BTreeSet<Category>,
     unknown_types: UnknownColumnTypes,
-    domain_types: BTreeMap<String, BTreeMap<String, String>>,
+    column_types: BTreeMap<String, BTreeMap<String, column_types::ReplayType>>,
     complete_before_type_gaps: bool,
     pub(super) unobserved_view_moves: bool,
     known_primary_keys: BTreeSet<String>,
@@ -121,13 +120,7 @@ impl SchemaCatalog {
             locations.add_members(state, key, &table);
             if relation.coverage.columns.is_proven() {
                 for column in &relation.columns {
-                    if let Some(domain_type) = &column.domain_type {
-                        locations
-                            .domain_types
-                            .entry(table.clone())
-                            .or_default()
-                            .insert(column.name.clone(), domain_type.clone());
-                    }
+                    locations.record_type(state, &table, column);
                 }
             }
             for category in Category::ALL {

@@ -19,7 +19,11 @@ fn postgres_replay_column_types_check_json_snapshot() {
             ("supplied", root.clone(), root.join("supplied.yml")),
             ("canonical", root.clone(), root.join("canonical.yml")),
             ("shadowed", root.clone(), root.join("shadowed.yml")),
-            ("shadowed-unrelated", root.clone(), root.join("shadowed-unrelated.yml")),
+            (
+                "shadowed-unrelated",
+                root.clone(),
+                root.join("shadowed-unrelated.yml"),
+            ),
         ],
     );
 }
@@ -78,6 +82,25 @@ fn postgres_status_with_lifecycle_timestamps_check_json_snapshot() {
                 suppression_config.clone(),
             ),
             ("file_disable", fixture("file-disable"), suppression_config),
+        ],
+    );
+}
+
+#[test]
+fn lifecycle_domains_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-status-with-lifecycle-timestamps",
+        "fixture",
+        "domains",
+    );
+    assert_saved_fixture(
+        "lifecycle_domains",
+        &[
+            ("supplied", root.clone(), root.join("supplied.yml")),
+            ("omitted", root.clone(), root.join("omitted.yml")),
+            ("controls", root.clone(), root.join("controls.yml")),
+            ("storage", root.clone(), root.join("storage.yml")),
+            ("supplement", root.clone(), root.join("supplement.yml")),
         ],
     );
 }

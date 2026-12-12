@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": { "marker_type": { "values": ["early", "late"] } },
+  "tables": {
+    "markers": {
+      "columns": {
+        "status": { "dataType": "text", "nullable": true, "ordinalPosition": 1 },
+        "sent_at": { "dataType": "marker_type", "nullable": true, "ordinalPosition": 2 },
+        "failed_at": { "dataType": "timestamp without time zone", "nullable": true, "ordinalPosition": 3 }
+      }
+    },
+    "notices": {
+      "columns": {
+        "status": { "dataType": "text", "nullable": true, "ordinalPosition": 1 },
+        "sent_at": { "dataType": "event_time", "nullable": true, "ordinalPosition": 2 },
+        "failed_at": { "dataType": "timestamp without time zone", "nullable": true, "ordinalPosition": 3 }
+      }
+    }
+  }
+}

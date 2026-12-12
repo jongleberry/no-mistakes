@@ -61,6 +61,11 @@ rule uses the same YAML configuration and report fields in CLI `check`,
 Node `check()`, and `analyzeProject()` check reports.
 `PostgresExplainWriteRollbackOptions` names its YAML options.
 
+[`postgres-status-with-lifecycle-timestamps`](rules/postgres-status-with-lifecycle-timestamps.md)
+counts replayed scalar timestamp domains in both `check()` and `analyzeProject()`.
+Matches appear in `CheckReport.rules`. Unresolved types that could change a
+match produce an entry in `CheckReport.warnings`.
+
 [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) uses replayed
 migrations and the configured counts baseline file in async `check()` and `analyzeProject()` check reports.
 Use the exported `PostgresCatalogCountsOptions` type to author rule options.

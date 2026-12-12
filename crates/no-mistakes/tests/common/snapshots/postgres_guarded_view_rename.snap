@@ -1,0 +1,384 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cascade": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cascade.sql",
+          "line": 6,
+          "message": "cascade.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "changed_join": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "complete_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "keys.sql",
+          "line": 2,
+          "message": "keys.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text, tenant_id integer);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "freed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "freed.sql",
+          "line": 3,
+          "message": "freed.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "later_column": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "later-column.sql",
+          "line": 5,
+          "message": "later-column.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "merged": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "merged.sql",
+          "line": 2,
+          "message": "merged.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text, tenant_id integer);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "merged_renamed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "merged.sql",
+          "line": 2,
+          "message": "merged.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text, tenant_id integer);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing_key": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "keys.sql",
+          "line": 4,
+          "message": "keys.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "moved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "moved.sql",
+          "line": 3,
+          "message": "moved.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "natural": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "natural.sql",
+          "line": 2,
+          "message": "natural.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "occupied": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "occupied.sql",
+          "line": 5,
+          "message": "occupied.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "predicate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "renamed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rows": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rows.sql",
+          "line": 2,
+          "message": "rows.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        },
+        {
+          "file": "rows.sql",
+          "line": 3,
+          "message": "rows.sql: column:notes.source_v2: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.notes (source_v2 text);",
+          "target": "column:notes.source_v2"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shadowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shadowed.sql",
+          "line": 4,
+          "message": "shadowed.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "skipped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unrelated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "using": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "using.sql",
+          "line": 5,
+          "message": "using.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

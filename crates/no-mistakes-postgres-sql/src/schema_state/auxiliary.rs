@@ -25,6 +25,11 @@ impl SchemaEnum {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaView {
+    // The original binding still drives replay. Only observed reads can select a rename.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) conditional_renames: BTreeSet<ConditionalRename>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub natural_join_columns: Option<BTreeSet<String>>,
     pub definition: String,
     pub dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -60,9 +65,20 @@ pub struct SchemaView {
     pub dependencies_complete: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct ConditionalRename {
+    pub source: (String, String),
+    pub destination: (String, String),
+    pub unshadowed_row_names: bool,
+}
+
 impl SchemaView {
     pub(crate) fn has_proven_identity(&self) -> bool {
         self.has_proven_presence() && !self.identity_uncertain
+    }
+
+    pub fn conditional_renames(&self) -> &BTreeSet<ConditionalRename> {
+        &self.conditional_renames
     }
 
     /// Authored source names replay could not bind to a relation.

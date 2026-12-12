@@ -1,0 +1,44 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {},
+  "views": {
+    "bare": {
+      "columns": {},
+      "definition": "SELECT id FROM reporting.source_v2"
+    },
+    "qualified": {
+      "columns": {},
+      "definition": "SELECT reporting.source_v2.id FROM reporting.source_v2"
+    },
+    "alias": {
+      "columns": {},
+      "definition": "SELECT a.id FROM reporting.source_v2 a"
+    },
+    "nested": {
+      "columns": {},
+      "definition": "SELECT id FROM reporting.source_v2 WHERE EXISTS (SELECT 1)"
+    },
+    "derived": {
+      "columns": {},
+      "definition": "SELECT id FROM (SELECT id FROM reporting.source_v2) q"
+    },
+    "alias_columns": {
+      "columns": {},
+      "definition": "SELECT a.id FROM reporting.source_v2 a(id)"
+    },
+    "union": {
+      "columns": {},
+      "definition": "SELECT id FROM reporting.source_v2 UNION SELECT 1"
+    },
+    "other_column": {
+      "columns": {},
+      "definition": "SELECT other_id FROM reporting.source_v2"
+    },
+    "ambiguous": {
+      "columns": {},
+      "definition": "SELECT id FROM reporting.source_v2 a, reporting.source_v2 b"
+    }
+  }
+}

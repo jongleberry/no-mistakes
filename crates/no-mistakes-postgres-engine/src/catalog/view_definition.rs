@@ -2,6 +2,7 @@ use super::{CatalogView, SchemaCatalog};
 use crate::{parse_postgres_sql, PostgresParseError};
 use dashmap::DashMap;
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use sqlparser::ast::{
     Expr, Query, Select, SelectItem, SetExpr, SetQuantifier, Statement, TableAliasColumnDef,
     TableFactor,
@@ -16,12 +17,18 @@ pub(super) type ViewProjections = DashMap<String, PreparedView>;
 
 #[derive(Debug)]
 pub(super) struct PreparedView {
+    pub(super) recovered_usage: Option<Arc<SqlCatalogUsage>>,
     query: std::sync::OnceLock<Result<Arc<Query>, PostgresParseError>>,
     columns: Option<Arc<BTreeSet<String>>>,
     layout: Option<Arc<[String]>>,
 }
 
 impl SchemaCatalog {
+    pub fn recovered_view_usage(&self, name: &str) -> Option<Arc<SqlCatalogUsage>> {
+        self.project_view(name, |prepared, _| prepared.recovered_usage.clone())
+            .flatten()
+    }
+
     pub fn view_query(&self, name: &str) -> Option<Arc<Query>> {
         self.project_view(name, |prepared, view| {
             prepared.query(view).as_ref().ok().cloned()
@@ -87,6 +94,7 @@ impl PreparedView {
         };
         Self {
             query,
+            recovered_usage: None,
             columns,
             layout: layout.map(Arc::from),
         }

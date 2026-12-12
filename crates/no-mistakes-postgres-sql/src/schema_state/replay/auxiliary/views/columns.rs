@@ -6,6 +6,49 @@ mod distinct;
 mod reads;
 mod rows;
 
+// PostgreSQL freezes a NATURAL join at creation and deparses it with USING.
+// Limit the proof to one join between two bound, fully known inputs.
+pub(super) fn natural_join_columns(
+    query: &Query,
+    state: &SchemaState,
+    dependencies: &BTreeSet<RelationKey>,
+) -> Option<BTreeSet<String>> {
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        return None;
+    };
+    let [from] = select.from.as_slice() else {
+        return None;
+    };
+    let [join] = from.joins.as_slice() else {
+        return None;
+    };
+    if !matches!(
+        crate::usage::join_constraint(&join.join_operator),
+        Some(sqlparser::ast::JoinConstraint::Natural)
+    ) || query.with.is_some()
+        || dependencies.len() != 2
+        || ![&from.relation, &join.relation].iter().all(|factor| {
+            matches!(factor, TableFactor::Table { args: None, alias, .. }
+                if alias.as_ref().is_none_or(|alias| alias.columns.is_empty()))
+        })
+    {
+        return None;
+    }
+    let columns = |key: &RelationKey| {
+        let relation = &state.relations[key];
+        relation.coverage.columns.is_proven().then(|| {
+            relation
+                .columns
+                .iter()
+                .map(|col| col.name.clone())
+                .collect::<BTreeSet<_>>()
+        })
+    };
+    let left = columns(dependencies.first()?)?;
+    let right = columns(dependencies.last()?)?;
+    Some(left.intersection(&right).cloned().collect())
+}
+
 pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option<BTreeSet<String>> {
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;

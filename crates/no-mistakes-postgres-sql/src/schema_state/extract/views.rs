@@ -19,6 +19,7 @@ pub fn view_query_evidence(
     definition: &str,
     pg_catalog_relations: Option<&BTreeSet<String>>,
     default_source_schema: Option<&str>,
+    natural_columns: Option<&BTreeSet<String>>,
 ) -> Option<ViewQueryEvidence> {
     let prepared = crate::parse::PreparedSql::new(definition);
     let mut statements = prepared.parse().ok()?.into_iter();
@@ -61,12 +62,50 @@ pub fn view_query_evidence(
         }
         Some(definition)
     };
+    if let Some(columns) = natural_columns {
+        bind_natural_join(&mut query, columns)?;
+    }
     Some(ViewQueryEvidence {
         relations,
         usage: crate::usage::SqlCatalogUsage::collect_query(&query),
         qualified_definition,
         query,
     })
+}
+
+// Use the frozen keys for both scalar and whole-row evidence. The ordinary
+// usage visitor conservatively treats an unresolved NATURAL join as two stars.
+fn bind_natural_join(query: &mut sqlparser::ast::Query, columns: &BTreeSet<String>) -> Option<()> {
+    use sqlparser::ast::{JoinConstraint, JoinOperator, ObjectName, SetExpr};
+    let SetExpr::Select(select) = query.body.as_mut() else {
+        return None;
+    };
+    let [from] = select.from.as_mut_slice() else {
+        return None;
+    };
+    let [join] = from.joins.as_mut_slice() else {
+        return None;
+    };
+    let constraint = match &mut join.join_operator {
+        JoinOperator::Join(c)
+        | JoinOperator::Inner(c)
+        | JoinOperator::Left(c)
+        | JoinOperator::LeftOuter(c)
+        | JoinOperator::Right(c)
+        | JoinOperator::RightOuter(c)
+        | JoinOperator::FullOuter(c) => c,
+        _ => return None,
+    };
+    if !matches!(constraint, JoinConstraint::Natural) {
+        return None;
+    }
+    *constraint = JoinConstraint::Using(
+        columns
+            .iter()
+            .map(|name| ObjectName::from(crate::idents::pg_ident(name)))
+            .collect(),
+    );
+    Some(())
 }
 
 pub(super) fn record_column_rename(
@@ -120,3 +159,6 @@ pub(super) fn record_sequence_owner(
     }
     false
 }
+
+#[cfg(test)]
+mod tests;

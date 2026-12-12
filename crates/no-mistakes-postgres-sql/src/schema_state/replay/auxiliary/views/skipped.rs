@@ -34,6 +34,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     };
     if *conditional {
+        identity::record_rename(state, &key, new);
         let destination = crate::schema_state::SqlQualifiedName {
             schema: Some(key.0.clone()),
             name: new.clone(),
@@ -163,6 +164,7 @@ fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationK
             .expect("matched view");
         view.dependencies_complete = false;
         view.dependencies.clear();
+        view.conditional_renames.clear();
         view.regclass_dependencies.clear();
         view.row_type_dependencies.clear();
         view.direct_columns = None;

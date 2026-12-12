@@ -8,7 +8,10 @@ fi
 base=$(git rev-parse HEAD^1)
 git update-ref refs/no-mistakes/coverage-base "$(git rev-parse --verify --end-of-options "${base}^{commit}")"
 
-reports=(.coverage-patch/javascript/lcov.info)
+reports=()
+if [[ "${JAVASCRIPT_REQUIRED:-true}" == true ]]; then
+  reports+=(.coverage-patch/javascript/lcov.info)
+fi
 if [[ "${SCRIPTS_COVERAGE_REQUIRED:-true}" == true ]]; then
   reports+=(.coverage-patch/scripts/lcov.info)
 fi

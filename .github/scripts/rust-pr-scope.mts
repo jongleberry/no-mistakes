@@ -13,12 +13,24 @@ function nativeRequired(changes) {
   return changes.length === 0 || changes.some(({ path }) => triggersNative(path));
 }
 
+// Reverse dependencies still need Rust tests. Only the direct owners tell us
+// whether the diff changes the CLI or addon itself.
+export function internalRustOnly(changes, selection) {
+  return Boolean(
+    selection.direct &&
+    !selection.direct.has("no-mistakes") &&
+    !selection.direct.has("no-mistakes-napi") &&
+    changes.every(({ path }) => /^crates\/[^/]+\/src\/.+\.rs$/.test(path)),
+  );
+}
+
 if (import.meta.main) {
   const all = process.argv.includes("--all");
   const changes = all ? null : readChangedFiles();
   const selection = all
     ? { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) }
     : selectRustCrates(changes, { triggersRust });
+  if (internalRustOnly(changes, selection)) process.stdout.write("internal-rust=true\n");
   const native = all ? true : nativeRequired(changes);
   process.stdout.write(`${formatScopeOutputs(selection)}native=${native}\n`);
 }

@@ -23,7 +23,7 @@ test("CI reports and gates stop on workflow cancellation and still run after fai
   }
   assert.match(
     job("javascript-coverage"),
-    /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) && needs\.changes\.outputs\.docs-only != 'true' \}\}$/m,
+    /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) && needs\.changes\.outputs\.docs-only != 'true' && needs\.changes\.outputs\.internal-rust != 'true' \}\}$/m,
     "javascript-coverage",
   );
   assert.match(
@@ -342,7 +342,7 @@ test("Linux CLI and addon producers preserve their commands and publish separate
   assert.match(body, /name: linux-runtime-\$\{\{ matrix.role \}\}/);
   assert.match(body, /path: \$\{\{ matrix.binary \}\}/);
   assert.equal([...body.matchAll(/uses: actions\/upload-artifact@/g)].length, 1);
-  assert.match(job("linux-api-tests"), /needs: linux-runtime/);
+  assert.match(job("linux-api-tests"), /needs: \[changes, linux-runtime\]/);
 });
 
 test("Linux role caches restore content sidecars after shared dependencies and before compilation", () => {
@@ -418,4 +418,32 @@ test("a popup destination change alone selects the Chromium job", () => {
   );
   assert.equal(cli.status, 0, cli.stderr);
   assert.equal(cli.stdout, "changed=true\n");
+});
+
+test("internal Rust PRs skip JS consumers but still require patch coverage", () => {
+  const { jobs } = readWorkflow(path.join(root, ".github/workflows/ci.yml"));
+  assert.match(jobs.changes.outputs["internal-rust"], /github.event_name == 'pull_request'/);
+  const results = { changes: { result: "success", outputs: { "internal-rust": "true" } } };
+  for (const id of [
+    "packages",
+    "javascript-shards",
+    "javascript-coverage",
+    "linux-api-tests",
+    "shadow-test-plan",
+  ]) {
+    assert.match(jobs[id].if, /internal-rust != 'true'/);
+    if (id !== "shadow-test-plan") results[id] = { result: "skipped" };
+  }
+  assert.doesNotMatch(jobs["linux-runtime"].if, /internal-rust/);
+  const gate = (result) =>
+    spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
+      env: {
+        MACOS_EVENT: "pull_request",
+        RESULTS: JSON.stringify({ ...results, "coverage-patch": { result } }),
+      },
+    }).status;
+  assert.equal(gate("success"), 0);
+  assert.equal(gate("skipped"), 1);
+  results.packages.result = "failure";
+  assert.equal(gate("success"), 1);
 });

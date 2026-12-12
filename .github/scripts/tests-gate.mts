@@ -56,6 +56,13 @@ for (const [name, { result }] of Object.entries(jobs)) {
     if (name === "rust-tests-merge-group" && event === "pull_request") continue;
     if (name === "tests" && event !== "pull_request") continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
+    if (
+      event === "pull_request" &&
+      jobs.changes?.outputs?.["internal-rust"] === "true" &&
+      docsOnlySkipped.has(name) &&
+      name !== "coverage-patch"
+    )
+      continue;
     if (docsOnlySkipped.has(name) && event === "pull_request" && process.env.DOCS_ONLY === "true")
       continue;
     if (macos && process.env.MACOS_REQUIRED === "false") continue;

@@ -75,6 +75,7 @@ jobs:
       # pushes, and manual dispatches keep running native jobs for any Rust change.
       macos: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
       windows: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
+      internal-rust: ${{ github.event_name == 'pull_request' && steps.rust-paths.outputs.internal-rust == 'true' }}
       rust: ${{ steps.rust-paths.outputs.rust != 'false' }}
       rust-coverage-packages: ${{ steps.rust-paths.outputs.rust-coverage-packages || 'null' }}
       rust-coverage-core: ${{ !steps.rust-paths.outputs.rust-coverage-packages || steps.rust-paths.outputs.rust-coverage-packages == 'null' || contains(steps.rust-paths.outputs.rust-coverage-packages, '"no-mistakes"') }}
@@ -667,7 +668,7 @@ jobs:
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   packages:
     name: Package checks
-    if: ${{ github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true' }}
+    if: ${{ github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -862,7 +863,7 @@ jobs:
   javascript-shards:
     name: JavaScript shard (${{ matrix.shard }}/2)
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
@@ -929,7 +930,7 @@ jobs:
   javascript-coverage:
     name: Merge JavaScript coverage
     needs: [changes, javascript-shards]
-    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
     runs-on: ubuntu-slim
     timeout-minutes: 8
     permissions:
@@ -996,8 +997,8 @@ jobs:
           retention-days: 1
   linux-api-tests:
     name: Linux N-API tests (${{ matrix.shard }}/2)
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-    needs: linux-runtime
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.internal-rust != 'true' }}
+    needs: [changes, linux-runtime]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -3062,7 +3063,8 @@ jobs:
           needs.changes.result == 'success' &&
           needs.linux-runtime.result == 'success' &&
           needs.quality-source.result == 'success' &&
-          needs.javascript-coverage.result == 'success' &&
+          (needs.javascript-coverage.result == 'success' ||
+           (needs.javascript-coverage.result == 'skipped' && needs.changes.outputs.internal-rust == 'true')) &&
           (needs.tests.result == 'success' ||
            (needs.tests.result == 'skipped' && needs.changes.outputs.rust == 'false')) &&
           (needs.native-rust-tests.result == 'success' ||
@@ -3089,6 +3091,7 @@ jobs:
           name: linux-runtime-cli
           path: .coverage-patch/runtime
       - name: Download JavaScript LCOV
+        if: ${{ needs.changes.outputs.internal-rust != 'true' }}
         timeout-minutes: 2
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -3141,6 +3144,7 @@ jobs:
         env:
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
           RUST_TESTS_DIR_REQUIRED: ${{ needs.changes.outputs.rust-coverage-core }}
+          JAVASCRIPT_REQUIRED: ${{ needs.changes.outputs.internal-rust != 'true' }}
           SCRIPTS_COVERAGE_REQUIRED: "true"
           WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
@@ -3360,7 +3364,7 @@ jobs:
   shadow-test-plan:
     name: Shadow test planning
     needs: [changes, linux-runtime]
-    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.result == 'success' && needs.linux-runtime.result == 'success' }}
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.result == 'success' && needs.linux-runtime.result == 'success' && needs.changes.outputs.internal-rust != 'true' }}
     runs-on: ubuntu-slim
     timeout-minutes: 14
     permissions:

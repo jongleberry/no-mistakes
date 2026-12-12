@@ -146,7 +146,7 @@ test("JavaScript API finalization has its own artifact consumer and bounded gate
   assert.equal(historicalSerialRequired, 908);
   assert.ok(jobBudget(consumer) >= api + data.postJobReserveSeconds);
   assert.equal(jobBudget(consumer), 1500);
-  assert.match(consumer, /needs: linux-runtime/);
+  assert.match(consumer, /needs: \[changes, linux-runtime\]/);
   assert.doesNotMatch(consumer, /build-native\.mts|cargo build/);
   const gate = job("tests-gate");
   assert.ok(gate.includes("javascript-coverage"));

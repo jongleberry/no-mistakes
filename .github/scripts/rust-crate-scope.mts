@@ -248,7 +248,7 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
       crates.some((crate) => !workspaceGraph.names.has(crate) || selectedCrates.has(crate)),
     ]),
   );
-  return { rust: true, all: false, selectedCrates, jobs };
+  return { rust: true, all: false, direct, selectedCrates, jobs };
 }
 
 function formatScopeOutputs(selection) {

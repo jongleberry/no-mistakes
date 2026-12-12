@@ -11,7 +11,7 @@ const step = (name) => job.steps.find((entry) => entry.name === name);
 test("only pull-request JavaScript shards collect coverage and the merge job is pull-request only", () => {
   assert.equal(
     job.if,
-    "${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.docs-only != 'true' }}",
+    "${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}",
   );
   const upload = workflow.jobs["javascript-shards"].steps.find(
     (entry) => entry.name === "Upload JavaScript shard report",

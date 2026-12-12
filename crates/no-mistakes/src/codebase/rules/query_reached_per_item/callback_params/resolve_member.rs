@@ -1,5 +1,6 @@
 use super::super::{CheckFactMap, DepGraph};
 use super::resolve::{resolve_arg, ResolveContext};
+use super::value_proof::CallbackValue;
 use super::{usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{
     ImportedBinding, ImportedBindingKind, ValueExpression,
@@ -27,7 +28,7 @@ pub(super) fn has_receiver_mutation(ts: &TsFileFacts, name: &str, scope: Option<
             .is_some_and(|r| r.writes.iter().any(|w| w.receiver == name))
 }
 
-fn resolve_exported_value(
+pub(super) fn resolve_exported_value(
     graph: &DepGraph,
     facts: &CheckFactMap,
     file: &Path,
@@ -38,7 +39,22 @@ fn resolve_exported_value(
         return None;
     }
     let ts = usable_ts(facts, file)?;
-    if let Some(binding) = ts.exported_bindings.iter().find(|b| b.exported == export_name) {
+    if let Some((namespace, member)) = export_name.split_once('.') {
+        let binding = ts
+            .exported_bindings
+            .iter()
+            .find(|binding| binding.exported == namespace && binding.local == "*")?;
+        let ImportTarget::File(next) = graph.import_target(file, binding.specifier.as_deref()?)?
+        else {
+            return None;
+        };
+        return resolve_exported_value(graph, facts, next, member, depth + 1);
+    }
+    if let Some(binding) = ts
+        .exported_bindings
+        .iter()
+        .find(|b| b.exported == export_name)
+    {
         if let Some(spec) = &binding.specifier {
             if binding.local == "*" {
                 return None;
@@ -91,7 +107,9 @@ pub(super) fn collect_mutated_exported_objects(
 ) -> BTreeSet<(PathBuf, String)> {
     let mut mutated = BTreeSet::new();
     for file in facts.graph_file_universe() {
-        let Some(ts) = usable_ts(facts, file) else { continue };
+        let Some(ts) = usable_ts(facts, file) else {
+            continue;
+        };
         let vf = &ts.value_flow;
         if vf.receiver_mutations.is_none()
             && vf.possible_receiver_mutations.is_none()
@@ -106,8 +124,7 @@ pub(super) fn collect_mutated_exported_objects(
             {
                 continue;
             }
-            let Some(ImportTarget::File(target)) = graph.import_target(file, &imp.specifier)
-            else {
+            let Some(ImportTarget::File(target)) = graph.import_target(file, &imp.specifier) else {
                 continue;
             };
             let root = match imp.kind {
@@ -128,53 +145,42 @@ pub(super) fn resolve_exported_object_member(
     binding: &ImportedBinding,
     members: &[&str],
     out: &mut ArgOutcome,
-) {
+) -> Option<CallbackValue> {
     let Some(ImportTarget::File(target_file)) =
         ctx.graph.import_target(ctx.file, &binding.specifier)
     else {
-        return;
+        return None;
     };
     let (root_export, tail) = match binding.kind {
         ImportedBindingKind::Named => (binding.imported.as_str(), members),
         ImportedBindingKind::Default => ("default", members),
         ImportedBindingKind::Namespace => match members.split_first() {
             Some((first, rest)) if !rest.is_empty() => (*first, rest),
-            _ => return,
+            _ => return None,
         },
     };
-    let Some((def_file, local_name)) =
-        resolve_exported_value(ctx.graph, ctx.facts, target_file, root_export, 0)
-    else {
-        return;
-    };
-    let Some(def_ts) = usable_ts(ctx.facts, &def_file) else {
-        return;
-    };
+    let (def_file, local_name) =
+        resolve_exported_value(ctx.graph, ctx.facts, target_file, root_export, 0)?;
+    let def_ts = usable_ts(ctx.facts, &def_file)?;
     if ctx
         .mutated_exported_objects
         .contains(&(def_file.clone(), local_name.clone()))
         || has_receiver_mutation(def_ts, &local_name, Some(0))
     {
-        return;
+        return None;
     }
-    let Some(value_binding) = def_ts
+    let value_binding = def_ts
         .value_flow
         .bindings
         .iter()
-        .find(|b| b.scope == 0 && b.name == local_name && b.invalidated_at.is_none())
-    else {
-        return;
-    };
+        .find(|b| b.scope == 0 && b.name == local_name && b.invalidated_at.is_none())?;
     let mut current = &value_binding.value;
     for seg in tail {
         match current {
             ValueExpression::Object(props, _) | ValueExpression::OpenObject(props, _, _) => {
-                let Some(next) = props.get(*seg) else {
-                    return;
-                };
-                current = next;
+                current = props.get(*seg)?;
             }
-            _ => return,
+            _ => return None,
         }
     }
     let next_ctx = ResolveContext {
@@ -183,5 +189,5 @@ pub(super) fn resolve_exported_object_member(
         depth: ctx.depth + 1,
         ..*ctx
     };
-    resolve_arg(&next_ctx, current, out);
+    Some(resolve_arg(&next_ctx, current, out))
 }

@@ -1,0 +1,12 @@
+effects:
+  postgres:
+    targets:
+      - { module: "@fixture/store", export: write, category: query }
+  valkey:
+    targets:
+      - { module: "@fixture/cache", export: get, category: cache }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres, valkey]

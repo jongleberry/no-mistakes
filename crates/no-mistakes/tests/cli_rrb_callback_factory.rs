@@ -1,0 +1,107 @@
+use super::super::super::check_json_snapshot::assert_saved_fixture;
+use super::rule;
+
+#[test]
+fn query_reached_per_item_callback_factory_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-factory-fixture";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_factory",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_factory_review_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-factory-review";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_factory_review",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_nullish_import_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-nullish-import";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_nullish_import",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_nullish_uncertain_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-nullish-uncertain";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_nullish_uncertain",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_nullish_branches_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-nullish-branches";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_nullish_branches",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_short_circuit_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-short-circuit";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_short_circuit",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_value_proof_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-value-proof";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_value_proof",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_resolution_boundaries_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-resolution-boundaries";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_resolution_boundaries",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_awaited_branches_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-awaited-branches";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_awaited_branches",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_awaited_dispatch_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-awaited-dispatch";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_awaited_dispatch",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_awaited_member_selector_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-awaited-member-selector";
+    let promise = "query-reached-per-item/callback-awaited-promise-fallback";
+    let override_fixture = "query-reached-per-item/callback-await-promise-override";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_awaited_member_selector",
+        &[
+            rule("callbacks", fixture, ".no-mistakes.yml"),
+            rule("promise_fallback", promise, ".no-mistakes.yml"),
+            rule("promise_override", override_fixture, ".no-mistakes.yml"),
+        ],
+    );
+}

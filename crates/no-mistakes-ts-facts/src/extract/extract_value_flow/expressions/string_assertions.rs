@@ -58,7 +58,8 @@ fn record_named_offsets(
         }
         ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right)
-        | ValueExpression::Either(left, right) => {
+        | ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right) => {
             record_named_offsets(left, target, offsets);
             record_named_offsets(right, target, offsets);
         }

@@ -55,6 +55,7 @@ pub(crate) fn check_with_graph_and_session(
         } else {
             options.effects.as_slice()
         };
+        let known_imports = callback_params::known_imports(config, effects);
         for kind in effects {
             let effect = &config.effects[kind];
             let configured_sinks = Sinks::new(effect, graph);
@@ -102,7 +103,7 @@ pub(crate) fn check_with_graph_and_session(
                 options.exempt_capped_cursor_page_reads,
             );
             let arg_candidates = effect_params.collect_candidates(
-                graph, facts, &filter, &configured_sinks, effect, &excluded,
+                graph, facts, &filter, callback_params::CallbackSinks { current: &configured_sinks, known_imports: &known_imports }, effect, &excluded,
             );
             prerequisites::require_reachable(
                 graph,
@@ -183,11 +184,7 @@ pub(crate) fn check_with_graph_and_session(
         findings.extend(
             allow::finish(root, facts, sources, &filter, &options, &audit)
                 .into_iter()
-                .map(|finding| (0, finding)),
-        );
-        findings.extend(
-            languages::collect(root, config, application, &options, &audit, session)?
-                .into_iter()
+                .chain(languages::collect(root, config, application, &options, &audit, session)?)
                 .map(|finding| (0, finding)),
         );
     }

@@ -111,11 +111,13 @@ impl CallbackWalk<'_> {
             }
             ValueExpression::Undefined
             | ValueExpression::Null
+            | ValueExpression::Scalar(_)
             | ValueExpression::Array(..)
             | ValueExpression::Object(..)
             | ValueExpression::OpenObject(..) => {}
             ValueExpression::Unknown if slot == CallbackSlot::Optional => {}
             ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
                 for arm in [left, right] {

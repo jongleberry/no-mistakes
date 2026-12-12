@@ -1,0 +1,8 @@
+effects:
+  postgres:
+    functions: [registry.direct, registry.mixed, registry.promised, registry.conditionOnly]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]

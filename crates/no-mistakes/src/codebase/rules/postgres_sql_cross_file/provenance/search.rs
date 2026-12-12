@@ -54,7 +54,8 @@ impl Bindings<'_> {
                 .find_map(|part| self.search_env(file, part, members, state)),
             ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right)
-            | ValueExpression::Either(left, right) => self
+            | ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right) => self
                 .search_env(file, left, members, state)
                 .or_else(|| self.search_env(file, right, members, state)),
             _ => None,

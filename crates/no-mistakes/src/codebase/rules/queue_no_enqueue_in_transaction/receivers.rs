@@ -180,7 +180,8 @@ fn is_local_or_builtin_receiver(
         }
         ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right)
-        | ValueExpression::Either(left, right) => {
+        | ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right) => {
             [left.as_ref(), right.as_ref()].into_iter().all(|arm| {
                 matches!(arm, ValueExpression::Null | ValueExpression::Undefined)
                     || is_local_or_builtin_receiver(env, arm, method, call_offset, tx_owner, depth)

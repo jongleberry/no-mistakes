@@ -14,7 +14,9 @@ impl ImportCollector {
             .collect()
     }
     pub(super) fn array_identity(&self, value: &ValueExpression) -> Option<Identity> {
-        if let ValueExpression::Either(left, right) = value {
+        if let ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right) = value
+        {
             let left = self.array_identity(left)?;
             return (self.array_identity(right)? == left).then_some(left);
         }

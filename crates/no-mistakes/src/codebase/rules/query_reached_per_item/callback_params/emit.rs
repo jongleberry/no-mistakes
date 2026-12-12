@@ -6,7 +6,7 @@ use super::{ArgOutcome, CallbackArgCandidate};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::ts_source::relative_slash_path;
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -34,15 +34,17 @@ pub(in super::super) fn emit_findings(
         {
             continue;
         }
+        let unresolved = candidate.known.unresolved || candidate.incomplete.unresolved;
         if let Some(session) = ctx
             .session
             .filter(|_| ctx.effect(candidate.incomplete).is_some())
         {
             session.record_check_file_analysis_gap(super::super::RULE_ID, &candidate.site.file);
         }
-        let Some(mut reach) = ctx.effect(candidate.known) else {
+        let reach = ctx.effect(candidate.known);
+        if reach.is_none() && !unresolved {
             continue;
-        };
+        }
         let file = relative_slash_path(ctx.root, &candidate.site.file);
         if ctx
             .audit
@@ -53,6 +55,10 @@ pub(in super::super) fn emit_findings(
         {
             continue;
         }
+        let Some(mut reach) = reach else {
+            findings.push(unresolved_finding(candidate.site, file));
+            continue;
+        };
         reach.path.insert(0, candidate.site.source_callee.clone());
         findings.push(build_finding(
             SiteFinding {
@@ -68,6 +74,33 @@ pub(in super::super) fn emit_findings(
             &reach,
         ));
     }
+}
+
+fn unresolved_finding(
+    site: &crate::codebase::dependencies::graph::ResolvedCallSite,
+    file: String,
+) -> (u32, RuleFinding) {
+    let line = site.line as usize;
+    let callee = &site.source_callee;
+    (
+        site.offset,
+        RuleFinding {
+            rule: super::super::RULE_ID.to_string(),
+            causes: vec![FindingCause {
+                kind: "unresolved-dispatch",
+                file: file.clone(),
+                line: Some(line),
+                callee: Some(callee.clone()),
+                detail: "a possible callback target could not be resolved".to_string(),
+            }],
+            uncovered_lines: Vec::new(),
+            file,
+            line,
+            message: format!("per-item callback argument to `{callee}` has an unresolved target"),
+            import: Some(callee.clone()),
+            target: None,
+        },
+    )
 }
 
 impl EmitContext<'_> {

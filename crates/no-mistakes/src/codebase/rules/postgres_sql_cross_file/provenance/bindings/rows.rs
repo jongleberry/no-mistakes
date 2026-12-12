@@ -69,6 +69,7 @@ impl Bindings<'_> {
             } => self.row_named(file, scope.unwrap_or(0), name, *offset, seen),
             ValueExpression::Derived(parts) => parts.iter().any(|part| self.row(file, part, seen)),
             ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
                 self.row(file, left, seen) || self.row(file, right, seen)

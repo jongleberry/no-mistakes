@@ -1,0 +1,127 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "callbacks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 20,
+              "sourceLine": "await runBatch(rows, make().cb);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 20,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, make().cb);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 21,
+              "sourceLine": "await runBatch(rows, (await load()).cb);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 21,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, (await load()).cb);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 22,
+              "sourceLine": "await runBatch(rows, flag ? clean : make().cb);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 22,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, flag ? clean : make().cb);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 29,
+              "sourceLine": "await runBatch(rows, await patched);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 29,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await patched);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 24,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → registry.nested.safe",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, registry.nested.safe ?? clean);",
+          "target": "postgres: run → runBatch → registry.nested.safe"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 26,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, 0 || write);",
+          "target": "postgres: run → runBatch → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 27,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, 1 && write);",
+          "target": "postgres: run → runBatch → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 28,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → plain → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await plain);",
+          "target": "postgres: run → runBatch → plain → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

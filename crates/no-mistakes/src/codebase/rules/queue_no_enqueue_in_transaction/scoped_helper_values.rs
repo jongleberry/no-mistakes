@@ -17,6 +17,7 @@ pub(super) fn collect_promise_executors(
             true
         }
         ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right)
         | ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right) => {
             collect_promise_executors(left, pending) && collect_promise_executors(right, pending)
@@ -95,6 +96,7 @@ pub(in super::super::super) fn callback_publishes<'a>(
                 }
             }
             ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
                 arguments.extend([right.as_ref(), left.as_ref()]);

@@ -101,6 +101,7 @@ impl Bindings<'_> {
                 .iter()
                 .any(|part| self.expr_unbounded(file, part, seen)),
             ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
                 self.expr_unbounded(file, left, seen) || self.expr_unbounded(file, right, seen)
@@ -169,6 +170,7 @@ impl Bindings<'_> {
                 self.returned_field_unbounded(file, *start, *end, key, seen)
             }
             ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
                 self.member_unbounded(file, left, key, seen)

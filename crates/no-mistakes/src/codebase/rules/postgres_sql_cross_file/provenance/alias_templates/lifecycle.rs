@@ -22,6 +22,7 @@ fn escapes(
             .any(|value| escapes(bindings, file, value, binding)),
         ValueExpression::Awaited(inner) => escapes(bindings, file, inner, binding),
         ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right)
         | ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right) => {
             escapes(bindings, file, left, binding) || escapes(bindings, file, right, binding)

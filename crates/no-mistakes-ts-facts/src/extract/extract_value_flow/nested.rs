@@ -110,7 +110,9 @@ fn walk_references(
                 .collect::<Vec<_>>();
             return walk_references(base, &fields, acquired + 1, output);
         }
-        ValueExpression::Default(value, fallback) | ValueExpression::Either(value, fallback) => {
+        ValueExpression::Default(value, fallback)
+        | ValueExpression::Either(value, fallback)
+        | ValueExpression::ShortCircuit(_, value, fallback) => {
             return walk_references(value, path, acquired, output)
                 && walk_references(fallback, path, acquired, output);
         }

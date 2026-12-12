@@ -51,6 +51,7 @@ impl Bindings<'_> {
                 ..
             } => self.named_field_unbounded(file, name, scope.unwrap_or(0), *offset, key, seen),
             ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
                 self.object_field_unbounded(file, left, key, seen)

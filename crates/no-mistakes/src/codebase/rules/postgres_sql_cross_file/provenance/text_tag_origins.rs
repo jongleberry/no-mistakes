@@ -53,6 +53,7 @@ fn ordinary(
             ordinary(bindings, file, inner, origin, members, tags, state)
         }
         ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right)
         | ValueExpression::Default(left, right)
         | ValueExpression::Nullish(left, right) => {
             ordinary(

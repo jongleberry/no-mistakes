@@ -87,6 +87,8 @@ impl ValueFlowResolution<'_, '_> {
             // A conditional element used to be Unknown. Keep that flow value.
             ValueExpression::Derived(_)
             | ValueExpression::Either(_, _)
+            | ValueExpression::ShortCircuit(_, _, _)
+            | ValueExpression::Scalar(_)
             | ValueExpression::OpenObject(..)
             | ValueExpression::Unknown => FlowValue::Unknown,
         }

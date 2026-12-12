@@ -51,7 +51,7 @@ pub use replacements::{
     ValueRepeatCall, ValueRepeatRegion, ValueReplacementFacts, ValueReplacementWrite,
 };
 pub use value_descriptors::{
-    ValueBinding, ValueCall, ValueExpression, ValueParameter, ValueProjection,
+    ShortCircuitOperator, ValueBinding, ValueCall, ValueExpression, ValueParameter, ValueProjection,
 };
 
 pub use value_descriptors::{ForOfEscapes, ForOfFacts};

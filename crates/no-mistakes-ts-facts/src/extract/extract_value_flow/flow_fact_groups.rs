@@ -11,6 +11,8 @@ pub struct CallbackFacts {
     /// Callback projections keyed by call span and normalized argument index.
     pub arguments: FxHashMap<(u32, u32, usize), ValueExpression>,
     pub dynamic_member_arguments: FxHashSet<(u32, u32, usize)>,
+    /// The module writes to the global Promise constructor or its resolve method.
+    pub writes_promise_resolve: bool,
     /// Callback alternatives retained separately from ordinary value bindings.
     pub bindings: FxHashMap<usize, FxHashMap<String, ValueExpression>>,
     /// Stored and returned callable values, ordered by source offset per owner.

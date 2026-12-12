@@ -383,6 +383,12 @@ parameter as in the second query. If the same ID is deliberately searched
 across both targets, keep the query and document that intent with a
 suppression.
 
+Migration replay can still check a relation's proven foreign keys when an
+unrelated relation is affected by a conditional migration. In that case,
+`check` reports a warning about the limited schema evidence alongside
+any finding. Two columns that reference the same target table pass this
+shape check even when both compare to the same parameter.
+
 ### Vacuous null tests
 
 If `events.user_id` is a `NOT NULL` UUID and `reviewer_id` is nullable,

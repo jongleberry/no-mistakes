@@ -278,9 +278,10 @@ could resolve a bare name elsewhere. Replay also supports schema-qualified
 table or column creation checked through `pg_class` with `relnamespace`,
 `information_schema.tables`, or `information_schema.columns`, and an index
 on a schema-qualified table checked through `pg_indexes` using
-`schemaname`, `tablename`, and `indexname`. If a query check reports that
-it skipped relations affected by uncertain migrations, check the guard names
-and whether the branch contains extra actions. A catalog or live database can
+`schemaname`, `tablename`, and `indexname`. If a query check says it
+skipped a relation because migrations were uncertain, inspect the named
+relation at each reported migration location. Check the guard names and
+whether the branch contains extra actions. A catalog or live database can
 supply missing evidence.
 
 Keep `allow` reasons and `writeSets` assertions

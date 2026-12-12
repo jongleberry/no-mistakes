@@ -87,4 +87,22 @@ SELECT COUNT(*) > 0 AS has_orders FROM orders WHERE account_id = $1;
 SELECT COUNT(is_calibrated) FROM sensor_readings;
 ```
 
+## Foreign-key disjunctions with scoped replay
+
+With `disjoint-target-or` enabled, migration replay can check a query on a
+table with proven foreign keys even when a conditional migration leaves an
+unrelated table uncertain. The check reports a warning about the limited
+schema evidence.
+
+In the fixture, a conditional column addition affects only `wind_notes`.
+The first query is flagged because `kite_id` and `glider_id` reference
+different tables, so reusing the same ID can match two different entities.
+The second query passes because both columns reference `paper_kites`.
+[Saved fixture](../../test-cases/rules/postgres-sql-shape-policy/fixture/scoped-replay)
+
+```sql
+SELECT id FROM public.flight_cards WHERE kite_id = $1 OR glider_id = $1;
+SELECT id FROM public.flight_cards WHERE kite_id = $1 OR spare_kite_id = $1;
+```
+
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-shape-policy.md).

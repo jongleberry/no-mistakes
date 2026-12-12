@@ -1,12 +1,14 @@
 use super::extract_held_client::HeldClosureGuard;
-use super::extract_held_client_closure_scan::{classify_call, collect_release_names};
+use super::extract_held_client_closure_scan::collect_release_names;
 use super::extract_held_client_flow_control::loop_body;
+use super::extract_held_client_flow_exits::Exit;
 use super::extract_held_client_release::release_statement_name;
 use crate::extract::CallableId;
-use oxc_ast::ast::{CallExpression, Expression, Statement};
+use oxc_ast::ast::{CallExpression, Statement};
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 
-/// A helper releases `name` before a later pool or `fetch` call on every path that does one.
+/// For each name a helper releases, records the calls proven to follow the release.
 pub(super) fn record_closure_guards(
     statements: &[Statement<'_>],
     owner: CallableId,
@@ -22,8 +24,8 @@ pub(super) fn record_closure_guards(
         guards.push(HeldClosureGuard {
             owner,
             name,
-            releases_before_pool: !state.bad_pool,
-            releases_before_external: !state.bad_external,
+            last_release: state.last_release,
+            after_release: state.calls,
         });
     }
 }
@@ -31,15 +33,13 @@ pub(super) fn record_closure_guards(
 #[derive(Clone, Default)]
 pub(super) struct PathState {
     pub(super) released: bool,
-    pub(super) bad_pool: bool,
-    pub(super) bad_external: bool,
+    pub(super) calls: Vec<u32>,
+    pending: Vec<Exit>,
+    last_release: u32,
 }
 
 fn walk_statements(statements: &[Statement<'_>], name: &str, state: &mut PathState) {
     for stmt in statements {
-        if state.bad_pool && state.bad_external {
-            return;
-        }
         if !walk_statement(stmt, name, state) {
             return;
         }
@@ -47,10 +47,15 @@ fn walk_statements(statements: &[Statement<'_>], name: &str, state: &mut PathSta
 }
 
 fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bool {
+    // Unvisited expressions (including defaults and release arguments) remain
+    // potential effects. Exempt only calls proven to follow the release.
+    if state.released {
+        CallFinder(&mut state.calls).visit_statement(stmt);
+        return true;
+    }
     match stmt {
         Statement::BlockStatement(block) => walk_statements(&block.body, name, state),
         Statement::IfStatement(if_stmt) => {
-            note_expr(&if_stmt.test, name, state);
             join_arms(
                 state,
                 |arm| {
@@ -64,19 +69,26 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
             );
         }
         Statement::TryStatement(try_stmt) => {
-            let mut body = state.clone();
+            let mut body = state.branch();
             walk_statements(&try_stmt.block.body, name, &mut body);
             if let Some(handler) = &try_stmt.handler {
-                let mut catch_state = state.clone();
+                let mut catch_state = state.branch();
                 walk_statements(&handler.body.body, name, &mut catch_state);
-                body.bad_pool |= catch_state.bad_pool;
-                body.bad_external |= catch_state.bad_external;
-                body.released = body.released && catch_state.released;
+                body.merge(catch_state);
             }
             if let Some(finalizer) = &try_stmt.finalizer {
+                // Every abrupt exit runs finally, including paths that bypassed release.
+                let normal_released = body.released;
+                body.released &= body.pending.is_empty();
+                let pending = std::mem::take(&mut body.pending);
                 walk_statements(&finalizer.body, name, &mut body);
+                if !body.released {
+                    body.pending.extend(pending);
+                }
+                body.released |= normal_released;
             }
-            *state = body;
+            state.released = body.released;
+            state.absorb(body);
         }
         Statement::WhileStatement(_)
         | Statement::DoWhileStatement(_)
@@ -85,35 +97,24 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
         | Statement::ForOfStatement(_) => note_loop(stmt, name, state),
         Statement::SwitchStatement(switch_stmt) => {
             for case in &switch_stmt.cases {
-                let mut arm = state.clone();
+                let mut arm = state.branch();
                 walk_statements(&case.consequent, name, &mut arm);
-                state.bad_pool |= arm.bad_pool;
-                state.bad_external |= arm.bad_external;
-            }
-        }
-        Statement::FunctionDeclaration(_) | Statement::ClassDeclaration(_) => {}
-        Statement::VariableDeclaration(decl) => {
-            for declarator in &decl.declarations {
-                if let Some(init) = &declarator.init {
-                    note_expr(init, name, state);
-                }
+                arm.pending.retain(|exit| *exit != Exit::Break(None));
+                state.absorb(arm);
             }
         }
         Statement::ExpressionStatement(_) if release_statement_name(stmt) == Some(name) => {
+            state.last_release = stmt.span().start;
             state.released = true;
         }
-        Statement::ReturnStatement(ret) => {
-            if let Some(arg) = &ret.argument {
-                note_expr(arg, name, state);
-            }
+        Statement::ReturnStatement(_)
+        | Statement::ThrowStatement(_)
+        | Statement::BreakStatement(_)
+        | Statement::ContinueStatement(_) => {
+            state.pending.push(Exit::from_statement(stmt));
             return false;
         }
-        Statement::ThrowStatement(throw_stmt) => {
-            note_expr(&throw_stmt.argument, name, state);
-            return false;
-        }
-        Statement::BreakStatement(_) | Statement::ContinueStatement(_) => return false,
-        _ => note_stmt_expr(stmt, name, state),
+        _ => {}
     }
     true
 }
@@ -122,13 +123,22 @@ fn note_loop(stmt: &Statement<'_>, name: &str, state: &mut PathState) {
     let Some(body) = loop_body(stmt) else {
         return;
     };
-    let mut body_state = state.clone();
+    let mut body_state = state.branch();
     let _ = walk_statement(body, name, &mut body_state);
-    state.bad_pool |= body_state.bad_pool;
-    state.bad_external |= body_state.bad_external;
-    if matches!(stmt, Statement::DoWhileStatement(_)) {
-        state.released = body_state.released;
+    if let Statement::DoWhileStatement(loop_stmt) = stmt {
+        state.released = body_state.released
+            && !body_state
+                .pending
+                .iter()
+                .any(|exit| matches!(exit, Exit::Break(_) | Exit::Continue(_)));
+        if state.released {
+            CallFinder(&mut state.calls).visit_expression(&loop_stmt.test);
+        }
     }
+    body_state
+        .pending
+        .retain(|exit| !matches!(exit, Exit::Break(None) | Exit::Continue(None)));
+    state.absorb(body_state);
 }
 
 fn join_arms(
@@ -136,36 +146,37 @@ fn join_arms(
     then_arm: impl FnOnce(&mut PathState),
     else_arm: impl FnOnce(&mut PathState),
 ) {
-    let mut then_state = state.clone();
-    let mut else_state = state.clone();
-    then_arm(&mut then_state);
-    else_arm(&mut else_state);
-    state.bad_pool |= then_state.bad_pool || else_state.bad_pool;
-    state.bad_external |= then_state.bad_external || else_state.bad_external;
-    state.released = then_state.released && else_state.released;
+    let mut other = state.branch();
+    then_arm(state);
+    else_arm(&mut other);
+    state.merge(other);
 }
 
-fn note_stmt_expr(stmt: &Statement<'_>, name: &str, state: &mut PathState) {
-    let mut finder = CallFinder { name, state };
-    finder.visit_statement(stmt);
-}
-
-fn note_expr(expr: &Expression<'_>, name: &str, state: &mut PathState) {
-    let mut finder = CallFinder { name, state };
-    finder.visit_expression(expr);
-}
-
-struct CallFinder<'a> {
-    name: &'a str,
-    state: &'a mut PathState,
-}
-
-impl<'a> Visit<'a> for CallFinder<'a> {
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        walk::walk_call_expression(self, call);
-        if self.state.released {
-            return;
+impl PathState {
+    fn branch(&self) -> Self {
+        Self {
+            released: self.released,
+            ..Self::default()
         }
-        classify_call(call, self.name, self.state);
+    }
+
+    fn merge(&mut self, other: Self) {
+        self.released &= other.released;
+        self.absorb(other);
+    }
+
+    fn absorb(&mut self, other: Self) {
+        self.calls.extend(other.calls);
+        self.pending.extend(other.pending);
+        self.last_release = self.last_release.max(other.last_release);
+    }
+}
+
+struct CallFinder<'a>(&'a mut Vec<u32>);
+
+impl<'a> Visit<'a> for CallFinder<'_> {
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.0.push(call.span.start);
+        walk::walk_call_expression(self, call);
     }
 }

@@ -18,7 +18,7 @@ pub(super) struct Flow<'a> {
 }
 
 impl Flow<'_> {
-    pub(super) fn list(
+    pub(super) fn statements(
         &mut self,
         statements: &[Statement<'_>],
         active: &mut Vec<Hold>,
@@ -80,7 +80,7 @@ impl Flow<'_> {
                         if let (BindingPattern::BindingIdentifier(ident), Some(init)) =
                             (&declarator.id, &declarator.init)
                         {
-                            take_checkout(active, ident.name.as_str(), init, end);
+                            self.bind(active, ident.name.as_str(), Some(init), end);
                         }
                     }
                 } else {
@@ -90,11 +90,7 @@ impl Flow<'_> {
             Statement::ExpressionStatement(_) => {
                 extend(active, stmt.span().end);
                 if let Some((name, init)) = assignment_parts(stmt) {
-                    flush(active, self.owner, self.out);
-                    active.retain(|hold| hold.name != name);
-                    if let Some(init) = init {
-                        take_checkout(active, name, init, stmt.span().end);
-                    }
+                    self.bind(active, name, init, stmt.span().end);
                 }
             }
             Statement::ReturnStatement(_)
@@ -121,17 +117,37 @@ impl Flow<'_> {
         }
         true
     }
-}
 
-fn take_checkout(active: &mut Vec<Hold>, name: &str, init: &Expression<'_>, start: u32) {
-    if let Some((connect_call_start, connect_call_end)) = awaited_connect_span(init) {
-        active.push(Hold {
-            name: name.to_owned(),
-            connect_call_start,
-            connect_call_end,
-            start,
-            end: start,
-        });
+    fn bind(
+        &mut self,
+        active: &mut Vec<Hold>,
+        name: &str,
+        init: Option<&Expression<'_>>,
+        start: u32,
+    ) {
+        // Rebinding changes which names can release a checkout, never its lifetime.
+        let source = init.map(crate::syntax_helpers::unwrap_ts_wrappers);
+        for hold in active.iter_mut() {
+            let alias = matches!(source, Some(Expression::Identifier(id)) if hold.names.iter().any(|n| n == id.name.as_str()));
+            if alias == hold.names.iter().any(|n| n == name) {
+                continue;
+            }
+            flush(std::slice::from_mut(hold), self.owner, self.out);
+            hold.names.retain(|n| n != name);
+            if alias {
+                hold.names.push(name.to_owned());
+            }
+        }
+        let Some(init) = init else { return };
+        if let Some((connect_call_start, connect_call_end)) = awaited_connect_span(init) {
+            active.push(Hold {
+                names: vec![name.to_owned()],
+                connect_call_start,
+                connect_call_end,
+                start,
+                end: start,
+            });
+        }
     }
 }
 

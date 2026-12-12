@@ -166,3 +166,41 @@ fn project_call_sites_handles_deferred_alternatives_and_callable_lookup_fallback
         ArgExpr::Call(42)
     );
 }
+
+#[test]
+fn spread_in_bound_layer_keeps_prefix_out_of_direct_arguments() {
+    let caller = PathBuf::from("/repo/src/a.ts");
+    let mut flow = ValueFlowFacts::default();
+    let mut inner = make_call(10, 15, named(0, "finish"));
+    inner.bound = true;
+    inner.arguments = Arc::new(vec![named(0, "client")]);
+    let mut outer = make_call(20, 25, ValueExpression::Call(10, 15));
+    outer.bound = true;
+    outer.spread_at = Some(0);
+    let mut invoke = make_call(30, 35, ValueExpression::Call(20, 25));
+    invoke.arguments = Arc::new(vec![named(0, "other")]);
+    flow.calls.extend([inner, outer, invoke]);
+
+    let sites = [make_site(
+        30,
+        ResolvedCallTarget::Global {
+            name: "run".to_owned(),
+        },
+        vec![],
+    )];
+    let graph = from_typed_maps(
+        PathBuf::from("/repo"),
+        FxHashMap::default(),
+        FxHashMap::default(),
+    );
+    let projected = project_call_sites(
+        &caller,
+        &sites,
+        &flow,
+        &graph,
+        &FxHashMap::default(),
+        &CheckFactMap::default(),
+    );
+    assert_eq!(projected[0].spread_at, Some(1));
+    assert_eq!(projected[0].bound_count, 1);
+}

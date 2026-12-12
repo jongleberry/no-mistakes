@@ -1,5 +1,7 @@
 use super::external::is_direct_external_call;
-use super::model::{ArgExpr, CallSite, FileId, FileProjection, PoolId, ProjectProjection};
+use super::model::{
+    ArgExpr, CallSite, CallableKey, FileId, FileProjection, PoolId, ProjectProjection,
+};
 use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
 use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
@@ -47,22 +49,115 @@ fn direct_pool(
 
 pub(super) fn guard_suppresses(
     file: &FileProjection,
-    callee_id: u32,
-    names: &[String],
-    external: bool,
+    site: &CallSite,
+    callee: CallableKey,
+    names: &[Vec<String>],
+    summaries: &mut super::summaries::SummaryIndex<'_>,
+    pool: Option<PoolId>,
 ) -> bool {
-    if names.is_empty() {
-        return false;
-    }
-    names.iter().all(|name| {
-        file.closure_guards.iter().any(|guard| {
-            guard.owner == callee_id
-                && guard.name == *name
-                && if external {
-                    guard.releases_before_external
-                } else {
-                    guard.releases_before_pool
+    !names.is_empty()
+        && names.iter().all(|aliases| {
+            file.closure_guards.iter().any(|guard| {
+                if guard.owner != callee.callable_id {
+                    return guard.parameter.is_none()
+                        && aliases.contains(&guard.name)
+                        && summaries.continuation_releases(callee, guard, pool);
                 }
+                let released = match guard.parameter {
+                    Some(index) => {
+                        if index < site.bound_count
+                            || site.spread_at.is_some_and(|spread| spread <= index)
+                        {
+                            return false;
+                        }
+                        let arg =
+                            guard
+                                .properties
+                                .iter()
+                                .fold(site.arguments.get(index), |arg, key| match arg {
+                                    Some(ArgExpr::Object(fields)) => fields.get(key),
+                                    _ => None,
+                                });
+                        let Some(ArgExpr::Local { name, .. }) = arg else {
+                            return false;
+                        };
+                        name
+                    }
+                    None => &guard.name,
+                };
+                if !aliases.contains(released) {
+                    return false;
+                }
+                let before = summaries.before_release(callee, &guard.after_release);
+                match pool {
+                    Some(id) => !before.queried_pools.contains(&id),
+                    None => !before.has_external_call,
+                }
+            })
         })
-    })
+}
+
+fn argument<'a>(pools: &PoolResolver<'a>, file: FileId, arg: &'a ArgExpr) -> &'a ArgExpr {
+    if let ArgExpr::Local { scope, name } = arg {
+        return pools
+            .aliases
+            .get(&(file, *scope, name.as_str()))
+            .copied()
+            .unwrap_or(arg);
+    }
+    arg
+}
+
+pub(super) fn joins_result(file: &FileProjection, site: &CallSite) -> bool {
+    site.awaited || site.caller_id
+        .and_then(|id| file.callable_returns.get(&id))
+        .is_some_and(|returns| returns.iter().any(|value| matches!(value, super::model::ReturnExpr::Expr(ArgExpr::Call(offset)) if *offset == site.offset)))
+}
+
+/// A callback runs either to its first suspension or through a promise join.
+pub(super) fn callback_run(
+    pools: &PoolResolver<'_>,
+    file: FileId,
+    site: &CallSite,
+    joined: bool,
+) -> Option<(u32, bool)> {
+    let ArgExpr::Member(receiver, method) = &site.callee_expr else {
+        return None;
+    };
+    let receiver = argument(pools, file, receiver);
+    let (callback, joined) = match (receiver, method.as_str()) {
+        (ArgExpr::Local { scope: 0, name }, "from") if name == "Array" => {
+            (site.arguments.get(1), false)
+        }
+        (ArgExpr::Local { scope: 0, name }, "all" | "allSettled" | "race" | "any")
+            if joined && name == "Promise" =>
+        {
+            let ArgExpr::Call(offset) = argument(pools, file, site.arguments.first()?) else {
+                return None;
+            };
+            let mapper = pools.calls_by_offset.get(&(file, *offset))?;
+            let callback = match &mapper.callee_expr {
+                ArgExpr::Member(_, method) if method == "map" => mapper.arguments.first(),
+                ArgExpr::Member(receiver, method)
+                    if method == "from"
+                        && matches!(receiver.as_ref(), ArgExpr::Local { scope: 0, name } if name == "Array") =>
+                {
+                    mapper.arguments.get(1)
+                }
+                _ => None,
+            };
+            (callback, true)
+        }
+        (_, "then" | "catch" | "finally") if joined => (site.arguments.first(), true),
+        (
+            ArgExpr::Array,
+            "map" | "flatMap" | "forEach" | "filter" | "find" | "findIndex" | "findLast"
+            | "findLastIndex" | "some" | "every" | "reduce" | "reduceRight" | "sort" | "toSorted",
+        ) => (site.arguments.first(), false),
+        _ => return None,
+    };
+    match callback {
+        Some(ArgExpr::Callable(id)) => Some((*id, joined)),
+        _ => None,
+    }
 }

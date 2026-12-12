@@ -16,8 +16,11 @@ pub(super) struct SummaryIndex<'a> {
     options: &'a CompiledOptions,
     calls_by_callable: FxHashMap<CallableKey, Vec<&'a CallSite>>,
     pools: &'a PoolResolver<'a>,
-    cache: FxHashMap<CallableKey, CallableSummary>,
+    cache: FxHashMap<(CallableKey, bool), CallableSummary>,
 }
+
+#[path = "continuation.rs"]
+mod continuation;
 
 impl<'a> SummaryIndex<'a> {
     pub(super) fn build(
@@ -49,14 +52,15 @@ impl<'a> SummaryIndex<'a> {
         }
     }
 
-    pub(super) fn summarize(&mut self, key: CallableKey) -> CallableSummary {
+    pub(super) fn summarize(&mut self, key: CallableKey, waited: bool) -> CallableSummary {
         let mut active = FxHashSet::default();
-        self.summarize_inner(key, &mut active).0
+        self.summarize_inner(key, waited, &mut active).0
     }
 
     fn summarize_inner(
         &mut self,
         key: CallableKey,
+        waited: bool,
         active: &mut FxHashSet<CallableKey>,
     ) -> (CallableSummary, bool) {
         // Invoking a generator returns an iterator without running its body.
@@ -68,20 +72,35 @@ impl<'a> SummaryIndex<'a> {
         {
             return (CallableSummary::default(), false);
         }
-        if let Some(cached) = self.cache.get(&key) {
+        if let Some(cached) = self.cache.get(&(key, waited)) {
             return (cached.clone(), false);
         }
         if !active.insert(key) {
             return (CallableSummary::default(), true);
         }
-        let mut summary = CallableSummary::default();
-        let mut hit_cycle = false;
         let sites = self
             .calls_by_callable
             .get(&key)
             .cloned()
             .unwrap_or_default();
 
+        let (summary, hit_cycle) = self.summarize_sites(key, sites, waited, active);
+        active.remove(&key);
+        if !hit_cycle {
+            self.cache.insert((key, waited), summary.clone());
+        }
+        (summary, hit_cycle)
+    }
+
+    fn summarize_sites(
+        &mut self,
+        key: CallableKey,
+        sites: Vec<&CallSite>,
+        waited: bool,
+        active: &mut FxHashSet<CallableKey>,
+    ) -> (CallableSummary, bool) {
+        let mut summary = CallableSummary::default();
+        let mut hit_cycle = false;
         for site in sites {
             if let ArgExpr::Member(receiver, prop) = &site.callee_expr {
                 if prop == "query" || prop == "connect" {
@@ -104,8 +123,36 @@ impl<'a> SummaryIndex<'a> {
                 summary.has_external_call = true;
             }
 
+            let waits_for_site =
+                waited && super::local_sites::joins_result(self.project.file(key.file), site);
+            if let Some((callback, joined)) =
+                super::local_sites::callback_run(self.pools, key.file, site, waits_for_site)
+            {
+                let target = CallableKey {
+                    file: key.file,
+                    callable_id: callback,
+                };
+                let cutoff = self.project.file(key.file).first_suspension.get(&callback);
+                let (effects, cycle) = if let (false, Some(end)) = (joined, cutoff) {
+                    let prefix = self
+                        .calls_by_callable
+                        .get(&target)
+                        .into_iter()
+                        .flatten()
+                        .filter(|call| call.offset < *end)
+                        .copied()
+                        .collect();
+                    self.summarize_sites(target, prefix, false, active)
+                } else {
+                    self.summarize_inner(target, joined, active)
+                };
+                hit_cycle |= cycle;
+                summary.queried_pools.extend(effects.queried_pools);
+                summary.has_external_call |= effects.has_external_call;
+            }
             if let CallTarget::RepoCallable { callee, .. } = &site.target {
-                let (callee_summary, callee_cycle) = self.summarize_inner(*callee, active);
+                let (callee_summary, callee_cycle) =
+                    self.summarize_inner(*callee, waits_for_site, active);
                 hit_cycle |= callee_cycle;
                 summary.queried_pools.extend(&callee_summary.queried_pools);
                 summary.has_external_call |= callee_summary.has_external_call;
@@ -130,11 +177,6 @@ impl<'a> SummaryIndex<'a> {
                     }
                 }
             }
-        }
-
-        active.remove(&key);
-        if !hit_cycle {
-            self.cache.insert(key, summary.clone());
         }
         (summary, hit_cycle)
     }

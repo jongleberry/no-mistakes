@@ -17,6 +17,8 @@ pub struct PoolId {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArgExpr {
+    Array,
+    Object(FxHashMap<String, ArgExpr>),
     Local { scope: usize, name: String },
     Callable(u32),
     Call(u32),
@@ -71,7 +73,7 @@ pub enum ReturnExpr {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldCheckout {
     pub owner: Option<u32>,
-    pub client_name: String,
+    pub client_names: Vec<String>,
     pub connect_offset: u32,
     pub hold_start: u32,
     pub hold_end: u32,
@@ -79,10 +81,11 @@ pub struct HeldCheckout {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClosureGuard {
+    pub parameter: Option<usize>,
+    pub properties: Vec<String>,
     pub owner: u32,
     pub name: String,
-    pub releases_before_pool: bool,
-    pub releases_before_external: bool,
+    pub after_release: Vec<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -124,6 +127,7 @@ pub struct CallSite {
     pub source_callee: String,
     pub callee_expr: ArgExpr,
     pub arguments: Vec<ArgExpr>,
+    pub bound_count: usize,
     pub spread_at: Option<usize>,
     pub target: CallTarget,
 }
@@ -143,6 +147,7 @@ pub struct FileProjection {
     pub local_aliases: Vec<LocalAlias>,
     pub generator_callables: FxHashSet<u32>,
     pub call_sites: Vec<CallSite>,
+    pub first_suspension: FxHashMap<u32, u32>,
 }
 
 #[derive(Debug, Default, Clone)]

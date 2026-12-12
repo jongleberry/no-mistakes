@@ -31,6 +31,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let ext_module = rules_path(RULE, "fixture", "imported-external-module");
     let ext_unawaited = rules_path(RULE, "fixture", "imported-external-unawaited");
     let same_file_ext = rules_path(RULE, "fixture", "same-file-external-fetch");
+    let identity = rules_path(RULE, "fixture", "checkout-identity");
     let flow_shapes = rules_path(RULE, "fixture", "flow-shapes");
 
     let reports = assert_saved_fixture_report(
@@ -177,6 +178,11 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 same_file_ext.join(".no-mistakes.yml"),
             ),
             (
+                "checkout_identity",
+                identity.clone(),
+                identity.join(".no-mistakes.yml"),
+            ),
+            (
                 "flow_shapes",
                 flow_shapes.clone(),
                 flow_shapes.join(".no-mistakes.yml"),
@@ -220,7 +226,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
 
     let flow_shapes = &reports["flow_shapes"];
     assert_eq!(flow_shapes["exitCode"], 1);
-    assert_eq!(flow_shapes["report"]["rules"].as_array().unwrap().len(), 20);
+    assert_eq!(flow_shapes["report"]["rules"].as_array().unwrap().len(), 38);
 
     let same_file_ext = &reports["same_file_external_fetch"];
     assert_eq!(same_file_ext["exitCode"], 1);

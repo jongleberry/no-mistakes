@@ -186,6 +186,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                     "query".to_owned(),
                 ),
                 arguments: vec![],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::Unknown,
             },
@@ -203,6 +204,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                     scope: 2,
                     name: "db".to_owned(),
                 }],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::RepoCallable {
                     callee: CallableKey {
@@ -250,6 +252,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                     },
                     ArgExpr::Callable(2),
                 ],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::PackageExport {
                     specifier: "@acme/tx".to_owned(),
@@ -270,6 +273,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                     scope: 0,
                     name: "pool".to_owned(),
                 }],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::RepoCallable {
                     callee: CallableKey {
@@ -295,6 +299,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                     scope: 0,
                     name: "pool".to_owned(),
                 }],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::RepoCallable {
                     callee: CallableKey {
@@ -362,6 +367,7 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
                 name: "fetch".to_owned(),
             },
             arguments: vec![],
+            bound_count: 0,
             spread_at: None,
             target: CallTarget::Unknown,
         }],
@@ -377,7 +383,7 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
         }],
         held_checkouts: vec![HeldCheckout {
             owner: Some(1),
-            client_name: "client".to_owned(),
+            client_names: vec!["client".to_owned()],
             connect_offset: 130,
             hold_start: 145,
             hold_end: 250,
@@ -394,6 +400,7 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
                     name: "createPool".to_owned(),
                 },
                 arguments: vec![],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::RepoCallable {
                     callee: CallableKey {
@@ -419,6 +426,7 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
                     "connect".to_owned(),
                 ),
                 arguments: vec![],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::Unknown,
             },
@@ -433,6 +441,7 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
                     name: "notify".to_owned(),
                 },
                 arguments: vec![],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::RepoCallable {
                     callee: CallableKey {
@@ -455,6 +464,7 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
                     name: "notify".to_owned(),
                 },
                 arguments: vec![],
+                bound_count: 0,
                 spread_at: None,
                 target: CallTarget::RepoCallable {
                     callee: CallableKey {

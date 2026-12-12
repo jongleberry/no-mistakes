@@ -143,6 +143,7 @@ impl ImportCollector {
 }
 
 fn visit_call_expression_per_item<'a>(collector: &mut ImportCollector, call: &CallExpression<'a>) {
+    collector.note_array_receiver(call);
     collector.record_value_call(call);
     collector.invalidate_bounded_call(call);
     let iteration = collector.record_iteration_callback(call);

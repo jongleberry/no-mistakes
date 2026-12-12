@@ -1,5 +1,5 @@
 use super::project_calls::project_arg_expr;
-use crate::codebase::dependencies::extract::{InvocationKind, ValueFlowFacts};
+use crate::codebase::dependencies::extract::{InvocationKind, ValueFlowFacts, ValueProjection};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget};
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
@@ -68,7 +68,7 @@ pub(super) fn project_held_checkouts(flow: &ValueFlowFacts) -> Vec<HeldCheckout>
         .iter()
         .map(|c| HeldCheckout {
             owner: c.owner.map(|id| id.0),
-            client_name: c.client_name.clone(),
+            client_names: c.client_names.clone(),
             connect_offset: c.connect_call_start,
             hold_start: c.hold_start,
             hold_end: c.hold_end,
@@ -80,11 +80,36 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
     flow.held_client
         .closure_guards
         .iter()
-        .map(|guard| ClosureGuard {
-            owner: guard.owner.0,
-            name: guard.name.clone(),
-            releases_before_pool: guard.releases_before_pool,
-            releases_before_external: guard.releases_before_external,
+        .filter_map(|guard| {
+            let param = flow
+                .parameters
+                .iter()
+                .find(|p| p.owner == guard.owner && p.name == guard.name);
+            if flow
+                .bindings
+                .iter()
+                .any(|b| b.owner == Some(guard.owner) && b.name == guard.name)
+                || param
+                    .and_then(|p| p.invalidated_at)
+                    .is_some_and(|at| at < guard.last_release)
+            {
+                return None;
+            }
+            let properties = param
+                .into_iter()
+                .flat_map(|p| &p.projection)
+                .map(|step| match step {
+                    ValueProjection::Member(key) => Some(key.clone()),
+                    _ => None,
+                })
+                .collect::<Option<Vec<_>>>()?;
+            Some(ClosureGuard {
+                properties,
+                parameter: param.map(|p| p.index),
+                owner: guard.owner.0,
+                name: guard.name.clone(),
+                after_release: guard.after_release.clone(),
+            })
         })
         .collect()
 }

@@ -472,9 +472,12 @@ Node API: `check({ includeSuppressed: true })` exposes the same optional
 inside `analyzeProject()` expose the same optional `sqlVerdicts` field.
 
 Unused disable comments produce `unused-disable-directive` advice by default
-at the comment's file and line. A rule/file pair left incomplete in the same
-invocation is not reported as unused; repair the `incomplete` input and rerun
-before removing its exception. `invalid-disable-directive` identifies unknown
+at the comment's file and line. If a rule cannot finish analyzing a file,
+`check` defers the unused-directive decision for that rule and file. A file
+directive can hide some `incomplete` diagnostics, so even a report with no
+`incomplete` field and no advisories can leave a directive unverified. If
+`incomplete` lists a problem, fix the reported input and rerun `check` before
+removing the directive. `invalid-disable-directive` identifies unknown
 or disabled rule names separately. Unreadable files in the audit scope produce
 an `unused-disable-directive` read-failure diagnostic at line 1 with
 `target: "unanalyzable"`. Set repository

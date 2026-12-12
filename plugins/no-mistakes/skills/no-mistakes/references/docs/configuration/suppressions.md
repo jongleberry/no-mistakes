@@ -20,11 +20,14 @@ reportUnusedDisableDirectives: advise
 | `ignore` | Report unknown rule IDs in `advisories` and omit other hygiene diagnostics. |
 
 `unused-disable-directive` means the named check rule is enabled but the
-comment hid nothing. The audit does not call a directive stale for a file the
-rule did not fully analyze in the same invocation; inspect the `incomplete`
-entry, repair that input, and rerun before removing the exception. When the
-failure cannot be attributed to the files the rule would have analyzed, the
-incomplete rule invocation keeps its unused directives out of the audit.
+comment hid nothing. A quiet audit alone does not prove the comment was
+needed. If the rule could not finish analyzing a file, the audit defers
+judgment for that rule and file. A `no-mistakes-disable-file` directive can
+hide some `incomplete` diagnostics without making the analysis complete.
+If a diagnostic appears, repair the reported input and rerun before removing
+the directive. If the rule cannot identify which files the failure affects,
+the audit defers judgment for the entire rule invocation.
+
 `invalid-disable-directive` separately
 identifies an unknown rule name, a known rule that is disabled, or an
 ineffective comment placement. Use the canonical rule ID,

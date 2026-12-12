@@ -288,8 +288,10 @@ opt-in audit view: it adds a deterministic `suppressed` array containing the
 domain, rule ID, finding location/reason, and matching directive kind/line.
 A comment that does not parse as a directive is ignored. A parsed directive
 that names an unknown, disabled, or out-of-scope rule is
-`invalid-disable-directive`; one that suppresses nothing is
-`unused-disable-directive`. Both are advisories by default
+`invalid-disable-directive`. A directive that suppresses nothing triggers
+`unused-disable-directive` only when the rule completed analysis for that
+file. If `--only` or `--skip` excludes any application of the rule that could
+cover the file, the audit defers that decision. Both diagnostics are advisories by default
 (`reportUnusedDisableDirectives: advise`) and never hide a real finding.
 `report` fails the check. The `ignore` mode omits hygiene diagnostics except
 for unknown rule IDs. File directives apply even when a finding has no line.

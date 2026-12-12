@@ -108,19 +108,23 @@ fn argument<'a>(pools: &PoolResolver<'a>, file: FileId, arg: &'a ArgExpr) -> &'a
     arg
 }
 
+pub(super) fn joins_result(file: &FileProjection, site: &CallSite) -> bool {
+    site.awaited || site.caller_id
+        .and_then(|id| file.callable_returns.get(&id))
+        .is_some_and(|returns| returns.iter().any(|value| matches!(value, super::model::ReturnExpr::Expr(ArgExpr::Call(offset)) if *offset == site.offset)))
+}
+
 /// A callback runs either to its first suspension or through a promise join.
 pub(super) fn callback_run(
     pools: &PoolResolver<'_>,
     file: FileId,
     site: &CallSite,
+    joined: bool,
 ) -> Option<(u32, bool)> {
     let ArgExpr::Member(receiver, method) = &site.callee_expr else {
         return None;
     };
     let receiver = argument(pools, file, receiver);
-    let joined = site.awaited || site.caller_id
-        .and_then(|id| pools.project.file(file).callable_returns.get(&id))
-        .is_some_and(|returns| returns.iter().any(|value| matches!(value, super::model::ReturnExpr::Expr(ArgExpr::Call(offset)) if *offset == site.offset)));
     let (callback, joined) = match (receiver, method.as_str()) {
         (ArgExpr::Local { scope: 0, name }, "from") if name == "Array" => {
             (site.arguments.get(1), false)
@@ -132,10 +136,17 @@ pub(super) fn callback_run(
                 return None;
             };
             let mapper = pools.calls_by_offset.get(&(file, *offset))?;
-            if !matches!(&mapper.callee_expr, ArgExpr::Member(_, method) if method == "map") {
-                return None;
-            }
-            (mapper.arguments.first(), true)
+            let callback = match &mapper.callee_expr {
+                ArgExpr::Member(_, method) if method == "map" => mapper.arguments.first(),
+                ArgExpr::Member(receiver, method)
+                    if method == "from"
+                        && matches!(receiver.as_ref(), ArgExpr::Local { scope: 0, name } if name == "Array") =>
+                {
+                    mapper.arguments.get(1)
+                }
+                _ => None,
+            };
+            (callback, true)
         }
         (_, "then" | "catch" | "finally") if joined => (site.arguments.first(), true),
         (

@@ -1,0 +1,23 @@
+name: Install Rust
+description: Install stable Rust on hosted runners with bounded download retries
+inputs:
+  toolchain:
+    description: Rust channel
+    required: true
+  components:
+    description: Comma-separated components
+    default: ""
+outputs:
+  cachekey:
+    description: Compiler commit date and first four hash digits
+    value: ${{ steps.install.outputs.cachekey }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        CHANNEL: ${{ inputs.toolchain }}
+        COMPONENTS: ${{ inputs.components }}
+        RUSTUP_PERMIT_COPY_RENAME: "1"
+      run: bash "$GITHUB_ACTION_PATH/install.sh"

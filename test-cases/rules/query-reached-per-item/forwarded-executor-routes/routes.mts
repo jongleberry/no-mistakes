@@ -194,3 +194,34 @@ export function neverCalled(ids: number[]) {
     dead.map(deadBranch);
   }
 }
+
+function fetchPage() {
+  return load(write);
+}
+function omitted(page = fetchPage()) {
+  return page;
+}
+
+function suppliedPage() {
+  return load(write);
+}
+function supplied(page = suppliedPage()) {
+  return page;
+}
+
+function explicit(page = load(write)) {
+  return page;
+}
+
+async function defaultCallback() {
+  await load(write);
+}
+
+export function defaults(ids: number[]) {
+  for (const id of ids) {
+    omitted();
+    supplied(Promise.resolve());
+    explicit(undefined);
+    skipped.map(defaultCallback);
+  }
+}

@@ -1,38 +1,48 @@
 use super::super::{CheckFactMap, DepGraph, ResolvedCallSite};
-use super::{node_callable_key, positions::Positions};
+use super::defaults::Entry;
+use super::{
+    node_callable_key,
+    positions::{Position, Positions},
+};
 use crate::codebase::dependencies::extract::{CallableId, InvocationKind};
 use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+type CallsByEntry<'a> = FxHashMap<Entry, Vec<&'a ResolvedCallSite>>;
+type FileCalls<'a> = FxHashMap<&'a Path, FxHashMap<CallableId, CallsByEntry<'a>>>;
+
 pub(super) struct Repetition<'a> {
     positions: &'a Positions,
     exempt_capped: bool,
     roots: FxHashMap<PathBuf, FxHashSet<CallableId>>,
-    callers: FxHashMap<PathBuf, FxHashSet<CallableId>>,
+    executed: FxHashMap<PathBuf, FxHashSet<Position>>,
 }
 
 impl<'a> Repetition<'a> {
     pub(super) fn build(
         graph: &DepGraph,
         facts: &CheckFactMap,
-        positions: &'a Positions,
+        shared: &'a super::PerItemParamIndex,
         excluded: &BTreeSet<(PathBuf, u32, String)>,
         exempt_capped: bool,
     ) -> Self {
+        let positions = &shared.positions;
         let mut result = Self {
             positions,
             exempt_capped,
             roots: FxHashMap::default(),
-            callers: FxHashMap::default(),
+            executed: FxHashMap::default(),
         };
         // Index the shared resolved sites by enclosing callable. Passing a
         // function value alone is not evidence that its body runs per item.
-        let mut calls = FxHashMap::default();
+        let mut calls = FileCalls::default();
         let mut pending = Vec::new();
         for site in graph.resolved_call_sites() {
-            if !super::usable_ts(facts, &site.file)
-                .is_some_and(|ts| site.is_reachable(ts) && !site.in_conditional_parameters(ts))
+            let Some(ts) = super::usable_ts(facts, &site.file) else {
+                continue;
+            };
+            if !site.is_reachable(ts)
                 || excluded.contains(&(site.file.clone(), site.offset, site.source_callee.clone()))
             {
                 continue;
@@ -43,7 +53,8 @@ impl<'a> Repetition<'a> {
                 .and_then(|map| map.get(&position(site)));
             let mut direct = result.direct(site);
             if let Some(offset) = custom {
-                let Some(method) = positions.invoking_method(graph, facts, &site.file, *offset)
+                let Some(method) =
+                    positions.invoking_method(graph, facts, &site.file, *offset, shared)
                 else {
                     continue;
                 };
@@ -62,7 +73,7 @@ impl<'a> Repetition<'a> {
                     .filter_map(|node| eager_target(facts, site, node))
                 {
                     result.roots.entry(file.clone()).or_default().insert(id);
-                    pending.push((file, id));
+                    pending.push((file, id, site));
                 }
             }
             if matches!(
@@ -73,25 +84,41 @@ impl<'a> Repetition<'a> {
                     | InvocationKind::Construct
             ) || custom.is_some()
             {
-                if let Some(id) = site.caller_id {
+                if let (Some(id), Some(entry)) = (site.caller_id, Entry::at(site, ts)) {
                     calls
-                        .entry((&site.file, id))
-                        .or_insert_with(Vec::new)
+                        .entry(site.file.as_path())
+                        .or_default()
+                        .entry(id)
+                        .or_default()
+                        .entry(entry)
+                        .or_default()
                         .push(site);
                 }
             }
         }
-        while let Some((file, id)) = pending.pop() {
-            if !result.callers.entry(file.clone()).or_default().insert(id) {
-                continue;
-            }
-            if let Some(sites) = calls.get(&(&file, id)) {
-                for site in sites {
-                    pending.extend(
-                        site.target_nodes()
-                            .filter_map(|node| eager_target(facts, site, node)),
-                    );
-                }
+        while let Some((file, id, incoming)) = pending.pop() {
+            if let Some(entries) = calls
+                .get_mut(file.as_path())
+                .and_then(|ids| ids.get_mut(&id))
+            {
+                entries.retain(|entry, sites| {
+                    if !entry.runs(incoming, facts, shared) {
+                        return true;
+                    }
+                    for &site in sites.iter() {
+                        result
+                            .executed
+                            .entry(file.clone())
+                            .or_default()
+                            .insert(position(site));
+                        pending.extend(
+                            site.target_nodes()
+                                .filter_map(|node| eager_target(facts, site, node))
+                                .map(|(file, id)| (file, id, site)),
+                        );
+                    }
+                    false
+                });
             }
         }
         result
@@ -111,15 +138,14 @@ impl<'a> Repetition<'a> {
 
     pub(super) fn repeated(&self, site: &ResolvedCallSite) -> bool {
         self.direct(site)
-            || site.caller_id.is_some_and(|id| {
-                self.callers
-                    .get(&site.file)
-                    .is_some_and(|ids| ids.contains(&id))
-            })
+            || self
+                .executed
+                .get(&site.file)
+                .is_some_and(|sites| sites.contains(&position(site)))
     }
 }
 
-fn position(site: &ResolvedCallSite) -> (u32, Option<CallableId>, bool) {
+fn position(site: &ResolvedCallSite) -> Position {
     (
         site.offset,
         site.caller_id,

@@ -25,6 +25,8 @@ pub struct CallbackFacts {
     pub written_member_values: FxHashMap<(usize, String), Vec<WrittenMemberValue>>,
     /// Calls immediately consumed by an array spread.
     pub array_spread_calls: FxHashSet<u32>,
+    /// Top-level default initializer ranges in parameter order.
+    pub initializer_ranges: FxHashMap<CallableId, Vec<(u32, u32, usize)>>,
     pub discarded_calls: FxHashSet<(u32, u32)>,
     pub generators_with_simple_parameters: FxHashSet<CallableId>,
 }

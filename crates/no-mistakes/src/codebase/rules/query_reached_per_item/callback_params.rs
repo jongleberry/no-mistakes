@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod accounting;
 mod arguments;
+mod defaults;
 mod eager;
 mod effect_index;
 mod emit;

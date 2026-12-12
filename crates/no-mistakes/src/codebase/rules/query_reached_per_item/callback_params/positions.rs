@@ -1,15 +1,16 @@
 use super::super::{CheckFactMap, DepGraph, ResolvedCallSite};
+use super::defaults::Entry;
 use super::{node_callable_key, TsFileFacts};
 use crate::codebase::dependencies::extract::{CallableId, InvocationKind};
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
-type Position = (u32, Option<CallableId>, bool);
+pub(super) type Position = (u32, Option<CallableId>, bool);
 #[derive(Default)]
 pub(super) struct Positions {
     pub(super) sites: FxHashMap<PathBuf, FxHashMap<Position, bool>>,
     pub(super) custom: FxHashMap<PathBuf, FxHashMap<Position, u32>>,
-    invoked: FxHashMap<PathBuf, FxHashSet<CallableId>>,
+    invoked: FxHashMap<PathBuf, FxHashMap<CallableId, FxHashSet<Entry>>>,
 }
 
 impl Positions {
@@ -50,16 +51,19 @@ impl Positions {
                 if !call.bound
                     && call.context == Some(owner)
                     && !ts.value_flow.generator_callables.contains(&owner)
-                    && calls_at(graph, file, call.offset).any(|site| {
-                        site.caller_id == Some(owner)
-                            && site.is_reachable(ts)
-                            && !site.in_conditional_parameters(ts)
-                    })
                 {
-                    self.invoked
-                        .entry(file.to_path_buf())
-                        .or_default()
-                        .insert(owner);
+                    for site in calls_at(graph, file, call.offset)
+                        .filter(|site| site.caller_id == Some(owner) && site.is_reachable(ts))
+                    {
+                        if let Some(entry) = Entry::at(site, ts) {
+                            self.invoked
+                                .entry(file.to_path_buf())
+                                .or_default()
+                                .entry(owner)
+                                .or_default()
+                                .insert(entry);
+                        }
+                    }
                 }
             }
         }
@@ -79,11 +83,19 @@ impl Positions {
         facts: &CheckFactMap,
         file: &Path,
         offset: u32,
+        shared: &super::PerItemParamIndex,
     ) -> Option<&'a ResolvedCallSite> {
         calls_at(graph, file, offset).find(|site| {
             site.target_nodes()
                 .filter_map(|node| node_callable_key(facts, node))
-                .any(|(file, id)| self.invoked.get(&file).is_some_and(|ids| ids.contains(&id)))
+                .any(|(file, id)| {
+                    self.invoked
+                        .get(&file)
+                        .and_then(|ids| ids.get(&id))
+                        .is_some_and(|entries| {
+                            entries.iter().any(|entry| entry.runs(site, facts, shared))
+                        })
+                })
         })
     }
 }

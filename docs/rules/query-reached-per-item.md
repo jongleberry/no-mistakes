@@ -87,6 +87,8 @@ the same way. A caller directive takes precedence when both apply. An outer
 loop that calls the helper or forwards the executor still reports because each
 iteration starts another page walk. This includes a resolved wrapper called
 in a loop, a local closure invoked per item, and a named iterator callback.
+For direct calls, a parameter default runs when the argument is omitted or
+proven `undefined`. Supplying a value skips that initializer.
 A custom `map` method that directly invokes its first parameter inherits
 repetition from a loop around the method call. Returning the callback alone
 does not run it. A synchronous generator runs when its result is spread into

@@ -147,6 +147,15 @@ fn record_callable_eligibility(
         .is_some_and(|rest| !matches!(&rest.rest.argument, BindingIdentifier(_)));
     if conditional {
         if let Some(owner) = collector.current_function_id() {
+            if collector.collect_per_item_calls {
+                for (index, param) in params.items.iter().enumerate() {
+                    if let Some(initializer) = &param.initializer {
+                        let span = initializer.span();
+                        collector.value_flow.callbacks.initializer_ranges.entry(owner)
+                            .or_default().push((span.start, span.end, index));
+                    }
+                }
+            }
             collector
                 .value_flow
                 .formal_parameter_spans

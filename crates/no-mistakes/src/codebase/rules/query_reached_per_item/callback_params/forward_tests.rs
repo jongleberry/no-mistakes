@@ -87,7 +87,7 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
         repetition: &super::super::repetition::Repetition::build(
             &graph,
             &facts,
-            &index.positions,
+            &index,
             &BTreeSet::new(),
             false,
         ),

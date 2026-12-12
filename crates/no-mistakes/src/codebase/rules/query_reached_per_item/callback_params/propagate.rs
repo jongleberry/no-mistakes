@@ -81,7 +81,7 @@ impl PerItemParamIndex {
         let repetition = super::repetition::Repetition::build(
             graph,
             facts,
-            &self.positions,
+            self,
             &excluded_sites,
             exempt_capped_cursor_page_reads,
         );

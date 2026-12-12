@@ -209,7 +209,10 @@ path. Namespace imports, dynamic imports, literal `vi.importActual` or
 For an initialization path, look for static runtime imports, workspace
 re-exports, or a module-scope `await import()` or `require()` of a local
 file or workspace package. Check both the TypeScript alias and the
-workspace entry when they resolve to different files.
+workspace entry when they resolve to different files. Check for imported
+assets, tracked file reads and immediately invoked functions, including
+`.call` and `.apply`. An immediate call inside a deferred loader runs
+when the loader is called.
 Supply a unified diff to compare the previous initializer and the order
 of static runtime loads. Unchanged re-exports keep literal edits narrow.
 Check for module-level construction when tracing an instance field import.

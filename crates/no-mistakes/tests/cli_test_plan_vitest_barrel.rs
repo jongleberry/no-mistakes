@@ -1,6 +1,6 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common::{fixture, run, stdout};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn plan(changed: &str) -> Value {
     plan_fixture("vitest-barrel-by-export", changed)
@@ -132,12 +132,30 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
             &["tests/lazy.test.ts", "tests/registered.test.ts"],
         ),
         (
+            "src/config.json",
+            &["tests/asset.test.ts", "tests/local-loaders.test.ts"],
+        ),
+        (
             "src/local-boot.ts",
-            &["tests/local-await.test.ts", "tests/local-loaders.test.ts"],
+            &[
+                "tests/immediate.test.ts",
+                "tests/local-await.test.ts",
+                "tests/local-loaders.test.ts",
+                "tests/via-call.test.ts",
+            ],
         ),
         (
             "src/local-required.cjs",
-            &["tests/local-loaders.test.ts", "tests/local-require.test.ts"],
+            &[
+                "tests/invoked.test.ts",
+                "tests/local-loaders.test.ts",
+                "tests/local-require.test.ts",
+                "tests/via-apply.test.ts",
+            ],
+        ),
+        (
+            "src/setting.txt",
+            &["tests/local-loaders.test.ts", "tests/resource.test.ts"],
         ),
         ("src/swatches.ts", &["tests/swatches.test.ts"]),
         ("src/shape.ts", &["tests/shape.test.ts"]),

@@ -1,4 +1,7 @@
-type ResourceEdgeBatch = (Vec<Edge>, ResourceEdgeDetails, Vec<ResourceGraphDiagnostic>);
+type ResourceEdgeBatch = (
+    (Vec<Edge>, ResourceEdgeDetails, Vec<ResourceGraphDiagnostic>),
+    FxHashSet<(FileNode, FileNode)>,
+);
 
 fn collect_resource_edges_for_plan(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -10,12 +13,13 @@ fn collect_resource_edges_for_plan(
     let Some(facts) = facts else {
         anyhow::bail!("TS resource facts are required when resource edges are requested");
     };
-    Ok(Some(collect_resource_edges(
+    Ok(Some(collect_timed_resource_edges(
         edge_inputs.root,
         edge_inputs.graph_files.indexable(),
         facts,
         edge_inputs.graph_files.resource_candidates(),
         &edge_inputs.interner,
+        edge_inputs.plan.vitest_barrel_runtime,
     )))
 }
 

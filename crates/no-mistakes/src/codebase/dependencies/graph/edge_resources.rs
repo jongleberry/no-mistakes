@@ -14,18 +14,20 @@ struct ResolvedResourceCall {
     consumer: PathBuf,
     key: ResourceResolutionKey,
     site: ResourceCallSite,
+    eager: bool,
 }
 
 /// Produce canonical consumer → resource edges using only the prepared tracked
 /// inventory. The inventory is never walked from a call site: directory and
 /// glob expansions are memoized for this build and repeated calls reuse them.
-fn collect_resource_edges(
+fn collect_timed_resource_edges(
     root: &Path,
     files: &[PathBuf],
     facts: &dyn TsFactLookup,
     resource_candidates: &[PathBuf],
     interner: &PathInterner,
-) -> (Vec<Edge>, ResourceEdgeDetails, Vec<ResourceGraphDiagnostic>) {
+    trace_initialization: bool,
+) -> ResourceEdgeBatch {
     // Parsing already happened when collecting TS facts.  Each consumer can be
     // filtered independently, so keep this collection parallel and sort below
     // before constructing the canonical graph output.
@@ -48,12 +50,19 @@ fn collect_resource_edges(
                     line: diagnostic.line,
                 })
                 .collect();
+            let evaluation = std::cell::OnceCell::new();
             let calls = file_facts
                 .resource_calls
                 .iter()
                 .filter(|call| resource_is_reachable(call, file_facts, &reachable))
                 .map(|call| ResolvedResourceCall {
                     consumer: consumer.clone(),
+                    eager: trace_initialization
+                        && call.function_scope_id.is_none_or(|id| {
+                            evaluation
+                                .get_or_init(|| import_scopes(file_facts, ImportRoots::Evaluation))
+                                .contains(&id)
+                        }),
                     key: resource_resolution_key(root, consumer, call),
                     site: ResourceCallSite {
                         call_kind: match call.kind {
@@ -83,7 +92,10 @@ fn collect_resource_edges(
         (&left.consumer, &left.key, &left.site).cmp(&(&right.consumer, &right.key, &right.site))
     });
     calls.dedup_by(|left, right| {
-        left.consumer == right.consumer && left.key == right.key && left.site == right.site
+        left.consumer == right.consumer
+            && left.key == right.key
+            && left.site == right.site
+            && left.eager == right.eager
     });
     diagnostics.sort();
     diagnostics.dedup();
@@ -91,7 +103,7 @@ fn collect_resource_edges(
     // Avoid canonicalizing every tracked file when there are no literal calls to
     // expand, which is the common case in projects that only use dynamic paths.
     if calls.is_empty() {
-        return (Vec::new(), fx_map(), diagnostics);
+        return ((Vec::new(), fx_map(), diagnostics), fx_set());
     }
     let candidates = safe_resource_candidates(root, resource_candidates);
     let candidate_set: HashSet<PathBuf> = candidates.iter().cloned().collect();
@@ -112,6 +124,7 @@ fn collect_resource_edges(
             (key, targets)
         })
         .collect();
+    let mut eager = fx_set();
     let mut edges = Vec::new();
     let mut details: ResourceEdgeDetails = fx_map();
     for call in calls {
@@ -119,6 +132,12 @@ fn collect_resource_edges(
             .get(&call.key)
             .expect("every collected resource key has a cached expansion");
         for target in targets {
+            if call.eager {
+                eager.insert((
+                    FileNode::new(interner.intern_path(&call.consumer)),
+                    FileNode::new(interner.intern_path(target)),
+                ));
+            }
             edges.push((
                 NodeId::file_in(interner, call.consumer.as_path()),
                 NodeId::file_in(interner, target),
@@ -138,5 +157,5 @@ fn collect_resource_edges(
         (&left.0, &left.1, left.2.sort_key()).cmp(&(&right.0, &right.1, right.2.sort_key()))
     });
     edges.dedup();
-    (edges, details, diagnostics)
+    ((edges, details, diagnostics), eager)
 }

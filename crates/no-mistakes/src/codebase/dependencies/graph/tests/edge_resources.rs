@@ -15,3 +15,13 @@ mod reachability;
 mod resolution;
 #[path = "../edge_resources_tests/resolution_globs.rs"]
 mod resolution_globs;
+
+fn collect_resource_edges(
+    root: &Path,
+    files: &[PathBuf],
+    facts: &dyn TsFactLookup,
+    candidates: &[PathBuf],
+    interner: &PathInterner,
+) -> (Vec<Edge>, ResourceEdgeDetails, Vec<ResourceGraphDiagnostic>) {
+    collect_timed_resource_edges(root, files, facts, candidates, interner, false).0
+}

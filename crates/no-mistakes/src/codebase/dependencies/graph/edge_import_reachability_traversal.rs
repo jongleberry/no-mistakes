@@ -13,6 +13,13 @@ fn import_scopes(
     let known_scopes = known_function_scopes(facts);
     let index = CallableFileIndex::from_facts(facts);
     let mut by_caller: HashMap<Option<crate::codebase::dependencies::extract::CallableId>, Vec<ReachabilityTransition>> = HashMap::new();
+    for &(caller, callee) in &facts.immediate_calls {
+        by_caller.entry(caller).or_default().push(ReachabilityTransition {
+            callee,
+            requires_constructed_caller: false,
+            constructs_callee: false,
+        });
+    }
     for call in facts.function_calls.iter().filter(|call| {
         // A callback passed to an executing call can run during evaluation.
         // Merely returning a closure only establishes a dependency.

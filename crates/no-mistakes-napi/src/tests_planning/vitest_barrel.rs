@@ -8,8 +8,10 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
             "changedFiles": [
                 "packages/lamp/boot.ts",
                 "packages/lamp/install.ts",
+                "src/config.json",
                 "src/local-boot.ts",
                 "src/local-required.cjs",
+                "src/setting.txt",
                 "src/swatches.ts"
             ]
         })
@@ -22,17 +24,23 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
         plan["groups"][0]["selected"],
         json!([
             "tests/active.test.ts",
+            "tests/asset.test.ts",
             "tests/chained.test.ts",
+            "tests/immediate.test.ts",
             "tests/inline.test.ts",
+            "tests/invoked.test.ts",
             "tests/lazy.test.ts",
             "tests/load.test.ts",
             "tests/local-await.test.ts",
             "tests/local-loaders.test.ts",
             "tests/local-require.test.ts",
             "tests/registered.test.ts",
+            "tests/resource.test.ts",
             "tests/standby.test.ts",
             "tests/started.test.ts",
-            "tests/swatches.test.ts"
+            "tests/swatches.test.ts",
+            "tests/via-apply.test.ts",
+            "tests/via-call.test.ts"
         ])
     );
 }

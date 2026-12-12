@@ -76,14 +76,18 @@ fn eager_vitest_imports(
                     {
                         return None;
                     }
-                    // A relative static import is already an unconditional Import edge.
-                    if import.kind == ImportKind::Static && import.specifier.starts_with('.') {
-                        return None;
-                    }
                     let record = targets.records.get(&import.specifier)?;
                     let ImportTarget::File(target) = &record.target else {
                         return None;
                     };
+                    // Static code imports already have unconditional Import edges.
+                    // AssetImport also represents deferred loads, so retain their timing.
+                    if import.kind == ImportKind::Static
+                        && import.specifier.starts_with('.')
+                        && is_indexable(target)
+                    {
+                        return None;
+                    }
                     let eager = match import.function_scope_id {
                         Some(id) => evaluation
                             .get_or_init(|| import_scopes(file, ImportRoots::Evaluation))

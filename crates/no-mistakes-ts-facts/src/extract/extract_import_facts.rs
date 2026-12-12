@@ -26,6 +26,7 @@ pub struct ImportFacts {
     pub instance_field_imports: Vec<usize>,
     /// Sorted offsets of callbacks passed to calls, distinct from closure ownership.
     pub callback_arguments: Vec<u32>,
+    pub immediate_calls: Vec<(Option<CallableId>, CallableId)>,
     pub imported_bindings: Vec<ImportedBinding>,
     pub exported_bindings: Vec<ExportedBinding>,
     pub callable_aliases: Vec<CallableAlias>,

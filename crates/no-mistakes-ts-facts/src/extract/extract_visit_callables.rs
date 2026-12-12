@@ -82,3 +82,28 @@ fn visit_arrow_function_with_value_flow_scope(
         collector.unreachable_value_binding_after = previous;
     }
 }
+
+// A function literal used as a callee executes when its enclosing scope runs.
+// Calling a generator only creates its iterator.
+fn record_immediate_call(collector: &mut ImportCollector, callee: &Expression<'_>) {
+    use crate::syntax_helpers::unwrap_ts_wrappers;
+    let mut target = unwrap_ts_wrappers(callee);
+    if let Some(member) = target.as_member_expression() {
+        if !matches!(
+            crate::ast::member_property_name(member).as_deref(),
+            Some("call" | "apply")
+        ) {
+            return;
+        }
+        target = unwrap_ts_wrappers(member.object());
+    }
+    match target {
+        Expression::ArrowFunctionExpression(_) => {}
+        Expression::FunctionExpression(function) if !function.generator => {}
+        _ => return,
+    }
+    collector.immediate_calls.push((
+        collector.current_function_id(),
+        CallableId(target.span().start),
+    ));
+}

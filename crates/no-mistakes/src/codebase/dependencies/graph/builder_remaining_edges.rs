@@ -36,7 +36,7 @@ fn collect_remaining_edges(
         forward,
         reverse,
         resource_edge_details,
-        selector_import_sites: _,
+        selector_import_sites,
         resource_diagnostics,
         callable_export_resolutions: _,
         module_files: _,
@@ -125,6 +125,7 @@ fn collect_remaining_edges(
         reverse,
         resource_edge_details,
         resource_diagnostics,
+        selector_import_sites,
         fact_domain,
     );
 

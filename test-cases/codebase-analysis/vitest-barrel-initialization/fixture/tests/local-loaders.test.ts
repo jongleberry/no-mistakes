@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
-import { loadBoot, loadRequired } from '../src/local-loaders'
+import { loadBoot, loadConfig, loadRequired, loadSetting } from '../src/local-loaders'
 
-test('uses both local loaders', async () => {
+test('uses local loaders', async () => {
   expect((await loadBoot()).status).toBe('ready')
+  expect(loadSetting()).toBe('ready')
+  expect(loadConfig().status).toBe('ready')
   expect(loadRequired().status).toBe('ready')
 })

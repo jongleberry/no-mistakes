@@ -1,4 +1,5 @@
 fn visit_call_expression_with_imports(collector: &mut ImportCollector, call: &CallExpression<'_>) {
+    record_immediate_call(collector, &call.callee);
     collector.mark_call_namespace_head(&call.callee);
     if !record_require_import(collector, call) {
         if let Some(callee) = recorded_call_callee(collector, call) {

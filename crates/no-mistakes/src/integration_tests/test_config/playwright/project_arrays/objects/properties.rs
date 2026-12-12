@@ -5,6 +5,14 @@ use crate::integration_tests::test_config::playwright::BrowserSetting;
 use anyhow::Result;
 use oxc_ast::ast::Expression;
 
+fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+    value.is_void()
+        || (value.is_undefined()
+            && !ctx.bindings.contains_key("undefined")
+            && !ctx.imports.contains_key("undefined")
+            && !ctx.functions.contains_key("undefined"))
+}
+
 pub(super) fn merge_property(
     options: &mut Options,
     name: Option<&str>,
@@ -20,6 +28,10 @@ pub(super) fn merge_property(
         Some("use") => {
             let object = match crate::codebase::ts_source::unwrap_ts_wrappers(value) {
                 Expression::ObjectExpression(object) => Some(object),
+                expr if is_undefined(expr, ctx) => {
+                    options.browser_use = Some(Default::default());
+                    return Ok(());
+                }
                 _ => None,
             };
             let read = |key| {
@@ -31,10 +43,11 @@ pub(super) fn merge_property(
                     shared::PropertyLookup::Invalidated(_) => BrowserSetting::Override(None),
                     shared::PropertyLookup::Value(expr) => {
                         let value = shared::expression_value(expr, &ctx.bindings);
-                        BrowserSetting::Override(shared::optional_string(
-                            crate::codebase::ts_source::unwrap_ts_wrappers(value),
-                            ctx.source,
-                        ))
+                        let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
+                        if is_undefined(value, ctx) {
+                            return BrowserSetting::Inherit;
+                        }
+                        BrowserSetting::Override(shared::optional_string(value, ctx.source))
                     }
                 }
             };

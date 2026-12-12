@@ -353,13 +353,17 @@ fn imported_projects_keep_package_aliases_and_project_base_url() {
             "app/orders/page.tsx",
         ],
     );
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 2, "{plan}");
     assert_eq!(
-        plan["selected_tests"].as_array().unwrap().len(),
-        1,
+        selected[0]["test_file"], "suite/browser/route.spec.ts",
         "{plan}"
     );
     assert_eq!(
-        plan["selected_tests"][0]["test_file"], "suite/browser/route.spec.ts",
+        selected[1]["test_file"], "suite/inherited/orders.spec.ts",
         "{plan}"
     );
+    let targets = selected[1]["targets"].as_array().unwrap();
+    let projects: Vec<_> = targets.iter().map(|target| &target["project"]).collect();
+    assert_eq!(projects, ["defaults", "partial"], "{plan}");
 }

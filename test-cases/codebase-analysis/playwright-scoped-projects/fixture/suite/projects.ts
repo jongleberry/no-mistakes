@@ -13,4 +13,6 @@ export const projects = [
     testDir: "remote",
     use: external({ baseURL: "https://ignored.invalid" }),
   },
+  { name: "defaults", testDir: "inherited", use: undefined },
+  { name: "partial", testDir: "inherited", use: { baseURL: undefined } },
 ];

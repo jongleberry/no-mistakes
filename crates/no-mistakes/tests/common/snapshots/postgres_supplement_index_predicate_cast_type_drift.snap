@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "type_drift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict index:public.measurements.explicit_cast_idx (structure), predicate-cast-type-drift.sql:5: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.measurements.untyped_literal_idx (structure), predicate-cast-type-drift.sql:6: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict index:public.measurements.explicit_cast_idx (structure), predicate-cast-type-drift.sql:5: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.measurements.untyped_literal_idx (structure), predicate-cast-type-drift.sql:6: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  }
+}

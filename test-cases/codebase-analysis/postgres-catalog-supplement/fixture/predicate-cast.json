@@ -1,0 +1,52 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": {
+    "invoice_state": {
+      "values": [
+        "paid",
+        "open",
+        "void"
+      ]
+    }
+  },
+  "tables": {
+    "invoices": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "state": {
+          "dataType": "invoice_state",
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "open_invoices_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX open_invoices_idx ON invoices USING btree (id) WHERE (state <> 'paid'::invoice_state)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(state <> 'paid'::invoice_state)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  }
+}

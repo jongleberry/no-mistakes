@@ -72,7 +72,13 @@ fn completed_partition_index_after_detach_keeps_proof_and_reports_drift() {
     let candidate = baseline.clone();
     let mut direct_conflicts = Vec::new();
     let mut ctx = super::super::table::Comparison::new("public.p".into(), &mut direct_conflicts);
-    merge(p, &mut baseline, &candidate, &mut ctx);
+    merge(
+        p,
+        &mut baseline.indexes,
+        &candidate.indexes,
+        |_| None,
+        &mut ctx,
+    );
     assert!(
         direct_conflicts
             .iter()

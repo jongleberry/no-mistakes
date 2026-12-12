@@ -1,4 +1,5 @@
 mod membership;
+pub(in crate::catalog) use membership::unwrap_varchar_cast;
 
 use super::table::Comparison;
 use crate::catalog::normalize_expression;

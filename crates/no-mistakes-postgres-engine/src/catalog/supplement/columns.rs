@@ -5,7 +5,6 @@ mod types;
 pub(super) use types::{equivalent_type, reconcile_type, TypeComparison};
 
 use super::table::Comparison;
-use crate::catalog::normalize_expression;
 use crate::catalog::snapshot::SnapshotTable;
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaRelation,
@@ -173,8 +172,4 @@ pub(super) fn merge(
             &true,
         );
     }
-}
-
-pub(super) fn expression(value: &Option<String>) -> Option<String> {
-    value.as_deref().map(normalize_expression)
 }

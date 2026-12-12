@@ -1,0 +1,306 @@
+{
+  "coverage": "complete",
+  "enums": {
+    "archive.invoice_state": {
+      "values": [
+        "paid",
+        "open"
+      ]
+    },
+    "invoice_state": {
+      "values": [
+        "paid",
+        "open"
+      ]
+    }
+  },
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "public",
+  "tables": {
+    "predicate_events": {
+      "checkConstraints": {},
+      "columns": {
+        "amount": {
+          "collation": null,
+          "comment": null,
+          "dataType": "numeric(10,2)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        },
+        "currency": {
+          "collation": null,
+          "comment": null,
+          "dataType": "character(3)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
+        },
+        "event_date": {
+          "collation": null,
+          "comment": null,
+          "dataType": "date",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "event_time": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp(3) without time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "bigint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "state": {
+          "collation": null,
+          "comment": null,
+          "dataType": "archive.invoice_state",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "status": {
+          "collation": null,
+          "comment": null,
+          "dataType": "character varying(20)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {
+        "open_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX open_events_idx ON public.predicate_events USING btree (id) WHERE (state IS DISTINCT FROM 'paid'::archive.invoice_state)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(state IS DISTINCT FROM 'paid'::archive.invoice_state)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "paid_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX paid_events_idx ON public.predicate_events USING btree (id) WHERE (NOT (state IS DISTINCT FROM 'paid'::archive.invoice_state))",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(NOT (state IS DISTINCT FROM 'paid'::archive.invoice_state))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "paid_status_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX paid_status_idx ON public.predicate_events USING btree (id) WHERE ((status)::text = 'paid'::text)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "((status)::text = 'paid'::text)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "positive_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX positive_events_idx ON public.predicate_events USING btree (id) WHERE (amount > '0'::numeric)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(amount > '0'::numeric)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "recent_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX recent_events_idx ON public.predicate_events USING btree (id) WHERE (event_time >= '2026-01-01 00:00:00.001'::timestamp without time zone)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(event_time >= '2026-01-01 00:00:00.001'::timestamp without time zone)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "usd_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX usd_events_idx ON public.predicate_events USING btree (id) WHERE (currency = 'USD'::bpchar)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(currency = 'USD'::bpchar)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    }
+  },
+  "views": {
+    "events_by_date": {
+      "columns": {
+        "event_date": {
+          "dataType": "date",
+          "ordinalPosition": 2
+        },
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT id,\n    event_date\n   FROM predicate_events;",
+      "indexes": {
+        "recent_materialized_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX recent_materialized_events_idx ON public.events_by_date USING btree (id) WHERE (event_date >= '2026-01-01'::date)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(event_date >= '2026-01-01'::date)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        }
+      },
+      "materialized": true
+    }
+  }
+}

@@ -18,6 +18,14 @@ pub(super) fn strip_redundant_nesting(expression: Expr) -> Expr {
             op,
             right: Box::new(strip_comparison_operand(*right)),
         },
+        Expr::IsDistinctFrom(left, right) => Expr::IsDistinctFrom(
+            Box::new(strip_comparison_operand(*left)),
+            Box::new(strip_comparison_operand(*right)),
+        ),
+        Expr::IsNotDistinctFrom(left, right) => Expr::IsNotDistinctFrom(
+            Box::new(strip_comparison_operand(*left)),
+            Box::new(strip_comparison_operand(*right)),
+        ),
         Expr::Cast {
             kind,
             expr,
@@ -56,7 +64,7 @@ fn strip_cast_target(expression: Expr) -> Expr {
     }
 }
 
-fn is_comparison(op: &BinaryOperator) -> bool {
+pub(super) fn is_comparison(op: &BinaryOperator) -> bool {
     matches!(
         op,
         BinaryOperator::Eq

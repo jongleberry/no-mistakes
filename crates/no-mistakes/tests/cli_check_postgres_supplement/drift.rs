@@ -1,0 +1,184 @@
+use super::fixture;
+use std::process::Command;
+
+#[test]
+fn postgres_supplement_index_predicate_literal_casts_are_not_conflicts() {
+    let root = fixture();
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_index_predicate_literal_casts",
+        &[
+            (
+                "literal_cast",
+                root.clone(),
+                root.join("predicate-cast.yml"),
+            ),
+            (
+                "control",
+                root.clone(),
+                root.join("predicate-cast-control.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let report = &reports["literal_cast"]["report"];
+    assert_eq!(report["warnings"].as_array().unwrap().len(), 0);
+    assert_eq!(report["rules"].as_array().unwrap().len(), 0);
+    let control = &reports["control"]["report"];
+    assert!(control["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning
+            .as_str()
+            .unwrap()
+            .contains("catalog conflict index:public.invoices.open_invoices_idx")));
+}
+
+#[test]
+fn postgres_supplement_index_predicate_cast_type_drift_is_a_conflict() {
+    let root = fixture();
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_index_predicate_cast_type_drift",
+        &[(
+            "type_drift",
+            root.clone(),
+            root.join("predicate-cast-type-drift.yml"),
+        )],
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    let result = &reports["type_drift"];
+    assert_eq!(result["exitCode"], 1);
+    let conflicts = result["report"]["incomplete"][0]["message"]
+        .as_str()
+        .unwrap();
+    assert!(conflicts.contains(
+        "Error: PostgreSQL catalog conflict index:public.measurements.explicit_cast_idx"
+    ));
+    assert!(conflicts.contains(
+        "Error: PostgreSQL catalog conflict index:public.measurements.untyped_literal_idx"
+    ));
+    assert!(!conflicts.contains("matching_casts_idx"));
+}
+
+#[test]
+fn postgres_supplement_index_predicate_reprint_evidence_check_json_snapshot() {
+    let root = fixture();
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_index_predicate_reprint_evidence",
+        &[
+            (
+                "matching",
+                root.clone(),
+                root.join("predicate-cast-reprints.yml"),
+            ),
+            (
+                "enum_schema_drift",
+                root.clone(),
+                root.join("predicate-cast-reprints-enum-drift.yml"),
+            ),
+        ],
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    assert_eq!(reports["matching"]["exitCode"], 0);
+    assert_eq!(
+        reports["matching"]["report"]["warnings"],
+        serde_json::json!([])
+    );
+    assert_eq!(reports["enum_schema_drift"]["exitCode"], 1);
+    let conflicts = reports["enum_schema_drift"]["report"]["incomplete"][0]["message"]
+        .as_str()
+        .unwrap();
+    assert!(conflicts.contains("column:public.predicate_events.state (dataType)"));
+    assert!(conflicts.contains("index:public.predicate_events.open_events_idx (structure)"));
+    assert!(!conflicts.contains("recent_events_idx"));
+    assert!(!conflicts.contains("recent_materialized_events_idx"));
+}
+
+#[test]
+fn postgres_supplement_lagging_catalog_preserves_catalogued_findings() {
+    let root = fixture();
+    let cases = [
+        ("baseline", root.clone(), root.join("lagging-baseline.yml")),
+        (
+            "lagging_sql",
+            root.clone(),
+            root.join("lagging-catalog.yml"),
+        ),
+        (
+            "lagging_opaque",
+            root.clone(),
+            root.join("lagging-catalog-opaque.yml"),
+        ),
+    ];
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_lagging_catalog",
+        &cases,
+        &[],
+        &[],
+    );
+    for name in ["baseline", "lagging_sql", "lagging_opaque"] {
+        let report = &reports[name];
+        assert_eq!(report["exitCode"], 1, "{name}: {report}");
+        let rules = report["report"]["rules"].as_array().unwrap();
+        assert!(
+            rules.iter().any(|finding| {
+                finding["rule"] == "postgres-table-shape" && finding["target"] == "table:accounts"
+            }),
+            "{name}: {rules:?}"
+        );
+        assert!(
+            rules.iter().any(|finding| {
+                finding["rule"] == "postgres-required-comments"
+                    && finding["target"] == "table:accounts"
+            }),
+            "{name}: {rules:?}"
+        );
+    }
+
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("lagging-catalog.yml"))
+        .args(["--catalog-conflict-treatment", "skip", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let skip_report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let rules = skip_report["rules"].as_array().unwrap();
+    assert!(rules.iter().any(|f| f["rule"] == "postgres-table-shape"));
+    assert!(rules
+        .iter()
+        .any(|f| f["rule"] == "postgres-required-comments"));
+}
+
+#[test]
+fn postgres_supplement_default_only_drift_keeps_migration_evidence() {
+    let root = fixture();
+    let config = root.join("default-only-drift.yml");
+    for treatment in [None, Some("database"), Some("skip")] {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        cmd.args(["check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(&config);
+        if let Some(treatment) = treatment {
+            cmd.args(["--catalog-conflict-treatment", treatment]);
+        }
+        let output = cmd.args(["--format", "json"]).output().unwrap();
+        assert_eq!(output.status.code(), Some(0));
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let rules = report["rules"].as_array().unwrap();
+        assert!(rules.is_empty(), "{report}");
+        assert!(
+            report["warnings"].as_array().unwrap().iter().any(|w| {
+                let msg = w.as_str().unwrap_or("");
+                msg.contains("table:public.events") && msg.contains("defaultOnly")
+            }),
+            "{report}"
+        );
+    }
+}

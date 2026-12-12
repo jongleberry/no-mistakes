@@ -5,11 +5,12 @@ use sqlparser::ast::{
 };
 
 mod casts;
+pub(in crate::catalog) use casts::unwrap_varchar_cast;
 mod functions;
 mod quantified;
 use casts::{
     in_list_literal, is_matching_string_expr, literal_expr, matching_string_column,
-    strip_unqualified_string_literal_cast, unnest, unwrap_varchar_cast,
+    strip_unqualified_string_literal_cast, unnest,
 };
 use functions::{is_builtin_text_function, wrap_if_binary};
 use quantified::parse_quantified;

@@ -1,0 +1,73 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "measurements": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "score": {
+          "dataType": "double precision",
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "explicit_cast_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX explicit_cast_idx ON measurements USING btree (id) WHERE (score > '0.1'::double precision)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(score > '0.1'::double precision)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "untyped_literal_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX untyped_literal_idx ON measurements USING btree (id) WHERE (score > '0.2'::real)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(score > '0.2'::real)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "matching_casts_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX matching_casts_idx ON measurements USING btree (id) WHERE ((score > '0.3'::real) AND (score < '0.4'::double precision))",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "((score > '0.3'::real) AND (score < '0.4'::double precision))",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  }
+}

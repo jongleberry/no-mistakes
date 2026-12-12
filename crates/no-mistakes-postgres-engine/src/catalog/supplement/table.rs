@@ -74,7 +74,7 @@ pub(super) fn merge(
     );
     columns::merge(relation, baseline, candidate, scopes, &mut context);
     constraints::merge(relation, baseline, candidate, &mut context);
-    indexes::merge(relation, baseline, candidate, &mut context);
+    indexes::merge_table(relation, baseline, candidate, scopes.0, &mut context);
     partitions::merge(relation, baseline, candidate, &mut context);
     if relation.coverage.triggers.is_proven() {
         super::triggers::merge(relation, baseline, candidate, scopes.0, &mut context);

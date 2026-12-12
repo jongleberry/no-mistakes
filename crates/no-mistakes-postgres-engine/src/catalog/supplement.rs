@@ -10,6 +10,7 @@ use std::path::Path;
 
 mod columns;
 mod constraints;
+pub(super) use constraints::unwrap_varchar_cast;
 mod coverage;
 mod coverage_state;
 mod drops;

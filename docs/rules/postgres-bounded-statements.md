@@ -8,6 +8,10 @@ See [rationale](../../plugins/no-mistakes/skills/no-mistakes/references/rules/po
 
 See [proof cases](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md).
 
+When an inner join fixes each input’s primary key to a constant, it can
+return at most one row. A catalog warning about an unrelated migration-only
+table leaves that proof intact when the database catalog confirms both keys.
+
 With migration-only evidence, the rule still checks unrelated relations when
 replay proves the dependencies of a conditional index drop. The scoped warning
 identifies each omitted relation and its available migration locations.

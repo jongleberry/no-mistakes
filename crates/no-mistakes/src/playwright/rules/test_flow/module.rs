@@ -1,13 +1,18 @@
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
-use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
+use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use crate::fx::FxHashSet;
 use crate::playwright::test_flow::Class;
 use std::path::Path;
 
+mod registrar;
+
 pub(super) struct Modules<'a> {
     pub facts: &'a CheckFactMap,
-    pub graph: &'a DepGraph,
+    graph: &'a DepGraph,
+    session: &'a AnalysisSession,
+    registrars: registrar::RegistrarProofs<'a>,
 }
 
 enum Export<'a> {
@@ -15,6 +20,11 @@ enum Export<'a> {
     Expect,
     OtherRunner,
     Local(&'a Path, &'a CheckFileFacts, &'a str),
+}
+
+enum ImportedExport<'a> {
+    Runner(Option<Export<'a>>),
+    File(&'a Path),
 }
 
 impl Export<'_> {
@@ -38,45 +48,19 @@ struct ExportSearch<'a> {
 }
 
 fn is_other_runner(specifier: &str) -> bool {
-    matches!(
-        specifier,
-        "vitest" | "@jest/globals" | "node:test" | "bun:test"
-    )
+    ["vitest", "@jest/globals", "node:test", "bun:test"].contains(&specifier)
 }
 
 type Resolution<'a> = Result<Option<Export<'a>>, &'static str>;
 
 impl<'a> Modules<'a> {
-    pub fn registrar(&self, importer: &'a Path, import: &ImportRef) -> Result<bool, &'static str> {
-        let mut search = ExportSearch::default();
-        let mut next = self.import(importer, &import.specifier, &import.name, &mut search)?;
-        while let Some(export) = next {
-            match export {
-                Export::Test => return Ok(true),
-                Export::Expect | Export::OtherRunner => return Ok(false),
-                Export::Local(file, facts, name) => {
-                    let initializer = facts
-                        .fixture_initializers
-                        .as_ref()
-                        .and_then(|fixtures| fixtures.values.get(name))
-                        .ok_or(
-                            "the local registrar export has no resolvable fixture initializer",
-                        )?;
-                    if !initializer.wrappers.is_empty() {
-                        return Err(
-                            "the registrar fixture initializer uses an unsupported wrapper",
-                        );
-                    }
-                    next = self.import(
-                        file,
-                        &initializer.import.specifier,
-                        &initializer.import.name,
-                        &mut search,
-                    )?;
-                }
-            }
+    pub fn new(facts: &'a CheckFactMap, graph: &'a DepGraph, session: &'a AnalysisSession) -> Self {
+        Self {
+            facts,
+            graph,
+            session,
+            registrars: Default::default(),
         }
-        Err("the registrar export could not be found")
     }
 
     pub fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool {
@@ -116,23 +100,44 @@ impl<'a> Modules<'a> {
         name: &str,
         search: &mut ExportSearch<'a>,
     ) -> Resolution<'a> {
+        match self.imported_export(importer, specifier, name)? {
+            ImportedExport::Runner(export) => Ok(export),
+            ImportedExport::File(file) => self.search_file(file, name, search),
+        }
+    }
+
+    fn imported_export(
+        &self,
+        importer: &Path,
+        specifier: &str,
+        name: &str,
+    ) -> Result<ImportedExport<'a>, &'static str> {
         if specifier == "@playwright/test" {
-            return Ok(match name {
+            return Ok(ImportedExport::Runner(match name {
                 "test" => Some(Export::Test),
                 "expect" => Some(Export::Expect),
                 _ => None,
-            });
+            }));
         }
         if is_other_runner(specifier) {
-            return Ok(Some(Export::OtherRunner));
+            return Ok(ImportedExport::Runner(Some(Export::OtherRunner)));
         }
-        let Some(ImportTarget::File(file)) = self.graph.import_target(importer, specifier) else {
-            return Err("the imported module could not be resolved");
-        };
+        self.graph
+            .resolved_import_file(importer, specifier)
+            .map(ImportedExport::File)
+            .ok_or("the imported module could not be resolved")
+    }
+
+    fn search_file(
+        &self,
+        file: &'a Path,
+        name: &str,
+        search: &mut ExportSearch<'a>,
+    ) -> Resolution<'a> {
         if search.active.len() >= 32 || search.visits >= 128 {
             return Err("module resolution exceeded the export search limit");
         }
-        let key = (file.as_path(), name.to_string());
+        let key = (file, name.to_string());
         if !search.active.insert(key.clone()) {
             return Ok(None);
         }

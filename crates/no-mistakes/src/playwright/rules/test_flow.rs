@@ -92,11 +92,12 @@ pub(crate) fn check_prepared(
         return Ok(Vec::new());
     }
     if let (Some(prepared), Some(graph)) = (prepared, graph) {
+        let modules = module::Modules::new(facts, graph, session);
         let mut findings = prepared
             .fact_plan
             .flow_tests()
             .par_iter()
-            .flat_map_iter(|file| evaluate::check_file(root, file, facts, graph, session, sources))
+            .flat_map_iter(|file| evaluate::check_file(root, file, &modules, session, sources))
             .collect::<Vec<_>>();
         crate::codebase::rules::sort_findings(&mut findings);
         return Ok(findings);

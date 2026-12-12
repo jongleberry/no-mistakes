@@ -34,3 +34,34 @@ fn check_and_playwright_reports_keep_disjoint_same_named_projects() {
     }))).unwrap();
     assert_eq!(report_results(&output), [standalone_check, standalone_playwright]);
 }
+
+#[test]
+fn playwright_flow_spec_parse_diagnostic_matches_check_and_analyze_project() {
+    let source = repo_fixture(&[
+        "test-cases", "check-runner", "playwright-test-flow", "fixture",
+    ]);
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let config = ".no-mistakes-parse-error.yml";
+    let standalone = parse_json(
+        crate::check_json_impl(crate::options::test_json_arg(json!({
+            "root": root,
+            "config": config,
+        })))
+        .unwrap(),
+    );
+    let failure = &standalone["incomplete"][0];
+    assert_eq!(failure["consumer"], "playwright-test-flow");
+    assert_eq!(failure["file"], "e2e/parse-error.spec.ts");
+    let message = failure["message"].as_str().unwrap();
+    assert!(message.contains("Expected `}` but found `EOF`"), "{message}");
+    assert!(!message.contains("parse-error.spec.ts"), "{message}");
+
+    let batch = analyze_project_json_impl(crate::options::test_json_arg(json!({
+        "root": root,
+        "config": config,
+        "reports": [{ "type": "check" }],
+    })))
+    .unwrap();
+    assert_eq!(report_results(&batch), [standalone]);
+}

@@ -215,8 +215,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/ordinary-setup.spec.ts",
+          "message": "test on line 90: could not resolve the Playwright trial option at the statement on line 93"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/parse-error.spec.ts",
-          "message": "parsing e2e/parse-error.spec.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
         },
         {
           "consumer": "playwright-test-flow",
@@ -906,8 +911,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/ordinary-setup.spec.ts",
+          "message": "test on line 90: could not resolve the Playwright trial option at the statement on line 93"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/parse-error.spec.ts",
-          "message": "parsing e2e/parse-error.spec.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1413,6 +1423,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Playwright project `in-scope` has a missing test directory `scoped/missing`"
         }
       ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "registrar_proofs": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],

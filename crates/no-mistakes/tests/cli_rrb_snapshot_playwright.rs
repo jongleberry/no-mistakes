@@ -100,6 +100,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 ".no-mistakes.yml",
             ),
             c(
+                "registrar_proofs",
+                "playwright-test-flow/registrar-proofs",
+                ".no-mistakes.yml",
+            ),
+            c(
                 "app_fanout_graph_only",
                 "playwright-test-flow/fixture",
                 ".no-mistakes-apps.yml",

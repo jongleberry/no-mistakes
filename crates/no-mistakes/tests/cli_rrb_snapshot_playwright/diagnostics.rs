@@ -119,3 +119,81 @@ fn playwright_test_flow_fixture_covers_paths_format_for_an_existing_rule() {
         }
     }
 }
+
+#[test]
+fn playwright_test_flow_parse_diagnostic_uses_a_relative_file_and_preserves_detail() {
+    let (_, root, config) = c(
+        "parse-error",
+        "playwright-test-flow/fixture",
+        ".no-mistakes-parse-error.yml",
+    );
+    for format in ["json", "github"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(&config)
+            .args(["--format", format, "--lock-timeout", "0"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{format}: {output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(stderr.starts_with("incomplete playwright-test-flow e2e/parse-error.spec.ts:"));
+        assert!(stderr.contains("Expected `}` but found `EOF`"), "{stderr}");
+        assert!(
+            !stderr.contains(&no_mistakes_invocation::RepoPath::slash_os_display(&root)),
+            "{stderr}"
+        );
+        if format == "json" {
+            let report: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+            let failure = &report["incomplete"][0];
+            assert_eq!(failure["file"], "e2e/parse-error.spec.ts");
+            let message = failure["message"].as_str().unwrap();
+            assert!(
+                message.contains("Expected `}` but found `EOF`"),
+                "{message}"
+            );
+            assert!(!message.contains("parse-error.spec.ts"), "{message}");
+        } else {
+            assert!(stdout
+                .starts_with("::error file=e2e/parse-error.spec.ts,title=playwright-test-flow::"));
+            assert!(stdout.contains("Expected `}` but found `EOF`"), "{stdout}");
+        }
+    }
+}
+
+#[test]
+fn playwright_test_flow_proves_a_barrel_export_once_across_spec_files() {
+    let (_, root, config) = c(
+        "registrar-proofs",
+        "playwright-test-flow/registrar-proofs",
+        ".no-mistakes.yml",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(&config)
+        .args([
+            "--format",
+            "json",
+            "--jobs",
+            "2",
+            "--lock-timeout",
+            "0",
+            "--verbose-timings",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    let counter = stderr
+        .lines()
+        .find(|line| line.starts_with("[work] playwright.flow_registrar_proofs: "));
+    assert_eq!(
+        counter,
+        Some("[work] playwright.flow_registrar_proofs: 1"),
+        "{stderr}"
+    );
+}

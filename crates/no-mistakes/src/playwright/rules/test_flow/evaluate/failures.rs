@@ -35,6 +35,7 @@ pub(super) fn report_failure(
 }
 
 pub(super) fn report_source_failure(
+    root: &Path,
     session: &AnalysisSession,
     sources: &SourceStore,
     file: &Path,
@@ -46,11 +47,12 @@ pub(super) fn report_source_failure(
     {
         return;
     }
+    let parser_prefix = format!("parsing {}: ", file.display());
     session.record_check_failure(CheckFailure {
         consumer: RULE_ID.into(),
-        file: Some(file.to_owned()),
+        file: Some(crate::playwright::fsutil::relative_string(root, file).into()),
         property: None,
-        message: error.into(),
+        message: error.strip_prefix(&parser_prefix).unwrap_or(error).into(),
     });
 }
 

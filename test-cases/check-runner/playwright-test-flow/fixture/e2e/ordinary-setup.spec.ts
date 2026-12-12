@@ -55,10 +55,12 @@ test("a later spread can enable an action", async ({ page }) => {
 });
 
 test("a known action clears the need to resolve other trial options", async ({ page }) => {
-  await page.goto("/orders");
-  await expect(page).toHaveURL("/orders");
-  await page.getByRole("button").click({ trial: isDryRun() });
-  await page.getByRole("button").click();
+  await page.goto("data:text/html,<button onclick=\"this.textContent='Refreshed'\">Refresh</button>");
+  const button = page.getByRole("button");
+  await expect(button).toHaveText("Refresh");
+  await button.click({ trial: process.env.PLAYWRIGHT_TRIAL === "1" });
+  await button.click();
+  await expect(button).toHaveText("Refreshed");
 });
 
 test("counts a file upload with a spread-built payload", async ({ page }) => {
@@ -83,4 +85,10 @@ test("counts a drag with its target preceding the options", async ({ page }) => 
   await expect(page).toHaveURL("/orders");
   await page.getByRole("listitem").dragTo(page.getByRole("list"), { trial: false });
   await page.dragAndDrop("#order", "#destination", { trial: false });
+});
+
+test("a runtime-dependent trial option alone leaves interaction unproved", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("button").click({ trial: process.env.PLAYWRIGHT_TRIAL === "1" });
 });

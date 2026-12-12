@@ -168,8 +168,8 @@ pub(crate) fn next_policy_chunk(
     start: usize,
     end: usize,
 ) -> PolicyChunk {
-    #[cfg(test)]
-    super::POLICY_CHUNKS.with(|count| count.set(count.get() + 1));
+    #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+    super::tests::POLICY_CHUNKS.set(super::tests::POLICY_CHUNKS.get() + 1);
     let mut boundary = StatementBoundary::default();
     for (index, token) in tokens.iter().enumerate().take(end).skip(start) {
         if boundary.terminator(&token.token) {

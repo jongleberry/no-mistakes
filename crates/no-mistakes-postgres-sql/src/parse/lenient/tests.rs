@@ -81,11 +81,11 @@ fn foreign_replay_reuses_policy_boundaries() {
     let sql = include_str!(
         "../../../../../fixtures/postgres/schema-supplement/foreign-partition/unsupported-atomic-routine.sql"
     );
-    super::POLICY_CHUNKS.set(0);
+    POLICY_CHUNKS.set(0);
     crate::migration::policy_facts_with_locations(sql, &[], &[], None, false);
-    let policy = super::POLICY_CHUNKS.replace(0);
+    let policy = POLICY_CHUNKS.replace(0);
     crate::migration::extract_migration_facts(sql);
-    let migration = super::POLICY_CHUNKS.replace(0);
+    let migration = POLICY_CHUNKS.replace(0);
     assert!(policy > 0);
     assert_eq!(migration, policy);
 }
@@ -94,9 +94,9 @@ fn foreign_replay_reuses_policy_boundaries() {
 fn rejected_rule_actions_preserve_raw_foreign_server_ordinals() {
     let sql =
         include_str!("../../../../../fixtures/postgres-facts/source/foreign-rule-boundaries.sql");
-    super::POLICY_CHUNKS.set(0);
+    POLICY_CHUNKS.set(0);
     let facts = crate::migration::extract_migration_facts(sql);
-    assert_eq!(super::POLICY_CHUNKS.replace(0), 0);
+    assert_eq!(POLICY_CHUNKS.replace(0), 0);
     let orders: Vec<_> = facts
         .schema_events
         .iter()
@@ -109,4 +109,8 @@ fn rejected_rule_actions_preserve_raw_foreign_server_ordinals() {
         .map(|event| (event.line, event.source_order.as_slice()))
         .collect();
     assert_eq!(orders, [(6, &[4][..])]);
+}
+
+thread_local! {
+    pub(super) static POLICY_CHUNKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }

@@ -162,11 +162,6 @@ pub(super) fn keyword_of(token: &Token) -> Option<Keyword> {
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
-#[cfg(test)]
-thread_local! {
-    static POLICY_CHUNKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 /// Preserve raw semicolon ordinals while identifying CREATE RULE action lists
 /// in the same pass that collects significant policy tokens.
 pub(crate) fn policy_chunks(

@@ -111,7 +111,7 @@ impl<'a> Projector<'a, '_> {
         }
     }
 
-    fn default_path_members_stable(&mut self) -> bool {
+    pub(super) fn default_path_members_stable(&mut self) -> bool {
         if let Some(stable) = self.immutable.default_path_members {
             return stable;
         }
@@ -134,6 +134,7 @@ impl<'a> Projector<'a, '_> {
                             .is_none_or(|symbol| self.path_object_calls_only(symbol))
                     })
             });
+        let stable = stable && self.required_path_objects_stable();
         self.immutable.default_path_members = Some(stable);
         stable
     }
@@ -145,6 +146,10 @@ pub(in super::super) fn path_loaded_without_bindings(
     facts
         .loads
         .iter()
+        // Ordinary requires are audited together with the default imports.
+        .filter(|load| {
+            load.kind != "require" || !matches!(load.specifier.as_str(), "path" | "node:path")
+        })
         .chain(&facts.created_requires)
         .any(|load| path_family(&load.specifier))
 }

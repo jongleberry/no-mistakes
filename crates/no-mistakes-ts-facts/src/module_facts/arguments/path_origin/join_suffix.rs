@@ -4,17 +4,18 @@ use oxc_ast::ast::{Expression, TemplateLiteral};
 impl PathOrigin {
     /// Only a proven suffix survives an opaque prefix or lossy projection.
     pub fn fixed_components(&self, glob: bool) -> impl Iterator<Item = &String> {
-        self.proven_components()
-            .iter()
-            .take_while(move |part| !glob || !part.contains(['*', '?']))
-    }
-
-    fn proven_components(&self) -> &[String] {
-        if self.dynamic || self.inexact_components || self.ambiguous_segments {
-            &self.segments[self.segments.len().saturating_sub(self.known_join_suffix)..]
+        let start = if self.dynamic || self.inexact_components || self.ambiguous_segments {
+            self.segments.len().saturating_sub(self.known_join_suffix)
         } else {
-            &self.segments
-        }
+            0
+        };
+        let cwd = self.glob_cwd_len.unwrap_or_default();
+        self.segments
+            .iter()
+            .enumerate()
+            .skip(start)
+            .take_while(move |(index, part)| !glob || *index < cwd || !part.contains(['*', '?']))
+            .map(|(_, part)| part)
     }
 
     /// A slash in the final literal separates it from the interpolation.

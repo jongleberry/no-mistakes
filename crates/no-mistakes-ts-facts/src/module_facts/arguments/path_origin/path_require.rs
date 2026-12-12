@@ -28,8 +28,11 @@ impl<'a> Projector<'a, '_> {
         {
             return false;
         }
+        if !self.default_path_members_stable() {
+            return false;
+        }
         match &binding.id {
-            BindingPattern::BindingIdentifier(_) => namespace && self.path_object_calls_only(symbol),
+            BindingPattern::BindingIdentifier(_) => namespace,
             BindingPattern::ObjectPattern(pattern) if !namespace => pattern.properties.iter().any(|property| {
                 !property.key.is_computed()
                     && crate::ast::property_key_name(&property.key).as_deref() == Some(name)
@@ -37,6 +40,59 @@ impl<'a> Projector<'a, '_> {
             }),
             _ => false,
         }
+    }
+
+    /// Every require shares the mutable default export. Reject escapes and
+    /// direct writes even when they occur through another load.
+    pub(super) fn required_path_objects_stable(&self) -> bool {
+        let nodes = self.semantic.nodes();
+        let scoping = self.semantic.scoping();
+        scoping
+            .root_unresolved_references()
+            .get(&oxc_str::Ident::from("require"))
+            .into_iter()
+            .flatten()
+            .all(|reference| {
+                let call_id = nodes.parent_id(scoping.get_reference(*reference).node_id());
+                let AstKind::CallExpression(call) = nodes.kind(call_id) else {
+                    return true;
+                };
+                if !self
+                    .global_require_call_source(call)
+                    .is_some_and(|module| matches!(module.as_str(), "path" | "node:path"))
+                {
+                    return true;
+                }
+                let AstKind::VariableDeclarator(binding) = nodes.parent_kind(call_id) else {
+                    return false;
+                };
+                match &binding.id {
+                    BindingPattern::BindingIdentifier(local) => local
+                        .symbol_id
+                        .get()
+                        .is_some_and(|symbol| self.path_object_calls_only(symbol)),
+                    BindingPattern::ObjectPattern(pattern) => {
+                        pattern.properties.iter().all(|property| {
+                            !property.key.is_computed()
+                                && matches!(
+                                    crate::ast::property_key_name(&property.key).as_deref(),
+                                    Some(
+                                        "join"
+                                            | "resolve"
+                                            | "dirname"
+                                            | "sep"
+                                            | "delimiter"
+                                            | "basename"
+                                            | "extname"
+                                            | "relative"
+                                            | "normalize"
+                                    )
+                                )
+                        })
+                    }
+                    _ => false,
+                }
+            })
     }
 
     pub(super) fn path_object_calls_only(&self, symbol: SymbolId) -> bool {

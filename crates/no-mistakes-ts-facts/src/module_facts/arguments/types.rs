@@ -17,14 +17,12 @@ pub enum ArgumentValue {
 pub struct ArgumentValues {
     pub values: Vec<ArgumentValue>,
     pub spread_from: Option<usize>,
-    /// Where the first argument's path comes from, for calls through an
-    /// imported binding. `None` for every other call.
+    /// First argument path for calls through imported bindings.
     pub path: Option<PathOrigin>,
 }
 /// The base a path expression is resolved against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PathAnchor {
-    /// The directory or URL of the current module.
     Module,
     /// `process.cwd()`, which is the live repository for a test run.
     Cwd,
@@ -32,7 +30,6 @@ pub enum PathAnchor {
     Temp,
     /// The process-wide temporary directory, which the test does not own.
     SharedTemp,
-    /// A relative literal, resolved against the process working directory.
     Relative,
     Absolute,
     /// A parameter, mutable binding, or any expression this pass cannot follow.
@@ -50,8 +47,10 @@ pub struct PathOrigin {
     pub segments: Vec<String>,
     /// True when a component after the anchor is not a literal.
     pub dynamic: bool,
-    /// Number of final components a native join proves after an unknown prefix.
+    /// Proven trailing components after an unknown prefix.
     pub known_join_suffix: usize,
+    /// Literal cwd prefix length. Even an empty prefix can carry an environment or parameter anchor.
+    pub glob_cwd_len: Option<usize>,
     /// Component boundaries depend on the path separator.
     pub ambiguous_segments: bool,
     /// A parent step still present when the filesystem receives the path.

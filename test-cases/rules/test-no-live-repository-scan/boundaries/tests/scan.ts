@@ -7,4 +7,6 @@ export function scan() {
   globSync(process.env.EARLY_ROOT!);
   readdirSync(process.env.LATE_ROOT!);
   readdirSync(process.env.JOIN_ROOT!);
+  globSync("*.json", { cwd: process.env.LATE_ROOT });
+  globSync("*.json", { cwd: "suites/case?/fixtures" });
 }

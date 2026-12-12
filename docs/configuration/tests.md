@@ -186,6 +186,9 @@ checks rather than silently dropping the setup mock.
 When `projects` is absent, the root `testDir` determines where to look for tests.
 A variable such as `projects: projectList` can point elsewhere. The check reports
 incomplete project selection because scanning only the root could miss those tests.
+Flow checks still run for known projects and explicit `testInclude` paths.
+Selecting a named config keeps unrelated project-list errors out of its report.
+Test planning retains projects that runner discovery can resolve through imports.
 
 Static `testMatch` and `testIgnore` accept string globs, RegExp literals, and
 arrays mixing both at the config root or within `projects`. Regexes match the

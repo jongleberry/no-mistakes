@@ -11,12 +11,24 @@ pub(crate) fn fact_plan(
     let mut merged: Option<PlaywrightFactPlan> = None;
     for settings in settings {
         let plan = merged.get_or_insert_with(Default::default);
-        crate::playwright::analysis::pipeline::extend_standalone_fact_plan(
+        // Runner discovery may resolve imported project lists beyond the
+        // route extractor's static subset. Keep its inventory usable.
+        let mut warnings = Vec::new();
+        let config = crate::playwright::playwright_config::load_selected(
+            root,
+            &settings.playwright_configs,
+            settings.project.as_deref(),
+            Some(&visible_paths.source_store_for(root)),
+            Some(&mut warnings),
+        )?;
+        plan.add_matcher_warnings(settings.project.clone(), warnings);
+        crate::playwright::analysis::pipeline::extend_fact_plan_with_config(
             plan,
             root,
             settings,
             crate::playwright::analysis::types::UniqueSelectorPolicy::default(),
             visible_paths,
+            &config,
         )?;
     }
     Ok(merged)

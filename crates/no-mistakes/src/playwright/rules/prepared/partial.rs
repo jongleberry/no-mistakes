@@ -85,7 +85,7 @@ pub(super) fn apply_failures(
     errors: &ConfigFailures,
     failures: &mut Vec<CheckFailure>,
 ) -> bool {
-    let previous_failures = failures.len();
+    let mut blocked = false;
     for (path, project, config_name, error) in errors {
         let unrelated = project
             .as_deref()
@@ -111,19 +111,21 @@ pub(super) fn apply_failures(
                         .any(|(_, config)| config.name.as_deref() == Some(selected))
             });
         if !unrelated && !unrelated_config {
+            blocked |= !selection.test_flow || !error.is::<playwright_config::UnresolvedProjects>();
             failures.extend(selection_failures(selection, Some(path), error));
         }
     }
-    if failures.len() != previous_failures {
+    if blocked {
         return false;
     }
     settings
         .playwright_configs
         .retain(|path| loaded.iter().any(|(loaded_path, _)| loaded_path == path));
     if settings.playwright_configs.is_empty()
-        || !loaded.iter().any(|(path, config)| {
-            settings.playwright_configs.contains(path) && !config.projects.is_empty()
-        })
+        || settings.test_include.is_empty()
+            && !loaded.iter().any(|(path, config)| {
+                settings.playwright_configs.contains(path) && !config.projects.is_empty()
+            })
     {
         return false;
     }

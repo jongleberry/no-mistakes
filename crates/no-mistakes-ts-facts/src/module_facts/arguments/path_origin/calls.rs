@@ -96,10 +96,12 @@ impl<'a> Projector<'a, '_> {
         ) {
             return Err(CwdError::Inexact);
         }
-        let (mut paths, unknown) = self.object_shape(options, 0);
+        let (mut paths, unknown) = self.project_object(options, 0, |origin, value| (origin, value));
         match paths.remove("cwd") {
-            Some(ref cwd) if array && !self.array_cwd(options, cwd) => Err(CwdError::Unknown),
-            Some(mut cwd) => {
+            Some((ref cwd, value)) if array && !self.array_cwd(value, cwd) => {
+                Err(CwdError::Unknown)
+            }
+            Some((mut cwd, _)) => {
                 cwd.clear_glob_syntax();
                 Ok(Some(cwd))
             }

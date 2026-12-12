@@ -155,3 +155,13 @@ fn downstream_ownership_guards_check_json_snapshot() {
     assert_eq!(live[2]["file"], "glob-escape.test.ts");
     assert_eq!(live[2]["line"], 21);
 }
+
+#[test]
+fn array_glob_cwd_after_spread_check_json_snapshot() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6503", "");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6503",
+        &[("spread", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

@@ -127,7 +127,9 @@ For `glob(pattern, { cwd })` or `glob([pattern], { cwd })` with caller-supplied
 arguments, pass an owned `cwd` and a simple relative pattern such as
 `**/*.txt` from every reachable caller.
 For array patterns, pass a fixed `cwd` or a single parameter that already holds
-the working directory.
+the working directory. In `{ ...options, cwd }`, the explicit parameter wins
+even when the spread might supply its own directory. In `{ cwd, ...options }`,
+an unknown spread can override the directory, so the advisory remains.
 A relative suffix that climbs above the owned directory, or `dirname` of the
 owned directory itself, does not remain owned. Accessor-bearing objects and
 object literals that set `__proto__` remain opaque to property/default proofs.

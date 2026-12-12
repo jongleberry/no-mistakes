@@ -120,6 +120,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 ".no-mistakes.yml",
             ),
             c(
+                "locator_options",
+                "playwright-test-flow/locator-options",
+                ".no-mistakes.yml",
+            ),
+            c(
                 "registrar_proofs",
                 "playwright-test-flow/registrar-proofs",
                 ".no-mistakes.yml",

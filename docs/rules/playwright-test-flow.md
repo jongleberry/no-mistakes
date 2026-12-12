@@ -24,6 +24,12 @@ obtained through `await page.waitForEvent("popup")` has its own page identity.
 Assertions on another page and generic boolean assertions leave the
 navigation unchecked.
 
+A locator field initialized in a page-object constructor can use either
+`{ name: "Panel" }` or `` { name: `Panel` } ``. Both let the check follow the
+page object and report missing assertions and actions. A substitution such
+as `` { name: `Panel ${page.url()}` } `` makes the flow `incomplete` because
+evaluating the option can run code.
+
 The `incomplete` report gives the test's file, line, and reason when the
 registrar for a callback with a `page` or `context` fixture cannot be resolved,
 or when the evaluator cannot follow a statement in a Playwright test. This includes ambiguous re-exports, unsupported fixture wrappers or page-object

@@ -46,12 +46,17 @@ pub(super) fn collect<'ast>(
                 if object.properties.iter().all(|property| matches!(property,
                     ObjectPropertyKind::ObjectProperty(property)
                         if !property.key.is_computed()
-                            && property.value.get_inner_expression().is_literal()))),
+                            && is_literal_option(&property.value)))),
             ..ContainerFacts::default()
         },
     };
     visitor.visit_expression(expression);
     visitor.facts
+}
+
+fn is_literal_option(value: &Expression<'_>) -> bool {
+    let value = value.get_inner_expression();
+    value.is_literal() || value.is_no_substitution_template()
 }
 
 struct References<'a, 'b, 'ast> {

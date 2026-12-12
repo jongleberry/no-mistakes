@@ -1406,6 +1406,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "locator_options": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/panel.spec.ts",
+          "message": "test on line 28: could not resolve a supported page-object class or constructor at the statement on line 29"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/panel.spec.ts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await panel.open();"
+        },
+        {
+          "file": "e2e/panel.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"quoted name without checks\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/panel.spec.ts",
+          "line": 6,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await panel.open();"
+        },
+        {
+          "file": "e2e/panel.spec.ts",
+          "line": 9,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"template name without checks\", async ({ page }) => {"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "missing_test_dir": {
     "exitCode": 1,
     "report": {

@@ -128,7 +128,7 @@ fn executes_check(constraint: &SqlSchemaConstraintDef) -> bool {
         if calls_routine(expression))
 }
 
-fn calls_routine(expr: &sqlparser::ast::Expr) -> bool {
+pub(super) fn calls_routine(expr: &sqlparser::ast::Expr) -> bool {
     use std::ops::ControlFlow;
     // A built-in spelling alone cannot exclude user-defined overloads.
     crate::erased_visit_fn::visit_expressions(expr, |node| match node {

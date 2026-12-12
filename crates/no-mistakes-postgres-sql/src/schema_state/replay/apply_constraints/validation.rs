@@ -22,7 +22,9 @@ pub(in crate::schema_state::replay) fn validate(
         return;
     }
     if let Some(check) = relation.check_constraints.get_mut(name) {
-        check.validated = true;
+        // Validation runs after this ALTER has bound its CHECKs. A routine
+        // can install a shadowing type before the next statement binds.
+        let mut may_create_type = validate_check(check);
         if !only && !check.no_inherit {
             for descendant in resolve::inheritance_order(state, &key).into_iter().skip(1) {
                 if let Some(inherited) = state
@@ -31,9 +33,20 @@ pub(in crate::schema_state::replay) fn validate(
                     .and_then(|relation| relation.check_constraints.get_mut(name))
                     .filter(|check| check.inheritance_count > 0)
                 {
-                    inherited.validated = true;
+                    may_create_type |= validate_check(inherited);
                 }
             }
         }
+        if may_create_type {
+            state.fresh_type_schemas.clear();
+        }
     }
+}
+
+fn validate_check(check: &mut crate::schema_state::SchemaCheckConstraint) -> bool {
+    !std::mem::replace(&mut check.validated, true)
+        && check
+            .expression
+            .as_deref()
+            .is_none_or(super::super::type_inventory::calls_routine)
 }

@@ -1470,7 +1470,9 @@ catalog rule maps `check` to the existing async `check()` runtime export and
 `analyzeProject()` check reports; it adds no runtime export. Named option types
 are exported from `no-mistakes`. Both reports use the selected migrations to
 resolve domain casts on CHECK expressions, including type absence in a schema
-created unconditionally during replay. See [catalog checks](node-api/postgres-catalog.md).
+created unconditionally during replay. Validating a deferred CHECK that can call a
+routine invalidates that evidence for later casts. See
+[catalog checks](node-api/postgres-catalog.md).
 
 The [`postgres-polymorphic-target`](rules/postgres-polymorphic-target.md)
 catalog rule runs through async `check()` and `analyzeProject()` check reports;

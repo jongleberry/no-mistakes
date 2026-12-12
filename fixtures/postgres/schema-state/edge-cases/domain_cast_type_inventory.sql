@@ -214,3 +214,21 @@ CREATE FUNCTION public.inline_check(integer) RETURNS boolean LANGUAGE sql
 AS 'CREATE DOMAIN inline_items.item_id AS integer; SELECT true';
 ALTER TABLE public.validation_seed ADD COLUMN checked_id integer CHECK (public.inline_check(checked_id));
 CREATE TABLE public.inline_check_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE TABLE public.review_rows (id integer);
+INSERT INTO public.review_rows VALUES (1);
+CREATE SCHEMA review_items;
+SET search_path TO review_items, public;
+CREATE FUNCTION public.review_id(integer) RETURNS boolean LANGUAGE sql
+AS 'CREATE DOMAIN review_items.item_id AS integer; SELECT true';
+ALTER TABLE public.review_rows ADD CONSTRAINT review_check CHECK (public.review_id(id)) NOT VALID;
+ALTER TABLE public.review_rows ADD CONSTRAINT positive_check CHECK (id > 0) NOT VALID;
+ALTER TABLE public.review_rows VALIDATE CONSTRAINT positive_check;
+CREATE TABLE public.before_review_cast (CHECK (NULL::item_id IS NULL));
+ALTER TABLE public.review_rows VALIDATE CONSTRAINT review_check;
+CREATE TABLE public.after_review_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA repeat_items;
+SET search_path TO repeat_items, public;
+ALTER TABLE public.review_rows VALIDATE CONSTRAINT review_check;
+CREATE TABLE public.repeat_review_cast (CHECK (NULL::item_id IS NULL));

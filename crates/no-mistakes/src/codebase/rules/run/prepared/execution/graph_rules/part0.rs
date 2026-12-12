@@ -70,12 +70,13 @@ pub(super) fn collect(
                 Ok(())
             })();
             if let Some(session) = session {
-                if session.capture_check_result(consumer, result)?.is_none() {
-                    session.record_application_failure_analysis_gaps(
+                if let Err(error) = result {
+                    session.capture_application_error(
                         root,
                         config,
                         consumer,
                         shared.graph_file_universe(),
+                        error,
                     )?;
                 }
             } else {
@@ -112,12 +113,13 @@ pub(super) fn collect(
                 Ok(())
             })();
             if let Some(session) = session {
-                if session.capture_check_result(consumer, result)?.is_none() {
-                    session.record_application_failure_analysis_gaps(
+                if let Err(error) = result {
+                    session.capture_application_error(
                         root,
                         config,
                         consumer,
                         shared.graph_file_universe(),
+                        error,
                     )?;
                 }
             } else {

@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [unknown-path.sql]
+reportUnusedAllowEntries: advise
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      plural:
+        enabled: true
+        ignorePatterns: ['^retired_jobs$']

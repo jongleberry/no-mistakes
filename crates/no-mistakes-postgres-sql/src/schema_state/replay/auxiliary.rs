@@ -47,6 +47,11 @@ pub(super) fn drop_column_dependents(
     }
 }
 
+pub(super) fn record_enum_gap(state: &mut SchemaState, event: &Event) {
+    state.enum_creation_gaps += usize::from(matches!(event, Event::ConditionalEnumCreation { .. }));
+    state.enum_label_only_gaps += usize::from(event.changes_only_enum_labels());
+}
+
 pub(super) fn apply(
     state: &mut SchemaState,
     event: &Event,
@@ -106,9 +111,7 @@ pub(super) fn apply(
                 "conditional schema statement may execute",
                 at,
             );
-            state.enum_creation_gaps +=
-                usize::from(matches!(event, Event::ConditionalEnumCreation { .. }));
-            state.enum_label_only_gaps += usize::from(event.changes_only_enum_labels());
+            record_enum_gap(state, event);
             routine_gaps::record_scope(state, routine_scope);
         }
         Event::Relation {

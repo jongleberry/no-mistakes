@@ -1,6 +1,5 @@
 use super::events::{SqlSchemaEvent, SqlSchemaEventKind as Kind};
-use super::model::SchemaProvenance;
-use super::SchemaState;
+use super::{model::SchemaProvenance, SchemaState};
 use crate::migration_order::cmp_sql_rel;
 use crate::types::SqlSchemaFileFacts;
 mod alter;
@@ -132,7 +131,7 @@ fn apply_event<'a>(
             resolve::poison_all_defined(state, &categories, reason, &provenance);
         }
         if let Kind::Auxiliary(event) = &event.kind {
-            state.enum_label_only_gaps += usize::from(event.changes_only_enum_labels());
+            auxiliary::record_enum_gap(state, event);
             auxiliary::record_opaque_routine(state, event, false);
         }
         return;

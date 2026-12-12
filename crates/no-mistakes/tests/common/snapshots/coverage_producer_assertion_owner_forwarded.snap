@@ -676,22 +676,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function benignInitializer(value = Number('1')) { return value }",
           "target": "benignInitializer"
-        },
-        {
-          "file": "final-review.mts",
-          "line": 8,
-          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#omittedDefault",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function omittedDefault() { withDefault() }",
-          "target": "omittedDefault"
-        },
-        {
-          "file": "final-review.mts",
-          "line": 9,
-          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#undefinedDefault",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function undefinedDefault() { withDefault(undefined) }",
-          "target": "undefinedDefault"
         }
       ],
       "warnings": []

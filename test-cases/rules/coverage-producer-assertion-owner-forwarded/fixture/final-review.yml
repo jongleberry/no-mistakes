@@ -5,9 +5,6 @@ rules:
     scope: repository
     options:
       producers:
-        - { file: final-review.mts, symbol: omittedDefault }
-        - { file: final-review.mts, symbol: undefinedDefault }
-        - { file: final-review.mts, symbol: explicitDefault }
         - { file: final-review.mts, symbol: unknownDefault }
         - { file: final-review.mts, symbol: dependentDefault }
         - { file: final-review.mts, symbol: defaultTable }

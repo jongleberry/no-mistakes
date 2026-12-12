@@ -1,8 +1,7 @@
 use super::coordinates::{body_position, OrderIndex};
 use crate::migration::dynamic::execution::{ExecutionState, RollbackableBlocks};
 use crate::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
-use sqlparser::parser::Parser;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::TokenWithSpan;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
@@ -50,41 +49,20 @@ impl ForeignEvents {
 
     pub(super) fn retain_top_level(
         &mut self,
-        tokens: &[TokenWithSpan],
+        starts: &[(usize, usize)],
         positions: &OrderIndex,
         rollbackable: &mut BTreeMap<usize, RollbackableBlocks>,
     ) {
-        if self.events.is_empty() && rollbackable.is_empty() {
-            return;
-        }
-        // Position ordinals count raw semicolons. Keep those ordinals and
-        // retain only candidates at parser-backed top-level statement starts.
-        let parser = Parser::new(crate::source::dialect_for(tokens))
-            .with_tokens_with_locations(tokens.to_vec());
-        let mut cursor = 0;
-        let mut starts = BTreeSet::new();
-        while cursor < tokens.len() {
-            let chunk = crate::parse::next_policy_chunk(tokens, &parser, cursor, tokens.len());
-            if let Some(first) = tokens[chunk.head]
-                .iter()
-                .find(|token| !matches!(token.token, Token::Whitespace(_)))
-            {
-                starts.insert((
-                    first.span.start.line as usize,
-                    first.span.start.column as usize,
-                ));
-            }
-            cursor = chunk.next;
-        }
+        // Raw semicolon ordinals still order transaction and body events.
         self.events.retain(|item| {
             positions
                 .get(&item.event.source_order[..1])
-                .is_some_and(|start| starts.contains(start))
+                .is_some_and(|start| starts.binary_search(start).is_ok())
         });
         rollbackable.retain(|body, _| {
             positions
                 .get(&[*body])
-                .is_some_and(|start| starts.contains(start))
+                .is_some_and(|start| starts.binary_search(start).is_ok())
         });
     }
 

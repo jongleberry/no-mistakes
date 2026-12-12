@@ -14,10 +14,8 @@ pub(super) fn record(
     tokens: &[TokenWithSpan],
     procedural: bool,
     kinds: &mut Vec<SqlStatementKind>,
-) {
-    if !tokens.iter().any(|token| word(token, "ATOMIC")) {
-        return;
-    }
+) -> Vec<(usize, usize)> {
+    let mut starts = Vec::new();
     let parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
     let mut regions = vec![(0..tokens.len(), false)];
     let mut seen: FxHashSet<_> = kinds
@@ -34,6 +32,16 @@ pub(super) fn record(
             region.start
         };
         let chunk = next_policy_chunk(tokens, &parser, start, region.end);
+        // Keep the outer head even when recovery rejects a utility statement.
+        if !inside {
+            if let Some(first) = tokens[region.start..chunk.head.end]
+                .iter()
+                .find(|t| !matches!(t.token, Token::Whitespace(_)))
+            {
+                let start = first.span.start;
+                starts.push((start.line as usize, start.column as usize));
+            }
+        }
         if let Some((kind, line)) = inside.then(|| classify(&tokens[chunk.head])).flatten() {
             let kind = kind.to_string();
             if seen.insert((line, kind.clone())) {
@@ -45,6 +53,7 @@ pub(super) fn record(
             regions.push((body, true));
         }
     }
+    starts
 }
 
 fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {

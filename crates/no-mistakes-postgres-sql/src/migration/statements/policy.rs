@@ -1,8 +1,9 @@
 //! Narrow syntactic projections cover PostgreSQL utility grammar gaps without
 //! pretending unsupported statements have an unrelated AST shape.
+use crate::migration::table_events::Positions;
 use crate::parse::{normalize_copy_data_for_tokens, unicode::tokenize_raw_unicode};
 use crate::types::{SqlPolicyClause, SqlPolicyClauseUse, SqlSchemaFileFacts, SqlStatementKind};
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::TokenWithSpan;
 
 mod atomic;
 pub(in crate::migration) use atomic::conditional_action;
@@ -61,13 +62,19 @@ pub(in super::super) fn record(
     sql: &str,
     body: (bool, bool),
     facts: &mut SqlSchemaFileFacts,
+    positions: Option<&mut Positions>,
 ) -> PolicySpans {
-    let spans = direct(sql, body, facts);
+    let spans = direct(sql, body, facts, positions);
     // Dollar-quoted DO bodies are already peeled into AST metadata. Only the
     // new token facts need this projection; do not duplicate existing metadata.
     for body in super::super::dynamic::peeled_schema_bodies(sql) {
         let mut nested = SqlSchemaFileFacts::default();
-        direct(&body.sql, (true, body.starts_in_declarations), &mut nested);
+        direct(
+            &body.sql,
+            (true, body.starts_in_declarations),
+            &mut nested,
+            None,
+        );
         for mut kind in nested.statement_kinds {
             kind.line = body.source_line(kind.line);
             facts.statement_kinds.push(kind);
@@ -89,11 +96,22 @@ fn direct(
     sql: &str,
     (procedural, mut declarations): (bool, bool),
     facts: &mut SqlSchemaFileFacts,
+    mut positions: Option<&mut Positions>,
 ) -> PolicySpans {
     let mut spans = PolicySpans::default();
     let normalized = normalize_copy_data_for_tokens(sql);
     let tokens = tokenize_raw_unicode(&normalized);
-    for code in significant_chunks(&tokens) {
+    let atomic = tokens.iter().any(|t| word(t, "ATOMIC"));
+    let track_rules = !atomic && positions.is_some() && tokens.iter().any(|t| word(t, "RULE"));
+    let mut starts = Vec::new();
+    for (ordinal, (outer, code)) in crate::parse::policy_chunks(&tokens, track_rules).enumerate() {
+        if let Some(positions) = positions.as_deref_mut() {
+            positions.record_raw(&code, ordinal, procedural);
+        }
+        if let Some(first) = code.first().filter(|_| outer) {
+            let start = first.span.start;
+            starts.push((start.line as usize, start.column as usize));
+        }
         let start = statement_head::scan(&code, procedural, &mut declarations);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
         spans.record(statement, procedural);
@@ -106,19 +124,14 @@ fn direct(
         facts.clause_uses.extend(extension_version(statement));
         settings::collect(statement, &code, &mut facts.setting_uses);
     }
-    atomic::record(&tokens, procedural, &mut facts.statement_kinds);
+    // Parser-backed atomic boundaries disambiguate CASE aliases from expressions.
+    if atomic {
+        starts = atomic::record(&tokens, procedural, &mut facts.statement_kinds);
+    }
+    if let Some(positions) = positions.filter(|_| atomic || track_rules) {
+        positions.retain_top_level(&starts);
+    }
     spans
-}
-
-fn significant_chunks(tokens: &[TokenWithSpan]) -> impl Iterator<Item = Vec<&TokenWithSpan>> {
-    tokens
-        .split(|token| matches!(token.token, Token::SemiColon))
-        .map(|chunk| {
-            chunk
-                .iter()
-                .filter(|token| !matches!(token.token, Token::Whitespace(_)))
-                .collect()
-        })
 }
 
 fn extension_version(statement: &[&TokenWithSpan]) -> Option<SqlPolicyClauseUse> {

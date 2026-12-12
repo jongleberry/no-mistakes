@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.recreated_view (follow-up-view-cascade.sql:25, follow-up-view-cascade.sql:26, follow-up-view-cascade.sql:30), public.uncertain_view (follow-up-view-cascade.sql:15, follow-up-view-cascade.sql:18, follow-up-view-cascade.sql:19, follow-up-view-cascade.sql:29) because migrations were uncertain"
       ]
     }
   },
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.archived_parent (follow-up-view-cascade-candidates.sql:24), public.child_view (follow-up-view-cascade-candidates.sql:17, follow-up-view-cascade-candidates.sql:27, follow-up-view-cascade-candidates.sql:28), public.grandchild_view (follow-up-view-cascade-candidates.sql:27, follow-up-view-cascade-candidates.sql:29) because migrations were uncertain"
       ]
     }
   },
@@ -64,7 +64,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.archived_parent (follow-up-view-cascade-root.sql:10), public.archived_table (follow-up-view-cascade-root.sql:13), public.child_view (follow-up-view-cascade-root.sql:9, follow-up-view-cascade-root.sql:16), public.moved_child (follow-up-view-cascade-root.sql:9, follow-up-view-cascade-root.sql:19), public.table_child (follow-up-view-cascade-root.sql:12), public.table_moved (follow-up-view-cascade-root.sql:12, follow-up-view-cascade-root.sql:21) because migrations were uncertain"
       ]
     }
   },
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.sample_view (follow-up-view-cascade-table.sql:5, follow-up-view-cascade-table.sql:8, follow-up-view-cascade-table.sql:10) because migrations were uncertain"
       ]
     }
   },
@@ -101,7 +101,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.sample_view (follow-up-view-create.sql:6) because migrations were uncertain"
       ]
     }
   },
@@ -115,7 +115,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.archived_other (follow-up-view-kind.sql:9), public.archived_sample (follow-up-view-kind.sql:8), public.other_view (follow-up-view-kind.sql:5, follow-up-view-kind.sql:13), public.sample_view (follow-up-view-kind.sql:4, follow-up-view-kind.sql:12) because migrations were uncertain"
       ]
     }
   },
@@ -143,7 +143,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.moved (follow-up-view-rename.sql:10, follow-up-view-rename.sql:11), public.sample_view (follow-up-view-rename.sql:10) because migrations were uncertain"
       ]
     }
   },
@@ -166,7 +166,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.moved_alternate (follow-up-view-rename-cascade.sql:20, follow-up-view-rename-cascade.sql:21, follow-up-view-rename-cascade.sql:25), public.moved_other (follow-up-view-rename-cascade.sql:19, follow-up-view-rename-cascade.sql:24), public.other_view (follow-up-view-rename-cascade.sql:19) because migrations were uncertain"
       ]
     }
   }

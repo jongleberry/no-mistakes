@@ -72,6 +72,8 @@ index name uncertain. Catalog comparison skips inherited foreign keys on
 ordinary leaves, matching the generated catalog. Migration-backed query checks
 retain those foreign keys for writes directly to a leaf. When database facts
 win a conflict, a dropped parent key no longer excuses a write to that leaf.
+The selected parent supplies inherited keys even after a rename or a local
+leaf change. A nested partitioned table keeps its own observed constraints.
 
 The [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 rule also runs through async `check()` and prepared `analyzeProject()` check

@@ -185,6 +185,9 @@ independent constraint evidence throughout the attached subtree and links to
 matching ordinary child indexes. Catalog comparison includes inherited foreign
 keys on partitioned nodes and only local foreign keys on ordinary leaves. A
 local key with the same name as a replayed clone still counts as drift.
+Database-backed query checks combine local leaf keys with the selected
+parent’s current keys, including renamed keys. Nested partitioned tables
+already report their effective keys in the catalog.
 Dropping the parent index removes its linked child indexes. Detachment clears
 the links and removes the cloned triggers.
 

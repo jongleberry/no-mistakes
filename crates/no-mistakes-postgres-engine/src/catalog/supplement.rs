@@ -14,6 +14,9 @@ mod coverage;
 mod coverage_state;
 mod drops;
 mod indexes;
+mod leaf_keys;
+#[cfg(test)]
+mod leaf_keys_tests;
 mod merge;
 mod model;
 mod objects;
@@ -67,6 +70,9 @@ impl CatalogSupplement {
         let mut locations = self.locations.clone();
         locations.record_migration_indexes(&snapshot);
         let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
+        if treatment == CatalogTreatment::Database {
+            leaf_keys::inherit(&mut catalog);
+        }
         catalog.locations = locations;
         catalog.set_skipped_objects(skipped);
         let observed = match treatment {

@@ -208,3 +208,17 @@ test("the copy check flags a title edit, a missing source, a missing copy, and a
   const unlisted = check([], io({}, current));
   assert.match(unlisted[0].problem, /copies docs\/a\.md but is not listed/);
 });
+
+test("bundled references preserve source code while rewriting adjacent prose links", () => {
+  const { check, header } = require("../../scripts/skill-references.cjs");
+  const doc = "docs/sample.md";
+  const source = readFileSync(join(repoRoot, "fixtures/skill-references/sample.md"), "utf8");
+  const expected = header(doc) + source.replace("[notes](notes.md)", "notes");
+  const io = {
+    readDoc: () => source,
+    readCopy: () => expected,
+    listCopyFiles: () => [],
+  };
+
+  assert.deepEqual(check([{ doc, kind: "pure" }], io), []);
+});

@@ -42,5 +42,17 @@ pub(in crate::catalog::supplement) fn matching_column_type<'a>(
         migration.enum_type.as_ref(),
         observed_schema,
     );
-    equivalent_type(&replayed_type, observed_type).then_some(observed_type)
+    if equivalent_type(&replayed_type, observed_type) {
+        return Some(observed_type);
+    }
+    // Unscoped replay qualifies local enum columns, but the predicate still
+    // uses the catalog's search path. Only undo that exact qualification.
+    let (owner, _) = migration.enum_type.as_ref()?;
+    if owner != observed_schema? {
+        return None;
+    }
+    let schema = no_mistakes_postgres_sql::idents::pg_quote_ident(owner);
+    observed_type
+        .strip_prefix(&format!("{schema}."))
+        .filter(|bare| *bare == replayed_type)
 }

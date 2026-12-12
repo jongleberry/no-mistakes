@@ -1,5 +1,6 @@
 "use strict";
 
+const { isNavigationLocator } = require("./playwright-locator-catalog");
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { staticString } = require("./playwright-static-call-alias");
@@ -9,25 +10,6 @@ const { resolveModuleBinding } = require("./module-binding");
 const { memberName, patternKey } = require("./playwright-static-call");
 
 const INPUT_DEVICES = new Set(["keyboard", "mouse", "touchscreen"]);
-const LOCATORS = new Set([
-  "locator",
-  "frameLocator",
-  "getByAltText",
-  "getByLabel",
-  "getByPlaceholder",
-  "getByRole",
-  "getByTestId",
-  "getByText",
-  "getByTitle",
-  "filter",
-  "first",
-  "last",
-  "nth",
-  "and",
-  "or",
-  "contentFrame",
-  "owner",
-]);
 
 function navigationMemberName(node, context) {
   const target = unwrapExpression(node);
@@ -132,7 +114,7 @@ function valueOf(node, context, bindings, seen = new Set()) {
   if (node?.type === "CallExpression" && !node.optional && !node.callee.optional) {
     const receiver = valueOf(node.callee.object, context, bindings, seen);
     const method = receiver?.page ? navigationMemberName(node.callee, context) : null;
-    if (LOCATORS.has(method) || (method === "describe" && receiver?.kind === "locator")) {
+    if (isNavigationLocator(method, receiver?.kind)) {
       return { kind: "locator", page: receiver.page };
     }
   }

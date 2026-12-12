@@ -1,5 +1,6 @@
 "use strict";
 
+const { isLocatorMethod } = require("./playwright-locator-catalog");
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
@@ -9,29 +10,6 @@ const { navigationMemberName, valueOf, bindArgument } = require("./playwright-na
 const { callMemory } = require("./playwright-no-voided-locator-calls");
 const { assignedAfterBinding, propertyAssigned } = require("./playwright-no-voided-locator-writes");
 const { patternKey, staticString } = require("./playwright-static-call-alias");
-
-const LOCATOR_CREATORS = new Set([
-  "locator",
-  "frameLocator",
-  "getByAltText",
-  "getByLabel",
-  "getByPlaceholder",
-  "getByRole",
-  "getByTestId",
-  "getByText",
-  "getByTitle",
-]);
-const LOCATOR_CHAINS = new Set([
-  "filter",
-  "first",
-  "last",
-  "nth",
-  "and",
-  "or",
-  "contentFrame",
-  "owner",
-  "describe",
-]);
 
 function returnedExpression(fn) {
   if (fn.body.type !== "BlockStatement") return fn.body;
@@ -184,10 +162,7 @@ function locatorValue(node, context, bindings, active = new Set(), aliases = new
       if (owner && propertyAssigned(owner, member, context)) return null;
       return receiver.fixtures.get(member) ?? null;
     }
-    if (
-      (receiver?.kind === "page" && LOCATOR_CREATORS.has(member)) ||
-      (receiver?.kind === "locator" && (LOCATOR_CREATORS.has(member) || LOCATOR_CHAINS.has(member)))
-    ) {
+    if (isLocatorMethod(member, receiver?.kind)) {
       return { kind: "locator" };
     }
     return null;

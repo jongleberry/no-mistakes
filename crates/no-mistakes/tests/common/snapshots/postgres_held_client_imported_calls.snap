@@ -365,6 +365,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/shadow.ts",
           "import": "finish",
+          "line": 118,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/shadow.ts",
+          "import": "finish",
           "line": 34,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",

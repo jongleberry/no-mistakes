@@ -226,7 +226,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
 
     let flow_shapes = &reports["flow_shapes"];
     assert_eq!(flow_shapes["exitCode"], 1);
-    assert_eq!(flow_shapes["report"]["rules"].as_array().unwrap().len(), 27);
+    assert_eq!(flow_shapes["report"]["rules"].as_array().unwrap().len(), 28);
 
     let same_file_ext = &reports["same_file_external_fetch"];
     assert_eq!(same_file_ext["exitCode"], 1);

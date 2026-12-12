@@ -91,3 +91,29 @@ export async function defaults(url) {
   }
   await finish();
 }
+
+export async function queryAfterRelease() {
+  const client = await pool.connect();
+  async function finish() {
+    client.release();
+    await pool.query("select 1");
+  }
+  await finish();
+}
+
+export async function boundSpread(args) {
+  async function finish(connection) {
+    connection.release();
+  }
+  const run = finish.bind(null, ...args);
+  await run();
+}
+
+export async function queryBeforeRelease() {
+  const client = await pool.connect();
+  async function finish() {
+    await pool.query("select 1");
+    client.release();
+  }
+  await finish();
+}

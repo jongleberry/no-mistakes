@@ -180,3 +180,37 @@ $$;
 CREATE TABLE IF NOT EXISTS public.optional_items_view AS SELECT public.install_view_type();
 SET search_path TO view_query_items, public;
 CREATE TABLE public.uncertain_view_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE TABLE public.validation_seed (id integer);
+INSERT INTO public.validation_seed VALUES (1);
+CREATE SCHEMA materialized_items;
+SET search_path TO materialized_items, public;
+CREATE FUNCTION public.seed_view() RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN materialized_items.item_id AS integer; SELECT 1';
+CREATE VIEW public.unexecuted AS SELECT public.seed_view();
+CREATE TABLE public.plain_view_cast (CHECK (NULL::item_id IS NULL));
+CREATE MATERIALIZED VIEW public.populated AS SELECT public.seed_view();
+CREATE TABLE public.materialized_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA overload_items;
+SET search_path TO overload_items, public;
+CREATE FUNCTION public.nextval(integer) RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN overload_items.item_id AS integer; SELECT 1';
+ALTER TABLE public.validation_seed ADD COLUMN sequence_id integer DEFAULT nextval(123);
+CREATE TABLE public.overload_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA validation_items;
+SET search_path TO validation_items, public;
+CREATE FUNCTION public.seed_check(integer) RETURNS boolean LANGUAGE sql
+AS 'CREATE DOMAIN validation_items.item_id AS integer; SELECT true';
+ALTER TABLE public.validation_seed ADD CONSTRAINT deferred_check CHECK (public.seed_check(id)) NOT VALID;
+CREATE TABLE public.not_valid_cast (CHECK (NULL::item_id IS NULL));
+ALTER TABLE public.validation_seed ADD CONSTRAINT immediate_check CHECK (public.seed_check(id));
+CREATE TABLE public.validated_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA inline_items;
+SET search_path TO inline_items, public;
+CREATE FUNCTION public.inline_check(integer) RETURNS boolean LANGUAGE sql
+AS 'CREATE DOMAIN inline_items.item_id AS integer; SELECT true';
+ALTER TABLE public.validation_seed ADD COLUMN checked_id integer CHECK (public.inline_check(checked_id));
+CREATE TABLE public.inline_check_cast (CHECK (NULL::item_id IS NULL));

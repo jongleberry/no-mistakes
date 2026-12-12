@@ -1,5 +1,6 @@
 use crate::schema_state::{
-    SchemaState, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEventKind as Kind,
+    SchemaState, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaConstraintDef,
+    SqlSchemaEventKind as Kind,
 };
 
 pub(super) fn record_type_creation(state: &mut SchemaState, kind: &Kind) {
@@ -9,7 +10,18 @@ pub(super) fn record_type_creation(state: &mut SchemaState, kind: &Kind) {
     let (owner, created) = match kind {
         Kind::CreateTable(table) if !table.temporary => (&table.table.schema, &table.table.name),
         Kind::Auxiliary(event) => match event.as_ref() {
-            Auxiliary::CreateView(view) if !view.temporary => (&view.name.schema, &view.name.name),
+            Auxiliary::CreateView(view) if !view.temporary => {
+                if view.materialized
+                    && !view.functions.is_empty()
+                    && !view.name.schema.as_deref().is_some_and(|schema| {
+                        super::guards::proven_occupied_name(state, schema, &view.name.name)
+                    })
+                {
+                    state.fresh_type_schemas.clear();
+                    return;
+                }
+                (&view.name.schema, &view.name.name)
+            }
             Auxiliary::CreateDomain { name, .. } | Auxiliary::CreateEnum { name, .. } => {
                 (&name.schema, &name.name)
             }
@@ -60,16 +72,26 @@ fn possible_destination(
     !explicit || path.is_empty() || path.iter().any(|entry| entry == "$user" || entry == schema)
 }
 
-pub(super) fn default_may_create_type(state: &SchemaState, kind: &Kind) -> bool {
-    let Kind::AddColumn { table, column, .. } = kind else {
+pub(super) fn alter_may_create_type(state: &SchemaState, kind: &Kind) -> bool {
+    if state.fresh_type_schemas.is_empty() {
         return false;
+    }
+    let (table, column, constraints) = match kind {
+        Kind::AddConstraint { constraint, .. } => return executes_check(constraint),
+        Kind::AddColumn {
+            table,
+            column,
+            constraints,
+            ..
+        } => (table, column, constraints),
+        _ => return false,
     };
     // A column already present on the target cannot be added again.
-    !state.fresh_type_schemas.is_empty()
-        && column
-            .default_expression
-            .as_deref()
-            .is_some_and(crate::migration::opaque_default)
+    (column
+        .default_expression
+        .as_deref()
+        .is_some_and(calls_routine)
+        || constraints.iter().any(executes_check))
         && !table
             .schema
             .as_deref()
@@ -82,4 +104,19 @@ pub(super) fn default_may_create_type(state: &SchemaState, kind: &Kind) -> bool 
                         .iter()
                         .any(|existing| existing.name == column.name)
             })
+}
+
+fn executes_check(constraint: &SqlSchemaConstraintDef) -> bool {
+    matches!(constraint, SqlSchemaConstraintDef::Check { expression, validated: true, .. }
+        if calls_routine(expression))
+}
+
+fn calls_routine(expr: &sqlparser::ast::Expr) -> bool {
+    use std::ops::ControlFlow;
+    // A built-in spelling alone cannot exclude user-defined overloads.
+    crate::erased_visit_fn::visit_expressions(expr, |node| match node {
+        sqlparser::ast::Expr::Function(_) => ControlFlow::Break(()),
+        _ => ControlFlow::Continue(()),
+    })
+    .is_break()
 }

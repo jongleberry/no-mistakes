@@ -90,15 +90,17 @@ fn visit_node<'a>(
         .copied()
         .filter(|site| eligible(site, cx.facts))
     {
-        if forwarded::handle_conditional_dispatch(&entry, cx, node_sites, site, out) {
-            continue;
-        }
-        let scope = (node, node_sites, &entry);
         let projection = entry.projection(cx, site, &projections, out);
         if let Some((projected, false)) = projection {
             for failed in &projected.failed_sources {
                 out.record_source_failure(failed, cx.facts);
             }
+        }
+        if forwarded::handle_conditional_dispatch(&entry, cx, node_sites, site, out) {
+            continue;
+        }
+        let scope = (node, node_sites, &entry);
+        if let Some((projected, false)) = projection {
             if let Some(members) = &projected.table_members {
                 targets.require((cx, node), projected, members, out);
                 continue;

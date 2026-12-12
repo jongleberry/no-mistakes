@@ -38,9 +38,11 @@ pub(super) fn project(
                 .collect::<Vec<_>>();
             let projections = invocations.callbacks
                 .iter()
-                .filter(|(call, _)| !call.in_conditional_parameters(target)
-                    || call.initializer_execution(target, &defaults) == Some(true))
-                .map(|(call, parameter)| {
+                .filter_map(|(call, parameter)| {
+                    let execution = call.callback_execution(target, &defaults);
+                    if execution == Some(false) {
+                        return None;
+                    }
                     let value = match bound_argument(member, parameter.index) {
                         BoundArgument::Known(file, argument) => flow.value(file, argument),
                         BoundArgument::Unknown => FlowValue::Unknown,
@@ -53,13 +55,17 @@ pub(super) fn project(
                     } else {
                         value
                     };
-                    let site = tracking::exact_callback(flow, call, value);
-                    ForwardedAssertionSite {
+                    let site = if execution.is_none() {
+                        unknown_projection(call)
+                    } else {
+                        tracking::exact_callback(flow, call, value)
+                    };
+                    Some(ForwardedAssertionSite {
                         site,
                         table_members: None,
                         failed_sources: std::mem::take(&mut flow.callback_failures),
                         canonical_parameter: None,
-                    }
+                    })
                 })
                 .collect();
             AssertionMember { projections, defaults }

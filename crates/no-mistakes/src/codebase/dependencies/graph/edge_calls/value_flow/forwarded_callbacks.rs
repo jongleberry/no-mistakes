@@ -99,8 +99,8 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         }
         let table = file_facts.value_flow.for_of.runner_dispatches.get(&outer.offset);
         for (inner, parameter) in &calls.callbacks {
-            if inner.in_conditional_parameters(target_facts)
-                && inner.initializer_execution(target_facts, defaults) != Some(true) {
+            let execution = inner.callback_execution(target_facts, defaults);
+            if execution == Some(false) {
                 continue;
             }
             let mut require_all_targets = false;
@@ -137,7 +137,10 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             if let (Some(caller), Some(parameter)) = (outer.caller_id, canonical_parameter) {
                 demands.push((outer.file.clone(), caller, parameter));
             }
-            let (site, table_members) = if let (true, FlowValue::Choice(members)) =
+            // Unknown execution retains import prerequisites without a target or edge.
+            let (site, table_members) = if execution.is_none() {
+                (unknown_projection(inner), None)
+            } else if let (true, FlowValue::Choice(members)) =
                 (require_all_targets, &value)
             {
                 let mut site = unknown_projection(inner);

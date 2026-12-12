@@ -341,6 +341,21 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
             ("unused", callback.clone(), callback.join("unused.yml")),
             ("slots", callback.clone(), callback.join("slots.yml")),
             (
+                "forwardedUnknown",
+                failure.clone(),
+                failure.join("forwardedUnknown.yml"),
+            ),
+            (
+                "forwardedOmitted",
+                failure.clone(),
+                failure.join("forwardedOmitted.yml"),
+            ),
+            (
+                "forwardedSupplied",
+                failure.clone(),
+                failure.join("forwardedSupplied.yml"),
+            ),
+            (
                 "initializer-supplied",
                 failure.clone(),
                 failure.join("initializer-supplied.yml"),
@@ -375,12 +390,15 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
         false,
         &[],
         &mut |document| {
+            assert_eq!(document["forwardedSupplied"]["exitCode"], 0);
             assert_eq!(document["initializer-supplied"]["exitCode"], 0);
             for case in [
                 "initializer-source-failure",
                 "initializer-omitted",
                 "initializer-explicitUndefined",
                 "initializer-unknown",
+                "forwardedUnknown",
+                "forwardedOmitted",
                 "executed",
                 "relayed",
                 "selected",

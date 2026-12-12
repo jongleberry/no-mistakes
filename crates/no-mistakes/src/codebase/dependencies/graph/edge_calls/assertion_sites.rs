@@ -161,6 +161,14 @@ impl ResolvedCallSite {
 
     /// False bypasses the entire initializer, including source prerequisites.
     /// True proves only the direct call, never a nested conditional arm.
+    pub(crate) fn callback_execution(&self, facts: &TsFileFacts, defaults: &[(usize, bool)]) -> Option<bool> {
+        if self.in_conditional_parameters(facts) {
+            self.initializer_execution(facts, defaults)
+        } else {
+            Some(true)
+        }
+    }
+
     pub(crate) fn initializer_execution(
         &self, facts: &TsFileFacts, defaults: &[(usize, bool)],
     ) -> Option<bool> {

@@ -15,3 +15,8 @@ function outer(value = assertedInitializer(1)) { return value }
 function bypassed(value = assertedInitializer()) { return value }
 export function nestedOverride() { outer() }
 export function skippedOuter() { equal(1, 1); bypassed(1) }
+
+function run(callback: () => unknown, setup = callback()) { return setup }
+export function forwardedUnknown(value: number | undefined) { run(broken, value); equal(1, 1) }
+export function forwardedOmitted() { run(broken); equal(1, 1) }
+export function forwardedSupplied() { run(broken, 1); equal(1, 1) }

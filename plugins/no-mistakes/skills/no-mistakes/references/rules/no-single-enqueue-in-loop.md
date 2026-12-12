@@ -106,7 +106,7 @@ origin selector recorded by the graph. Blank or invalid globs are errors.
 Explicit targets resolve through renamed barrel re-exports, including when
 only this rule runs. A configured tsconfig alias can name the producer even
 when every barrel uses a relative import. A call to the producer's own local
-binding stays out of scope. An explicit single target can report even if the pattern
+binding stays out of scope. A bulk alias of an explicit single callable cannot suppress that single. An explicit single target can report even if the pattern
 scope excludes it or the bulk regex matches its name. An explicit bulk target
 excludes an otherwise pattern-selected
 call. Neither `bulkExportPattern` nor `moduleGlobs` alone enables findings.

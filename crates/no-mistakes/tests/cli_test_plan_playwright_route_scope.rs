@@ -354,6 +354,11 @@ fn imported_projects_keep_package_aliases_and_project_base_url() {
         ],
     );
     assert_eq!(
+        plan["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{plan}"
+    );
+    assert_eq!(
         plan["selected_tests"][0]["test_file"], "suite/browser/route.spec.ts",
         "{plan}"
     );

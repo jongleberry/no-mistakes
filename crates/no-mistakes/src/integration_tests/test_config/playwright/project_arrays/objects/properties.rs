@@ -17,10 +17,17 @@ pub(super) fn merge_property(
     let value = shared::expression_value(value, &ctx.bindings);
     match name {
         Some("use") => {
-            let object = super::expression_object(value, &ctx.bindings);
+            let object = match crate::codebase::ts_source::unwrap_ts_wrappers(value) {
+                Expression::ObjectExpression(object) => Some(object),
+                _ => None,
+            };
             let read = |key| {
                 let expr = shared::property_expression_deep(object?, key, &ctx.bindings)?;
-                shared::optional_string(shared::expression_value(expr, &ctx.bindings), ctx.source)
+                let value = shared::expression_value(expr, &ctx.bindings);
+                shared::optional_string(
+                    crate::codebase::ts_source::unwrap_ts_wrappers(value),
+                    ctx.source,
+                )
             };
             options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
         }

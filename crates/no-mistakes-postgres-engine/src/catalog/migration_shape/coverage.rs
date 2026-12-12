@@ -19,6 +19,10 @@ impl SchemaCatalog {
         self.coverage == CatalogCoverage::Complete || self.locations.shape.complete_before_type_gaps
     }
 
+    pub fn can_audit_table_names(&self) -> bool {
+        self.relation_coverage == CatalogCoverage::Complete || self.table_names_proven
+    }
+
     pub fn can_audit_shape_inventory_allowances(&self) -> bool {
         self.migration_anchor().is_none() || self.can_audit_relation_names()
     }

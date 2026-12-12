@@ -75,6 +75,9 @@ pub enum SqlSchemaAuxiliaryEvent {
         if_exists: bool,
         cascade: bool,
     },
+    ConditionalEnumCreation {
+        name: SqlQualifiedName,
+    },
     ConditionalEnumMutation {
         name: SqlQualifiedName,
         may_drop: bool,
@@ -137,6 +140,7 @@ impl SqlSchemaAuxiliaryEvent {
             | Self::DropDomain { .. }
             | Self::CreateUnmodeledType { .. }
             | Self::CreateEnum { .. }
+            | Self::ConditionalEnumCreation { .. }
             | Self::AddEnumValue { .. }
             | Self::RenameEnumValue { .. }
             | Self::ConditionalEnumMutation {

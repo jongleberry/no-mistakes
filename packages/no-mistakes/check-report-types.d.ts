@@ -103,6 +103,7 @@ export interface CheckReport {
   /**
    * Non-failing advice, including unused-allow-entry and default unused/invalid disable-directive diagnostics and
    * the `rules`/`codebase` findings of rule applications configured with `severity: advisory`.
+   * Table-only plural patterns can be proven unused even when enum creation is conditional.
    */
   advisories: RuleFinding[];
   /** Present only when `includeSqlVerdicts` is requested, including an empty array. */

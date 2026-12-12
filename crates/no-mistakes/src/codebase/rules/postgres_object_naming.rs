@@ -1,6 +1,5 @@
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_postgres_engine::CatalogCoverage;
 use no_mistakes_postgres_rules::object_naming::{compile, evaluate, Compiled, Options};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
@@ -41,11 +40,15 @@ pub(crate) fn check_with_files_sources_and_facts(
             .usage
             .suppress(evaluation.used_plural_ignore_patterns.into_iter());
         findings.extend(super::catalog_rule::locate_shape_findings(
-            root, config, rule, catalog, path, evaluation.findings,
+            root,
+            config,
+            rule,
+            catalog,
+            path,
+            evaluation.findings,
         )?);
         let can_audit_names = catalog.can_audit_relation_names()
-            || (!options.plural_checks_enums()
-                && catalog.relation_coverage() == CatalogCoverage::Complete);
+            || (!options.plural_checks_enums() && catalog.can_audit_table_names());
         findings.extend(audit.finish(
             |_| options.plural_enabled() && can_audit_names && catalog.skipped().is_empty(),
             |index| ignore_patterns[index].clone(),

@@ -94,6 +94,12 @@ impl SchemaState {
         self.opaque_statements.len() > self.routine_only_gaps + self.enum_label_only_gaps
     }
 
+    /// Creating an enum can shadow a column type without changing the table inventory.
+    pub fn has_table_name_opacity(&self) -> bool {
+        self.opaque_statements.len()
+            > self.routine_only_gaps + self.enum_label_only_gaps + self.enum_creation_gaps
+    }
+
     /// Exact routine replacement targets recorded for one opaque statement, or
     /// `None` when the statement has no exact scope: an unbounded or
     /// schema-bounded mutation never resolves through catalog routine evidence.

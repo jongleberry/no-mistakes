@@ -9,7 +9,6 @@ use super::SchemaCatalog;
 use anyhow::Result;
 use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::BTreeMap;
-
 mod auxiliary;
 pub(super) use auxiliary::function_key;
 mod objects;
@@ -78,6 +77,7 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
         } else {
             CatalogCoverage::Partial
         }),
+        table_names_proven: relation_facts_proven && !state.has_table_name_opacity(),
         column_allowances_proven: relations_proven && enums_proven,
         schema: schema.map(str::to_owned),
         tables,

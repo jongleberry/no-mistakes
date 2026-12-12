@@ -107,6 +107,8 @@ pub struct SchemaState {
     routine_only_gaps: usize,
     #[serde(default, skip_serializing_if = "is_zero")]
     enum_label_only_gaps: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    enum_creation_gaps: usize,
     #[serde(skip)]
     routine_gap_index: routine_gaps::InventoryGapIndex,
     /// For each proven new schema, the last routine drop before it was created.

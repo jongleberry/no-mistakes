@@ -793,6 +793,78 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
       ]
     }
   ],
+  "src/range.json": [
+    {
+      "test_file": "tests/meter.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/range.json",
+          "path": [
+            "src/range.json",
+            "src/meter.ts",
+            "src/meters.ts#makeMeter",
+            "tests/meter.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/meter.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/scale.json": [
+    {
+      "test_file": "tests/meter.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/scale.json",
+          "path": [
+            "src/scale.json",
+            "src/meter.ts",
+            "src/meters.ts#makeMeter",
+            "tests/meter.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/meter.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
   "src/swatches.ts": [
     {
       "test_file": "tests/swatches.test.ts",

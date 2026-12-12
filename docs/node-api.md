@@ -1530,7 +1530,8 @@ file preserves the workspace entry as a possible runtime path.
 Asset imports, tracked file reads and immediately invoked functions
 also propagate changes through module initialization. An
 instance field does so when the module constructs the class. Tests that
-call an exported factory keep its field dependencies. TypeScript can
+call an exported factory keep dependencies such as JSON assets imported
+dynamically by instance fields and auto-accessors. TypeScript can
 erase a load when a value re-export becomes type-only, so diffs also
 compare the order of surviving TypeScript imports and runtime re-exports.
 This accounts for transforms that retain or erase empty re-exports.

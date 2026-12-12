@@ -490,7 +490,8 @@ load dependencies during evaluation, including through `.call` and `.apply`.
 A lazy loader selects callers of that loader. A field import runs on
 construction, so a module that constructs the class while loading can
 also initialize the package. An exported factory can construct a private
-class later. Its field dependencies still reach tests of the factory.
+class later. Tests of that factory keep dependencies loaded by fields
+and auto-accessors, including dynamic imports of JSON assets.
 A callback passed to an executing call can run during initialization,
 including in an awaited promise chain. Returning a loader leaves its
 import deferred. Type-only consumers stay eligible for edits to the

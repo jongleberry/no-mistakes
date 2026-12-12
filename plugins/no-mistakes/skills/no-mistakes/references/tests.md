@@ -216,7 +216,8 @@ when the loader is called.
 Supply a unified diff to compare the previous initializer and the order
 of static runtime loads. Unchanged re-exports keep literal edits narrow.
 Check for module-level construction when tracing an instance field import.
-An exported factory can also reach a field dependency when called. A
+For exported factories, check dynamic asset imports in instance fields
+and auto-accessors of the classes they construct. A
 returned loader runs when invoked. Check awaited promise callbacks for
 loads during initialization. Check value exports in the patch if
 an unchanged import may have become type-only. When a module appears

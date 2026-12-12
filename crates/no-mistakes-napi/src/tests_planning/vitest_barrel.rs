@@ -11,6 +11,8 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
                 "src/config.json",
                 "src/local-boot.ts",
                 "src/local-required.cjs",
+                "src/range.json",
+                "src/scale.json",
                 "src/setting.txt",
                 "src/swatches.ts"
             ]
@@ -34,6 +36,7 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
             "tests/local-await.test.ts",
             "tests/local-loaders.test.ts",
             "tests/local-require.test.ts",
+            "tests/meter.test.ts",
             "tests/registered.test.ts",
             "tests/resource.test.ts",
             "tests/standby.test.ts",

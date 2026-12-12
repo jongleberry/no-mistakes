@@ -7,11 +7,11 @@ fn reachable_function_scopes(
 ) -> HashSet<crate::codebase::dependencies::extract::CallableId> {
     let mut reachable = import_scopes(facts, ImportRoots::Dependency);
     // A private constructor may run through an exported factory. Preserve
-    // its field requires without promoting the factory to module execution.
+    // its field loads without promoting the factory to module execution.
     let exported = std::cell::OnceCell::new();
     for &index in &facts.instance_field_imports {
         let import = &facts.imports[index];
-        if import.kind != ImportKind::Require {
+        if !matches!(import.kind, ImportKind::Require | ImportKind::Dynamic) {
             continue;
         }
         if let Some(id) = import.function_scope_id {

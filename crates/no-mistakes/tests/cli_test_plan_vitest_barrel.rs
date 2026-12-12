@@ -157,6 +157,8 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
             "src/setting.txt",
             &["tests/local-loaders.test.ts", "tests/resource.test.ts"],
         ),
+        ("src/range.json", &["tests/meter.test.ts"]),
+        ("src/scale.json", &["tests/meter.test.ts"]),
         ("src/swatches.ts", &["tests/swatches.test.ts"]),
         ("src/shape.ts", &["tests/shape.test.ts"]),
         (

@@ -1,0 +1,11 @@
+postgresCatalog:
+  sqlInclude: [02_partition.sql]
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [queries/absent.sql]
+    options:
+      partitionKeys: require
+      sqlInclude: [queries/read.sql]
+      executorNames: []
+unanalyzable: error

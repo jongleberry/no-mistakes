@@ -135,11 +135,18 @@ and `advise` retain the warnings for skipped rules or partial evidence.
 category of evidence required by the rule unresolved. The finding points to
 the statement and supports the usual SQL disable directives. A query rule
 that selects no query files emits no replay gap finding for those queries.
-Configured generated-column audits still require schema evidence even when
-no writes are selected. When the rule selects a
-query file, its migration evidence can still come from outside the query
-include patterns. Coverage warnings remain visible. A saved catalog
-or live database can supply the missing evidence. Ordering-coverage catalogs
+When a rule selects a query file, its migration evidence can still come from
+outside the query include patterns. Coverage warnings remain visible.
+
+These checks audit the schema even when no query file is selected.
+
+- `postgres-no-generated-column-writes` checks configured `extraGeneratedColumns`
+  and `triggerMaintainedColumns`.
+- `postgres-required-predicates` checks partition keys with `partitionKeys: require`.
+- `postgres-json-relation-ids` checks fingerprints with `fingerprintNamePattern`.
+
+A saved catalog or live database can supply the missing evidence.
+Ordering-coverage catalogs
 resolve only the column and key metadata their rows prove; a rule that needs
 comments or enum definitions keeps the gap, since ordering rows never carry
 those facts. Rules that require evidence available only from PostgreSQL still

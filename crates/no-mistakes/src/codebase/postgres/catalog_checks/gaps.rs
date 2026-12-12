@@ -60,6 +60,7 @@ pub(super) fn collect(
                     .unresolved
                     .get(key)
                     .is_some_and(|gaps| !gaps.is_empty())
+                && !audits_schema(rule)?
                 && !super::super::profiles::has_query_input(root, config, rule, files)?
             {
                 return Ok(());
@@ -78,4 +79,29 @@ pub(super) fn collect(
         }
     }
     Ok(())
+}
+
+/// These options check the catalog independently of any query scan.
+fn audits_schema(rule: &RuleDef) -> Result<bool> {
+    use crate::codebase::rules::{
+        postgres_json_relation_ids as json, postgres_no_generated_column_writes as writes,
+        postgres_required_predicates as predicates,
+    };
+    Ok(match rule.rule.as_str() {
+        writes::RULE_ID => {
+            let options: writes::Options = rule.try_rule_options()?;
+            !options.extra_generated_columns.is_empty()
+                || !options.trigger_maintained_columns.is_empty()
+        }
+        predicates::RULE_ID => {
+            rule.try_rule_options::<predicates::Options>()?
+                .partition_keys
+                == "require"
+        }
+        json::RULE_ID => rule
+            .try_rule_options::<json::Options>()?
+            .fingerprint_name_pattern
+            .is_some(),
+        _ => false,
+    })
 }

@@ -67,6 +67,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "fingerprint": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-json-relation-ids: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "CREATE TABLE accounts (LIKE legacy_accounts INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "Skipped postgres-json-relation-ids: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
   "json-excluded": {
     "exitCode": 0,
     "report": {
@@ -106,6 +129,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "partition": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02_partition.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-required-predicates: ALTER TABLE target cannot be resolved statically. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "ALTER TABLE accounts ATTACH PARTITION accounts_east FOR VALUES IN (1);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "Skipped postgres-required-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
       ]
     }
   }

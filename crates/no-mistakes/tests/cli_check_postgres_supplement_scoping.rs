@@ -295,6 +295,8 @@ fn postgres_empty_query_scope_check_json_snapshot() {
             "native-only",
             "json-excluded",
             "embedded",
+            "partition",
+            "fingerprint",
         ]
         .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
     );

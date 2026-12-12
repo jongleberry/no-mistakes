@@ -1,0 +1,1 @@
+ALTER TABLE accounts ATTACH PARTITION accounts_east FOR VALUES IN (1);

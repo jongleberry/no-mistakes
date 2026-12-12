@@ -134,3 +134,25 @@ test(
     }
   },
 );
+
+test(
+  "compiled checks retain partition foreign-key findings with an unresolved primary index",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const root = join(
+      __dirname,
+      "../../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture/generated-primary-names",
+    );
+    const options = { root, config: join(root, "partitions.yml") };
+    const report = await cjs.check(options);
+    assert.deepEqual(await esm.check(options), report);
+    const batch = await cjs.analyzeProject({ ...options, reports: [{ type: "check" }] });
+    assert.deepEqual(batch.reports[0].result, report);
+    assert.deepEqual(
+      report.rules.map(({ target }) => target),
+      ["constraint:warps_blue.warps_blue_dye_fk", "constraint:wefts_red.wefts_red_dye_fk"],
+    );
+  },
+);

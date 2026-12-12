@@ -33,7 +33,7 @@ pub(super) fn drop(
     }
     let Some(columns) = take_index_constraint(relation, name) else {
         let may_cascade = cascade && (!if_exists || !relation.coverage.constraints.is_proven());
-        mark_unmodeled_nullability(state, &key, only, provenance);
+        mark_unmodeled_nullability(state, &key, only, if_exists.then_some(name), provenance);
         if may_cascade {
             super::super::dependencies::invalidate_referencing_constraints(
                 state,

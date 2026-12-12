@@ -1,6 +1,6 @@
 use super::{
-    copy_index, indexes_in_creation_order, mark_attachment_unknown, CopyIndex, CopyMode,
-    OccupiedIndexNames, RelationKey, SchemaProvenance, SchemaState,
+    copy_index, indexes_in_creation_order, mark_attachment_unknown, AttachmentGap, CopyIndex,
+    CopyMode, OccupiedIndexNames, RelationKey, SchemaProvenance, SchemaState,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,14 +19,6 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
     }
     let children = partition_children(state);
     let mut occupied = OccupiedIndexNames::default();
-    if unresolved_primary {
-        mark_attachment_unknown(
-            state.relations.get_mut(child).expect("existing partition"),
-            true,
-            provenance,
-        );
-        mark_descendants_unknown(state, child, &children, true, &mut occupied, provenance);
-    }
     let incomplete = if state.relations[child].indexes.is_empty() {
         BTreeSet::new()
     } else {
@@ -56,12 +48,21 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
                 state,
                 child,
                 &children,
-                constraint_backed,
+                AttachmentGap::UnprovenIndex { constraint_backed },
                 &mut occupied,
                 provenance,
             ),
             CopyIndex::Reused | CopyIndex::Skipped => {}
         }
+    }
+    if unresolved_primary {
+        let gap = AttachmentGap::UnresolvedPrimary;
+        mark_attachment_unknown(
+            state.relations.get_mut(child).expect("existing partition"),
+            gap,
+            provenance,
+        );
+        mark_descendants_unknown(state, child, &children, gap, &mut occupied, provenance);
     }
 }
 
@@ -74,7 +75,14 @@ pub(in crate::schema_state::replay) fn propagate_index(
     let children = partition_children(state);
     let mut occupied = OccupiedIndexNames::default();
     if !state.relations[root].indexes.contains_key(index) {
-        mark_descendants_unknown(state, root, &children, true, &mut occupied, provenance);
+        mark_descendants_unknown(
+            state,
+            root,
+            &children,
+            AttachmentGap::UnresolvedPrimary,
+            &mut occupied,
+            provenance,
+        );
         return;
     }
     propagate(
@@ -88,10 +96,12 @@ pub(in crate::schema_state::replay) fn propagate_index(
 }
 
 pub(super) fn has_unresolved_primary_index(state: &SchemaState, parent: &RelationKey) -> bool {
-    state.relations[parent]
-        .primary_key
-        .as_ref()
-        .is_some_and(|primary| primary.uncertain_name_base.is_some())
+    let relation = &state.relations[parent];
+    (!relation.coverage.primary_key_proven() && relation.coverage.non_primary_constraints_proven())
+        || relation
+            .primary_key
+            .as_ref()
+            .is_some_and(|primary| primary.uncertain_name_base.is_some())
 }
 
 fn partition_children(state: &SchemaState) -> PartitionChildren {
@@ -138,7 +148,7 @@ fn propagate(
                     state,
                     child,
                     children,
-                    constraint_backed,
+                    AttachmentGap::UnprovenIndex { constraint_backed },
                     occupied,
                     provenance,
                 ),
@@ -152,7 +162,7 @@ fn mark_descendants_unknown(
     state: &mut SchemaState,
     root: &RelationKey,
     children: &PartitionChildren,
-    constraint_backed: bool,
+    gap: AttachmentGap,
     occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) {
@@ -162,7 +172,7 @@ fn mark_descendants_unknown(
         for child in children.get(parent).into_iter().flatten() {
             if visited.insert(child) {
                 let relation = state.relations.get_mut(child).expect("existing partition");
-                mark_attachment_unknown(relation, constraint_backed, provenance);
+                mark_attachment_unknown(relation, gap, provenance);
                 occupied.mark_uncertain(&child.0);
                 pending.push(child);
             }

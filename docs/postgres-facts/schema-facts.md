@@ -158,6 +158,12 @@ nullability changes, and named constraint and index mutations. The replay
 maintains the indexes PostgreSQL creates for primary and unique keys, including
 the generated names. Renames retain the defining object's provenance and update
 modeled foreign keys and partition links.
+Exact constraint names take precedence over possible generated primary-key
+names. When a conditional materialized-view move may occupy a generated name,
+replay records the candidates through the first definitely free name at key
+creation. A later `DROP CONSTRAINT IF EXISTS` of a suffix outside that set
+preserves the key. If replay cannot bound the namespace, it retains the
+uncertainty for names that fit the generated pattern.
 
 A cascading drop of a known table follows dependencies on its row type
 through domains and removes columns that use those domains. Relation renames
@@ -174,8 +180,10 @@ constraints independently of the parent's validation state. Adding a column
 with inline `NOT NULL NO INHERIT` makes the column `NOT NULL` on existing
 descendants that receive it. Future descendants inherit the column without
 that guarantee. Partition creation and attachment also track child indexes
-and cloned row triggers. Detachment clears the links and removes the cloned
-triggers.
+and cloned row triggers. An unresolved primary index attachment preserves
+independent constraint evidence and links to matching ordinary child indexes.
+Dropping the parent index removes its linked child indexes. Detachment clears
+the links and removes the cloned triggers.
 
 Enums retain label order across `ADD VALUE BEFORE`, `AFTER`, and `RENAME VALUE`. Functions
 retain their bodies and resolve replacements and drops by input signature.

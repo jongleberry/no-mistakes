@@ -102,6 +102,7 @@ pub(super) fn promote(
                 columns: columns.clone(),
                 provenance: provenance.clone(),
                 uncertain_name_base: None,
+                possible_names: None,
             });
             return Some(columns);
         } else {

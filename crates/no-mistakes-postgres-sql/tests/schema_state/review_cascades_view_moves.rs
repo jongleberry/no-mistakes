@@ -121,3 +121,6 @@ fn domain_array_cascade_uses_the_column_declaration_search_path() {
 
 #[path = "review_type_bindings.rs"]
 mod review_type_bindings;
+
+#[path = "generated_primary_names.rs"]
+mod generated_primary_names;

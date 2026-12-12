@@ -22,6 +22,12 @@ pub(in crate::schema_state::replay::alter) fn rename(
         fk.name = new.to_string();
         local.foreign_keys.insert(fk.name.clone(), fk);
         rename_partition_foreign_key_links(state, &key, old, new);
+    } else if local
+        .indexes
+        .get(old)
+        .is_some_and(|index| index.constraint_backed)
+    {
+        index_constraints::rename_on_relation(state, &key, old, new);
     } else if let Some(primary) = local
         .primary_key
         .as_mut()
@@ -29,12 +35,7 @@ pub(in crate::schema_state::replay::alter) fn rename(
     {
         primary.name = new.to_owned();
         primary.uncertain_name_base = None;
-    } else if local
-        .indexes
-        .get(old)
-        .is_some_and(|index| index.constraint_backed)
-    {
-        index_constraints::rename_on_relation(state, &key, old, new);
+        primary.possible_names = None;
     } else {
         not_null::rename(state, key, old, new, only, provenance);
     }

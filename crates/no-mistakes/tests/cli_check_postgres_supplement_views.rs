@@ -174,3 +174,51 @@ fn postgres_supplement_shape_checks_require_proven_view_presence() {
         }
     }
 }
+
+#[test]
+fn postgres_supplement_generated_primary_names_check_json_snapshot() {
+    let root = fixture().join("generated-primary-names");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_generated_primary_names",
+        &[
+            (
+                "rename_without_move",
+                root.clone(),
+                root.join("rename-off.yml"),
+            ),
+            ("rename_with_move", root.clone(), root.join("rename-on.yml")),
+            ("drop_later_suffix", root.clone(), root.join("drop.yml")),
+            (
+                "independent_foreign_keys",
+                root.clone(),
+                root.join("partitions.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    for branch in ["rename_without_move", "rename_with_move"] {
+        assert_eq!(reports[branch]["exitCode"], 0);
+        assert_eq!(reports[branch]["report"]["rules"], serde_json::json!([]));
+    }
+    let shape = &reports["drop_later_suffix"]["report"]["rules"][0];
+    assert_eq!(shape["rule"], "postgres-table-shape");
+    assert!(shape["message"]
+        .as_str()
+        .unwrap()
+        .contains("must be uuid, found bigint"));
+    let findings = reports["independent_foreign_keys"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let targets: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "constraint:warps_blue.warps_blue_dye_fk",
+            "constraint:wefts_red.wefts_red_dye_fk",
+        ]
+    );
+}

@@ -24,6 +24,9 @@ pub(super) fn apply(
         .clone()
         .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
     let ambiguous = name.is_none() && state.possibly_moved_relation_name(&key.0, &cname);
+    let possible_names = ambiguous
+        .then(|| super::names::generated_primary_key_candidates(state, key))
+        .flatten();
     let name_uncertain = name.is_none() && super::namespace_is_uncertain(state, &key.0);
     let creation_order = state.allocate_index_order();
     let relation = state.relations.get_mut(key).expect("known table");
@@ -38,6 +41,7 @@ pub(super) fn apply(
         columns: columns.clone(),
         provenance: provenance.clone(),
         uncertain_name_base: ambiguous.then(|| key.1.clone()),
+        possible_names,
     });
     if ambiguous {
         super::super::resolve::apply_additive_index_opaque(

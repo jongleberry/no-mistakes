@@ -69,15 +69,50 @@ pub(in crate::schema_state::replay) fn namespace_is_uncertain(
     state: &SchemaState,
     schema: &str,
 ) -> bool {
+    namespace_is_incomplete(state, schema, false)
+}
+
+pub(super) fn primary_key_namespace_is_bounded(state: &SchemaState, schema: &str) -> bool {
+    let first = (schema.to_owned(), String::new());
+    !namespace_is_incomplete(state, schema, true)
+        && !state
+            .possible_moved_indexes
+            .range(first.clone()..)
+            .take_while(|((owner, _), _)| owner == schema)
+            .any(|(_, indexes)| indexes.incomplete)
+        && !state
+            .possibly_removed_tables
+            .range(first..)
+            .next()
+            .is_some_and(|(owner, _)| owner == schema)
+        && !super::resolve::schema_relations(state, schema).any(|relation| {
+            !relation.possible_replacements.is_empty()
+                || relation
+                    .view
+                    .as_ref()
+                    .is_some_and(|view| view.possibly_removed)
+        })
+}
+
+fn namespace_is_incomplete(state: &SchemaState, schema: &str, allow_bounded_moves: bool) -> bool {
+    let is_bounded_move = |key| {
+        allow_bounded_moves
+            && state
+                .possible_moved_indexes
+                .get(key)
+                .is_some_and(|indexes| !indexes.incomplete)
+    };
     let first = (schema.to_owned(), String::new());
     state
         .possible_tables
         .range(first.clone()..)
-        .next()
-        .is_some_and(|((owner, _), _)| owner == schema)
+        .take_while(|((owner, _), _)| owner == schema)
+        .any(|(key, _)| !is_bounded_move(key))
         || state.opaque_statements.iter().any(|gap| {
             !gap.preserves_namespace
-                && gap.target.as_ref().is_none_or(|(owner, _)| owner == schema)
+                && gap.target.as_ref().is_none_or(|key| {
+                    key.0 == schema && !(gap.query_catalog_only && is_bounded_move(key))
+                })
                 && gap.categories.iter().any(|category| {
                     matches!(
                         category,

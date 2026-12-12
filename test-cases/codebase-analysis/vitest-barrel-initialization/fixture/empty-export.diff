@@ -1,0 +1,6 @@
+diff --git a/src/quiet.ts b/src/quiet.ts
+--- a/src/quiet.ts
++++ b/src/quiet.ts
+@@ -5 +5 @@
+-  return later()
++  return 'late'

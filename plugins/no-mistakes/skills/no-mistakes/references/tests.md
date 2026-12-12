@@ -216,6 +216,7 @@ returned loader runs when invoked. Check awaited promise callbacks for
 loads during initialization. Check value exports in the patch if
 an unchanged import may have become type-only. When a module appears
 twice, check which import loads it first relative to other re-exports.
+An empty re-export may disappear during TypeScript transformation.
 With only `--changed-file`, the planner sees the current file. An `import type` can explain a change to the imported
 type. A lazy workspace loader and a closed literal such as
 `{ warm: ['amber'] }` select their own consumers through a pure barrel.

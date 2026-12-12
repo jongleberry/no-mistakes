@@ -1524,6 +1524,7 @@ instance field does so when the module constructs the class. Tests that
 call an exported factory keep its field dependencies. TypeScript can
 erase a load when a value re-export becomes type-only, so diffs also
 compare the order of surviving TypeScript imports and runtime re-exports.
+This accounts for transforms that retain or erase empty re-exports.
 An awaited promise callback can load a workspace module during initialization.
 
 ## Test plan fallback policy

@@ -115,9 +115,9 @@ function repositoryLinks(content) {
 }
 
 test("split references can cite outside authorities but must bundle repository docs", () => {
-  const fixture = (name) => readFileSync(join(repoRoot, "fixtures", "skill-links", name), "utf8");
-  assert.deepEqual(repositoryLinks(fixture("authority.md")), []);
-  const links = fixture("repository.md")
+  const authority = readFileSync("fixtures/skill-links/authority.md", "utf8");
+  assert.deepEqual(repositoryLinks(authority), []);
+  const links = readFileSync("fixtures/skill-links/repository.md", "utf8")
     .replaceAll("OWNER", "jongleberry")
     .replaceAll("REPO", "no-mistakes");
   assert.deepEqual(repositoryLinks(links), [

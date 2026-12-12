@@ -10,6 +10,12 @@ fn partition_foreign_keys_follow_the_selected_parent() {
     let file = "leaf-keys-migration.sql";
     let facts = extract_migration_facts(&std::fs::read_to_string(root.join(file)).unwrap());
     let migration = SchemaState::from_named_files(&[(file, &facts)]);
+    let threads = migration.relation("public", "threads").unwrap();
+    assert!(!super::leaf_keys::has_local_key(threads));
+    let blue = migration.relation("public", "fabric_blue").unwrap();
+    assert!(blue.indexes["blue_pk"].proven);
+    assert_eq!(blue.indexes["blue_pk"].attached_partition(), None);
+    assert!(!blue.coverage.primary_key_proven());
     let result = supplement_from_file(
         &migration,
         Some("public"),
@@ -22,6 +28,15 @@ fn partition_foreign_keys_follow_the_selected_parent() {
         .conflicts
         .iter()
         .any(|conflict| conflict.object == "constraint:public.rolls.cloth_dye_fk"));
+    assert!(result
+        .conflicts
+        .iter()
+        .any(|conflict| conflict.object == "table:public.silk"
+            && conflict.field == "omittedPartitionLeaves"));
+    assert!(!result
+        .conflicts
+        .iter()
+        .any(|conflict| conflict.field == "attachedPartition"));
     let sql = result.project(CatalogTreatment::Sql).unwrap();
     let db = result.project(CatalogTreatment::Database).unwrap();
     assert_eq!(sql.table("strips").unwrap().foreign_keys.len(), 2);

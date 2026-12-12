@@ -7,7 +7,7 @@
       "relationKind": "partitioned table",
       "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
       "hasDescendants": true,
-      "omittedPartitionLeaves": 1,
+      "omittedPartitionLeaves": 2,
       "physicalPartition": { "key": "RANGE (created_at)" },
       "columns": {
         "created_at": {

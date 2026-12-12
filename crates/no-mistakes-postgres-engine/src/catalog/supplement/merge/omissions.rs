@@ -1,4 +1,4 @@
-use super::format_relation_key;
+use super::{format_relation_key, Snapshot};
 use no_mistakes_postgres_sql::{
     schema_state::PartitionParent, SchemaCoverageCategory, SchemaState,
 };
@@ -38,6 +38,36 @@ impl<'a> ParentOmissions<'a> {
             counts,
             opaque_targets,
             opaque_partition_changes,
+        }
+    }
+
+    // A positive count leaves individual identities ambiguous, but cannot
+    // account for more definitely present leaves than the catalog omitted.
+    pub(super) fn record_minimums(&self, source: &Snapshot, sql: &mut Snapshot) {
+        let mut missing = BTreeMap::<_, u32>::new();
+        for ((owner, name), relation) in &self.state.relations {
+            if self.scope.is_some_and(|scope| owner != scope)
+                || relation.temporary
+                || relation.may_be_absent()
+                || !super::super::table::catalog_may_omit(relation, |parent| self.count(parent))
+            {
+                continue;
+            }
+            let observed = format_relation_key(owner, name, self.scope);
+            if !source.tables.contains_key(&observed) && !source.views.contains_key(&observed) {
+                if let Some(parent) = &relation.partition_of {
+                    *missing.entry(parent).or_default() += 1;
+                }
+            }
+        }
+        for ((schema, name), minimum) in missing {
+            let parent = PartitionParent::Replayed { schema, name };
+            if self.count(parent).is_some_and(|count| count < minimum) {
+                let key = format_relation_key(schema, name, sql.schema.as_deref());
+                if let Some(table) = sql.tables.get_mut(&key) {
+                    table.omitted_partition_leaves = Some(minimum);
+                }
+            }
         }
     }
 

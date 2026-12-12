@@ -83,6 +83,14 @@ WITH RECURSIVE selected AS (
     pg_catalog.pg_get_constraintdef(c.oid) AS definition
   FROM pg_catalog.pg_constraint c JOIN relations r ON r.oid OPERATOR(pg_catalog.=) c.conrelid
   WHERE (c.conparentid OPERATOR(pg_catalog.=) 0 OR (r.relkind OPERATOR(pg_catalog.=) 'p' AND r.relispartition))
+    -- A referenced partition gets a bookkeeping constraint on the same
+    -- referencing relation. Only cross-relation clones represent inherited keys.
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_catalog.pg_constraint parent_constraint
+      WHERE c.contype OPERATOR(pg_catalog.=) 'f'
+        AND parent_constraint.oid OPERATOR(pg_catalog.=) c.conparentid
+        AND parent_constraint.conrelid OPERATOR(pg_catalog.=) c.conrelid
+    )
     AND c.contype OPERATOR(pg_catalog.=) ANY (ARRAY['p', 'u', 'f', 'c']::pg_catalog."char"[])
 ), relation_indexes AS (
   SELECT r.oid, COALESCE((SELECT pg_catalog.jsonb_object_agg(pg_catalog.quote_ident(ic.relname), pg_catalog.jsonb_build_object(

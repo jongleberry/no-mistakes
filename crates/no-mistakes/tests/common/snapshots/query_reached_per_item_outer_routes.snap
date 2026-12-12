@@ -129,6 +129,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "domain": "rules",
           "file": "routes.mts",
+          "line": 103,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via mappedOnce → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 111,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via lazy → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "yield load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
           "line": 23,
           "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via direct → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",

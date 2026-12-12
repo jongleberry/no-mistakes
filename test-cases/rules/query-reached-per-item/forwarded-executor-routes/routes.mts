@@ -92,3 +92,29 @@ function wrapper() {
 export function repeatedWrapper(ids: number[]) {
   return ids.map(wrapper);
 }
+
+const single = {
+  map(callback: () => Promise<void>) {
+    return callback();
+  },
+};
+
+async function mappedOnce() {
+  await load(write);
+}
+
+export function custom() {
+  return single.map(mappedOnce);
+}
+
+function* lazy() {
+  yield load(write);
+}
+
+function create() {
+  return lazy();
+}
+
+export function suspended(ids: number[]) {
+  return [ids.map(create), ids.map(lazy)];
+}

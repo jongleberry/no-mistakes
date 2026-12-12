@@ -149,12 +149,11 @@ fn query_reached_per_item_outer_routes_check_json_snapshot() {
     assert_eq!(lines, [11, 19, 41, 42, 42, 50, 58, 71, 81, 85]);
     assert_eq!(report["advisories"][0]["line"], 41);
     let records = report["suppressed"].as_array().unwrap();
-    assert!(records
-        .iter()
-        .any(|item| item["line"] == 80 && item["sourceFile"] == "pages.mts"));
-    assert!(records
-        .iter()
-        .any(|item| item["line"] == 23 && item["sourceFile"] == "pages.mts"));
+    for line in [23, 80, 103, 111] {
+        assert!(records
+            .iter()
+            .any(|item| item["line"] == line && item["sourceFile"] == "pages.mts"));
+    }
     assert!(records
         .iter()
         .any(|item| item["line"] == 25 && item["directive"]["line"] == 24));

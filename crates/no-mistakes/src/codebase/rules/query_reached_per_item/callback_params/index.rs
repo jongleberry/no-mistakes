@@ -99,6 +99,7 @@ impl PerItemParamIndex {
                 &mut file_eager,
                 file,
                 ts,
+                &mut positions,
                 &resolved_custom_methods,
             );
             if !iter_invocations.is_empty() {

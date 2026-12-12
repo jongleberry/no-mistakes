@@ -74,24 +74,29 @@ pub(super) fn collect_file_iterators(
     file_eager: &mut FileEagerParents,
     file: &Path,
     ts: &TsFileFacts,
+    positions: &mut super::repetition::Positions,
     resolved_custom_methods: &BTreeSet<(PathBuf, u32, String)>,
 ) -> IterCallbackInvocations {
     let mut invocations: IterCallbackInvocations = FxHashMap::default();
     let entry = file_eager.entry(file.to_path_buf()).or_default();
     for call in &ts.value_flow.calls {
-        let Some(parent) = call.context else { continue };
         let Some((_, method)) = call.source_callee.rsplit_once('.') else {
             continue;
         };
-        if !EAGER_ITERATORS.contains(&method)
-            || resolved_custom_methods.contains(&(
-                file.to_path_buf(),
-                call.offset,
-                call.source_callee.clone(),
-            ))
-        {
+        if !EAGER_ITERATORS.contains(&method) {
             continue;
         }
+        if resolved_custom_methods.contains(&(
+            file.to_path_buf(),
+            call.offset,
+            call.source_callee.clone(),
+        )) {
+            if let Some(ValueExpression::Named { offset, .. }) = call.arguments.first() {
+                positions.remove_callback(file, *offset, call.context);
+            }
+            continue;
+        }
+        let Some(parent) = call.context else { continue };
         let targets = resolved_callback_targets(graph, facts, file, ts, call);
         if targets.is_empty() {
             continue;

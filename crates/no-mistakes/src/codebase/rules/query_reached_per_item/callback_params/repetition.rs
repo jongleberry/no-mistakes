@@ -10,6 +10,12 @@ type Position = (u32, Option<CallableId>, bool);
 pub(super) struct Positions(FxHashMap<PathBuf, FxHashMap<Position, bool>>);
 
 impl Positions {
+    pub(super) fn remove_callback(&mut self, file: &Path, offset: u32, caller: Option<CallableId>) {
+        if let Some(positions) = self.0.get_mut(file) {
+            positions.remove(&(offset, caller, true));
+        }
+    }
+
     pub(super) fn index(&mut self, file: &Path, ts: &TsFileFacts) {
         for pos in ts.per_item_calls.iter().filter(|pos| !pos.bounded_batch) {
             self.0.entry(file.to_path_buf()).or_default().insert(
@@ -52,7 +58,7 @@ impl<'a> Repetition<'a> {
             if result.direct(site) {
                 for (file, id) in site
                     .target_nodes()
-                    .filter_map(|node| node_callable_key(facts, node))
+                    .filter_map(|node| eager_target(facts, node))
                 {
                     result.roots.entry(file.clone()).or_default().insert(id);
                     pending.push((file, id));
@@ -75,7 +81,7 @@ impl<'a> Repetition<'a> {
                 for site in sites {
                     pending.extend(
                         site.target_nodes()
-                            .filter_map(|node| node_callable_key(facts, node)),
+                            .filter_map(|node| eager_target(facts, node)),
                     );
                 }
             }
@@ -111,4 +117,11 @@ fn position(site: &ResolvedCallSite) -> Position {
         site.caller_id,
         site.invocation == InvocationKind::Callback,
     )
+}
+
+// Calling a generator creates an iterator without entering its body.
+fn eager_target(facts: &CheckFactMap, node: &super::NodeId) -> Option<(PathBuf, CallableId)> {
+    let (file, id) = node_callable_key(facts, node)?;
+    let ts = super::usable_ts(facts, &file)?;
+    (!ts.value_flow.generator_callables.contains(&id)).then_some((file, id))
 }

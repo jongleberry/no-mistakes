@@ -69,6 +69,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "routes.mts",
           "import": "load",
+          "line": 123,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via customLooped → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await load(write);",
+          "target": "postgres: customLooped → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 131,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via consumed → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "yield load(write);",
+          "target": "postgres: consumed → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
           "line": 50,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via one → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
@@ -147,6 +165,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceFile": "pages.mts",
           "sourceLine": "yield load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 149,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via stored → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "await load(write);"
         },
         {
           "directive": {

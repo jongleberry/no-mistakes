@@ -5,6 +5,11 @@ struct AssignmentMember {
 }
 
 impl<'a> Visit<'a> for ImportCollector {
+    fn visit_array_expression(&mut self, array: &oxc_ast::ast::ArrayExpression<'a>) {
+        self.note_array_spread_calls(array);
+        walk::walk_array_expression(self, array);
+    }
+
     fn visit_statements(&mut self, statements: &oxc_allocator::Vec<'a, Statement<'a>>) {
         self.note_held_client_checkouts(statements);
         record_dead_statement_suffix(self, statements);

@@ -74,7 +74,7 @@ pub(super) fn collect_file_iterators(
     file_eager: &mut FileEagerParents,
     file: &Path,
     ts: &TsFileFacts,
-    positions: &mut super::repetition::Positions,
+    positions: &mut super::positions::Positions,
     resolved_custom_methods: &BTreeSet<(PathBuf, u32, String)>,
 ) -> IterCallbackInvocations {
     let mut invocations: IterCallbackInvocations = FxHashMap::default();
@@ -92,7 +92,7 @@ pub(super) fn collect_file_iterators(
             call.source_callee.clone(),
         )) {
             if let Some(ValueExpression::Named { offset, .. }) = call.arguments.first() {
-                positions.remove_callback(file, *offset, call.context);
+                positions.custom_callback(file, *offset, call);
             }
             continue;
         }

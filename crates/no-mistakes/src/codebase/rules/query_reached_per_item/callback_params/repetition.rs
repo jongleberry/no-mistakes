@@ -1,30 +1,9 @@
 use super::super::{CheckFactMap, DepGraph, ResolvedCallSite};
-use super::{node_callable_key, TsFileFacts};
+use super::{node_callable_key, positions::Positions};
 use crate::codebase::dependencies::extract::{CallableId, InvocationKind};
 use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-type Position = (u32, Option<CallableId>, bool);
-#[derive(Default)]
-pub(super) struct Positions(FxHashMap<PathBuf, FxHashMap<Position, bool>>);
-
-impl Positions {
-    pub(super) fn remove_callback(&mut self, file: &Path, offset: u32, caller: Option<CallableId>) {
-        if let Some(positions) = self.0.get_mut(file) {
-            positions.remove(&(offset, caller, true));
-        }
-    }
-
-    pub(super) fn index(&mut self, file: &Path, ts: &TsFileFacts) {
-        for pos in ts.per_item_calls.iter().filter(|pos| !pos.bounded_batch) {
-            self.0.entry(file.to_path_buf()).or_default().insert(
-                (pos.offset, pos.caller_id, pos.is_callback),
-                pos.capped_cursor_page_read,
-            );
-        }
-    }
-}
 
 pub(super) struct Repetition<'a> {
     positions: &'a Positions,
@@ -55,16 +34,35 @@ impl<'a> Repetition<'a> {
             if excluded.contains(&(site.file.clone(), site.offset, site.source_callee.clone())) {
                 continue;
             }
-            if result.direct(site) {
+            let custom = positions
+                .custom
+                .get(&site.file)
+                .and_then(|map| map.get(&position(site)));
+            let mut direct = result.direct(site);
+            if let Some(offset) = custom {
+                let Some(method) = positions.invoking_method(graph, facts, &site.file, *offset)
+                else {
+                    continue;
+                };
+                if excluded.contains(&(
+                    method.file.clone(),
+                    method.offset,
+                    method.source_callee.clone(),
+                )) {
+                    continue;
+                }
+                direct = result.direct(method);
+            }
+            if direct {
                 for (file, id) in site
                     .target_nodes()
-                    .filter_map(|node| eager_target(facts, node))
+                    .filter_map(|node| eager_target(facts, site, node))
                 {
                     result.roots.entry(file.clone()).or_default().insert(id);
                     pending.push((file, id));
                 }
             }
-            if site.invocation == InvocationKind::Call {
+            if site.invocation == InvocationKind::Call || custom.is_some() {
                 if let Some(id) = site.caller_id {
                     calls
                         .entry((&site.file, id))
@@ -81,7 +79,7 @@ impl<'a> Repetition<'a> {
                 for site in sites {
                     pending.extend(
                         site.target_nodes()
-                            .filter_map(|node| eager_target(facts, node)),
+                            .filter_map(|node| eager_target(facts, site, node)),
                     );
                 }
             }
@@ -91,7 +89,7 @@ impl<'a> Repetition<'a> {
 
     pub(super) fn direct(&self, site: &ResolvedCallSite) -> bool {
         self.positions
-            .0
+            .sites
             .get(&site.file)
             .and_then(|map| map.get(&position(site)))
             .is_some_and(|capped| !(self.exempt_capped && *capped))
@@ -111,7 +109,7 @@ impl<'a> Repetition<'a> {
     }
 }
 
-fn position(site: &ResolvedCallSite) -> Position {
+fn position(site: &ResolvedCallSite) -> (u32, Option<CallableId>, bool) {
     (
         site.offset,
         site.caller_id,
@@ -120,8 +118,19 @@ fn position(site: &ResolvedCallSite) -> Position {
 }
 
 // Calling a generator creates an iterator without entering its body.
-fn eager_target(facts: &CheckFactMap, node: &super::NodeId) -> Option<(PathBuf, CallableId)> {
+fn eager_target(
+    facts: &CheckFactMap,
+    site: &ResolvedCallSite,
+    node: &super::NodeId,
+) -> Option<(PathBuf, CallableId)> {
     let (file, id) = node_callable_key(facts, node)?;
     let ts = super::usable_ts(facts, &file)?;
-    (!ts.value_flow.generator_callables.contains(&id)).then_some((file, id))
+    let executed = !ts.value_flow.generator_callables.contains(&id)
+        || (!ts.value_flow.async_callables.contains(&id)
+            && super::usable_ts(facts, &site.file)?
+                .value_flow
+                .callbacks
+                .array_spread_calls
+                .contains(&site.offset));
+    executed.then_some((file, id))
 }

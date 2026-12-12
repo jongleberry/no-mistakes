@@ -110,3 +110,25 @@ impl ImportCollector {
         }
     }
 }
+
+impl ImportCollector {
+    pub(in super::super) fn note_array_spread_calls(
+        &mut self,
+        array: &oxc_ast::ast::ArrayExpression<'_>,
+    ) {
+        if self.collect_per_item_calls && self.collect_value_flow {
+            for element in &array.elements {
+                if let oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) = element {
+                    if let Expression::CallExpression(call) =
+                        crate::syntax_helpers::unwrap_ts_wrappers(&spread.argument)
+                    {
+                        self.value_flow
+                            .callbacks
+                            .array_spread_calls
+                            .insert(call.span.start);
+                    }
+                }
+            }
+        }
+    }
+}

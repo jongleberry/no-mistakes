@@ -118,3 +118,37 @@ function create() {
 export function suspended(ids: number[]) {
   return [ids.map(create), ids.map(lazy)];
 }
+
+async function customLooped() {
+  await load(write);
+}
+
+export async function distinct(ids: number[]) {
+  for (const id of ids) await single.map(customLooped);
+}
+
+function* consumed() {
+  yield load(write);
+}
+
+function spread() {
+  return [...consumed()];
+}
+
+export function now(ids: number[]) {
+  return ids.map(spread);
+}
+
+const store = {
+  map(callback: () => Promise<void>) {
+    return callback;
+  },
+};
+
+async function stored() {
+  await load(write);
+}
+
+export function deferred(ids: number[]) {
+  for (const id of ids) store.map(stored);
+}

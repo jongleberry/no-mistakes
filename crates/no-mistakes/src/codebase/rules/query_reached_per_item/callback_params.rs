@@ -13,6 +13,7 @@ mod emit;
 mod forward;
 mod index;
 mod page_reads;
+mod positions;
 mod propagate;
 mod repetition;
 mod resolve;
@@ -40,7 +41,7 @@ pub(super) struct DirectParamSite {
 }
 
 pub(super) struct PerItemParamIndex {
-    positions: repetition::Positions,
+    positions: positions::Positions,
     direct_params: Vec<DirectParamSite>,
     file_params: index::FileParamTargets,
     param_defaults: BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,

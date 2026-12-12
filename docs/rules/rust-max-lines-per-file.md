@@ -2,18 +2,7 @@
 
 Caps Rust source and test file length in **code lines**, not physical lines.
 
-```yaml
-rules:
-  - rule: rust-max-lines-per-file
-    scope: repository
-    options:
-      srcMax: 3
-      testMax: 10
-```
-
 Counterexample: a 900-line Rust source file. Blank lines and comments are ignored, but Rust string and raw-string literal contents still count as code lines because they are part of the file body.
-
-Fix: extract cohesive modules or move test fixtures out of inline code.
 
 ## Why and when
 
@@ -41,21 +30,6 @@ exceed that guideline:
 git ls-files -z '*.rs' | xargs -0 wc -l
 ```
 
-A passing check proves only the configured code-line limits, scopes, exclusions,
-and suppressions. For example, a nine-line file with six blank/comment-only
-lines and three code lines passes `srcMax: 3`, but fails `srcMax: 2`.
-The rule anchors the file-wide finding at line 1. Use a leading
-`no-mistakes-disable-file rust-max-lines-per-file` comment for an intentional
-file exception. `check --include-suppressed --format json` shows the
-suppression record.
-
-## Options and defaults
-
-`srcMax` defaults to `200` code lines and `testMax` defaults to `500`.
-`excludes` skips files whose repository-relative path contains an entry, and
-`roots` defaults to the rule application's target roots. There are no other
-rule-local options.
-
 ## Valid example
 
 ```rust
@@ -76,50 +50,10 @@ pub fn too_long() {
 }
 ```
 
-
-## Fix
-
-Split cohesive modules, move fixtures to `fixtures/` or `test-cases/`, and keep
-the production file focused.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Upgrade note: in-scope files that cannot be read as UTF-8 now fail `check`
-under the default `unanalyzable: report` instead of silently passing. Fix or exclude those inputs, or set
-`options.unanalyzable: advise` or `ignore` to restore the previous successful
-exit status for uncertainty alone. Independent definite findings still fail
-under every policy.
-
-Selected files that cannot be read as UTF-8 produce an `unanalyzable`
-diagnostic instead of silently passing. Restore read access or repair the
-encoding so the rule can verify the file. The shared `options.unanalyzable`
-setting inherits the repository policy: `report` (the default) fails,
-`advise` emits non-failing advice, and `ignore` omits uncertainty. Definite
-violations remain failures under every policy, including when `effort: low`
-falls back to `max`.
-
-Configured scope, includes, excludes, and rule-specific exemptions still
-select the inputs. Suppressions apply to both channels, including directives
-retained in an invalid UTF-8 read error; source bytes are never reinterpreted
-as analyzable code. Rule-level custom messages apply to these diagnostics.
-
-This rule counts code lines without parsing a Rust AST. Malformed Rust that
-is readable remains subject to the line limit; requesting this rule alone
-does not trigger the inline-attribute rules or a syntax parse.
-
-## Suppression
-
-Adjust the configured limit for a deliberate generated file or use a file
-directive only when the exception has a documented ownership reason.
-
 ## Related rules
 
 [`rust-no-inline-tests`](rust-no-inline-tests.md) moves tests out of production
 files; [`rust-no-inline-allows`](rust-no-inline-allows.md) keeps lint policy
 visible.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/rust-max-lines-per-file.md).

@@ -2,19 +2,8 @@
 
 Reports dependency cycles between workspace packages.
 
-```yaml
-rules:
-  - rule: workspace-package-cycles
-    scope: repository
-    options:
-      dependencyTypes: [dependencies, devDependencies]
-```
-
 Counterexample: `@app/api` depends on `@app/domain`, while `@app/domain`
 depends on `@app/api`.
-
-Fix: extract the shared dependency, invert one dependency, or add a temporary
-`allowlist` entry for an intentional cycle.
 
 ## Why and when
 
@@ -38,13 +27,6 @@ is proven to resolve outside the workspace: `catalog:`, an `npm:` alias,
 path that is not the workspace package directory, or a range the workspace
 version does not satisfy (including a package that has no `version`). Findings
 report the package-level cycle path.
-
-## Options and defaults
-
-`dependencyTypes` selects dependency fields. When omitted or empty it is
-`dependencies`, `devDependencies`, `peerDependencies`, and
-`optionalDependencies`. `allowlist` defaults to empty and may hold documented
-intentional cycles.
 
 ## Valid example
 
@@ -81,28 +63,6 @@ workspace graph is acyclic.
 { "name": "@app/domain", "dependencies": { "@app/api": "workspace:*" } }
 ```
 
-## Fix
-
-Extract shared types or utilities, invert one dependency through an interface,
-or split the package boundary so the runtime graph becomes directional.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)); this rule has no unanalyzable inputs because it detects cycles in the workspace package graph built from parsed manifests, so `options.unanalyzable` has no effect on it.
-
-## Suppression
-
-Use a narrow, reasoned `allowlist` entry for a temporary cycle, including in
-generated manifests. The cycle check builds its graph from valid
-`package.json` files. Adding a comment makes a manifest invalid JSON and
-removes the package from cycle analysis.
-
 ## Related rules
 
 [`production-dependency-declarations`](production-dependency-declarations.md)
@@ -113,3 +73,5 @@ Unused explicit exception entries produce non-failing `unused-allow-entry` advis
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
 `ignore` omits them. See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/workspace-package-cycles.md).

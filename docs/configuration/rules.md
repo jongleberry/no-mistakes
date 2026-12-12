@@ -98,7 +98,7 @@ Rule-specific `options.include` and `options.exclude` can have different
 selection semantics. For example, Storybook's `options.include` explicitly adds
 project-relative components alongside export-kind selections. Use a top-level
 `include` to restrict the entire Storybook application; see
-[`require-storybook-stories`](../rules/require-storybook-stories.md#options-and-defaults).
+[`require-storybook-stories`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/require-storybook-stories.md#options-and-defaults).
 
 [`complexity`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/complexity.md#options-and-defaults) caps per-function McCabe
 cyclomatic complexity for TS/JS (from the shared `oxc` parse) and Rust (`syn`).
@@ -410,7 +410,7 @@ Cache directives and cache API checks remain enabled. Indirect settings use
 `options.unanalyzable` (`report`, `advise`, or `ignore`); definite literal
 violations remain findings. These proofs require no companion rule.
 
-[`require-storybook-stories`](../rules/require-storybook-stories.md#effort)
+[`require-storybook-stories`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/require-storybook-stories.md#effort)
 supports `low`: keep direct story and configured colocated-test coverage, skip
 component render-chain and dynamic/mock boundary analysis, and route uncertain
 coverage through `options.unanalyzable`. With no direct coverage seeds, explicitly

@@ -487,7 +487,7 @@ constant propagation or configuration wrapper facts. Both APIs preserve shared
 unanalyzable policy and suppression behavior; mixed low/max applications reuse
 the same source inventory and parse.
 For `require-storybook-stories`, `low` keeps
-[direct story coverage](rules/require-storybook-stories.md#effort) and configured
+[direct story coverage](../plugins/no-mistakes/skills/no-mistakes/references/rules/require-storybook-stories.md#effort) and configured
 colocated-test coverage without transitive render-chain or dynamic/mock boundary
 analysis. `check({ effort: "low" })` and a check report in `analyzeProject()` use
 the same shared unanalyzable policy as CLI `--effort low`.

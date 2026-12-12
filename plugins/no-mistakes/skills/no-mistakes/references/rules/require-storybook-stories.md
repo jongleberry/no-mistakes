@@ -1,9 +1,3 @@
-`require-storybook-stories` at `low` keeps direct story and configured colocated
-test coverage; coverage requiring render-chain or dynamic/mock boundary analysis
-follows `unanalyzable`.
-
-## Full reference (copied from docs/rules/require-storybook-stories.md)
-
 # `require-storybook-stories`
 
 Requires selected exported components to be covered by Storybook stories.
@@ -200,7 +194,6 @@ Suppression directives and `unanalyzable: ignore` control diagnostic visibility,
 not these required-input failures. Fix the failing source or narrow the
 configured selection/catalog scope.
 
-
 Following recall over precision, inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove (a parse-error file under `include`, and at low effort a child component covered only through a parent's render chain) follow `options.unanalyzable`:
@@ -303,7 +296,7 @@ one-off, with the reason in the comment.
 
 ## Related rules
 
-`required-companion-imports` enforces a direct
+[`required-companion-imports`](required-companion-imports.md) enforces a direct
 companion import contract; [`playwright-coverage`](playwright-coverage.md)
 covers runtime routes and selectors instead of stories.
 

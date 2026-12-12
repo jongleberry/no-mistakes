@@ -160,39 +160,7 @@
     "kind": "pure"
   },
   {
-    "doc": "docs/rules/require-storybook-stories.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/shellcheck-runner.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/terraform-iam-no-undocumented-wildcards.md",
-    "kind": "pure"
-  },
-  {
     "doc": "docs/rules/test-no-retries.md",
     "kind": "section"
-  },
-  {
-    "doc": "docs/rules/unconstructed-error-class.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/unique-exports.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/version-pin-consistency.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/vite-optimize-deps-nested-imports.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/workflow-topology-policy.md",
-    "kind": "pure"
   }
 ]

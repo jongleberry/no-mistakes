@@ -5,17 +5,6 @@ Vite pre-bundles a dependency of a linked package only when
 is not declared by the parent, or a runtime import with no matching pair, is
 what this rule reports.
 
-```yaml
-rules:
-  - rule: vite-optimize-deps-nested-imports
-    scope: repository
-    options:
-      configFiles:
-        - vite.config.ts
-      packages:
-        - packages/widgets
-```
-
 ## Why and when
 
 Enable this in a workspace that publishes packages and links them into an app
@@ -123,33 +112,6 @@ A missing published entry file is reported on that file when every configured
 config parsed. Package names in `packages` must be unique. A later directory that repeats a
 name is reported, and the first directory is the one that is checked.
 
-## Options and defaults
-
-`configFiles` and `packages` are required and have no default. `configFiles`
-lists Vite config paths relative to the check root. `packages` lists package
-directories relative to the check root. An omitted option is a configuration
-finding on the loaded config file. An explicit empty `packages` list selects
-no packages and does not read `configFiles`. An explicit empty `configFiles`
-list contributes no include entries, so every runtime import of an in-scope
-package is uncovered.
-
-`includeSources` is optional. Each entry names a `module` path relative to
-the check root and an `export` that is a static array of `"parent > child"`
-strings. `export const name = […]`, `[…] as const`,
-`[…] satisfies readonly string[]`, `[…] as const satisfies readonly string[]`,
-and a top-level `const name = […]` followed by `export { name }` or
-`export { name as exportName }` are that array. Comments inside the array
-do not change the entries. `export { name } from "./other"` is not followed,
-including when the file also declares `const name` or `const local` and
-re-exports `export { local as name } from "./other"`. The named module has
-to hold the array. A spread or other non-literal inside
-that array is not static.
-Those pairs are added to the static `optimizeDeps.include` entries. An
-unreadable module or a non-static export is unanalyzable, and uncovered
-imports are not reported. `ignorePackages` is an optional list of package
-names whose uncovered imports are skipped even when the dependency specifier
-is a normal version.
-
 ## Valid example
 
 `widgets` declares `items` and includes `widgets > items`. The published
@@ -212,33 +174,10 @@ import { shape } from "items";
 export const widget = shape;
 ```
 
-## Fix
-
-Declare the child under `dependencies`, `optionalDependencies`,
-`peerDependencies`, or `bundledDependencies`, or remove the include entry.
-For an uncovered import, add `"widgets > items"` to `optimizeDeps.include`
-or to an `includeSources` export. For an uncovered subpath, add the exact
-specifier, such as `"widgets > items/shape"`. An undeclared Node built-in, an import of
-the package's own name, a `workspace:` dependency, and a name in
-`ignorePackages` are not nested dependencies, so do not add an include entry
-for them. A declared package whose name matches a built-in still needs
-`"widgets > events"`. Export the Vite
-config as a static object, or point `includeSources` at `export const name = […]`
-or `export { name }` of that array, so the include array can be read.
-
-## Suppression
-
-Use a line or file directive on the include entry or the import:
-
-```ts
-// no-mistakes-disable-next-line vite-optimize-deps-nested-imports
-```
-
-`no-mistakes-disable-file vite-optimize-deps-nested-imports` suppresses the
-whole file.
-
 ## Related rules
 
 [`production-dependency-declarations`](production-dependency-declarations.md)
 checks that a production-reachable import is declared for install. This rule
 checks the Vite nested include list, not the install closure.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/vite-optimize-deps-nested-imports.md).

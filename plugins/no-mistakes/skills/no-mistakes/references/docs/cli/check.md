@@ -281,8 +281,8 @@ normalized absolute path for specs in an external `testDir`. In both cases,
 `message` includes the parser details.
 `check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph. [`no-placeholder-never-type-reexports`](../../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../../rules/playwright-consistent-component-attribute.md)
 
-Enable `react-no-nested-buttons-and-links` to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
-Configure `swift-no-unguarded-darwin-import`
+Enable [`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
+Configure [`swift-no-unguarded-darwin-import`](../../rules/swift-no-unguarded-darwin-import.md)
 to report unconditional Darwin imports in selected Swift test files.
 Configure [`queue-rate-limit-error-delay`](../../rules/queue-rate-limit-error-delay.md)
 to require a positive delay duration when constructing or calling configured
@@ -635,7 +635,7 @@ normalized path.
 
 Enable [`bash-empty-array-nounset`](../../rules/bash-empty-array-nounset.md) for
 scripts targeting Bash before 4.4 and
-`zsh-readonly-parameter` for zsh scripts.
+[`zsh-readonly-parameter`](../../rules/zsh-readonly-parameter.md) for zsh scripts.
 Both report shell source locations in `check` without invoking ShellCheck.
 
 Enable [`csp-allowed-origins`](../../rules/csp-allowed-origins.md) to report

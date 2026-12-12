@@ -4,22 +4,6 @@ Requires every tracked `tsconfig.json` or `tsconfig.*.json` outside
 `node_modules` to be registered in both a configured GitHub Actions workflow
 and a local whole-project typecheck command.
 
-```yaml
-checks:
-  commands:
-    - name: typecheck-web
-      command: [pnpm, --dir, web, exec, tsc, --noEmit]
-      fileArgs: none
-      always: true
-
-rules:
-  - rule: tsconfig-gate-coverage
-    scope: repository
-    options:
-      allowProjects:
-        web/tsconfig.dependency-cruiser.json: Used only by dependency-cruiser, not tsc.
-```
-
 The rule recognizes static `tsc --noEmit` commands in workflow `run:` steps
 and `checks.commands`. It supports `--project <path>` and `-p <path>`, a
 default `tsconfig.json` relative to the effective
@@ -321,12 +305,6 @@ Counterexample: `packages/api/tsconfig.json` exists, but its `tsc --noEmit`
 command appears only in a local command catalog. CI can therefore miss type
 errors in that package.
 
-Fix: add the matching static typecheck command to a configured workflow and a
-`checks.commands` entry with `always: true` and `fileArgs: none`.
-Auxiliary configs that intentionally are not compiler projects need a
-non-empty reason in `options.allowProjects`; stale, blank, invalid, or
-normalization-colliding entries fail the rule.
-
 Dynamic shell expansion, command substitution, arbitrary wrapper scripts,
 paths outside the repository, and other unresolved command forms do not count
 as registrations. Express such a command statically if it is intended to
@@ -356,11 +334,6 @@ Informational, setup, or config-bypassing commands (`--showConfig`,
 `--noEmit`, because they do not fully typecheck the project. Explicit
 `--noCheck false` and `--noCheck=false` forms remain typechecking modes.
 
-Findings use line 1 of the tsconfig, workflow, or configuration file. Use a
-top-of-file `no-mistakes-disable-file tsconfig-gate-coverage` directive only
-when an intentional exception cannot be represented with a reasoned
-`allowProjects` entry.
-
 ## Why and when
 
 Use this rule when every tracked TypeScript program must be exercised by both
@@ -373,26 +346,7 @@ in a workflow whose triggers and failure semantics cover the relevant source.
 The existing details above define the supported Actions, shell, reusable, and
 matrix forms.
 
-## Options and defaults
-
-`allowProjects` defaults to empty and maps tsconfig paths to human-readable
-reasons. The rule has no other rule-local options; `checks.commands`, workflow
-triggers, and project configuration provide the typecheck inputs.
-
 ## Valid example
-
-```yaml
-# .no-mistakes.yml
-checks:
-  commands:
-    - name: typecheck
-      command: [pnpm, exec, tsc, --noEmit, -p, tsconfig.json]
-      fileArgs: none
-      always: true
-rules:
-  - rule: tsconfig-gate-coverage
-    scope: repository
-```
 
 ```json
 // tsconfig.json
@@ -425,19 +379,6 @@ the local `checks.commands` block has no web project command.
 { "compilerOptions": { "strict": true }, "include": ["web/src/**/*.ts"] }
 ```
 
-```yaml
-# .no-mistakes.yml
-checks:
-  commands:
-    - name: typecheck-root
-      command: [pnpm, exec, tsc, --noEmit, -p, tsconfig.json]
-      fileArgs: none
-      always: true
-rules:
-  - rule: tsconfig-gate-coverage
-    scope: repository
-```
-
 ```json
 // tsconfig.json
 { "compilerOptions": { "strict": true }, "include": ["src/**/*.ts"] }
@@ -456,34 +397,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: pnpm exec tsc --noEmit --project tsconfig.json
 ```
-
-
-## Fix
-
-Add a static project-specific `tsc --noEmit` command and an enforcing workflow
-path/filter for the source it covers, or add a reasoned `allowProjects` entry
-for a non-compiler config.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-A step with an unsupported shell or unresolved command cannot establish a
-typecheck gate. It can block later steps and dependent jobs from counting.
-When the rule can prove `continue-on-error: true` for that step, analysis
-can continue to later candidates. An unproven gate is reported as missing
-coverage. `options.unanalyzable` does not apply. Move the `tsc` command into
-a supported `run:` step on a path the rule can verify. [Opaque step handling](https://github.com/jongleberry/no-mistakes/blob/cc505a7c1e9c3cb6ad6d69cce53633b67d0c999e/crates/no-mistakes/src/codebase/rules/tsconfig_gate_coverage/workflow/reusable/steps/run.rs#L97-L139).
-
-## Suppression
-
-Prefer `allowProjects` for dependency-cruiser or generated configs. Use a
-top-of-file `no-mistakes-disable-file tsconfig-gate-coverage` directive only
-when the exception cannot be expressed as policy.
 
 ## Limitations
 
@@ -507,9 +420,4 @@ severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
 
-With `reportUnusedAllowEntries: report` or `advise`, literal `allowProjects`
-file paths also produce `unused-allow-entry` when absent from both the request
-inventory and disk within the configured scope. Remove the entry or correct
-its path. Existing excluded or ignored files and empty glob matches stay
-silent; partial supplied work lists cannot establish a missing-path proof.
-See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/tsconfig-gate-coverage.md).

@@ -3,13 +3,6 @@
 Reports native buttons and statically linked anchors nested inside another
 button or statically linked anchor in JSX or TSX.
 
-```yaml
-version: 2
-rules:
-  - rule: react-no-nested-buttons-and-links
-    projects: [web]
-```
-
 ## Why and when
 
 Enable this check in React HTML source. The HTML content model excludes
@@ -52,27 +45,6 @@ passed silently:
   `div`, `em`, `span`, and `strong` (other than `svg` and `math`) inside a
   tracked button or link (such as `<a href="/items"><Icon /></a>`).
 
-## Options
-
-This rule is off by default. Use the common `projects` or `scope` and
-`include` / `exclude` filters, plus `options.unanalyzable` (`advise` | `report`
-| `ignore`).
-
-`options.unanalyzable` inherits top-level `unanalyzable` when configured and
-otherwise defaults to `advise`. Ordinary React buttons and links frequently
-render dynamic label expressions (`{label}`, `{t("save")}`) or icon components
-(`<Icon />`) that single-file syntax analysis cannot see into; defaulting to
-`advise` surfaces those uncertain shapes as non-failing advisories so adoption
-fails only on definite nested controls unless a repository opts into
-`options.unanalyzable: report` (or `ignore`).
-
-The check runs at `max` effort. Selected JSX parse failures report an
-incomplete check with the file and parse error; a file that could not be parsed
-does not produce `unused-disable-directive` advisories.
-
-The existing async `check()` Node API and `analyzeProject()` check mode use
-the same fact collection and rule report as the CLI.
-
 ## Valid example
 
 ```tsx
@@ -94,30 +66,6 @@ export function ItemActions() {
 }
 ```
 
-## Fix
-
-Move the inner control outside the outer control and render them as sibling
-elements. Use the surrounding layout for row styling. When an unanalyzable shape
-is reported, rewrite it to a static literal `href` and supported wrappers,
-suppress the line with a reason, or configure `options.unanalyzable`.
-
-## Suppression
-
-Use `no-mistakes-disable-line` on the line of the inner opening tag or
-`no-mistakes-disable-next-line` one line above it when JavaScript permits a
-`//` comment in that position.
-
-```tsx
-export const nextLine = (
-  // no-mistakes-disable-next-line react-no-nested-buttons-and-links -- legacy UI
-  <a href="/items"><button type="button">Save</button></a>
-);
-```
-
-A `//` line inside JSX children renders as page text. When the opening tag
-has no suitable JavaScript comment position, restructure the markup or use
-`no-mistakes-disable-file react-no-nested-buttons-and-links`.
-
 ## Limits
 
 This check proves native `<button>` and `<a>` ancestry within one file.
@@ -131,3 +79,5 @@ passed silently.
 
 - [`playwright-require-interactive-test-id`](../eslint-rules/playwright-require-interactive-test-id.md)
   requires test hooks on interactive JSX elements.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/react-no-nested-buttons-and-links.md).

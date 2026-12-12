@@ -91,17 +91,20 @@ pub(super) fn prepare_with_settings(
     let mut fact_plan = PlaywrightFactPlan::default();
     fact_plan.skip_dynamic_recovery = super::effort::skip_dynamic_recovery(config, false)?;
     let mut test_files_by_project = BTreeMap::new();
-    for (selection, mut settings) in prepared_settings {
+    for (mut selection, mut settings) in prepared_settings {
         let mut failed = Vec::new();
-        if !config_failures.is_empty()
-            && !partial::apply_failures(
+        let ready = config_failures.is_empty()
+            || partial::apply_failures(
                 &selection,
                 &mut settings,
                 &loaded_configs,
                 &config_failures,
                 &mut failed,
-            )
-        {
+            );
+        if ready && !failed.is_empty() {
+            partial::retain_known_checks(&mut selection, &mut failed);
+        }
+        if !failed.is_empty() {
             record_config_gaps(
                 root,
                 &root_paths,
@@ -111,6 +114,8 @@ pub(super) fn prepare_with_settings(
                 &mut analysis_gaps,
             );
             failures.extend(failed.iter().cloned());
+        }
+        if !ready {
             prepared_selections.push(PreparedRuleSelection {
                 selection,
                 settings: Prerequisite::Failed(failed),
@@ -153,6 +158,7 @@ pub(super) fn prepare_with_settings(
             settings: Prerequisite::Ready(settings),
         });
     }
+    analysis_gaps::exclude_checked_flows(&mut analysis_gaps, &fact_plan);
     warnings.sort();
     warnings.dedup();
     fact_plan.set_matcher_warnings(warnings.clone());

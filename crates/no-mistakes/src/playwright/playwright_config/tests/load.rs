@@ -235,3 +235,13 @@ fn playwright_config_load_source_does_not_read_the_filesystem_directly() {
     assert!(!source.contains("std::fs::read_to_string"));
     assert!(source.contains("read_prepared_or_open"));
 }
+
+#[test]
+fn only_selected_configs_require_resolved_projects() {
+    let dir = fixture_path(&["ast-snippets", "playwright_config"]);
+    let paths = [dir.join("web.ts"), dir.join("mobile.ts")];
+    let selected = load_many(&dir, &paths, Some("web")).unwrap();
+    assert_eq!(selected.projects[0].test_dir, "./browser");
+    let error = load_many(&dir, &paths, Some("mobile")).err().unwrap();
+    assert!(error.is::<super::super::UnresolvedProjects>());
+}

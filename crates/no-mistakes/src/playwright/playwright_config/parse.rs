@@ -5,6 +5,22 @@ use crate::playwright::ast;
 use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::path::Path;
+
+#[derive(Debug)]
+pub(crate) struct UnresolvedProjects(std::path::PathBuf);
+
+impl std::fmt::Display for UnresolvedProjects {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}: cannot determine Playwright projects. Use an inline array of project objects.",
+            self.0.display()
+        )
+    }
+}
+
+impl std::error::Error for UnresolvedProjects {}
+
 pub fn parse(source: &str, config_dir: &Path) -> Result<PlaywrightConfig> {
     parse_from_path(source, Path::new("playwright.config.ts"), config_dir)
 }
@@ -71,6 +87,10 @@ fn parse_program_partial(
     let mut projects = Vec::new();
     let mut failures = Vec::new();
     for project_object in project_objects {
+        let Some(project_object) = project_object else {
+            failures.push((None, UnresolvedProjects(path.to_owned()).into()));
+            continue;
+        };
         match parse_options(project_object, source, path, &bindings) {
             Ok(options) => projects.push(merge_project(config_dir, &root_options, Some(options))),
             Err(error) => {

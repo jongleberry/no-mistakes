@@ -14,7 +14,8 @@ suite.
 The check follows named imports and re-exports of a shared registrar derived
 from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
 Registrations that resolve to the same module and export share a proof within
-the check's resolver projection.
+the check's resolver projection. Flow analysis follows the exports used by
+registrars, assertions, and page objects. A setup-only import adds no flow work.
 For imported page-object classes, it follows explicitly supplied constructor
 arguments, statically initialized locator fields, and awaited zero-argument methods whose
 bodies use or return those fields. The check follows returned navigation

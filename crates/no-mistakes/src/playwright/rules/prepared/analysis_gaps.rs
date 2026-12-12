@@ -116,3 +116,13 @@ fn frontend_roots(root: &Path, settings: &config::Settings) -> Vec<PathBuf> {
         })
         .collect()
 }
+
+// A spec checked through any selection has a complete file-local flow result.
+// Keep gaps for the remaining candidates and for other consumers.
+pub(super) fn exclude_checked_flows(gaps: &mut AnalysisGaps, plan: &PlaywrightFactPlan) {
+    for (failure, paths) in gaps {
+        if failure.consumer == PLAYWRIGHT_TEST_FLOW {
+            paths.retain(|path| !plan.flow_tests().contains(path));
+        }
+    }
+}

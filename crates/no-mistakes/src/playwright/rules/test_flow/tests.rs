@@ -119,7 +119,8 @@ fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_depend
             .snapshot()
             .work
             .get("playwright.flow_semantic_files"),
-        Some(&2)
+        Some(&2),
+        "only the selected spec and registrar need semantics, even with connected setup"
     );
     assert!(facts
         .ts

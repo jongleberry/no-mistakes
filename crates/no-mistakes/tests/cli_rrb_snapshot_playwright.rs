@@ -90,6 +90,26 @@ fn playwright_test_flow_json_matches_snapshot() {
         "playwright_test_flow",
         &[
             c(
+                "partial_flow_with_coverage",
+                "playwright-test-flow/projects",
+                ".shared.yml",
+            ),
+            c(
+                "mixed_projects",
+                "playwright-test-flow/projects",
+                ".mixed.yml",
+            ),
+            c(
+                "explicit_specs",
+                "playwright-test-flow/projects",
+                ".include.yml",
+            ),
+            c(
+                "unresolved_projects",
+                "playwright-test-flow/projects",
+                ".no-mistakes.yml",
+            ),
+            c(
                 "batch_input",
                 "playwright-test-flow/batch",
                 ".no-mistakes.yml",

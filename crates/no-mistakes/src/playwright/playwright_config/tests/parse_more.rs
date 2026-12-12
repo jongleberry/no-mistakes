@@ -114,16 +114,6 @@ fn parser_rejects_unsupported_required_values() {
 }
 
 #[test]
-fn malformed_projects_value_falls_back_to_single_project() {
-    let parsed = parse(
-        "export default { projects: makeProjects() }",
-        Path::new("/repo"),
-    )
-    .unwrap();
-    assert_eq!(parsed.projects.len(), 1);
-}
-
-#[test]
 fn root_options_ignore_project_values() {
     let source = fixture_source(&[
         "ast-snippets",
@@ -157,7 +147,14 @@ fn parser_handles_ast_edge_shapes() {
     assert_eq!(parsed.projects[0].test_dir, ".");
 
     let source = fixture_source(&["ast-snippets", "playwright_config", "edge-shapes.ts"]);
-    let parsed = parse(&source, Path::new("/repo")).unwrap();
+    let (parsed, failures) = super::super::parse::parse_partial(
+        &source,
+        Path::new("edge-shapes.ts"),
+        Path::new("/repo"),
+    )
+    .unwrap();
+    assert_eq!(failures.len(), 1);
+    assert!(failures[0].1.is::<super::super::UnresolvedProjects>());
     assert_eq!(parsed.projects.len(), 1);
     assert_eq!(parsed.projects[0].test_dir, "./project-tests");
     assert_eq!(parsed.projects[0].test_match, vec!["**/*.project.ts"]);

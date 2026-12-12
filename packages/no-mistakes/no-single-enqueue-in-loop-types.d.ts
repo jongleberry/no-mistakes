@@ -4,7 +4,7 @@ export interface NoSingleEnqueueInLoopTarget {
 }
 
 export interface NoSingleEnqueueInLoopOptions {
-  /** Imported targets match renamed barrel re-exports across resolved module spellings. */
+  /** Imported targets match renamed barrel re-exports by callable identity across resolved module spellings. */
   single?: NoSingleEnqueueInLoopTarget[];
   bulk?: NoSingleEnqueueInLoopTarget[];
   singleExportPattern?: string;

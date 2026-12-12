@@ -13,3 +13,9 @@ import { scheduleMany } from './bulk.mjs';
 export function dispatchGroups(groups: string[][]) {
   for (const group of groups) scheduleMany(group);
 }
+
+import { sendOne } from './barrel.mjs';
+
+export function renamedBulk(groups: string[][]) {
+  for (const group of groups) sendOne(group);
+}

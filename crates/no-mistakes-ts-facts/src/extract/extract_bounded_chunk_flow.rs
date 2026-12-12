@@ -111,7 +111,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         if self.argument(&member.object) != ChunkValue::Batch {
             return None;
         }
-        mapper_value(mapper, &self.collector.bounded_domains.value_binding_spans, &self.values)
+        mapper_value(mapper, self.collector, &self.values)
     }
 
     fn visit_chunk_assignment(

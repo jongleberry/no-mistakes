@@ -292,7 +292,7 @@ An element-dependent conditional can select distinct literal values, as in
 `chunk.map(row => row.active ? 'active' : 'inactive')`. Identical arms and
 indexed fallbacks such as `rows[i].active` still report.
 For a short-circuit return, each possible result must satisfy the mapper proof.
-A guarded scalar literal can serve as a fallback, while `id ?? ids[i]`
+A guarded scalar literal or the global value `undefined` can serve as a fallback, while `id ?? ids[i]`
 can repeat the same indexed input for every missing element and reports. A
 mapper can also capture a local `const` snapshot of the chunk counter, and a
 mapper-local binding can reuse the batch's name. A write to a literal array index on the input keeps a
@@ -306,7 +306,7 @@ also refers to its own value, so passing that parameter preserves the proof.
 Reading the input or its known alias with `ids.includes(value)` or `ids.join()`, calling a method
 on an element, and mapping a fresh slice inline preserve the batch.
 A local alias and array destructuring alone keep the proof. Passing the
-alias to a helper loses it. Inline predicates for `some`, `filter`, `every`,
+alias to a helper or storing it in a container loses it. Inline predicates for `some`, `filter`, `every`,
 `find` and `findIndex` may read the element and index. A callback that can
 access the whole array through its third argument can change the source. Selecting
 an alias from a nested or conditional array can expose the source itself.

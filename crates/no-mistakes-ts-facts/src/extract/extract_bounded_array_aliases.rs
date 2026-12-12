@@ -114,11 +114,16 @@ impl CursorGuards<'_> {
     }
 
     fn record_chunk_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'_>) {
-        let Some(Expression::Identifier(id)) = declaration
-            .init
-            .as_ref()
-            .map(Expression::get_inner_expression)
-        else {
+        let Some(init) = declaration.init.as_ref().map(Expression::get_inner_expression) else {
+            return;
+        };
+        let Expression::Identifier(id) = init else {
+            // A container can expose the original array through a later property read.
+            if matches!(init, Expression::ObjectExpression(_) | Expression::ArrayExpression(_))
+                || chunk_alternatives(init).is_some()
+            {
+                self.record_escape(init);
+            }
             return;
         };
         if self.is_source(id.name.as_str()) {

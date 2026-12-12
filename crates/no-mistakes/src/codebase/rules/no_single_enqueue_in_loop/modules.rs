@@ -134,8 +134,24 @@ pub(in crate::codebase::rules) fn matches_resolved(
     if files.is_empty() || site.has_unknown_target() || site.targets().is_empty() {
         return false;
     }
-    site.targets()
-        .all(|candidate| matches_resolved_candidate(files, export, candidate.target))
+    site.targets().all(|candidate| {
+        matches_enqueue_export(files, export, candidate.target, candidate.node.is_some())
+    })
+}
+
+// A renamed barrel can give a bulk callable the spelling of a single.
+// Opaque factory exports still need the authored name and resolved file.
+pub(super) fn matches_enqueue_export(
+    files: &BTreeSet<PathBuf>,
+    export: &str,
+    target: KnownCallTargetRef<'_>,
+    known_callable: bool,
+) -> bool {
+    matches_resolved_candidate(files, export, target)
+        && (!known_callable
+            || matches!(target, KnownCallTargetRef::ModuleExport {
+            repository_target: Some((_, producer)), ..
+        } if producer == export))
 }
 
 pub(in crate::codebase::rules) fn matches_resolved_candidate(

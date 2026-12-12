@@ -1,8 +1,9 @@
 fn mapper_value(
     mapper: &Expression<'_>,
-    spans: &FxHashMap<u32, u32>,
+    collector: &ImportCollector,
     tracked: &FxHashMap<&str, ChunkBinding>,
 ) -> Option<ChunkValue> {
+    let spans = &collector.bounded_domains.value_binding_spans;
     let params = match mapper {
         Expression::ArrowFunctionExpression(function) => &function.params,
         Expression::FunctionExpression(function) => &function.params,
@@ -15,6 +16,7 @@ fn mapper_value(
         .map(|identifier| binding_offset(spans, identifier.span.start))
         .collect();
     let mut reads = MapperReads {
+        collector,
         spans,
         parameters,
         derived: FxHashSet::default(),
@@ -59,6 +61,7 @@ fn binding_offset(spans: &FxHashMap<u32, u32>, identifier: u32) -> u32 {
 }
 
 struct MapperReads<'a, 'c> {
+    collector: &'c ImportCollector,
     spans: &'c FxHashMap<u32, u32>,
     parameters: FxHashSet<u32>,
     derived: FxHashSet<u32>,

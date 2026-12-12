@@ -165,3 +165,24 @@ export async function exposedCallback(ids: string[]) {
     await readRows(ids.slice(i, i + CAP));
   }
 }
+
+export async function storedAlias(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const alias = ids;
+    const holder = { alias };
+    replaceSlice(holder.alias);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function optionalRows(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    await readRows(ids.slice(i, i + CAP).map(id => id || undefined));
+  }
+}
+
+export async function shadowedFallback(ids: string[], undefined: string) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    await readRows(ids.slice(i, i + CAP).map(id => id || undefined));
+  }
+}

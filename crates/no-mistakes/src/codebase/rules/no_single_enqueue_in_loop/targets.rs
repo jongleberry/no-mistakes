@@ -51,10 +51,11 @@ fn matching_pattern(
                 exact_import(candidate.target, module, export)
                     || match resolved.local_files(&site.file, module) {
                         Some(files) => {
-                            super::modules::matches_resolved_candidate(
+                            super::modules::matches_enqueue_export(
                                 files,
                                 export,
                                 candidate.target,
+                                candidate.node.is_some(),
                             ) || graph.candidate_matches_file_export(
                                 files.iter(),
                                 export,
@@ -106,7 +107,12 @@ fn target_matches(
             && site.targets().all(|candidate| {
                 exact_import(candidate.target, module, export)
                     || graph.candidate_matches_file_export(files.iter(), export, candidate)
-                    || super::modules::matches_resolved_candidate(files, export, candidate.target)
+                    || super::modules::matches_enqueue_export(
+                        files,
+                        export,
+                        candidate.target,
+                        candidate.node.is_some(),
+                    )
             }))
 }
 

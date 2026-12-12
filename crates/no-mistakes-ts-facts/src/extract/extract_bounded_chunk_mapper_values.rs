@@ -38,7 +38,15 @@ impl MapperReads<'_, '_> {
         self.parameter &= !known_literal;
         self.parameter_return |= self.parameter;
         self.supported_returns &=
-            self.parameter || (self.literal_fallback && (known_literal || value.is_some_and(scalar_overwrite)));
+            self.parameter || (self.literal_fallback && (known_literal || value.is_some_and(|value| self.scalar_fallback(value))));
+    }
+
+    fn scalar_fallback(&self, value: &Expression<'_>) -> bool {
+        let value = crate::syntax_helpers::unwrap_ts_wrappers(value);
+        scalar_overwrite(value)
+            || (matches!(value, Expression::Identifier(id) if id.name == "undefined"
+                && !self.spans.contains_key(&id.span.start))
+                && matches!(self.collector.value_expression(value), extract_value_flow::ValueExpression::Undefined))
     }
 
     fn visit_guarded_branches<T>(

@@ -104,7 +104,8 @@ paths or local variable names. External package re-exports follow the external
 origin selector recorded by the graph. Blank or invalid globs are errors.
 
 Explicit targets resolve through renamed barrel re-exports, including when
-only this rule runs. Package names and path aliases use the caller's TypeScript resolution scope.
+only this rule runs. Renaming a resolved bulk export to the single export’s name does not make it a single.
+Package names and path aliases use the caller's TypeScript resolution scope.
 Relative targets, including `.` and `..`, can match the same file from another directory across
 tsconfig boundaries. This applies to singles and bulk exemptions. Exact imports of
 external packages and factory-created exports still match when the graph

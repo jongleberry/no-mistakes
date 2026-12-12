@@ -3,7 +3,7 @@ use oxc_ast_visit::Visit;
 
 fn collect(file: &str) -> ImportCollector {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/runner-table-escapes")
+        .join("../../fixtures/typescript-module-facts/runner-table-escapes")
         .join(file);
     let source = std::fs::read_to_string(path).unwrap();
     let allocator = oxc_allocator::Allocator::default();

@@ -88,12 +88,15 @@ function locatorStep(method, args) {
 
 function compareFrames(left, right) {
   if (left.length !== right.length) return null;
+  let uncertain = false;
   for (let i = 0; i < left.length - 1; i++) {
-    if (left[i].includes(null) || right[i].includes(null)) return "unknown";
-    if (left[i].length !== right[i].length || left[i].some((step, j) => step !== right[i][j]))
-      return null;
+    if (left[i].length !== right[i].length) return null;
+    for (let j = 0; j < left[i].length; j++) {
+      if (left[i][j] === null || right[i][j] === null) uncertain = true;
+      else if (left[i][j] !== right[i][j]) return null;
+    }
   }
-  return "locator";
+  return uncertain ? "unknown" : "locator";
 }
 
 function subject(node, page, context, scopes = [[]]) {
@@ -137,10 +140,11 @@ function assertion(callee, page, context) {
   const expect = call(object?.property.name === "not" ? object.object : callee.object);
   if (!expect || !imported(expect.callee, "expect", context)) return null;
   const target = subject(expect.arguments[0], page, context);
-  if (target === "unknown") return "unknown";
   const matcher = callee.property.name;
   return (
-    (target === "page" || target === "locator") &&
+    // A possible match only exempts the pending navigation. Earlier deadlines
+    // and the separate interaction requirement remain decidable.
+    (target === "page" || target === "locator" || target === "unknown") &&
     (SHARED_MATCHERS.has(matcher) ||
       (target === "page" ? PAGE_MATCHERS.has(matcher) : LOCATOR_MATCHERS.has(matcher)))
   );
@@ -194,14 +198,12 @@ function directTestFlow(node, context) {
     if (!direct) return null;
     const { expression, callee } = direct;
     const checked = assertion(callee, page, context);
-    if (checked === "unknown") return null;
     if (checked !== null) {
       if (checked && awaited) pending = undefined;
       continue;
     }
     const target = subject(callee.object, page, context);
     const method = callee.property.name;
-    if (target === "unknown") return null;
     if (!target) {
       const receiver = member(callee.object);
       if (

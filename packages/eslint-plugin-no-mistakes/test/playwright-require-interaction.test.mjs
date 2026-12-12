@@ -44,6 +44,7 @@ it("snapshots navigation tests that must perform a user action", async () => {
           ],
           invalid: [
             spec("navigation-only"),
+            spec("uncertain-frames", undefined, "playwright-assert-after-navigation"),
             spec("screenshot", undefined, "playwright-assert-after-navigation"),
             spec("optional-page-navigation", undefined, "playwright-assert-after-navigation"),
             spec("wrapped-suite"),

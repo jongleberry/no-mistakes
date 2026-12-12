@@ -322,7 +322,8 @@ test("docs contracts replace coverage only for Rust-visible docs on PRs", () => 
   const doc = "docs/rules/test-no-duplicate-bodies.md";
   assert.deepEqual(scope(doc, "README.md"), { source: false, contracts: true });
   assert.deepEqual(scope(doc, "crates/no-mistakes/src/lib.rs"), { source: true, contracts: false });
-  assert.deepEqual(scope(doc, ".github/workflows/ci.yml"), { source: false, contracts: false });
+  assert.deepEqual(scope(doc, ".github/workflows/ci.yml"), { source: true, contracts: false });
+  assert.equal(scope("docs/graph-edges.md").contracts, false);
   assert.deepEqual(scope(), { source: true, contracts: false });
   const jobs = parse(workflow).jobs;
   assert.match(

@@ -1,3 +1,4 @@
+import { isDocsOnlyPath } from "./docs-only-scope.mts";
 import { readChangedFiles } from "./pr-diff-scope.mts";
 import { allJobs, formatScopeOutputs, selectRustCrates } from "./rust-crate-scope.mts";
 import { isNativeInput, isRustInput, isRustSourceInput } from "./rust-input-scope.mts";
@@ -36,11 +37,13 @@ export function shadowRequired(changes) {
 
 export function validationScope(changes) {
   const inputs = changes.filter(({ path }) => triggersRust(path));
-  const source = changes.length === 0 || inputs.some(({ path }) => isRustSourceInput(path));
+  const source =
+    changes.length === 0 ||
+    inputs.some(({ path }) => path.startsWith(".github/") || isRustSourceInput(path));
   const contracts =
     !source &&
     inputs.length > 0 &&
-    inputs.every(({ path }) => /^docs\/.+\.(?:mdx?|markdown)$/i.test(path));
+    inputs.every(({ path }) => path.startsWith("docs/") && isDocsOnlyPath(path));
   return { source, contracts };
 }
 

@@ -119,7 +119,10 @@ test("Rust documentation paths still run the docs contract suite", () => {
   assert.match(docs, /run: bash \.github\/scripts\/rust-validation\.sh doc/);
   assert.match(docs, /shared-key: rust-doctests-v1/);
   assert.match(docs, /needs: changes/);
-  assert.match(docs, /if: \$\{\{ needs\.changes\.outputs\.rust == 'true' \}\}/);
+  assert.match(
+    docs,
+    /if: \$\{\{ needs\.changes\.outputs\.rust == 'true' \|\| needs\.changes\.outputs\.docs-contracts == 'true' \}\}/,
+  );
   const { triggersRust } = require("../../.github/scripts/rust-pr-scope.mts");
   for (const { file, doc } of repositoryDocReads(true)) {
     if (file.startsWith("crates/")) assert.equal(triggersRust(doc), true, `${file} reads ${doc}`);

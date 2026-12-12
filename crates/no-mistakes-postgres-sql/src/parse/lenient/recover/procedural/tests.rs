@@ -1,3 +1,4 @@
+use super::wrapper::test_helpers::{complete_with_header_scans, complete_wrapper};
 use super::*;
 
 #[test]
@@ -440,9 +441,7 @@ fn wrapper_retains_the_terminator_through_multiple_headers_then_advances() {
         .tokenize_with_location()
         .unwrap();
     let mut scans = 0;
-    assert!(super::wrapper::complete_with_header_scans(&tokens, || {
-        scans += 1
-    }));
+    assert!(complete_with_header_scans(&tokens, || { scans += 1 }));
     assert_eq!(scans, 2);
 }
 

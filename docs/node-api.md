@@ -47,6 +47,10 @@ With `includeSqlVerdicts: true`, async `check()` and the check reports in
 contains unresolved executor sites. The counts match
 [the CLI report](cli/check.md).
 
+Async `check()` and `analyzeProject()` report unresolved reads from
+PL/pgSQL `DO` blocks through the configured rule's unanalyzable SQL policy,
+including when another statement in the block is available to the rule.
+
 The opt-in [`count-boolean-expression`](rules/postgres-sql-shape-policy.md) SQL
 shape reports catalog-proven boolean columns through `check()` and
 `analyzeProject()` check reports. Set `schemaCatalogPath` in the rule options

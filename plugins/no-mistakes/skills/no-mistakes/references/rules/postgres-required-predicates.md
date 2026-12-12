@@ -412,6 +412,10 @@ Native SQL parse failures selected by this rule remain visible as non-failing
 advisories under `unanalyzableSql: advise`, including when no executor calls
 are selected. Valid sibling statements still receive ordinary rule findings.
 
+An unanalyzable diagnostic can point to a cursor query or another unresolved
+action inside a PL/pgSQL `DO` block. Query facts recovered from other statements
+in that block remain available to the rule.
+
 ## Suppression
 
 SQL findings honor `no-mistakes-disable-next-line postgres-required-predicates`,

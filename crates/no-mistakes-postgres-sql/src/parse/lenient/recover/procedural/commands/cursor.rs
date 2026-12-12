@@ -21,26 +21,32 @@ pub(super) fn open(code: &[&Token]) -> bool {
     let Some(len) = cursor_reference_len(code.iter().copied()) else {
         return false;
     };
-    let mut tail = &code[len..];
+    let tail = &code[len..];
     if tail.is_empty() {
         return true;
     }
     if bound_cursor_args(code).is_some() {
         return true;
     }
-    if tail.first().is_some_and(|token| word(token, "NO")) {
-        if !tail.get(1).is_some_and(|token| word(token, "SCROLL")) {
-            return false;
+    open_query_start_for_cursor(code, len)
+        .is_some_and(|at| query(&code[at..]) || static_execute(&code[at..]))
+}
+
+pub(in super::super::super) fn open_query_start(code: &[&Token]) -> Option<usize> {
+    open_query_start_for_cursor(code, 1 + cursor_reference_len(code[1..].iter().copied())?)
+}
+
+fn open_query_start_for_cursor(code: &[&Token], mut at: usize) -> Option<usize> {
+    if code.get(at).is_some_and(|token| word(token, "NO")) {
+        at += 1;
+        if !code.get(at).is_some_and(|token| word(token, "SCROLL")) {
+            return None;
         }
-        tail = &tail[1..];
     }
-    if tail.first().is_some_and(|token| word(token, "SCROLL")) {
-        tail = &tail[1..];
+    if code.get(at).is_some_and(|token| word(token, "SCROLL")) {
+        at += 1;
     }
-    if tail.first().is_some_and(|token| word(token, "FOR")) {
-        return query(&tail[1..]) || static_execute(&tail[1..]);
-    }
-    false
+    (code.get(at).is_some_and(|token| word(token, "FOR")) && at + 1 < code.len()).then_some(at + 1)
 }
 
 pub(in super::super) fn bound_cursor_args<'a>(

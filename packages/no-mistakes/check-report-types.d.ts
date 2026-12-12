@@ -166,6 +166,7 @@ export interface SuppressedFinding {
 export interface RuleFinding {
   rule: string;
   file: string;
+  /** Source line of the finding, which can be an action inside a PL/pgSQL block. */
   line: number;
   message: string;
   import?: string;

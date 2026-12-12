@@ -30,7 +30,6 @@ pub(super) use raise::invalid_standalone_raise;
 mod ranges;
 mod sql;
 mod wrapper;
-pub(super) use wrapper::complete as complete_wrapper;
 
 const MAX_CONTROL_DEPTH: u8 = 64;
 
@@ -100,6 +99,12 @@ impl BodyState {
             self.control(&code[3..]);
             return false;
         }
+        if let Some(value) =
+            assignment::target_end(code).and_then(|at| assignment::value(&code[at + 1..]))
+        {
+            self.unprojected_sql |= super::super::source::has_relation(&value);
+            return true;
+        }
         if let Some(matched) = self.control_branch(first, code, opening) {
             return matched;
         }
@@ -112,12 +117,6 @@ impl BodyState {
         }
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
-        }
-        if let Some(value) =
-            assignment::target_end(code).and_then(|at| assignment::value(&code[at + 1..]))
-        {
-            self.unprojected_sql |= super::super::source::has_relation(&value);
-            return true;
         }
         if let Some(valid) = keywords::keyword_statement(&self.blocks, first, code, self.do_body) {
             return valid;

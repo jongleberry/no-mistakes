@@ -3,7 +3,7 @@ use sqlparser::tokenizer::{Location, TokenWithSpan};
 use std::sync::Arc;
 
 mod relation_read;
-pub(super) use relation_read::{has_relation, RelationRead};
+pub(super) use relation_read::{has_relation, has_relation_or_lock};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum UtilityRecovery {

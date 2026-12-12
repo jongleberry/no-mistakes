@@ -1,7 +1,7 @@
 use super::super::labels::closing_name;
 use super::super::word;
 use super::Block;
-use sqlparser::tokenizer::Token;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn valid_loop_control(first: &Token, rest: &[&Token], blocks: &[Block]) -> bool {
     let exit = word(first, "EXIT");
@@ -78,4 +78,14 @@ pub(in super::super) fn matches_end(open: Block, end: Block) -> bool {
         }
         _ => false,
     }
+}
+
+pub(in super::super) fn single_token(tokens: Option<&[TokenWithSpan]>) -> bool {
+    tokens.is_none_or(|tokens| {
+        tokens
+            .iter()
+            .filter(|t| !matches!(t.token, Token::Whitespace(_) | Token::SemiColon))
+            .count()
+            <= 1
+    })
 }

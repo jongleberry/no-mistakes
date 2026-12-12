@@ -49,20 +49,34 @@ pub(super) fn initializer(tail: &[&Token]) -> Option<usize> {
 
 fn cursor(tail: &[&Token], cursor: usize) -> bool {
     let tail = &tail[cursor + 1..];
-    let Some(start) = tail
-        .iter()
-        .position(|token| word(token, "FOR") || word(token, "IS"))
-    else {
+    let Some(start) = cursor_query_start(tail) else {
         return false;
     };
-    let args = &tail[..start];
+    let args = &tail[..start - 1];
     let args_valid = args.is_empty()
         || args.len() >= 3
             && matches!(args.first(), Some(Token::LParen))
             && matches!(args.last(), Some(Token::RParen))
             && assignment::comma_parts(&args[1..args.len() - 1])
                 .is_some_and(|parts| parts.into_iter().all(matches));
-    args_valid && commands::query(&tail[start + 1..])
+    args_valid && commands::query(&tail[start..])
+}
+
+pub(super) fn cursor_query(code: &[&Token]) -> Option<usize> {
+    let tail = code.get(1..)?;
+    let start = cursor_position(tail)? + 2;
+    Some(start + cursor_query_start(&code[start..])?)
+}
+
+fn cursor_query_start(tail: &[&Token]) -> Option<usize> {
+    crate::parse::procedural_boundary::find(tail.iter().copied().enumerate(), "FOR")
+        .into_iter()
+        .chain(crate::parse::procedural_boundary::find(
+            tail.iter().copied().enumerate(),
+            "IS",
+        ))
+        .min()
+        .map(|at| at + 1)
 }
 
 fn type_shape(code: &[&Token]) -> bool {

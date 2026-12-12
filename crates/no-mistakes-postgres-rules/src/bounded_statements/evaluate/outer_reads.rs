@@ -1,3 +1,4 @@
+use super::super::arrays::{has_column_order, visible_name};
 use no_mistakes_postgres_engine::statements::SqlBareRead;
 use no_mistakes_postgres_engine::SchemaCatalog;
 
@@ -11,12 +12,17 @@ pub(super) fn reads_outer(reads: &[SqlBareRead], catalog: &SchemaCatalog) -> boo
     reads.iter().any(|read| {
         !SYSTEM_COLUMNS.contains(&read.column.as_str())
             && read.tables.iter().all(|table| {
-                catalog.bounded_proof_relation(table).is_some_and(|table| {
-                    table
-                        .columns
-                        .iter()
-                        .all(|column| column.name != read.column)
-                })
+                catalog
+                    .bounded_proof_relation(&table.name)
+                    .is_some_and(|relation| {
+                        let aliases = &table.column_aliases;
+                        catalog.has_column_inventory(&relation.name)
+                            && aliases.len() <= relation.columns.len()
+                            && (aliases.is_empty() || has_column_order(&relation.columns))
+                            && relation.columns.iter().enumerate().all(|(index, column)| {
+                                visible_name(column, aliases, index) != read.column
+                            })
+                    })
             })
     })
 }

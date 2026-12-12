@@ -95,15 +95,25 @@ fn known_source_outputs_resolve_bare_columns_before_outer_pins() {
 }
 
 #[test]
-fn table_column_aliases_distinguish_local_reads_from_outer_pins() {
+fn table_column_aliases_defer_unlisted_names_to_the_catalog() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/correlated-table-column-aliases.sql"
     ));
-    let shapes = shape(sql);
-    assert_eq!(shapes.len(), 2);
-    assert!(shapes[0].contains("[id="));
-    assert_eq!(shapes[1], "delete: accounts");
+    let statements = super::facts(sql);
+    assert_eq!(statements.len(), 2);
+    let pins = statements
+        .iter()
+        .map(|statement| &statement.query.items[statement.target.unwrap()].pins)
+        .collect::<Vec<_>>();
+    assert!(pins[0][0].reads.is_empty());
+    let read = &pins[1][0].reads[0];
+    assert_eq!(read.column, "id");
+    assert_eq!(read.tables[0].name, "pg_catalog.pg_namespace");
+    assert_eq!(
+        read.tables[0].column_aliases,
+        ["namespace_oid", "name", "owner_id", "acl"]
+    );
 }
 
 #[test]

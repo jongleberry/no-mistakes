@@ -1,5 +1,12 @@
 use super::*;
 
+fn candidate(name: &str) -> SqlBareTable {
+    SqlBareTable {
+        name: name.into(),
+        column_aliases: Vec::new(),
+    }
+}
+
 #[test]
 fn snapshots_share_records_without_seeing_later_names_or_tables() {
     let mut scope = Scope::default();
@@ -7,7 +14,7 @@ fn snapshots_share_records_without_seeing_later_names_or_tables() {
     scope.relations.insert(vec!["accounts".into()]);
     scope.columns.insert("initial_column".into());
     scope.whole_rows.insert("accounts".into());
-    scope.tables.push("accounts".into());
+    scope.tables.push(candidate("accounts"));
     let earlier = scope.clone();
     // Identity locks the shallow snapshot path, not merely equal output.
     assert!(Rc::ptr_eq(
@@ -33,7 +40,7 @@ fn snapshots_share_records_without_seeing_later_names_or_tables() {
         .relations
         .extend([vec!["later".into()], vec!["accounts".into()]]);
     scope.columns.extend(["id".into(), "initial_column".into()]);
-    scope.tables.push("invoices".into());
+    scope.tables.push(candidate("invoices"));
     scope.foreign = true;
     assert!(!earlier.relations.contains(&vec!["later".to_string()]));
     assert!(earlier.relations.contains(&vec!["accounts".to_string()]));
@@ -45,7 +52,7 @@ fn snapshots_share_records_without_seeing_later_names_or_tables() {
         tables: Vec::new(),
     }];
     earlier.resolve_reads(&mut reads);
-    assert_eq!(reads[0].tables, ["accounts"]);
+    assert_eq!(reads[0].tables, [candidate("accounts")]);
     scope.resolve_reads(&mut reads);
     assert!(reads.is_empty());
 }
@@ -56,14 +63,14 @@ fn empty_snapshot_keeps_its_empty_visibility_after_owner_appends() {
     let earlier = scope.clone();
     scope.relations.insert(vec!["later".into()]);
     scope.columns.insert("id".into());
-    scope.tables.push("accounts".into());
+    scope.tables.push(candidate("accounts"));
     assert!(!earlier.relations.contains(&vec!["later".to_string()]));
     let mut reads = vec![SqlBareRead {
         column: "id".into(),
-        tables: vec!["nested".into(), "nested".into()],
+        tables: vec![candidate("nested"), candidate("nested")],
     }];
     earlier.resolve_reads(&mut reads);
-    assert_eq!(reads[0].tables, ["nested"]);
+    assert_eq!(reads[0].tables, [candidate("nested")]);
     scope.resolve_reads(&mut reads);
     assert!(reads.is_empty());
 }
@@ -73,7 +80,7 @@ fn joined_namespaces_keep_internal_visibility_without_resurrecting_hidden_childr
     let mut scope = Scope::default();
     scope.relations.insert(vec!["preceding".into()]);
     scope.whole_rows.insert("preceding".into());
-    scope.record_base_table("preceding".into(), false);
+    scope.record_base_table("preceding".into(), false, Vec::new());
     let before = scope.clone();
     scope.relations.insert(vec!["after_snapshot".into()]);
     let isolated = before.relations.isolated();
@@ -82,12 +89,12 @@ fn joined_namespaces_keep_internal_visibility_without_resurrecting_hidden_childr
     let outside = scope.begin_join();
     scope.relations.insert(vec!["hidden".into()]);
     scope.whole_rows.insert("hidden".into());
-    scope.record_base_table("hidden".into(), false);
+    scope.record_base_table("hidden".into(), false, Vec::new());
     let internal = scope.clone();
     scope.finish_join(outside);
     scope.relations.insert(vec!["later".into()]);
     scope.whole_rows.insert("later".into());
-    scope.record_base_table("later".into(), false);
+    scope.record_base_table("later".into(), false, Vec::new());
     assert!(!scope.relations.contains(&vec!["hidden".into()]));
     assert!(!scope.whole_rows.contains("hidden"));
     assert!(internal.relations.contains(&vec!["hidden".into()]));
@@ -98,5 +105,8 @@ fn joined_namespaces_keep_internal_visibility_without_resurrecting_hidden_childr
         internal.qualified_candidates().tables,
         ["preceding", "hidden"]
     );
-    assert_eq!(scope.tables.visible(), ["preceding", "hidden", "later"]);
+    assert_eq!(
+        scope.tables.visible(),
+        ["preceding", "hidden", "later"].map(candidate)
+    );
 }

@@ -58,6 +58,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT booking.id FROM public.reservations AS booking",
           "target": "table:reservations"
+        },
+        {
+          "file": "dependent-index-drops-parent-only-queries.sql",
+          "line": 20,
+          "message": "dependent-index-drops-parent-only-queries.sql:20: SELECT can return every row of reservations; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT booking.id FROM public.reservations AS booking",
+          "target": "table:reservations"
         }
       ],
       "warnings": [

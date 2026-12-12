@@ -1,5 +1,15 @@
 use super::super::aggregate::{orders_by_aggregate, orders_can_expand};
 use super::{facts, shape};
+use crate::SqlBareRead;
+
+fn format_read(read: &SqlBareRead) -> String {
+    let tables: Vec<_> = read
+        .tables
+        .iter()
+        .map(|table| table.name.as_str())
+        .collect();
+    format!("{}@{}", read.column, tables.join("+"))
+}
 
 /// `column@table+table` for each bare column the pins of the statement's target leave for the
 /// catalog to place.
@@ -10,7 +20,7 @@ fn pin_reads(sql: &str) -> Vec<String> {
         .pins
         .iter()
         .flat_map(|pin| &pin.reads)
-        .map(|read| format!("{}@{}", read.column, read.tables.join("+")))
+        .map(format_read)
         .collect()
 }
 
@@ -399,7 +409,7 @@ fn a_lateral_source_keeps_its_bare_reads_for_the_catalog() {
             item.lateral || !item.lateral_qualified_reads.is_empty(),
             item.lateral_reads
                 .iter()
-                .map(|read| format!("{}@{}", read.column, read.tables.join("+")))
+                .map(format_read)
                 .collect::<Vec<_>>(),
         )
     };

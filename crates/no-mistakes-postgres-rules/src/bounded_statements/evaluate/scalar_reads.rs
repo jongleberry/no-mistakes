@@ -30,7 +30,7 @@ pub(super) fn project<'a>(
         if outer && reads_outer(std::slice::from_ref(read), catalog) {
             for table in &read.tables {
                 columns
-                    .entry(table.as_str())
+                    .entry(table.name.as_str())
                     .or_insert_with(BTreeSet::new)
                     .insert(read.column.as_str());
             }

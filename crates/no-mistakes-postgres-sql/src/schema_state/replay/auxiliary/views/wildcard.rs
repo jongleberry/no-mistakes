@@ -8,18 +8,27 @@ use sqlparser::ast::{
     TableAlias, TableFactor, Visitor,
 };
 use std::{borrow::Cow, ops::ControlFlow};
+mod scope;
 
-pub(super) fn freeze<'a>(state: &SchemaState, mut query: Cow<'a, Query>) -> Option<Cow<'a, Query>> {
-    if !has_projection_wildcard(&query) {
-        return Some(query);
+pub(super) fn freeze<'a>(
+    state: &SchemaState,
+    mut query: Cow<'a, Query>,
+) -> (Option<Cow<'a, Query>>, Option<String>) {
+    let Some(first) = unavailable(&query) else {
+        return (Some(query), None);
+    };
+    if let Err(item) = scope::expand(state, query.to_mut(), &Default::default()) {
+        return (None, Some(item.unwrap_or(first)));
     }
-    expand_projection(state, query.to_mut())?;
-    (!has_projection_wildcard(&query)).then_some(query)
+    match unavailable(&query) {
+        Some(item) => (None, Some(item)),
+        None => (Some(query), None),
+    }
 }
 
-fn expand_projection(state: &SchemaState, query: &mut Query) -> Option<()> {
-    if query.with.is_some() {
-        return None;
+fn expand_projection(state: &SchemaState, query: &mut Query, ctes: &scope::Layouts) -> Option<()> {
+    if !set_projection_has_wildcard(&query.body) {
+        return Some(());
     }
     if let SetExpr::Table(table) = query.body.as_ref() {
         let schema = table.schema_name.as_ref()?;
@@ -48,17 +57,7 @@ fn expand_projection(state: &SchemaState, query: &mut Query) -> Option<()> {
     else {
         return None;
     };
-    let [schema, table] = name.0.as_slice() else {
-        return None;
-    };
-    let key = (ident_key(schema.as_ident()?), ident_key(table.as_ident()?));
-    if alias
-        .as_ref()
-        .is_some_and(|alias| !alias.columns.is_empty())
-    {
-        return None;
-    }
-    let columns = known_columns(state, &key)?;
+    let (key, columns) = scope::source(state, name, alias.as_ref(), ctes)?;
     let mut projection = Vec::new();
     for item in std::mem::take(&mut select.projection) {
         match item {
@@ -120,14 +119,25 @@ fn column_items(columns: &[Ident]) -> impl Iterator<Item = SelectItem> + '_ {
         .map(|column| SelectItem::UnnamedExpr(Expr::Identifier(column)))
 }
 
-fn has_projection_wildcard(query: &Query) -> bool {
-    struct ProjectedWildcard;
+pub(super) fn unavailable(query: &Query) -> Option<String> {
+    struct ProjectedWildcard(Option<String>);
 
     impl Visitor for ProjectedWildcard {
         type Break = ();
 
         fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
             if set_projection_has_wildcard(&query.body) {
+                let SetExpr::Select(select) = query.body.as_ref() else {
+                    self.0 = Some("*".into());
+                    return ControlFlow::Break(());
+                };
+                let item = select.projection.iter().find(|item| {
+                    matches!(
+                        item,
+                        SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..)
+                    )
+                });
+                self.0 = Some(item.map_or_else(|| "*".into(), ToString::to_string));
                 ControlFlow::Break(())
             } else {
                 ControlFlow::Continue(())
@@ -135,7 +145,9 @@ fn has_projection_wildcard(query: &Query) -> bool {
         }
     }
 
-    query.visit_erased(&mut ProjectedWildcard).is_break()
+    let mut visitor = ProjectedWildcard(None);
+    let _ = query.visit_erased(&mut visitor);
+    visitor.0
 }
 
 fn set_projection_has_wildcard(body: &SetExpr) -> bool {

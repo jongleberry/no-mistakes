@@ -33,6 +33,7 @@ struct QueryShape {
     outputs: Vec<outputs::OutputColumn>,
     strip_root: bool,
     cte_queries: BTreeSet<usize>,
+    resolved_order: Option<usize>,
 }
 
 impl QueryShape {
@@ -103,6 +104,14 @@ impl VisitorMut for Columns {
             .shapes
             .last()
             .is_none_or(|parent| parent.strip_root && parent.cte_queries.contains(&query_ptr));
+        // Bare output aliases have already become positions. A qualified
+        // input can now lose its qualifier without becoming an alias.
+        if shape.strip_root && super::order::known_outputs(query) {
+            shape.resolved_order = query
+                .order_by
+                .as_ref()
+                .map(|order| std::ptr::from_ref(order) as usize);
+        }
         self.shapes.push(shape);
         ControlFlow::Continue(())
     }
@@ -122,6 +131,11 @@ impl VisitorMut for Columns {
     }
 
     fn pre_visit_order_by(&mut self, order_by: &mut OrderBy) -> ControlFlow<()> {
+        if self.shapes.last().and_then(|shape| shape.resolved_order)
+            == Some(std::ptr::from_ref(order_by) as usize)
+        {
+            return ControlFlow::Continue(());
+        }
         if let OrderByKind::Expressions(expressions) = &order_by.kind {
             for sort in expressions {
                 self.protect_root(&sort.expr);

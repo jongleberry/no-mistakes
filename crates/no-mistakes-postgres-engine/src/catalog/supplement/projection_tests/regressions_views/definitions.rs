@@ -164,3 +164,14 @@ fn view_columns_reconcile_types_within_the_authored_search_path() {
         conflict.relation == "public.stale_job_cache" && conflict.field == "columns"
     }));
 }
+
+#[test]
+fn query_scopes_preserve_sort_binding() {
+    let result = load("query-scopes.sql", "query-scopes.json");
+    let conflicts: Vec<_> = result
+        .conflicts
+        .iter()
+        .map(|conflict| (conflict.object.as_str(), conflict.field))
+        .collect();
+    assert_eq!(conflicts, [("view:public.redirected", "definition")]);
+}

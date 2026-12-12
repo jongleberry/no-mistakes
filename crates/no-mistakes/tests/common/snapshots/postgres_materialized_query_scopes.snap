@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scopes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/queries.sql",
+          "line": 2,
+          "message": "migrations/queries.sql: materialized-view:totals: unbounded base table public.parcels; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.totals AS",
+          "target": "materialized-view:totals"
+        },
+        {
+          "file": "migrations/queries.sql",
+          "line": 8,
+          "message": "migrations/queries.sql: materialized-view:summary: cannot analyze ordinary view reviewed (unbound function call checks.accepts); supply the missing migration or a complete schema catalog to prove refresh bounds",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT total FROM public.reviewed;",
+          "target": "materialized-view:summary"
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:pending at migrations/queries.sql:10 has no proven definition (cannot prove ordered source columns for wildcard p.*); supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  }
+}

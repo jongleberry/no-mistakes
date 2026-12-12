@@ -67,42 +67,9 @@ pub fn evaluate(
     findings
 }
 
-pub fn usable(index: &CatalogIndexInfo) -> bool {
-    index.valid && index.ready && index.live
-}
-
-fn index_problems(catalog: &SchemaCatalog, view: &CatalogView, minimum: u64) -> BTreeSet<String> {
-    let mut messages = BTreeSet::new();
-    let Some(indexes) = &view.indexes else {
-        return messages;
-    };
-    let indexes: Vec<_> = indexes
-        .iter()
-        .filter(|index| {
-            usable(index) || catalog.migration_view_index_usable(&view.name, &index.name)
-        })
-        .collect();
-    let unique = indexes.iter().any(|index| {
-        index.unique
-            && index.immediate
-            && index.predicate.is_none()
-            && !index.keys.is_empty()
-            && index.keys.iter().all(|key| key.column.is_some())
-    });
-    if !unique {
-        messages.insert(
-            "missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY"
-                .to_string(),
-        );
-    }
-    let additional = indexes.len().saturating_sub(usize::from(unique)) as u64;
-    if additional < minimum {
-        messages.insert(format!(
-            "has {additional} additional indexes, needs at least {minimum}; add read indexes for ranking queries"
-        ));
-    }
-    messages
-}
+mod indexes;
+use indexes::index_problems;
+pub use indexes::usable;
 
 #[derive(Default)]
 struct Problems {
@@ -117,7 +84,16 @@ fn definition_problems(
     view: &CatalogView,
 ) -> Problems {
     let mut problems = Problems::default();
-    if catalog.from_migrations() && view.definition.is_empty() && view.materialized {
+    if catalog.from_migrations() && view.definition.is_empty() {
+        if !view.materialized {
+            if let Some(gap) = catalog.migration_view_definition_gap(&view.name) {
+                problems.messages.insert(format!(
+                    "cannot analyze ordinary view {} ({gap}); supply the missing migration or a complete schema catalog to prove refresh bounds", view.name
+                ));
+            } else {
+                problems.messages.insert(format!("cannot analyze ordinary view {}; supply its definition to prove refresh bounds", view.name));
+            }
+        }
         return problems;
     }
     let selects = match bounded_view_selects(view, &compiled.functions, catalog) {

@@ -31,14 +31,15 @@ struct QueryShape {
     sources: Vec<String>,
     unknown_sources: usize,
     outputs: Vec<outputs::OutputColumn>,
-    top_level: bool,
+    strip_root: bool,
+    cte_queries: BTreeSet<usize>,
 }
 
 impl QueryShape {
-    // Sound only without column evidence: one source, no outer query, no unknown
-    // inputs — the qualifier cannot change resolution, so it is always redundant.
+    // Sound only without column evidence: one source, no outer column scope,
+    // no unknown inputs — the qualifier cannot change resolution.
     fn can_strip(&self, qualifier: &str) -> bool {
-        self.top_level
+        self.strip_root
             && self.unknown_sources == 0
             && self.sources.len() == 1
             && self.sources[0] == qualifier
@@ -47,18 +48,31 @@ impl QueryShape {
 
 impl Columns {
     fn shape(&self, query: &Query) -> QueryShape {
+        let cte_queries = query
+            .with
+            .iter()
+            .flat_map(|with| &with.cte_tables)
+            .map(|cte| std::ptr::from_ref(cte.query.as_ref()) as usize)
+            .collect();
         let SetExpr::Select(select) = query.body.as_ref() else {
-            return QueryShape::default();
+            return QueryShape {
+                cte_queries,
+                ..QueryShape::default()
+            };
         };
         let (sources, unknown_sources) = bindings::collect(select);
         if sources.is_empty() {
-            return QueryShape::default();
+            return QueryShape {
+                cte_queries,
+                ..QueryShape::default()
+            };
         }
         QueryShape {
             sources,
             unknown_sources,
             outputs: outputs::collect(select),
-            top_level: false,
+            cte_queries,
+            ..QueryShape::default()
         }
     }
 
@@ -83,8 +97,12 @@ impl VisitorMut for Columns {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
+        let query_ptr = std::ptr::from_ref(&*query) as usize;
         let mut shape = self.shape(query);
-        shape.top_level = self.shapes.is_empty();
+        shape.strip_root = self
+            .shapes
+            .last()
+            .is_none_or(|parent| parent.strip_root && parent.cte_queries.contains(&query_ptr));
         self.shapes.push(shape);
         ControlFlow::Continue(())
     }

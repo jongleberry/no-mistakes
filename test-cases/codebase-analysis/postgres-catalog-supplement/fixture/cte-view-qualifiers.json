@@ -1,0 +1,24 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "jobs": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    }
+  },
+  "views": {
+    "cte_job_ids": {
+      "materialized": false,
+      "definition": "WITH x AS (SELECT jobs.id FROM jobs) SELECT id FROM x",
+      "columns": {
+        "id": { "dataType": "bigint", "ordinalPosition": 1 }
+      },
+      "comment": "job ids"
+    }
+  }
+}

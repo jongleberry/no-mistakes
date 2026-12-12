@@ -158,3 +158,5 @@ fn derived_table_source_blocks_stripping() {
         result.conflicts
     );
 }
+
+mod cte;

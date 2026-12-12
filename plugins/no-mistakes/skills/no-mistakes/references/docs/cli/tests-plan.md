@@ -485,7 +485,10 @@ A static workspace import or a top-level `await import()` can run an
 initializer as soon as the barrel loads. A workspace import inside a
 lazy loader selects callers of that loader. A field import runs on
 construction, so a module that constructs the class while loading can
-also initialize the package. Type-only consumers stay eligible for edits
+also initialize the package. An exported factory can construct a private
+class later. Its field dependencies still reach tests of the factory.
+Creating a callback that returns an import leaves the load deferred.
+Type-only consumers stay eligible for edits
 to the types they import. Initialization cannot cross a type-only edge.
 Closed literals such as `{ warm: ['amber'] }` select consumers of the
 export. Computed keys, spreads, and calls can run code while the module
@@ -493,7 +496,10 @@ loads, so the planner keeps the broader runtime paths for them.
 
 A path-only request describes the current checkout. When a patch removes
 code, the planner checks the previous module body and compares its static
-runtime imports and re-exports in load order. An unchanged dependency
+runtime imports and re-exports in load order. A value export that becomes
+type-only can erase a load even when the import text stays the same.
+The planner retains initialization paths when it cannot establish that
+value uses stayed the same. An unchanged dependency
 keeps a literal edit narrow. A removed initializer, changed load order,
 or incomplete patch keeps tests that load the barrel.
 

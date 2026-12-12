@@ -1520,7 +1520,10 @@ select the tests that reach those dependencies through the barrel.
 With a unified diff, the planner also retains runtime paths for removed
 initializers and changes to the static runtime dependency sequence.
 A workspace load awaited at module scope runs during initialization. An
-instance field does so when the module constructs the class.
+instance field does so when the module constructs the class. Tests that
+call an exported factory keep its field dependencies. TypeScript can
+erase a load when a value re-export becomes type-only, so diffs also
+check for changes in value use.
 
 ## Test plan fallback policy
 

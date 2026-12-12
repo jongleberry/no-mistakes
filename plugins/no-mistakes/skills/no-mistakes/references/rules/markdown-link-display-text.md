@@ -31,8 +31,8 @@ rules:
 
 ## Valid example
 
-`feature-parity.md` passes because its visible label names
-the destination. Descriptive prose such as `Why` is ignored.
+`[feature-parity.md](feature-parity.md)` passes because its visible label names
+the destination. Descriptive prose such as `[Why](why.md)` is ignored.
 
 ```md
 [feature-parity.md](feature-parity.md)
@@ -40,7 +40,7 @@ the destination. Descriptive prose such as `Why` is ignored.
 
 ## Counterexample
 
-`SOURCE-STORIES.md` points to a different basename
+`[SOURCE-STORIES.md](news-story-clusters.md)` points to a different basename
 than the visible filename-style link text.
 
 ```md

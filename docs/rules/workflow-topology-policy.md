@@ -8,12 +8,8 @@ reasons, secret-name declarations, the intended behavior of each
 `concurrency:` block, shared concurrency groups, and forbidden trigger activity
 types.
 
-The following block is an extended reference of secret inventory and unlocked
-workflows. The Options example above is the one Valid and Counterexample
-execute.
-
-For secret names, this workflow-level use is undeclared unless `DEPLOY_TOKEN`
-is listed in the repository inventory. Whether top-level `env` is evaluated
+For secret names, a workflow-level use such as the one below is undeclared
+unless `DEPLOY_TOKEN` is listed in the repository inventory. Whether top-level `env` is evaluated
 with each job's `environment` secrets is not verified, so the undeclared
 finding stays and that environment name is not reported unused.
 

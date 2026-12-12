@@ -18,10 +18,6 @@ under `node_modules`, `dist`, `.git`, `.next`, `coverage`, `fixtures`,
 `target`, or `build` are out of scope. Repositories with no tracked tsconfig
 produce no source-coverage findings, so fixtures without compiler config stay
 silent.
-Configured `allow` and `auxiliaryConfigs` entries are still validated.
-`auxiliaryConfigs` entries are not compiler programs: they must not declare
-`files`, `include`, `exclude`, or `references`, and their basename defaults to
-`tsconfig.dependency-cruiser.json`.
 
 Coverage uses `TsConfigCatalog::project_source_union` and the same
 `files`/`include`/`exclude` matcher as `project_source_membership`. It does
@@ -38,12 +34,6 @@ Counterexample: `orphan.ts` sits next to a program that only includes `src`.
 
 ```ts
 export const orphan = 1;
-```
-
-```yaml
-allow:
-  - path: orphan.ts
-    reason: generated script excluded from the app program
 ```
 
 ## Why and when
@@ -104,8 +94,8 @@ Next to a tsconfig whose `include` is `["src"]`, neither file is a finding.
 typecheck registration; [`tsconfig-alias-folder-mapping`](tsconfig-alias-folder-mapping.md)
 checks alias targets.
 
-A missing `allow` path is not a finding of this rule. See the
-`unused-allow-entry` note below and
+A missing `allow` path is not a finding of this rule; it is an
+`unused-allow-entry` advisory. See
 [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/tsconfig-file-coverage.md).

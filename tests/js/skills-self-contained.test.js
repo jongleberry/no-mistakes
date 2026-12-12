@@ -34,16 +34,18 @@ function skillRootFor(skillsDir, file) {
 }
 
 const fencedBlock = /^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm;
+const inlineCode = /`[^`\n]*`/g;
 
 // Pull `.md` references out of inline-code spans and markdown links — the two
 // conventions these skills use to point at docs. A link inside a fenced block
-// is example text, not a link, so links are read from prose only.
+// or an inline code span is example text, not a link, so links are read from
+// prose only.
 function extractMarkdownRefs(content) {
   const refs = [];
   for (const match of content.matchAll(/`([^`\n]+\.md)`/g)) {
     refs.push({ ref: match[1], kind: "code" });
   }
-  const prose = content.replace(fencedBlock, "");
+  const prose = content.replace(fencedBlock, "").replace(inlineCode, "");
   for (const match of prose.matchAll(/\]\(([^)\s]+\.md)(?:#[^)]*)?\)/g)) {
     refs.push({ ref: match[1], kind: "link" });
   }
@@ -72,6 +74,13 @@ test("rule references treat backticked example filenames as data", () => {
 test("links inside fenced blocks are example text", () => {
   const refs = extractMarkdownRefs(
     "See [why](why.md).\n\n```md\n- [Guide](guide.md)\n```\n\n~~~\n[x](x.md)\n~~~\n",
+  );
+  assert.deepEqual(refs, [{ ref: "why.md", kind: "link" }]);
+});
+
+test("links inside inline code spans are example text", () => {
+  const refs = extractMarkdownRefs(
+    'The form `- <a id="g"></a>[Guide](guide.md)` passes; see [why](why.md).\n',
   );
   assert.deepEqual(refs, [{ ref: "why.md", kind: "link" }]);
 });

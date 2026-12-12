@@ -40,8 +40,7 @@ of `tsx` or `jsx` is not a built-in test file. The `testFiles` option adds more.
 An unresolved `new`, including `new this()` or `new this.ctor()`, does not prove
 that its lexically enclosing class is constructed or unconstructed. Both the
 construction site and its otherwise-unconstructed enclosing class are advisory
-unless `options.unanalyzable: ignore` omits them; use a named constructor such as
-`static create() { return new AppError(); }` to make the construction explicit.
+unless `options.unanalyzable: ignore` omits them.
 
 Declaration files (`.d.ts`, `.d.mts`, `.d.cts`) are skipped: they describe code
 outside the analyzed source, so their classes are never reported.
@@ -280,8 +279,7 @@ Reflection and some alias forms can still hide a dead class.
 
 - A dynamic `new` (`new (registry[name])()`) produces an advisory unless ignored,
   without proving which class is constructed. Reflection such as
-  `Reflect.construct` is not recognized as construction; suppress a class built
-  only through reflection.
+  `Reflect.construct` is not recognized as construction.
 - Imported bases reuse the canonical class graph. Package `types`/`typings`,
   exact `exports` entries with a `types` branch, and `@types` declarations can
   prove class ancestry, including local declaration reexports and `export =`
@@ -314,13 +312,11 @@ Reflection and some alias forms can still hide a dead class.
   or a computed/conditional base) have unknown ancestry and follow
   `options.unanalyzable`: `report` fails, `advise` emits an advisory, and
   `ignore` omits them. This also applies to statically named descendants of
-  these dynamic bases. Even `mixin(NonErrorBase)` fails under default `report`;
-  use a statically named base or set `options.unanalyzable: advise` while
-  rewriting dynamic ancestry. Statically named unresolved bases, including
+  these dynamic bases. Even `mixin(NonErrorBase)` fails under default `report`.
+  Statically named unresolved bases, including
   type-only imports, remain advisory under `report` and `advise`. An Error argument does
   not prove a factory returns an
-  Error constructor. Rewrite the base as a statically named class or analyzable
-  import. Known construction or subclassing still satisfies such a class.
+  Error constructor. Known construction or subclassing still satisfies such a class.
   Class expressions are not tracked.
 - A type-only imported base stays unknown even when its package declaration
   extends `Error`. Use a value import when the base is a runtime constructor;

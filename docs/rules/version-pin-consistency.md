@@ -22,16 +22,12 @@ none of those files remain.
 When an anchor remains selected but its source is outside the selected file
 set, the rule still reads the configured source from disk. If that source is
 missing, unreadable, or malformed, the rule reports an unanalyzable finding at
-line 1 of each selected anchor by default. Set `options.unanalyzable` to
-`advise` to receive non-failing advice, or `ignore` to suppress this
-uncertainty. Restore the source file or correct its path/format to let the rule
-compare the anchor. A valid source outside the selected set still supplies the
+line 1 of each selected anchor by default. A valid source outside the selected set still supplies the
 comparison pin; a definite anchor mismatch remains a failure under every
 unanalyzable policy.
 
 If a selected anchor itself cannot be read as UTF-8, the rule reports the read
-error at line 1 of that anchor through the same `unanalyzable` policy. Restore
-the anchor as readable UTF-8 text to resume the comparison.
+error at line 1 of that anchor through the same `unanalyzable` policy.
 
 Each `pattern` must contain exactly one capturing group. The captured text
 must equal the string pin at `sourceKey`. Missing keys, non-string pins, and
@@ -46,10 +42,6 @@ Counterexample: the source file pins `0.24.2` while an anchor still says
 ```yaml
 # .github/actions/setup-example-tool/action.yml
 EXAMPLE_TOOL_VERSION: 0.24.1
-```
-
-```yaml
-EXAMPLE_TOOL_VERSION: 0.24.2
 ```
 
 ## Why and when

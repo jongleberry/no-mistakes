@@ -105,7 +105,7 @@ removes the package from cycle analysis.
 
 ## Related rules
 
-`production-dependency-declarations`
+[`production-dependency-declarations`](production-dependency-declarations.md)
 checks runtime fields; [`strict-package-layout`](strict-package-layout.md)
 keeps package boundaries explicit.
 

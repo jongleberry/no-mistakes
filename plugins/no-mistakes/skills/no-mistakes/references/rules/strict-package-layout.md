@@ -95,5 +95,5 @@ Use a file directive only for a single externally managed artifact.
 ## Related rules
 
 [`require-files-in-subdirs`](require-files-in-subdirs.md) requires named files;
-`production-dependency-declarations`
+[`production-dependency-declarations`](production-dependency-declarations.md)
 checks runtime dependency fields.

@@ -43,43 +43,7 @@ globs still match after rebasing, and nested directories with no inventory
 children, are ignored. Invalid override shapes and globs are findings.
 Ancestor `extends` walks stop at depth 64 or 256 occurrences, and either limit
 is a finding.
-Single-star globs do not cross `/`. Extra nested rules are allowed. Key names
-default to `extends`, `overrides`, `files`, `excludeFiles`, and `rules`, and can
-be overridden with `extendsKey`, `overridesKey`, `filesKey`, `excludeFilesKey`,
-and `rulesKey`.
-
-```yaml
-policies:
-  - files: [.oxlintrc.json]
-    valueAssertions:
-      - key: rules.no-restricted-properties.[]
-        kind: object-shape
-        match: any
-        requiredKeys: [message]
-        forbiddenKeys: [object]
-        requiredValues:
-          property: bind
-  - files: ["**/.oxlintrc.json"]
-    when:
-      - key: extends
-    valueAssertions:
-      - kind: ancestor-override-subset
-      - key: plugins
-        kind: equals-file
-        file: .oxlintrc.json
-        fromKey: plugins
-  - files: [globs.yml]
-    valueAssertions:
-      - key: overrides.[].files.[]
-        kind: string-prefix
-        prefix: "**/"
-      - key: overrides.[].files.[]
-        kind: not-single-file
-      - key: rules.[]
-        kind: object-shape
-        requiredValues:
-          severity: error
-```
+Single-star globs do not cross `/`. Extra nested rules are allowed.
 
 Counterexample: a config file omits a required key, still contains a banned
 legacy key, uses a string where a boolean is required, contains a single-file

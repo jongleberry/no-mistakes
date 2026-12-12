@@ -14,8 +14,7 @@ recognizes direct assignments and parameter declarations with `local`,
 mode use a separate namespace.
 Only `status` is checked. Other read-only zsh parameters stay out until each is
 verified against the zsh parameter manual (`zshparam`). Scripts embedded in a
-workflow `run:` block are not scanned, whatever the step's `shell:`. Move the
-script to a file and list it in `options.files`.
+workflow `run:` block are not scanned, whatever the step's `shell:`.
 It checks the name `status` from the [zsh parameter manual](https://zsh.sourceforge.io/Doc/Release/Parameters.html#Parameters-Set-By-The-Shell).
 It uses lexical command positions and skips nested substitutions and
 here-document bodies, including bodies introduced with ANSI-C quoted

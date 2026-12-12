@@ -20,8 +20,8 @@ the table or Mermaid budget, as well as stale or malformed baseline entries.
 A document below both size thresholds, or an oversized document at or below
 both visual budgets, passes without a baseline entry.
 
-The `maxLines: 5` below is for illustration only so the tiny Counterexample is
-oversized; the documented default remains 180.
+The Counterexample assumes `maxLines: 5` so that it can stay tiny; the
+documented default remains 180.
 
 ```md
 # Title

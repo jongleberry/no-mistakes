@@ -32,9 +32,7 @@ For example, an included `UserCard.tsx` containing the incomplete declaration
 The message includes the first line of the recorded parser or read error.
 This diagnostic exists because malformed included source cannot be analyzed
 for component exports, so the rule cannot establish Storybook coverage for
-that file. Fix the parse error and use valid TSX/JSX; if the file is
-intentionally outside the coverage policy, remove or narrow the `include`
-pattern, or use a reasoned `allowFiles` entry.
+that file.
 
 ## Valid example
 

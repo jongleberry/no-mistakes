@@ -135,4 +135,4 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ## Related rules
 
-  requires test hooks on interactive JSX elements.
+- `playwright-require-interactive-test-id` requires test hooks on interactive JSX elements.

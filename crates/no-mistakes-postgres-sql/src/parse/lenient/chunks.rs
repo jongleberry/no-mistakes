@@ -141,9 +141,7 @@ fn word(token: &Token, expected: &str) -> bool {
 }
 
 pub(super) fn has_non_ws(tokens: &[Token]) -> bool {
-    tokens
-        .iter()
-        .any(|token| !matches!(token, Token::Whitespace(_)))
+    next_non_ws(tokens, 0).is_some()
 }
 
 pub(in super::super) fn skip_ws(tokens: &[Token], mut index: usize) -> usize {
@@ -170,6 +168,8 @@ pub(crate) fn next_policy_chunk(
     start: usize,
     end: usize,
 ) -> PolicyChunk {
+    #[cfg(test)]
+    super::POLICY_CHUNKS.with(|count| count.set(count.get() + 1));
     let mut boundary = StatementBoundary::default();
     for (index, token) in tokens.iter().enumerate().take(end).skip(start) {
         if boundary.terminator(&token.token) {

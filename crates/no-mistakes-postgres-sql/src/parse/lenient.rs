@@ -161,3 +161,34 @@ pub(super) fn keyword_of(token: &Token) -> Option<Keyword> {
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+
+#[cfg(test)]
+thread_local! {
+    static POLICY_CHUNKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Preserve raw semicolon ordinals while identifying CREATE RULE action lists
+/// in the same pass that collects significant policy tokens.
+pub(crate) fn policy_chunks(
+    tokens: &[TokenWithSpan],
+    track_rules: bool,
+) -> impl Iterator<Item = (bool, Vec<&TokenWithSpan>)> {
+    let mut boundary = chunks::StatementBoundary::default();
+    let mut outer = true;
+    tokens
+        .split(|t| t.token == Token::SemiColon)
+        .map(move |chunk| {
+            let starts_outer = outer;
+            let code: Vec<_> = chunk
+                .iter()
+                .filter(|t| !matches!(t.token, Token::Whitespace(_)))
+                .inspect(|t| {
+                    if track_rules {
+                        boundary.terminator(&t.token);
+                    }
+                })
+                .collect();
+            outer = track_rules && boundary.terminator(&Token::SemiColon);
+            (track_rules && starts_outer, code)
+        })
+}

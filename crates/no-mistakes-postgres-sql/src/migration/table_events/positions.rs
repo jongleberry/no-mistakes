@@ -26,32 +26,25 @@ pub(crate) struct Positions(
 );
 
 impl Positions {
-    pub(crate) fn new(sql: &str, procedural_body: bool) -> Self {
-        let mut positions = Self::default();
-        let normalized = crate::parse::normalize_copy_data_for_tokens(sql);
-        let tokens = crate::parse::unicode::tokenize_raw_unicode(&normalized);
-        for (ordinal, statement) in tokens
-            .split(|token| matches!(token.token, Token::SemiColon))
-            .enumerate()
-        {
-            let code: Vec<_> = statement
-                .iter()
-                .filter(|token| !matches!(token.token, Token::Whitespace(_)))
-                .collect();
-            if let Some(marker) = transactions::parse(&code, vec![ordinal]) {
-                positions.2.push(marker);
-            }
-            positions.4.record(&code, ordinal, procedural_body);
-            positions.record(&code, &[ordinal]);
-            positions.3.insert_statement(ordinal, &code);
-            if code.first().is_some_and(|token| word(token, "DO")) {
-                positions.record_do_block(&code, ordinal, !procedural_body);
-            }
+    pub(in crate::migration) fn record_raw(
+        &mut self,
+        code: &[&TokenWithSpan],
+        ordinal: usize,
+        procedural_body: bool,
+    ) {
+        if let Some(marker) = transactions::parse(code, vec![ordinal]) {
+            self.2.push(marker);
         }
-        positions
-            .4
-            .retain_top_level(&tokens, &positions.3, &mut positions.5);
-        positions
+        self.4.record(code, ordinal, procedural_body);
+        self.record(code, &[ordinal]);
+        self.3.insert_statement(ordinal, code);
+        if code.first().is_some_and(|token| word(token, "DO")) {
+            self.record_do_block(code, ordinal, !procedural_body);
+        }
+    }
+
+    pub(in crate::migration) fn retain_top_level(&mut self, starts: &[(usize, usize)]) {
+        self.4.retain_top_level(starts, &self.3, &mut self.5);
     }
 
     pub(super) fn take(&mut self, kind: &str, table: &str) -> Vec<usize> {

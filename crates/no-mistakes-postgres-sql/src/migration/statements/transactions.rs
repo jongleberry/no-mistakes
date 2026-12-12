@@ -22,8 +22,9 @@ pub(in crate::migration) fn record_migration_policy(
     body: (bool, bool),
     facts: &mut SqlSchemaFileFacts,
     sources: Option<Sources<'_>>,
+    positions: &mut crate::migration::table_events::Positions,
 ) -> Vec<Span> {
-    let spans = super::record_new(sql, body, facts);
+    let spans = super::record_new(sql, body, facts, Some(positions));
     if let Some((statements, tokens, locations)) = sources {
         record_transactions(facts, statements, tokens, locations, &spans);
     }

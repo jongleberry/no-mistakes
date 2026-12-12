@@ -143,7 +143,8 @@ fn policy_facts_inner(
             &mut facts,
         );
     }
-    record_new(sql, (procedural_body, starts_in_declarations), &mut facts);
+    let body = (procedural_body, starts_in_declarations);
+    record_new(sql, body, &mut facts, None);
     let body_sources = super::dynamic::schema_bodies(sql)
         .into_iter()
         .map(|dynamic| (dynamic, true));

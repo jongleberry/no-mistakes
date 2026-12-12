@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: dispatch.mts, symbol: eligible }
+        - { file: dispatch.mts, symbol: escapedTable }
+        - { file: dispatch.mts, symbol: escapedArray }
+      assertions: [{ module: "node:assert/strict", export: equal }]

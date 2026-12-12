@@ -159,3 +159,17 @@ fn chunk_review_mapper_work_requires_query_rule() {
         }
     }
 }
+
+#[test]
+fn chunk_escape_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(
+        "query-reached-per-item",
+        "bounded-shapes",
+        "chunk-escape-controls",
+    );
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "chunk_escapes",
+        &[("combined", root, config)],
+    );
+}

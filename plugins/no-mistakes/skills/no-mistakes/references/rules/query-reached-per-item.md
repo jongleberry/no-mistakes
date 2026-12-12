@@ -284,6 +284,10 @@ mapper-local binding can reuse the batch's name. A write to a literal array inde
 direct slice eligible. Reassigning the input or its slice method removes that
 proof. Passing the input array or a known alias to a helper inside the loop
 also removes the proof because the helper can replace the method.
+This includes a possible input selected from a literal such as
+`({primary: ids, backup})[key]` or passed through `...[ids]`. A direct
+spread `...ids` passes only the elements. A mapper parameter named `ids`
+also refers to its own value, so passing that parameter preserves the proof.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag or its immutable alias, or a spread tuple such as
 `read(...[chunk])` also counts. A batch length or an independent array-literal

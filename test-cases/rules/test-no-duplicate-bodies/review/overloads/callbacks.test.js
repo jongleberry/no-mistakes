@@ -13,3 +13,6 @@ test.describe.parallel.only("parallel", () => {
 });
 nodeTest("first", function () { verify(); }, () => unused());
 test("second", () => { verify(); }, () => other());
+test.skip.describe.parallel.only("unsupported mode", () => {
+  test("unsupported mode child", () => shared());
+});

@@ -117,6 +117,7 @@ fn collect_call_edges_for_core(
     if plan.calls {
         value_flow::prepare_constructor_routes(&mut pass, plan.assertion_owners);
         refine_value_calls(edge_inputs, facts, resolver, &indexes, &mut pass);
+        value_flow::project_defaults(edge_inputs, facts, resolver, &indexes, &mut pass);
         if plan.assertion_owners {
             value_flow::project_builtin_callbacks(edge_inputs, facts, resolver, &indexes, &mut pass);
         }

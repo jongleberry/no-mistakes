@@ -138,3 +138,5 @@ pub(super) fn defined_literal(caller: Option<&TsFileFacts>, call: &ValueCall, sl
         facts.value_flow.callbacks.defined_literals.contains(&(call.offset, call.end, slot))
     })
 }
+
+include!("project_defaults.rs");

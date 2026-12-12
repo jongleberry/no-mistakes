@@ -13,16 +13,15 @@ struct EdgeMaps<'a> {
     module_files: &'a mut FxHashMap<String, FxHashSet<PathBuf>>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
     assertion_call_sites: &'a mut AssertionCallSites,
+    executed_defaults: &'a mut ExecutedDefaults,
     opaque_external_members: &'a mut FxHashMap<PathBuf, OpaqueExternalMembers>,
     call_prerequisites: &'a mut FxHashMap<PathBuf, FailedCallSources>,
     class_declarations: &'a mut Vec<ClassDeclaration>,
 }
-
 struct EdgeResolutionContext<'a> {
     resolver: &'a dyn ImportResolution,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
-
 fn collect_and_merge_all_edges(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     playwright_snapshot: Option<&crate::codebase::ts_source::VisiblePathSnapshot>,
@@ -42,6 +41,7 @@ fn collect_and_merge_all_edges(
         module_files,
         resolved_call_sites,
         assertion_call_sites,
+        executed_defaults,
         opaque_external_members,
         call_prerequisites,
         class_declarations,
@@ -81,11 +81,11 @@ fn collect_and_merge_all_edges(
         debug_assert!(resolved_call_sites.is_empty());
         *resolved_call_sites = pass.sites;
         *assertion_call_sites = pass.assertion_sites;
+        *executed_defaults = pass.executed_defaults;
         opaque_external_members.extend(pass.opaque_external_members);
         call_prerequisites.extend(pass.call_prerequisites);
         class_declarations.extend(pass.classes);
     }
-
     let resolver = resolution.resolver;
     collect_remaining_edges(
         edge_inputs,
@@ -102,6 +102,7 @@ fn collect_and_merge_all_edges(
             module_files,
             resolved_call_sites,
             assertion_call_sites,
+            executed_defaults,
             opaque_external_members,
             call_prerequisites,
             class_declarations,

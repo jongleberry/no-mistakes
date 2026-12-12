@@ -225,3 +225,26 @@ export function defaults(ids: number[]) {
     skipped.map(defaultCallback);
   }
 }
+
+function preset(page = load(write)) {
+  return page;
+}
+
+function unset(page = load(write)) {
+  return page;
+}
+
+function empty(page = load(write)) {
+  return page;
+}
+
+export function bindings(ids: number[]) {
+  const withValue = preset.bind(null, Promise.resolve());
+  const withUndefined = unset.bind(null, undefined);
+  const withoutPrefix = empty.bind(null);
+  for (const id of ids) {
+    withValue();
+    withUndefined();
+    withoutPrefix();
+  }
+}

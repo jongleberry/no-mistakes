@@ -130,3 +130,13 @@ impl DepGraph {
         )
     }
 }
+
+type ExecutedDefaults = FxHashMap<PathBuf, FxHashSet<(u32, InvocationKind, String, usize)>>;
+
+impl DepGraph {
+    pub(crate) fn executes_default(&self, site: &ResolvedCallSite, index: usize) -> bool {
+        self.executed_defaults.get(&site.file).is_some_and(|entries| {
+            entries.contains(&(site.offset, site.invocation, site.source_callee.clone(), index))
+        })
+    }
+}

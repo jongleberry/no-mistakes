@@ -23,11 +23,10 @@ impl<'a> Repetition<'a> {
     pub(super) fn build(
         graph: &DepGraph,
         facts: &CheckFactMap,
-        shared: &'a super::PerItemParamIndex,
+        positions: &'a Positions,
         excluded: &BTreeSet<(PathBuf, u32, String)>,
         exempt_capped: bool,
     ) -> Self {
-        let positions = &shared.positions;
         let mut result = Self {
             positions,
             exempt_capped,
@@ -53,8 +52,7 @@ impl<'a> Repetition<'a> {
                 .and_then(|map| map.get(&position(site)));
             let mut direct = result.direct(site);
             if let Some(offset) = custom {
-                let Some(method) =
-                    positions.invoking_method(graph, facts, &site.file, *offset, shared)
+                let Some(method) = positions.invoking_method(graph, facts, &site.file, *offset)
                 else {
                     continue;
                 };
@@ -102,7 +100,7 @@ impl<'a> Repetition<'a> {
                 .and_then(|ids| ids.get_mut(&id))
             {
                 entries.retain(|entry, sites| {
-                    if !entry.runs(incoming, facts, shared) {
+                    if !entry.runs(incoming, graph) {
                         return true;
                     }
                     for &site in sites.iter() {

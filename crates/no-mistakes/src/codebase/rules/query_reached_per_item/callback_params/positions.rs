@@ -83,7 +83,6 @@ impl Positions {
         facts: &CheckFactMap,
         file: &Path,
         offset: u32,
-        shared: &super::PerItemParamIndex,
     ) -> Option<&'a ResolvedCallSite> {
         calls_at(graph, file, offset).find(|site| {
             site.target_nodes()
@@ -92,9 +91,7 @@ impl Positions {
                     self.invoked
                         .get(&file)
                         .and_then(|ids| ids.get(&id))
-                        .is_some_and(|entries| {
-                            entries.iter().any(|entry| entry.runs(site, facts, shared))
-                        })
+                        .is_some_and(|entries| entries.iter().any(|entry| entry.runs(site, graph)))
                 })
         })
     }

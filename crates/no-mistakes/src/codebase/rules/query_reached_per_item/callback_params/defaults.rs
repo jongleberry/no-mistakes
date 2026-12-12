@@ -1,8 +1,4 @@
-use super::{
-    usable_ts, CheckFactMap, PerItemParamIndex, ResolvedCallSite, TsFileFacts, ValueExpression,
-};
-use crate::codebase::dependencies::extract::InvocationKind;
-
+use super::{ResolvedCallSite, TsFileFacts};
 // Each incoming call reaches the body, but only some reach a given default.
 // Keep the two separate even when several callers share a target.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -26,32 +22,10 @@ impl Entry {
         (start <= site.offset).then_some(Self::Default(parameter))
     }
 
-    pub(super) fn runs(
-        self,
-        incoming: &ResolvedCallSite,
-        facts: &CheckFactMap,
-        shared: &PerItemParamIndex,
-    ) -> bool {
-        let Self::Default(index) = self else {
-            return true;
-        };
-        if !matches!(
-            incoming.invocation,
-            InvocationKind::Call | InvocationKind::Construct
-        ) {
-            return false;
+    pub(super) fn runs(self, incoming: &ResolvedCallSite, graph: &super::super::DepGraph) -> bool {
+        match self {
+            Self::Body => true,
+            Self::Default(index) => graph.executes_default(incoming, index),
         }
-        usable_ts(facts, &incoming.file)
-            .and_then(|ts| {
-                shared.call_at(&incoming.file, ts, incoming.offset, &incoming.source_callee)
-            })
-            .is_some_and(|call| {
-                !call.bound
-                    && call.spread_at.is_none_or(|first| index < first)
-                    && matches!(
-                        call.arguments.get(index),
-                        None | Some(ValueExpression::Undefined)
-                    )
-            })
     }
 }

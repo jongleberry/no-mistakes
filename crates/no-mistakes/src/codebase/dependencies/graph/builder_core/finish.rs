@@ -99,6 +99,7 @@
             module_files,
             resolved_call_sites,
             assertion_call_sites,
+            executed_defaults,
             opaque_external_members,
             call_prerequisites,
             class_declarations,

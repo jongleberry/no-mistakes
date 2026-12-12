@@ -151,6 +151,7 @@ use agreement::agreed_value;
 
 #[path = "value_flow/invocation_argument.rs"]
 mod invocation_argument;
+pub(super) use invocation_argument::project_defaults;
 
 #[path = "value_flow/replacement_catalog.rs"]
 mod replacement_catalog;

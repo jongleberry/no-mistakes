@@ -88,7 +88,8 @@ loop that calls the helper or forwards the executor still reports because each
 iteration starts another page walk. This includes a resolved wrapper called
 in a loop, a local closure invoked per item, and a named iterator callback.
 For direct calls, a parameter default runs when the argument is omitted or
-proven `undefined`. Supplying a value skips that initializer.
+proven `undefined`. Arguments supplied through `.bind()` count before the
+arguments at the call site. An unknown argument layout cannot prove a default runs.
 A custom `map` method that directly invokes its first parameter inherits
 repetition from a loop around the method call. Returning the callback alone
 does not run it. A synchronous generator runs when its result is spread into

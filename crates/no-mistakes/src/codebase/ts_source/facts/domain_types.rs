@@ -3,7 +3,7 @@ use globset::GlobSet;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct TsFactContext {
     pub root: PathBuf,
     pub backend_route_extractors: Vec<BackendRouteExtractor>,
@@ -15,6 +15,8 @@ pub struct TsFactContext {
     pub http_prefixes: Vec<String>,
     pub(crate) http_client_helpers: Arc<Vec<crate::fetch::helpers::HttpClientHelper>>,
     pub effect_functions: HashMap<String, Option<String>>,
+    /// Only diff inputs need semantic import-use comparison for Vitest.
+    pub(crate) vitest_diff_files: Arc<crate::fx::PathSet>,
     pub visible_files: Option<Arc<crate::fx::PathSet>>,
     pub(crate) server_route_filter: Option<ServerRouteFactFilter>,
     pub trpc_router_glob: Option<GlobSet>,
@@ -136,6 +138,10 @@ impl TsFactContext {
             .or(other.server_route_filter);
         self.trpc_router_glob = self.trpc_router_glob.take().or(other.trpc_router_glob);
         self.fixture_reads = self.fixture_reads.take().or(other.fixture_reads);
+        if !other.vitest_diff_files.is_empty() {
+            Arc::make_mut(&mut self.vitest_diff_files)
+                .extend(other.vitest_diff_files.iter().cloned());
+        }
         self.json_key_uses = self.json_key_uses.take().or(other.json_key_uses);
         let mut visible = self
             .visible_files
@@ -176,25 +182,4 @@ impl TsFactContext {
     }
 }
 
-impl Default for TsFactContext {
-    fn default() -> Self {
-        Self {
-            root: PathBuf::new(),
-            backend_route_extractors: Vec::new(),
-            queue_factory_specifier: None,
-            queue_factory_function: None,
-            queue_factory_glob: None,
-            queue_project_factory_names: Vec::new(),
-            queue_factory_roles: crate::config::v2::schema::QueueFactoryRoles::default(),
-            http_prefixes: Vec::new(),
-            http_client_helpers: Arc::default(),
-            effect_functions: HashMap::new(),
-            visible_files: None,
-            server_route_filter: None,
-            trpc_router_glob: None,
-            fixture_reads: None,
-            json_key_uses: None,
-        }
-    }
-}
 include!("domain_visible.rs");

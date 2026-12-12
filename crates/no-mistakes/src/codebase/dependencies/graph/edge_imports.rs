@@ -152,10 +152,9 @@ fn collect_workspace_edges(
                                 track_eager
                                     && kind == EdgeKind::WorkspaceImport
                                     && match imp.function_scope_id {
-                                        Some(id) => reachable.contains(&id)
-                                            && evaluation
-                                                .get_or_init(|| import_scopes(facts, ImportRoots::Evaluation))
-                                                .contains(&id),
+                                        Some(id) => evaluation
+                                            .get_or_init(|| import_scopes(facts, ImportRoots::Evaluation))
+                                            .contains(&id),
                                         None => facts
                                             .instance_field_imports
                                             .binary_search(&index)

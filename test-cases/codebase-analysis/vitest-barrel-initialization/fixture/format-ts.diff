@@ -1,0 +1,6 @@
+diff --git a/src/format-ts.ts b/src/format-ts.ts
+--- a/src/format-ts.ts
++++ b/src/format-ts.ts
+@@ -4 +4 @@
+-  return label.toLowerCase()
++  return label.toUpperCase()

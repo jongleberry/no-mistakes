@@ -1,0 +1,6 @@
+diff --git a/src/format-mjs.mjs b/src/format-mjs.mjs
+--- a/src/format-mjs.mjs
++++ b/src/format-mjs.mjs
+@@ -4 +4 @@
+-  return label.toLowerCase()
++  return label.toUpperCase()

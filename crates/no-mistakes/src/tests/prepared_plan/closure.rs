@@ -35,6 +35,16 @@ pub(super) fn build_prepared_graph(
         request.graph_plan,
         &request.prepared_graph_config,
     );
+    if request.graph_plan.vitest_barrel_runtime {
+        fact_context.vitest_diff_files = request
+            .collected
+            .diff_files
+            .iter()
+            .filter(|patch| !patch.removed_lines.is_empty())
+            .map(|patch| patch.path.clone())
+            .collect::<PathSet>()
+            .into();
+    }
     fact_context.set_fixture_reads(
         request
             .changes_input

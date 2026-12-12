@@ -14,14 +14,16 @@ fn import_scopes(
     let index = CallableFileIndex::from_facts(facts);
     let mut by_caller: HashMap<Option<crate::codebase::dependencies::extract::CallableId>, Vec<ReachabilityTransition>> = HashMap::new();
     for call in facts.function_calls.iter().filter(|call| {
-        // Ownership makes a callback a potential dependency. Only a call
-        // or a constructor bridge establishes execution at module load.
+        // A callback passed to an executing call can run during evaluation.
+        // Merely returning a closure only establishes a dependency.
         !call.is_callback
             || (call.invocation == InvocationKind::Membership && call.callee == "constructor")
             || call.invocation == InvocationKind::Construct
-            || (roots != ImportRoots::Evaluation
-                && call.invocation == InvocationKind::Callback
-                && (call.caller.is_some() || !call.callee.starts_with("<anonymous:")))
+            || (call.invocation == InvocationKind::Callback
+                && match roots {
+                    ImportRoots::Evaluation => facts.callback_arguments.binary_search(&call.offset).is_ok(),
+                    _ => call.caller.is_some() || !call.callee.starts_with("<anonymous:"),
+                })
     }) {
         let Some(callee) = reachable_callee_scope(facts, call, &known_scopes, &index) else {
             continue;

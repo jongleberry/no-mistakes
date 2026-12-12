@@ -27,6 +27,7 @@ pub(super) fn merge(
         omissions::ParentOmissions::new(state, scope.as_deref(), prepared.parent_omitted_leaves);
     let pg_catalog_relations = prepared.pg_catalog_relations;
     let mut sql = super::static_snapshot(state, schema);
+    omissions.record_minimums(&source, &mut sql);
     let mut conflicts = Vec::new();
     let mut skipped_objects = super::skip::SkippedObjects::default();
     let mut database_conflicts = BTreeMap::new();

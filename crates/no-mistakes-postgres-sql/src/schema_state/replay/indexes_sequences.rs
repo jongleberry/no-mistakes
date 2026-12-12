@@ -133,6 +133,7 @@ pub(super) fn create_index(
             ast: Some(index.ast.clone()),
             domain_casts,
             partition_of: None,
+            attachment_unknown: false,
             proven: (index.name.is_some() && !conditional) || schema_indexes_proven,
             provenance: provenance.clone(),
         },

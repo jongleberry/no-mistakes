@@ -153,6 +153,7 @@ pub(super) fn detach(
     }
     for index in relation.indexes.values_mut() {
         index.partition_of = None;
+        index.attachment_unknown = false;
     }
     for fk in relation.foreign_keys.values_mut() {
         fk.partition_of = None;

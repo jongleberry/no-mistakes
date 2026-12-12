@@ -15,6 +15,9 @@ pub(super) fn mark_attachment_unknown(
     let reason = "partition index attachment depends on unproven index metadata";
     match gap {
         AttachmentGap::UnresolvedPrimary => {
+            for index in relation.indexes.values_mut().filter(|index| index.primary) {
+                index.attachment_unknown = index.partition_of.is_none();
+            }
             relation
                 .coverage
                 .mark_unknown(Cat::Indexes, reason, provenance);

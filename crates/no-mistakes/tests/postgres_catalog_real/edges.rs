@@ -31,6 +31,8 @@ fn nested_partition_parents_are_retained_and_cloned_leaves_are_omitted() {
         "event_refs",
         "events",
         "events_2026",
+        "links",
+        "links_group",
     ];
     let complete = database.catalog("edge_demo", None);
     assert_eq!(keys(&complete["tables"]), tables);
@@ -66,6 +68,8 @@ fn nested_partition_parents_are_retained_and_cloned_leaves_are_omitted() {
         3
     );
     // A foreign key that references the partitioned table is one entry, not one per partition.
+    let nested_keys = &complete["tables"]["links_group"]["foreignKeys"];
+    assert_eq!(keys(nested_keys), ["links_event_fk"]);
     let foreign_keys = &complete["tables"]["event_refs"]["foreignKeys"];
     assert_eq!(keys(foreign_keys), ["event_refs_event_id_event_at_fkey"]);
     assert_eq!(count(&database, "SELECT count(*) FROM pg_constraint WHERE conrelid = 'edge_demo.event_refs'::regclass AND contype = 'f'"), 3);

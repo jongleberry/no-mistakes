@@ -22,3 +22,9 @@ CREATE TABLE scraps PARTITION OF bolts (
     CONSTRAINT scraps_trim_fk FOREIGN KEY (trim_id) REFERENCES dyes (id)
 ) FOR VALUES FROM (10) TO (15);
 CREATE TABLE threads PARTITION OF silk FOR VALUES FROM (10) TO (15);
+CREATE TABLE fabric (id bigint, dye_id integer) PARTITION BY RANGE (id);
+CREATE TABLE fabric_blue PARTITION OF fabric (
+    CONSTRAINT blue_pk PRIMARY KEY (id),
+    CONSTRAINT blue_dye_fk FOREIGN KEY (dye_id) REFERENCES dyes (id)
+) FOR VALUES FROM (0) TO (5);
+ALTER TABLE fabric ADD PRIMARY KEY (id);

@@ -78,11 +78,9 @@ fn copy_index(
         let relation = state.relations.get_mut(child).expect("existing partition");
         match matching::attachment_candidate(relation, &index, &link, excluded) {
             matching::Candidate::Reusable(name) => {
-                relation
-                    .indexes
-                    .get_mut(&name)
-                    .expect("existing index")
-                    .partition_of = Some(link);
+                let reused = relation.indexes.get_mut(&name).expect("existing index");
+                reused.partition_of = Some(link);
+                reused.attachment_unknown = false;
                 return CopyIndex::Reused;
             }
             matching::Candidate::Unknown => {
@@ -172,6 +170,7 @@ fn copy_index(
     }
     index.comment_provenance = index.comment.as_ref().map(|_| provenance.clone());
     index.partition_of = attach_partition.then_some(link);
+    index.attachment_unknown = false;
     super::super::expressions::render_index(&mut index, child);
     target.indexes.insert(new_name.clone(), index);
     CopyIndex::Created(new_name)

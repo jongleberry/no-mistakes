@@ -80,19 +80,15 @@ impl super::TsFileFacts {
             let previous = extract_import_facts_from_program_with_source_and_demands(
                 program, source, false, false, false,
             );
-            if program.source_type.is_typescript()
-                && previous
-                    .imported_bindings
-                    .iter()
-                    .chain(&self.imported_bindings)
-                    .any(|binding| !binding.is_type_only)
-            {
+            if program.source_type.is_typescript() {
                 let Some(current) = self.module_bindings.as_deref() else {
                     return false;
                 };
                 let prior = crate::codebase::ts_source::module_facts::extract_with_arguments(
                     program, false,
                 );
+                // Transforms differ on empty sourced exports. A retained
+                // empty export must not mask a lost load in the erased case.
                 if loads_after_elision(&prior) != loads_after_elision(current) {
                     return false;
                 }
@@ -114,7 +110,7 @@ impl super::TsFileFacts {
 /// order. The separate static comparison above covers verbatim module syntax.
 fn loads_after_elision(
     module: &crate::codebase::ts_source::module_facts::TypeScriptModuleFacts,
-) -> Vec<&str> {
+) -> (Vec<&str>, Vec<&str>) {
     let used: crate::fx::FxHashSet<_> = module
         .bindings
         .iter()
@@ -132,18 +128,25 @@ fn loads_after_elision(
                         .iter()
                         .any(|binding| !binding.type_only && used.contains(&binding.binding_id)))
         })
-        .map(|import| (import.span.start, import.specifier.as_str()));
+        .map(|import| (import.span.start, import.specifier.as_str(), false));
     let reexports = module
         .exports
         .iter()
         .filter(|export| !export.type_only)
-        .filter_map(|export| Some((export.span.start, export.specifier.as_deref()?)));
+        .filter_map(|export| {
+            let empty = export.local.is_empty() && export.exported.is_empty();
+            Some((export.span.start, export.specifier.as_deref()?, empty))
+        });
     let mut loads: Vec<_> = imports.chain(reexports).collect();
-    loads.sort_unstable_by_key(|&(start, _)| start);
-    let mut seen = crate::fx::FxHashSet::default();
-    loads
-        .into_iter()
-        .map(|(_, specifier)| specifier)
-        .filter(|specifier| seen.insert(*specifier))
-        .collect()
+    loads.sort_unstable_by_key(|&(start, _, _)| start);
+    let order = |keep_empty: bool| {
+        let mut seen = crate::fx::FxHashSet::default();
+        loads
+            .iter()
+            .filter_map(|&(_, specifier, empty)| {
+                ((keep_empty || !empty) && seen.insert(specifier)).then_some(specifier)
+            })
+            .collect()
+    };
+    (order(false), order(true))
 }

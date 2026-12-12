@@ -500,7 +500,9 @@ runtime imports and re-exports in load order. A value export that becomes
 type-only can erase a load even when the import text stays the same.
 The planner compares the order of surviving TypeScript imports and
 runtime re-exports together. Switching between two imports of the same
-module can move its initialization across an intervening re-export. Changing
+module can move its initialization across an intervening re-export.
+The planner checks load order with empty re-exports both retained and
+erased because TypeScript transforms differ on this point. Changing
 a method on the same imported value keeps the edit narrow. JavaScript
 imports remain present regardless of how the function uses them.
 A removed initializer, changed load order, or incomplete patch keeps

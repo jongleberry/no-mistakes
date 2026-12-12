@@ -180,6 +180,10 @@ fn vitest_keeps_removed_initializers_and_narrows_literal_edits() {
         plan("order.diff")["groups"][0]["selected"],
         json!(["tests/order.test.ts"])
     );
+    assert_eq!(
+        plan("empty-export.diff")["groups"][0]["selected"],
+        json!(["tests/silent.test.ts"])
+    );
     for ext in ["mjs", "ts"] {
         assert_eq!(
             plan(&format!("format-{ext}.diff"))["groups"][0]["selected"],

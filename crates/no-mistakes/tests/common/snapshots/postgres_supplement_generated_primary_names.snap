@@ -150,6 +150,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "remote_branch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "remote-branch.sql",
+          "line": 13,
+          "message": "remote-branch.sql: constraint:strips.rolls_trim_fk: foreign key uses integer column trim_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE loom.strips PARTITION OF storage.rolls (",
+          "target": "constraint:strips.rolls_trim_fk"
+        },
+        {
+          "file": "remote-branch.sql",
+          "line": 14,
+          "message": "remote-branch.sql: constraint:strips.strips_base_fk: foreign key uses integer column base_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CONSTRAINT strips_base_fk FOREIGN KEY (base_id) REFERENCES loom.dyes (id)",
+          "target": "constraint:strips.strips_base_fk"
+        },
+        {
+          "file": "remote-branch.sql",
+          "line": 6,
+          "message": "remote-branch.sql: constraint:cloth.cloth_dye_fk: foreign key uses integer column dye_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "dye_id integer CONSTRAINT cloth_dye_fk REFERENCES loom.dyes (id),",
+          "target": "constraint:cloth.cloth_dye_fk"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "remote_parent": {
     "exitCode": 1,
     "report": {

@@ -83,9 +83,10 @@ The selected parent supplies inherited keys even after a rename or a local
 leaf change. A nested partitioned table keeps its own observed constraints.
 Internal foreign-key rows for individual target partitions are excluded.
 An insufficient omitted-leaf count produces a conflict on the parent.
-Migration-backed key-type checks report inherited foreign keys on an ordinary
-leaf when the selected schema excludes its parent. With both in scope, the
-parent carries the finding.
+Migration-backed key-type checks keep an inherited foreign key on an ordinary
+leaf when no projected ancestor supplies that key. An intermediate partition
+outside the selected schema can introduce its own key and pass down a key
+from a visible ancestor. Only the former needs a finding on the leaf.
 
 The [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 rule also runs through async `check()` and prepared `analyzeProject()` check

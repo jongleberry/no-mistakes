@@ -129,7 +129,7 @@ fn project(
 
     let supplemental_tables =
         evidence::collect_supplemental_tables(&mut shape, state, supplement, schema);
-    super::leaf_keys::remove_clones(state, &mut shape);
+    super::leaf_keys::deduplicate_shape(state, &mut shape);
 
     let mut unknown_types = UnknownColumnTypes::new();
     let mut supplemental_enums = supplemental_enums;

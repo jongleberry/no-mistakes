@@ -194,6 +194,11 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
                 root.clone(),
                 root.join("remote-parent.yml"),
             ),
+            (
+                "remote_branch",
+                root.clone(),
+                root.join("remote-branch.yml"),
+            ),
             ("deficit", root.clone(), root.join("deficit.yml")),
             ("nested", root.clone(), root.join("nested.yml")),
             ("nested_live", root.clone(), root.join("nested-live.yml")),
@@ -205,6 +210,22 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
         ],
         &[],
         &[],
+    );
+    let branch = reports["remote_branch"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let targets: std::collections::BTreeSet<_> = branch
+        .iter()
+        .map(|rule| rule["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "constraint:cloth.cloth_dye_fk",
+            "constraint:strips.rolls_trim_fk",
+            "constraint:strips.strips_base_fk"
+        ]
+        .into()
     );
     let remote = reports["remote_parent"]["report"]["rules"]
         .as_array()

@@ -68,9 +68,10 @@ checked. A handwritten formatVersion 2 snapshot's explicit key facts on a leaf
 are checked as that leaf's own constraints; omit inherited clones to avoid
 duplicate findings. `partitionOf` records the immediate parent, including its
 schema when the parent is outside the catalog's schema.
-Migration-backed checks report inherited foreign keys on the partitioned
-parent once. When the parent is outside the selected schema, they retain the
-finding on the in-scope leaf. Local foreign keys remain eligible either way. Remove stale
+Migration-backed checks skip a copied key on an ordinary leaf when an
+ancestor in the selected schema already supplies that key. This applies even
+across intermediate partitions in other schemas. The leaf keeps local keys
+and inherited keys with no visible source. Remove stale
 leaf-clone `allow` entries when the finding moves to the parent. If the
 exception still applies, target the parent constraint with a reason.
 An independently declared foreign key remains eligible when migration replay

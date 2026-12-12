@@ -65,3 +65,59 @@ pub(super) fn inherit(catalog: &mut SchemaCatalog) {
         }
     }
 }
+
+// An out-of-scope partition can both introduce a key and relay other keys
+// from in-scope ancestors. Only suppress copies with visible source evidence.
+pub(super) fn deduplicate_shape(state: &SchemaState, snapshot: &mut Snapshot) {
+    let schema = snapshot.schema.as_deref();
+    for ((owner, name), relation) in &state.relations {
+        if schema.is_some_and(|schema| owner != schema)
+            || !relation.coverage.non_primary_constraints_proven()
+        {
+            continue;
+        }
+        let table = format_relation_key(owner, name, schema);
+        for key in relation.foreign_keys.values() {
+            if super::constraints::inherited_leaf_key(relation, key)
+                && visible_source(state, snapshot, key)
+            {
+                if let Some(leaf) = snapshot.tables.get_mut(&table) {
+                    leaf.foreign_keys.remove(&pg_quote_ident(&key.name));
+                }
+            }
+        }
+    }
+}
+
+fn visible_source<'a>(
+    state: &'a SchemaState,
+    snapshot: &Snapshot,
+    mut key: &'a no_mistakes_postgres_sql::SchemaForeignKey,
+) -> bool {
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(link @ (owner, table, name)) = &key.partition_of {
+        if !seen.insert(link) {
+            return false;
+        }
+        let source = crate::catalog::from_state::format_scoped_reference(
+            owner,
+            table,
+            snapshot.schema.as_deref(),
+        );
+        if snapshot
+            .tables
+            .get(&source)
+            .is_some_and(|parent| parent.foreign_keys.contains_key(&pg_quote_ident(name)))
+        {
+            return true;
+        }
+        let Some(parent) = state
+            .relation(owner, table)
+            .and_then(|parent| parent.foreign_keys.get(name))
+        else {
+            return false;
+        };
+        key = parent;
+    }
+    false
+}

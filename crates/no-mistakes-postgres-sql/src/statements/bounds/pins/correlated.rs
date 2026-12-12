@@ -1,8 +1,11 @@
+mod bare;
 mod columns;
 mod ctes;
 mod joins;
 mod on;
+use super::source_merge::normalize_reads;
 use crate::erased_visit::VisitErased;
+use bare::BareSites;
 use joins::JoinScope;
 mod scope;
 use scope::{Scope, ScopedReads};
@@ -76,8 +79,7 @@ pub(in super::super) fn reads_outer_rows(
         .into_iter()
         .filter(|read| !read.tables.is_empty())
         .collect();
-    bare.sort();
-    bare.dedup();
+    normalize_reads(&mut bare);
     Reads {
         certain,
         bare,
@@ -106,7 +108,7 @@ struct Frame {
     on_conditions: FxHashMap<usize, Option<ScopedReads>>,
     /// How often each bare name occurs, and how often as a whole `ORDER BY` or `GROUP BY` item,
     /// where it can name an output column instead of a relation's column.
-    bare: BTreeMap<String, usize>,
+    bare: BareSites,
     labels: BTreeMap<String, usize>,
     /// Bare reads of the levels below that none of them owns.
     reads: Vec<SqlBareRead>,
@@ -142,15 +144,12 @@ impl Scan {
             })
             .collect();
         // A bare name that is a relation's own is a whole-row reference, not a column.
-        let own = frame.bare.iter().filter(|(name, count)| {
-            **count > frame.labels.get(*name).copied().unwrap_or(0)
-                && !frame.scope.whole_rows.contains(*name)
+        let own = frame.bare.into_iter().filter(|(name, sites)| {
+            sites.len() > frame.labels.get(name).copied().unwrap_or(0)
+                && !frame.scope.whole_rows.contains(name)
         });
         let mut reads: Vec<SqlBareRead> = own
-            .map(|(name, _)| SqlBareRead {
-                column: name.clone(),
-                tables: Vec::new(),
-            })
+            .map(|(name, sites)| bare::read(name, sites))
             .chain(frame.reads)
             .collect();
         frame.scope.resolve_reads(&mut reads);

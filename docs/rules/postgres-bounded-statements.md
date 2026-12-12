@@ -8,6 +8,19 @@ See [rationale](../../plugins/no-mistakes/skills/no-mistakes/references/rules/po
 
 See [proof cases](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md).
 
+With migration-only evidence, the rule still checks unrelated relations when
+replay proves the dependencies of a conditional index drop. The scoped warning
+identifies each omitted relation and its available migration locations.
+
+A subquery's row cap can bound an outer key lookup when its bare column reads
+resolve locally. A partial column alias list preserves the remaining names
+from a table or view. Qualify the relation with its schema when the proof
+depends on the catalog layout.
+When the catalog cannot establish the layout of an aliased source, a possibly
+correlated read prevents the cap from bounding the lookup. For scalar queries
+with set operations, the rule credits a correlated predicate in the arm that
+contains it.
+
 ## Valid example
 
 For these examples, a SQL-only configuration reads `db/queries.sql`. Both examples use

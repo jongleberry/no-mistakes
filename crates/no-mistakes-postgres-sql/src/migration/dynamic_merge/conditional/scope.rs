@@ -89,7 +89,6 @@ pub(super) fn conditional_scope(
             OpaqueTablePresence::DroppedTable,
         ),
         Kind::DropTable { cascade: true, .. }
-        | Kind::DropIndex { .. }
         | Kind::DropSequence { .. }
         | Kind::CreateSequence { .. }
         | Kind::AlterSequenceOwner { .. } => (None, Cat::ALL.to_vec(), OpaqueTablePresence::None),

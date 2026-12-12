@@ -1,11 +1,10 @@
-use super::super::{Frame, Qualified, SqlBareRead};
+use super::super::{bare, BareSites, Frame, Qualified, SqlBareRead};
 use super::Scope;
-use std::collections::BTreeMap;
 
 pub(in super::super) struct ScopedReads {
     qualifiers: usize,
     reads: usize,
-    bare: BTreeMap<String, usize>,
+    bare: BareSites,
 }
 
 impl ScopedReads {
@@ -20,6 +19,22 @@ impl ScopedReads {
     pub(in super::super) fn finish(
         self,
         frame: &mut Frame,
+        resolve: fn(&Scope, &mut Vec<SqlBareRead>),
+    ) {
+        let reads = frame.reads.split_off(self.reads);
+        self.resolve(frame, reads, resolve);
+    }
+
+    pub(in super::super) fn finish_join(self, frame: &mut Frame) {
+        // A join alias scopes its direct references. Nested queries still propagate
+        // their unresolved reads to the enclosing query's complete FROM scope.
+        self.resolve(frame, Vec::new(), Scope::resolve_reads);
+    }
+
+    fn resolve(
+        self,
+        frame: &mut Frame,
+        mut reads: Vec<SqlBareRead>,
         resolve: fn(&Scope, &mut Vec<SqlBareRead>),
     ) {
         let mut candidates = None;
@@ -38,13 +53,9 @@ impl ScopedReads {
                     read
                 }),
         );
-        let mut reads = frame.reads.split_off(self.reads);
-        for (column, _) in std::mem::replace(&mut frame.bare, self.bare) {
+        for (column, sites) in std::mem::replace(&mut frame.bare, self.bare) {
             if !frame.scope.whole_rows.contains(&column) {
-                reads.push(SqlBareRead {
-                    column,
-                    tables: Vec::new(),
-                });
+                reads.push(bare::read(column, sites));
             }
         }
         resolve(&frame.scope, &mut reads);

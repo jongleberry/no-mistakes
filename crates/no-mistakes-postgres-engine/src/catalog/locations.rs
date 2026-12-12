@@ -2,7 +2,7 @@ use super::CatalogObjectRef;
 mod migration;
 use migration::MigrationLocations;
 use no_mistakes_postgres_sql::{SchemaProvenance, SchemaRelationKind};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct CatalogLocations {
@@ -21,6 +21,7 @@ pub(super) struct CatalogLocations {
     migration: Option<MigrationLocations>,
     migration_relations: BTreeMap<String, (SchemaRelationKind, SchemaProvenance)>,
     view_definition_gaps: BTreeMap<String, String>,
+    pub(super) scoped_query_omissions: BTreeMap<String, BTreeSet<SchemaProvenance>>,
 }
 
 impl CatalogLocations {
@@ -108,6 +109,11 @@ pub(super) fn catalog_locations(
     locations
 }
 impl super::SchemaCatalog {
+    /// Qualified names omitted by the migration-only query projection and their known sites.
+    pub fn scoped_query_omissions(&self) -> &BTreeMap<String, BTreeSet<SchemaProvenance>> {
+        &self.locations.scoped_query_omissions
+    }
+
     pub fn table_line(&self, table: &str) -> usize {
         self.locations.tables.get(table).copied().unwrap_or(1)
     }

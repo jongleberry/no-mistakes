@@ -261,7 +261,11 @@ requires a separate bound. The rule keeps checking inputs outside the target
 write.
 
 In a migration-only check, the rule defers a declaration that identifies
-exactly one table omitted because of uncertain schema replay.
+exactly one table omitted because of uncertain schema replay. The scoped
+query warning names the omitted relations and includes their known migration
+file and line locations. Replay can scope conditional index drops when it
+proves the affected relations and dependencies. Unresolved dependencies can
+make the catalog evidence unavailable for the check.
 
 ### Per-column bounds
 

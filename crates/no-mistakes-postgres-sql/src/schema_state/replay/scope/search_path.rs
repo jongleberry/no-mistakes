@@ -128,7 +128,7 @@ fn event_target(kind: &Kind) -> Option<&SqlQualifiedName> {
         Kind::CreateIndex(index) => Some(&index.table),
         Kind::DropIndex { name, .. }
         | Kind::DropSequence { name, .. }
-        | Kind::ConditionalDropIndex(name)
+        | Kind::ConditionalDropIndex { name, .. }
         | Kind::OpaqueIndex { name, .. } => Some(name),
         Kind::Opaque { target, .. } => target.as_ref(),
         _ => None,

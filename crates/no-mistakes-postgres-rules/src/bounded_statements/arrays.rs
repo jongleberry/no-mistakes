@@ -1,4 +1,7 @@
 //! Catalog evidence for finite array constructor pins.
+mod columns;
+
+pub(super) use columns::{column_type, has_column_order, visible_name};
 use no_mistakes_postgres_engine::catalog::{decoded_parts, SchemaCatalog};
 use no_mistakes_postgres_engine::statements::{SqlBoundItemKind, SqlBoundQuery, SqlPinSource};
 use sqlparser::{ast::DataType, dialect::PostgreSqlDialect, parser::Parser};
@@ -102,40 +105,6 @@ fn indexed_type(raw: &str, catalog: &SchemaCatalog) -> bool {
             scalar => return scalar_type(&scalar.to_string(), catalog),
         }
     }
-}
-
-pub(super) fn column_type<'a>(
-    table: &'a no_mistakes_postgres_engine::CatalogTable,
-    aliases: &[String],
-    requested: &str,
-) -> Option<&'a no_mistakes_postgres_engine::CatalogColumn> {
-    // Visible columns follow catalog ordinals; dropped-column gaps do not add alias slots.
-    if !aliases.is_empty()
-        && table.columns.len() != 1
-        && (table
-            .columns
-            .iter()
-            .any(|column| column.ordinal_position == 0)
-            || table
-                .columns
-                .windows(2)
-                .any(|pair| pair[0].ordinal_position == pair[1].ordinal_position))
-    {
-        return None;
-    }
-    let mut matches = table
-        .columns
-        .iter()
-        .enumerate()
-        .filter_map(|(index, column)| {
-            (aliases
-                .get(index)
-                .map_or(column.name.as_str(), String::as_str)
-                == requested)
-                .then_some(column)
-        });
-    let column = matches.next()?;
-    matches.next().is_none().then_some(column)
 }
 
 /// Resolve a key's visible name without guessing ambiguous legacy positions.

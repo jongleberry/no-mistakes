@@ -2,6 +2,30 @@ use crate::schema_state::{
     OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance, SchemaState,
 };
 
+pub(in crate::schema_state::replay) fn mark_index_removal_gap(
+    state: &mut SchemaState,
+    key: (String, String),
+    index: &str,
+    reason: &str,
+    at: &SchemaProvenance,
+) {
+    let relation = state.relations.get_mut(&key).expect("resolved index owner");
+    relation
+        .indexes
+        .get_mut(index)
+        .expect("resolved index")
+        .proven = false;
+    relation.coverage.mark_possible_index_removal(reason, at);
+    record_gap(
+        state,
+        key,
+        &[SchemaCoverageCategory::Indexes],
+        reason,
+        at,
+        false,
+    );
+}
+
 pub(in crate::schema_state::replay) fn mark_resolved_gap(
     state: &mut SchemaState,
     key: (String, String),

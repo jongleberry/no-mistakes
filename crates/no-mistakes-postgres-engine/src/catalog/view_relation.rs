@@ -23,6 +23,12 @@ impl SchemaCatalog {
 
     /// A table identity safe for cardinality proof when a bare name could also be a view.
     pub fn bounded_relation(&self, name: &str) -> Option<&CatalogTable> {
+        self.bounded_proof_relation(name)
+            .filter(|table| !self.is_proof_only_table(&table.name))
+    }
+
+    /// Proven shape for bound propagation, including relations omitted as finding targets.
+    pub fn bounded_proof_relation(&self, name: &str) -> Option<&CatalogTable> {
         let (qualifier, bare) = names::split_name(name);
         let normalized = names::normalize_table_name(name);
         let views = self
@@ -50,12 +56,12 @@ impl SchemaCatalog {
             {
                 return None;
             }
-            return self.relation(name);
+            return self.relation_evidence(name);
         }
         if views.unique.contains_key(&bare) {
             return None;
         }
-        self.relation(name)
+        self.relation_evidence(name)
     }
 
     /// Resolve only one known view and never treat a colliding table as a view.

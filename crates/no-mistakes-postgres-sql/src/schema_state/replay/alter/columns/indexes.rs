@@ -20,7 +20,7 @@ pub(super) fn drop_for_columns(
     keys
 }
 
-pub(in crate::schema_state::replay::alter) fn referenced_key_columns(
+pub(in crate::schema_state::replay) fn referenced_key_columns(
     index: &SchemaIndex,
 ) -> Option<Vec<String>> {
     if index.unique && index.immediate && index.predicate.is_none() {

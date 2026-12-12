@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.subscribers (final-index-drop.sql:7) because migrations were uncertain"
       ]
     }
   },
@@ -44,7 +44,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.readers (final-index-fallback.sql:14) because migrations were uncertain"
       ]
     }
   },
@@ -88,7 +88,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.events_jan (final-partition-drop.sql:8, final-partition-drop.sql:12) because migrations were uncertain"
       ]
     }
   },
@@ -132,7 +132,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.subscribers (final-variable-guard.sql:17) because migrations were uncertain"
       ]
     }
   },
@@ -176,7 +176,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.reader_view (final-view-rename.sql:6), public.renamed_readers (final-view-rename.sql:6) because migrations were uncertain"
       ]
     }
   },
@@ -199,7 +199,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.reader_view (final-view-replacement.sql:6) because migrations were uncertain"
       ]
     }
   }

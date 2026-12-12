@@ -157,7 +157,10 @@ pub enum SqlSchemaEventKind {
         reason: String,
         table_presence: OpaqueTablePresence,
     },
-    ConditionalDropIndex(SqlQualifiedName),
+    ConditionalDropIndex {
+        name: SqlQualifiedName,
+        cascade: bool,
+    },
     OpaqueIndex {
         name: SqlQualifiedName,
         reason: String,

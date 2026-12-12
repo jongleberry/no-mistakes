@@ -33,3 +33,8 @@ test("check reports export unproven member query sites", () => {
   );
   assert.match(declarations, /unprovenMemberQuerySites\?: UnprovenMemberQuerySite\[\];/);
 });
+
+test("scoped PostgreSQL diagnostics use check report warnings", () => {
+  const declarations = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  assert.match(declarations, /warnings: string\[\];/);
+});

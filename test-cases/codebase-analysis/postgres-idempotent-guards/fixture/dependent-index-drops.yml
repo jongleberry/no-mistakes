@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [dependent-index-drops.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [dependent-index-drops-queries.sql]

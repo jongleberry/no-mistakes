@@ -1,4 +1,5 @@
 mod migration;
+mod omissions;
 mod view;
 pub(super) use migration::migration_gaps;
 pub(super) use view::{report_partial_for_evidence, schema_evidence};

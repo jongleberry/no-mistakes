@@ -95,9 +95,9 @@ pub use statement_facts::{
 };
 pub use statements::{
     extract_sql_statement_facts, has_top_level_not_exists_in, insert_keyword_count,
-    mask_quoted_sql, SqlAssignmentFact, SqlBareRead, SqlBoundFact, SqlBoundInputMode, SqlBoundItem,
-    SqlBoundItemKind, SqlBoundKind, SqlBoundOutput, SqlBoundPin, SqlBoundQuery, SqlColumnClause,
-    SqlColumnUseFact, SqlConflictArbiter, SqlConflictWhereProof, SqlConjunctFact,
+    mask_quoted_sql, SqlAssignmentFact, SqlBareRead, SqlBareTable, SqlBoundFact, SqlBoundInputMode,
+    SqlBoundItem, SqlBoundItemKind, SqlBoundKind, SqlBoundOutput, SqlBoundPin, SqlBoundQuery,
+    SqlColumnClause, SqlColumnUseFact, SqlConflictArbiter, SqlConflictWhereProof, SqlConjunctFact,
     SqlCountExistenceFact, SqlCursorBound, SqlExistsSetOpFact, SqlInsertFact, SqlLimitFact,
     SqlLimitValue, SqlOnConflictAction, SqlOnConflictFact, SqlPinSource, SqlQualifiedRead,
     SqlQualifiedScope, SqlRangeSweepFact, SqlRelationPredicateFact, SqlScalarReads, SqlSelectFact,

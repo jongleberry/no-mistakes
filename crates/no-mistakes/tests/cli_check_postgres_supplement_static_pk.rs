@@ -154,6 +154,72 @@ fn idempotent_guard_fixture() -> PathBuf {
 }
 
 #[test]
+fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "dependent-index-drops",
+        "dependent-index-drops-parent-only",
+        "dependent-index-drops-unresolved",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_dependent_index_drops",
+        &cases,
+        &[],
+        &[],
+    );
+    let scoped = &report["dependent-index-drops"];
+    assert_eq!(scoped["exitCode"], 1, "{scoped}");
+    assert_eq!(scoped["report"]["rules"][0]["target"], "table:volunteers");
+    let warning = scoped["report"]["warnings"][0].as_str().unwrap();
+    for table in ["bookings", "shipments", "shipments_north", "venues"] {
+        assert!(warning.contains(&format!("public.{table} (")), "{scoped}");
+    }
+    let parent_only = &report["dependent-index-drops-parent-only"];
+    assert_eq!(parent_only["exitCode"], 1, "{parent_only}");
+    assert_eq!(
+        parent_only["report"]["rules"][0]["target"],
+        "table:parcels_north"
+    );
+    let rules = parent_only["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 9, "{parent_only}");
+    assert_eq!(rules[1]["target"], "table:reservations");
+    assert_eq!(rules[1]["line"], 10);
+    assert_eq!(rules[2]["target"], "table:reservations");
+    assert_eq!(rules[2]["line"], 20);
+    assert_eq!(rules[3]["target"], "table:reservations");
+    assert_eq!(rules[3]["line"], 28);
+    assert_eq!(rules[4]["target"], "table:reservations");
+    assert_eq!(rules[4]["line"], 35);
+    assert_eq!(rules[5]["target"], "table:reservations");
+    assert_eq!(rules[5]["line"], 45);
+    assert_eq!(rules[6]["target"], "table:reservations");
+    assert_eq!(rules[6]["line"], 49);
+    assert_eq!(rules[7]["target"], "table:reservations");
+    assert_eq!(rules[7]["line"], 53);
+    assert_eq!(rules[8]["target"], "table:reservations");
+    assert_eq!(rules[8]["line"], 55);
+    assert_eq!(
+        parent_only["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(parent_only["report"]["advisories"][0]["line"], 9);
+    let warning = parent_only["report"]["warnings"][0].as_str().unwrap();
+    assert!(warning.contains("public.parcels ("));
+    assert!(!warning.contains("public.parcels_north"));
+    let fallback = &report["dependent-index-drops-unresolved"];
+    assert_eq!(fallback["exitCode"], 0, "{fallback}");
+    assert_eq!(fallback["report"]["rules"], serde_json::json!([]));
+    assert!(fallback["report"]["warnings"][0]
+        .as_str()
+        .unwrap()
+        .starts_with("Skipped postgres-bounded-statements"));
+}
+
+#[test]
 fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let cases = [
@@ -251,6 +317,10 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         &[],
         &[],
     );
+    assert!(result["review-omitted-bounds"]["report"]["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("public.entries (review-omitted-bounds.sql:9)"));
     for case in ["review-noop-view-create", "review-possible-view-bounds"] {
         assert!(
             result[case]["report"]["rules"]

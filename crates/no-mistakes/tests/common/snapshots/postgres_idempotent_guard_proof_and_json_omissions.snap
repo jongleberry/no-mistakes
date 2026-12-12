@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.events_january (review-conditional-partition.sql:12), public.items (review-conditional-partition.sql:19) because migrations were uncertain"
       ]
     }
   },
@@ -44,7 +44,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.items (review-drop-exception.sql:7, review-drop-exception.sql:14) because migrations were uncertain"
       ]
     }
   },
@@ -88,7 +88,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.items (review-guard-user.sql:11) because migrations were uncertain"
       ]
     }
   },
@@ -111,7 +111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "postgres-json-relation-ids checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-json-relation-ids checked PostgreSQL relations with proven schema and skipped public.orders (review-omitted-json.sql:8) because migrations were uncertain"
       ]
     }
   },
@@ -142,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.events_archive (review-partition-rename-inherits.sql:14), public.events_default (review-partition-rename-inherits.sql:14), public.events_january (review-partition-rename-inherits.sql:15), public.january_archive (review-partition-rename-inherits.sql:15) because migrations were uncertain"
       ]
     }
   },
@@ -194,7 +194,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.archived_events (review-replacement-bindings.sql:25), public.fallback_events (review-replacement-bindings.sql:63), public.shadow_events (review-replacement-bindings.sql:44) because migrations were uncertain"
       ]
     }
   }

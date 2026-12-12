@@ -1,3 +1,4 @@
+mod conditional_drop;
 mod drop;
 mod index_coverage;
 pub(super) use drop::drop_index;
@@ -10,9 +11,8 @@ use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind};
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
-pub(super) use index_names::{
-    conditional_drop_index, feasible_index_owners, index_owner, opaque_index,
-};
+pub(super) use conditional_drop::conditional_drop_index;
+pub(super) use index_names::{feasible_index_owners, index_owner, opaque_index};
 pub(super) use sequence_names::has_uncertain_sequence_names;
 
 pub(super) fn create_index(

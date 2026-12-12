@@ -14,8 +14,7 @@ pub(super) fn merge(sources: Vec<Sourced>) -> Sourced {
             items.extend(named);
         }
     }
-    reads.sort();
-    reads.dedup();
+    normalize_reads(&mut reads);
     qualified_reads.sort();
     qualified_reads.dedup();
     let source = if items.is_empty() {
@@ -28,4 +27,16 @@ pub(super) fn merge(sources: Vec<Sourced>) -> Sourced {
         reads,
         qualified_reads,
     }
+}
+
+pub(super) fn normalize_reads(reads: &mut Vec<SqlBareRead>) {
+    reads.sort();
+    reads.dedup_by(|later, earlier| {
+        if later.column == earlier.column && later.tables == earlier.tables {
+            earlier.sites.append(&mut later.sites);
+            true
+        } else {
+            false
+        }
+    });
 }

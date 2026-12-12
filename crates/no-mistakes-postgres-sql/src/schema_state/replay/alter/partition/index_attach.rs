@@ -126,6 +126,11 @@ pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaS
             .relations
             .get_mut(&(schema, table))
             .expect("index owner");
+        // Incomplete validation does not add a possible attachment. The scoped
+        // removal gap already withholds catalog proof for this index inventory.
+        if relation.coverage.index_removals_only() {
+            continue;
+        }
         let provenance = relation
             .indexes
             .get(&name)

@@ -26,7 +26,8 @@ fn derived_outputs_do_not_shadow_reads_inside_their_own_queries() {
     assert_eq!(pins(2).len(), 1);
     assert_eq!(pins(2)[0].reads.len(), 1);
     assert_eq!(pins(2)[0].reads[0].column, "id");
-    assert_eq!(pins(2)[0].reads[0].tables, ["currencies"]);
+    assert_eq!(pins(2)[0].reads[0].tables[0].name, "currencies");
+    assert_eq!(pins(2)[0].reads[0].tables.len(), 1);
     for index in [3, 5] {
         assert_eq!(pins(index).len(), 1, "statement {index}");
         assert!(pins(index)[0].reads.is_empty(), "statement {index}");

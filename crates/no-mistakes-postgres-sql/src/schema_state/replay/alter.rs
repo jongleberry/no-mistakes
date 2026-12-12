@@ -157,4 +157,5 @@ fn mutation_targets(state: &SchemaState, key: RelationKey, only: bool) -> Vec<Re
     }
 }
 
+pub(super) use columns::referenced_key_columns;
 pub(super) use constraints::{drop_partition_indexes, drop_referencing_foreign_keys};

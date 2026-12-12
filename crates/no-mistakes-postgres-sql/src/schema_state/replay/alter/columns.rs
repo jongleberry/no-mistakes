@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod indexes;
 mod rename;
-pub(super) use indexes::referenced_key_columns;
+pub(in crate::schema_state::replay) use indexes::referenced_key_columns;
 pub(super) use rename::rename;
 
 pub(super) fn set_type(

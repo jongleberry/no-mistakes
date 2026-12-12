@@ -14,7 +14,7 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             Kind::Opaque { .. }
             | Kind::OpaqueAlter { .. }
             | Kind::OpaqueIndex { .. }
-            | Kind::ConditionalDropIndex(_)
+            | Kind::ConditionalDropIndex { .. }
             | Kind::UnknownSearchPath { .. } => {}
             Kind::CreateSchema { conditional, .. } => *conditional = true,
             Kind::DiscardTemp { conditional }
@@ -26,12 +26,11 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             } => {
                 *conditional = true;
             }
-            Kind::DropIndex {
-                name,
-                cascade: false,
-                ..
-            } => {
-                event.kind = Kind::ConditionalDropIndex(name.clone());
+            Kind::DropIndex { name, cascade, .. } => {
+                event.kind = Kind::ConditionalDropIndex {
+                    name: name.clone(),
+                    cascade: *cascade,
+                };
             }
             Kind::SearchPath { local, .. } => {
                 event.kind = Kind::UnknownSearchPath {

@@ -1,15 +1,13 @@
-use super::reads_outer;
+use super::outer_reads::reads_outer;
 use no_mistakes_postgres_engine::{
     SchemaCatalog, SqlBoundItemKind, SqlBoundPin, SqlBoundQuery, SqlPinSource, SqlScalarReads,
 };
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{BinaryOperator, Expr};
-use std::{
-    borrow::Cow,
-    collections::{BTreeMap, BTreeSet},
+use sqlparser::{
+    ast::{BinaryOperator, Expr},
+    tokenizer::Location,
 };
-
-type OuterColumns<'a> = BTreeMap<&'a str, BTreeSet<&'a str>>;
+use std::{borrow::Cow, collections::BTreeSet};
 
 pub(super) fn project<'a>(
     query: &'a SqlBoundQuery,
@@ -19,7 +17,7 @@ pub(super) fn project<'a>(
     let Some(scalar) = scalar else {
         return Cow::Borrowed(query);
     };
-    let mut columns = BTreeMap::new();
+    let mut sites = BTreeSet::new();
     for read in &scalar.reads {
         let outer = scalar.outer_columns.contains(&read.column)
             || scalar.outer_tables.iter().any(|(name, aliases)| {
@@ -27,38 +25,36 @@ pub(super) fn project<'a>(
                     super::super::arrays::column_type(table, aliases, &read.column).is_some()
                 })
             });
-        if outer && reads_outer(std::slice::from_ref(read), catalog) {
-            for table in &read.tables {
-                columns
-                    .entry(table.as_str())
-                    .or_insert_with(BTreeSet::new)
-                    .insert(read.column.as_str());
-            }
+        if outer && reads_outer(read, catalog) {
+            sites.extend(
+                read.sites
+                    .iter()
+                    .copied()
+                    .filter(|site| *site != Location::empty()),
+            );
         }
     }
-    if columns.is_empty() {
+    if sites.is_empty() {
         return Cow::Borrowed(query);
     }
-    project_columns(query, &columns, catalog)
+    project_columns(query, &sites, catalog)
 }
 
 fn project_columns<'a>(
     query: &'a SqlBoundQuery,
-    columns: &OuterColumns<'_>,
+    sites: &BTreeSet<Location>,
     catalog: &SchemaCatalog,
 ) -> Cow<'a, SqlBoundQuery> {
     let mut projected = Cow::Borrowed(query);
     for (index, item) in query.items.iter().enumerate() {
         match &item.kind {
             SqlBoundItemKind::Query(inner) => {
-                if let Cow::Owned(inner) = project_columns(inner, columns, catalog) {
+                if let Cow::Owned(inner) = project_columns(inner, sites, catalog) {
                     projected.to_mut().items[index].kind = SqlBoundItemKind::Query(inner);
                 }
             }
             SqlBoundItemKind::Table(name) => {
-                let (Some(outer), Some(table)) =
-                    (columns.get(name.as_str()), catalog.bounded_relation(name))
-                else {
+                let Some(table) = catalog.bounded_relation(name) else {
                     continue;
                 };
                 for predicate in &item.predicate_conjuncts {
@@ -80,10 +76,7 @@ fn project_columns<'a>(
                             continue;
                         };
                         let local = ident_key(local);
-                        let value = ident_key(value);
-                        if item.column_aliases.contains(&value)
-                            || item.alias.as_ref() == Some(&value)
-                            || !outer.contains(value.as_str())
+                        if !sites.contains(&value.span.start)
                             || super::super::arrays::column_type(
                                 table,
                                 &item.column_aliases,

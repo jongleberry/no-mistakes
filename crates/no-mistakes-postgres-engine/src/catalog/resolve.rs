@@ -111,7 +111,7 @@ impl SchemaCatalog {
             return Vec::new();
         }
         let Some(table) = self
-            .relation(table)
+            .relation_evidence(table)
             .and_then(|relation| self.arbiter_table(&relation.name))
         else {
             return Vec::new();

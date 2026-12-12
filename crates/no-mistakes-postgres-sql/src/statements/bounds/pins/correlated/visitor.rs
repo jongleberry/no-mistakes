@@ -140,7 +140,11 @@ impl Visitor for Scan {
             Expr::Identifier(ident)
                 if !is_placeholder_ident_at(ident, self.positions.as_deref()) =>
             {
-                *frame.bare.entry(ident_key(ident)).or_default() += 1;
+                frame
+                    .bare
+                    .entry(ident_key(ident))
+                    .or_default()
+                    .push(ident.span.start);
             }
             _ => {}
         }

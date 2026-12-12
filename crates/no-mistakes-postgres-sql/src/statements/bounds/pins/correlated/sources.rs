@@ -53,23 +53,21 @@ impl Scan {
                             .collect(),
                     );
                 }
-                let columns =
-                    if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty()) {
-                        Some(
-                            alias
-                                .columns
-                                .iter()
-                                .map(|column| ident_key(&column.name))
-                                .collect(),
-                        )
-                    } else if let Some(columns) = cte {
-                        columns
-                    } else {
-                        frame
-                            .scope
-                            .record_base_table(sql_name(name), alias.is_some());
-                        return;
-                    };
+                let column_aliases: Vec<_> = alias
+                    .iter()
+                    .flat_map(|alias| alias.columns.iter().map(|column| ident_key(&column.name)))
+                    .collect();
+                let Some(columns) = cte else {
+                    frame
+                        .scope
+                        .record_base_table(sql_name(name), alias.is_some(), column_aliases);
+                    return;
+                };
+                let columns = if column_aliases.is_empty() {
+                    columns
+                } else {
+                    Some(column_aliases.into_iter().collect())
+                };
                 match columns {
                     Some(columns) => frame.scope.columns.extend(columns),
                     None => frame.scope.foreign = true,

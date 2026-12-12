@@ -29,7 +29,7 @@ mod singleton;
 mod statement;
 mod target;
 mod view_key;
-use outer_reads::reads_outer;
+use outer_reads::may_read_outer;
 pub use view_key::{has_reportable_shape, visible_key};
 
 /// A catalog relation that a statement can read or change in unbounded numbers.
@@ -104,7 +104,7 @@ fn evaluate(
             // nothing itself; the relations inside it are still judged below.
             SqlBoundItemKind::Query(_) => {
                 !item.lateral
-                    && !reads_outer(&item.lateral_reads, catalog)
+                    && !may_read_outer(&item.lateral_reads, catalog)
                     && !qualified::reads_outer(&item.lateral_qualified_reads, catalog)
                     && nested.as_ref().is_some_and(|inner| inner.bounded)
             }

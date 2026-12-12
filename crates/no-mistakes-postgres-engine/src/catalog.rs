@@ -164,7 +164,9 @@ impl SchemaCatalog {
     }
 
     pub fn tables(&self) -> impl Iterator<Item = &CatalogTable> {
-        self.model_tables.values()
+        self.model_tables
+            .values()
+            .filter(|table| !self.is_proof_only_table(&table.name))
     }
 
     pub fn functions(&self) -> impl Iterator<Item = &CatalogFunction> {

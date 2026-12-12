@@ -218,6 +218,12 @@ when they use a configured saved catalog. A `postgres-lock-written-rows-only` ap
 in the static run when its project, rule, and option filters leave only SQL files
 or when its configured catalog is outside the application scope.
 
+When migration replay can isolate uncertainty to particular relations, scoped
+PostgreSQL query checks can still use schema evidence for other relations. The
+warning lists the omitted relations by qualified name and includes known
+root-relative migration files and one-based line numbers. For an index-only
+omission, proven keys can still bound queries against other relations.
+
 JSON and YAML output list every configured, enabled rule skipped by selectors under
 `skippedRules` (`{ rule, reason, selector }`, where `reason` is `"matched-skip"` or
 `"excluded-by-only"`), omitted when empty. Human output prints one summary line

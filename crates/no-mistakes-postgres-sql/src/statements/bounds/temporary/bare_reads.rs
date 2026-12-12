@@ -10,7 +10,7 @@ pub(super) fn project(item: &mut SqlBoundItem, state: &State) {
         .chain(item.pins.iter_mut().flat_map(|pin| pin.reads.iter_mut()))
     {
         read.tables
-            .retain(|name| state.possible_temporary(name).is_none());
+            .retain(|table| state.possible_temporary(&table.name).is_none());
     }
 }
 
@@ -20,7 +20,7 @@ fn scalar(fact: &mut crate::SqlBoundFact, state: &State) {
         scalar.outer_tables.retain(|(name, _)| known(name));
         scalar
             .reads
-            .retain(|read| read.tables.iter().all(|name| known(name)));
+            .retain(|read| read.tables.iter().all(|table| known(&table.name)));
     }
 }
 

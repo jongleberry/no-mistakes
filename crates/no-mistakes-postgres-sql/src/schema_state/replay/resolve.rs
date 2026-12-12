@@ -6,7 +6,7 @@ use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, 
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
 pub(in crate::schema_state::replay) use catalog::regclass_relation_key;
-pub(super) use gaps::{mark_resolved_gap, record_query_catalog_gap};
+pub(super) use gaps::{mark_index_removal_gap, mark_resolved_gap, record_query_catalog_gap};
 pub(in crate::schema_state::replay) use inheritance_order::{
     descendant_closure, drop_descendant_closure, inheritance_order,
 };

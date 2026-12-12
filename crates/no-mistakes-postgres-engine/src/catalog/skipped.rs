@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Default, Clone)]
 pub struct SkippedCatalogObjects {
     pub(super) tables: BTreeSet<String>,
+    pub(super) proof_only_tables: BTreeSet<String>,
     pub(super) columns: BTreeMap<String, BTreeSet<String>>,
     pub(super) dropped_primary_keys: BTreeSet<String>,
     pub(super) dropped_primary_key_columns: BTreeMap<String, BTreeSet<String>>,
@@ -33,7 +34,9 @@ impl SkippedCatalogObjects {
                 .or_insert_with(|| Some(key.clone()));
         }
         for key in retained_names {
-            names.remove(&super::names::split_key(key).1);
+            if !self.proof_only_tables.contains(key) {
+                names.remove(&super::names::split_key(key).1);
+            }
         }
         self.unique_omissions = names;
     }
@@ -108,6 +111,14 @@ impl SkippedCatalogObjects {
 }
 
 impl super::SchemaCatalog {
+    pub(super) fn is_proof_only_table(&self, name: &str) -> bool {
+        !self.skipped.proof_only_tables.is_empty()
+            && self
+                .skipped
+                .proof_only_tables
+                .contains(&normalize_table_name(name))
+    }
+
     pub(super) fn set_skipped_objects(&mut self, mut skipped: SkippedCatalogObjects) {
         skipped.index_omissions(self.model_tables.keys().chain(self.views.keys()));
         self.skipped = skipped;

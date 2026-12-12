@@ -2,7 +2,7 @@ mod reads;
 pub(super) use reads::ScopedReads;
 
 use crate::fx::FxHashMap;
-use crate::statements::{SqlBareRead, SqlQualifiedScope};
+use crate::statements::{SqlBareRead, SqlBareTable, SqlQualifiedScope};
 use std::cell::RefCell;
 use std::hash::Hash;
 use std::rc::Rc;
@@ -64,20 +64,20 @@ impl<K: Eq + Hash> Extend<K> for Names<K> {
 }
 
 #[derive(Clone, Default)]
-pub(super) struct Tables {
-    entries: Option<Rc<RefCell<Vec<String>>>>,
+pub(super) struct Tables<T = String> {
+    entries: Option<Rc<RefCell<Vec<T>>>>,
     visible: usize,
 }
 
-impl Tables {
-    pub(super) fn push(&mut self, table: String) {
+impl<T: Clone> Tables<T> {
+    pub(super) fn push(&mut self, table: T) {
         let entries = self.entries.get_or_insert_with(Default::default);
         let mut entries = entries.borrow_mut();
         entries.push(table);
         self.visible = entries.len();
     }
 
-    fn visible(&self) -> Vec<String> {
+    fn visible(&self) -> Vec<T> {
         self.entries
             .as_ref()
             .map(|entries| entries.borrow()[..self.visible].to_vec())
@@ -90,8 +90,8 @@ pub(super) struct Scope {
     /// Identifier components distinguish quoted dots from path separators.
     pub(super) relations: Names<Vec<String>>,
     pub(super) whole_rows: Names,
-    /// The base tables of the level, as SQL names.
-    pub(super) tables: Tables,
+    /// The base tables of the level and any positional column aliases.
+    pub(super) tables: Tables<SqlBareTable>,
     /// Base names visible to qualified SQL references. An explicit table alias removes its
     /// base name from this lexical namespace while `tables` still helps resolve bare columns.
     pub(super) qualified_tables: Tables,
@@ -123,8 +123,17 @@ impl Scope {
     }
 
     /// Keep physical ownership separate from names visible through SQL qualifiers.
-    pub(super) fn record_base_table(&mut self, table: String, aliased: bool) {
-        self.tables.push(table.clone());
+    pub(super) fn record_base_table(
+        &mut self,
+        table: String,
+        aliased: bool,
+        column_aliases: Vec<String>,
+    ) {
+        self.columns.extend(column_aliases.iter().cloned());
+        self.tables.push(SqlBareTable {
+            name: table.clone(),
+            column_aliases,
+        });
         if !aliased {
             self.qualified_tables.push(table);
         }

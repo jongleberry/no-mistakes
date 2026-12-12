@@ -125,7 +125,16 @@ pub struct SqlPossibleTemporary {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SqlBareRead {
     pub column: String,
-    pub tables: Vec<String>,
+    pub tables: Vec<SqlBareTable>,
+    /// Original SQL identifiers whose ownership is described by this fact.
+    pub sites: Vec<sqlparser::tokenizer::Location>,
+}
+
+/// A possible owner of a bare column and its positional column aliases.
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SqlBareTable {
+    pub name: String,
+    pub column_aliases: Vec<String>,
 }
 
 /// A schema-qualified reference which did not match a relation name syntactically.

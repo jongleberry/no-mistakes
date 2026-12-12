@@ -45,3 +45,50 @@ export async function independent(select: () => Execute, ids: number[]) {
 export function noop() {
   return load(async () => []);
 }
+
+async function one() {
+  await load(write);
+}
+
+export async function wrapped(ids: number[]) {
+  for (const id of ids) await one();
+}
+
+async function mapped() {
+  await load(write);
+}
+
+export function named(ids: number[]) {
+  return ids.map(mapped);
+}
+
+async function forwardClosure(execute: Execute, ids: number[]) {
+  const run = () => load(execute);
+  for (const id of ids) await run();
+}
+
+export function viaClosure(ids: number[]) {
+  return forwardClosure(write, ids);
+}
+
+function throughClosure(execute: Execute) {
+  const read = () => load(execute);
+  return read();
+}
+
+export async function shared(ids: number[]) {
+  await throughClosure(write);
+  for (const id of ids) await throughClosure(write);
+}
+
+function nested() {
+  return load(write);
+}
+
+function wrapper() {
+  return nested();
+}
+
+export function repeatedWrapper(ids: number[]) {
+  return ids.map(wrapper);
+}

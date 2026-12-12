@@ -80,8 +80,11 @@ When a page query is intentional, a justified `no-mistakes-disable-line` or
 that forward the executor to that invocation. A file directive there works
 the same way. A caller directive takes precedence when both apply. An outer
 loop that calls the helper or forwards the executor still reports because each
-iteration starts another page walk. Suppress at the caller when the
-justification applies only to that caller.
+iteration starts another page walk. This includes a resolved wrapper called
+in a loop, a local closure invoked per item, and a named iterator callback.
+With `exemptCappedCursorPageReads: true`, a proven capped cursor page loop
+does not count as an independent outer loop, so the inner directive still
+applies. Suppress at the caller when the justification applies only there.
 
 A call can produce several findings. Two loops invoking the same parameter
 produce two traces. If one callback reaches a sink and another has an unresolved

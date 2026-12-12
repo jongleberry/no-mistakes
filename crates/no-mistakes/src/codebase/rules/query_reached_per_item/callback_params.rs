@@ -14,6 +14,7 @@ mod forward;
 mod index;
 mod page_reads;
 mod propagate;
+mod repetition;
 mod resolve;
 mod resolve_awaited;
 mod resolve_import;
@@ -39,6 +40,7 @@ pub(super) struct DirectParamSite {
 }
 
 pub(super) struct PerItemParamIndex {
+    positions: repetition::Positions,
     direct_params: Vec<DirectParamSite>,
     file_params: index::FileParamTargets,
     param_defaults: BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
@@ -50,7 +52,7 @@ pub(super) struct PerItemParamIndex {
 }
 
 pub(super) struct EffectParamIndex<'a> {
-    exempt_capped_cursor_page_reads: bool,
+    repetition: repetition::Repetition<'a>,
     shared: &'a PerItemParamIndex,
     params: ParamIndices,
     incomplete_params: ParamIndices,

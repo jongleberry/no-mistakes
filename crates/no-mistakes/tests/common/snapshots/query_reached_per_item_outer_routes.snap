@@ -41,6 +41,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "routes.mts",
+          "import": "forwardClosure",
+          "line": 71,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardClosure` reaches `postgres` via viaClosure → forwardClosure → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return forwardClosure(write, ids);",
+          "target": "postgres: viaClosure → forwardClosure → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
           "import": "forwardLoop",
           "line": 19,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardLoop` reaches `postgres` via run → forwardLoop → load → pages → execute (pages.mts:5) → write",
@@ -56,6 +65,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) await load(write);",
           "target": "postgres: callerLoop → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 50,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via one → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await load(write);",
+          "target": "postgres: one → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 58,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via mapped → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await load(write);",
+          "target": "postgres: mapped → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 85,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via nested → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return load(write);",
+          "target": "postgres: nested → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "throughClosure",
+          "line": 81,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `throughClosure` reaches `postgres` via shared → throughClosure → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await throughClosure(write);",
+          "target": "postgres: shared → throughClosure → load → pages → execute (pages.mts:5) → write"
         },
         {
           "file": "routes.mts",
@@ -89,6 +134,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceFile": "pages.mts",
           "sourceLine": "await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 80,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `throughClosure` reaches `postgres` via shared → throughClosure → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "await throughClosure(write);"
         },
         {
           "directive": {

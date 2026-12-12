@@ -146,9 +146,12 @@ fn query_reached_per_item_outer_routes_check_json_snapshot() {
         .map(|item| item["line"].as_u64().unwrap())
         .collect::<Vec<_>>();
     lines.sort_unstable();
-    assert_eq!(lines, [11, 19, 41, 42, 42]);
+    assert_eq!(lines, [11, 19, 41, 42, 42, 50, 58, 71, 81, 85]);
     assert_eq!(report["advisories"][0]["line"], 41);
     let records = report["suppressed"].as_array().unwrap();
+    assert!(records
+        .iter()
+        .any(|item| item["line"] == 80 && item["sourceFile"] == "pages.mts"));
     assert!(records
         .iter()
         .any(|item| item["line"] == 23 && item["sourceFile"] == "pages.mts"));

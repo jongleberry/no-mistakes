@@ -1,3 +1,43 @@
 mod load;
 mod parse;
 mod parse_more;
+
+#[test]
+fn graph_resolves_mixed_projects_once_from_the_visible_inventory() {
+    use super::{load_selected, GraphProjects};
+    use crate::codebase::ts_resolver::{normalize_path, TsConfig, VisiblePathLookup};
+    use crate::codebase::ts_source::VisiblePathSnapshot;
+    use std::path::Path;
+
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-mixed-projects/fixture"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let mut visible = Vec::new();
+    graph.visit_visible(&mut |path| visible.push(path.to_owned()));
+    assert_eq!(visible.len(), graph.visible_len());
+    assert_eq!(visible, graph.visible_cache_key());
+    assert!(graph.contains_visible(&root.join("projects.ts")));
+    assert!(!graph.contains_visible(&root.join("missing.ts")));
+
+    let config = load_selected(
+        &root,
+        &["playwright.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    let projects = config.projects;
+    assert_eq!(projects.len(), 2);
+    assert_eq!(projects[0].name.as_deref(), Some("local"));
+    assert_eq!(projects[1].name.as_deref(), Some("imported"));
+    assert_eq!(
+        projects[1].base_url.as_deref(),
+        Some("https://mixed.invalid")
+    );
+    assert_eq!(projects[1].test_id_attribute.as_deref(), Some("data-key"));
+}

@@ -1,0 +1,20 @@
+export type TsConfigDiagnosticKind =
+  | "ambiguous-ownership"
+  | "invalid-config"
+  | "invalid-extends"
+  | "invalid-reference"
+  | "unresolved-playwright-projects";
+
+export interface TsConfigDiagnostic {
+  kind: TsConfigDiagnosticKind;
+  config: string | null;
+  file: string | null;
+  detail: string;
+  candidates: string[];
+}
+
+export interface TsConfigProvenance {
+  importer: string;
+  config: string | null;
+  forced: boolean;
+}

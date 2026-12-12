@@ -13,7 +13,7 @@ test("graph declarations expose tRPC relationships and virtual nodes", () => {
 });
 
 test("graph declarations expose unresolved Playwright project diagnostics", () => {
-  const declarations = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
+  const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
     /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"/,

@@ -159,3 +159,30 @@ fn fact_context_include_adopts_and_preserves_http_client_helpers() {
     assert_eq!(context.http_client_helpers.len(), 1);
     assert_eq!(context.http_client_helpers[0].module, "@app/first");
 }
+
+#[test]
+fn fact_context_include_combines_vitest_diff_files_without_widening_other_requests() {
+    let root = fixture("");
+    let first = fixture("imports.ts");
+    let second = fixture("nested-calls.ts");
+    let mut original = TsFactContext::new(&root);
+    std::sync::Arc::make_mut(&mut original.vitest_diff_files).insert(first.clone());
+    let mut added = TsFactContext::new(&root);
+    std::sync::Arc::make_mut(&mut added.vitest_diff_files).insert(second.clone());
+
+    let mut combined = original.clone();
+    combined.include(added);
+    let collects_bindings = |path: &Path, context: &TsFactContext| {
+        collect_file_facts(path, TsFactPlan::imports(), context)
+            .unwrap()
+            .module_bindings
+            .is_some()
+    };
+    assert!(collects_bindings(&first, &combined));
+    assert!(collects_bindings(&second, &combined));
+    assert!(!collects_bindings(&second, &original));
+    assert!(!collects_bindings(
+        &fixture("same-line-effects.ts"),
+        &combined
+    ));
+}

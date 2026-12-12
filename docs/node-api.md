@@ -1058,7 +1058,9 @@ exported from `no-mistakes`. For glob scans, `fixtureDirs` matches only proven
 components before the first wildcard. Glob working directories can append fixed children to owned roots.
 Static data imports preserve caller ownership for sibling scans.
 Glob patterns include directory syntax below the analysis root at the definition site. Literal working directories do not.
-A read passes when its scan base is independent
+Node glob helpers without options can
+also accept relative fixture patterns supplied as literals or native joins
+of literals by all known callers. A read passes when its scan base is independent
 of the process working directory and resolves within a declared runtime asset
 root. A configured analyzer launch
 against the live working directory is an ordinary finding with target

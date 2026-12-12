@@ -36,7 +36,7 @@ export interface TestNoLiveRepositoryScanOptions {
   roots?: TestNoLiveRepositoryScanRoot[];
   /** Glob or globs removed from the root set. */
   excludeRoots?: string | string[];
-  /** Fixed directory names before any glob wildcard. Replaces `["fixtures", "__fixtures__"]`. Glob working directories can append fixed children to owned roots. Glob patterns include directory syntax below the analysis root at the definition site. Literal working directories do not. */
+  /** Fixed directory names before any glob wildcard, including relative patterns passed to Node glob helpers. Replaces `["fixtures", "__fixtures__"]`. Glob working directories can append fixed children to owned roots. Glob patterns include directory syntax below the analysis root at the definition site. Literal working directories do not. */
   fixtureDirs?: string[];
   /** Extra enumerating imports. Custom filesystem exports do not inherit directory-read options. */
   enumerators?: TestNoLiveRepositoryScanEnumerator[];

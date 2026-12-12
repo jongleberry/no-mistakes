@@ -84,6 +84,10 @@ The diagnostic names the component that can match siblings. In
 can match a sibling directory. Use `globSync("*.json", { cwd: join(__dirname, "fixtures") })`
 to keep the directory literal.
 
+A helper that passes its parameter directly to a Node glob without options
+can accept a relative fixture pattern from every known caller. A native
+`join("scratch", "..", "fixtures", "*.json")` normalizes to `fixtures/*.json`.
+Raw parent steps and patterns that leave the fixture directory still report.
 A local function named `dirname` cannot prove a fixture boundary. A native
 `node:path` join can establish a literal fixture suffix for a directory read,
 including a join imported with CommonJS. A stable module directory or fixture

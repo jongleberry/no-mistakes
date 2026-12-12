@@ -1,5 +1,7 @@
 //! An owned working directory bounds a glob only when the pattern stays relative.
-use super::super::super::parameters::{argument_path, plain_parameter};
+use super::super::super::parameters::{
+    argument_omitted, argument_path, plain_parameter, unproven_argument,
+};
 use super::super::super::{path_provenance, Owners};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::rules::call_policy::call_argument_values;
@@ -33,10 +35,22 @@ impl Owners<'_> {
         if !self.parameter_proven(&source) || self.caller_blocked(&source, facts).is_some() {
             return false;
         }
-        let cwd = facts
-            .get_ts_facts(&site.file)
-            .and_then(path_provenance)
-            .and_then(|paths| argument_path(paths, site.offset, 1, Some("cwd")));
+        let Some(paths) = facts.get_ts_facts(&site.file).and_then(path_provenance) else {
+            return false;
+        };
+        if argument_omitted(paths, site.offset, 1) && uses_node_glob_syntax(site) {
+            return pattern.glob_array_pattern
+                == crate::codebase::ts_source::module_facts::arguments::GlobArrayPattern::None
+                && callers.iter().all(|caller| {
+                    facts
+                        .get_ts_facts(&caller.file)
+                        .and_then(path_provenance)
+                        .filter(|p| p.literal_path_args.contains(&(caller.offset, index)))
+                        .and_then(|p| unproven_argument(p, caller.offset, index))
+                        .is_some_and(|path| fixture_pattern(path, fixture_dirs))
+                });
+        }
+        let cwd = argument_path(paths, site.offset, 1, Some("cwd"));
         let Some(cwd) = cwd.filter(|cwd| !cwd.inexact_components) else {
             return false;
         };
@@ -81,4 +95,17 @@ fn bounded_glob_pattern(pattern: &str, node_glob: bool) -> bool {
         } else {
             PathOrigin::is_simple_glob(pattern)
         }
+}
+
+fn fixture_pattern(path: &PathOrigin, fixture_dirs: &[&str]) -> bool {
+    !path.dynamic
+        && !path.ambiguous_segments
+        && !path.raw_parent_steps
+        && !path
+            .segments
+            .iter()
+            .any(|part| part.contains(':') || part == "..")
+        && path
+            .fixed_components(true)
+            .any(|part| fixture_dirs.contains(&part.as_str()))
 }

@@ -27,7 +27,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/scan.ts",
           "import": "globSync",
-          "line": 6,
+          "line": 13,
+          "message": "unresolved root: `globSync` enumerates a root derived from `process.env.LATE_ROOT`, with literal fallback \"\", but tests/env.test.ts:7 sets a glob that can traverse live directories before reaching the fixture directory. Fix: at tests/env.test.ts:7, use vi.stubEnv(\"LATE_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(directory());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.ts",
+          "import": "globSync",
+          "line": 7,
           "message": "unresolved root: `globSync` enumerates a root derived from `process.env.LATE_ROOT`, but tests/env.test.ts:7 sets a glob that can traverse live directories before reaching the fixture directory. Fix: at tests/env.test.ts:7, use vi.stubEnv(\"LATE_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(process.env.LATE_ROOT!);",
@@ -36,7 +45,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/scan.ts",
           "import": "readdirSync",
-          "line": 4,
+          "line": 5,
           "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.LONG_ROOT`, with literal fallback \"\", but tests/env.test.ts:5 assigns an environment value that is not a proven fixture or owned mkdtemp root. Fix: at tests/env.test.ts:5, use vi.stubEnv(\"LONG_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(process.env.LONG_ROOT ?? \"\");",

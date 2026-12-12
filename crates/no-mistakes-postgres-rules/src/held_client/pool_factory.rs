@@ -111,7 +111,7 @@ impl PoolResolver<'_> {
                 ExprResolution::Pool(pool_id) => Some(FactoryReturn::ExistingPool(pool_id)),
                 _ => None,
             },
-            ArgExpr::Callable(_) | ArgExpr::Unknown => None,
+            ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => None,
         }
     }
 }

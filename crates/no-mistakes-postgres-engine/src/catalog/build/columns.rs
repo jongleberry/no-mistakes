@@ -24,6 +24,7 @@ pub(super) fn columns(
             Ok(CatalogColumn {
                 name: name.clone(),
                 data_type: column.data_type.clone(),
+                authored_array_type: column.authored_array_type.clone(),
                 type_uncertainty: column.type_uncertainty.clone(),
                 nullable: column.nullable,
                 default_expression: column.default_expression.clone(),

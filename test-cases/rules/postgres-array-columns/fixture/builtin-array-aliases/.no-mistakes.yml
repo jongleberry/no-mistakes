@@ -1,0 +1,5 @@
+postgresCatalog:
+  sqlInclude: [migrations/*.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository

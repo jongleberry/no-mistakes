@@ -1,3 +1,9 @@
+use super::function::builtin_display_name;
+use crate::schema_state::SqlQualifiedName;
+use sqlparser::ast::{DataType, TypeModifier};
+
+mod interval;
+
 /// Whether PostgreSQL could generate an array type with this name for the element.
 /// An independently declared type can have the same spelling.
 pub fn may_name_generated_array(name: &str, element: &str) -> bool {
@@ -36,4 +42,57 @@ fn matches_stem(mut stem: &str, name_len: usize, element: &str, rounds: usize) -
 
 fn clipped(name: &str, bytes: usize) -> &str {
     &name[..name.floor_char_boundary(bytes)]
+}
+
+// An unqualified spelling is only a candidate until replay resolves the search path.
+pub(in crate::schema_state) fn catalog_array_display(
+    data_type: &DataType,
+    name: Option<&SqlQualifiedName>,
+) -> Option<String> {
+    let DataType::Custom(_, modifiers) = data_type else {
+        return None;
+    };
+    let name = name?;
+    if !name.name.starts_with('_')
+        || name
+            .schema
+            .as_deref()
+            .is_some_and(|schema| schema != "pg_catalog")
+    {
+        return None;
+    }
+    let physical = crate::migration::pg_catalog_type_alias(&name.name)?;
+    let element = physical.strip_prefix("pg_catalog.")?.strip_suffix("[]")?;
+    let element = if element == "interval" {
+        interval::display(modifiers)?
+    } else {
+        format_element(element, modifiers)
+    };
+    Some(format!("{element}[]"))
+}
+
+fn format_element(element: &str, modifiers: &[TypeModifier]) -> String {
+    let display = builtin_display_name(element);
+    if modifiers.is_empty() {
+        return match element {
+            "bpchar" => "bpchar",
+            "bit" => r#""bit""#,
+            _ => display,
+        }
+        .to_owned();
+    }
+    let single_modifier = modifiers.len() == 1;
+    let modifiers = modifiers
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    match element {
+        "timestamp" | "timestamptz" | "time" | "timetz" => {
+            let (base, zone) = display.split_once(' ').expect("temporal display name");
+            format!("{base}({modifiers}) {zone}")
+        }
+        "numeric" if single_modifier => format!("numeric({modifiers},0)"),
+        _ => format!("{display}({modifiers})"),
+    }
 }

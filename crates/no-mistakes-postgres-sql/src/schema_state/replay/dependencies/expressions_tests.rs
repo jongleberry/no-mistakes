@@ -103,6 +103,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
     rel.columns.push(SchemaColumn {
         name: "gen".into(),
         data_type: "bigint".into(),
+        catalog_array: None,
         nullable: true,
         local_not_null: false,
         not_null_no_inherit: false,

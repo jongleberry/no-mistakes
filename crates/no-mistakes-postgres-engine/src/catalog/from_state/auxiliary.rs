@@ -76,7 +76,7 @@ pub(super) fn view(rel: &SchemaRelation, schema: Option<&str>) -> Option<Snapsho
                         super::super::CatalogViewColumn {
                             ordinal_position: (index + 1) as u32,
                             data_type: super::objects::format_data_type(
-                                &column.data_type,
+                                column.catalog_data_type(),
                                 column.enum_type.as_ref(),
                                 schema.filter(|_| {
                                     column

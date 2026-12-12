@@ -12,7 +12,10 @@ The rule reads schema facts replayed from configured migration SQL; when migrati
 
 A column is an array when `data_type` ends with `[]`. The element type is that
 string with every trailing `[]` removed, so `integer[][]` has element type
-`integer` and `character varying[]` keeps the space. Comparison with the
+`integer` and `character varying[]` keeps the space. Migration replay
+normalizes confirmed built-in array aliases such as `pg_catalog._uuid` to
+bracket spellings such as `uuid[]`. An unqualified alias requires enough
+search-path evidence to establish the built-in binding. Comparison with the
 configured lists is case-insensitive. Catalog enum matching is case-insensitive
 for bare, unquoted element types. Qualified or quoted element types use
 PostgreSQL identifier matching, including case-sensitive quoted names and the
@@ -24,6 +27,8 @@ An explicit array can still be checked when migration replay cannot resolve
 its element type. If an enum exemption could apply, the rule warns and defers
 that decision until the element type is resolved. A column bound to a domain
 uses that binding for the enum exemption.
+A confirmed catalog array alias keeps its built-in binding for this exemption,
+even when an application schema contains a same-named enum.
 When the migration inventory is complete, the rule still reports stale
 allowances it can evaluate. It warns when an unresolved column type defers
 an allowance audit.

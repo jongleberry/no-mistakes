@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [migrations/02_widths.sql]
+  conflicts: error
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      schemaCatalogPath: observed.json

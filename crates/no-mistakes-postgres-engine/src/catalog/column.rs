@@ -7,6 +7,7 @@ use serde::Deserialize;
 pub struct CatalogColumn {
     pub name: String,
     pub data_type: String,
+    pub authored_array_type: Option<String>,
     pub type_uncertainty: Option<ColumnTypeUncertainty>,
     pub nullable: bool,
     pub default_expression: Option<String>,
@@ -18,6 +19,12 @@ pub struct CatalogColumn {
 }
 
 impl CatalogColumn {
+    pub fn authored_data_type(&self) -> &str {
+        self.authored_array_type
+            .as_deref()
+            .unwrap_or(&self.data_type)
+    }
+
     fn shadowed_enum_schemas(&self) -> Option<&[String]> {
         self.type_uncertainty
             .as_ref()?
@@ -31,7 +38,12 @@ impl CatalogColumn {
 
     /// Whether the authored type can match the requested spelling given the known owner.
     pub fn could_have_type(&self, expected: &str) -> bool {
-        if self.data_type.eq_ignore_ascii_case(expected) {
+        if self.data_type.eq_ignore_ascii_case(expected)
+            || self
+                .authored_array_type
+                .as_deref()
+                .is_some_and(|alias| alias.eq_ignore_ascii_case(expected))
+        {
             return true;
         }
         let Some(uncertainty) = &self.type_uncertainty else {
@@ -71,6 +83,8 @@ pub(super) fn possible_owner(schemas: &[String], owner: &str) -> bool {
 pub(super) struct SnapshotColumn {
     /// Required: a missing type must fail the load rather than become `""`.
     pub(super) data_type: String,
+    #[serde(skip)]
+    pub(super) authored_array_type: Option<String>,
     #[serde(skip)]
     pub(super) type_uncertainty: Option<ColumnTypeUncertainty>,
     #[serde(skip)]

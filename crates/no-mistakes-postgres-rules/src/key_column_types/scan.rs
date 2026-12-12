@@ -2,7 +2,9 @@ use super::compile::Compiled;
 use super::text::{allowed_description, display_type};
 use super::RULE_ID;
 use anyhow::{bail, Result};
-use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_engine::{
+    catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog,
+};
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
@@ -124,7 +126,7 @@ fn add_key_finding(
                 allowed(
                     catalog,
                     compiled,
-                    &column.data_type,
+                    column,
                     catalog
                         .shape_column_domain_type(&table.name, name)
                         .is_some(),
@@ -153,7 +155,7 @@ fn add_key_finding(
             format!(
                 "{} column {name}",
                 column
-                    .map(|column| display_type(&column.data_type))
+                    .map(|column| display_type(column.authored_data_type()))
                     .unwrap_or_else(|| "unknown".into())
             )
         })
@@ -166,10 +168,19 @@ fn add_key_finding(
     findings.push(catalog_finding(RULE_ID, path, &object, &text));
 }
 
-fn allowed(catalog: &SchemaCatalog, compiled: &Compiled, data_type: &str, is_domain: bool) -> bool {
+fn allowed(
+    catalog: &SchemaCatalog,
+    compiled: &Compiled,
+    column: &CatalogColumn,
+    is_domain: bool,
+) -> bool {
+    let data_type = column.authored_data_type();
     compiled
         .allowed_types
         .iter()
         .any(|value| value.eq_ignore_ascii_case(data_type))
-        || (compiled.allow_enum_types && !is_domain && catalog.enum_type(data_type).is_some())
+        || (compiled.allow_enum_types
+            && !is_domain
+            && column.authored_array_type.is_none()
+            && catalog.enum_type(data_type).is_some())
 }

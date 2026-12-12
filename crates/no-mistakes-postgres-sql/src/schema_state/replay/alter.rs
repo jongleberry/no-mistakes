@@ -48,10 +48,19 @@ pub(super) fn apply(
             column,
             data_type,
             type_name,
+            catalog_array,
         } => {
             let targets = mutation_targets(state, key, only);
             let type_name = type_name.as_ref();
-            columns::set_type(state, targets, column, data_type, type_name, provenance);
+            columns::set_type(
+                state,
+                targets,
+                column,
+                data_type,
+                type_name,
+                catalog_array.as_deref(),
+                provenance,
+            );
         }
         Mutation::DropColumns {
             columns, cascade, ..

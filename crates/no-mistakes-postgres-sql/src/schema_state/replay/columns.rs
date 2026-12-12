@@ -58,10 +58,12 @@ pub(super) fn build_column(
         )
     };
     let binding = bind_type(state, col.type_name.as_ref());
+    let catalog_array = binding.catalog_array(col.catalog_array.as_deref());
     (
         SchemaColumn {
             name: col.name.clone(),
             data_type: col.data_type.clone(),
+            catalog_array: catalog_array.map(str::to_owned),
             domain_type: binding.domain_name(&col.data_type),
             type_uncertainty: binding.uncertainty(&col_prov),
             enum_type: binding.enum_type,

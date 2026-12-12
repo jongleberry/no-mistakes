@@ -56,7 +56,12 @@ fn qualified_builtin_signature(name: &sqlparser::ast::ObjectName) -> Option<Stri
     let (base, suffix) = base
         .strip_suffix("[]")
         .map_or((base, ""), |scalar| (scalar, "[]"));
-    let display = match base {
+    let display = builtin_display_name(base);
+    Some(format!("{display}{suffix}"))
+}
+
+pub(super) fn builtin_display_name(base: &str) -> &str {
+    match base {
         "bpchar" => "character",
         "char" => r#""char""#,
         "varbit" => "bit varying",
@@ -66,6 +71,5 @@ fn qualified_builtin_signature(name: &sqlparser::ast::ObjectName) -> Option<Stri
             .iter()
             .find_map(|(name, alias)| (*name == scalar).then_some(*alias))
             .unwrap_or(scalar),
-    };
-    Some(format!("{display}{suffix}"))
+    }
 }

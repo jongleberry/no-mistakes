@@ -117,3 +117,29 @@ fn postgres_array_columns_search_path_type_shadow_check_json_snapshot() {
     .map(|(label, config)| (label, root.clone(), root.join(config)));
     assert_saved_fixture("postgres_array_columns_search_path_type_shadow", &cases);
 }
+
+#[test]
+fn postgres_builtin_array_aliases_check_json_snapshot() {
+    let root = rules_path("postgres-array-columns", "fixture", "builtin-array-aliases");
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "postgres_builtin_array_aliases",
+        &[("migration", root, config)],
+    );
+}
+
+#[test]
+fn postgres_builtin_array_type_identity_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-array-columns",
+        "fixture",
+        "builtin-array-type-identity",
+    );
+    let cases = [
+        ("bindings", "bindings.yml"),
+        ("widths", "catalog.yml"),
+        ("exact_key_types", "keys.yml"),
+    ]
+    .map(|(label, config)| (label, root.clone(), root.join(config)));
+    assert_saved_fixture("postgres_builtin_array_type_identity", &cases);
+}

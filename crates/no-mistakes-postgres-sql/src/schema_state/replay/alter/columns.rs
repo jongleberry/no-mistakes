@@ -2,31 +2,29 @@ use super::{expressions, RelationKey};
 use crate::schema_state::SchemaCoverageCategory as Cat;
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName};
 use std::collections::{BTreeMap, BTreeSet};
-
 mod indexes;
 mod rename;
 pub(in crate::schema_state::replay) use indexes::referenced_key_columns;
 pub(super) use rename::rename;
-
 pub(super) fn set_type(
     state: &mut SchemaState,
     targets: Vec<RelationKey>,
     name: &str,
     data_type: &str,
     type_name: Option<&SqlQualifiedName>,
+    catalog_array: Option<&str>,
     provenance: &SchemaProvenance,
 ) {
     let binding = super::super::columns::bind_type(state, type_name);
     let domain_type = binding.domain_name(data_type);
+    let catalog_array = binding.catalog_array(catalog_array).map(str::to_owned);
     let uncertainty = binding.uncertainty(provenance);
     for target in targets {
         let relation = state.relations.get_mut(&target).expect("ALTER target");
-        let column = relation
-            .columns
-            .iter_mut()
-            .find(|column| column.name == name);
-        if let Some(column) = column {
+        let columns = &mut relation.columns;
+        if let Some(column) = columns.iter_mut().find(|column| column.name == name) {
             data_type.clone_into(&mut column.data_type);
+            column.catalog_array.clone_from(&catalog_array);
             column.enum_type.clone_from(&binding.enum_type);
             column.domain_type.clone_from(&domain_type);
             column.type_uncertainty.clone_from(&uncertainty);

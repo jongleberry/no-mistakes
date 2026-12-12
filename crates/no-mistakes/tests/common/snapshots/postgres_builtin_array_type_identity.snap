@@ -1,0 +1,238 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bindings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 10,
+          "message": "migrations/01_bindings.sql: column:public.glyph_bare.ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.glyph_bare (ids _uuid);",
+          "target": "column:public.glyph_bare.ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 16,
+          "message": "migrations/01_bindings.sql: column:public.glyph_styles.builtin_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "builtin_ids pg_catalog._uuid,",
+          "target": "column:public.glyph_styles.builtin_ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 2,
+          "message": "migrations/01_bindings.sql: column:public.glyph_drafts.builtin_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "builtin_ids pg_catalog._uuid,",
+          "target": "column:public.glyph_drafts.builtin_ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 3,
+          "message": "migrations/01_bindings.sql: column:public.glyph_drafts.labels: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "labels text[],",
+          "target": "column:public.glyph_drafts.labels"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 4,
+          "message": "migrations/01_bindings.sql: column:public.glyph_drafts.converted_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "converted_ids integer[]",
+          "target": "column:public.glyph_drafts.converted_ids"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "exact_key_types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 1,
+          "message": "migrations/03_keys.sql: column:public.glyph_keys.id: column name matches ^id$ but its type is pg_catalog._int4; use integer[] or uuid[]",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.glyph_keys (id pg_catalog._int4 PRIMARY KEY);",
+          "target": "column:public.glyph_keys.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 1,
+          "message": "migrations/03_keys.sql: column:public.glyph_keys.id: pg_catalog._int4 column name does not match ^alias_",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.glyph_keys (id pg_catalog._int4 PRIMARY KEY);",
+          "target": "column:public.glyph_keys.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 1,
+          "message": "migrations/03_keys.sql: column:public.glyph_keys.id: pg_catalog._int4 column name matches ^id$ but the column is not part of any foreign key; add a foreign key, or an exempt pattern or allow entry with a reason",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.glyph_keys (id pg_catalog._int4 PRIMARY KEY);",
+          "target": "column:public.glyph_keys.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 1,
+          "message": "migrations/03_keys.sql: column:public.glyph_keys.id: pg_catalog._int4 column name matches ^id$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "CREATE TABLE public.glyph_keys (id pg_catalog._int4 PRIMARY KEY);",
+          "target": "column:public.glyph_keys.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 2,
+          "message": "migrations/03_keys.sql: column:public.glyph_rekey.id: column name matches ^id$ but its type is pg_catalog._int4; use integer[] or uuid[]",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.glyph_rekey (id integer[] PRIMARY KEY);",
+          "target": "column:public.glyph_rekey.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 2,
+          "message": "migrations/03_keys.sql: column:public.glyph_rekey.id: pg_catalog._int4 column name does not match ^alias_",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.glyph_rekey (id integer[] PRIMARY KEY);",
+          "target": "column:public.glyph_rekey.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 2,
+          "message": "migrations/03_keys.sql: column:public.glyph_rekey.id: pg_catalog._int4 column name matches ^id$ but the column is not part of any foreign key; add a foreign key, or an exempt pattern or allow entry with a reason",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.glyph_rekey (id integer[] PRIMARY KEY);",
+          "target": "column:public.glyph_rekey.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 2,
+          "message": "migrations/03_keys.sql: column:public.glyph_rekey.id: pg_catalog._int4 column name matches ^id$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "CREATE TABLE public.glyph_rekey (id integer[] PRIMARY KEY);",
+          "target": "column:public.glyph_rekey.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 4,
+          "message": "migrations/03_keys.sql: constraint:public.glyph_other_keys.glyph_other_keys_pkey: primary key uses uuid[] column id; use one of pg_catalog._int4, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE public.glyph_other_keys (id uuid[] PRIMARY KEY);",
+          "target": "constraint:public.glyph_other_keys.glyph_other_keys_pkey"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 4,
+          "message": "migrations/03_keys.sql: table:public.glyph_other_keys: (shape authored) column id must be pg_catalog._int4, found uuid[]",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.glyph_other_keys (id uuid[] PRIMARY KEY);",
+          "target": "table:public.glyph_other_keys"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 4,
+          "message": "migrations/03_keys.sql: table:public.glyph_other_keys: (shape authored) primary key column id must be pg_catalog._int4, found uuid[]",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.glyph_other_keys (id uuid[] PRIMARY KEY);",
+          "target": "table:public.glyph_other_keys"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "widths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 2,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.unbounded_char: column is an array (bpchar[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "unbounded_char pg_catalog._bpchar,",
+          "target": "column:public.glyph_widths.unbounded_char"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 3,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.unbounded_bit: column is an array (\"bit\"[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "unbounded_bit pg_catalog._bit,",
+          "target": "column:public.glyph_widths.unbounded_bit"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 4,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.bounded_char: column is an array (character(5)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "bounded_char pg_catalog._bpchar(5),",
+          "target": "column:public.glyph_widths.bounded_char"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 5,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.bounded_bit: column is an array (bit(5)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "bounded_bit pg_catalog._bit(5),",
+          "target": "column:public.glyph_widths.bounded_bit"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 6,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.span: column is an array (interval(3)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "span pg_catalog._interval(32767,3),",
+          "target": "column:public.glyph_widths.span"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 7,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.day_second: column is an array (interval day to second(5)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "day_second pg_catalog._interval(7176,5),",
+          "target": "column:public.glyph_widths.day_second"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 8,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.day_only: column is an array (interval day[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "day_only pg_catalog._interval(8),",
+          "target": "column:public.glyph_widths.day_only"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 9,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.any_span: column is an array (interval[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "any_span pg_catalog._interval",
+          "target": "column:public.glyph_widths.any_span"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

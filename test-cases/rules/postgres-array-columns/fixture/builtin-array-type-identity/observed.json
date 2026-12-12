@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "public.glyph_widths": {
+      "columns": {
+        "unbounded_char": { "dataType": "bpchar[]", "nullable": true, "ordinalPosition": 1 },
+        "unbounded_bit": { "dataType": "\"bit\"[]", "nullable": true, "ordinalPosition": 2 },
+        "bounded_char": { "dataType": "character(5)[]", "nullable": true, "ordinalPosition": 3 },
+        "bounded_bit": { "dataType": "bit(5)[]", "nullable": true, "ordinalPosition": 4 },
+        "span": { "dataType": "interval(3)[]", "nullable": true, "ordinalPosition": 5 },
+        "day_second": { "dataType": "interval day to second(5)[]", "nullable": true, "ordinalPosition": 6 },
+        "day_only": { "dataType": "interval day[]", "nullable": true, "ordinalPosition": 7 },
+        "any_span": { "dataType": "interval[]", "nullable": true, "ordinalPosition": 8 }
+      }
+    }
+  }
+}

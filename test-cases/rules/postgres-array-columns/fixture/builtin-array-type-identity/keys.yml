@@ -1,0 +1,39 @@
+postgresCatalog:
+  sqlInclude: [migrations/03_keys.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [pg_catalog._int4]
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      typeRules:
+        - types: [pg_catalog._int4]
+          namePattern: '^alias_'
+      nameTypeRules:
+        - namePattern: '^id$'
+          types: ['integer[]', 'uuid[]']
+      foreignKeys:
+        requireForeignKey:
+          types: [pg_catalog._int4]
+          namePattern: '^id$'
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: authored
+          tablePattern: '^public\.glyph_(keys|rekey|other_keys)$'
+          requiredColumns:
+            - {name: id, type: pg_catalog._int4}
+          primaryKeyTypes: [pg_catalog._int4]
+        - name: canonical
+          tablePattern: '^public\.glyph_(keys|rekey)$'
+          requiredColumns:
+            - {name: id, type: 'integer[]'}
+          primaryKeyTypes: ['integer[]']
+  - rule: postgres-finite-text-columns
+    scope: repository
+    options:
+      columnTypes: [pg_catalog._int4]
+      namePatterns: ['^id$']

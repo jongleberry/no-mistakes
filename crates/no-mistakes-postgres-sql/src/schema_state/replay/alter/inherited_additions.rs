@@ -23,7 +23,7 @@ pub(in crate::schema_state::replay) fn add_column(
                 .find(|existing| existing.name == column.name)
             {
                 existing.inheritance_count += 1;
-                if existing.data_type != column.data_type {
+                if !existing.same_replay_type(&column) {
                     relation.coverage.mark_unknown(
                         Cat::Columns,
                         "inherited column type conflicts with child definition",

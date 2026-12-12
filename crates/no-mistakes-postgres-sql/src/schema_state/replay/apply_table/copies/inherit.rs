@@ -113,7 +113,7 @@ impl Inherited {
             if existing.generated_provenance != column.generated_provenance {
                 existing.generated_provenance = None;
             }
-            if existing.data_type != column.data_type
+            if !existing.same_replay_type(column)
                 || existing.generated != column.generated
                 || existing.generated_expression != column.generated_expression
             {
@@ -147,6 +147,7 @@ impl Inherited {
             return;
         };
         let existing = &mut destination.columns[position];
+        let conflicting_type = !partition && !existing.same_replay_type(&column);
         existing.local = !partition;
         existing.local_not_null |= column.local_not_null;
         existing.provenance = column.provenance;
@@ -177,7 +178,7 @@ impl Inherited {
             existing.comment_provenance = column.comment_provenance;
             existing.comment_removed_at = None;
         }
-        if !partition && existing.data_type != column.data_type {
+        if conflicting_type {
             mark_ambiguous_column(destination);
         }
     }

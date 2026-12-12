@@ -4,6 +4,18 @@ use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use std::collections::BTreeSet;
 
+use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
+
+pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
+    match kind {
+        TsConfigDiagnosticKind::AmbiguousOwnership => "tsconfig-ambiguous-ownership",
+        TsConfigDiagnosticKind::InvalidConfig => "tsconfig-invalid-config",
+        TsConfigDiagnosticKind::InvalidExtends => "tsconfig-invalid-extends",
+        TsConfigDiagnosticKind::InvalidReference => "tsconfig-invalid-reference",
+        TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
+    }
+}
+
 const WARNING_TYPE: &str = "test-config-fallback";
 
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
@@ -101,7 +113,7 @@ pub(super) fn apply_project_warnings(
         |previous| format!("{previous}; {reason}"),
     ));
     plan.warnings.extend(configs.iter().map(|(path, line)| Warning {
-        r#type: WARNING_TYPE.into(),
+        r#type: warning_type(TsConfigDiagnosticKind::UnresolvedPlaywrightProjects).into(),
         file: super::plan::relative_path(root, path),
         line: Some(*line),
         message: "Cannot determine all Playwright projects. Test selection may be incomplete. Use an inline array of project objects.".into(),

@@ -49,22 +49,7 @@ impl PreparedTestPlanRequest {
             .diagnostics()
             .into_iter()
             .map(|diagnostic| Warning {
-                r#type: match diagnostic.kind {
-                    no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind::AmbiguousOwnership => {
-                        "tsconfig-ambiguous-ownership"
-                    }
-                    no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind::InvalidConfig => {
-                        "tsconfig-invalid-config"
-                    }
-                    no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind::InvalidExtends => {
-                        "tsconfig-invalid-extends"
-                    }
-                    no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => "test-config-fallback",
-                    no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind::InvalidReference => {
-                        "tsconfig-invalid-reference"
-                    }
-                }
-                .to_string(),
+                r#type: crate::tests::unresolved_config::warning_type(diagnostic.kind).into(),
                 message: diagnostic.detail,
                 file: diagnostic
                     .file

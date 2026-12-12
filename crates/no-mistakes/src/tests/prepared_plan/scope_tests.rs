@@ -433,3 +433,20 @@ fn scoped_project_plan_parses_only_in_scope_files_once() {
         );
     }
 }
+
+#[test]
+fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
+    use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind as Kind;
+    for (kind, expected) in [
+        (Kind::AmbiguousOwnership, "tsconfig-ambiguous-ownership"),
+        (Kind::InvalidConfig, "tsconfig-invalid-config"),
+        (Kind::InvalidExtends, "tsconfig-invalid-extends"),
+        (Kind::InvalidReference, "tsconfig-invalid-reference"),
+        (Kind::UnresolvedPlaywrightProjects, "test-config-fallback"),
+    ] {
+        assert_eq!(
+            crate::tests::unresolved_config::warning_type(kind),
+            expected
+        );
+    }
+}

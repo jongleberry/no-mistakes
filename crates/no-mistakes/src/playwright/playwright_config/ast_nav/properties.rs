@@ -56,15 +56,21 @@ fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {
     }
 }
 
-pub fn project_objects<'a>(root: &'a ObjectExpression<'a>) -> Vec<&'a ObjectExpression<'a>> {
-    let Some(Expression::ArrayExpression(projects)) = property_expression(root, "projects") else {
+// An empty list inherits root options. Keep unknown entries so partial callers
+// can retain literal siblings without treating an unknown list as absent.
+pub fn project_objects<'a>(
+    root: &'a ObjectExpression<'a>,
+) -> Vec<Option<&'a ObjectExpression<'a>>> {
+    if method_property(root, "projects").is_some() {
+        return vec![None];
+    }
+    let Some(value) = property_expression(root, "projects") else {
         return Vec::new();
     };
-    projects
-        .elements
-        .iter()
-        .filter_map(array_element_object)
-        .collect()
+    let Expression::ArrayExpression(projects) = value.get_inner_expression() else {
+        return vec![None];
+    };
+    projects.elements.iter().map(array_element_object).collect()
 }
 
 fn array_element_object<'a>(

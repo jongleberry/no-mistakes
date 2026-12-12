@@ -84,7 +84,7 @@ export interface CheckReport {
   /** Configured rule findings, including Rust source and configuration path checks. */
   rules: RuleFinding[];
   integration: IntegrationFinding[];
-  /** Failed prerequisites for requested consumers; omitted when none were captured. */
+  /** Failed prerequisites, including unresolved Playwright project selection; omitted when none were captured. */
   incomplete?: CheckFailure[];
   /** Partner-backed low-effort rules that fell back to maximum analysis; omitted when empty. */
   analysisFallbacks?: AnalysisFallback[];

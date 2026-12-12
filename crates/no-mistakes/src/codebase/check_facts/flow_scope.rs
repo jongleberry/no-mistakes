@@ -2,7 +2,10 @@ use super::batch::{collect_demand, BatchCheckFactRequest, CollectedDemand, FactD
 use crate::codebase::analysis_session::AnalysisSession;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+
+mod references;
+use references::Key;
 
 pub(super) fn collect(
     session: &AnalysisSession,
@@ -15,16 +18,28 @@ pub(super) fn collect(
     {
         return Vec::new();
     }
-    let mut pending = requests
+    let mut pending = BTreeSet::new();
+    for (index, request) in requests
         .iter()
-        .filter(|request| request.plan.playwright_test_flow)
-        .filter_map(|request| request.playwright.as_ref())
-        .flat_map(|playwright| playwright.flow_tests().iter().cloned())
-        .collect::<BTreeSet<_>>();
+        .enumerate()
+        .filter(|(_, r)| r.plan.playwright_test_flow)
+    {
+        if let Some(plan) = &request.playwright {
+            pending.extend(
+                plan.flow_tests()
+                    .iter()
+                    .map(|path| (path.clone(), index, Key::Spec)),
+            );
+        }
+    }
+    let mut seen = BTreeSet::new();
+    let mut positions = BTreeMap::new();
     let mut collected = Vec::new();
     while !pending.is_empty() && crate::invocation::check_timeout().is_ok() {
-        let wave = std::mem::take(&mut pending)
-            .into_iter()
+        let current = std::mem::take(&mut pending);
+        let wave = current
+            .iter()
+            .map(|(path, _, _)| path.clone())
             .filter_map(|path| demands.remove(&path).map(|variants| (path, variants)));
         let (cached, uncached): (Vec<_>, Vec<_>) = wave.partition(|(path, _)| {
             crate::ast::current_request_parse_cache().is_some_and(|cache| cache.contains_path(path))
@@ -44,18 +59,39 @@ pub(super) fn collect(
                 })
                 .collect::<Vec<_>>(),
         );
-        for (path, variants, facts) in &results {
-            for (variant, facts) in variants.iter().zip(facts) {
-                if let Some(facts) = facts.as_ref().filter(|_| variant.plan.playwright_test_flow) {
-                    let request = &requests[variant.request];
-                    pending.extend(
-                        support_paths(request, path, facts)
-                            .filter(|path| demands.contains_key(path)),
-                    );
-                }
-            }
+        // A later wave may ask for another export from an already prepared barrel.
+        for result in results {
+            positions.insert(result.0.clone(), collected.len());
+            collected.push(result);
         }
-        collected.extend(results);
+        for (path, request, key) in current {
+            let Some(&position) = positions.get(&path) else {
+                continue;
+            };
+            let (_, variants, facts) = &collected[position];
+            let Some(facts) = variants.iter().zip(facts).find_map(|(variant, facts)| {
+                (variant.request == request && variant.plan.playwright_test_flow)
+                    .then_some(facts.as_ref())
+                    .flatten()
+            }) else {
+                continue;
+            };
+            let Some(resolver) = requests[request]
+                .playwright
+                .as_ref()
+                .and_then(|plan| plan.module_resolution())
+            else {
+                continue;
+            };
+            references::visit(facts, key, |specifier, key| {
+                if let Some(target) = resolver.support_path(specifier, &path) {
+                    let demand = (target, request, key);
+                    if seen.insert(demand.clone()) {
+                        pending.insert(demand);
+                    }
+                }
+            });
+        }
     }
     for variants in demands.values_mut() {
         for variant in variants {
@@ -63,30 +99,4 @@ pub(super) fn collect(
         }
     }
     collected
-}
-
-fn support_paths<'a>(
-    request: &'a BatchCheckFactRequest,
-    path: &'a Path,
-    facts: &'a super::CheckFileFacts,
-) -> impl Iterator<Item = PathBuf> + 'a {
-    let resolver = request
-        .playwright
-        .as_ref()
-        .and_then(|plan| plan.module_resolution());
-    facts
-        .ts
-        .imported_bindings
-        .iter()
-        .filter(|binding| !binding.is_type_only)
-        .map(|binding| binding.specifier.as_str())
-        .chain(
-            facts
-                .ts
-                .exported_bindings
-                .iter()
-                .filter_map(|binding| binding.specifier.as_deref()),
-        )
-        .chain(facts.ts.star_reexport_specifiers.iter().map(String::as_str))
-        .filter_map(move |specifier| resolver?.support_path(specifier, path))
 }

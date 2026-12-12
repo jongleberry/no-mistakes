@@ -61,10 +61,19 @@ fn property_key_name_handles_edge_cases() {
 }
 
 #[test]
-fn array_element_object_handles_non_objects() {
-    let source = "export default { projects: [1] };";
-    let parsed = parse(source, Path::new("/repo")).unwrap();
-    assert_eq!(parsed.projects.len(), 1);
+fn unsupported_project_lists_never_fall_back_to_the_root() {
+    for name in [
+        "non-object-project.ts",
+        "project-factory.ts",
+        "project-getter.ts",
+    ] {
+        let source = fixture_source(&["ast-snippets", "playwright_config", name]);
+        let error = parse(&source, Path::new("/repo")).err().expect(name);
+        assert!(
+            error.is::<super::super::UnresolvedProjects>(),
+            "{name}: {error}"
+        );
+    }
 }
 
 #[test]
@@ -202,5 +211,20 @@ fn parses_commonjs_define_config_exports() {
     assert_eq!(
         parsed.projects[0].base_url.as_deref(),
         Some("http://localhost:5100")
+    );
+}
+
+#[test]
+fn unresolved_projects_do_not_select_the_root_smoke_directory() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/projects");
+    let error = super::super::load::load(&dir, Path::new("playwright.config.ts"))
+        .err()
+        .expect("project list must be resolved");
+    assert!(
+        error
+            .to_string()
+            .contains("cannot determine Playwright projects"),
+        "{error}"
     );
 }

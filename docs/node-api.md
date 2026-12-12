@@ -1001,6 +1001,10 @@ matcher uncertainty in their existing `warnings` field; see
 the field is omitted when all configured matchers can be analyzed. Import
 `PlaywrightCoverageReport` to name the warning-bearing result.
 
+With `relationships: ["assertion-owner"]`, dependency queries include direct
+callback invocations in parameter defaults selected by omission or explicit
+`undefined`. The same rule applies at generator creation.
+
 `check()` also runs configured [coverage-producer-assertion-owner](rules/coverage-producer-assertion-owner.md) applications, returning ordinary `rules` findings or `advisories`. Its exported option types are `CoverageProducerAssertionOwnerOptions`, `CoverageProducerFunction`, `CoverageAssertionImport`, and `CoverageAssertionOwnership`. The existing asynchronous `check` → `checkJson` binding remains the runtime entrypoint. Uncertainty messages in `rules` and `advisories` name the unresolved call site and callee or the traversal option, limit value, and last module. Required source failures stay in `incomplete`, with the file and original error in the message. The CLI and async Node API return the same cause details. Those findings also carry an optional `causes` array (`FindingCause`: `kind`, `file`, `line?`, `callee?`, `detail`) capped at 25 entries; the message lists at most five and ends with `+N more`. `RuleFinding.causes` is omitted for ordinary findings, and option types are unchanged.
 
 Assertion-owner checks preserve external package/export identity for named

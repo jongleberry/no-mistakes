@@ -556,42 +556,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
-              "callee": "callback",
-              "detail": "parameter initialization executes conditionally",
-              "file": "boundaries.mts",
-              "kind": "unresolved-dispatch",
-              "line": 148,
-              "sourceLine": "result: Promise<void> | null = callback(),"
-            }
-          ],
-          "file": "boundaries.mts",
-          "line": 156,
-          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:148 callee `callback` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#explicitInitializerOverride",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function explicitInitializerOverride() { conditionalInitializer(scenario, null) }",
-          "target": "explicitInitializerOverride"
-        },
-        {
-          "causes": [
-            {
-              "callee": "invoke",
-              "detail": "parameter initialization executes conditionally",
-              "file": "final-review.mts",
-              "kind": "unresolved-dispatch",
-              "line": 70,
-              "sourceLine": "function initializerDispatch(value: void | null = invoke(verify)) { return value }"
-            }
-          ],
-          "file": "final-review.mts",
-          "line": 71,
-          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:70 callee `invoke` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#skipDispatchInitializer",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function skipDispatchInitializer() { initializerDispatch(null) }",
-          "target": "skipDispatchInitializer"
-        },
-        {
-          "causes": [
-            {
               "callee": "run",
               "detail": "callee target is unknown",
               "file": "final-review.mts",
@@ -613,6 +577,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "boundaries.mts",
+          "line": 156,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#explicitInitializerOverride",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function explicitInitializerOverride() { conditionalInitializer(scenario, null) }",
+          "target": "explicitInitializerOverride"
+        },
         {
           "file": "boundaries.mts",
           "line": 176,
@@ -668,6 +640,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function defaultTable(key: keyof typeof defaults) {",
           "target": "defaultTable"
+        },
+        {
+          "file": "final-review.mts",
+          "line": 71,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#skipDispatchInitializer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function skipDispatchInitializer() { initializerDispatch(null) }",
+          "target": "skipDispatchInitializer"
         },
         {
           "file": "final-review.mts",

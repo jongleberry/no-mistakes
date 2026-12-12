@@ -6,6 +6,13 @@ rules:
     options:
       producers:
         - { file: review-regressions.mts, symbol: fixedKey }
+        - { file: review-regressions.mts, symbol: omittedGenerator }
+        - { file: review-regressions.mts, symbol: suppliedGenerator }
+        - { file: review-regressions.mts, symbol: undefinedGenerator }
+        - { file: review-regressions.mts, symbol: unknownGenerator }
+        - { file: review-regressions.mts, symbol: nestedArgument }
+        - { file: review-regressions.mts, symbol: conditionalArm }
+        - { file: review-regressions.mts, symbol: defaultTable }
         - { file: review-regressions.mts, symbol: laterFixedKey }
         - { file: review-regressions.mts, symbol: computedMethodShadow }
         - { file: review-regressions.mts, symbol: fixedUnownedKey }
@@ -33,6 +40,8 @@ rules:
       maxNodes: 1
       producers:
         - { file: review-regressions.mts, symbol: boundedNestedTable }
+        - { file: review-regressions.mts, symbol: boundedDefaultTable }
+        - { file: review-regressions.mts, symbol: boundedSkippedTable }
         - { file: review-regressions.mts, symbol: boundedOrdinaryCall }
         - { file: review-regressions.mts, symbol: boundedDormantTable }
         - { file: review-regressions.mts, symbol: boundedDeadTable }

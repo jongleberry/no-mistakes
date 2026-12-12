@@ -31,7 +31,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "initializer-explicitUndefined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "initializer-broken-source.mts",
+          "message": "source failure in initializer-broken-source.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "initializer-omitted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "initializer-broken-source.mts",
+          "message": "source failure in initializer-broken-source.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "initializer-source-failure": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "initializer-broken-source.mts",
+          "message": "source failure in initializer-broken-source.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "initializer-supplied": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "initializer-unknown": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -227,6 +296,93 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "callback",
+              "detail": "parameter initialization executes conditionally",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 114,
+              "sourceLine": "function* prepare(callback: () => void, setup: void | null = callback()) {"
+            },
+            {
+              "callee": "prepare",
+              "detail": "generator body execution is not modeled",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 121,
+              "sourceLine": "export function unknownGenerator(value: void | null) { prepare(verify, value) }"
+            },
+            {
+              "detail": "review-regressions.mts#prepare",
+              "file": "review-regressions.mts",
+              "kind": "unmodeled-generator"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 121,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:114 callee `callback` (parameter initialization executes conditionally); unresolved dispatch at review-regressions.mts:121 callee `prepare` (generator body execution is not modeled); generator body execution is not modeled in review-regressions.mts#prepare; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#unknownGenerator",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function unknownGenerator(value: void | null) { prepare(verify, value) }",
+          "target": "unknownGenerator"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "parameter initialization executes conditionally",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 126,
+              "sourceLine": "function conditional(callback: () => void, flag: boolean, setup = flag ? callback() : null) {"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 130,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:126 callee `callback` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#conditionalArm",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function conditionalArm(flag: boolean) { conditional(verify, flag) }",
+          "target": "conditionalArm"
+        },
+        {
+          "causes": [
+            {
+              "callee": "prepare",
+              "detail": "generator body execution is not modeled",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 119,
+              "sourceLine": "export function suppliedGenerator() { prepare(verify, null) }"
+            },
+            {
+              "detail": "review-regressions.mts#prepare",
+              "file": "review-regressions.mts",
+              "kind": "unmodeled-generator"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 119,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:119 callee `prepare` (generator body execution is not modeled); generator body execution is not modeled in review-regressions.mts#prepare; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#suppliedGenerator",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function suppliedGenerator() { prepare(verify, null) }",
+          "target": "suppliedGenerator"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module review-regressions.mts#boundedDefaultTable",
+              "file": "review-regressions.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 134,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module review-regressions.mts#boundedDefaultTable; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#boundedDefaultTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundedDefaultTable() { equal(1, 1); defaultTableCall() }",
+          "target": "boundedDefaultTable"
+        },
+        {
+          "causes": [
+            {
               "detail": "maxNodes=1; last module review-regressions.mts#boundedNestedTable",
               "file": "review-regressions.mts",
               "kind": "traversal-limit"
@@ -252,6 +408,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function factoryTable(key: keyof typeof factories) {",
           "target": "factoryTable"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 133,
+          "message": "runner table members have no reachable assertion owner (review-regressions.mts#noop); call an assertion-bearing helper from each member: review-regressions.mts#defaultTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function defaultTable() { equal(1, 1); defaultTableCall() }",
+          "target": "defaultTable"
         },
         {
           "file": "review-regressions.mts",

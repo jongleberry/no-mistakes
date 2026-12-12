@@ -153,8 +153,7 @@ impl<'a> Frontier<'a> {
                     continue;
                 }
                 if !budget.admit(&key, depth + 1, (max_depth, max_nodes), node, out) {
-                    out.unresolved_members |= cx.table_paths.contains(target)
-                        || entry.reaches_runner_table(cx.table_paths, target, cx.contracts);
+                    out.unresolved_members |= entry.reaches_runner_table(cx, target);
                     continue;
                 }
                 self.seen.insert(key);

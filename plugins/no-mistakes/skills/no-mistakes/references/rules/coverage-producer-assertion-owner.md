@@ -112,8 +112,8 @@ cannot satisfy another application's producers. These are trusted declarations
 of real runtime contracts; the analyzer cannot validate a process protocol.
 
 Class construction follows the canonical constructor bridge; unused methods do
-not execute merely because their class is constructed. Calling a generator only
-creates an iterator and never proves that assertions in its body executed. This
+not execute merely because their class is constructed. Calling a generator evaluates parameter defaults when creating the iterator.
+Assertions in its body remain deferred. This
 rule does not model iterator consumption, including `.next()` and asynchronous
 generators: reaching a generator uses `unanalyzable` policy, even if its import is
 configured as an assertion or dispatch selector. Configured generator producers
@@ -341,8 +341,10 @@ its callback parameters unknown until a call supplies a target. A runner table
 member can prove a callback supplied by its own `.bind()` arguments.
 An omitted or explicitly undefined argument uses a default when its callable
 target is provable for that invocation. Otherwise the callback remains unknown.
-A callback call inside a parameter initializer requires separate proof of
-initializer execution and currently stays uncertain. Construction
+When a default directly calls a callback, an omitted or explicitly `undefined`
+argument proves execution. A supplied literal such as `null` skips the default
+and its source prerequisites. An unknown argument keeps those prerequisites
+without proving the callback runs. Construction
 executes the instance constructor. Static members named `constructor` can
 contribute an owner through their own invocation.
 
@@ -467,9 +469,9 @@ using the same asynchronous prepared-analysis path and findings/advisories.
 
 Call an assertion-bearing owner from the producer, directly or through resolved helpers.
 
-Keep callback invocation in the helper body when its execution should prove
-ownership. Callback calls made in parameter initializers stay uncertain because
-the supplied arguments can bypass them.
+For `function run(cb, result = cb())`, call `run(verify)` to execute the
+default. Use an unconditional body call if even `run(verify, null)` should
+execute the callback.
 An omitted or explicitly `undefined` argument can select a statically resolved
 callback default. Invoke that parameter from the helper body to prove ownership;
 an explicit replacement supplies its own callback instead.

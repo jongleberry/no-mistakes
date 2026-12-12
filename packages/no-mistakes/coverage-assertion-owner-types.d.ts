@@ -16,7 +16,10 @@ export interface CoverageAssertionOwnership {
   owner: CoverageProducerFunction;
   via: CoverageAssertionImport;
 }
-/** Options for the opt-in coverage-producer-assertion-owner check rule. */
+/**
+ * Options for the opt-in coverage-producer-assertion-owner check rule.
+ * Selected parameter defaults run at call time, including generator creation.
+ */
 export interface CoverageProducerAssertionOwnerOptions {
   producers: CoverageProducerFunction[];
   assertions: CoverageAssertionImport[];

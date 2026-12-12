@@ -110,3 +110,26 @@ class Base {
 class Middle extends Base {}
 class Derived extends Middle {}
 export function inheritedCallback() { new Derived(verify) }
+
+function* prepare(callback: () => void, setup: void | null = callback()) {
+  invoke(verify)
+  yield setup
+}
+export function omittedGenerator() { prepare(verify) }
+export function suppliedGenerator() { prepare(verify, null) }
+export function undefinedGenerator() { prepare(verify, undefined) }
+export function unknownGenerator(value: void | null) { prepare(verify, value) }
+
+function nested(callback: (n: number) => void, flag: boolean, setup = callback(flag ? 1 : 2)) {
+  return setup
+}
+function conditional(callback: () => void, flag: boolean, setup = flag ? callback() : null) {
+  return setup
+}
+export function nestedArgument(flag: boolean) { nested(verify, flag) }
+export function conditionalArm(flag: boolean) { conditional(verify, flag) }
+
+function defaultTableCall(result: void | null = dispatchMixed('unowned')) { return result }
+export function defaultTable() { equal(1, 1); defaultTableCall() }
+export function boundedDefaultTable() { equal(1, 1); defaultTableCall() }
+export function boundedSkippedTable() { equal(1, 1); defaultTableCall(null) }

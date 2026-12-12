@@ -4,6 +4,7 @@ mod forwarded;
 use forwarded::{Budget, Entry, Frontier, RequiredFrontier, Targets, Visit};
 pub(super) use uncertainty::Outcome;
 struct Context<'a, 'f> {
+    sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
     options: &'a Options,
     graph: &'a DepGraph,
     facts: &'f dyn TsFactLookup,
@@ -24,6 +25,7 @@ pub(super) fn analyze<'f>(
 ) -> Outcome {
     let (sites, calls) = site_inputs;
     let cx = Context {
+        sites,
         options,
         graph,
         facts,
@@ -38,10 +40,10 @@ pub(super) fn analyze<'f>(
         entry: Entry::root(&[]),
     };
     let mut budget = Budget::new(&root);
-    let mut out = walk(&cx, sites, root, &mut budget, &mut required);
+    let mut out = walk(&cx, root, &mut budget, &mut required);
     required.record(&out);
     while let Some(visit) = required.pop(options, &mut budget, &mut out) {
-        let proof = walk(&cx, sites, visit, &mut budget, &mut required);
+        let proof = walk(&cx, visit, &mut budget, &mut required);
         required.record(&proof);
         out.unresolved_members |= proof.unresolved_members;
         out.causes.extend(proof.causes);
@@ -52,7 +54,6 @@ pub(super) fn analyze<'f>(
 }
 fn walk<'a>(
     cx: &Context<'a, '_>,
-    sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
     visit: Visit<'a>,
     budget: &mut Budget<'a>,
     required: &mut RequiredFrontier<'a>,
@@ -66,10 +67,9 @@ fn walk<'a>(
             continue;
         }
         if generator(&node, cx.facts) {
-            out.causes.insert(uncertainty::Cause::Generator(node));
-            continue;
+            out.causes.insert(uncertainty::Cause::Generator(node.clone()));
         }
-        let node_sites = sites.get(&node).map_or(&[][..], Vec::as_slice);
+        let node_sites = cx.sites.get(&node).map_or(&[][..], Vec::as_slice);
         let targets = visit_node(cx, &node, node_sites, entry, &mut out);
         frontier.enqueue(cx, (&node, depth), targets, (required, budget), &mut out);
     }
@@ -90,7 +90,7 @@ fn visit_node<'a>(
         .copied()
         .filter(|site| eligible(site, cx.facts))
     {
-        if forwarded::handle_conditional_dispatch(cx, node_sites, site, out) {
+        if forwarded::handle_conditional_dispatch(&entry, cx, node_sites, site, out) {
             continue;
         }
         let scope = (node, node_sites, &entry);
@@ -133,13 +133,17 @@ fn visit_site<'a>(
     for failed in cx.graph.failed_call_sources(site) {
         out.record_source_failure(failed, cx.facts);
     }
-    // Calling a generator creates an iterator; neither a configured
-    // selector nor a contract makes that occurrence execute its body.
     if site
         .target_nodes()
         .any(|target| generator(target, cx.facts))
     {
         out.dispatch(site, "generator body execution is not modeled");
+        for target in site.target_nodes().filter(|target| generator(target, cx.facts)) {
+            if matches!(target, NodeId::Symbol { file, callable_id: Some(id), .. }
+                if cx.facts.get_ts_facts(file).is_some_and(|f| f.value_flow.initializers.contains_key(id))) {
+                targets.add(target, entry.for_call(cx.graph, site));
+            }
+        }
         return;
     }
     if cx

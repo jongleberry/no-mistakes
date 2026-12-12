@@ -47,8 +47,11 @@ impl ResolvedCallSite {
     }
 }
 
+type AssertionDefaults = FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<(usize, bool)>>>;
+
 #[derive(Default)]
 struct AssertionCallSites {
+    defaults: AssertionDefaults,
     sites: Vec<ResolvedCallSite>,
     forwarded: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<ForwardedAssertionSite>>>,
     inputs: AssertionInputs,
@@ -124,5 +127,30 @@ impl DepGraph {
                     && projected.site.caller_id == site.caller_id
                     && projected.site.source_callee == site.source_callee
             })
+    }
+}
+
+impl DepGraph {
+    pub(crate) fn assertion_defaults(&self, site: &ResolvedCallSite) -> &[(usize, bool)] {
+        self.assertion_call_sites.defaults.get(&site.file)
+            .and_then(|calls| calls.get(&(site.offset, site.invocation)))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
+impl ResolvedCallSite {
+    /// False bypasses the entire initializer, including source prerequisites.
+    /// True proves only the direct call, never a nested conditional arm.
+    pub(crate) fn initializer_execution(
+        &self, facts: &TsFileFacts, defaults: &[(usize, bool)],
+    ) -> Option<bool> {
+        let init = facts.value_flow.initializers.get(&self.caller_id?)?
+            .iter().find(|init| init.span.contains(&self.offset))?;
+        let (_, runs) = defaults.iter().find(|(slot, _)| *slot == init.slot)?;
+        if !runs {
+            return Some(false);
+        }
+        (init.direct_call == Some(self.offset) && self.invocation == InvocationKind::Call)
+            .then_some(true)
     }
 }

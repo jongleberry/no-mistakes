@@ -88,6 +88,16 @@ the matching case (or default) and its fallthrough can supply evidence; direct
 or plain-block abrupt exits stop that fallthrough. Unknown switch identities retain the
 canonical graph's syntactic treatment.
 
+For `function* prepare(cb, setup = cb()) { yield setup }`, both
+`prepare(verify)` and `prepare(verify, undefined)` run `verify` before the
+iterator advances. Ordinary helpers use the same argument test.
+`prepare(verify, null)` skips the default and its source prerequisites.
+An unknown argument keeps those prerequisites without proving execution.
+A conditional argument inside `cb(flag ? 1 : 2)` still calls `cb`, while
+`flag ? cb() : null` leaves the call uncertain. Generator bodies stay deferred.
+An eager default that calls a runner table must satisfy its member checks.
+A traversal limit that prevents those checks leaves the result uncertain.
+
 For a bounded runner table, an empty selected group has no member obligations and
 does not discard its sibling groups. For an external runner such as `spawnSync`, the rule
 matches the dispatching helper and the member's import against each

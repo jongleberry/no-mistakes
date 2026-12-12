@@ -10,6 +10,7 @@ pub struct WrittenMemberValue {
 pub struct CallbackFacts {
     /// Callback projections keyed by call span and normalized argument index.
     pub arguments: FxHashMap<(u32, u32, usize), ValueExpression>,
+    pub defined_literals: FxHashSet<(u32, u32, usize)>,
     pub dynamic_member_arguments: FxHashSet<(u32, u32, usize)>,
     /// The module writes to the global Promise constructor or its resolve method.
     pub writes_promise_resolve: bool,
@@ -41,4 +42,13 @@ pub struct ReplacementChecks {
     pub expression_guard_entries: usize,
     pub region_frames: usize,
     pub loop_classifications: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParameterInitializer {
+    pub slot: usize,
+    pub span: std::ops::Range<u32>,
+    /// Only the outer call is guaranteed when the default runs. An argument
+    /// may itself contain conditional calls.
+    pub direct_call: Option<u32>,
 }

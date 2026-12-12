@@ -151,6 +151,20 @@ fn record_callable_eligibility(
                 .value_flow
                 .formal_parameter_spans
                 .insert(owner, (params.span.start, params.span.end));
+            for (slot, param) in params.items.iter().enumerate() {
+                let Some(expr) = param.initializer.as_deref() else { continue };
+                let direct_call = match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
+                    Expression::CallExpression(call) if !call.optional => Some(call.span.start),
+                    _ => None,
+                };
+                collector.value_flow.initializers.entry(owner).or_default().push(
+                    extract_value_flow::ParameterInitializer {
+                        slot,
+                        span: expr.span().start..expr.span().end,
+                        direct_call,
+                    },
+                );
+            }
         }
     }
 }

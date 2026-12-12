@@ -26,3 +26,4 @@ export function separateCaller() {
   relay(check)
   equal(1, 1)
 }
+export function nonCallable() { invoke(api.count) }

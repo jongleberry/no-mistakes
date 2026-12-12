@@ -286,6 +286,11 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
                 callback.clone(),
                 callback.join("generator.yml"),
             ),
+            (
+                "non-callable",
+                callback.clone(),
+                callback.join("non-callable.yml"),
+            ),
             ("factory", callback.clone(), callback.join("factory.yml")),
             ("relayed", callback.clone(), callback.join("relayed.yml")),
             (

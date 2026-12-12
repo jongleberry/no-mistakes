@@ -90,6 +90,9 @@ impl ValueFlowResolution<'_, '_> {
                 let (repository_target, callable_id) = match self.resolve_value_export(&file, member, indexes) {
                     ExportedCallableResolution::Value(file, local) => {
                         let value = self.named(&file, &local, Some(0), u32::MAX, None, None);
+                        if !indexes.file(self.facts, &file).is_some_and(|index| index.values.factory_binding(0, &local)) {
+                            return callback_member(value, specifier, export_path);
+                        }
                         return callback_export(value, specifier, export_path);
                     }
                     ExportedCallableResolution::Namespace(file) => {

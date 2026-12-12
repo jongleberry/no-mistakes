@@ -16,6 +16,14 @@ statement-ending semicolons. It also compares siblings in the same `describe`
 or `test.describe`, including Node’s `suite` alias and Playwright’s parallel and
 serial suites, for strict prefixes of complete statements. Node’s `test.todo`
 and `it.todo` registrations are included when they have inline callbacks.
+
+For imports from `node:test` and `@playwright/test`, the rule compares the
+inline function in the second argument even when a third argument is present.
+With an options object in the second argument, it compares the third argument.
+Playwright chains such as `test.fail.only` and `test.describe.parallel.only`
+are supported. The rule skips `test.skip.only` and tests nested inside
+`test.describe.fail` because Playwright exposes neither chain.
+
 Each finding lists the tests and their source locations. Advisory baselines
 track the normalized group, so moving a test within its file does not create
 a new baseline site.

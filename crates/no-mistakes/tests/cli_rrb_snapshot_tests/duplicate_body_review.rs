@@ -205,3 +205,17 @@ fn test_no_duplicate_bodies_accepts_commonjs_wrapper_and_transpiled_module_synta
     assert_eq!(findings[0]["file"], "new-target.test.js");
     assert_eq!(findings[1]["file"], "transpiled.test.js");
 }
+
+#[test]
+fn test_no_duplicate_bodies_compares_registered_callbacks_and_playwright_chains() {
+    assert_saved_fixture_report(
+        "test_no_duplicate_bodies_overloads",
+        &[c(
+            "overloads",
+            "test-no-duplicate-bodies/review/overloads",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+}

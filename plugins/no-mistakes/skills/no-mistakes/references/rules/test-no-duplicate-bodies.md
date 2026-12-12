@@ -15,6 +15,14 @@ rules:
 
 Set the required rule-level `include` to the JavaScript and TypeScript test
 files to compare. Use `exclude` to omit files from the comparison.
+
+For imports from `node:test` and `@playwright/test`, the rule compares the
+inline function in the second argument even when a third argument is present.
+With an options object in the second argument, it compares the third argument.
+Playwright chains such as `test.fail.only` and `test.describe.parallel.only`
+are supported. The rule skips `test.skip.only` and tests nested inside
+`test.describe.fail` because Playwright exposes neither chain.
+
 The rule recognizes globals and direct named imports from Vitest, Playwright,
 `@jest/globals`, and `node:test`, plus the default `node:test` import. Indirect callbacks and parameterized
 registrations such as `it.each` are skipped. The rule has no rule-local options.

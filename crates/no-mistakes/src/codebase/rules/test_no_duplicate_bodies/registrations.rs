@@ -1,7 +1,9 @@
 use oxc_ast::ast::*;
 use oxc_semantic::Semantic;
 mod bindings;
+mod callbacks;
 use bindings::binding_name;
+use callbacks::{inline_callback, registered_callback};
 
 #[derive(PartialEq, Eq)]
 pub(super) enum Registration {
@@ -65,56 +67,6 @@ pub(super) fn registration<'a>(
     None
 }
 
-fn registered_callback<'a>(
-    runner: Runner,
-    kind: &Registration,
-    args: &'a [Argument<'a>],
-) -> Option<&'a Expression<'a>> {
-    match args {
-        [callback]
-            if runner == Runner::Node
-                || (runner == Runner::Playwright && *kind == Registration::Suite) =>
-        {
-            inline_callback(callback)
-        }
-        [_, callback] => inline_callback(callback),
-        [_, second, last] => match runner {
-            Runner::Node | Runner::Playwright => inline_callback(last),
-            Runner::Vitest | Runner::Global => match inline_callback(second) {
-                Some(callback) => callback_with_timeout(callback, last),
-                None => inline_callback(last),
-            },
-            Runner::Jest => callback_with_timeout(inline_callback(second)?, last),
-        },
-        _ => None,
-    }
-}
-
-fn callback_with_timeout<'a>(
-    callback: &'a Expression<'a>,
-    timeout: &'a Argument<'a>,
-) -> Option<&'a Expression<'a>> {
-    if matches!(
-        timeout.as_expression()?.get_inner_expression(),
-        Expression::ObjectExpression(_)
-            | Expression::ArrayExpression(_)
-            | Expression::ArrowFunctionExpression(_)
-            | Expression::FunctionExpression(_)
-    ) {
-        return None;
-    }
-    Some(callback)
-}
-
-fn inline_callback<'a>(arg: &'a Argument<'a>) -> Option<&'a Expression<'a>> {
-    let value = arg.as_expression()?.get_inner_expression();
-    matches!(
-        value,
-        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
-    )
-    .then_some(value)
-}
-
 struct RegistrationBinding<'a> {
     identifier: &'a IdentifierReference<'a>,
     describe: bool,
@@ -123,14 +75,14 @@ struct RegistrationBinding<'a> {
     todo: bool,
     suite_mode: bool,
     playwright_only: bool,
-    concurrent: bool,
+    playwright_supported: bool,
 }
 
 impl RegistrationBinding<'_> {
     fn supports_runner(&self, runner: Runner) -> bool {
         match runner {
             Runner::Node => self.node_supported,
-            Runner::Playwright => !self.todo && !self.concurrent,
+            Runner::Playwright => self.playwright_supported,
             Runner::Vitest => !self.todo && !self.playwright_only && !self.suite_mode,
             _ => !self.todo && !self.playwright_only,
         }
@@ -147,16 +99,18 @@ fn registration_binding<'a>(
     let mut todo = false;
     let mut suite_mode = false;
     let mut playwright_only = false;
-    let mut concurrent = false;
+    let mut chain = [""; 3];
     let mut node_supported = true;
     while let Expression::StaticMemberExpression(member) = callee {
         members += 1;
         let name = member.property.name.as_str();
         // A Node suite modifier follows describe: test.describe.only.
         node_supported &= !describe && matches!(name, "only" | "skip" | "describe" | "todo");
+        if members <= chain.len() {
+            chain[chain.len() - members] = name;
+        }
         match name {
-            "only" | "skip" => {}
-            "concurrent" => concurrent = true,
+            "only" | "skip" | "concurrent" => {}
             "serial" | "parallel" => suite_mode = true,
             "fail" | "fixme" => playwright_only = true,
             "todo" => todo = true,
@@ -182,6 +136,17 @@ fn registration_binding<'a>(
         todo,
         suite_mode,
         playwright_only,
-        concurrent,
+        playwright_supported: members <= chain.len()
+            && matches!(
+                chain,
+                ["", "", "" | "only" | "skip" | "fail" | "fixme" | "describe"]
+                    | ["", "fail", "only"]
+                    | [
+                        "",
+                        "describe",
+                        "only" | "skip" | "fixme" | "serial" | "parallel"
+                    ]
+                    | ["describe", "serial" | "parallel", "only"]
+            ),
     })
 }

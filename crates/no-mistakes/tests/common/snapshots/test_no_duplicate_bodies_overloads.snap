@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "overloads": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "callbacks.test.js",
+          "line": 10,
+          "message": "Identical test bodies: \"expected failure\" at callbacks.test.js:10, \"parallel child\" at callbacks.test.js:12. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test.fail.only(\"expected failure\", () => shared());"
+        },
+        {
+          "file": "callbacks.test.js",
+          "line": 14,
+          "message": "Identical test bodies: \"first\" at callbacks.test.js:14, \"second\" at callbacks.test.js:15. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "nodeTest(\"first\", function () { verify(); }, () => unused());"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

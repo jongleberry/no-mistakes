@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import YAML from "yaml";
 
-for (const workflow of ["ci", "benchmarks"]) {
+for (const workflow of ["ci", "benchmarks", "rust-backstop"]) {
   test(`${workflow} uses the shared Rust download retry`, () => {
     const file = new URL(`../workflows/${workflow}.yml`, import.meta.url);
     const { jobs } = YAML.parse(readFileSync(file, "utf8"));
@@ -31,6 +31,9 @@ for (const [failure, attempts] of [
   ["checksum failed for x", 1],
   ["could not download file: status code: 404", 1],
   ["component unavailable", 1],
+  ["could not download file: actively refused it (os error 10061)", 5],
+  ["could not download file: status code: 429", 5],
+  ["no release found for 'stable'", 1],
 ] as const) {
   test(`rustup attempts ${attempts} times for ${failure}`, () => {
     const run = spawnSync(
@@ -78,6 +81,9 @@ test("a recovered install forwards components and preserves the cache key", () =
       env: {
         ...process.env,
         retried: "no",
+        CARGO_HOME: "",
+        RUNNER_OS: "Windows",
+        USERPROFILE: "C:\\Users\\runner",
         CHANNEL: "stable",
         COMPONENTS: "clippy, rustfmt",
         GITHUB_OUTPUT: "/dev/stdout",
@@ -88,5 +94,6 @@ test("a recovered install forwards components and preserves the cache key", () =
   );
   assert.equal(run.status, 0, run.stderr);
   assert.equal((run.stdout + run.stderr).split("--component clippy,rustfmt").length - 1, 2);
+  assert.ok(run.stdout.includes("CARGO_HOME=C:\\Users\\runner\\.cargo"));
   assert.match(run.stdout, /cachekey=20260102abcd/);
 });

@@ -49,3 +49,81 @@ fn declaration_bindings_follow_alter_and_table_copies() {
         .indexes
         .is_empty());
 }
+
+#[test]
+fn domain_casts_use_only_proven_schema_type_inventories() {
+    let sql = include_str!(
+        "../../../fixtures/postgres/schema-state/edge-cases/domain_cast_type_inventory.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+
+    let original = state.relation("public", "existing_items").unwrap();
+    assert!(original.coverage.columns.is_proven());
+    assert_eq!(original.columns[0].name, "original_id");
+
+    let seed = state.relation("public", "seed_items").unwrap();
+    assert_eq!(seed.check_constraints.len(), 2);
+    for check in seed.check_constraints.values() {
+        let report = serde_json::to_value(check).unwrap();
+        assert_eq!(report["domain_casts"]["item_id"], "public.item_id");
+    }
+
+    for (table, expected) in [
+        ("conditional_cast", None),
+        ("optional_cast", None),
+        ("rolled_back_cast", None),
+        ("opaque_cast", None),
+        ("extension_cast", None),
+        ("composite_cast", None),
+        ("range_cast", None),
+        ("procedure_cast", None),
+        ("function_cast", None),
+        ("trigger_cast", None),
+        ("plain_view_cast", Some("public.item_id")),
+        ("materialized_cast", None),
+        ("overload_cast", None),
+        ("not_valid_cast", Some("public.item_id")),
+        ("validated_cast", None),
+        ("inline_check_cast", None),
+        ("role_query_cast", None),
+        ("uncertain_view_cast", None),
+        ("skipped_default_cast", Some("public.item_id")),
+        ("added_default_cast", None),
+        ("skipped_query_cast", Some("public.item_id")),
+        ("guarded_query_cast", Some("public.item_id")),
+        ("executed_query_cast", None),
+        ("moved_view_cast", None),
+        ("renamed_view_cast", None),
+        ("role_cast", None),
+        ("role_range_cast", None),
+        ("row_type_cast", None),
+        ("view_type_cast", None),
+        ("fresh_cast", Some("public.item_id")),
+        ("creation_path_cast", None),
+        ("unparsed_cast", None),
+        ("committed_cast", Some("public.item_id")),
+    ] {
+        let relation = state.relation("public", table).unwrap();
+        let check = relation.check_constraints.values().next().unwrap();
+        let report = serde_json::to_value(check).unwrap();
+        assert_eq!(
+            report["domain_casts"]["item_id"].as_str(),
+            expected,
+            "{table}"
+        );
+        if expected.is_none() {
+            assert!(report.get("domain_casts").is_none(), "{table}: {report}");
+        }
+    }
+}
+
+#[test]
+fn fast_default_can_install_a_type_before_the_check_binds() {
+    let facts = extract_migration_facts(include_str!(
+        "../../../fixtures/postgres/schema-state/edge-cases/domain_cast_fast_default.sql"
+    ));
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    let relation = state.relation("public", "additions").unwrap();
+    assert!(relation.check_constraints.contains_key("positive_id"));
+}

@@ -48,7 +48,7 @@ pub(in crate::schema_state::replay) fn invalidate_uncertain_temp_shadow(
             if view_depends_on_uncertain_temp(state, ctx, view) {
                 let schema =
                     super::super::resolve::creation_schema(state, view.name.schema.as_deref());
-                state.opaque_statements.push(OpaqueSchemaStatement {
+                state.record_opaque_statement(OpaqueSchemaStatement {
                     file: provenance.file.clone(),
                     line: provenance.line,
                     replay_step: provenance.replay_step,

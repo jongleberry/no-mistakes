@@ -3,6 +3,7 @@ use crate::schema_state::{
     SqlSchemaEvent, SqlSchemaEventKind as Kind, SqlSchemaTableMutation as Mutation,
 };
 use crate::types::SqlCreationNamespace;
+use sqlparser::ast::Statement;
 
 mod scope;
 mod uncertainty;
@@ -29,10 +30,28 @@ pub(in crate::migration) fn record_schema_events(
         statement,
         tokens,
         (line, column),
-        schema_order,
+        schema_order.clone(),
         procedural_body,
         schema_events,
     );
+    // Even a write with no explicit calls can fire an unselected trigger.
+    if matches!(
+        statement,
+        Statement::Insert(_) | Statement::Update(_) | Statement::Delete(_) | Statement::Merge(_)
+    ) || crate::migration::definitions::opaque::calls_opaque_function(statement)
+    {
+        // A guarded CREATE TABLE AS is one event. Its query only runs when
+        // replay cannot prove that the table already exists.
+        if let Some(Kind::CreateTable(create)) =
+            schema_events.get_mut(start).map(|event| &mut event.kind)
+        {
+            create.opaque_query = true;
+        } else {
+            let mut event = SqlSchemaEvent::at(line, schema_order, Kind::OpaqueTypeInventory);
+            event.position_column = column;
+            schema_events.insert(start, event);
+        }
+    }
     if !executed {
         let events = &mut schema_events[start..];
         let settled = if let [event] = events {

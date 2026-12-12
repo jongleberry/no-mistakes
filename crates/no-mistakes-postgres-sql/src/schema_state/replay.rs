@@ -19,6 +19,7 @@ mod scope;
 #[cfg(test)]
 mod scope_tests;
 mod steps;
+mod type_inventory;
 pub(super) use alter::AttachmentCoverage;
 use steps::Step;
 pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState {
@@ -36,6 +37,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     }
     alter::partition::finish_index_coverage(&mut state);
     state.routine_gap_index = Default::default();
+    state.fresh_type_schemas.clear();
     state
 }
 
@@ -58,21 +60,21 @@ fn replay_file(
     );
     steps.sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));
     let mut tx = columns::TxState::default();
-    let mut pending = scope::PendingForeignKeys::default();
+    let mut pending = scope::PendingAlterTable::default();
     let mut previous = None;
     let mut active_do = None;
     let next_step = first_step + steps.len();
-    let mut steps = steps.into_iter().enumerate().peekable();
-    while let Some((ordinal, step)) = steps.next() {
+    for (ordinal, step) in steps.iter().enumerate() {
         let order = step.sort_key().0;
         if previous != Some(order) {
             pending.flush(state);
+            type_inventory::prepare_defaults(state, &steps[ordinal..]);
             previous = Some(order);
         }
         if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
             pending.flush(state);
         }
-        let reversed = steps::inheritance_pair(state, &step, steps.peek().map(|(_, next)| next));
+        let reversed = steps::inheritance_pair(state, step, steps.get(ordinal + 1));
         let mut provenance = SchemaProvenance::new(file, step.sort_key().1);
         provenance.replay_step = Some(first_step + ordinal);
         match step {
@@ -95,7 +97,7 @@ fn apply_event<'a>(
     state: &mut SchemaState,
     ctx: &mut columns::ReplayContext,
     tx: &mut columns::TxState,
-    pending: &mut scope::PendingForeignKeys<'a>,
+    pending: &mut scope::PendingAlterTable<'a>,
     mut provenance: SchemaProvenance,
     event: &'a SqlSchemaEvent,
 ) {
@@ -144,19 +146,14 @@ fn apply_event<'a>(
     {
         return;
     }
+    type_inventory::record_type_creation(state, &event.kind);
     let top_level = event.source_order.len() == 1;
     match &event.kind {
         Kind::CreateSchema {
             name,
             conditional: false,
-        } => {
-            if let Some(order) = state.last_routine_inventory_drop {
-                // The earlier namespace may still have replayed definitions after DROP OWNED.
-                state.clear_routines_in_schema(name);
-                state.routine_schema_start.insert(name.clone(), order);
-                state.routine_inventory_imports.remove(name);
-            }
-        }
+        } => state.record_created_schema(name),
+        Kind::OpaqueTypeInventory => state.fresh_type_schemas.clear(),
         Kind::Auxiliary(aux) => {
             auxiliary::apply(state, aux, &provenance, top_level, !tx.unknown_path)
         }

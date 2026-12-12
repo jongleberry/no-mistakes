@@ -40,8 +40,7 @@ impl ReplayContext {
             return false;
         }
         state
-            .opaque_statements
-            .push(crate::schema_state::OpaqueSchemaStatement {
+            .record_opaque_statement(crate::schema_state::OpaqueSchemaStatement {
                 file: provenance.file.clone(),
                 line: provenance.line,
                 replay_step: provenance.replay_step,

@@ -30,6 +30,7 @@ pub(super) fn extract_create_table(
             temporary: table.temporary,
             on_commit_drop: table.temporary
                 && matches!(table.on_commit, Some(sqlparser::ast::OnCommit::Drop)),
+            opaque_query: false,
             if_not_exists: table.if_not_exists,
             conditional: false,
             catalog_guard: None,
@@ -78,6 +79,7 @@ pub(super) fn extract_select_into(
         table: qualified_name(&name)?,
         temporary: into.temporary,
         on_commit_drop: false,
+        opaque_query: false,
         if_not_exists: false,
         conditional: false,
         catalog_guard: None,

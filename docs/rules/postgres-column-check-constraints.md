@@ -10,6 +10,12 @@ that replay leaves unknown. It does not infer column conventions. Stored functio
 bodies are not inputs to this schema rule and cannot produce schema SQL
 parse advisories.
 
+A routine drop with `CASCADE` can remove a CHECK that calls the dropped routine.
+When a call casts an argument to an unqualified domain, replay uses the search path
+at the CHECK's declaration. An unconditional schema creation in the selected SQL
+can prove that an earlier schema lacks a competing type. With incomplete evidence
+about an earlier schema, the rule withholds a missing-CHECK finding.
+
 ## Valid example
 
 The schema permits NULL and enforces a non-negative bound for non-null values.

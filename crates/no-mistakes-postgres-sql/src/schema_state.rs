@@ -99,6 +99,9 @@ pub struct SchemaState {
     /// Exact type names removed at a known point in the replay's opacity history.
     #[serde(skip)]
     pub(crate) dropped_type_names: BTreeMap<DomainKey, usize>,
+    /// Schema type inventories that started empty and have no later replay gaps.
+    #[serde(skip)]
+    pub(crate) fresh_type_schemas: BTreeMap<String, BTreeSet<String>>,
     /// Opaque statements encountered during replay, in replay order.
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -152,6 +155,35 @@ impl SchemaState {
         let key = (schema, name);
         self.domains.get(&key).filter(|known| **known)?;
         self.domain_storage.get(&key).map(String::as_str)
+    }
+
+    fn record_created_schema(&mut self, name: &str) {
+        self.fresh_type_schemas
+            .insert(name.to_owned(), BTreeSet::new());
+        if let Some(order) = self.last_routine_inventory_drop {
+            // The earlier namespace may still have replayed definitions after DROP OWNED.
+            self.clear_routines_in_schema(name);
+            self.routine_schema_start.insert(name.to_owned(), order);
+            self.routine_inventory_imports.remove(name);
+        }
+    }
+
+    fn fresh_schema_excludes_type(&self, schema: &str, name: &str) -> bool {
+        // The type resolver already checks replayed domains, enums, and row types.
+        // Leave generated array names and potentially truncated identifiers uncertain.
+        self.fresh_type_schemas
+            .get(schema)
+            .is_some_and(|names| !names.contains(name))
+            && !name.starts_with('_')
+            && name.len() + char::MAX.len_utf8() <= 63
+            && !self
+                .possible_tables
+                .contains_key(&(schema.to_owned(), name.to_owned()))
+    }
+
+    fn record_opaque_statement(&mut self, statement: OpaqueSchemaStatement) {
+        self.fresh_type_schemas.clear();
+        self.opaque_statements.push(statement);
     }
 }
 

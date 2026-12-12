@@ -58,7 +58,7 @@ pub(super) fn record_gap(
     provenance: &SchemaProvenance,
     query_catalog_only: bool,
 ) {
-    state.opaque_statements.push(OpaqueSchemaStatement {
+    state.record_opaque_statement(OpaqueSchemaStatement {
         file: provenance.file.clone(),
         line: provenance.line,
         replay_step: provenance.replay_step,

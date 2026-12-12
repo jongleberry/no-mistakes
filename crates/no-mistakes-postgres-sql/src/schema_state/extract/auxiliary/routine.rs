@@ -188,3 +188,10 @@ pub(super) fn function_refs(
         })
         .collect()
 }
+
+pub(super) fn volatile(function: &sqlparser::ast::CreateFunction) -> bool {
+    matches!(
+        function.behavior,
+        None | Some(sqlparser::ast::FunctionBehavior::Volatile)
+    )
+}

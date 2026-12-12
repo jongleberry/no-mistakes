@@ -114,3 +114,28 @@ fn json_asset_joins_preserve_duplicate_alias_order_and_check_unmapped_readers() 
         "untraceable catalog access in direct.test.ts",
     );
 }
+
+#[test]
+fn json_asset_joins_match_nested_object_and_wrapped_record_spellings() {
+    for shape in ["nested", "wrapped"] {
+        let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+        let root = fixture.path();
+        std::fs::copy(
+            root.join(format!("{shape}.txt")),
+            root.join("catalog/translations/en.json"),
+        )
+        .unwrap();
+        std::fs::copy(
+            root.join(format!("{shape}-reader.txt")),
+            root.join("reader.ts"),
+        )
+        .unwrap();
+        let result = plan(root, Some("vitest"), &["--diff", &format!("{shape}.diff")]);
+        assert_eq!(
+            selected(&result),
+            json!(["blue.test.ts", "sky.test.ts"]),
+            "{shape}: {result:#}"
+        );
+        assert_eq!(result["warnings"], json!([]));
+    }
+}

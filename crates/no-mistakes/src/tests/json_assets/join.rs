@@ -55,7 +55,13 @@ impl Joins<'_> {
             let table = self.table(step, git).with_context(|| label(index, step))?;
             let mut mapped = BTreeMap::new();
             for key in keys {
-                for alias in table.get(&key.name).into_iter().flatten() {
+                // Source paths have multiple spellings. Later steps emit literal keys.
+                for alias in key
+                    .spellings
+                    .iter()
+                    .filter_map(|name| table.get(name))
+                    .flatten()
+                {
                     mapped
                         .entry(alias.clone())
                         .and_modify(|added| *added &= key.added)

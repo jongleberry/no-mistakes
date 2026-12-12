@@ -47,7 +47,7 @@ impl ResolvedModules {
             return None;
         }
         // A relative selector can name a producer outside the caller's project.
-        if module.starts_with("./") || module.starts_with("../") {
+        if matches!(module, "." | "..") || module.starts_with("./") || module.starts_with("../") {
             return Some(files);
         }
         let scope = self.scopes.get(&normalize_path(file))?;

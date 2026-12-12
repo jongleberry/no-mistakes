@@ -4,3 +4,10 @@ export function dispatch(items: string[]) {
   for (const item of items) sendOne(item);
   for (const item of items) sendBatch([item]);
 }
+
+import { submitOne, submitBatch } from '../index.mjs';
+
+export function submit(items: string[]) {
+  for (const item of items) submitOne(item);
+  for (const item of items) submitBatch([item]);
+}

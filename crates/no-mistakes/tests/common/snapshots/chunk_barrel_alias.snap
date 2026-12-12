@@ -30,6 +30,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "./relative.mjs#sendOne"
         },
         {
+          "file": "external/dispatch.mts",
+          "import": "submitOne",
+          "line": 11,
+          "message": "single enqueue `submitOne` (`.#submitOne`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) submitOne(item);",
+          "target": ".#submitOne"
+        },
+        {
           "file": "external/publish.mts",
           "import": "enqueueParcel",
           "line": 4,

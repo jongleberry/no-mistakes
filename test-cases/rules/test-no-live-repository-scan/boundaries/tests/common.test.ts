@@ -1,5 +1,5 @@
 const { readdirSync } = require("node:fs");
-const { join } = require("node:path");
+const { isAbsolute, join } = require("node:path");
 const path = require("node:path");
 readdirSync(join(__dirname, "fixtures"));
 readdirSync(path.resolve(__dirname, "fixtures"));

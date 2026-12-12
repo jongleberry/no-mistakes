@@ -11,6 +11,7 @@ struct CommentSpan {
     end_col: usize,
     body: String,
     is_line: bool,
+    function_scope: Option<u32>,
 }
 
 pub(super) struct CommentIndex {
@@ -22,6 +23,7 @@ pub(super) struct CommentIndex {
     line_starts: Vec<usize>,
     source_len: usize,
     call_ends: crate::fx::FxHashMap<u32, (usize, usize)>,
+    function_scope_changes: Vec<(u32, Option<u32>)>,
 }
 
 impl CommentIndex {
@@ -45,6 +47,7 @@ impl CommentIndex {
             line_starts: Vec::new(),
             source_len: source.len(),
             call_ends: Default::default(),
+            function_scope_changes: Vec::new(),
         }
     }
 
@@ -71,12 +74,11 @@ impl CommentIndex {
 
     fn push_comment(
         &mut self,
-        start_line: usize,
-        start_col: usize,
-        end_line: usize,
-        end_col: usize,
+        (start_line, start_col): (usize, usize),
+        (end_line, end_col): (usize, usize),
         body: &str,
         is_line: bool,
+        function_scope: Option<u32>,
     ) {
         self.comments.push(CommentSpan {
             start_line,
@@ -85,6 +87,16 @@ impl CommentIndex {
             end_col,
             body: body.to_owned(),
             is_line,
+            function_scope,
         });
+    }
+
+    fn function_scope_at(&self, offset: u32) -> Option<u32> {
+        let end = self
+            .function_scope_changes
+            .partition_point(|&(boundary, _)| boundary <= offset);
+        self.function_scope_changes[..end]
+            .last()
+            .and_then(|&(_, scope)| scope)
     }
 }

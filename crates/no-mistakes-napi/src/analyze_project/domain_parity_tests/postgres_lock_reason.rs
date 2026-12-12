@@ -12,12 +12,19 @@ fn prepared_lock_reason_check_matches_standalone() {
 
 #[test]
 fn lock_reason_check_handles_callback_semicolons() {
-    let (standalone, aggregate) = lock_reason_reports("callback-semicolons");
-    let findings = standalone["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert_eq!(findings[0]["rule"], "postgres-lock-reason");
-    assert_eq!(findings[0]["line"], 14);
-    assert_eq!(aggregate, standalone);
+    for (fixture, expected_lines) in [
+        ("callback-semicolons", &[14][..]),
+        ("callback-reason-scope", &[4, 9][..]),
+    ] {
+        let (standalone, aggregate) = lock_reason_reports(fixture);
+        let findings = standalone["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), expected_lines.len(), "{findings:?}");
+        for (finding, line) in findings.iter().zip(expected_lines) {
+            assert_eq!(finding["rule"], "postgres-lock-reason");
+            assert_eq!(finding["line"], *line);
+        }
+        assert_eq!(aggregate, standalone);
+    }
 }
 
 fn lock_reason_reports(fixture: &str) -> (serde_json::Value, serde_json::Value) {

@@ -4,7 +4,7 @@ struct CursorGuards {
     shadowed_bindings: FxHashSet<String>,
     writes: FxHashMap<String, Vec<u32>>,
     opaque: bool,
-    chunk_arguments: bool,
+    chunk_source: Option<String>,
     chunk_mapper: bool,
     chunk_tags: FxHashSet<String>,
     escaped: FxHashSet<String>,
@@ -26,7 +26,7 @@ impl CursorGuards {
 
     fn record_escape(&mut self, expression: &Expression<'_>) {
         // A chunk source read through ids[i] exposes the element alone.
-        let names = if self.chunk_arguments {
+        let names = if self.chunk_source.is_some() {
             exposed_bindings(expression, true)
         } else {
             cursor_plain_references(expression, false)
@@ -38,7 +38,7 @@ impl CursorGuards {
 impl<'a> Visit<'a> for CursorGuards {
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
         if let (true, Some(Expression::Identifier(id))) = (
-            self.chunk_arguments,
+            self.chunk_source.is_some(),
             declaration
                 .init
                 .as_ref()
@@ -53,7 +53,7 @@ impl<'a> Visit<'a> for CursorGuards {
         if self.chunk_mapper {
             return;
         }
-        if !self.bindings.insert(identifier.name.to_string()) && self.chunk_arguments {
+        if !self.bindings.insert(identifier.name.to_string()) && self.chunk_source.is_some() {
             self.shadowed_bindings.insert(identifier.name.to_string());
         }
     }
@@ -85,14 +85,10 @@ impl<'a> Visit<'a> for CursorGuards {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.opaque |= simple_callee_name(&call.callee).as_deref() == Some("eval");
-        if let (true, Expression::StaticMemberExpression(member)) =
-            (self.chunk_arguments, &call.callee)
+        if let (Some(source), Expression::StaticMemberExpression(member)) =
+            (&self.chunk_source, &call.callee)
         {
-            // The receiver of a chained call can be a fresh slice or a single element.
-            if !matches!(
-                member.property.name.as_str(),
-                "slice" | "includes" | "join" | "indexOf" | "lastIndexOf" | "at"
-            ) {
+            if !chunk_source_read(source, member) {
                 self.record_escape(&member.object);
             }
         } else {
@@ -102,7 +98,8 @@ impl<'a> Visit<'a> for CursorGuards {
         for argument in &call.arguments {
             if let Some(expression) = argument.as_expression() {
                 self.record_escape(expression);
-            } else if let (true, Argument::SpreadElement(spread)) = (self.chunk_arguments, argument)
+            } else if let (true, Argument::SpreadElement(spread)) =
+                (self.chunk_source.is_some(), argument)
             {
                 // A direct spread exposes elements, while ...[ids] passes ids itself.
                 if !direct_spread(spread) {
@@ -112,7 +109,7 @@ impl<'a> Visit<'a> for CursorGuards {
                 self.opaque = true;
             }
         }
-        let chunk_map = self.chunk_arguments
+        let chunk_map = self.chunk_source.is_some()
             && matches!(&call.callee, Expression::StaticMemberExpression(member) if member.property.name == "map");
         let previous_mapper = self.chunk_mapper;
         self.chunk_mapper |= chunk_map;
@@ -141,7 +138,7 @@ impl<'a> Visit<'a> for CursorGuards {
         walk::walk_unary_expression(self, expression);
     }
     fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
-        if let (true, Expression::Identifier(tag)) = (self.chunk_arguments, &tagged.tag) {
+        if let (true, Expression::Identifier(tag)) = (self.chunk_source.is_some(), &tagged.tag) {
             self.chunk_tags.insert(tag.name.to_string());
             for expression in &tagged.quasi.expressions {
                 self.record_escape(expression);
@@ -181,19 +178,4 @@ impl<'a> Visit<'a> for CursorGuards {
     fn visit_try_statement(&mut self, _: &oxc_ast::ast::TryStatement<'a>) {
         self.opaque = true;
     }
-}
-
-fn restore_outer_escapes(
-    escapes: &mut FxHashSet<String>,
-    params: &oxc_ast::ast::FormalParameters<'_>,
-    outer: FxHashSet<String>,
-) {
-    for binding in params
-        .items
-        .iter()
-        .flat_map(|param| param.pattern.get_binding_identifiers())
-    {
-        escapes.remove(binding.name.as_str());
-    }
-    escapes.extend(outer);
 }

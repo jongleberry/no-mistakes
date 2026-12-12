@@ -149,3 +149,18 @@ fn direct_spread(spread: &oxc_ast::ast::SpreadElement<'_>) -> bool {
         Expression::Identifier(_)
     )
 }
+
+fn restore_outer_escapes(
+    escapes: &mut FxHashSet<String>,
+    params: &oxc_ast::ast::FormalParameters<'_>,
+    outer: FxHashSet<String>,
+) {
+    for binding in params
+        .items
+        .iter()
+        .flat_map(|param| param.pattern.get_binding_identifiers())
+    {
+        escapes.retain(|path| path.split('.').next() != Some(binding.name.as_str()));
+    }
+    escapes.extend(outer);
+}

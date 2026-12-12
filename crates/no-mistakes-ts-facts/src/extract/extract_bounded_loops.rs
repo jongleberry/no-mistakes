@@ -7,7 +7,7 @@ impl ImportCollector {
             return;
         };
         let mut guards = CursorGuards {
-            chunk_arguments: true,
+            chunk_source: Some(array.to_owned()),
             ..CursorGuards::default()
         };
         guards.visit_statement(&statement.body);
@@ -170,4 +170,14 @@ fn chunk_loop<'a>(
         expr: &update.right,
     };
     (value > 1.0 && value.fract() == 0.0).then_some((counter, array.name.as_str(), step))
+}
+
+// A method name such as includes on an unrelated options object does not
+// establish that the method is an array read.
+fn chunk_source_read(source: &str, member: &StaticMemberExpression<'_>) -> bool {
+    matches!(member.object.get_inner_expression(), Expression::Identifier(id) if id.name == source)
+        && matches!(
+            member.property.name.as_str(),
+            "slice" | "includes" | "join" | "indexOf" | "lastIndexOf" | "at"
+        )
 }

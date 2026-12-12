@@ -102,3 +102,21 @@ export async function stable(ids: string[], options: Limits) {
     await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
   }
 }
+
+export async function shadowPath(ids: { batch: string }[], options: Limits) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    const batch = ids.slice(i, i + Math.min(options.batch.limit, 100));
+    await readRows(batch.map(options => String(options.batch)));
+    await readRows(batch.map(options => String(options['batch'])));
+  }
+}
+
+type Changing = { batch: { limit: number; includes(): void; indexOf(): void } };
+
+export async function customMethods(ids: string[], options: Changing) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    options.batch.includes();
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+    options.batch.indexOf();
+  }
+}

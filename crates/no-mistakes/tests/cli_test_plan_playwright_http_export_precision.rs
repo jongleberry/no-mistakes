@@ -82,10 +82,53 @@ fn http_call_selects_only_importers_of_the_linked_export() {
 }
 
 #[test]
-fn exported_arrow_function_owns_its_http_call() {
+fn http_linked_importer_uses_the_imported_export_selector() {
+    let plan = plan_changed("backend/totals.ts");
+    assert_eq!(selected(&plan), ["e2e/totals.spec.ts"]);
     assert_eq!(
-        selected(&plan_changed("backend/totals.ts")),
-        ["e2e/totals.spec.ts"]
+        selected(&plan_changed("backend/palette.ts")),
+        ["e2e/palette.spec.ts"]
+    );
+    insta::assert_snapshot!(
+        "playwright_http_linked_importer",
+        serde_json::to_string_pretty(&plan).unwrap()
+    );
+}
+
+#[test]
+fn named_function_expression_uses_its_export_binding() {
+    let plan = plan_changed("backend/stamps.ts");
+    assert_eq!(selected(&plan), ["e2e/stamps.spec.ts"]);
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"][0]["path"][1],
+        "web/http/stamps.ts#getStamps"
+    );
+    insta::assert_snapshot!(
+        "playwright_http_named_function_expression",
+        serde_json::to_string_pretty(&plan).unwrap()
+    );
+}
+
+#[test]
+fn fetch_report_preserves_the_function_expression_name() {
+    let root = fixture("playwright-http-export-precision");
+    let output = run(&[
+        "fetches",
+        "/stamps",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        report["routes"][0]["apiCalls"][0]["functionName"],
+        "loadStamps"
     );
 }
 

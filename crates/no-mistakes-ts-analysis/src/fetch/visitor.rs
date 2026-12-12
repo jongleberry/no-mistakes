@@ -44,30 +44,27 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
         function: &oxc_ast::ast::Function<'a>,
         flags: oxc_syntax::scope::ScopeFlags,
     ) {
-        let is_function_declaration = matches!(function.r#type, FunctionType::FunctionDeclaration);
-        let is_ts_declare_function = matches!(function.r#type, FunctionType::TSDeclareFunction);
-        if is_function_declaration || is_ts_declare_function {
-            if let Some(id) = function.id.as_ref() {
-                self.mark_identifier_shadowed_in_var_scope(id.name.as_ref());
-            }
+        let id = function.id.as_ref();
+        if let Some(id) = id.filter(|_| {
+            matches!(
+                function.r#type,
+                FunctionType::FunctionDeclaration | FunctionType::TSDeclareFunction
+            )
+        }) {
+            self.mark_identifier_shadowed_in_var_scope(id.name.as_ref());
         }
-        let owner_symbol = match function.r#type {
+        let binding_name = self.pending_var_name.take();
+        let binding = binding_name.as_deref();
+        let binding_symbol = self.pending_var_symbol.take();
+        let declared = id.map(|id| id.name.as_str());
+        let (name, owner) = match function.r#type {
             FunctionType::FunctionDeclaration => {
-                function.id.as_ref().and_then(|id| id.symbol_id.get())
+                (declared, declared.zip(id.and_then(|id| id.symbol_id.get())))
             }
-            FunctionType::FunctionExpression if function.id.is_none() => self.pending_var_symbol,
-            _ => None,
+            FunctionType::FunctionExpression => (declared.or(binding), binding.zip(binding_symbol)),
+            _ => (declared, None),
         };
-        let name = if let Some(id) = function.id.as_ref() {
-            self.pending_var_name = None;
-            Some(id.name.to_string())
-        } else if matches!(function.r#type, FunctionType::FunctionExpression) {
-            self.pending_var_name.take()
-        } else {
-            None
-        };
-        self.pending_var_symbol = None;
-        self.enter_function(name, owner_symbol);
+        self.enter_function(name, owner);
         self.enter_fetch_scope(true);
         walk::walk_function(self, function, flags);
         self.leave_fetch_scope();
@@ -78,9 +75,10 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
         &mut self,
         arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
     ) {
-        let name = self.pending_var_name.take();
-        let owner_symbol = self.pending_var_symbol.take();
-        self.enter_function(name, owner_symbol);
+        let binding_name = self.pending_var_name.take();
+        let name = binding_name.as_deref();
+        let owner = name.zip(self.pending_var_symbol.take());
+        self.enter_function(name, owner);
         self.enter_fetch_scope(false);
         walk::walk_arrow_function_expression(self, arrow);
         self.leave_fetch_scope();

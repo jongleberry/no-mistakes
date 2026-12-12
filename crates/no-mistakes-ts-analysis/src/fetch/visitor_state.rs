@@ -78,11 +78,11 @@ impl<'a> FetchVisitor<'a> {
         !self.helper_references.is_empty()
     }
 
-    pub fn enter_function(&mut self, name: Option<String>, symbol: Option<SymbolId>) {
+    pub(super) fn enter_function(&mut self, name: Option<&str>, owner: Option<(&str, SymbolId)>) {
         if self.function_name_stack.is_empty() {
-            self.outer_function = name.clone().zip(symbol);
+            self.outer_function = owner.map(|(binding, symbol)| (binding.to_owned(), symbol));
         }
-        self.function_name_stack.push(name);
+        self.function_name_stack.push(name.map(str::to_owned));
     }
 
     pub fn leave_function(&mut self) {

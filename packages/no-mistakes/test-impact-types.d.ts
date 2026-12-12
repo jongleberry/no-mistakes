@@ -1,6 +1,6 @@
 export interface ImpactReason {
   changedFile: string;
-  /** Dependency path. Export-level barrel hops use `file#export`. */
+  /** Dependency path. Export-level barrel and HTTP client hops use `file#export`. */
   path: string[];
   via: string[];
   /** When present, aligns index-for-index with `via`. */

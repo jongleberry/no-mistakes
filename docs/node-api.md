@@ -1520,7 +1520,10 @@ line, and reason a configured HTTP helper call could not be linked to a
 backend route. A `type: server` project with `routes` seeds the Playwright
 server graph only from those route files and their static import closure, so
 changed server files outside that closure do not emit
-`playwright-backend-unreachable`. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
+`playwright-backend-unreachable`. Selection reasons can use `file#export` for an
+HTTP client export, including the exported variable that holds a named function
+expression. Named imports stay precise when the importing client also calls a
+backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
 
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
 when unresolved Vitest setup adds a test to the impact report.

@@ -60,9 +60,7 @@ fn collect_http_owner_consumers(
         for (neighbor, _) in reverse.get(&node).into_iter().flatten() {
             if let NodeId::File(importer) = neighbor {
                 // Pure barrels already relay export names to their importers.
-                if !linked.contains(importer.as_ref())
-                    && !pure_barrels.is_some_and(|pure| pure.contains(importer))
-                {
+                if !pure_barrels.is_some_and(|pure| pure.contains(importer)) {
                     importer_paths.push(importer.as_ref());
                 }
             }

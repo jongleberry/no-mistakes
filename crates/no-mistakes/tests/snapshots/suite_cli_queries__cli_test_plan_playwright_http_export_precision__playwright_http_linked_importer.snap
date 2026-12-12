@@ -1,0 +1,114 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_http_export_precision.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "backend/totals.ts"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "e2e/totals.spec.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "backend/totals.ts",
+          "path": [
+            "backend/totals.ts",
+            "web/http/totals.ts#getTotals",
+            "web/components/TotalsCard.tsx",
+            "web/app/totals/page.tsx",
+            "e2e/totals.spec.ts"
+          ],
+          "via": [
+            "http",
+            "dependency",
+            "dependency",
+            "route"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "playwright",
+          "config": "playwright.config.ts",
+          "base_command": [
+            "playwright",
+            "test"
+          ],
+          "runner_args": [
+            "--config",
+            "playwright.config.ts",
+            "e2e/totals\\.spec\\.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "coverage",
+      "selected": [
+        "e2e/totals.spec.ts"
+      ],
+      "remaining": 15,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [],
+      "remaining": 15,
+      "limit": null
+    }
+  ],
+  "warnings": [
+    {
+      "type": "http-call",
+      "message": "HTTP call in `web/http/totals.ts` to backend `backend/totals.ts`.",
+      "file": "web/http/totals.ts"
+    }
+  ],
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "execution_targets": [
+    {
+      "runner": "playwright",
+      "config": "playwright.config.ts",
+      "base_command": [
+        "playwright",
+        "test"
+      ],
+      "runner_args": [
+        "--config",
+        "playwright.config.ts"
+      ],
+      "test_files": [
+        "e2e/totals.spec.ts"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "projects",
+    "total_files": 60,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 0,
+      "projects": 44,
+      "runner_tests": 16,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    },
+    "projects": [
+      {
+        "name": "backend",
+        "files": 6
+      },
+      {
+        "name": "web",
+        "files": 38
+      }
+    ]
+  }
+}

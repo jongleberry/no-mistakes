@@ -686,7 +686,6 @@
   ["crates/no-mistakes/src/check_runner/upper_patch_tests.rs", "crates/no-mistakes/src/check_runner/upper_patch_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/check_tasks/filesystem/configured_tests.rs", "crates/no-mistakes/src/check_tasks/filesystem/configured_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/check_tasks/redirect_tests.rs", "crates/no-mistakes/src/check_tasks/redirect_tests.rs: test has no corresponding source in its expected location", null],
-  ["crates/no-mistakes/src/check_tasks/tests.rs", "crates/no-mistakes/src/check_tasks/tests.rs: test must use its corresponding source module", "crates/no-mistakes/src/check_tasks.rs"],
   ["crates/no-mistakes/src/ci/tests/report_error_boundaries.rs", "crates/no-mistakes/src/ci/tests/report_error_boundaries.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/codebase/check_facts/file/program_walk/tests/nextjs_scope.rs", "crates/no-mistakes/src/codebase/check_facts/file/program_walk/tests/nextjs_scope.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/codebase/check_facts/head_calls_only_tests.rs", "crates/no-mistakes/src/codebase/check_facts/head_calls_only_tests.rs: test must use its corresponding source module", "crates/no-mistakes/src/codebase/check_facts.rs"],

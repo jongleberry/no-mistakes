@@ -80,6 +80,12 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
     flow.held_client
         .closure_guards
         .iter()
+        .filter(|guard| {
+            !flow
+                .parameters
+                .iter()
+                .any(|param| param.owner == guard.owner && param.name == guard.name)
+        })
         .map(|guard| ClosureGuard {
             owner: guard.owner.0,
             name: guard.name.clone(),

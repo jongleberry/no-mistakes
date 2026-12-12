@@ -77,6 +77,8 @@ const WORDINGS = [["`codebase-intel/README.md`", "codebase-intel/README (fixture
 // Keep code opaque even inside link labels. Use source slices because Markdown normalizes
 // whitespace in node values. Retain fence boundaries for the sentence cleanup pass.
 function protectCode(source) {
+  // The Markdown parser excludes a leading byte order mark from source offsets.
+  const bomLength = source.startsWith("\uFEFF") ? 1 : 0;
   const snippets = [];
   let text = "";
   let cursor = 0;
@@ -86,10 +88,12 @@ function protectCode(source) {
       return;
     }
     const { start, end } = node.position;
+    const startOffset = start.offset + bomLength;
+    const endOffset = end.offset + bomLength;
     const delimiter = node.type === "code" ? "```" : "`";
-    text += source.slice(cursor, start.offset) + delimiter + "\uE000" + snippets.length + delimiter;
-    snippets.push(source.slice(start.offset, end.offset));
-    cursor = end.offset;
+    text += source.slice(cursor, startOffset) + delimiter + "\uE000" + snippets.length + delimiter;
+    snippets.push(source.slice(startOffset, endOffset));
+    cursor = endOffset;
   }
   visit(fromMarkdown(source));
   return {

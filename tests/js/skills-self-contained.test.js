@@ -209,16 +209,21 @@ test("the copy check flags a title edit, a missing source, a missing copy, and a
   assert.match(unlisted[0].problem, /copies docs\/a\.md but is not listed/);
 });
 
-test("bundled references preserve source code while rewriting adjacent prose links", () => {
-  const { check, header } = require("../../scripts/skill-references.cjs");
-  const doc = "docs/sample.md";
-  const source = readFileSync(join(repoRoot, "fixtures/skill-references/sample.md"), "utf8");
-  const expected = header(doc) + source.replace("[notes](notes.md)", "notes");
-  const io = {
-    readDoc: () => source,
-    readCopy: () => expected,
-    listCopyFiles: () => [],
-  };
+test.each(["sample.md", "bom.md"])(
+  "bundled references preserve code and rewrite links in %s",
+  (file) => {
+    const { check, header } = require("../../scripts/skill-references.cjs");
+    const doc = `docs/${file}`;
+    const source = readFileSync(join(repoRoot, "fixtures/skill-references", file), "utf8");
+    const expected =
+      header(doc) +
+      source.replace("[notes](notes.md)", "notes").replace("[`sample`](notes.md)", "`sample`");
+    const io = {
+      readDoc: () => source,
+      readCopy: () => expected,
+      listCopyFiles: () => [],
+    };
 
-  assert.deepEqual(check([{ doc, kind: "pure" }], io), []);
-});
+    assert.deepEqual(check([{ doc, kind: "pure" }], io), []);
+  },
+);

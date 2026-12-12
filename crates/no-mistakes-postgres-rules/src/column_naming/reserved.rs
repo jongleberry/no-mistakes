@@ -16,7 +16,8 @@ pub(super) fn reserved_texts(
         .iter()
         .filter(|entry| {
             hits(&column.name, &entry.suffix)
-                && (entry.types.is_empty() || (type_known && type_ok(&column.data_type, entry)))
+                && (entry.types.is_empty()
+                    || (type_known && type_ok(column.authored_data_type(), entry)))
         })
         .filter(|entry| !satisfied(column, table, catalog, compiled, entry))
         .map(|entry| text(column, table, entry, compiled.follow))

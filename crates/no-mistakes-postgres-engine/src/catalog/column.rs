@@ -7,7 +7,7 @@ use serde::Deserialize;
 pub struct CatalogColumn {
     pub name: String,
     pub data_type: String,
-    pub catalog_array: bool,
+    pub authored_array_type: Option<String>,
     pub type_uncertainty: Option<ColumnTypeUncertainty>,
     pub nullable: bool,
     pub default_expression: Option<String>,
@@ -19,6 +19,12 @@ pub struct CatalogColumn {
 }
 
 impl CatalogColumn {
+    pub fn authored_data_type(&self) -> &str {
+        self.authored_array_type
+            .as_deref()
+            .unwrap_or(&self.data_type)
+    }
+
     fn shadowed_enum_schemas(&self) -> Option<&[String]> {
         self.type_uncertainty
             .as_ref()?
@@ -73,7 +79,7 @@ pub(super) struct SnapshotColumn {
     /// Required: a missing type must fail the load rather than become `""`.
     pub(super) data_type: String,
     #[serde(skip)]
-    pub(super) catalog_array: bool,
+    pub(super) authored_array_type: Option<String>,
     #[serde(skip)]
     pub(super) type_uncertainty: Option<ColumnTypeUncertainty>,
     #[serde(skip)]

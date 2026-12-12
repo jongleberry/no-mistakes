@@ -1,0 +1,18 @@
+postgresCatalog:
+  sqlInclude: [migrations/03_keys.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [pg_catalog._int4]
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      typeRules:
+        - types: [pg_catalog._int4]
+          namePattern: '^alias_'
+  - rule: postgres-finite-text-columns
+    scope: repository
+    options:
+      columnTypes: [pg_catalog._int4]
+      namePatterns: ['^id$']

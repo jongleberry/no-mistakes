@@ -42,7 +42,7 @@ struct Output {
 #[derive(Clone)]
 struct OutputType {
     data_type: String,
-    catalog_array: bool,
+    catalog_array: Option<String>,
     enum_type: Option<super::RelationKey>,
     domain_type: Option<String>,
     type_uncertainty: Option<ColumnTypeUncertainty>,
@@ -169,7 +169,7 @@ fn output_type(
     };
     Some(OutputType {
         data_type: scalar,
-        catalog_array: false,
+        catalog_array: None,
         enum_type: None,
         domain_type: None,
         type_uncertainty: None,

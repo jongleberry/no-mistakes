@@ -29,11 +29,12 @@ impl Compiled {
             .type_uncertainty
             .as_ref()
             .and_then(|uncertainty| uncertainty.possible_schemas.shadowed_enum());
-        self.type_matches(&column.data_type)
+        let data_type = column.authored_data_type();
+        self.type_matches(data_type)
             || self
                 .types
                 .iter()
-                .any(|candidate| may_match_type(&column.data_type, candidate, possible_schemas))
+                .any(|candidate| may_match_type(data_type, candidate, possible_schemas))
     }
 
     pub(super) fn matching_pattern(&self, name: &str) -> Option<&str> {

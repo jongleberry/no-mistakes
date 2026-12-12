@@ -44,6 +44,61 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.glyph_drafts.converted_ids"
         }
       ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "exact_key_types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 1,
+          "message": "migrations/03_keys.sql: column:public.glyph_keys.id: integer[] column name does not match ^alias_",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.glyph_keys (id pg_catalog._int4 PRIMARY KEY);",
+          "target": "column:public.glyph_keys.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 1,
+          "message": "migrations/03_keys.sql: column:public.glyph_keys.id: pg_catalog._int4 column name matches ^id$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "CREATE TABLE public.glyph_keys (id pg_catalog._int4 PRIMARY KEY);",
+          "target": "column:public.glyph_keys.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 2,
+          "message": "migrations/03_keys.sql: column:public.glyph_rekey.id: integer[] column name does not match ^alias_",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.glyph_rekey (id integer[] PRIMARY KEY);",
+          "target": "column:public.glyph_rekey.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 2,
+          "message": "migrations/03_keys.sql: column:public.glyph_rekey.id: pg_catalog._int4 column name matches ^id$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "CREATE TABLE public.glyph_rekey (id integer[] PRIMARY KEY);",
+          "target": "column:public.glyph_rekey.id"
+        },
+        {
+          "file": "migrations/03_keys.sql",
+          "line": 4,
+          "message": "migrations/03_keys.sql: constraint:public.glyph_other_keys.glyph_other_keys_pkey: primary key uses uuid[] column id; use one of pg_catalog._int4, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE public.glyph_other_keys (id uuid[] PRIMARY KEY);",
+          "target": "constraint:public.glyph_other_keys.glyph_other_keys_pkey"
+        }
+      ],
       "warnings": []
     }
   },
@@ -85,8 +140,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 5,
           "message": "migrations/02_widths.sql: column:public.glyph_widths.bounded_bit: column is an array (bit(5)[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
-          "sourceLine": "bounded_bit pg_catalog._bit(5)",
+          "sourceLine": "bounded_bit pg_catalog._bit(5),",
           "target": "column:public.glyph_widths.bounded_bit"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 6,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.span: column is an array (interval(3)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "span pg_catalog._interval(32767,3),",
+          "target": "column:public.glyph_widths.span"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 7,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.day_second: column is an array (interval day to second(5)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "day_second pg_catalog._interval(7176,5),",
+          "target": "column:public.glyph_widths.day_second"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 8,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.day_only: column is an array (interval day[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "day_only pg_catalog._interval(8),",
+          "target": "column:public.glyph_widths.day_only"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 9,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.any_span: column is an array (interval[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "any_span pg_catalog._interval",
+          "target": "column:public.glyph_widths.any_span"
         }
       ],
       "warnings": []

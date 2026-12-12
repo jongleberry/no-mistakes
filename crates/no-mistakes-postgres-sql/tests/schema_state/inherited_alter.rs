@@ -85,3 +85,37 @@ mod final_partitions;
 
 #[path = "review_5414_alter.rs"]
 mod review_5414_alter;
+
+#[test]
+fn builtin_array_aliases_survive_an_unrelated_type_drop() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-array-columns/fixture/builtin-array-type-identity/migrations",
+    );
+    let loaded = super::load_sql_files(&dir, &["01_bindings.sql", "02_widths.sql"]);
+    let files: Vec<_> = loaded
+        .iter()
+        .map(|(path, facts)| (path.as_str(), facts))
+        .collect();
+    let state = SchemaState::from_named_files(&files);
+    let drafts = state.relation("public", "glyph_drafts").unwrap();
+    assert!(drafts.coverage.columns.is_proven());
+    assert_eq!(drafts.columns.len(), 3);
+    assert!(drafts.columns[0].catalog_array.is_some());
+    assert!(drafts.columns[2].catalog_array.is_some());
+    let child = state.relation("public", "glyph_child").unwrap();
+    assert!(!child.coverage.columns.is_proven());
+    let widths = &state.relation("public", "glyph_widths").unwrap().columns;
+    let intervals: Vec<_> = widths[4..]
+        .iter()
+        .map(|col| col.catalog_data_type())
+        .collect();
+    assert_eq!(
+        intervals,
+        [
+            "interval(3)[]",
+            "interval day to second(5)[]",
+            "interval day[]",
+            "interval[]"
+        ]
+    );
+}

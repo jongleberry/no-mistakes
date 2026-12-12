@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 pub struct SchemaColumn {
     pub name: String,
     pub data_type: String,
-    /// Replay proved that a generated array alias belongs to pg_catalog.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub catalog_array: bool,
+    /// The bracket spelling of a confirmed pg_catalog array alias.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_array: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enum_type: Option<(String, String)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -53,6 +53,14 @@ pub struct SchemaColumn {
 }
 
 impl SchemaColumn {
+    pub fn catalog_data_type(&self) -> &str {
+        self.catalog_array.as_deref().unwrap_or(&self.data_type)
+    }
+
+    pub(crate) fn same_replay_type(&self, other: &Self) -> bool {
+        self.data_type == other.data_type && self.catalog_array == other.catalog_array
+    }
+
     /// Provenance for the current comment or an explicit removal.
     pub fn authored_comment_at(&self) -> Option<&SchemaProvenance> {
         self.comment_provenance

@@ -11,7 +11,7 @@ pub(super) fn require_text(
 ) -> Option<String> {
     let require = compiled.require.as_ref()?;
     if column.generated.is_some()
-        || !lists_type(&require.types, &column.data_type)
+        || !lists_type(&require.types, column.authored_data_type())
         || catalog
             .skipped()
             .dropped_foreign_key(&table.name, &column.name)
@@ -83,7 +83,7 @@ fn exempt_matches(
         !ignored(&table.name, compiled)
             && table.columns.iter().any(|column| {
                 column.generated.is_none()
-                    && lists_type(&require.types, &column.data_type)
+                    && lists_type(&require.types, column.authored_data_type())
                     && require.pattern.is_match(&column.name)
                     && pattern.is_match(&column.name)
                     && !in_foreign_key(table, &column.name)

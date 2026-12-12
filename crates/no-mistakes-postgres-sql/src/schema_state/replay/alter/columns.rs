@@ -17,16 +17,14 @@ pub(super) fn set_type(
 ) {
     let binding = super::super::columns::bind_type(state, type_name);
     let domain_type = binding.domain_name(data_type);
-    let catalog_array = binding.catalog_array(catalog_array);
+    let catalog_array = binding.catalog_array(catalog_array).map(str::to_owned);
     let uncertainty = binding.uncertainty(provenance);
     for target in targets {
         let relation = state.relations.get_mut(&target).expect("ALTER target");
         let columns = &mut relation.columns;
         if let Some(column) = columns.iter_mut().find(|column| column.name == name) {
-            catalog_array
-                .unwrap_or(data_type)
-                .clone_into(&mut column.data_type);
-            column.catalog_array = catalog_array.is_some();
+            data_type.clone_into(&mut column.data_type);
+            column.catalog_array.clone_from(&catalog_array);
             column.enum_type.clone_from(&binding.enum_type);
             column.domain_type.clone_from(&domain_type);
             column.type_uncertainty.clone_from(&uncertainty);

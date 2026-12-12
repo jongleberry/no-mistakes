@@ -13,8 +13,10 @@ The rule reads schema facts replayed from configured migration SQL; when migrati
 
 The rule emits one finding per failing primary-key or foreign-key constraint and
 lists invalid columns in the constraint's declared order. Type names compare
-case-insensitively to `allowedTypes`, using the catalog's exact `data_type`;
-domains do not inherit the type of their base. `character varying(32)` is
+case-insensitively to `allowedTypes`, using the catalog's exact `data_type`.
+For a confirmed built-in array alias in a migration, the rule matches the
+authored spelling, such as `pg_catalog._int4`. Domains keep their own type
+names. `character varying(32)` is
 displayed as `character varying` in messages, but type matching retains the
 catalog value. With `allowEnumTypes: true`, catalog enum types are allowed.
 Unresolved migration types produce a schema-evidence warning and are omitted

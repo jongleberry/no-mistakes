@@ -8,7 +8,7 @@ fn column(name: &str, data_type: &str) -> CatalogColumn {
     CatalogColumn {
         name: name.to_string(),
         data_type: data_type.to_string(),
-        catalog_array: false,
+        authored_array_type: None,
         type_uncertainty: None,
         nullable: true,
         default_expression: None,

@@ -19,7 +19,7 @@ pub(super) fn collect<'a, 'b>(
                 .map(|evidence| &evidence.origin);
             let matches = match unresolved {
                 Some(_) => compiled.type_may_match(column),
-                None => !unresolved_only && compiled.type_matches(&column.data_type),
+                None => !unresolved_only && compiled.type_matches(column.authored_data_type()),
             };
             if !matches || !candidate(catalog, column, table, compiled) {
                 return None;
@@ -28,7 +28,7 @@ pub(super) fn collect<'a, 'b>(
             Some(Seen {
                 table: &table.name,
                 column: &column.name,
-                data_type: &column.data_type,
+                data_type: column.authored_data_type(),
                 unresolved,
                 ignored,
                 complete_values: !catalog

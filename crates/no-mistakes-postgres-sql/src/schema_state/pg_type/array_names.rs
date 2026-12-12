@@ -2,6 +2,8 @@ use super::function::builtin_display_name;
 use crate::schema_state::SqlQualifiedName;
 use sqlparser::ast::{DataType, TypeModifier};
 
+mod interval;
+
 /// Whether PostgreSQL could generate an array type with this name for the element.
 /// An independently declared type can have the same spelling.
 pub fn may_name_generated_array(name: &str, element: &str) -> bool {
@@ -61,7 +63,12 @@ pub(in crate::schema_state) fn catalog_array_display(
     }
     let physical = crate::migration::pg_catalog_type_alias(&name.name)?;
     let element = physical.strip_prefix("pg_catalog.")?.strip_suffix("[]")?;
-    Some(format!("{}[]", format_element(element, modifiers)))
+    let element = if element == "interval" {
+        interval::display(modifiers)?
+    } else {
+        format_element(element, modifiers)
+    };
+    Some(format!("{element}[]"))
 }
 
 fn format_element(element: &str, modifiers: &[TypeModifier]) -> String {

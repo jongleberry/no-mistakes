@@ -135,7 +135,7 @@ fn invalidate_untracked_type_dependents(
         .iter()
         .filter(|(_, relation)| {
             relation.columns.iter().any(|column| {
-                if column.catalog_array {
+                if column.catalog_array.is_some() {
                     return false;
                 }
                 let parts = crate::decoded_parts(

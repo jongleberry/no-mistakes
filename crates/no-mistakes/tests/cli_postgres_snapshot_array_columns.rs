@@ -135,7 +135,11 @@ fn postgres_builtin_array_type_identity_check_json_snapshot() {
         "fixture",
         "builtin-array-type-identity",
     );
-    let cases = [("bindings", "bindings.yml"), ("widths", "catalog.yml")]
-        .map(|(label, config)| (label, root.clone(), root.join(config)));
+    let cases = [
+        ("bindings", "bindings.yml"),
+        ("widths", "catalog.yml"),
+        ("exact_key_types", "keys.yml"),
+    ]
+    .map(|(label, config)| (label, root.clone(), root.join(config)));
     assert_saved_fixture("postgres_builtin_array_type_identity", &cases);
 }

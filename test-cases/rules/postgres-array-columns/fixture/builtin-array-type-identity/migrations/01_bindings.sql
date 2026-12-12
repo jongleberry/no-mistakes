@@ -14,3 +14,6 @@ CREATE TABLE public.glyph_styles (
     builtin_ids pg_catalog._uuid,
     enum_values public.uuid[]
 );
+
+CREATE TABLE public.glyph_parent (ids uuid[]);
+CREATE TABLE public.glyph_child (ids pg_catalog._uuid) INHERITS (public.glyph_parent);

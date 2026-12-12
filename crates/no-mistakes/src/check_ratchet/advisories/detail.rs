@@ -33,8 +33,11 @@ pub(in crate::check_ratchet) fn without_helper_lines(detail: &str) -> std::borro
 // invocation coordinates explain that edge but can move independently.
 fn callback_identity(message: &str) -> Option<String> {
     if message.starts_with("per-item callback argument to `") {
-        let (base, _) = message.split_once(" has an unresolved target via ")?;
-        return Some(format!("{base} has an unresolved target"));
+        let (base, trace) = message.split_once(" has an unresolved target via ")?;
+        let occurrence = trace
+            .rfind(" (occurrence ")
+            .map_or("", |start| &trace[start..]);
+        return Some(format!("{base} has an unresolved target{occurrence}"));
     }
     let (summary, path) = message.rsplit_once("` via ")?;
     let (_, argument) = summary.rsplit_once("per-item callback argument `")?;

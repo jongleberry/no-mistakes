@@ -76,6 +76,7 @@ impl PerItemParamIndex {
             param_call_sites.insert(key, site.owner);
         }
         let ctx = PropagateCtx {
+            exempt_capped_cursor_page_reads,
             graph,
             facts,
             file_params: &self.file_params,
@@ -87,6 +88,7 @@ impl PerItemParamIndex {
         propagate_transitive(&ctx, &mut params);
         let incomplete_params = incomplete_params(&ctx);
         EffectParamIndex {
+            exempt_capped_cursor_page_reads,
             shared: self,
             params,
             incomplete_params,

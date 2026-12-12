@@ -17,7 +17,8 @@ pub(crate) fn extract_import_facts_with_forwarders(
         query_chunk_proofs: plan.query_chunk_proofs,
         value_flow: plan.needs_value_flow(),
         identifier_provenance: plan.identifier_provenance,
-        call_eligibility: plan.call_eligibility,
+        // Per-item callback propagation also needs dead ranges and parameter spans.
+        call_eligibility: plan.call_eligibility || (plan.per_item_calls && plan.value_flow),
         scoped_transaction_handles: plan.scoped_transaction_handles,
         held_client_facts: plan.held_client_facts,
     };

@@ -32,7 +32,6 @@ pub(crate) fn check_with_graph_and_session(
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let root = root.as_path();
     let mut findings = Vec::new();
-    let mut downstream = Vec::new();
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         config::validate(&options, config)?;
@@ -180,7 +179,6 @@ pub(crate) fn check_with_graph_and_session(
                     excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets, session,
                 },
                 arg_candidates,
-                &mut downstream,
                 &mut findings,
             );
         }
@@ -188,11 +186,11 @@ pub(crate) fn check_with_graph_and_session(
             allow::finish(root, facts, sources, &filter, &options, &audit)
                 .into_iter()
                 .chain(languages::collect(root, config, application, &options, &audit, session)?)
-                .map(|finding| (0, finding)),
+                .map(|finding| traces::Pending::new(0, finding)),
         );
     }
-    callback_params::account_downstream(root, sources, downstream, suppressed, &mut findings);
-    Ok(traces::finalize_findings(findings))
+    traces::label_findings(&mut findings);
+    Ok(callback_params::account_downstream(root, sources, findings, suppressed))
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod allow_tests;

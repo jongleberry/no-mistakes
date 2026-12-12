@@ -152,3 +152,45 @@ async function stored() {
 export function deferred(ids: number[]) {
   for (const id of ids) store.map(stored);
 }
+
+class Store {
+  static get page() { return load(write); }
+}
+function getPage() { return Store.page; }
+export function getterLoop(ids: number[]) {
+  for (const id of ids) getPage();
+}
+async function pair(execute: Execute, ids: number[]) {
+  for (const id of ids) await execute(id); for (const id of ids) await execute(id);
+}
+export async function checkPair(ids: number[]) {
+  await pair(write, ids);
+  await load(write); await load(write);
+}
+
+const skipped = {
+  map(callback: () => Promise<void>, result = callback()) {
+    return result;
+  },
+};
+
+const dead = {
+  map(callback: () => Promise<void>) {
+    if (false) return callback();
+  },
+};
+
+async function skippedDefault() {
+  await load(write);
+}
+
+async function deadBranch() {
+  await load(write);
+}
+
+export function neverCalled(ids: number[]) {
+  for (const id of ids) {
+    skipped.map(skippedDefault, Promise.resolve());
+    dead.map(deadBranch);
+  }
+}

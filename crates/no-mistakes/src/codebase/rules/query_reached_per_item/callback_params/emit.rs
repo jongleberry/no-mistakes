@@ -1,8 +1,8 @@
 use super::super::allow as allow_rules;
 use super::super::config::{Allowance, Options};
+use super::super::traces::Pending;
 use super::super::traces::{build_finding, prefer_nontransaction, shortest, Reach, SiteFinding};
 use super::super::NodeId;
-use super::accounting::Downstream;
 use super::{ArgOutcome, CallbackArgCandidate};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::allow_audit::AllowAudit;
@@ -28,8 +28,7 @@ pub(in super::super) struct EmitContext<'a> {
 pub(in super::super) fn emit_findings(
     ctx: &EmitContext<'_>,
     arg_candidates: Vec<CallbackArgCandidate<'_>>,
-    downstream: &mut Vec<Downstream>,
-    findings: &mut Vec<(u32, RuleFinding)>,
+    findings: &mut Vec<Pending>,
 ) {
     for candidate in arg_candidates {
         if ctx
@@ -76,10 +75,10 @@ pub(in super::super) fn emit_findings(
                     && ctx.disabled(&invocation.file, invocation.line)
                     && !ctx.disabled(&site.file, site.line)
                 {
-                    location = Some((source, invocation.line as usize, invocation.offset));
+                    location = Some((source, invocation.line as usize));
                 }
             }
-            let item = if let Some(mut reach) = reach.clone() {
+            let mut item = if let Some(mut reach) = reach.clone() {
                 path.append(&mut reach.path);
                 reach.path = path;
                 build_finding(
@@ -102,13 +101,11 @@ pub(in super::super) fn emit_findings(
                         .message
                         .push_str(&format!(" via {}", path.join(" → ")));
                 }
-                (site.offset, finding)
+                Pending::new(site.offset, finding)
             };
-            if let Some(source) = location {
-                downstream.push((item, source));
-            } else {
-                findings.push(item);
-            }
+            item.invocation = route.origin.map(|id| ctx.index.direct_params[id].offset);
+            item.downstream = location;
+            findings.push(item);
         }
     }
 }

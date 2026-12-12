@@ -4,25 +4,27 @@ use no_mistakes_rule_kernel::suppression::{
 };
 use std::path::Path;
 
-// Both physical call offsets participate in deduplication before projecting
-// into the public ledger, which only has line-level locations.
-pub(in super::super) type Downstream = ((u32, RuleFinding), (String, usize, u32));
-
 pub(in super::super) fn account_downstream(
     root: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-    mut downstream: Vec<Downstream>,
+    pending: Vec<super::super::traces::Pending>,
     suppressed: &mut Vec<SuppressedFinding>,
-    findings: &mut Vec<(u32, RuleFinding)>,
-) {
+) -> Vec<RuleFinding> {
+    let mut findings = Vec::new();
+    let mut downstream = Vec::new();
+    for item in pending {
+        if let Some(source) = item.downstream {
+            downstream.push((item.finding, source));
+        } else {
+            findings.push(item.finding);
+        }
+    }
     if let Some(sources) = sources {
-        downstream.sort();
-        downstream.dedup();
         suppressed.extend(suppress_domain_findings_with_source_locations(
             root,
             &mut downstream,
             sources,
-            |((_, finding), _)| SuppressionTarget {
+            |(finding, _)| SuppressionTarget {
                 domain: if finding.causes.is_empty() {
                     "rules"
                 } else {
@@ -34,8 +36,10 @@ pub(in super::super) fn account_downstream(
                 reason: &finding.message,
                 identity: None,
             },
-            |(_, (file, line, _))| Some((file.as_str(), Some(*line))),
+            |(_, (file, line))| Some((file.as_str(), Some(*line))),
         ));
-        findings.extend(downstream.into_iter().map(|(item, _)| item));
     }
+    findings.extend(downstream.into_iter().map(|(item, _)| item));
+    findings.sort();
+    findings
 }

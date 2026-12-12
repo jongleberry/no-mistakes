@@ -115,7 +115,26 @@ pub(super) struct SiteFinding<'a> {
     pub base_message: &'a str,
 }
 
-pub(super) fn build_finding(meta: SiteFinding<'_>, reach: &Reach) -> (u32, super::RuleFinding) {
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Pending {
+    caller: u32,
+    pub finding: super::RuleFinding,
+    pub invocation: Option<u32>,
+    pub downstream: Option<(String, usize)>,
+}
+
+impl Pending {
+    pub(super) fn new(caller: u32, finding: super::RuleFinding) -> Self {
+        Self {
+            caller,
+            finding,
+            invocation: None,
+            downstream: None,
+        }
+    }
+}
+
+pub(super) fn build_finding(meta: SiteFinding<'_>, reach: &Reach) -> Pending {
     let mut path = reach.path.clone();
     if let Some(caller) = meta.caller {
         path.insert(0, caller.to_string());
@@ -126,7 +145,7 @@ pub(super) fn build_finding(meta: SiteFinding<'_>, reach: &Reach) -> (u32, super
     } else {
         ""
     };
-    (
+    Pending::new(
         meta.offset,
         super::RuleFinding {
             causes: Vec::new(),
@@ -146,27 +165,20 @@ pub(super) fn build_finding(meta: SiteFinding<'_>, reach: &Reach) -> (u32, super
 
 /// Keep repeated physical calls on the same line distinct while deduplicating
 /// an occurrence selected by overlapping rule applications.
-pub(super) fn finalize_findings(
-    mut findings: Vec<(u32, super::RuleFinding)>,
-) -> Vec<super::RuleFinding> {
+pub(super) fn label_findings(findings: &mut Vec<Pending>) {
     findings.sort();
     findings.dedup();
     let mut totals = BTreeMap::new();
-    for (_, finding) in &findings {
-        *totals.entry(finding.clone()).or_insert(0usize) += 1;
+    for item in findings.iter() {
+        *totals.entry(item.finding.clone()).or_insert(0usize) += 1;
     }
     let mut seen = BTreeMap::new();
-    let mut findings = findings
-        .into_iter()
-        .map(|(_, mut finding)| {
-            if totals.get(&finding).copied().unwrap_or_default() > 1 {
-                let occurrence = seen.entry(finding.clone()).or_insert(0usize);
-                *occurrence += 1;
-                finding.message = format!("{} (occurrence {})", finding.message, occurrence);
-            }
-            finding
-        })
-        .collect::<Vec<_>>();
-    findings.sort();
-    findings
+    for item in findings {
+        let finding = &mut item.finding;
+        if totals.get(finding).copied().unwrap_or_default() > 1 {
+            let occurrence = seen.entry(finding.clone()).or_insert(0usize);
+            *occurrence += 1;
+            finding.message = format!("{} (occurrence {})", finding.message, occurrence);
+        }
+    }
 }

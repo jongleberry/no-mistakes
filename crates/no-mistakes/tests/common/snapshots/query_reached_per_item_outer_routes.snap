@@ -87,6 +87,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "routes.mts",
           "import": "load",
+          "line": 157,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via Store/page → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "static get page() { return load(write); }",
+          "target": "postgres: Store/page → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
           "line": 50,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via one → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
@@ -110,6 +119,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "return load(write);",
           "target": "postgres: nested → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "pair",
+          "line": 167,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `pair` reaches `postgres` via checkPair → pair → execute (routes.mts:164) → write (occurrence 1)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await pair(write, ids);",
+          "target": "postgres: checkPair → pair → execute (routes.mts:164) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "pair",
+          "line": 167,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `pair` reaches `postgres` via checkPair → pair → execute (routes.mts:164) → write (occurrence 2)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await pair(write, ids);",
+          "target": "postgres: checkPair → pair → execute (routes.mts:164) → write"
         },
         {
           "file": "routes.mts",
@@ -175,6 +202,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "routes.mts",
           "line": 149,
           "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via stored → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 168,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via checkPair → load → pages → execute (pages.mts:5) → write (occurrence 1)",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "await load(write); await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 168,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via checkPair → load → pages → execute (pages.mts:5) → write (occurrence 2)",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "await load(write); await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 184,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via skippedDefault → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 188,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via deadBranch → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
           "sourceFile": "pages.mts",
           "sourceLine": "await load(write);"

@@ -98,7 +98,9 @@ does not count as an independent outer loop, so the inner directive still
 applies. Suppress at the caller when the justification applies only there.
 
 A call can produce several findings. Two loops invoking the same parameter
-produce two traces. If one callback reaches a sink and another has an unresolved
+produce two traces. When calls on one line would produce identical messages,
+the findings and suppression reasons include occurrence numbers. If one
+callback reaches a sink and another has an unresolved
 target, the caller gets both the finding and an advisory. This can add entries
 to an advisory baseline. Moving the invocation within the helper leaves the
 existing caller fingerprint unchanged.

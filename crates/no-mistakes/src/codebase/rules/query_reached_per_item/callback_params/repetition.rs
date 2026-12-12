@@ -31,7 +31,10 @@ impl<'a> Repetition<'a> {
         let mut calls = FxHashMap::default();
         let mut pending = Vec::new();
         for site in graph.resolved_call_sites() {
-            if excluded.contains(&(site.file.clone(), site.offset, site.source_callee.clone())) {
+            if !super::usable_ts(facts, &site.file)
+                .is_some_and(|ts| site.is_reachable(ts) && !site.in_conditional_parameters(ts))
+                || excluded.contains(&(site.file.clone(), site.offset, site.source_callee.clone()))
+            {
                 continue;
             }
             let custom = positions
@@ -62,7 +65,14 @@ impl<'a> Repetition<'a> {
                     pending.push((file, id));
                 }
             }
-            if site.invocation == InvocationKind::Call || custom.is_some() {
+            if matches!(
+                site.invocation,
+                InvocationKind::Call
+                    | InvocationKind::Get
+                    | InvocationKind::Set
+                    | InvocationKind::Construct
+            ) || custom.is_some()
+            {
                 if let Some(id) = site.caller_id {
                     calls
                         .entry((&site.file, id))

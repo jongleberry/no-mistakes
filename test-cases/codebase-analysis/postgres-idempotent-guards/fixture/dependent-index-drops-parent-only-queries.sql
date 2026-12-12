@@ -7,3 +7,7 @@ INSERT INTO public.parcels_north (region, related_region, details)
 VALUES (1, $1, jsonb_build_object('relatedId', $1));
 INSERT INTO public.parcels_north (region, details)
 VALUES (2, jsonb_build_object('relatedId', $1));
+SELECT booking.id FROM public.reservations AS booking
+WHERE booking.id IN (SELECT candidate_id + 0 FROM public.parcels WHERE region = $1);
+SELECT booking.id FROM public.reservations AS booking
+WHERE booking.id IN (SELECT related_region + 0 FROM public.parcels WHERE region = $1);

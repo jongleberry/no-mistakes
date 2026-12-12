@@ -11,7 +11,7 @@ pub(super) fn reads_outer(reads: &[SqlBareRead], catalog: &SchemaCatalog) -> boo
     reads.iter().any(|read| {
         !SYSTEM_COLUMNS.contains(&read.column.as_str())
             && read.tables.iter().all(|table| {
-                catalog.bounded_relation(table).is_some_and(|table| {
+                catalog.bounded_proof_relation(table).is_some_and(|table| {
                     table
                         .columns
                         .iter()

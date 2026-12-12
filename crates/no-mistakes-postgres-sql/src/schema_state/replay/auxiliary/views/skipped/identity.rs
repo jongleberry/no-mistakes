@@ -13,7 +13,16 @@ pub(super) fn record_rename(state: &mut SchemaState, source: &RelationKey, new: 
         {
             return
         }
-        // The old occupant and its dependents cannot survive freeing this name.
+        // A move frees the name without dropping the old occupant's dependents.
+        Some(relation)
+            if relation
+                .view
+                .as_ref()
+                .is_some_and(|view| view.identity_uncertain) =>
+        {
+            Default::default()
+        }
+        // A cascade frees it by dropping the dependents too.
         Some(_) => super::dependent_view_keys(state, std::slice::from_ref(&destination)),
     };
     // Capture column evidence before the conditional DDL invalidates it.

@@ -50,7 +50,7 @@ pub fn join_reads(table: &TableWithJoins, columns: &mut BTreeSet<String>) {
     }
 }
 
-pub(super) fn join_constraint(operator: &JoinOperator) -> Option<&JoinConstraint> {
+pub(crate) fn join_constraint(operator: &JoinOperator) -> Option<&JoinConstraint> {
     use JoinOperator::*;
     Some(match operator {
         Join(value)

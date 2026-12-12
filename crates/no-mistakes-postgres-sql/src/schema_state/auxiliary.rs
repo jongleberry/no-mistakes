@@ -28,6 +28,8 @@ pub struct SchemaView {
     // The original binding still drives replay. Only observed reads can select a rename.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) conditional_renames: BTreeSet<ConditionalRename>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub natural_join_columns: Option<BTreeSet<String>>,
     pub definition: String,
     pub dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]

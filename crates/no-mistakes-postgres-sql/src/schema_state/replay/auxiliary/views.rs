@@ -92,6 +92,9 @@ pub(in crate::schema_state::replay) fn create(
         || function_calls.has_unbound_call();
     let definition = definition.unwrap_or_else(|| create.query.to_string());
     let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
+    let natural_join_columns = dependencies_complete
+        .then(|| columns::natural_join_columns(&create.query, state, &dependencies))
+        .flatten();
     let direct_columns = if dependencies.len() == 1 {
         dependencies
             .first()
@@ -154,6 +157,7 @@ pub(in crate::schema_state::replay) fn create(
             view: Some(SchemaView {
                 definition,
                 direct_columns,
+                natural_join_columns,
                 type_dependencies: types.named_types,
                 type_candidates: types.candidates,
                 type_candidate_search_path,

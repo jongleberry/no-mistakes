@@ -29,6 +29,10 @@ A whole-row reference can follow the rename when no column shadows either name.
 It does not count as a read of a same-named column on another table.
 A changed join source, a different `USING` column set or an ambiguous column
 binding leaves an evidence gap.
+For a single natural join between two known sources, replay uses the common
+columns at view creation to verify the catalog’s explicit `USING` clause.
+Moving a view aside preserves its dependents. Dropping it with `CASCADE`
+removes them.
 A view that may have survived a cascade remains a write-only evidence gap
 until a catalog establishes its absence or supplies a compatible definition.
 A view that reads only system relations outside the catalog projection

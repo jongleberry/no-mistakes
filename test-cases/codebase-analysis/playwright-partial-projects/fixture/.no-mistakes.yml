@@ -6,3 +6,8 @@ tests:
   playwright:
     frontendRoot: app
     configs: playwright.config.ts
+test_plan:
+  playwright:
+    environments:
+      all:
+        all: true

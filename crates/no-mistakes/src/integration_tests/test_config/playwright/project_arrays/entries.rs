@@ -22,7 +22,10 @@ pub(in crate::integration_tests::test_config::playwright) fn resolve(
     path: &Path,
     resolver: &dyn ImportResolution,
 ) -> Result<(Vec<Options>, bool)> {
-    let mut options = project_options_inner(program, object, source, path, resolver)?;
+    let Some(mut options) = project_options_inner(program, object, source, path, resolver)? else {
+        // With no list the root itself is the default project.
+        return Ok((Vec::new(), true));
+    };
     let complete = !options.is_empty()
         && !options
             .iter()

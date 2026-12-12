@@ -63,7 +63,7 @@ fn project_options_inner(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<Vec<Options>> {
+) -> Result<Option<Vec<Options>>> {
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
@@ -79,7 +79,7 @@ fn project_options_inner(
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
     };
-    root_spreads::project_options(object, &mut ctx).map(|options| options.unwrap_or_default())
+    root_spreads::project_options(object, &mut ctx)
 }
 
 use entries::array_options;

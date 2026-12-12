@@ -56,10 +56,11 @@ pub(super) fn apply(
         return Ok(());
     }
     if matches!(args.framework, None | Some(TestFramework::Playwright)) {
-        if prepared.graph_is_initialized() {
-            let (graph, _) = prepared.graph_with_json_assets()?;
-            apply_project_warnings(&prepared.root, graph, plan);
-        }
+        apply_project_warnings(
+            &prepared.root,
+            &prepared.unresolved_playwright_projects()?,
+            plan,
+        );
         let warnings = prepared.playwright_matcher_fallbacks(plan)?;
         if !warnings.is_empty() {
             plan.fallback_triggered = true;
@@ -87,10 +88,9 @@ pub(super) fn apply(
 
 pub(super) fn apply_project_warnings(
     root: &std::path::Path,
-    graph: &crate::codebase::dependencies::graph::DepGraph,
+    configs: &[(std::path::PathBuf, u32)],
     plan: &mut TestPlan,
 ) {
-    let configs = graph.unresolved_playwright_projects();
     if configs.is_empty() {
         return;
     }

@@ -61,6 +61,10 @@ pub(super) fn finish(
         fallback_reason: vitest_fallback.map(|fallback| fallback.reason),
         ..Default::default()
     };
-    crate::tests::unresolved_config::apply_project_warnings(root, &impact_graph.graph, &mut plan);
+    crate::tests::unresolved_config::apply_project_warnings(
+        root,
+        impact_graph.graph.unresolved_playwright_projects(),
+        &mut plan,
+    );
     plan
 }

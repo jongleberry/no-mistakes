@@ -82,7 +82,16 @@ fn parse_program_partial(
         ));
     };
     let root_options = parse_options(root_object, source, path, &bindings)?;
-    let project_objects = project_objects(root_object);
+    let mut project_objects = project_objects(root_object);
+    if graph.is_some()
+        && root_object
+            .properties
+            .iter()
+            .any(|p| matches!(p, oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_)))
+    {
+        // A root spread can supply or override the list, even after a literal array.
+        project_objects.push(None);
+    }
 
     if project_objects.is_empty() {
         return Ok((
@@ -137,7 +146,7 @@ fn parse_program_partial(
             config_dir,
             &root_options,
         )?;
-        if complete {
+        if complete && super::ast_nav::method_property(root_object, "projects").is_none() {
             failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
         }
         // Runner resolution visits the whole list in source order, including

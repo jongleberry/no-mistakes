@@ -119,6 +119,10 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     };
     let empty = load("empty.config.ts").unwrap();
     assert_eq!(empty.projects.len(), 1);
+    assert!(load("spread.config.ts")
+        .err()
+        .unwrap()
+        .is::<super::UnresolvedProjects>());
     let error = load("partial.config.ts")
         .err()
         .expect("unknown imported spread");

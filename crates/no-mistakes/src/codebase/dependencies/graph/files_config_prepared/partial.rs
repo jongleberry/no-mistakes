@@ -1,5 +1,5 @@
 impl PreparedGraphConfig {
-    pub(crate) fn unresolved_projects(&self) -> Vec<(PathBuf, u32)> {
+    pub fn unresolved_projects(&self) -> Vec<(PathBuf, u32)> {
         self.unresolved_projects.lock().unwrap().iter().cloned().collect()
     }
     fn playwright_scope(&self) -> crate::codebase::playwright_hooks::PlaywrightGraphScope<'_> {

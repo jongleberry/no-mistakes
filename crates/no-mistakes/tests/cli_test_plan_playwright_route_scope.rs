@@ -446,3 +446,37 @@ fn partial_projects_obey_strict_config_policy() {
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("playwright.config.ts:6: Cannot determine all Playwright projects"));
 }
+
+#[test]
+fn run_all_keeps_partial_project_diagnostics_without_dependency_traversal() {
+    let fixture_name = "playwright-partial-projects";
+    let args = [
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "src/title.ts",
+        "--environment",
+        "all",
+    ];
+    let plan = report_for(fixture_name, &args);
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "browser/orders.spec.ts"
+    );
+    assert_eq!(plan["warnings"][0]["line"], 6);
+    let root = fixture(fixture_name);
+    let mut strict = args.to_vec();
+    strict.extend([
+        "--root",
+        root.to_str().unwrap(),
+        "--unresolved-config",
+        "error",
+        "--json",
+    ]);
+    let output = run(&strict);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("Cannot determine all Playwright projects"));
+}

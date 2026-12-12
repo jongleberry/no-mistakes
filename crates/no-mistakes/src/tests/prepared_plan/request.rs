@@ -152,6 +152,21 @@ impl PreparedTestPlanRequest {
         self.graph_builds.load(Ordering::Relaxed)
     }
 
+    pub(in crate::tests) fn unresolved_playwright_projects(
+        &self,
+    ) -> anyhow::Result<Vec<(PathBuf, u32)>> {
+        // Run-all environments select from discovery without building dependency edges.
+        if !self.graph_is_initialized() && self.playwright_projects().is_some() {
+            self.prepared_graph_config.scoped_playwright_fact_plan(
+                &self.root,
+                &self.tsconfig,
+                &self.visible_paths,
+                Some(&self.tsconfig_catalog),
+            )?;
+        }
+        Ok(self.prepared_graph_config.unresolved_projects())
+    }
+
     pub(crate) fn playwright_projects(
         &self,
     ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {

@@ -27,6 +27,7 @@ pub(crate) fn check_with_graph_and_session(
     facts: &CheckFactMap,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    suppressed: &mut Vec<no_mistakes_rule_kernel::suppression::SuppressedFinding>,
 ) -> Result<Vec<RuleFinding>> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let root = root.as_path();
@@ -178,6 +179,7 @@ pub(crate) fn check_with_graph_and_session(
                     excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets, session,
                 },
                 arg_candidates,
+                suppressed,
                 &mut findings,
             );
         }

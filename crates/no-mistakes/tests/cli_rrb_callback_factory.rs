@@ -105,3 +105,22 @@ fn query_reached_per_item_callback_awaited_member_selector_check_json_snapshot()
         ],
     );
 }
+
+#[test]
+fn query_reached_per_item_forwarded_suppression_check_json_snapshot() {
+    let dir = "query-reached-per-item/forwarded-executor";
+    let reports = super::super::super::check_json_snapshot::assert_saved_fixture_report(
+        "query_reached_per_item_forwarded_suppression",
+        &[rule("forwarded", dir, ".no-mistakes.yml")],
+        &[],
+        &["--include-suppressed"],
+    );
+    let records = reports["forwarded"]["report"]["suppressed"]
+        .as_array()
+        .unwrap();
+    for line in [53, 54] {
+        assert!(records
+            .iter()
+            .any(|record| record["line"] == line && record["directive"]["line"] == 8));
+    }
+}

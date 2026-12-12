@@ -7,6 +7,9 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
+use no_mistakes_rule_kernel::suppression::{
+    suppress_domain_findings_with_source_locations, SuppressedFinding, SuppressionTarget,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -27,8 +30,10 @@ pub(in super::super) struct EmitContext<'a> {
 pub(in super::super) fn emit_findings(
     ctx: &EmitContext<'_>,
     arg_candidates: Vec<CallbackArgCandidate<'_>>,
+    suppressed: &mut Vec<SuppressedFinding>,
     findings: &mut Vec<(u32, RuleFinding)>,
 ) {
+    let mut downstream = Vec::new();
     for candidate in arg_candidates {
         if ctx
             .reported_offsets
@@ -60,7 +65,7 @@ pub(in super::super) fn emit_findings(
         for (origin, mut path) in candidate.routes {
             let site = candidate.site;
             path.insert(0, site.source_callee.clone());
-            let mut location = (file.clone(), site.line, site.offset);
+            let mut location = None;
             if let Some(id) = origin {
                 let invocation = &ctx.index.direct_params[id];
                 let source = relative_slash_path(ctx.root, &invocation.file);
@@ -73,36 +78,63 @@ pub(in super::super) fn emit_findings(
                 if ctx.disabled(&invocation.file, invocation.line)
                     && !ctx.disabled(&site.file, site.line)
                 {
-                    location = (source, invocation.line, invocation.offset);
+                    location = Some((source, invocation.line as usize));
                 }
             }
-            let (file, line, offset) = location;
-            let Some(mut reach) = reach.clone() else {
-                let mut finding = unresolved_finding(site, file, line as usize);
+            let item = if let Some(mut reach) = reach.clone() {
+                path.append(&mut reach.path);
+                reach.path = path;
+                build_finding(
+                    SiteFinding {
+                        file: file.clone(),
+                        line: site.line,
+                        offset: site.offset,
+                        construct: "per-item callback argument",
+                        callee: &site.source_callee,
+                        kind: ctx.kind,
+                        caller: site.caller.as_deref(),
+                        base_message: ctx.message,
+                    },
+                    &reach,
+                )
+            } else {
+                let mut finding = unresolved_finding(site, file.clone(), site.line as usize);
                 if origin.is_some() {
                     finding
                         .message
                         .push_str(&format!(" via {}", path.join(" → ")));
                 }
-                findings.push((offset, finding));
-                continue;
+                (site.offset, finding)
             };
-            path.append(&mut reach.path);
-            reach.path = path;
-            findings.push(build_finding(
-                SiteFinding {
-                    file,
-                    line,
-                    offset,
-                    construct: "per-item callback argument",
-                    callee: &site.source_callee,
-                    kind: ctx.kind,
-                    caller: site.caller.as_deref(),
-                    base_message: ctx.message,
-                },
-                &reach,
-            ));
+            if let Some(source) = location {
+                downstream.push((item, source));
+            } else {
+                findings.push(item);
+            }
         }
+    }
+    if let Some(sources) = ctx.sources {
+        downstream.sort();
+        downstream.dedup();
+        suppressed.extend(suppress_domain_findings_with_source_locations(
+            ctx.root,
+            &mut downstream,
+            sources,
+            |((_, finding), _)| SuppressionTarget {
+                domain: if finding.causes.is_empty() {
+                    "rules"
+                } else {
+                    "advisories"
+                },
+                rule: &finding.rule,
+                file: &finding.file,
+                line: Some(finding.line),
+                reason: &finding.message,
+                identity: None,
+            },
+            |(_, (file, line))| Some((file.as_str(), Some(*line))),
+        ));
+        findings.extend(downstream.into_iter().map(|(item, _)| item));
     }
 }
 

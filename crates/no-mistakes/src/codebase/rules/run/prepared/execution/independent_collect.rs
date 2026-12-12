@@ -30,6 +30,7 @@ pub(super) fn dynamic_imports(req: &IndependentRuleRequest<'_>) -> Result<RuleCh
         },
     )?;
     Ok(RuleChunk {
+        suppressed: Vec::new(),
         findings: findings.findings,
         suppression_sources: findings.suppression_sources,
         advisories: findings.advisories,
@@ -148,5 +149,6 @@ pub(super) fn graph_rules(req: &IndependentRuleRequest<'_>) -> Result<RuleChunk>
     }?;
     let mut chunk = RuleChunk::from_findings(diagnostics.findings);
     chunk.advisories = diagnostics.advisories;
+    chunk.suppressed = diagnostics.suppressed;
     Ok(chunk)
 }

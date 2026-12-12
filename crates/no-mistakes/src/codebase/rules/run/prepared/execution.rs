@@ -44,6 +44,7 @@ pub(super) fn run(
         return Ok(PreparedRuleFindings {
             findings: Vec::new(),
             suppression_sources: Vec::new(),
+            suppressed: Vec::new(),
             advisories: Vec::new(),
         });
     }
@@ -141,6 +142,7 @@ pub(super) fn run(
         mut findings,
         suppression_sources,
         mut advisories,
+        suppressed,
     } = measure_if_enabled("rules.execute", TimingKind::Parallel, || {
         independent::collect(independent::IndependentRuleRequest {
             session: &session,
@@ -166,7 +168,9 @@ pub(super) fn run(
                 suppress_findings(root, &mut findings, sources);
                 suppress_findings(root, &mut advisories, sources);
             }
-            finalize_findings(findings, suppression_sources, advisories)
+            let mut output = finalize_findings(findings, suppression_sources, advisories);
+            output.suppressed = suppressed;
+            output
         })
         .0,
     )

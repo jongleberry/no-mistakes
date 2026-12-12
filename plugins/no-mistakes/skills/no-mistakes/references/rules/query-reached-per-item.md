@@ -69,6 +69,20 @@ storing a callback does not execute it. Unknown or dynamically computed callback
 arguments remain unresolved. Keep callback invocation statically visible, or
 call the query helper directly in the loop.
 
+A direct call can supply an executor that a downstream helper invokes repeatedly.
+The trace names each forwarding helper and gives the file and line where the
+parameter is invoked inside the loop or iterator. For example, the
+forwarded executor fixture
+reports `mixed → forward → combine → readEach → execute (entry.mts:37) → write`.
+Forwarding an executor to a helper that invokes it once creates no per-item
+finding on its own.
+
+When a page query is intentional, a justified `no-mistakes-disable-line` or
+`no-mistakes-disable-next-line` on the repeated invocation also covers callers
+that forward the executor to that invocation. A file directive there works
+the same way. Other loops using the same parameter still report. Suppress at
+the caller instead when the justification applies only to that caller.
+
 A callback call inside a helper keeps the same exemptions as any other call:
 with `exemptCappedCursorPageReads: true`, a proven capped cursor page loop that
 calls `fn(token)` reports neither inside the helper nor at its callers. A helper
@@ -96,7 +110,7 @@ async function runBatch(items: string[], fn: (id: string) => Promise<void>) {
 }
 // Clean caller: does not reach an effect sink
 await runBatch(ids, (id) => log(id));
-// Flagged caller: reports here with trace runDirty → runBatch → anonymous → query
+// Flagged caller: reports here with trace runDirty → runBatch → fn (file:line) → anonymous → query
 await runBatch(ids, (id) => query('UPDATE items SET seen = true WHERE id = $1', [id]));
 ```
 

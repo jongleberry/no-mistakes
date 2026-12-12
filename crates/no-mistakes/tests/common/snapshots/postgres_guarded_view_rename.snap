@@ -22,6 +22,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "occupied": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "occupied.sql",
+          "line": 5,
+          "message": "occupied.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "predicate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "renamed": {
     "exitCode": 1,
     "report": {
@@ -38,6 +78,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.items (id integer, note text);",
           "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rows": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rows.sql",
+          "line": 2,
+          "message": "rows.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shadowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shadowed.sql",
+          "line": 4,
+          "message": "shadowed.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
         }
       ],
       "warnings": []

@@ -6,6 +6,8 @@ use no_mistakes_postgres_sql::{SchemaRelation, SchemaView};
 use sqlparser::ast::Query;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod renamed;
+
 #[cfg(test)]
 mod conditional_source_tests;
 
@@ -40,6 +42,18 @@ pub(super) fn recovered_definition(
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
     let bindings = matching_relations(view, &observed_relations, snapshot)?;
+    let matching_columns = if bindings.renames.is_empty() {
+        authored_columns == &observed.usage.columns
+    } else {
+        renamed::matching_reads(
+            &authored.query,
+            &observed.query,
+            &relation.schema,
+            &bindings,
+            authored_columns,
+            &observed.usage.columns,
+        )?
+    };
     let only_system_relations = !observed_relations.is_empty()
         && observed_relations
             .iter()
@@ -47,7 +61,7 @@ pub(super) fn recovered_definition(
     let same_system_read_exclusion = !only_system_relations
         || authored.usage.functions.is_empty() == observed.usage.functions.is_empty();
     (same_system_read_exclusion
-        && authored_columns == &observed.usage.columns
+        && matching_columns
         && wildcard_reads(&authored.usage, &relation.schema, &bindings)
             == wildcard_reads(&observed.usage, &relation.schema, &Bindings::default()))
     .then(|| {
@@ -66,6 +80,7 @@ type RelationKey = (String, String);
 struct Bindings<'a> {
     schemas: BTreeMap<&'a str, &'a str>,
     renames: BTreeMap<RelationKey, RelationKey>,
+    row_sources: BTreeSet<RelationKey>,
 }
 
 fn matching_relations<'a>(
@@ -76,15 +91,22 @@ fn matching_relations<'a>(
     let mut bindings = Bindings::default();
     let mut matched = BTreeSet::new();
     for source in &view.dependencies {
-        let actual = observed.get(source).or_else(|| {
-            view.possible_renames(source)
-                .find_map(|key| observed.get(&key))
-        })?;
+        let actual = if let Some(exact) = observed.get(source) {
+            exact
+        } else {
+            let rename = view.conditional_renames().iter().find(|candidate| {
+                &candidate.source == source && observed.contains(&candidate.destination)
+            })?;
+            if rename.unshadowed_row_names {
+                bindings.row_sources.insert(rename.destination.clone());
+            }
+            bindings
+                .renames
+                .insert(source.clone(), rename.destination.clone());
+            observed.get(&rename.destination)?
+        };
         if !matched.insert(actual) {
             return None;
-        }
-        if source != actual {
-            bindings.renames.insert(source.clone(), actual.clone());
         }
     }
     for source in view.unresolved_relations() {

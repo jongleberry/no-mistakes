@@ -1,16 +1,44 @@
 use super::{RelationKey, SchemaProvenance, SchemaState};
+use crate::schema_state::ConditionalRename;
 
 pub(super) fn record_rename(state: &mut SchemaState, source: &RelationKey, new: &str) {
     let destination = (source.0.clone(), new.to_owned());
-    for view in state
+    if state.relations.contains_key(&destination) {
+        return;
+    }
+    // Capture column evidence before the conditional DDL invalidates it.
+    let dependents = state
         .relations
-        .values_mut()
-        .filter_map(|rel| rel.view.as_mut())
-    {
-        if view.dependencies.contains(source) && !view.dependencies.contains(&destination) {
-            view.conditional_renames
-                .insert((source.0.clone(), source.1.clone(), new.to_owned()));
-        }
+        .iter()
+        .filter_map(|(key, relation)| {
+            let view = relation.view.as_ref()?;
+            if !view.dependencies.contains(source) {
+                return None;
+            }
+            let unshadowed = view.dependencies_complete
+                && view.dependencies.iter().all(|key| {
+                    state.relations.get(key).is_some_and(|rel| {
+                        rel.coverage.columns.is_proven()
+                            && rel
+                                .columns
+                                .iter()
+                                .all(|col| col.name != source.1 && col.name != new)
+                    })
+                });
+            Some((key.clone(), unshadowed))
+        })
+        .collect::<Vec<_>>();
+    for (key, unshadowed_row_names) in dependents {
+        let view = state
+            .relations
+            .get_mut(&key)
+            .and_then(|rel| rel.view.as_mut())
+            .expect("dependent view");
+        view.conditional_renames.insert(ConditionalRename {
+            source: source.clone(),
+            destination: destination.clone(),
+            unshadowed_row_names,
+        });
     }
 }
 

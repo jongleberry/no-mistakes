@@ -34,6 +34,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     };
     if *conditional {
+        identity::record_rename(state, &key, new);
         let destination = crate::schema_state::SqlQualifiedName {
             schema: Some(key.0.clone()),
             name: new.clone(),
@@ -52,7 +53,6 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
             key.clone(),
             at,
         );
-        identity::record_rename(state, &key, new);
         identity::invalidate(state, vec![key], at);
         resolve::apply_opaque(state, Some(name), &categories, reason, at);
     } else if !state.relations.contains_key(&(key.0.clone(), new.clone())) {

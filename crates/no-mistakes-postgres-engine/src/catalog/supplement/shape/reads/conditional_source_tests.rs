@@ -91,3 +91,27 @@ fn migration_shape_requires_observed_sources_to_match_unbound_migration_reads() 
         );
     }
 }
+
+#[test]
+fn renamed_sources_require_unambiguous_column_bindings() {
+    let root = fixture_root();
+    let migration = "guarded-rename-reads.sql";
+    let sql = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let relation = state.relation("public", "summary").unwrap();
+    let view = relation.view.as_ref().unwrap();
+    let snapshot: Snapshot = serde_json::from_str(
+        &std::fs::read_to_string(root.join("guarded-rename-reads.json")).unwrap(),
+    )
+    .unwrap();
+    let recovered: Vec<_> = snapshot
+        .views
+        .iter()
+        .filter(|(_, entry)| {
+            recovered_definition(view, relation, &entry.definition, &snapshot).is_some()
+        })
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert_eq!(recovered, ["alias", "bare", "qualified"]);
+}

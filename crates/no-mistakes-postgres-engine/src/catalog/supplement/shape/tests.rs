@@ -98,22 +98,34 @@ fn migration_shape_distinguishes_argument_labels_from_column_reads() {
     let facts = extract_migration_facts(&source);
     let state = SchemaState::from_named_files(&[(migration, &facts)]);
     let schema = Some("public");
-    for (catalog, expected_gaps) in [
-        ("named-argument-view-reads.json", vec![]),
-        (
-            "named-argument-view-reads-stale.json",
-            vec![crate::catalog::CatalogObjectRef::View(
-                "event_intervals".into(),
-            )],
-        ),
+    let replay = migration_shape_projection(&state, schema, None).unwrap();
+    let gap = crate::catalog::CatalogObjectRef::View("event_intervals".into());
+    assert_eq!(
+        replay.view_definition_gaps().collect::<Vec<_>>(),
+        std::slice::from_ref(&gap)
+    );
+    assert!(replay.recovered_view_reads("event_intervals").is_none());
+
+    for (catalog, matches) in [
+        ("named-argument-view-reads.json", true),
+        ("named-argument-view-reads-stale.json", false),
     ] {
         let saved = supplement_from_file(&state, schema, &root, catalog, &FsSources).unwrap();
-        let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
-        assert_eq!(
-            observed.view_definition_gaps().collect::<Vec<_>>(),
-            expected_gaps,
-            "{catalog}"
-        );
+        let value =
+            serde_json::from_str(&std::fs::read_to_string(root.join(catalog)).unwrap()).unwrap();
+        let live = supplement_from_value(&state, schema, value).unwrap();
+        for input in [&saved, &live] {
+            let observed = migration_shape_projection(&state, schema, Some(input)).unwrap();
+            let gaps = observed.view_definition_gaps().collect::<Vec<_>>();
+            let reads = observed.recovered_view_reads("event_intervals");
+            if matches {
+                assert!(gaps.is_empty(), "{catalog}");
+                assert_eq!(reads.unwrap().columns, ["duration".into()].into());
+            } else {
+                assert_eq!(gaps, std::slice::from_ref(&gap), "{catalog}");
+                assert!(reads.is_none(), "{catalog}");
+            }
+        }
     }
 }
 

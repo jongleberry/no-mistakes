@@ -1,9 +1,9 @@
 use crate::catalog::names::split_name;
+use crate::catalog::projection_cache::RecoveredView;
 use crate::catalog::snapshot::Snapshot;
 use no_mistakes_postgres_sql::schema_state::view_query_evidence;
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_postgres_sql::{SchemaRelation, SchemaView};
-use sqlparser::ast::Query;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(test)]
@@ -14,7 +14,7 @@ pub(super) fn recovered_definition(
     relation: &SchemaRelation,
     definition: &str,
     snapshot: &Snapshot,
-) -> Option<(String, Box<Query>)> {
+) -> Option<(String, RecoveredView)> {
     let pg_catalog_relations = snapshot
         .search_path_evidence
         .get("pg_catalog")
@@ -55,7 +55,10 @@ pub(super) fn recovered_definition(
             observed
                 .qualified_definition
                 .unwrap_or_else(|| definition.to_owned()),
-            observed.query,
+            RecoveredView {
+                query: observed.query,
+                reads: observed.usage,
+            },
         )
     })
 }

@@ -1,11 +1,11 @@
 use super::CatalogSupplement;
 use crate::catalog::from_state::format_relation_key;
+use crate::catalog::projection_cache::RecoveredView;
 use crate::catalog::snapshot::{Snapshot, SnapshotView};
 use crate::catalog::CatalogObjectRef;
 use no_mistakes_postgres_sql::{
     CategoryCoverage, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaState,
 };
-use sqlparser::ast::Query;
 use std::collections::BTreeMap;
 
 use super::reads::recovered_definition;
@@ -24,7 +24,7 @@ pub(super) fn uses_system_relation(relation: &SchemaRelation) -> bool {
 
 pub(super) fn restore_view(
     views: &mut BTreeMap<String, SnapshotView>,
-    recovered_queries: &mut BTreeMap<String, Box<Query>>,
+    recovered_queries: &mut BTreeMap<String, RecoveredView>,
     relation: &SchemaRelation,
     key: String,
     supplement: Option<&CatalogSupplement>,

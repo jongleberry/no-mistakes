@@ -36,7 +36,7 @@ export interface TestNoLiveRepositoryScanOptions {
   roots?: TestNoLiveRepositoryScanRoot[];
   /** Glob or globs removed from the root set. */
   excludeRoots?: string | string[];
-  /** Path segments marking bounded fixture input; replaces `["fixtures", "__fixtures__"]`. */
+  /** Fixed directory names before any glob wildcard. Replaces `["fixtures", "__fixtures__"]`. */
   fixtureDirs?: string[];
   /** Extra enumerating imports. Custom filesystem exports do not inherit directory-read options. */
   enumerators?: TestNoLiveRepositoryScanEnumerator[];

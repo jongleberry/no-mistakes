@@ -175,3 +175,13 @@ fn issue_6420_check_json_snapshot() {
         &[("exports", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn fixture_boundaries_and_promise_exports() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "boundaries", "");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_boundaries",
+        &[("boundaries", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

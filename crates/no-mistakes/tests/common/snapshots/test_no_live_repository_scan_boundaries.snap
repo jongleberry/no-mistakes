@@ -1,0 +1,64 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "boundaries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/scan.ts",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.LONG_ROOT`, with literal fallback \"\", but tests/env.test.ts:4 assigns an environment value that is not a proven fixture or owned mkdtemp root. Fix: at tests/env.test.ts:4, use vi.stubEnv(\"LONG_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.env.LONG_ROOT ?? \"\");",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/roots.test.ts",
+          "import": "fs.globSync",
+          "line": 6,
+          "message": "live repository scan: `fs.globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fs.globSync(\"crates/**/fixtures/*.json\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/roots.test.ts",
+          "import": "fs.promises.glob",
+          "line": 12,
+          "message": "live repository scan: `fs.promises.glob` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "for await (const path of fs.promises.glob(\"src/**\")) console.log(path);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/roots.test.ts",
+          "import": "fs.readdirSync",
+          "line": 8,
+          "message": "live repository scan: `fs.readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fs.readdirSync(dirname(\"fixtures/readme.txt\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/roots.test.ts",
+          "import": "fsp.glob",
+          "line": 11,
+          "message": "live repository scan: `fsp.glob` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "for await (const path of fsp.glob(\"src/**\")) console.log(path);",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

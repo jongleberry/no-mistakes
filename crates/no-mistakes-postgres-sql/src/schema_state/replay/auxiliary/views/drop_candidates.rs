@@ -142,6 +142,9 @@ pub(in crate::schema_state::replay) fn drop(
             at,
         );
     } else if cascade && (!if_exists || state.has_relation_opacity()) {
+        if if_exists && super::binding::vacated_name(state, name) {
+            return;
+        }
         resolve::poison_all_defined(
             state,
             &[Cat::Columns, Cat::Indexes, Cat::Triggers],

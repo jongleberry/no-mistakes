@@ -56,6 +56,12 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
             })
         {
             if !state.relations.contains_key(&destination) {
+                // Earlier conditional destinations still refer to this same definition.
+                for rename in state.possible_view_renames.values_mut() {
+                    if rename.source == *key {
+                        rename.source.clone_from(&destination);
+                    }
+                }
                 super::super::super::alter::rename_relation(
                     state,
                     key.clone(),
@@ -63,6 +69,9 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
                     name.schema.is_some(),
                     at,
                 );
+                if qualified_move && key.0 != "pg_temp" {
+                    state.dropped_tables.insert(key.clone(), at.clone());
+                }
             }
             return;
         }

@@ -185,3 +185,12 @@ pub(super) fn record_possible_destination(
     state.record_possible_creation_kind(destination.clone(), kind);
     state.possible_tables.entry(destination).or_default();
 }
+
+pub(super) fn vacated_name(state: &SchemaState, name: &SqlQualifiedName) -> bool {
+    name.schema.as_ref().is_some_and(|schema| {
+        !state
+            .possible_tables
+            .contains_key(&(schema.clone(), name.name.clone()))
+            && super::super::super::apply_table::is_proven_absent(state, name)
+    })
+}

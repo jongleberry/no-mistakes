@@ -208,3 +208,11 @@ fn qualified_rename_vacates_the_source_even_if_the_view_was_dropped() {
         None
     );
 }
+
+#[test]
+fn cascade_tracks_the_original_destination_after_a_second_rename() {
+    let state = replay_review_fixture("follow-up-view-chain.sql");
+    let replacement = state.relation("public", "earlier").unwrap();
+    assert_eq!(replacement.kind, SchemaRelationKind::Table);
+    assert!(state.relation("public", "later").is_none());
+}

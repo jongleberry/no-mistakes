@@ -5,6 +5,7 @@ DO $$ BEGIN
   END IF;
 END $$;
 ALTER VIEW IF EXISTS public.sample_view RENAME TO moved;
+DROP VIEW IF EXISTS public.sample_view CASCADE;
 CREATE TABLE IF NOT EXISTS public.sample_view (id integer);
 CREATE TABLE IF NOT EXISTS public.moved (id integer);
 CREATE TABLE public.control (id integer PRIMARY KEY);

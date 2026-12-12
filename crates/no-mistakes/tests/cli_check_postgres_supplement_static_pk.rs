@@ -152,7 +152,6 @@ fn idempotent_guard_fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture")
 }
-
 #[test]
 fn postgres_view_binding_follow_ups_check_json_snapshot() {
     let root = idempotent_guard_fixture();
@@ -161,6 +160,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         "follow-up-view-cascade-candidates",
         "follow-up-view-cascade-root",
         "follow-up-view-cascade-table",
+        "follow-up-view-chain",
         "follow-up-view-create",
         "follow-up-view-guarded-source",
         "follow-up-view-kind",
@@ -179,6 +179,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
     for (case, target) in [
         ("follow-up-view-cascade", "table:sample_view"),
         ("follow-up-view-cascade-root", "table:confirmed_moved"),
+        ("follow-up-view-chain", "table:earlier"),
         ("follow-up-view-create", "table:samples"),
         ("follow-up-view-qualified", "table:sample_view"),
         ("follow-up-view-rename-cascade", "table:moved"),

@@ -1,4 +1,5 @@
 use super::*;
+use callback_members::has_dynamic_member;
 
 #[path = "callback_aggregates.rs"]
 mod callback_aggregates;
@@ -26,16 +27,16 @@ impl ImportCollector {
         ordinary: &ValueExpression,
         spread: bool,
     ) {
-        if let Some(expr) = expression.filter(|expr| callback_members::has_dynamic_member(expr)) {
+        let key = (span.start, span.end, slot);
+        if let Some(expr) =
+            expression.filter(|expr| has_dynamic_member(expr, Projection::Invocation))
+        {
             let selected = self.invocation_value(expr);
-            self.value_flow
-                .callbacks
-                .invocation_arguments
-                .insert((span.start, span.end, slot), selected);
-            self.value_flow
-                .callbacks
-                .dynamic_member_arguments
-                .insert((span.start, span.end, slot));
+            let callbacks = &mut self.value_flow.callbacks;
+            callbacks.invocation_arguments.insert(key, selected);
+            if has_dynamic_member(expr, Projection::Escape) {
+                callbacks.dynamic_member_arguments.insert(key);
+            }
         }
         let value = expression.and_then(|expression| {
             if spread {
@@ -46,15 +47,12 @@ impl ImportCollector {
             }
         });
         if let Some(value) = value {
-            self.value_flow
-                .callbacks
-                .arguments
-                .insert((span.start, span.end, slot), value);
+            self.value_flow.callbacks.arguments.insert(key, value);
         }
     }
 
     fn note_invocation_binding(&mut self, scope: usize, name: &str, init: &Expression<'_>) {
-        if callback_members::has_dynamic_member(init) {
+        if has_dynamic_member(init, Projection::Invocation) {
             let selected = self.invocation_value(init);
             self.value_flow
                 .callbacks

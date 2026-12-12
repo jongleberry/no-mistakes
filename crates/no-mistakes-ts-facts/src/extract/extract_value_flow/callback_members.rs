@@ -1,30 +1,31 @@
-use super::{expressions, write_targets, Expression};
+use super::{expressions, write_targets, Expression, Projection};
 use oxc_ast::ast::ChainElement;
 
-pub(super) fn has_dynamic_member(expression: &Expression<'_>) -> bool {
+pub(super) fn has_dynamic_member(expression: &Expression<'_>, projection: Projection) -> bool {
+    let contains = |child| has_dynamic_member(child, projection);
     match expressions::unwrap_value_wrappers(expression) {
         Expression::ChainExpression(chain) => match &chain.expression {
             ChainElement::ComputedMemberExpression(member) => {
-                write_targets::static_key(&member.expression).is_none()
-                    || has_dynamic_member(&member.object)
+                write_targets::static_key(&member.expression).is_none() || contains(&member.object)
             }
-            ChainElement::StaticMemberExpression(member) => has_dynamic_member(&member.object),
+            ChainElement::StaticMemberExpression(member) => contains(&member.object),
             _ => false,
         },
         Expression::ComputedMemberExpression(member) => {
-            write_targets::static_key(&member.expression).is_none()
-                || has_dynamic_member(&member.object)
+            write_targets::static_key(&member.expression).is_none() || contains(&member.object)
         }
-        Expression::StaticMemberExpression(member) => has_dynamic_member(&member.object),
-        Expression::AwaitExpression(value) => has_dynamic_member(&value.argument),
+        Expression::StaticMemberExpression(member) => contains(&member.object),
+        // The queue rule inspects fallback arms itself. Only invocation
+        // facts need to distinguish a property from its receiver under await.
+        Expression::AwaitExpression(value) if matches!(projection, Projection::Invocation) => {
+            contains(&value.argument)
+        }
         Expression::ConditionalExpression(value) => {
-            has_dynamic_member(&value.consequent) || has_dynamic_member(&value.alternate)
+            contains(&value.consequent) || contains(&value.alternate)
         }
-        Expression::LogicalExpression(value) => {
-            has_dynamic_member(&value.left) || has_dynamic_member(&value.right)
-        }
+        Expression::LogicalExpression(value) => contains(&value.left) || contains(&value.right),
         Expression::SequenceExpression(sequence) => {
-            sequence.expressions.last().is_some_and(has_dynamic_member)
+            sequence.expressions.last().is_some_and(contains)
         }
         _ => false,
     }

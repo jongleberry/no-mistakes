@@ -3,6 +3,21 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 const RULE: &str = "queue-no-enqueue-in-transaction";
 
 #[test]
+fn queue_no_enqueue_in_transaction_awaited_fallback_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "awaited-fallback");
+    let reports = assert_saved_fixture_report(
+        "queue_no_enqueue_in_transaction_awaited_fallback",
+        &[("ignored", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = reports["ignored"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "./services#enqueue");
+    assert_eq!(findings[0]["line"], 7);
+}
+
+#[test]
 fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
     let root = rules_path(RULE, "fixture", "behavior");
     let handles = rules_path(RULE, "fixture", "handles-and-builtins");

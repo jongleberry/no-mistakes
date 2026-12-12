@@ -1,8 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-object-naming
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       deniedTokens:
         - token: ses
           replacement: amazon_ses

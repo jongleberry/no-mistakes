@@ -1,9 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-relational-storage
     scope: repository
     message: reviewed relational storage
     options:
-      schemaCatalogPath: schema.json
       opaqueIds:
         - object: column:orders.missing
           reason: removed column

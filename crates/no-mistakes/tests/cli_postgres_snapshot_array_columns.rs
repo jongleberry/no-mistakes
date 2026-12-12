@@ -28,13 +28,17 @@ fn postgres_array_columns_check_json_snapshot() {
             "oauth-redirect-uris",
             "allow-oauth.yml",
         ),
-        ("enum_elements", "report-types", "allow-enum.yml"),
+        ("enum_elements", "report-types", "allow-enum-migrations.yml"),
         (
             "schema_qualified_enum_array",
             "audit-report-types",
             "allow-enum.yml",
         ),
-        ("weekday_enum_allowed", "weekday-enum", "allow-enum.yml"),
+        (
+            "weekday_enum_allowed",
+            "weekday-enum",
+            "allow-enum-migrations.yml",
+        ),
         (
             "schema_less_enum_cannot_allow_a_qualified_domain",
             "unscoped-enum-and-domain",
@@ -59,7 +63,11 @@ fn postgres_array_columns_check_json_snapshot() {
             "label-names",
             "allow-character-varying.yml",
         ),
-        ("mixed_case_uuid", "coupon-ids-mixed-case", catalog),
+        (
+            "mixed_case_uuid",
+            "coupon-ids-mixed-case",
+            "stored-catalog.yml",
+        ),
         ("nested_uuid", "coupon-ids-nested", catalog),
         ("non_array", "orders-note", catalog),
         ("uuid_never_allow", "coupon-ids", catalog),
@@ -85,7 +93,7 @@ fn postgres_array_columns_check_json_snapshot() {
         (
             "prepared_catalog",
             repo_rel("fixtures/postgres/array-columns/pass"),
-            rules_path(rule, "configs", catalog),
+            rules_path(rule, "configs", "stored-catalog.yml"),
         ),
     );
     assert_saved_fixture("postgres_array_columns", &cases);

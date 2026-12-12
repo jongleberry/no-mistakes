@@ -1,10 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 version: 2
 rules:
   - rule: postgres-table-shape
     scope: repository
-    include: [schema.json]
+    include: [schema.sql]
     options:
-      schemaCatalogPath: schema.json
       shapes:
         - name: revision-history
           tablePattern: ^nullable_revisions$

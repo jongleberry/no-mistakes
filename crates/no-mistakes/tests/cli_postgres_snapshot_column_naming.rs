@@ -74,7 +74,7 @@ fn postgres_column_naming_check_json_snapshot() {
         (
             "timestamp_typmod_passes",
             "timestamp_typmod_passes",
-            "type-at.yml",
+            "type-at-migrations.yml",
         ),
         (
             "weird_parenthetical_passes",
@@ -114,7 +114,7 @@ fn postgres_column_naming_check_json_snapshot() {
         (
             "missing_hint_omitted",
             "missing_hint_omitted",
-            "type-at.yml",
+            "type-at-migrations.yml",
         ),
         (
             "name_rule_missing_hint",
@@ -149,7 +149,7 @@ fn postgres_column_naming_check_json_snapshot() {
         (
             "forbidden_target_table_text",
             "forbidden_target_table_text",
-            "forbidden.yml",
+            "forbidden-migrations.yml",
         ),
         (
             "forbidden_table_name",
@@ -159,12 +159,12 @@ fn postgres_column_naming_check_json_snapshot() {
         (
             "forbidden_target_table_integer",
             "forbidden_target_table_integer",
-            "forbidden.yml",
+            "forbidden-migrations.yml",
         ),
         (
             "forbidden_timetable_passes",
             "forbidden_timetable_passes",
-            "forbidden.yml",
+            "forbidden-migrations.yml",
         ),
         (
             "forbidden_first_pattern_only",
@@ -178,11 +178,15 @@ fn postgres_column_naming_check_json_snapshot() {
         ("suffix_exact_user_id", "suffix_exact_user_id", "suffix.yml"),
         ("target_off_item", "target_off_item", "target-off.yml"),
         ("target_off_batch", "target_off_batch", "target-off.yml"),
-        ("last_word_item", "last_word_item", "last-word.yml"),
+        (
+            "last_word_item",
+            "last_word_item",
+            "last-word-migrations.yml",
+        ),
         (
             "last_word_batch_passes",
             "last_word_batch_passes",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         ("full_name_batch", "full_name_batch", "full-name.yml"),
         (
@@ -191,45 +195,65 @@ fn postgres_column_naming_check_json_snapshot() {
             "full-name.yml",
         ),
         ("full_name_item", "full_name_item", "full-name.yml"),
-        ("suggest_currency", "suggest_currency", "last-word.yml"),
+        (
+            "suggest_currency",
+            "suggest_currency",
+            "last-word-migrations.yml",
+        ),
         (
             "currency_code_passes",
             "currency_code_passes",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "suggest_order_currency",
             "suggest_order_currency",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "archived_snapshot_id",
             "archived_snapshot_id",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "archived_order_id_passes",
             "archived_order_id_passes",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
-        ("article_id_passes", "article_id_passes", "last-word.yml"),
+        (
+            "article_id_passes",
+            "article_id_passes",
+            "last-word-migrations.yml",
+        ),
         (
             "order_line_item_passes",
             "order_line_item_passes",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
-        ("singular_person", "singular_person", "last-word.yml"),
-        ("singular_status", "singular_status", "last-word.yml"),
-        ("singular_staff", "singular_staff", "last-word.yml"),
+        (
+            "singular_person",
+            "singular_person",
+            "last-word-migrations.yml",
+        ),
+        (
+            "singular_status",
+            "singular_status",
+            "last-word-migrations.yml",
+        ),
+        (
+            "singular_staff",
+            "singular_staff",
+            "last-word-migrations.yml",
+        ),
         (
             "descriptive_github_user_id",
             "descriptive_github_user_id",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "github_account_id_passes",
             "github_account_id_passes",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "full_name_natural_import_batch",
@@ -244,22 +268,22 @@ fn postgres_column_naming_check_json_snapshot() {
         (
             "external_id_last_word",
             "external_id_last_word",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "account_github_user_id_passes",
             "account_github_user_id_passes",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "primary_key_id_passes",
             "primary_key_id_passes",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "self_reference_off_passes",
             "self_reference_off_passes",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "self_reference_checked",
@@ -279,7 +303,7 @@ fn postgres_column_naming_check_json_snapshot() {
         (
             "repeated_natural_key",
             "repeated_natural_key",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "target_name_first_pattern",
@@ -299,7 +323,7 @@ fn postgres_column_naming_check_json_snapshot() {
         (
             "leading_underscore_id",
             "leading_underscore_id",
-            "last-word.yml",
+            "last-word-migrations.yml",
         ),
         (
             "quoted_users_target",

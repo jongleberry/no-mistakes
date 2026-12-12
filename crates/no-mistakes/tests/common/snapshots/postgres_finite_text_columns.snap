@@ -12,11 +12,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "<postgres-schema>",
           "line": 1,
-          "message": "schema.json: stale postgres-finite-text-columns allow entry: column:payments.missing",
+          "message": "<postgres-schema>: stale postgres-finite-text-columns allow entry: column:payments.missing",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "{",
           "target": "column:payments.missing"
         }
       ],
@@ -62,44 +61,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 15,
-          "message": "schema.json: column:accounts.generated_status: replace this with a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.status: replace this with a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"generated_status\": {",
-          "target": "column:accounts.generated_status"
-        },
-        {
-          "file": "schema.json",
-          "line": 19,
-          "message": "schema.json: column:accounts.bounded_state: replace this with a lookup table",
-          "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"bounded_state\": {",
-          "target": "column:accounts.bounded_state"
-        },
-        {
-          "file": "schema.json",
-          "line": 22,
-          "message": "schema.json: column:accounts.quoted_kind: replace this with a lookup table",
-          "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"quoted_kind\": {",
-          "target": "column:accounts.quoted_kind"
-        },
-        {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:accounts.status: replace this with a lookup table",
-          "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text,",
           "target": "column:accounts.status"
         },
         {
-          "file": "schema.json",
-          "line": 9,
-          "message": "schema.json: column:accounts.peer_status: replace this with a lookup table",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:accounts.peer_status: replace this with a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"peer_status\": {",
+          "sourceLine": "peer_status text,",
           "target": "column:accounts.peer_status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: column:accounts.generated_status: replace this with a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "generated_status text GENERATED ALWAYS AS (NULL) STORED,",
+          "target": "column:accounts.generated_status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:accounts.bounded_state: replace this with a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "bounded_state varchar(12),",
+          "target": "column:accounts.bounded_state"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:accounts.quoted_kind: replace this with a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "quoted_kind text",
+          "target": "column:accounts.quoted_kind"
         }
       ],
       "warnings": []
@@ -139,11 +138,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:entities.status: text column holds a fixed set of values ('on') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:entities.status: text column holds a fixed set of values ('on') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text GENERATED ALWAYS AS (NULL) STORED",
           "target": "column:entities.status"
         }
       ],
@@ -184,11 +183,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:jobs.scope: text column holds a fixed set of values ('global', 'tenant') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:jobs.scope: text column holds a fixed set of values ('global', 'tenant') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"scope\": {",
+          "sourceLine": "scope text,",
           "target": "column:jobs.scope"
         }
       ],
@@ -205,11 +204,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:labels.Kind: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:labels.Kind: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"Kind\": {",
+          "sourceLine": "\"Kind\" text",
           "target": "column:labels.Kind"
         }
       ],
@@ -226,11 +225,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:labels.kind: character varying column holds a fixed set of values ('open') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:labels.kind: character varying column holds a fixed set of values ('open') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"kind\": {",
+          "sourceLine": "kind character varying",
           "target": "column:labels.kind"
         }
       ],
@@ -268,60 +267,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 18,
-          "message": "schema.json: column:t1.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t2.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:t2.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
-          "target": "column:t1.status"
-        },
-        {
-          "file": "schema.json",
-          "line": 30,
-          "message": "schema.json: column:t2.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
-          "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:t2.status"
         },
         {
-          "file": "schema.json",
-          "line": 42,
-          "message": "schema.json: column:t3.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t4.status, t5.status and 1 more have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:t3.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t4.status, t5.status and 1 more have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:t3.status"
         },
         {
-          "file": "schema.json",
-          "line": 54,
-          "message": "schema.json: column:t4.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t5.status and 1 more have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: column:t4.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t5.status and 1 more have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:t4.status"
         },
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:t0.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t1.status, t2.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:t0.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t1.status, t2.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:t0.status"
         },
         {
-          "file": "schema.json",
-          "line": 66,
-          "message": "schema.json: column:t5.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t4.status and 1 more have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: column:t5.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t4.status and 1 more have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:t5.status"
         },
         {
-          "file": "schema.json",
-          "line": 78,
-          "message": "schema.json: column:t6.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t4.status and 1 more have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 26,
+          "message": "schema.sql: column:t6.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t4.status and 1 more have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:t6.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:t1.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t2.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:t1.status"
         }
       ],
       "warnings": []
@@ -337,11 +336,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:invoices.status: text column holds a fixed set of values ('v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', … (2 more)) enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.status: text column holds a fixed set of values ('v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', … (2 more)) enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:invoices.status"
         }
       ],
@@ -391,11 +390,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:accounts.kind: text column name matches (^|_)(status|state|kind|type|source|category|mode|channel)$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.kind: text column name matches (^|_)(status|state|kind|type|source|category|mode|channel)$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"kind\": {",
+          "sourceLine": "kind text",
           "target": "column:accounts.kind"
         }
       ],
@@ -412,11 +411,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:orders.kind: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.kind: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"kind\": {",
+          "sourceLine": "kind text",
           "target": "column:orders.kind"
         }
       ],
@@ -433,11 +432,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 7,
-          "message": "schema.json: column:parts.status: TEXT column holds a fixed set of values ('open') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:parts.status: text column holds a fixed set of values ('open') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status TEXT",
           "target": "column:parts.status"
         }
       ],
@@ -454,11 +453,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:payments.currency: text column holds a fixed set of values ('USD') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:payments.currency: text column holds a fixed set of values ('USD') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"currency\": {",
+          "sourceLine": "currency text",
           "target": "column:payments.currency"
         }
       ],
@@ -475,36 +474,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 18,
-          "message": "schema.json: column:b.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, c.status and d.status have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:c.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, b.status and d.status have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
-          "target": "column:b.status"
-        },
-        {
-          "file": "schema.json",
-          "line": 30,
-          "message": "schema.json: column:c.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, b.status and d.status have the same values and can share the type",
-          "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:c.status"
         },
         {
-          "file": "schema.json",
-          "line": 42,
-          "message": "schema.json: column:d.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, b.status and c.status have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:d.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, b.status and c.status have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:d.status"
         },
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:a.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; b.status, c.status and d.status have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:a.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; b.status, c.status and d.status have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:a.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:b.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, c.status and d.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:b.status"
         }
       ],
       "warnings": []
@@ -520,20 +519,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 18,
-          "message": "schema.json: column:invoices.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.status has the same values and can share the type",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:bills.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; invoices.status has the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
-          "target": "column:invoices.status"
+          "sourceLine": "status text",
+          "target": "column:bills.status"
         },
         {
-          "file": "schema.json",
+          "file": "schema.sql",
           "line": 6,
-          "message": "schema.json: column:bills.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; invoices.status has the same values and can share the type",
+          "message": "schema.sql: column:invoices.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.status has the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
-          "target": "column:bills.status"
+          "sourceLine": "status text",
+          "target": "column:invoices.status"
         }
       ],
       "warnings": []
@@ -549,11 +548,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:accounts.status: text column holds a fixed set of values ('draft') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.status: text column holds a fixed set of values ('draft') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:accounts.status"
         }
       ],
@@ -582,36 +581,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 19,
-          "message": "schema.json: column:accounts.bounded_state: varchar(12) column holds a fixed set of values ('open', 'closed') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.peer_status has the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"bounded_state\": {",
-          "target": "column:accounts.bounded_state"
-        },
-        {
-          "file": "schema.json",
-          "line": 22,
-          "message": "schema.json: column:accounts.quoted_kind: text column holds a fixed set of values ('O''Reilly') enforced by CHECK; use an enum type or a foreign key to a lookup table",
-          "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"quoted_kind\": {",
-          "target": "column:accounts.quoted_kind"
-        },
-        {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:accounts.status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.peer_status has the same values and can share the type",
-          "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text,",
           "target": "column:accounts.status"
         },
         {
-          "file": "schema.json",
-          "line": 9,
-          "message": "schema.json: column:accounts.peer_status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.status has the same values and can share the type",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:accounts.peer_status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.status has the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"peer_status\": {",
+          "sourceLine": "peer_status text,",
           "target": "column:accounts.peer_status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:accounts.bounded_state: character varying(12) column holds a fixed set of values ('open', 'closed') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "bounded_state varchar(12),",
+          "target": "column:accounts.bounded_state"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:accounts.quoted_kind: text column holds a fixed set of values ('O''Reilly') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "quoted_kind text",
+          "target": "column:accounts.quoted_kind"
         }
       ],
       "warnings": []
@@ -627,28 +626,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 18,
-          "message": "schema.json: column:bills.state: text column holds a fixed set of values ('paid', 'draft', 'sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; invoices.status and quotes.status have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:quotes.status: text column holds a fixed set of values ('sent', 'paid', 'draft') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.state and invoices.status have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"state\": {",
-          "target": "column:bills.state"
-        },
-        {
-          "file": "schema.json",
-          "line": 30,
-          "message": "schema.json: column:quotes.status: text column holds a fixed set of values ('sent', 'paid', 'draft') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.state and invoices.status have the same values and can share the type",
-          "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:quotes.status"
         },
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:invoices.status: text column holds a fixed set of values ('draft', 'sent', 'paid') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.state and quotes.status have the same values and can share the type",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.status: text column holds a fixed set of values ('draft', 'sent', 'paid') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.state and quotes.status have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:invoices.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:bills.state: text column holds a fixed set of values ('paid', 'draft', 'sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; invoices.status and quotes.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "state text",
+          "target": "column:bills.state"
         }
       ],
       "warnings": []
@@ -664,11 +663,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:shipments.state: text column holds a fixed set of values ('new', 'sent', 'lost') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:shipments.state: text column holds a fixed set of values ('new', 'sent', 'lost') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"state\": {",
+          "sourceLine": "state text,",
           "target": "column:shipments.state"
         }
       ],
@@ -697,19 +696,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "<postgres-schema>",
           "line": 1,
-          "message": "schema.json: stale postgres-finite-text-columns allow entry: column:payments.missing",
+          "message": "<postgres-schema>: stale postgres-finite-text-columns allow entry: column:payments.missing",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "{",
           "target": "column:payments.missing"
         },
         {
-          "file": "schema.json",
-          "line": 7,
-          "message": "schema.json: column:payments.status: use a lookup table",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:payments.status: use a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": { \"dataType\": \"text\" }",
+          "sourceLine": "status text",
           "target": "column:payments.status"
         }
       ],
@@ -726,11 +724,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:invoices.status: text column holds a fixed set of values ('sent', 'paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.status: text column holds a fixed set of values ('sent', 'paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"status\": {",
+          "sourceLine": "status text",
           "target": "column:invoices.status"
         }
       ],

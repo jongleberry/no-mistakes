@@ -7,10 +7,10 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
-fn standalone_uses_the_same_saved_catalog_and_options() {
+fn standalone_uses_the_same_saved_migrations_and_options() {
     let root = fixture().join("fixture/fail");
     for (name, count) in [
-        ("catalog", 27),
+        ("catalog-migrations", 27),
         ("allow", 26),
         ("no-catalog", 0),
         ("empty", 0),
@@ -18,7 +18,7 @@ fn standalone_uses_the_same_saved_catalog_and_options() {
     ] {
         let config =
             load_v2_config(&root, Some(&fixture().join(format!("configs/{name}.yml")))).unwrap();
-        let files = vec![root.join("schema.json")];
+        let files = vec![root.join("schema.sql")];
         assert_eq!(
             check_with_files(&root, &config, &files).unwrap().len(),
             count,

@@ -1,6 +1,8 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-key-column-types
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       allowedTypes: [uuid]

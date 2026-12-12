@@ -24,7 +24,11 @@ fn eval_with_config(schema_path: &Path, config_file: &Path) -> Vec<RuleFinding> 
         .get("message")
         .and_then(serde_yaml::Value::as_str)
         .map(str::to_string);
-    let options: Options = serde_yaml::from_value(rule["options"].clone()).unwrap();
+    let mut raw_options = rule["options"].clone();
+    if raw_options["schemaCatalogPath"].is_null() {
+        raw_options["schemaCatalogPath"] = "schema.json".into();
+    }
+    let options: Options = serde_yaml::from_value(raw_options).unwrap();
     let compiled = compile(&options, message).unwrap();
     let catalog = SchemaCatalog::from_json(&std::fs::read_to_string(schema_path).unwrap()).unwrap();
     evaluate(&catalog, &compiled, &options.schema_catalog_path).unwrap()

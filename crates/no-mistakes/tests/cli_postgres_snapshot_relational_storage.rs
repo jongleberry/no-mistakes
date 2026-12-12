@@ -6,8 +6,8 @@ const RULE: &str = "postgres-relational-storage";
 #[test]
 fn postgres_relational_storage_check_json_snapshot() {
     let cases = [
-        ("fail", "fail", "catalog.yml"),
-        ("pass", "pass", "pass.yml"),
+        ("fail", "fail", "catalog-migrations.yml"),
+        ("pass", "pass", "pass-migrations.yml"),
         ("encoded", "fail", "encoded.yml"),
         ("stale", "stale", "stale.yml"),
         ("mismatch", "mismatch", "mismatch.yml"),

@@ -51,7 +51,12 @@ fn ignored_plural_patterns_only_count_when_suppressing_findings() {
             .join("../../test-cases/rules/postgres-object-naming/fixture")
             .join(format!("ignore-patterns-{scenario}"));
         let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-        let result = super::check_with_files(&root, &config, &[root.join("schema.json")]);
+        let file = if scenario == "partial" {
+            "schema.json"
+        } else {
+            "schema.sql"
+        };
+        let result = super::check_with_files(&root, &config, &[root.join(file)]);
         if scenario == "partial" {
             assert!(result
                 .unwrap_err()

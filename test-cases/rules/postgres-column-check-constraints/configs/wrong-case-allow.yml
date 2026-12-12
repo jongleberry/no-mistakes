@@ -1,9 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 version: 2
 rules:
   - rule: postgres-column-check-constraints
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       columns:
         - pattern: "*.count"
           types: [integer]

@@ -70,11 +70,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:snapshot_notes.snapshot_id: foreign key to archived_order_snapshots must end in order_id (for example snapshot_order_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:snapshot_notes.snapshot_id: foreign key to archived_order_snapshots must end in order_id (for example snapshot_order_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"snapshot_id\": {",
+          "sourceLine": "snapshot_id uuid",
           "target": "column:snapshot_notes.snapshot_id"
         }
       ],
@@ -124,19 +124,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 5,
-          "message": "schema.json: column:entities.created_at: column name matches _at$ but its type is date; use timestamp with time zone (time)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:entities.created_at: column name matches _at$ but its type is date; use timestamp with time zone (time)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"created_at\": {",
+          "sourceLine": "created_at date GENERATED ALWAYS AS (NULL) STORED",
           "target": "column:entities.created_at"
         },
         {
-          "file": "schema.json",
-          "line": 5,
-          "message": "schema.json: column:entities.created_at: date column name does not match _on$ (day)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:entities.created_at: date column name does not match _on$ (day)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"created_at\": {",
+          "sourceLine": "created_at date GENERATED ALWAYS AS (NULL) STORED",
           "target": "column:entities.created_at"
         }
       ],
@@ -165,11 +165,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:invoices.due_at: rename the column",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.due_at: rename the column",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"due_at\": { \"dataType\": \"timestamp with time zone\", \"ordinalPosition\": 1 }",
+          "sourceLine": "due_at timestamp with time zone",
           "target": "column:invoices.due_at"
         }
       ],
@@ -186,11 +186,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:linked_accounts.github_user_id: foreign key to github_accounts must end in account_github_user_id (for example github_user_id_account_github_user_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:linked_accounts.github_user_id: foreign key to github_accounts must end in account_github_user_id (for example github_user_id_account_github_user_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"github_user_id\": {",
+          "sourceLine": "github_user_id text",
           "target": "column:linked_accounts.github_user_id"
         }
       ],
@@ -207,19 +207,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:sync.cursor_order_id: column name matches ^cursor_ but its type is integer; use text (two)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:sync.cursor_order_id: column name matches ^cursor_ but its type is integer; use text (two)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"cursor_order_id\": {",
+          "sourceLine": "cursor_order_id integer",
           "target": "column:sync.cursor_order_id"
         },
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:sync.cursor_order_id: column name matches _id$ but its type is integer; use uuid (one)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:sync.cursor_order_id: column name matches _id$ but its type is integer; use uuid (one)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"cursor_order_id\": {",
+          "sourceLine": "cursor_order_id integer",
           "target": "column:sync.cursor_order_id"
         }
       ],
@@ -236,19 +236,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:accounts.flag: boolean column name does not match ^is_ (one)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.flag: boolean column name does not match ^is_ (one)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"flag\": {",
+          "sourceLine": "flag boolean",
           "target": "column:accounts.flag"
         },
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:accounts.flag: boolean column name does not match _active$ (two)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.flag: boolean column name does not match _active$ (two)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"flag\": {",
+          "sourceLine": "flag boolean",
           "target": "column:accounts.flag"
         }
       ],
@@ -277,11 +277,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:payments.external_id: foreign key to orders must end in order_external_id (for example external_id_order_external_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:payments.external_id: foreign key to orders must end in order_external_id (for example external_id_order_external_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"external_id\": {",
+          "sourceLine": "external_id text",
           "target": "column:payments.external_id"
         }
       ],
@@ -310,11 +310,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:comments.target_table: column name matches forbidden pattern table; first",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:comments.target_table: column name matches forbidden pattern table; first",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"target_table\": {",
+          "sourceLine": "target_table text",
           "target": "column:comments.target_table"
         }
       ],
@@ -352,11 +352,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:comments.target_table: column name matches forbidden pattern (^|_)table(_name)?$; a column must not name a table; use one table per target, or an enum",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:comments.target_table: column name matches forbidden pattern (^|_)table(_name)?$; a column must not name a table; use one table per target, or an enum",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"target_table\": {",
+          "sourceLine": "target_table integer",
           "target": "column:comments.target_table"
         }
       ],
@@ -373,11 +373,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:comments.target_table: column name matches forbidden pattern (^|_)table(_name)?$; a column must not name a table; use one table per target, or an enum",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:comments.target_table: column name matches forbidden pattern (^|_)table(_name)?$; a column must not name a table; use one table per target, or an enum",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"target_table\": {",
+          "sourceLine": "target_table text",
           "target": "column:comments.target_table"
         }
       ],
@@ -418,11 +418,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:import_rows.batch_id: foreign key to import_batches must end in import_batch_id (for example import_batch_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:import_rows.batch_id: foreign key to import_batches must end in import_batch_id (for example import_batch_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"batch_id\": {",
+          "sourceLine": "batch_id uuid",
           "target": "column:import_rows.batch_id"
         }
       ],
@@ -451,11 +451,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:bookmarks.item_id: foreign key to articles must end in article_id (for example item_article_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:bookmarks.item_id: foreign key to articles must end in article_id (for example item_article_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"item_id\": {",
+          "sourceLine": "item_id uuid",
           "target": "column:bookmarks.item_id"
         }
       ],
@@ -508,11 +508,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:products.title_label: column name matches _label$ but its type is text; use character varying",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:products.title_label: column name matches _label$ but its type is text; use character varying",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"title_label\": {",
+          "sourceLine": "title_label text",
           "target": "column:products.title_label"
         }
       ],
@@ -541,11 +541,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:bookmarks.item_id: foreign key to articles must end in article_id (for example item_article_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:bookmarks.item_id: foreign key to articles must end in article_id (for example item_article_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"item_id\": {",
+          "sourceLine": "item_id uuid",
           "target": "column:bookmarks.item_id"
         }
       ],
@@ -562,11 +562,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:odd._id: foreign key to articles must end in article_id (for example article_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:odd._id: foreign key to articles must end in article_id (for example article_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"_id\": {",
+          "sourceLine": "_id uuid",
           "target": "column:odd._id"
         }
       ],
@@ -604,11 +604,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:invoices.due: timestamp with time zone column name does not match _at$",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.due: timestamp with time zone column name does not match _at$",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"due\": {",
+          "sourceLine": "due timestamp with time zone",
           "target": "column:invoices.due"
         }
       ],
@@ -625,11 +625,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:invoices.paid_at: column name matches _at$ but its type is date; use timestamp with time zone",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.paid_at: column name matches _at$ but its type is date; use timestamp with time zone",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"paid_at\": {",
+          "sourceLine": "paid_at date",
           "target": "column:invoices.paid_at"
         }
       ],
@@ -811,11 +811,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 38,
-          "message": "schema.json: column:payments.external_id: foreign key to orders must end in order_external_id (for example external_id_order_external_id)",
+          "file": "schema.sql",
+          "line": 29,
+          "message": "schema.sql: column:payments.external_id: foreign key to orders must end in order_external_id (for example external_id_order_external_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"columns\": { \"external_id\": { \"dataType\": \"uuid\" } },",
+          "sourceLine": "external_id uuid",
           "target": "column:payments.external_id"
         }
       ],
@@ -892,11 +892,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 7,
-          "message": "schema.json: column:lines.user_id: foreign key to other.\"Users\" must end in _by_id (for example user_by_id)",
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:lines.user_id: foreign key to other.\"Users\" must end in _by_id (for example user_by_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"user_id\": {",
+          "sourceLine": "user_id uuid",
           "target": "column:lines.user_id"
         }
       ],
@@ -913,11 +913,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 7,
-          "message": "schema.json: column:lines.user_id: foreign key to \"Users\" must end in _by_id (for example user_by_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:lines.user_id: foreign key to \"Users\" must end in _by_id (for example user_by_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"user_id\": {",
+          "sourceLine": "user_id uuid",
           "target": "column:lines.user_id"
         }
       ],
@@ -958,11 +958,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:categories.parent_id: foreign key to categories must end in category_id (for example parent_category_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:categories.parent_id: foreign key to categories must end in category_id (for example parent_category_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"parent_id\": {",
+          "sourceLine": "parent_id uuid,",
           "target": "column:categories.parent_id"
         }
       ],
@@ -991,11 +991,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:friends.friend_id: foreign key to people must end in person_id (for example friend_person_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:friends.friend_id: foreign key to people must end in person_id (for example friend_person_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"friend_id\": {",
+          "sourceLine": "friend_id uuid",
           "target": "column:friends.friend_id"
         }
       ],
@@ -1012,11 +1012,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:members.member_id: foreign key to staff must end in staff_id (for example member_staff_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:members.member_id: foreign key to staff must end in staff_id (for example member_staff_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"member_id\": {",
+          "sourceLine": "member_id uuid",
           "target": "column:members.member_id"
         }
       ],
@@ -1033,11 +1033,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:rows.row_id: foreign key to statuses must end in status_id (for example row_status_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:rows.row_id: foreign key to statuses must end in status_id (for example row_status_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"row_id\": {",
+          "sourceLine": "row_id uuid",
           "target": "column:rows.row_id"
         }
       ],
@@ -1090,11 +1090,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:projects.owner_id: foreign key to users must end in _user_id or _by_id (for example owner_user_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:projects.owner_id: foreign key to users must end in _user_id or _by_id (for example owner_user_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"owner_id\": {",
+          "sourceLine": "owner_id uuid",
           "target": "column:projects.owner_id"
         }
       ],
@@ -1135,11 +1135,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:orders.currency: foreign key to currencies must end in currency_code (for example currency_code)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.currency: foreign key to currencies must end in currency_code (for example currency_code)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"currency\": {",
+          "sourceLine": "currency text",
           "target": "column:orders.currency"
         }
       ],
@@ -1156,11 +1156,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:orders.order_currency: foreign key to currencies must end in currency_code (for example order_currency_code)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.order_currency: foreign key to currencies must end in currency_code (for example order_currency_code)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"order_currency\": {",
+          "sourceLine": "order_currency text",
           "target": "column:orders.order_currency"
         }
       ],
@@ -1177,11 +1177,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:notes.snapshot_id: foreign key to archived_order_snapshots must end in early_id (for example snapshot_early_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:notes.snapshot_id: foreign key to archived_order_snapshots must end in early_id (for example snapshot_early_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"snapshot_id\": {",
+          "sourceLine": "snapshot_id uuid",
           "target": "column:notes.snapshot_id"
         }
       ],
@@ -1198,11 +1198,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:notes.note_id: foreign key to t_order must end in item$0_id (for example note_item$0_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:notes.note_id: foreign key to t_order must end in item$0_id (for example note_item$0_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"note_id\": {",
+          "sourceLine": "note_id uuid",
           "target": "column:notes.note_id"
         }
       ],
@@ -1219,11 +1219,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:notes.note_id: foreign key to orders must end in orders_id (for example note_orders_id)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:notes.note_id: foreign key to orders must end in orders_id (for example note_orders_id)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"note_id\": {",
+          "sourceLine": "note_id uuid",
           "target": "column:notes.note_id"
         }
       ],
@@ -1288,11 +1288,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:accounts.active: boolean column name does not match (^|_)(is|has|can|should)_ (name boolean columns as a predicate: is_, has_, can_ or should_)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.active: boolean column name does not match (^|_)(is|has|can|should)_ (name boolean columns as a predicate: is_, has_, can_ or should_)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"active\": {",
+          "sourceLine": "active boolean",
           "target": "column:accounts.active"
         }
       ],
@@ -1309,11 +1309,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:sync_jobs.cursor_order_id: column name matches ^cursor_.*_id$ but its type is text; use uuid (a keyset cursor holds the swept table's uuid primary key)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:sync_jobs.cursor_order_id: column name matches ^cursor_.*_id$ but its type is text; use uuid (a keyset cursor holds the swept table's uuid primary key)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"cursor_order_id\": {",
+          "sourceLine": "cursor_order_id text",
           "target": "column:sync_jobs.cursor_order_id"
         }
       ],
@@ -1330,11 +1330,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:invoices.due: timestamp with time zone column name does not match _at$ (end timestamp columns in _at)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.due: timestamp with time zone column name does not match _at$ (end timestamp columns in _at)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"due\": {",
+          "sourceLine": "due timestamp with time zone",
           "target": "column:invoices.due"
         }
       ],
@@ -1351,11 +1351,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:invoices.paid_at: column name matches _at$ but its type is timestamp without time zone; use timestamp with time zone (a column ending in _at holds a timestamp with time zone)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.paid_at: column name matches _at$ but its type is timestamp without time zone; use timestamp with time zone (a column ending in _at holds a timestamp with time zone)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"paid_at\": {",
+          "sourceLine": "paid_at timestamp without time zone",
           "target": "column:invoices.paid_at"
         }
       ],
@@ -1372,19 +1372,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:orders.shipped_at: column name matches _at$ but its type is date; use timestamp with time zone (a column ending in _at holds a timestamp with time zone)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.shipped_at: column name matches _at$ but its type is date; use timestamp with time zone (a column ending in _at holds a timestamp with time zone)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"shipped_at\": {",
+          "sourceLine": "shipped_at date",
           "target": "column:orders.shipped_at"
         },
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:orders.shipped_at: date column name does not match (^day|_on)$ (name date columns day or end them in _on)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.shipped_at: date column name does not match (^day|_on)$ (name date columns day or end them in _on)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"shipped_at\": {",
+          "sourceLine": "shipped_at date",
           "target": "column:orders.shipped_at"
         }
       ],
@@ -1401,11 +1401,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:subscriptions.since: date column name does not match (^day|_on)$ (name date columns day or end them in _on)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:subscriptions.since: date column name does not match (^day|_on)$ (name date columns day or end them in _on)",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"since\": {",
+          "sourceLine": "since date",
           "target": "column:subscriptions.since"
         }
       ],
@@ -1422,11 +1422,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 6,
-          "message": "schema.json: column:products.title: character varying(2048) column name does not match (_name|_label)$",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:products.title: character varying(2048) column name does not match (_name|_label)$",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"title\": {",
+          "sourceLine": "title character varying(2048)",
           "target": "column:products.title"
         }
       ],

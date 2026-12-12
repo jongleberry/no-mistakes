@@ -68,71 +68,40 @@ pattern is omitted.
 snapshot omits `constraintBacked`. It is skipped while
 `checkConstraintBackedIndexes` stays at its default `false`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "order_line_items": {
-      "columns": {
-        "order_id": {
-          "dataType": "bigint"
-        }
-      },
-      "indexes": {
-        "idx_ord_line_itms__order_id": {
-          "unique": false
-        }
-      }
-    },
-    "account_people": {},
-    "user_orders": {
-      "indexes": {
-        "orders_pkey": {
-          "unique": true,
-          "primary": true
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE order_line_items (
+  order_id bigint
+);
+
+CREATE TABLE account_people ();
+
+CREATE TABLE user_orders ();
+
+CREATE INDEX idx_ord_line_itms__order_id ON order_line_items (order_id);
 ```
 
 ## Counterexample
 
 The first case has an index name that does not match the configured pattern.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "order_line_items": {
-      "columns": { "order_id": { "dataType": "bigint" } },
-      "indexes": { "idx_oli__order_id": { "unique": false } }
-    }
-  }
-}
+```sql
+CREATE TABLE order_line_items (
+  order_id bigint
+);
+
+CREATE INDEX idx_oli__order_id ON order_line_items (order_id);
 ```
 
 `invoice_line` ends in the singular `line`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": { "invoice_line": {} }
-}
+```sql
+CREATE TABLE invoice_line ();
 ```
 
 `app_cfg_values` contains the denied token `cfg`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": { "app_cfg_values": {} }
-}
+```sql
+CREATE TABLE app_cfg_values ();
 ```
 
 The findings include:

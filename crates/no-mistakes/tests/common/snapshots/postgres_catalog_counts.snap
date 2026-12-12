@@ -24,11 +24,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "mixed-case.json",
+          "file": "mixed-case.sql",
           "line": 1,
           "message": "leases: count increased from 0 to 1; added objects: \"LeaseJobs\"",
           "rule": "postgres-catalog-counts",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE \"LeaseJobs\" (",
           "target": "leases"
         }
       ],
@@ -98,7 +98,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "retired-shape.json",
           "line": 1,
           "message": "Baseline shape retiredShape is no longer configured. Restore the shape or remove its baseline entry.",
           "rule": "postgres-catalog-counts",

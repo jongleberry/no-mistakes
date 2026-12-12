@@ -1,0 +1,14 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+version: 2
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      foreignKeys:
+        targetMatch: last-word
+        singular: { people: person, aliases: alias, statuses: status }
+        targetNames:
+          - tablePattern: '^archived_(.+)_snapshots$'
+            name: '$1'

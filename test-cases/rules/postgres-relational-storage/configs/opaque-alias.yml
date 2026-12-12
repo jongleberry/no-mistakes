@@ -1,8 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-relational-storage
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       opaqueIds:
         - object: column:sessions.token
           reason: opaque session token, not a row reference

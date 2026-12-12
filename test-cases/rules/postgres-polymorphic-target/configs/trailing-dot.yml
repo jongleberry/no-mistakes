@@ -1,9 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 version: 2
 rules:
   - rule: postgres-polymorphic-target
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       idSuffix: _id.
       allow:
         - column: audit_entries.subject_id.

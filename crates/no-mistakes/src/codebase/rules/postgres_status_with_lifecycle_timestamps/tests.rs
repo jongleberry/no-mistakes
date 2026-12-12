@@ -18,7 +18,7 @@ fn rule_configs() -> PathBuf {
 #[test]
 fn adapter_applies_path_filter_and_validates_options_before_reading_catalog() {
     let root = fixture();
-    let files = [root.join("schema.json")];
+    let files = [root.join("schema.sql")];
     let main = load_v2_config(&root, Some(&rule_configs().join("main.yml"))).unwrap();
     assert_eq!(check_with_files(&root, &main, &files).unwrap().len(), 5);
 
@@ -32,6 +32,11 @@ fn adapter_applies_path_filter_and_validates_options_before_reading_catalog() {
         options: serde_yaml::from_str("schemaCatalogPath: missing.json\n").unwrap(),
         ..Default::default()
     });
-    let error = check_with_files(&root, &invalid, &[]).unwrap_err().to_string();
-    assert!(error.contains("option statusColumns: must not be empty"), "{error}");
+    let error = check_with_files(&root, &invalid, &[])
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("option statusColumns: must not be empty"),
+        "{error}"
+    );
 }

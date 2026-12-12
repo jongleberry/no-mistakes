@@ -1,11 +1,13 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 version: 2
 rules:
   - rule: postgres-object-naming
     scope: repository
     message: use the shared names
     include:
-      - "missing.json"
+      - "missing.sql"
     options:
-      schemaCatalogPath: schema.json
       patterns:
         table: "^widgets$"

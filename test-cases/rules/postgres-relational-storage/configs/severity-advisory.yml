@@ -1,6 +1,8 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-relational-storage
     scope: repository
     severity: advisory
     options:
-      schemaCatalogPath: schema.json

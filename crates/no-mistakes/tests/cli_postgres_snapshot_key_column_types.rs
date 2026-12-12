@@ -8,7 +8,11 @@ fn postgres_key_column_types_check_json_snapshot() {
         // must not contain currencies_code_key, partitioned_orders_2025, order_flags, or audit_log
         ("every_bad_key", "mixed", "broad.yml"),
         // partitioned_leaf_external_fkey and text column external_id must remain
-        ("partition_leaf_fk", "fail-local-partition-fk", "uuid.yml"),
+        (
+            "partition_leaf_fk",
+            "fail-local-partition-fk",
+            "uuid-migrations.yml",
+        ),
         // messages must not contain "primary key uses"
         ("primary_keys_off", "mixed", "primary-off.yml"),
         // orders_natural_pkey must remain; messages must not contain foreign key uses
@@ -20,7 +24,7 @@ fn postgres_key_column_types_check_json_snapshot() {
             "foreign-off-varchar.yml",
         ),
         // order_flags_pkey and order_id_domain must remain; the order_id_domain finding must not contain "string"
-        ("enum_off_and_domains", "mixed", "uuid.yml"),
+        ("enum_off_and_domains", "mixed", "uuid-migrations.yml"),
         (
             "cross_schema_enum_allowed",
             "cross-schema-enum",
@@ -84,9 +88,18 @@ fn replay_external_schema_check_json_snapshot() {
         ("builtin_type_drift", "builtin_type_drift.yml"),
         ("generated_array_name", "generated_array.yml"),
         ("out_of_scope_trigger_body", "unresolved_trigger.yml"),
-        ("excluded_out_of_scope_trigger_body", "trigger_exclusion.yml"),
-        ("mixed_trigger_body_exclusions", "trigger_exclusion_mixed.yml"),
-        ("ambiguous_trigger_body_exclusions", "trigger_exclusion_schemaless.yml"),
+        (
+            "excluded_out_of_scope_trigger_body",
+            "trigger_exclusion.yml",
+        ),
+        (
+            "mixed_trigger_body_exclusions",
+            "trigger_exclusion_mixed.yml",
+        ),
+        (
+            "ambiguous_trigger_body_exclusions",
+            "trigger_exclusion_schemaless.yml",
+        ),
         ("unresolved_non_key_column", "key_unresolved_non_key.yml"),
         (
             "plural_audit_with_unresolved_type",

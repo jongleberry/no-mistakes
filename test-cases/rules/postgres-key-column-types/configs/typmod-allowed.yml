@@ -1,7 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 version: 2
 rules:
   - rule: postgres-key-column-types
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       allowedTypes: [UUID, 'CHARACTER VARYING(32)']

@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+version: 2
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      foreignKeys:
+        requireForeignKey:
+          types: [uuid]
+          namePattern: '_id$'

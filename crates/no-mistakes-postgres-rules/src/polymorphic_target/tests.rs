@@ -35,7 +35,7 @@ fn typed_options_round_trip_the_saved_public_contract() {
     )
     .unwrap();
     let json = serde_json::to_value(&options).unwrap();
-    assert_eq!(json["schemaCatalogPath"], "schema.json");
+    assert_eq!(json["schemaCatalogPath"], "");
     assert_eq!(json["typeSuffix"], "_type");
     assert_eq!(json["idSuffix"], "_id");
     assert_eq!(json["allow"][0]["column"], "audit_entries.subject_id");

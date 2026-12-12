@@ -1,0 +1,5 @@
+CREATE TABLE orders (
+  id uuid,
+  owner_id uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,
+  PRIMARY KEY (id)
+);

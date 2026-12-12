@@ -74,7 +74,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".no-mistakes.yml",
           "import": "postgres-object-naming",
-          "line": 10,
+          "line": 12,
           "message": "stale postgres-object-naming plural.ignorePatterns entry `^invoice_` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
           "sourceLine": "- \"^invoice_\"",

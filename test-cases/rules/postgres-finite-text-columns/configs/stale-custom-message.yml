@@ -1,10 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 version: 2
 rules:
   - rule: postgres-finite-text-columns
     scope: repository
     message: use a lookup table
     options:
-      schemaCatalogPath: schema.json
       allow:
         - object: column:payments.currency
           reason: provider-owned

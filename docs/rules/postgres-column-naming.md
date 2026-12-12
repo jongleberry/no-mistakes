@@ -62,44 +62,28 @@ skipped by that check. Tables matching `ignoreTablePatterns` are not checked.
 fails `full-name`. `premium_accounts.id` and a self-reference
 `categories.parent_id` are skipped while `checkSelfReferences` is false.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "invoices": {
-      "columns": {
-        "due_at": {
-          "dataType": "timestamp with time zone"
-        }
-      }
-    },
-    "users": {
-      "columns": { "id": { "dataType": "uuid" } }
-    },
-    "premium_accounts": {
-      "columns": { "id": { "dataType": "uuid" } },
-      "foreignKeys": {
-        "premium_accounts_user_fkey": {
-          "columns": ["id"], "referencedTable": "users",
-          "referencedColumns": ["id"]
-        }
-      }
-    },
-    "categories": {
-      "columns": {
-        "id": { "dataType": "uuid" },
-        "parent_id": { "dataType": "uuid" }
-      },
-      "foreignKeys": {
-        "categories_parent_id_fkey": {
-          "columns": ["parent_id"], "referencedTable": "categories",
-          "referencedColumns": ["id"]
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE invoices (
+  due_at timestamp with time zone
+);
+
+CREATE TABLE users (
+  id uuid
+);
+
+CREATE TABLE premium_accounts (
+  id uuid
+);
+
+CREATE TABLE categories (
+  id uuid,
+  parent_id uuid
+);
+
+ALTER TABLE users ADD UNIQUE (id);
+ALTER TABLE categories ADD UNIQUE (id);
+ALTER TABLE premium_accounts ADD CONSTRAINT premium_accounts_user_fkey FOREIGN KEY (id) REFERENCES users (id);
+ALTER TABLE categories ADD CONSTRAINT categories_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES categories (id);
 ```
 
 ## Counterexample
@@ -114,20 +98,10 @@ and `item_id` referencing `articles.id` still fail target matching.
 (`uuid`) with no foreign key uses a reserved `_user_id` suffix.
 `comments.target_table` matches a forbidden table-name pattern.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "invoices": {
-      "columns": {
-        "due": {
-          "dataType": "timestamp with time zone"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE invoices (
+  due timestamp with time zone
+);
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-column-naming.md).

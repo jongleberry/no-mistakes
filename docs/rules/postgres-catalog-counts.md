@@ -25,21 +25,15 @@ removing its entry.
 }
 ```
 
-```jsonc
-// db/schema.json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "notification_jobs": {
-      "columns": {
-        "lease_token": { "dataType": "uuid" },
-        "lease_expires_at": { "dataType": "timestamp with time zone" }
-      }
-    },
-    "search_cursors": { "columns": { "id": { "dataType": "uuid" } } }
-  }
-}
+```sql
+CREATE TABLE notification_jobs (
+  lease_token uuid,
+  lease_expires_at timestamp with time zone
+);
+
+CREATE TABLE search_cursors (
+  id uuid
+);
 ```
 
 ## Counterexample
@@ -50,22 +44,17 @@ shape’s baseline array with the current matching object keys, including any
 new keys that replaced old ones. An equal count passes, including same-count
 replacements.
 
-This baseline has no cursor tables, but the catalog contains `search_cursors`.
+This baseline has no cursor tables, but the migration creates `search_cursors`.
 
 ```jsonc
 // db/catalog-counts.json
 {}
 ```
 
-```jsonc
-// db/schema.json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "search_cursors": { "columns": { "id": { "dataType": "uuid" } } }
-  }
-}
+```sql
+CREATE TABLE search_cursors (
+  id uuid
+);
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-catalog-counts.md).

@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+version: 2
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      forbiddenColumnNames:
+        - pattern: '(^|_)table(_name)?$'
+          hint: 'a column must not name a table; use one table per target, or an enum'

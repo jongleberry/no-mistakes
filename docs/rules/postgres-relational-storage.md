@@ -27,35 +27,24 @@ primary key, are quiet only when an `aliases` entry names that column.
 Reviewed tokens and JSON columns are quiet when `opaqueIds` or `opaqueJson`
 names them.
 
-```json
-// db/schema.json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "id": { "dataType": "uuid", "ordinalPosition": 1 },
-        "customer_id": { "dataType": "uuid", "ordinalPosition": 2 },
-        "parent_id": { "dataType": "uuid", "ordinalPosition": 3 },
-        "token": { "dataType": "uuid", "ordinalPosition": 4 },
-        "note": { "dataType": "jsonb", "ordinalPosition": 5 }
-      },
-      "primaryKey": { "columns": ["id"] },
-      "foreignKeys": {
-        "orders_customer_id_fkey": {
-          "columns": ["customer_id"],
-          "referencedTable": "customers",
-          "referencedColumns": ["id"],
-          "validated": true
-        }
-      },
-      "checkConstraints": {
-        "orders_parent_id_check": { "definition": "CHECK ((parent_id = id))" }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  id uuid,
+  customer_id uuid,
+  parent_id uuid,
+  token uuid,
+  note jsonb,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE customers (
+  id uuid,
+  PRIMARY KEY (id)
+);
+
+ALTER TABLE orders ADD CONSTRAINT orders_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES customers (id);
+
+ALTER TABLE orders ADD CONSTRAINT orders_parent_id_check CHECK ((parent_id = id));
 ```
 
 ## What it requires
@@ -114,27 +103,21 @@ is stale.
 an encoded id with no foreign key, `payload` is `jsonb` without a review, and `kind`
 is not a built-in type, a catalog enum, or an allowed type:
 
-```json
-// db/schema.json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "id": { "dataType": "uuid", "ordinalPosition": 1 },
-        "coupon_ids": { "dataType": "uuid[]", "ordinalPosition": 2 },
-        "owner_id": { "dataType": "uuid", "ordinalPosition": 3 },
-        "login": { "dataType": "user_id", "ordinalPosition": 4 },
-        "payload": { "dataType": "jsonb", "ordinalPosition": 5 },
-        "kind": { "dataType": "widget_kind", "ordinalPosition": 6 }
-      },
-      "primaryKey": { "columns": ["id"] }
-    }
-  }
-}
+```sql
+CREATE DOMAIN user_id AS uuid;
+CREATE DOMAIN order_kind AS text;
+
+CREATE TABLE orders (
+  id uuid,
+  coupon_ids uuid[],
+  owner_id uuid,
+  login user_id,
+  payload jsonb,
+  kind order_kind,
+  PRIMARY KEY (id)
+);
 ```
 
-Findings name `column:<table>.<column>` on the column key's catalog line.
+Findings name `column:<table>.<column>` at the column's defining migration line when replay supplies its location.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-relational-storage.md).

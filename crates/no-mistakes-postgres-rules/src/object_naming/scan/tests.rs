@@ -464,11 +464,19 @@ fn records_each_plural_pattern_that_suppresses_a_finding() {
         .join("../../test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap");
     let yaml = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
     let config: serde_yaml::Value = serde_yaml::from_str(&yaml).unwrap();
-    let options = serde_yaml::from_value(config["rules"][0]["options"].clone()).unwrap();
+    let schema_file = "schema.sql";
+    let mut options = config["rules"][0]["options"].clone();
+    options["schemaCatalogPath"] = schema_file.into();
+    let options = serde_yaml::from_value(options).unwrap();
     let compiled = crate::object_naming::compile(&options, None).unwrap();
-    let schema = std::fs::read_to_string(root.join("schema.json")).unwrap();
-    let catalog = no_mistakes_postgres_engine::SchemaCatalog::from_json(&schema).unwrap();
-    let evaluation = super::evaluate(&catalog, &compiled, "schema.json");
+    let schema = std::fs::read_to_string(root.join(schema_file)).unwrap();
+    let facts = no_mistakes_postgres_sql::extract_migration_facts(&schema);
+    let state =
+        no_mistakes_postgres_engine::SchemaState::from_named_files(&[(schema_file, &facts)]);
+    let catalog =
+        no_mistakes_postgres_engine::SchemaCatalog::from_schema_state(&state, Some("public"))
+            .unwrap();
+    let evaluation = super::evaluate(&catalog, &compiled, schema_file);
 
     assert!(evaluation.findings.is_empty(), "{:#?}", evaluation.findings);
     assert_eq!(evaluation.used_plural_ignore_patterns, [true, true]);

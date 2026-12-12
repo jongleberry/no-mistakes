@@ -27,7 +27,7 @@ A view that reads only system relations outside the catalog projection
 and makes no routine calls contributes no direct reads for same-named
 application columns.
 
-Use `commentReasonTokens` to require evidence in the catalog's table comment.
+Use `commentReasonTokens` to require evidence in the table comment.
 A matching table passes when its comment contains any configured token as a
 case-sensitive, whitespace-delimited word. For example, `Owner: worker`
 does not match the single token `owner:worker`, but `Batch owner:worker` does.
@@ -71,8 +71,8 @@ unchecked.
 A blank entry in `references` is a configuration error.
 A blank `type` is a configuration error.
 `bannedTablePatterns` apply whether or not a shape matches.
-`include`, `exclude`, and `projects` filter the catalog path.
-A non-empty rule `message` replaces the text of policy findings and keeps the catalog path and locator. Stale allow-entry diagnostics retain their specific text.
+`include`, `exclude`, and `projects` filter the finding’s source file.
+A non-empty rule `message` replaces the text of policy findings and keeps the finding’s source file and line. Stale allow-entry diagnostics retain their specific text.
 
 Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
 
@@ -85,63 +85,43 @@ matches no shape and no banned pattern. `article_votes` has `user_id uuid`
 `NOT NULL` referencing `users` with `ON DELETE CASCADE`, plus `score smallint`
 `NOT NULL`. `report_export_cursors` is keyed by the `report_types` enum.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "id": {
-          "dataType": "uuid",
-          "nullable": false
-        }
-      }
-    },
-    "order_revisions": {
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "order_id": { "dataType": "uuid", "nullable": false },
-        "revised_by_id": { "dataType": "uuid", "nullable": true },
-        "changes": { "dataType": "jsonb", "nullable": false }
-      },
-      "foreignKeys": {
-        "order_revisions_order_id_fkey": {
-          "columns": ["order_id"], "referencedTable": "orders",
-          "referencedColumns": ["id"], "onDelete": "cascade"
-        },
-        "order_revisions_revised_by_id_fkey": {
-          "columns": ["revised_by_id"], "referencedTable": "users",
-          "referencedColumns": ["id"], "onDelete": "set null"
-        }
-      },
-      "triggers": {
-        "reject_revision_mutation": {
-          "definition": "CREATE TRIGGER reject_revision_mutation BEFORE UPDATE OR DELETE ON order_revisions FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
-        }
-      }
-    },
-    "article_votes": {
-      "columns": {
-        "user_id": { "dataType": "uuid", "nullable": false },
-        "score": { "dataType": "smallint", "nullable": false }
-      },
-      "foreignKeys": {
-        "article_votes_user_id_fkey": {
-          "columns": ["user_id"], "referencedTable": "users",
-          "referencedColumns": ["id"], "onDelete": "cascade"
-        }
-      }
-    },
-    "report_export_cursors": {
-      "columns": {
-        "report_type": { "dataType": "report_types", "nullable": false }
-      },
-      "primaryKey": { "columns": ["report_type"] }
-    }
-  },
-  "enums": { "report_types": { "values": ["daily", "monthly"] } }
-}
+```sql
+CREATE TYPE report_types AS ENUM ('daily', 'monthly');
+
+CREATE TABLE orders (
+  id uuid NOT NULL
+);
+
+CREATE TABLE order_revisions (
+  id uuid NOT NULL,
+  order_id uuid NOT NULL,
+  revised_by_id uuid,
+  changes jsonb NOT NULL
+);
+
+CREATE TABLE article_votes (
+  user_id uuid NOT NULL,
+  score smallint NOT NULL
+);
+
+CREATE TABLE report_export_cursors (
+  report_type report_types,
+  PRIMARY KEY (report_type)
+);
+
+CREATE TABLE users (
+  id uuid
+);
+
+CREATE FUNCTION fn_reject_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+
+ALTER TABLE users ADD UNIQUE (id);
+ALTER TABLE orders ADD UNIQUE (id);
+ALTER TABLE order_revisions ADD CONSTRAINT order_revisions_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE;
+ALTER TABLE order_revisions ADD CONSTRAINT order_revisions_revised_by_id_fkey FOREIGN KEY (revised_by_id) REFERENCES users (id) ON DELETE SET NULL;
+ALTER TABLE article_votes ADD CONSTRAINT article_votes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE;
+
+CREATE TRIGGER reject_revision_mutation BEFORE UPDATE OR DELETE ON order_revisions FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 ```
 
 ## Counterexample
@@ -149,173 +129,132 @@ matches no shape and no banned pattern. `article_votes` has `user_id uuid`
 `bad_revisions.changes` is nullable even though it uses `jsonb`; the other
 revision requirements are present.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "bad_revisions": {
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "order_id": { "dataType": "uuid", "nullable": false },
-        "revised_by_id": { "dataType": "uuid", "nullable": true },
-        "changes": { "dataType": "jsonb", "nullable": true }
-      },
-      "foreignKeys": {
-        "bad_revisions_order_id_fkey": {
-          "columns": ["order_id"], "referencedTable": "orders",
-          "referencedColumns": ["id"], "onDelete": "cascade"
-        },
-        "bad_revisions_revised_by_id_fkey": {
-          "columns": ["revised_by_id"], "referencedTable": "users",
-          "referencedColumns": ["id"], "onDelete": "set null"
-        }
-      },
-      "triggers": {
-        "reject_revision_mutation": {
-          "definition": "CREATE TRIGGER reject_revision_mutation BEFORE UPDATE OR DELETE ON bad_revisions FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE bad_revisions (
+  id uuid NOT NULL,
+  order_id uuid NOT NULL,
+  revised_by_id uuid,
+  changes jsonb
+);
+
+CREATE TABLE orders (
+  id uuid
+);
+
+CREATE TABLE users (
+  id uuid
+);
+
+CREATE FUNCTION fn_reject_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+
+ALTER TABLE users ADD UNIQUE (id);
+ALTER TABLE orders ADD UNIQUE (id);
+ALTER TABLE bad_revisions ADD CONSTRAINT bad_revisions_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE;
+ALTER TABLE bad_revisions ADD CONSTRAINT bad_revisions_revised_by_id_fkey FOREIGN KEY (revised_by_id) REFERENCES users (id) ON DELETE SET NULL;
+
+CREATE TRIGGER reject_revision_mutation BEFORE UPDATE OR DELETE ON bad_revisions FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 ```
 
 `legacy_revisions.changes` uses `json` instead of `jsonb`; its nullability,
 foreign keys, and trigger meet the other requirements.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "legacy_revisions": {
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "order_id": { "dataType": "uuid", "nullable": false },
-        "revised_by_id": { "dataType": "uuid", "nullable": true },
-        "changes": { "dataType": "json", "nullable": false }
-      },
-      "foreignKeys": {
-        "legacy_revisions_order_id_fkey": {
-          "columns": ["order_id"], "referencedTable": "orders",
-          "referencedColumns": ["id"], "onDelete": "cascade"
-        },
-        "legacy_revisions_revised_by_id_fkey": {
-          "columns": ["revised_by_id"], "referencedTable": "users",
-          "referencedColumns": ["id"], "onDelete": "set null"
-        }
-      },
-      "triggers": {
-        "reject_revision_mutation": {
-          "definition": "CREATE TRIGGER reject_revision_mutation BEFORE UPDATE OR DELETE ON legacy_revisions FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE legacy_revisions (
+  id uuid NOT NULL,
+  order_id uuid NOT NULL,
+  revised_by_id uuid,
+  changes json NOT NULL
+);
+
+CREATE TABLE orders (
+  id uuid
+);
+
+CREATE TABLE users (
+  id uuid
+);
+
+CREATE FUNCTION fn_reject_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+
+ALTER TABLE users ADD UNIQUE (id);
+ALTER TABLE orders ADD UNIQUE (id);
+ALTER TABLE legacy_revisions ADD CONSTRAINT legacy_revisions_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE;
+ALTER TABLE legacy_revisions ADD CONSTRAINT legacy_revisions_revised_by_id_fkey FOREIGN KEY (revised_by_id) REFERENCES users (id) ON DELETE SET NULL;
+
+CREATE TRIGGER reject_revision_mutation BEFORE UPDATE OR DELETE ON legacy_revisions FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 ```
 
 `unprotected_revisions` has the required columns and foreign keys but no
 reject trigger.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "unprotected_revisions": {
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "order_id": { "dataType": "uuid", "nullable": false },
-        "revised_by_id": { "dataType": "uuid", "nullable": true },
-        "changes": { "dataType": "jsonb", "nullable": false }
-      },
-      "foreignKeys": {
-        "unprotected_revisions_order_id_fkey": {
-          "columns": ["order_id"], "referencedTable": "orders",
-          "referencedColumns": ["id"], "onDelete": "cascade"
-        },
-        "unprotected_revisions_revised_by_id_fkey": {
-          "columns": ["revised_by_id"], "referencedTable": "users",
-          "referencedColumns": ["id"], "onDelete": "set null"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE unprotected_revisions (
+  id uuid NOT NULL,
+  order_id uuid NOT NULL,
+  revised_by_id uuid,
+  changes jsonb NOT NULL
+);
+
+CREATE TABLE orders (
+  id uuid
+);
+
+CREATE TABLE users (
+  id uuid
+);
+
+ALTER TABLE users ADD UNIQUE (id);
+ALTER TABLE orders ADD UNIQUE (id);
+ALTER TABLE unprotected_revisions ADD CONSTRAINT unprotected_revisions_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE;
+ALTER TABLE unprotected_revisions ADD CONSTRAINT unprotected_revisions_revised_by_id_fkey FOREIGN KEY (revised_by_id) REFERENCES users (id) ON DELETE SET NULL;
 ```
 
 `comment_votes.user_id` is `ON DELETE SET NULL`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "comment_votes": {
-      "columns": {
-        "user_id": { "dataType": "uuid", "nullable": false },
-        "score": { "dataType": "smallint", "nullable": false }
-      },
-      "foreignKeys": {
-        "comment_votes_user_id_fkey": {
-          "columns": ["user_id"], "referencedTable": "users",
-          "referencedColumns": ["id"], "onDelete": "set null"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE comment_votes (
+  user_id uuid NOT NULL,
+  score smallint NOT NULL
+);
+
+CREATE TABLE users (
+  id uuid
+);
+
+ALTER TABLE users ADD UNIQUE (id);
+ALTER TABLE comment_votes ADD CONSTRAINT comment_votes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL;
 ```
 
 `content_votes` has `target_table`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "content_votes": {
-      "columns": {
-        "user_id": { "dataType": "uuid", "nullable": false },
-        "score": { "dataType": "smallint", "nullable": false },
-        "target_table": { "dataType": "text", "nullable": false }
-      },
-      "foreignKeys": {
-        "content_votes_user_id_fkey": {
-          "columns": ["user_id"], "referencedTable": "users",
-          "referencedColumns": ["id"], "onDelete": "cascade"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE content_votes (
+  user_id uuid NOT NULL,
+  score smallint NOT NULL,
+  target_table text NOT NULL
+);
+
+CREATE TABLE users (
+  id uuid
+);
+
+ALTER TABLE users ADD UNIQUE (id);
+ALTER TABLE content_votes ADD CONSTRAINT content_votes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE;
 ```
 
 `sync_cursors` is keyed by `cursor_name text` instead of a UUID.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "sync_cursors": {
-      "columns": { "cursor_name": { "dataType": "text", "nullable": false } },
-      "primaryKey": { "columns": ["cursor_name"] }
-    }
-  }
-}
+```sql
+CREATE TABLE sync_cursors (
+  cursor_name text,
+  PRIMARY KEY (cursor_name)
+);
 ```
 
 `order_history` matches the banned history pattern.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": { "order_history": { "columns": {} } }
-}
+```sql
+CREATE TABLE order_history ();
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-table-shape.md).

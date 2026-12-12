@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import YAML from "yaml";
+import { readWorkflow } from "./workflow-contract.mts";
 
 for (const workflow of ["ci", "benchmarks", "rust-backstop"]) {
   test(`${workflow} uses the shared Rust download retry`, () => {
     const file = new URL(`../workflows/${workflow}.yml`, import.meta.url);
-    const { jobs } = YAML.parse(readFileSync(file, "utf8"));
+    const { jobs } = readWorkflow(file);
     let installs = 0;
     for (const job of Object.values<{ steps?: { uses?: string; with?: { toolchain?: string } }[] }>(
       jobs,

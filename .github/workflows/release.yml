@@ -59,7 +59,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.12.10
         with:
           toolchain: stable
 
@@ -230,7 +230,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.12.10
         with:
           toolchain: stable
           components: clippy, rustfmt
@@ -434,7 +434,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.12.10
         with:
           toolchain: stable
 
@@ -660,7 +660,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.12.10
         with: &build-native-install-rust
           toolchain: stable
           targets: ${{ env.NM_TARGET }}
@@ -820,7 +820,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.12.10
         with: *build-native-install-rust
 
       - name: Cache Rust build artifacts
@@ -896,7 +896,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.12.10
         with: *build-native-install-rust
 
       - name: Cache Rust build artifacts
@@ -972,7 +972,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.12.10
         with: *build-native-install-rust
 
       - name: Cache Rust build artifacts
@@ -1054,7 +1054,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.12.10
         with:
           toolchain: stable
 

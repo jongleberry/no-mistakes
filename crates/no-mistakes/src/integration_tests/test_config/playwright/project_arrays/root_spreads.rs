@@ -33,7 +33,13 @@ pub(super) fn project_options(
                     found = Some(expression_options(&property.value, ctx)?);
                 }
             }
-            ObjectPropertyKind::MethodProperty(_) => {}
+            ObjectPropertyKind::MethodProperty(property) => {
+                if shared::property_key_name(&property.key).as_deref() == Some("projects") {
+                    // An accessor supplies a list we cannot evaluate. A later
+                    // literal property can still replace it in source order.
+                    found = Some(Vec::new());
+                }
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(projects) = spread_project_options(&spread.argument, ctx)? {
                     found = Some(projects);

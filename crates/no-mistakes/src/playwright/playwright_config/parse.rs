@@ -146,7 +146,7 @@ fn parse_program_partial(
             config_dir,
             &root_options,
         )?;
-        if complete && super::ast_nav::method_property(root_object, "projects").is_none() {
+        if complete {
             failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
         }
         // Runner resolution visits the whole list in source order, including

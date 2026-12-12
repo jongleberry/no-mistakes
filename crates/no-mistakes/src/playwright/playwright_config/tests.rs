@@ -121,6 +121,8 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         .err()
         .unwrap()
         .is::<super::UnresolvedProjects>());
+    let overridden = load("getter-override.config.ts").unwrap();
+    assert_eq!(overridden.projects.len(), 1);
     let empty = load("empty.config.ts").unwrap();
     assert_eq!(empty.projects.len(), 1);
     assert!(load("spread.config.ts")

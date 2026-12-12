@@ -15,6 +15,7 @@ coverage*.txt
 *_cov.txt
 missing_*.txt
 lcov.info
+/.coverage-patch/
 *.profraw
 !.github/scripts/fixtures/**/*.profraw
 *.profdata

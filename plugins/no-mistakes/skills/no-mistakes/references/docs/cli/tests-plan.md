@@ -483,18 +483,19 @@ itself.
 
 A static workspace import or a top-level `await import()` can run an
 initializer as soon as the barrel loads. A workspace import inside a
-lazy loader selects callers of that loader. Instance fields load their
-dependencies on construction. Type-only consumers stay eligible for changes to the types they
-import, but a sibling's initialization cannot reach them through a type
-edge. Closed literals such as `{ warm: ['amber'] }` select consumers of the
+lazy loader selects callers of that loader. A field import runs on
+construction, so a module that constructs the class while loading can
+also initialize the package. Type-only consumers stay eligible for edits
+to the types they import. Initialization cannot cross a type-only edge.
+Closed literals such as `{ warm: ['amber'] }` select consumers of the
 export. Computed keys, spreads, and calls can run code while the module
 loads, so the planner keeps the broader runtime paths for them.
 
 A path-only request describes the current checkout. When a patch removes
-code, the planner also checks the previous module body. If that body could
-run an initializer (including through a runtime import or re-export), or
-the patch cannot reconstruct it, tests that load the
-barrel can still observe the removal.
+code, the planner checks the previous module body and compares its static
+runtime imports and re-exports in load order. An unchanged dependency
+keeps a literal edit narrow. A removed initializer, changed load order,
+or incomplete patch keeps tests that load the barrel.
 
 ### Backend changes in Playwright plans
 

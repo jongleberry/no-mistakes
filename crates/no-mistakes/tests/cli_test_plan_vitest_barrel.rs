@@ -147,7 +147,11 @@ fn vitest_distinguishes_module_loads_from_instance_initializers() {
     let plan = plan_fixture("vitest-barrel-initialization", "packages/lamp/boot.ts");
     assert_eq!(
         plan["groups"][0]["selected"],
-        json!(["tests/standby.test.ts", "tests/started.test.ts"])
+        json!([
+            "tests/active.test.ts",
+            "tests/standby.test.ts",
+            "tests/started.test.ts"
+        ])
     );
 }
 
@@ -155,6 +159,10 @@ fn vitest_distinguishes_module_loads_from_instance_initializers() {
 fn vitest_keeps_removed_initializers_and_narrows_literal_edits() {
     let name = "vitest-barrel-initialization";
     let plan = |file: &str| plan_input(name, "--diff", fixture(name).join(file).to_str().unwrap());
+    assert_eq!(
+        plan("tones.diff")["groups"][0]["selected"],
+        json!(["tests/tones.test.ts"])
+    );
     for patch in ["remove-effect.diff", "remove-reexport.diff"] {
         assert_eq!(
             plan(patch)["groups"][0]["selected"],

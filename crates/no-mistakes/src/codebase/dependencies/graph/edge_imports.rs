@@ -146,12 +146,17 @@ fn collect_workspace_edges(
                                 FileNode::new(interner.intern_path(path)),
                                 FileNode::new(interner.intern_path(entry)),
                                 kind,
-                                // A top-level await import() also loads the package
-                                // during evaluation. An exported loader has a scope.
+                                // Only calls reached from module evaluation count.
+                                // Exported loaders are reachable to consumers too.
                                 track_eager
                                     && kind == EdgeKind::WorkspaceImport
-                                    && imp.function_scope_id.is_none()
-                                    && facts.instance_field_imports.binary_search(&index).is_err(),
+                                    && match imp.function_scope_id {
+                                        Some(id) => reachable.contains(&id),
+                                        None => facts
+                                            .instance_field_imports
+                                            .binary_search(&index)
+                                            .is_err(),
+                                    },
                             )
                         })
                 })

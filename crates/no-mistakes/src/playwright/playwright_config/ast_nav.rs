@@ -54,24 +54,11 @@ fn export_config_object<'a>(
     export: &'a ExportDefaultDeclarationKind<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<&'a ObjectExpression<'a>> {
-    match export {
-        ExportDefaultDeclarationKind::ObjectExpression(object) => Some(object),
-        ExportDefaultDeclarationKind::CallExpression(call) => {
-            call.arguments.first().and_then(|argument| {
-                let mut seen = BTreeSet::new();
-                argument_config_object(argument, bindings, &mut seen)
-            })
-        }
-        ExportDefaultDeclarationKind::Identifier(identifier) => {
-            let mut seen = BTreeSet::new();
-            identifier_config_object(identifier.name.as_str(), bindings, &mut seen)
-        }
-        ExportDefaultDeclarationKind::ParenthesizedExpression(parenthesized) => {
-            let mut seen = BTreeSet::new();
-            expression_config_object(&parenthesized.expression, bindings, &mut seen)
-        }
-        _ => None,
-    }
+    expression_config_object(
+        export.as_expression()?.get_inner_expression(),
+        bindings,
+        &mut BTreeSet::new(),
+    )
 }
 
 fn commonjs_config_object<'a>(

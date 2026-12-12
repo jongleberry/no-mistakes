@@ -241,7 +241,11 @@ can reveal some tests while hiding others. The graph keeps the browser tests.
 If it cannot resolve the spread, the plan reports `test-config-fallback` even
 when no tests match. The fallback reason is
 `Playwright projects could not be resolved statically`. A statically known
-empty spread contributes no tests and causes no warning.
+empty spread contributes no tests and causes no warning. A later root spread
+that sets `projects: []` replaces the earlier list with the default project.
+A conditional spread that only sets unrelated options such as retries leaves
+selection intact. Factories that mutate the list or return from different
+branches can hide tests and therefore produce a warning.
 
 Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
 change also triggers full-suite fallback. In a generic plan, `--include-glob`

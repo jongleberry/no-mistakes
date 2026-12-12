@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 mod calls;
+mod conditional;
 mod deadline_projection;
 mod exports;
 mod members;
@@ -35,8 +36,7 @@ pub(super) fn project_options(
             }
             ObjectPropertyKind::MethodProperty(property) => {
                 if shared::property_key_name(&property.key).as_deref() == Some("projects") {
-                    // An accessor supplies a list we cannot evaluate. A later
-                    // literal property can still replace it in source order.
+                    // A later literal can replace an unreadable accessor.
                     found.clear();
                 }
             }
@@ -55,6 +55,9 @@ fn spread_project_options_inner(
 ) -> Result<Option<Vec<Options>>> {
     match unwrap_ts_wrappers(expression) {
         Expression::ObjectExpression(object) => project_options(object, ctx).map(Some),
+        Expression::ConditionalExpression(_) if conditional::omits_projects(expression) => {
+            Ok(Some(super::entries::absent()))
+        }
         Expression::Identifier(identifier) => {
             let name = identifier.name.as_str();
             if let Some(import) = ctx.imports.get(name).cloned() {

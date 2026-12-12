@@ -474,3 +474,24 @@ fn playwright_project_getter_is_unresolved_in_strict_run_all_plans() {
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("Cannot determine all Playwright projects"));
 }
+
+#[test]
+fn playwright_wrapped_partial_projects_remain_strict_after_graph_initialization() {
+    let root = fixture("playwright-wrapped-partial");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "src/title.ts",
+        "--unresolved-config",
+        "error",
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("playwright.config.ts:2: Cannot determine all Playwright projects"));
+}

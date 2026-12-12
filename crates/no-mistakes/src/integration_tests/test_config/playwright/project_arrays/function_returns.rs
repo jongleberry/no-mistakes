@@ -33,14 +33,25 @@ fn body_return_options_without_locals(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
+    let mut uncertain = false;
     for statement in &body.statements {
         let Statement::ReturnStatement(return_statement) = statement else {
+            // A preceding statement can mutate the returned binding or exit
+            // through a different branch. Keep known candidates as partial.
+            uncertain |= !matches!(statement, Statement::VariableDeclaration(_));
             continue;
         };
         let Some(argument) = &return_statement.argument else {
             continue;
         };
-        return expression_options(argument, ctx);
+        let mut options = expression_options(argument, ctx)?;
+        if uncertain {
+            options.push(Options {
+                list_entry: super::Entry::Unresolved,
+                ..Default::default()
+            });
+        }
+        return Ok(options);
     }
     Ok(Vec::new())
 }

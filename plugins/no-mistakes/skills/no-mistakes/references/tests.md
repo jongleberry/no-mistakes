@@ -281,7 +281,8 @@ conservative plan.
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config
 and replace opaque spreads such as `...makeProjects("desktop")` with literal
-project entries. For dependency queries, look for
+project entries. Replace factories that push into arrays or conditionally
+return different lists with a single static array. For dependency queries, look for
 `unresolved-playwright-projects` in JSON `diagnostics`.
 
 For `tests impact`, a malformed or unavailable optional Vitest config does not

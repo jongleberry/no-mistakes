@@ -127,6 +127,26 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         .err()
         .unwrap()
         .is::<super::UnresolvedProjects>());
+    for (file, directory) in [
+        ("empty-override.config.ts", "default"),
+        ("conditional.config.ts", "browser"),
+        ("conditional-options.config.ts", "."),
+    ] {
+        let config = load(file).unwrap();
+        assert_eq!(config.projects.len(), 1, "{file}");
+        assert_eq!(config.projects[0].test_dir, directory, "{file}");
+    }
+    for file in [
+        "conditional-opaque.config.ts",
+        "conditional-list.config.ts",
+        "mutated.config.ts",
+        "branch.config.ts",
+    ] {
+        assert!(load(file)
+            .err()
+            .expect(file)
+            .is::<super::UnresolvedProjects>());
+    }
     let empty = load("empty.config.ts").unwrap();
     assert_eq!(empty.projects.len(), 1);
     assert!(load("spread.config.ts")

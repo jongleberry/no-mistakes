@@ -151,9 +151,10 @@ fn parse_program_partial(
         }
         // Runner resolution visits the whole list in source order, including
         // literals. Matching by name and globs would collapse distinct regexes.
-        if !recovered.is_empty() {
+        if complete || !recovered.is_empty() {
             projects = recovered;
-        } else if projects.is_empty() {
+        }
+        if projects.is_empty() {
             projects.push(merge_project(config_dir, &root_options, None));
         }
     }

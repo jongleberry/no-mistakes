@@ -119,6 +119,14 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
             "packages/lamp/setting.ts",
             &["tests/lazy.test.ts", "tests/registered.test.ts"],
         ),
+        (
+            "src/local-boot.ts",
+            &["tests/local-await.test.ts", "tests/local-loaders.test.ts"],
+        ),
+        (
+            "src/local-required.cjs",
+            &["tests/local-loaders.test.ts", "tests/local-require.test.ts"],
+        ),
         ("src/swatches.ts", &["tests/swatches.test.ts"]),
         ("src/shape.ts", &["tests/shape.test.ts"]),
         (

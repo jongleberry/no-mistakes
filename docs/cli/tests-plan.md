@@ -480,9 +480,9 @@ file-level selection. The planner also keeps file-level paths for project
 module initialization through runtime re-exports and for edits to the barrel
 itself.
 
-A static workspace import or a top-level `await import()` can run an
-initializer as soon as the barrel loads. A workspace import inside a
-lazy loader selects callers of that loader. A field import runs on
+Static imports, top-level `await import()` and top-level `require()` can
+run initializers as soon as a barrel loads. This applies to local files
+and workspace packages. A lazy loader selects callers of that loader. A field import runs on
 construction, so a module that constructs the class while loading can
 also initialize the package. An exported factory can construct a private
 class later. Its field dependencies still reach tests of the factory.

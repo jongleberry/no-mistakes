@@ -41,10 +41,17 @@ impl DepGraph {
     fn is_eager_import(&self, importer: &NodeId, loaded: &NodeId, kind: EdgeKind) -> bool {
         match (kind, importer, loaded) {
             (EdgeKind::Import | EdgeKind::VitestSetup(_), NodeId::File(_), NodeId::File(_)) => true,
-            (EdgeKind::WorkspaceImport, NodeId::File(importer), NodeId::File(loaded)) => self
+            (
+                EdgeKind::WorkspaceImport
+                | EdgeKind::DynamicImport
+                | EdgeKind::ConditionalDynamicImport
+                | EdgeKind::Require,
+                NodeId::File(importer),
+                NodeId::File(loaded),
+            ) => self
                 .selector_import_sites
                 .vitest_initialization
-                .eager_workspace_imports
+                .eager_imports
                 .contains(&(importer.clone(), loaded.clone())),
             _ => false,
         }

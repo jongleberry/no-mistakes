@@ -37,10 +37,8 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &Default::default(),
         &graph_files,
-        &crate::codebase::analysis_session::PathInterner::new(),
-        false,
+        &crate::codebase::analysis_session::PathInterner::new()
     )
-    .edges
     .is_empty());
     let imports_path = root.join("packages/api/src/users.mts");
     let imports_items = vec![ExtractedImport {
@@ -65,10 +63,8 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &workspace,
         &graph_files,
         &crate::codebase::analysis_session::PathInterner::new(),
-        true,
     );
-    assert_eq!(edges.edges.len(), 1);
-    assert_eq!(edges.eager.len(), 1);
+    assert_eq!(edges.len(), 1);
     let hidden_workspace_path = root.join("packages/api/src/users.mts");
     let hidden_workspace_items = vec![ExtractedImport {
         specifier: "@x/hidden".to_string(),
@@ -95,10 +91,8 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &workspace,
         &graph_files,
-        &crate::codebase::analysis_session::PathInterner::new(),
-        false,
+        &crate::codebase::analysis_session::PathInterner::new()
     )
-    .edges
     .is_empty());
 
     let manifest_edges = (crate::codebase::package_analysis::hooks().manifest_edges)(
@@ -192,9 +186,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &workspace,
         &graph_files,
         &crate::codebase::analysis_session::PathInterner::new(),
-        false,
     )
-    .edges
     .is_empty());
     assert_eq!(package_name_from_spec("@scope/pkg/path"), "@scope/pkg");
     assert_eq!(package_name_from_spec("@scope"), "@scope");

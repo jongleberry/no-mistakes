@@ -5,7 +5,12 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
             "root": fixture_root("vitest-barrel-initialization"),
             "framework": "vitest",
             "environment": "pullRequest",
-            "changedFiles": ["packages/lamp/install.ts", "src/swatches.ts"]
+            "changedFiles": [
+                "packages/lamp/install.ts",
+                "src/local-boot.ts",
+                "src/local-required.cjs",
+                "src/swatches.ts"
+            ]
         })
         .to_string(),
     ))
@@ -16,6 +21,9 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
         plan["groups"][0]["selected"],
         json!([
             "tests/lazy.test.ts",
+            "tests/local-await.test.ts",
+            "tests/local-loaders.test.ts",
+            "tests/local-require.test.ts",
             "tests/registered.test.ts",
             "tests/swatches.test.ts"
         ])

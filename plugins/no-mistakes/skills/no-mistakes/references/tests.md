@@ -207,7 +207,8 @@ selected re-export as `file#export`. Use `tests why` to inspect a narrowed
 path. Namespace imports, dynamic imports, literal `vi.importActual` or
 `vi.importMock` calls, and module initialization keep file-level selection.
 For an initialization path, look for static runtime imports, workspace
-re-exports, or a module-scope workspace load such as `await import()`.
+re-exports, or a module-scope `await import()` or `require()` of a local
+file or workspace package.
 Supply a unified diff to compare the previous initializer and the order
 of static runtime loads. Unchanged re-exports keep literal edits narrow.
 Check for module-level construction when tracing an instance field import.

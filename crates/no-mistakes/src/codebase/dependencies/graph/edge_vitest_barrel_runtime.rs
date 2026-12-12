@@ -1,7 +1,7 @@
 #[derive(Default)]
 struct VitestInitialization {
     effectful_files: FxHashSet<FileNode>,
-    eager_workspace_imports: FxHashSet<(FileNode, FileNode)>,
+    eager_imports: FxHashSet<(FileNode, FileNode)>,
 }
 
 fn merge_vitest_barrel_runtime(
@@ -26,6 +26,7 @@ fn merge_vitest_barrel_runtime(
             .then(|| file.clone())
         })
         .collect();
+    sites.vitest_initialization.eager_imports = eager_vitest_imports(inputs, facts, import_targets);
     let edges = import_targets
         .par_iter()
         .flat_map_iter(|(importer, targets)| {
@@ -52,6 +53,51 @@ fn merge_vitest_barrel_runtime(
         })
         .collect();
     merge_edges(forward, reverse, edges);
+}
+
+/// Local and workspace loads share the same evaluation rules. Use the
+/// prepared targets so aliases and package exports need no second resolution.
+fn eager_vitest_imports(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    facts: &dyn TsFactLookup,
+    import_targets: &ImportTargetMap,
+) -> FxHashSet<(FileNode, FileNode)> {
+    import_targets
+        .par_iter()
+        .filter_map(|(path, targets)| Some((path, targets, facts.get_ts_facts(path)?)))
+        .flat_map_iter(|(path, targets, file)| {
+            let evaluation = std::cell::OnceCell::new();
+            file.imports
+                .iter()
+                .enumerate()
+                .filter_map(move |(index, import)| {
+                    if import.computed
+                        || matches!(import.kind, ImportKind::Type | ImportKind::RequireResolve)
+                    {
+                        return None;
+                    }
+                    // A relative static import is already an unconditional Import edge.
+                    if import.kind == ImportKind::Static && import.specifier.starts_with('.') {
+                        return None;
+                    }
+                    let ImportTarget::File(target) = targets.get(&import.specifier)? else {
+                        return None;
+                    };
+                    let eager = match import.function_scope_id {
+                        Some(id) => evaluation
+                            .get_or_init(|| import_scopes(file, ImportRoots::Evaluation))
+                            .contains(&id),
+                        None => file.instance_field_imports.binary_search(&index).is_err(),
+                    };
+                    eager.then(|| {
+                        (
+                            FileNode::new(inputs.interner.intern_path(path)),
+                            FileNode::new(inputs.interner.intern_path(target)),
+                        )
+                    })
+                })
+        })
+        .collect()
 }
 
 impl DepGraph {

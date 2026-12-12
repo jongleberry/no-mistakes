@@ -551,6 +551,10 @@ describe(rule, () => {
     try {
       const ctx = makeContext();
       const hooks = ruleDef.createOnce(ctx);
+      expect(Object.keys(hooks).sort()).toEqual(
+        [...Object.keys(ruleDef.create(ctx)), "before", "after"].sort(),
+      );
+      expect(writeSpy).not.toHaveBeenCalled();
       hooks.before();
       hooks.before();
       hooks.CallExpression({

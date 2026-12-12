@@ -57,6 +57,7 @@ expect(x === "a" || x === "b").toBe(true);
 expect(x === undefined || x === null).toBe(true);
 
 // Fix: assert the expected value or require presence explicitly
+expect(x).not.toBeNull();
 expect(typeof x).toBe("object");
 
 // Suppression:

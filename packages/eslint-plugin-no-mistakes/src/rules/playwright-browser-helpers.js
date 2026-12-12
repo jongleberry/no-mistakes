@@ -2,6 +2,7 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { resolveVariable, staticImportSource } = require("./async-target-bindings");
+const { requireSource } = require("./async-target-sources");
 const { literalString } = require("./module-mock-helpers");
 
 const MAX_HELPER_DEPTH = 32;
@@ -41,6 +42,7 @@ function stableDef(variable) {
 function isImportedReceiver(node, context, seen) {
   while (true) {
     node = unwrapExpression(node);
+    if (requireSource(node, context) !== null) return true;
     const variable = node?.type === "Identifier" ? resolveVariable(node, context) : null;
     const def = variable && !seen.has(variable) ? stableDef(variable) : null;
     if (!def) return false;
@@ -90,6 +92,7 @@ function resolveCalleeTarget(node, context, bindings) {
     }
     if (def.type !== "Variable" || def.parent?.kind !== "const" || !def.node.init) return null;
     if (def.node.id.type === "Identifier") {
+      if (requireSource(def.node.init, context) !== null) return { kind: "imported" };
       if (!firstName) firstName = node.name;
       node = def.node.init;
       continue;

@@ -1,6 +1,8 @@
 "use strict";
 
 const { readFileSync, realpathSync } = require("node:fs");
+const { perFileVisitor } = require("./oxlint-visitor");
+const { createTargetMatcher } = require("./async-targets");
 const { dirname, resolve } = require("node:path");
 
 // The public npm CLI calls native lint once. Editors, fix passes, and unknown
@@ -38,36 +40,14 @@ function sourcesUnavailable(context) {
 function withSourceOwner(rule) {
   rule.createOnce = (context) => {
     const owner = { sources: null };
-    let visitor;
-    return {
-      ...Object.fromEntries(
-        [
-          "Program",
-          "ImportDeclaration",
-          "TSImportEqualsDeclaration",
-          "VariableDeclarator",
-          "CallExpression",
-        ].map((key) => [key, (node) => visitor[key]?.(node)]),
-      ),
-      before() {
+    return perFileVisitor(
+      [...Object.keys(createTargetMatcher({}).visitors), "CallExpression"],
+      () => {
         activeOwners.set(context, owner);
-        try {
-          visitor = rule.create(context);
-          if (Object.keys(visitor).length === 0) {
-            visitor = null;
-            activeOwners.delete(context);
-            return false;
-          }
-        } catch (error) {
-          activeOwners.delete(context);
-          throw error;
-        }
+        return rule.create(context);
       },
-      after() {
-        visitor = null;
-        activeOwners.delete(context);
-      },
-    };
+      () => activeOwners.delete(context),
+    );
   };
   return rule;
 }

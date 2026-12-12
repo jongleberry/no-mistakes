@@ -1,15 +1,9 @@
 "use strict";
 
+const { perFileVisitor } = require("./oxlint-visitor");
 const fs = require("node:fs");
 
 const TYPE_BASED_CODES = ["defined-by-type", "truthy-by-type", "discarded-locator"];
-const VISITOR_KEYS = [
-  "CallExpression",
-  "ExpressionStatement",
-  "Program:exit",
-  "BlockStatement:exit",
-  "SwitchCase:exit",
-];
 const OXLINT_NO_TYPE_SERVICES_NOTICE = `[no-mistakes/test-no-unfailable-assertion] Type-based checks (${TYPE_BASED_CODES.join(", ")}) are inactive under Oxlint because Oxlint does not expose TypeScript parser services to JS plugins (even with --type-aware). Run ESLint with parserOptions.projectService for type-based checks, or set those codes to "off" in severities to silence this notice.\n`;
 
 function maybeNotifyMissingTypeServices(typeCtx, isEnabled, onMissingTypeServices) {
@@ -18,10 +12,9 @@ function maybeNotifyMissingTypeServices(typeCtx, isEnabled, onMissingTypeService
   }
 }
 
-function attachOxlintCreateOnce(ruleDef, createVisitor) {
+function attachOxlintCreateOnce(ruleDef, createVisitor, createFileState) {
   ruleDef.createOnce = (context) => {
     let warnedMissingTypeServices = false;
-    let visitor = null;
     function notifyMissingTypeServices() {
       if (warnedMissingTypeServices) return;
       warnedMissingTypeServices = true;
@@ -32,16 +25,9 @@ function attachOxlintCreateOnce(ruleDef, createVisitor) {
         // Best-effort notice; never fail linting if stderr is unavailable.
       }
     }
-    return {
-      ...Object.fromEntries(VISITOR_KEYS.map((key) => [key, (node) => visitor?.[key]?.(node)])),
-      before() {
-        visitor = null;
-        visitor = createVisitor(context, notifyMissingTypeServices);
-      },
-      after() {
-        visitor = null;
-      },
-    };
+    return perFileVisitor(Object.keys(createVisitor()), () =>
+      createVisitor(context, createFileState(context, notifyMissingTypeServices)),
+    );
   };
   return ruleDef;
 }

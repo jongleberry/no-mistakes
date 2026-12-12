@@ -153,7 +153,9 @@ AS 'CREATE DOMAIN default_items.item_id AS integer; SELECT 1';
 SET search_path TO default_items, public;
 ALTER TABLE public.seed_items ADD COLUMN IF NOT EXISTS id integer DEFAULT public.install_default_type();
 CREATE TABLE public.skipped_default_cast (CHECK (NULL::item_id IS NULL));
-ALTER TABLE public.seed_items ADD COLUMN next_id integer DEFAULT public.install_default_type();
+ALTER TABLE public.seed_items ADD COLUMN next_id integer DEFAULT public.install_default_type()
+    CHECK (next_id::item_id IS NOT NULL),
+    ADD CONSTRAINT original_id_check CHECK (id::item_id IS NOT NULL);
 CREATE TABLE public.added_default_cast (CHECK (NULL::item_id IS NULL));
 
 CREATE SCHEMA role_query_items;

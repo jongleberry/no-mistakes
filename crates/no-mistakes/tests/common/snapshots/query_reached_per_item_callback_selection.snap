@@ -20,7 +20,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 31,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:13)",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, cleanChoice);"
         },
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 36,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:13)",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, flag ? make() : clean);"
         }
@@ -52,37 +52,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 18,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → save → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:13) → save → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, flag ? make() : save);",
-          "target": "postgres: run → forEachRow → save → write"
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:13) → save → write"
         },
         {
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 20,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → save → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:13) → save → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, selected);",
-          "target": "postgres: run → forEachRow → save → write"
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:13) → save → write"
         },
         {
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 22,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → save → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:13) → save → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, known);",
-          "target": "postgres: run → forEachRow → save → write"
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:13) → save → write"
         },
         {
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 24,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:13) → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, nested);",
-          "target": "postgres: run → forEachRow → write"
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:13) → write"
         }
       ],
       "warnings": []

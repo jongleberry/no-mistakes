@@ -127,7 +127,8 @@ export interface PostgresCatalogConflictAllowance extends DeclaredConfigObject {
 
 /**
  * Column shape for runtime-generated tables matching a PostgreSQL relation name.
- * Index evidence comes from the actual relation.
+ * Index evidence comes from the actual relation. Missing index evidence
+ * follows the UUID predicate rule's unanalyzableSql policy.
  */
 export interface PostgresRuntimeTableDeclaration extends DeclaredConfigObject {
   /** Regular expression matched against the full normalized relation name. */

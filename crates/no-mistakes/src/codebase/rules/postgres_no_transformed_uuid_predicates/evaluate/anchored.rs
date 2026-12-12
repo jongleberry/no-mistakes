@@ -13,7 +13,7 @@ impl Columns<'_> {
                 continue;
             };
             if owner.runtime {
-                evidence = IndexEvidence::Unobserved;
+                evidence = IndexEvidence::UnknownRuntimeInventory;
                 continue;
             }
             let Some(table) = self.catalog.bounded_relation(owner.table) else {

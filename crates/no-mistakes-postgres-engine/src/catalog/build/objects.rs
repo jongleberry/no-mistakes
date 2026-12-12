@@ -75,6 +75,8 @@ fn index_info(name: &str, index: &SnapshotIndex) -> CatalogIndexInfo {
             .map(|key| CatalogIndexKey {
                 ordering_supported: index.access_method.eq_ignore_ascii_case("btree")
                     && key.ordering_supported.unwrap_or(true),
+                collation: key.collation.clone(),
+                opclass: key.opclass.clone(),
                 column: key.column.clone(),
                 expression: key.expression.clone(),
             })

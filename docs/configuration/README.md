@@ -216,8 +216,8 @@ References that cannot be resolved follow the rule's `unanalyzable` policy.
 Declare only tables that share the template's columns.
 
 `postgres-explicit-columns` uses the declared column count.
-`postgres-no-transformed-uuid-predicates` uses declared column types and defers
-comparisons that need index evidence for the generated table. Checks for indexes,
+`postgres-no-transformed-uuid-predicates` uses declared column types.
+Missing runtime index evidence follows `unanalyzableSql`. Checks for indexes,
 constraints, triggers, or database state require evidence for the generated table.
 
 ## Configuration diagnostics

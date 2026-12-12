@@ -1,0 +1,205 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1;",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_other WHERE lower(label) = $1;",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "queries.sql",
+          "line": 8,
+          "message": "queries.sql:8: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id = $1 AND p.id::text LIKE $2;",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: WHERE applies cast to UUID column parcels_203001.label; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_203001 WHERE label::text = $1;",
+          "target": "parcels_203001.label"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: WHERE applies cast to UUID column public.parcels_203002.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text LIKE $1;",
+          "target": "public.parcels_203002.id"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1;",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_other WHERE lower(label) = $1;",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "queries.sql",
+          "line": 8,
+          "message": "queries.sql:8: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-runtime-index-inventory",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id = $1 AND p.id::text LIKE $2;",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: WHERE applies cast to UUID column parcels_203001.label; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_203001 WHERE label::text = $1;",
+          "target": "parcels_203001.label"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: WHERE applies cast to UUID column public.parcels_203002.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text LIKE $1;",
+          "target": "public.parcels_203002.id"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: WHERE applies cast to UUID column parcels_203001.label; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_203001 WHERE label::text = $1;",
+          "target": "parcels_203001.label"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_other WHERE lower(label) = $1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: WHERE applies cast to UUID column public.parcels_203002.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text LIKE $1;",
+          "target": "public.parcels_203002.id"
+        },
+        {
+          "file": "queries.sql",
+          "line": 8,
+          "message": "queries.sql:8: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id = $1 AND p.id::text LIKE $2;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "strict-join": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "join-queries.sql",
+          "line": 3,
+          "message": "join-queries.sql:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM public.unindexed_labels AS l JOIN public.parcels_203002 AS p ON lower(l.label) = lower(p.label);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "join-queries.sql",
+          "line": 4,
+          "message": "join-queries.sql:4: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM public.collated_labels AS l JOIN public.parcels_203002 AS p ON lower(l.label) = lower(p.label);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "join-queries.sql",
+          "line": 5,
+          "message": "join-queries.sql:5: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM public.pattern_labels AS l JOIN public.parcels_203002 AS p ON lower(l.label) < lower(p.label);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-no-transformed-uuid-predicates skipped comparisons that may use unobserved expression indexes; set schemaCatalogPath or supply --connection-env"
+      ]
+    }
+  }
+}

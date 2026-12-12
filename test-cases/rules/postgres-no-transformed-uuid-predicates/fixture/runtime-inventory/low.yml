@@ -1,0 +1,15 @@
+version: 2
+effort: low
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+  runtimeTables:
+    - pattern: 'public\.parcels_[0-9]{6}'
+      template: public.parcel_template
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      sqlInclude: [queries.sql]
+      executorNames: []
+      unanalyzableSql: advise

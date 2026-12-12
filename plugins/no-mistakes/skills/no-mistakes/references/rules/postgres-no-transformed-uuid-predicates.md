@@ -119,7 +119,10 @@ their UUID indexes.
 [Declare a runtime table](../postgres-source.md#runtime-generated-tables)
 to use its template's column types. When a transformed UUID predicate
 needs index evidence for a declared table, the rule abstains with
-`unobserved-expression-index-state`. Supply the generated table's catalog
+`unobserved-runtime-index-inventory`. With `unanalyzableSql: fail`, this
+produces a finding. A matching migration expression index with unobserved
+state still gives the separate `unobserved-expression-index-state` warning.
+Supply the generated table's catalog
 evidence to check the predicate.
 
 ### Matching expression indexes

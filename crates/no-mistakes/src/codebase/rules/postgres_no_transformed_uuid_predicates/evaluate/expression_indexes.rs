@@ -34,7 +34,7 @@ impl<'a> Columns<'a> {
         let table = owner.table;
         if owner.runtime {
             return match self.expression_owners_match(use_, table) {
-                Ok(true) => IndexEvidence::Unobserved,
+                Ok(true) => IndexEvidence::UnknownRuntimeInventory,
                 Ok(false) => IndexEvidence::Absent,
                 Err(reason) => IndexEvidence::UnresolvedOwner(reason),
             };
@@ -93,10 +93,14 @@ impl<'a> Columns<'a> {
                 ) || expression_tokens
                     .as_ref()
                     .is_some_and(|tokens| catalog_tokens(&key.expression).as_ref() == Some(tokens));
-                matches.then_some(if index.state_unobserved {
-                    IndexEvidence::Unobserved
-                } else {
+                matches.then_some(if !index.state_unobserved {
                     IndexEvidence::Usable
+                } else if key.collation.is_some()
+                    || !matches!(key.opclass.as_deref(), None | Some("pg_catalog.text_ops"))
+                {
+                    IndexEvidence::UnobservedWithComparisonOptions
+                } else {
+                    IndexEvidence::Unobserved
                 })
             })
             .max()
@@ -138,6 +142,10 @@ pub(in super::super) const UNOBSERVED_EXPRESSION_INDEX: &str = "unobserved-expre
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum IndexEvidence {
     Absent,
+    // A matching expression may use a different collation or operator family.
+    UnobservedWithComparisonOptions,
+    UnknownRuntimeInventory,
+    // A matching index definition is stronger evidence than a missing inventory.
     Unobserved,
     UnresolvedOwner(&'static str),
     Usable,
@@ -147,9 +155,12 @@ impl IndexEvidence {
     pub(super) fn rewrite_needed(self, table: &str) -> Result<(&str, bool), &'static str> {
         match self {
             Self::Absent => Ok((table, true)),
-            Self::Unobserved => Err(UNOBSERVED_EXPRESSION_INDEX),
-            Self::UnresolvedOwner(reason) => Err(reason),
+            Self::Unobserved | Self::UnobservedWithComparisonOptions => {
+                Err(UNOBSERVED_EXPRESSION_INDEX)
+            }
+            Self::UnknownRuntimeInventory => Err("unobserved-runtime-index-inventory"),
             Self::Usable => Ok((table, false)),
+            Self::UnresolvedOwner(reason) => Err(reason),
         }
     }
 }

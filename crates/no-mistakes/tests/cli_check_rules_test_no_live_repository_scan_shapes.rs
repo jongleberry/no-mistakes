@@ -165,3 +165,13 @@ fn array_glob_cwd_after_spread_check_json_snapshot() {
         &[("spread", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn issue_6420_check_json_snapshot() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6420", "");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6420",
+        &[("exports", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

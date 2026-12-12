@@ -1,0 +1,12 @@
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: scan.test.mjs
+      enumerators:
+        - module: node:fs
+          export: cpSync
+      runtimeAssets:
+        - root: assets
+          reason: shipped inputs

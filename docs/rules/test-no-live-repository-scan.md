@@ -36,8 +36,8 @@ bounded:
   resolve through the same graph, so the finding is reported at the enumeration
   call wherever it lives.
 - Direct `import.meta.glob` and `import.meta.globEager` calls, including static
-  bracket access such as `import.meta["glob"]`. Literal patterns are relative
-  to the module; a `cwd` option does not relocate them or establish an owned root.
+  bracket access such as `import.meta["glob"]`. A `cwd` option does
+  not relocate patterns or establish an owned root.
   Dynamic patterns and pattern arrays produce an unresolved-root
   advisory when their boundedness cannot be established.
 
@@ -54,6 +54,20 @@ rule can inspect it.
 The enumeration is the trigger, not the later `readFileSync`: a scan that is
 never read is still a scan, and every file it yields is covered by the finding
 on the enumeration. A `readFileSync` of a fixed literal path is not reported.
+
+For Vite, start the pattern with `./` or `../` even with an importer-relative
+`base`. For a module beside the declared `assets` directory,
+`import.meta.glob("./assets/*.txt", { base: "./" })` qualifies.
+The bare pattern `"assets/*.txt"` with the same base stays unresolved.
+`import.meta.glob("/fixtures/*.txt")` reports a live scan because the Vite
+project root can differ from the analysis root. Use
+`import.meta.glob("./fixtures/*.txt")` for fixtures beside the importer.
+
+The rule recognizes `readdir` from `node:fs/promises` and `promises.readdir`
+from `node:fs`. The dedicated promises module has no nested `promises` export.
+A configured enumerator such as `cpSync` from `node:fs` keeps its finding even
+inside a declared runtime asset tree. Its second argument is a destination,
+so the rule cannot use directory-read options to prove flat traversal.
 
 ## Valid example
 

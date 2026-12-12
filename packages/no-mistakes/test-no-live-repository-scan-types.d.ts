@@ -38,11 +38,11 @@ export interface TestNoLiveRepositoryScanOptions {
   excludeRoots?: string | string[];
   /** Path segments marking bounded fixture input; replaces `["fixtures", "__fixtures__"]`. */
   fixtureDirs?: string[];
-  /** Extra enumerating imports. */
+  /** Extra enumerating imports. Custom filesystem exports do not inherit directory-read options. */
   enumerators?: TestNoLiveRepositoryScanEnumerator[];
   /** How unresolved scan roots are reported; default: `"advise"`. They are never omitted. */
   unresolvedRoot?: "advise" | "report";
-  /** Shipped asset roots that allow reads with a working-directory-independent base within a declared root. */
+  /** Shipped asset roots for flat reads with a working-directory-independent base inside the declared tree. */
   runtimeAssets?: TestNoLiveRepositoryScanRuntimeAsset[];
   /**
    * Analyzer commands tests must not run against the live working directory.

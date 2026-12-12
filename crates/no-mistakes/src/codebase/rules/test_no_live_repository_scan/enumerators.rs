@@ -110,13 +110,18 @@ fn glob_target(target: KnownCallTargetRef<'_>) -> bool {
 
 pub(super) fn uses_glob_root(site: &ResolvedCallSite) -> bool {
     site.targets().any(|candidate| {
-        matches!(candidate.target, KnownCallTargetRef::ModuleExport { specifier: "glob", .. })
-            && glob_target(candidate.target)
+        matches!(
+            candidate.target,
+            KnownCallTargetRef::ModuleExport {
+                specifier: "glob",
+                ..
+            }
+        ) && glob_target(candidate.target)
     })
 }
 
 fn fs_enumerator_name<'a>(module: &str, path: &'a str) -> Option<&'a str> {
-    if !FS_MODULES.contains(&module) {
+    if !FS_MODULES.contains(&module) || (module == "fs/promises" && path.starts_with("promises.")) {
         return None;
     }
     let promises = module == "fs/promises" || path.starts_with("promises.");

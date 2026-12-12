@@ -30,3 +30,22 @@ fn nested_peer_change_does_not_seed_the_enclosing_peer() {
     );
     assert_eq!(names, Some(["@demo/types".to_string()].into()));
 }
+
+#[test]
+fn peer_references_keep_exact_workspace_and_nested_context() {
+    for (case, peer, importer) in [
+        ("retained", "types", "worker"),
+        ("nested", "bridge", "app"),
+        ("shared", "types", "app"),
+    ] {
+        let load = |side| {
+            fixture_text(format!(
+                "fixtures/test-plan/pnpm-impact/peer-{case}-{side}.yaml"
+            ))
+        };
+        let impact = plan_impact(&load("old"), &load("new"), []);
+        assert_eq!(impact.names, [peer], "{case}");
+        assert_eq!(impact.importer_paths[peer], [importer], "{case}");
+        assert!(impact.optional_names.is_empty(), "{case}");
+    }
+}

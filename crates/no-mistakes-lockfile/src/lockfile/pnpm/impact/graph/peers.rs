@@ -1,4 +1,4 @@
-use super::{reverse_closure, ChangedLocator, LocatorGraph, PnpmLocator};
+use super::{locator_from_dependency, reverse_closure, ChangedLocator, LocatorGraph, PnpmLocator};
 use serde_yaml::Value;
 use std::collections::BTreeSet;
 
@@ -53,22 +53,11 @@ pub(super) fn collect_changes(
                 candidate.name == key.name && candidate.version == key.version
             })
             .find(|(candidate, values)| {
-                (*candidate == key
-                    || (!other.records.contains_key(key)
-                        && !graph.records.contains_key(*candidate)))
+                (*candidate == key || !other.records.contains_key(key))
                     && equivalent(key, records, candidate, values)
             });
-        if let Some((candidate, _)) = counterpart {
-            // A peer version is also recorded as an ordinary snapshot edge.
-            // Cut only that binding, leaving genuine transitive edges intact.
-            let old = bindings(&key.peer_context).unwrap_or_default();
-            let new = bindings(&candidate.peer_context).unwrap_or_default();
-            for &(name, version) in old.difference(&new) {
-                let child = PnpmLocator {
-                    name: name.into(),
-                    version: version.into(),
-                    peer_context: String::new(),
-                };
+        if let Some((candidate, values)) = counterpart {
+            for child in rebound_peers(key, records, candidate, values) {
                 if let Some(parents) = reverse.get_mut(&child) {
                     parents.remove(key);
                 }
@@ -120,4 +109,64 @@ fn normalized(key: &PnpmLocator, records: &[Value]) -> Vec<Value> {
         }
     }
     records
+}
+
+// Compare references even if both resolved snapshots survive. Their records
+// can be identical on both sides while a parent switches between them.
+fn rebound_peers(
+    key: &PnpmLocator,
+    records: &[Value],
+    candidate: &PnpmLocator,
+    values: &[Value],
+) -> BTreeSet<PnpmLocator> {
+    let mut peers = BTreeSet::new();
+    let mut add = |old: &str, new: &str| {
+        let before = bindings(old).unwrap_or_default();
+        let after = bindings(new).unwrap_or_default();
+        for &(name, version) in before.difference(&after) {
+            peers.insert(resolved_peer(name, version, records));
+        }
+    };
+    add(&key.peer_context, &candidate.peer_context);
+    for (record, other) in records.iter().zip(values) {
+        for field in ["dependencies", "optionalDependencies"] {
+            let Some(deps) = record.get(field).and_then(Value::as_mapping) else {
+                continue;
+            };
+            for (name, value) in deps {
+                let old = value.as_str().unwrap_or_default();
+                let new = other
+                    .get(field)
+                    .and_then(|deps| deps.get(name))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                if old != new {
+                    add(
+                        &old[old.find('(').unwrap_or(old.len())..],
+                        &new[new.find('(').unwrap_or(new.len())..],
+                    );
+                }
+            }
+        }
+    }
+    peers
+}
+
+// Reverse edges include the peer's own context. Reuse the graph's locator
+// parser to remove precisely the edge recorded for this parent.
+fn resolved_peer(name: &str, version: &str, records: &[Value]) -> PnpmLocator {
+    records
+        .iter()
+        .flat_map(|record| {
+            ["dependencies", "optionalDependencies"]
+                .into_iter()
+                .filter_map(move |field| record.get(field)?.get(name))
+        })
+        .filter_map(|value| locator_from_dependency(name, value))
+        .find(|child| child.name == name && child.version == version)
+        .unwrap_or_else(|| PnpmLocator {
+            name: name.into(),
+            version: version.into(),
+            peer_context: String::new(),
+        })
 }

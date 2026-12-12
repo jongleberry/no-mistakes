@@ -99,6 +99,8 @@ fn lifecycle_domains_check_json_snapshot() {
             ("supplied", root.clone(), root.join("supplied.yml")),
             ("omitted", root.clone(), root.join("omitted.yml")),
             ("controls", root.clone(), root.join("controls.yml")),
+            ("storage", root.clone(), root.join("storage.yml")),
+            ("supplement", root.clone(), root.join("supplement.yml")),
         ],
     );
 }

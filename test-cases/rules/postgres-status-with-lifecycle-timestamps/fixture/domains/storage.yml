@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: [04-storage.sql]
+rules:
+  - rule: postgres-status-with-lifecycle-timestamps
+    scope: repository
+    options:
+      statusColumns: [status]
+      lifecycleVerbs: [sent, failed]
+      minLifecycleColumns: 2

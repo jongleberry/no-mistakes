@@ -76,7 +76,7 @@ enum TableEvidence<'a> {
 }
 
 fn table_evidence<'a>(
-    catalog: &SchemaCatalog,
+    catalog: &'a SchemaCatalog,
     compiled: &Compiled,
     table: &'a CatalogTable,
 ) -> Option<TableEvidence<'a>> {
@@ -88,6 +88,9 @@ fn table_evidence<'a>(
             column.generated.is_none()
                 && !is_array(&column.data_type)
                 && compiled.status_columns.contains(&column.name)
+                && !catalog
+                    .shape_domain_storage(&table.name, &column.name)
+                    .is_some_and(is_array)
         })
         .find(|column| {
             if let Some(origin) = unknown_status_type(column) {
@@ -106,8 +109,8 @@ fn table_evidence<'a>(
         if !is_lifecycle(column, &compiled.lifecycle_verbs) {
             continue;
         }
-        if let Some(gap) = &column.type_uncertainty {
-            unknown.push(&gap.origin);
+        if let Some(origin) = catalog.unresolved_storage(&table.name, column) {
+            unknown.push(origin);
             continue;
         }
         let storage = catalog

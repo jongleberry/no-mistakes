@@ -40,16 +40,16 @@ pub(super) fn create(
         })
     });
     let base_proven = bind_type(state, base).is_proven();
-    // Lookup strips array dimensions for dependencies. Only scalar bases can supply timestamp evidence.
-    if base_proven && !base_type.ends_with("[]") {
+    // Lookup strips array dimensions for dependencies. Storage keeps them,
+    // including when a scalar declaration inherits an array from its parent.
+    if base_proven {
         let storage = match &base_key {
+            _ if base_type.ends_with("[]") => Some(base_type.to_owned()),
             Some(parent) => state.domain_storage.get(parent).cloned(),
-            None => Some(
-                base_type
-                    .strip_prefix("pg_catalog.")
-                    .unwrap_or(base_type)
-                    .to_owned(),
-            ),
+            None => Some(match base {
+                Some(name) if name.schema.as_deref() == Some("pg_catalog") => name.name.clone(),
+                _ => base_type.to_owned(),
+            }),
         };
         if let Some(storage) = storage {
             state.domain_storage.insert(key.clone(), storage);

@@ -46,6 +46,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "storage": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "04-storage.sql",
+          "line": 4,
+          "message": "04-storage.sql: table:public.arrivals: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE arrivals (status text, sent_at public.clock_tick, failed_at timestamp);",
+          "target": "table:public.arrivals"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "supplement": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-status-with-lifecycle-timestamps skipped checks with unresolved PostgreSQL column types (first at 05-supplement.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
   "supplied": {
     "exitCode": 1,
     "report": {

@@ -24,7 +24,7 @@ does not count. Array types such as `timestamp[]` do not count, and neither does
 a generated projection of `status`. `payment_failed_at` counts for `failed`.
 `resent_at` does not count for `sent`. A `date` column does not count.
 `created_at` and `updated_at` count only when those verbs are configured.
-An array-valued status column, such as `text[]`, is not a stored status.
+The rule excludes array-valued status columns, including domains over `text[]`.
 
 A table matches when it has a stored status column and at least
 `minLifecycleColumns` lifecycle columns. The finding is `table:<name>` and
@@ -33,7 +33,9 @@ columns in ordinal order. A generated `status` beside a stored `state` names
 `state`. A generated status alone passes.
 
 The rule warns when an unresolved status or lifecycle type could change
-whether a table matches. If known columns already meet the threshold, the
+whether a table matches. A catalog supplement that only confirms a domain
+name leaves its underlying storage unresolved.
+If known columns already meet the threshold, the
 rule reports the table. If even all candidates together fall short, it stays silent.
 
 ## Valid example

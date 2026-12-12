@@ -145,6 +145,7 @@ fn assert_prepared_projection(
         &facts,
         Some(&sources),
         None,
+        &mut Vec::new(),
     )
     .unwrap();
     inspect(&root, &graph, findings.len());
@@ -174,6 +175,7 @@ fn assert_prepared_projection(
         &facts,
         Some(&sources),
         None,
+        &mut Vec::new(),
     )
     .unwrap();
     assert_eq!(repeated.len(), findings.len());

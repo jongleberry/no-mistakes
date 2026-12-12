@@ -5,6 +5,7 @@ pub(super) fn collect(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     findings: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
+    suppressed: &mut Vec<no_mistakes_rule_kernel::suppression::SuppressedFinding>,
 ) -> Result<()> {
     let root = request.root;
     let config = request.config;
@@ -26,6 +27,7 @@ pub(super) fn collect(
                             shared,
                             request.sources,
                             session,
+                            suppressed,
                         )
                     })?;
                 for finding in produced {

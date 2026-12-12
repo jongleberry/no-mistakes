@@ -4,6 +4,7 @@ use crate::finding::RuleFinding;
 pub struct PreparedRuleFindings {
     pub findings: Vec<RuleFinding>,
     pub suppression_sources: Vec<Option<String>>,
+    pub suppressed: Vec<crate::suppression::SuppressedFinding>,
     pub advisories: Vec<RuleFinding>,
 }
 
@@ -24,6 +25,7 @@ pub fn finalize_findings(
     PreparedRuleFindings {
         findings,
         suppression_sources,
+        suppressed: Vec::new(),
         advisories,
     }
 }

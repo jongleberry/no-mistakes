@@ -48,3 +48,8 @@ function forward(execute: Execute, ids: number[]) {
 export function mixed(ids: number[]) {
   return forward(write, ids);
 }
+
+export async function twice() {
+  await load(write);
+  await load(write);
+}

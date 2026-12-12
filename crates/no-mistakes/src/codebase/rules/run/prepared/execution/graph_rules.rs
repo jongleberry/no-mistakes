@@ -43,8 +43,7 @@ pub(super) fn graph_rule_findings_with_session(
         config: config.as_ref().unwrap_or(request.config),
         ..request
     };
-    let mut findings = Vec::new();
-    let mut advisories = Vec::new();
+    let mut output = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
     let mut correspondence_baselines = Baselines::default();
     let mut audit_baselines = true;
     if session.is_some_and(|session| session.partial_checks_enabled()) {
@@ -66,8 +65,7 @@ pub(super) fn graph_rule_findings_with_session(
                 },
                 session,
                 &mut correspondence_baselines,
-                &mut findings,
-                &mut advisories,
+                &mut output,
             )?;
         }
         for consumer in super::outcomes::GRAPH_CONSUMERS {
@@ -100,13 +98,7 @@ pub(super) fn graph_rule_findings_with_session(
                     config: &config,
                     ..request
                 };
-                collect_application(
-                    &scoped,
-                    session,
-                    &mut correspondence_baselines,
-                    &mut findings,
-                    &mut advisories,
-                )?;
+                collect_application(&scoped, session, &mut correspondence_baselines, &mut output)?;
             }
         }
     } else {
@@ -114,33 +106,34 @@ pub(super) fn graph_rule_findings_with_session(
             &request,
             session,
             &mut correspondence_baselines,
-            &mut findings,
-            &mut advisories,
+            &mut output,
         )?;
     }
     if audit_baselines {
-        findings.extend(correspondence_baselines.unused(&request.config.unused_allow_policies));
+        output
+            .findings
+            .extend(correspondence_baselines.unused(&request.config.unused_allow_policies));
     }
-    Ok(
-        no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics {
-            findings,
-            advisories,
-            suppressed: Vec::new(),
-        },
-    )
+    Ok(output)
 }
 
 fn collect_application(
     request: &GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     correspondence_baselines: &mut Baselines,
-    findings: &mut Vec<RuleFinding>,
-    advisories: &mut Vec<RuleFinding>,
+    output: &mut no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics,
 ) -> Result<()> {
+    let (findings, advisories) = (&mut output.findings, &mut output.advisories);
     cross_module::collect(request, session, findings, advisories)?;
     part0::collect(request, session, findings, advisories)?;
     part1::collect(request, session, findings, advisories)?;
-    part2::collect(request, session, findings, advisories)?;
+    part2::collect(
+        request,
+        session,
+        findings,
+        advisories,
+        &mut output.suppressed,
+    )?;
     rate_limit_delay::collect(request, session, findings, advisories)?;
     postgres_held_client::collect(request, session, findings, advisories)?;
     queue_transaction::collect(request, session, findings, advisories)?;

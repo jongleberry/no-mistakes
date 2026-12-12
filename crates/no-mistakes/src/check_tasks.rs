@@ -26,7 +26,7 @@ pub fn run_rules_check(
     sources: &no_mistakes::codebase::ts_source::SourceStore,
     defer_suppression: bool,
 ) -> Result<CheckTask<Vec<RuleFinding>>> {
-    let (((findings, suppression_sources, advisories), warning), duration) =
+    let (((findings, suppression_sources, advisories, pre_suppressed), warning), duration) =
         no_mistakes::diagnostics::measure_if_enabled(
             "analysis.rules",
             no_mistakes::diagnostics::TimingKind::Parallel,
@@ -41,18 +41,19 @@ pub fn run_rules_check(
                         findings.findings,
                         findings.suppression_sources,
                         findings.advisories,
+                        findings.suppressed,
                     ),
                     None,
                 ),
                 Err(err) => (
-                    (Vec::new(), Vec::new(), Vec::new()),
+                    (Vec::new(), Vec::new(), Vec::new(), Vec::new()),
                     Some(format!("warning: rules check skipped: {err:#}")),
                 ),
             },
         );
     Ok(CheckTask {
         findings,
-        pre_suppressed: Vec::new(),
+        pre_suppressed,
         react_suppression_targets: Vec::new(),
         suppression_sources,
         advisories,

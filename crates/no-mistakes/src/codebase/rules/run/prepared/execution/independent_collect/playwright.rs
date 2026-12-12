@@ -56,6 +56,7 @@ pub(in super::super) fn playwright(req: &IndependentRuleRequest<'_>) -> Result<R
         req.sources,
     )?);
     Ok(RuleChunk {
+        suppressed: Vec::new(),
         suppression_sources: std::iter::repeat_n(None, findings.len()).collect(),
         findings,
         advisories: output.advisories,

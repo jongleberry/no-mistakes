@@ -7,6 +7,7 @@ use crate::diagnostics::{with_observer, with_timing_kind, TimingKind};
 pub(super) struct RuleChunk {
     pub findings: Vec<RuleFinding>,
     pub suppression_sources: Vec<Option<String>>,
+    pub suppressed: Vec<no_mistakes_rule_kernel::suppression::SuppressedFinding>,
     pub advisories: Vec<RuleFinding>,
 }
 
@@ -17,6 +18,7 @@ impl RuleChunk {
             findings,
             suppression_sources,
             advisories: Vec::new(),
+            suppressed: Vec::new(),
         }
     }
 }
@@ -139,14 +141,17 @@ fn merge_chunks(chunks: impl IntoIterator<Item = RuleChunk>) -> Result<RuleChunk
     let mut findings = Vec::new();
     let mut suppression_sources = Vec::new();
     let mut advisories = Vec::new();
+    let mut suppressed = Vec::new();
     for chunk in chunks {
         findings.extend(chunk.findings);
         suppression_sources.extend(chunk.suppression_sources);
         advisories.extend(chunk.advisories);
+        suppressed.extend(chunk.suppressed);
     }
     Ok(RuleChunk {
         findings,
         suppression_sources,
         advisories,
+        suppressed,
     })
 }

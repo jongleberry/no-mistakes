@@ -80,6 +80,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         &facts,
         Some(&sources),
         Some(&session),
+        &mut Vec::new(),
     )
     .unwrap();
     assert!(output.is_empty());
@@ -105,6 +106,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
             &facts,
             Some(&sources),
             Some(&scoped),
+            &mut Vec::new(),
         )
         .unwrap();
         assert_eq!(
@@ -131,6 +133,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
                 &facts,
                 Some(&sources),
                 None,
+                &mut Vec::new(),
             )
             .unwrap_err();
             let failure = error
@@ -158,6 +161,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         &facts,
         Some(&sources),
         Some(&session),
+        &mut Vec::new(),
     )
     .unwrap();
     assert!(
@@ -174,6 +178,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         &facts,
         Some(&sources),
         Some(&session),
+        &mut Vec::new(),
     )
     .unwrap();
     assert!(session.check_failures().is_empty());
@@ -188,6 +193,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
             &facts,
             Some(&sources),
             Some(&scoped),
+            &mut Vec::new(),
         )
         .unwrap();
         assert!(findings.is_empty(), "{config_file}: {findings:?}");

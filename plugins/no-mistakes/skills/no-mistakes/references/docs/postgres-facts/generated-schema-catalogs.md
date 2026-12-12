@@ -61,6 +61,11 @@ For example, `SELECT "user" FROM jobs` matches `SELECT jobs."user" FROM jobs`.
 Changing the projection to `SELECT user FROM jobs` produces a definition
 conflict because the bare keyword returns the current user.
 
+View reconciliation compares sort expressions within each CTE and the outer
+query. A bare sort name selects an output alias first. A qualified name such
+as `parcels.id` selects the input even if another output is named `id`.
+Different positions of repeated volatile expressions remain distinct.
+
 Conflicts name the object, migration file and line, and supplied catalog value.
 `check --catalog-conflicts warn` is the default. `error` fails a check with
 conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.

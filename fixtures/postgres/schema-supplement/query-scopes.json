@@ -19,6 +19,9 @@
     },
     "redirected": {
       "definition": " SELECT id AS parcel,\n    weight AS id\n   FROM public.parcels\n  ORDER BY parcels.id;"
+    },
+    "repeated": {
+      "definition": "WITH batch AS (SELECT weight AS id, weight AS id, id AS parcel FROM public.parcels ORDER BY 3) SELECT parcel FROM batch;"
     }
   }
 }

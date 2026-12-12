@@ -146,3 +146,26 @@ fn cte_wildcards_freeze_in_source_order_before_later_ddl() {
         Some("cannot prove ordered source columns for wildcard batch.*")
     );
 }
+
+#[test]
+fn wildcard_gaps_identify_the_unavailable_projection() {
+    let state = replay("cte-wildcards.sql");
+    assert!(view(&state, "labeled")
+        .definition
+        .contains("SELECT number FROM batch"));
+    for (name, item) in [
+        ("recursive_batch", "batch.*"),
+        ("combined_batch", "batch.*"),
+        ("excess_names", "batch.*"),
+        ("excess_aliases", "item.*"),
+        ("joined_batch", "p.*"),
+    ] {
+        assert_eq!(
+            view(&state, name).definition_gap(),
+            Some(format!(
+                "cannot prove ordered source columns for wildcard {item}"
+            )),
+            "{name}"
+        );
+    }
+}

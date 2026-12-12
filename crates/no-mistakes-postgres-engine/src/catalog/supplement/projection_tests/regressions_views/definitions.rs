@@ -173,5 +173,11 @@ fn query_scopes_preserve_sort_binding() {
         .iter()
         .map(|conflict| (conflict.object.as_str(), conflict.field))
         .collect();
-    assert_eq!(conflicts, [("view:public.redirected", "definition")]);
+    assert_eq!(
+        conflicts,
+        [
+            ("view:public.redirected", "definition"),
+            ("view:public.repeated", "definition")
+        ]
+    );
 }

@@ -6,3 +6,8 @@ CREATE VIEW public.routed AS
     SELECT id AS parcel, weight AS id FROM public.parcels ORDER BY 1;
 CREATE VIEW public.redirected AS
     SELECT id AS parcel, weight AS id FROM public.parcels ORDER BY id;
+CREATE VIEW public.repeated AS
+    WITH batch AS (
+        SELECT weight AS id, weight AS id, id AS parcel FROM public.parcels ORDER BY id
+    )
+    SELECT parcel FROM batch;

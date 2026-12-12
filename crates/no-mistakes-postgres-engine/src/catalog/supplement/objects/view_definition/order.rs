@@ -24,6 +24,19 @@ pub(super) fn normalize_aliases(statements: &mut [Statement]) {
 
 pub(super) fn normalize_inputs(statements: &mut [Statement]) {
     normalize(statements, |key, outputs| {
+        // A repeated output name still wins over an input column in ORDER BY.
+        // The alias pass left it unresolved because it has no unique slot.
+        if let Expr::Identifier(ident) = key {
+            let name = ident_key(ident);
+            if outputs
+                .iter()
+                .filter(|(label, _)| label == &name)
+                .nth(1)
+                .is_some()
+            {
+                return None;
+            }
+        }
         let input = match key {
             Expr::Value(ValueWithSpan {
                 value: Value::Number(number, _),

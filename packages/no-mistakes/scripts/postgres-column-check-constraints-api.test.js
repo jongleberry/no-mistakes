@@ -67,3 +67,28 @@ test(
     assert.deepEqual(prepared.reports[0].result, report);
   },
 );
+
+test(
+  "compiled column CHECK replay uses type absence in freshly created schemas",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const fixtures = join(
+      __dirname,
+      "../../../test-cases/rules/postgres-column-check-constraints/fixture",
+    );
+    const root = join(fixtures, "domain-cast-fresh-schema");
+    const report = await api.check({ root });
+    assert.deepEqual(report.warnings, []);
+    assert.deepEqual(
+      report.rules.map((finding) => finding.target),
+      ["column:public.items.item_count"],
+    );
+    const prepared = await api.analyzeProject({ root, reports: [{ type: "check" }] });
+    assert.deepEqual(prepared.reports[0].result, report);
+
+    const partial = await api.check({ root: join(fixtures, "domain-cast-shadowing") });
+    assert.deepEqual(partial.rules, []);
+    assert.match(partial.warnings.join("\n"), /incomplete migration evidence/);
+  },
+);

@@ -20,7 +20,11 @@ export interface PostgresColumnCheckAllowEntry {
   /** Nonempty explanation for the intentional exception. */
   reason: string;
 }
-/** Options for the postgres-column-check-constraints rule; use application severity for adoption. */
+/**
+ * Options for the postgres-column-check-constraints rule.
+ * Selected migrations can prove domain cast bindings for cascaded CHECK constraints.
+ * Use application severity for adoption.
+ */
 export interface PostgresColumnCheckConstraintsOptions {
   /** Omit to leave the rule inactive. */
   schemaCatalogPath?: string;

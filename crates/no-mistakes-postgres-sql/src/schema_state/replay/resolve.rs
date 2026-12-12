@@ -26,6 +26,8 @@ pub(super) fn apply_unanalyzable(
     stmt: &SqlUnanalyzableStatement,
     search_path_unknown: bool,
 ) {
+    // Unsupported DDL can introduce types without leaving a relation gap.
+    state.fresh_type_schemas.clear();
     let routine_drop = stmt.drops_routine_inventory();
     let categories = match unanalyzable_categories(stmt) {
         Some(categories) => categories,
@@ -133,7 +135,7 @@ pub(super) fn poison_all_defined(
             }
         }
     }
-    state.opaque_statements.push(OpaqueSchemaStatement {
+    state.record_opaque_statement(OpaqueSchemaStatement {
         file: provenance.file.clone(),
         line: provenance.line,
         replay_step: provenance.replay_step,

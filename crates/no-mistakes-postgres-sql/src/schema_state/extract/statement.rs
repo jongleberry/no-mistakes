@@ -17,6 +17,11 @@ pub(super) fn record(
             or_replace: false,
             ..
         } => names::record_schema_creation(schema_name, line, source_order, out),
+        Statement::CreateExtension(_) | Statement::Call(_) => out.push(SqlSchemaEvent::at(
+            line,
+            source_order,
+            SqlSchemaEventKind::OpaqueTypeInventory,
+        )),
         Statement::StartTransaction { .. } => out.push(SqlSchemaEvent::at(
             line,
             source_order,

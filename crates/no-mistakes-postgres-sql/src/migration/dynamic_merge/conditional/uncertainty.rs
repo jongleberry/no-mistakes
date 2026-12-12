@@ -12,6 +12,7 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
     for event in events {
         match &mut event.kind {
             Kind::Opaque { .. }
+            | Kind::OpaqueTypeInventory
             | Kind::OpaqueAlter { .. }
             | Kind::OpaqueIndex { .. }
             | Kind::ConditionalDropIndex { .. }

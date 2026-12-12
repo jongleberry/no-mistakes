@@ -49,3 +49,41 @@ fn declaration_bindings_follow_alter_and_table_copies() {
         .indexes
         .is_empty());
 }
+
+#[test]
+fn domain_casts_use_only_proven_schema_type_inventories() {
+    let sql = include_str!(
+        "../../../fixtures/postgres/schema-state/edge-cases/domain_cast_type_inventory.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+
+    for (table, expected) in [
+        ("conditional_cast", None),
+        ("optional_cast", None),
+        ("rolled_back_cast", None),
+        ("opaque_cast", None),
+        ("extension_cast", None),
+        ("composite_cast", None),
+        ("range_cast", None),
+        ("procedure_cast", None),
+        ("row_type_cast", None),
+        ("view_type_cast", None),
+        ("fresh_cast", Some("public.item_id")),
+        ("creation_path_cast", None),
+        ("unparsed_cast", None),
+        ("committed_cast", Some("public.item_id")),
+    ] {
+        let relation = state.relation("public", table).unwrap();
+        let check = relation.check_constraints.values().next().unwrap();
+        let report = serde_json::to_value(check).unwrap();
+        assert_eq!(
+            report["domain_casts"]["item_id"].as_str(),
+            expected,
+            "{table}"
+        );
+        if expected.is_none() {
+            assert!(report.get("domain_casts").is_none(), "{table}: {report}");
+        }
+    }
+}

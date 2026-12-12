@@ -126,6 +126,11 @@ export, and codebase rules that are enabled in config.
 PostgreSQL schema preparation starts from the configured migration SQL. Supply a
 live database when a check needs database-only facts.
 
+Migration replay can use a schema created unconditionally in selected SQL to
+rule out earlier type names when binding a domain cast for a routine cascade.
+Conditional creation, rollback, and later unmodeled DDL can leave that binding
+uncertain.
+
 ```sh
 no-mistakes check --root . --connection-env DATABASE_URL --format json
 ```

@@ -49,6 +49,12 @@ The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
 connection supplies facts only in categories that replay leaves unknown.
 See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
+For a CHECK that casts to an unqualified domain before calling a dropped routine,
+include the migration that creates any earlier search-path schema unconditionally.
+Replay can then prove the type binding while that schema's type inventory is known.
+When the earlier schema is outside the selection, its creation is conditional or
+rolled back, or later unmodeled DDL may add types, supply a catalog or live connection.
+
 `columns` defaults to an empty list. Each entry requires a nonempty glob `pattern`
 matched against the column name, a nonempty `types` list, and a `require`
 predicate. The supported predicate is `non-negative`; supported types are

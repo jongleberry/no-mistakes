@@ -31,6 +31,8 @@ pub enum SqlSchemaEventKind {
         name: String,
         conditional: bool,
     },
+    /// A statement can introduce types that schema replay does not enumerate.
+    OpaqueTypeInventory,
     BeginTransaction,
     DiscardSession,
     DiscardTemp {

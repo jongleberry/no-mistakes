@@ -65,6 +65,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "list([\"*.ts\"], { cwd: `${import.meta.dirname}/src\\\\nested` });",
           "target": "live repository scan"
+        },
+        {
+          "file": "tests/templates.test.ts",
+          "import": "readdirSync",
+          "line": 17,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(`${import.meta.dirname}/${suite}/fixtures/../src`);",
+          "target": "live repository scan"
         }
       ],
       "warnings": []

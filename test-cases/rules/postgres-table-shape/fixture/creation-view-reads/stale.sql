@@ -16,3 +16,5 @@ CREATE VIEW public.sorted_events AS
     SELECT e.* FROM events e JOIN owners o ON e.event_id = o.event_id ORDER BY label;
 CREATE VIEW public.shadowed_class AS
     SELECT s.* FROM pg_class s JOIN public.pg_class a ON s.oid = a.oid;
+CREATE VIEW public.alias_overlap AS
+    SELECT e.* FROM events e JOIN owners details ON e.event_id = details.event_id;

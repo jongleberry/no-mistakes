@@ -33,6 +33,11 @@ fn creation_layout_and_system_calls_must_agree_with_the_export() {
         &definitions["qualified"],
         &export
     ));
+    assert!(recovers(
+        "alias_overlap",
+        &definitions["alias_overlap"],
+        &export
+    ));
     for (name, case) in [
         ("event_rows", "comma_sources"),
         ("event_rows", "derived"),

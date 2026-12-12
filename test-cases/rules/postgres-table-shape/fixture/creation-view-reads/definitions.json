@@ -2,6 +2,7 @@
   "comma_sources": "SELECT e.event_id, e.details FROM events e, owners o WHERE e.event_id = o.event_id",
   "derived": "SELECT e.event_id, e.details FROM (SELECT event_id, details FROM events) e JOIN owners o ON e.event_id = o.event_id",
   "mixed_projection": "SELECT e.*, e.details FROM events e JOIN owners o ON e.event_id = o.event_id",
+  "alias_overlap": "SELECT e.event_id, e.details, e.later FROM events e JOIN owners details ON e.event_id = details.event_id",
   "stale_alias": "SELECT e.event_id, e.details AS label, e.later FROM events e JOIN owners o ON e.event_id = o.event_id ORDER BY label",
   "shadowed_class": "SELECT a.oid FROM pg_class s JOIN public.pg_class a ON s.oid = a.oid",
   "extra_filter": "SELECT e.event_id, e.details FROM events e JOIN owners o ON e.event_id = o.event_id WHERE o.label IS NOT NULL",

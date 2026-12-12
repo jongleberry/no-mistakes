@@ -172,11 +172,24 @@ impl SchemaView {
         };
         // Rebuild from the migration layout. An alias supplied by a stale
         // export could otherwise hide an input read in the authored ORDER BY.
-        let names = columns
+        // Keep the wildcard qualifier so a column named like another join
+        // alias cannot be mistaken for a reference to that entire row.
+        let qualifier = match original.projection.as_slice() {
+            [SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _)] => {
+                Some(name.0.last()?.as_ident()?)
+            }
+            _ => None,
+        };
+        original.projection = columns
             .iter()
-            .map(|name| crate::idents::pg_ident(name))
-            .collect::<Vec<_>>();
-        original.projection = super::column_items(&names).collect();
+            .map(|name| {
+                let column = crate::idents::pg_ident(name);
+                SelectItem::UnnamedExpr(match qualifier {
+                    Some(table) => Expr::CompoundIdentifier(vec![table.clone(), column]),
+                    None => Expr::Identifier(column),
+                })
+            })
+            .collect();
         authored.usage = SqlCatalogUsage::collect_query(&authored.query);
         Some(())
     }

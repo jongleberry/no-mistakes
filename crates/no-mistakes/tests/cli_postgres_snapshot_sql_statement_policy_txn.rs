@@ -373,5 +373,5 @@ fn postgres_sql_statement_policy_labeled_setting_partition_review_check_json_sna
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     lines.sort_unstable();
-    assert_eq!(lines, [4, 11, 17, 28, 36, 48, 61, 68, 75, 85]);
+    assert_eq!(lines, [4, 11, 17, 28, 36, 48, 61, 68, 75, 85, 96]);
 }

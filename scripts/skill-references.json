@@ -16,6 +16,10 @@
     "kind": "pure"
   },
   {
+    "doc": "docs/cli/postgres-catalog.md",
+    "kind": "pure"
+  },
+  {
     "doc": "docs/cli/postgres-lock-inventory.md",
     "kind": "pure"
   },

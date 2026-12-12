@@ -43,7 +43,8 @@ pub(in crate::schema_state::replay) fn attach_index(
             .indexes
             .get_mut(&attach.partition.name)
             .expect("existing index");
-        if !attach.conditional
+        if relation.kind != crate::schema_state::SchemaRelationKind::ForeignTable
+            && !attach.conditional
             && !different_attachment
             && relation.coverage.partitions.is_proven()
             && relation.partition_of.as_ref() == Some(&parent)
@@ -55,9 +56,8 @@ pub(in crate::schema_state::replay) fn attach_index(
         {
             let newly_attached = index.partition_of.is_none();
             index.partition_of = Some(link.clone());
-            let local = relation.kind != crate::schema_state::SchemaRelationKind::ForeignTable;
             let child_index = (child.0, child.1, attach.partition.name.clone());
-            coverage::remember_valid_attachments(state, child_index, link, newly_attached, local);
+            coverage::remember_valid_attachments(state, child_index, link, newly_attached);
             return;
         }
         relation.mark_unknown(

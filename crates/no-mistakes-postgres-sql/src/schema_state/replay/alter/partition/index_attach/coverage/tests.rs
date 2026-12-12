@@ -51,3 +51,20 @@ fn foreign_partition_index_attachments_share_one_coverage_scan_during_replay() {
     };
     assert_eq!(*line, archive.indexes["archive_other_idx"].provenance.line);
 }
+
+#[test]
+fn foreign_partition_rejects_explicit_indexes_but_local_indexes_attach() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/foreign-index.sql"
+    ));
+    let facts = crate::extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("foreign-index.sql", &facts)]);
+    let remote = state.relation("public", "items_remote").unwrap();
+    assert!(remote.indexes.is_empty());
+    let local = state.relation("public", "items_local").unwrap();
+    assert_eq!(
+        local.indexes["local_idx"].partition_of,
+        Some(("public".into(), "items".into(), "items_idx".into()))
+    );
+}

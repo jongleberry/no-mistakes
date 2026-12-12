@@ -10,11 +10,16 @@ pub(super) fn project(
 ) -> Projection {
     let complete = catalog.coverage() == CatalogCoverage::Complete;
     let unresolved = if collect_gaps {
-        uncertainty::unresolved(state, schema, |target, category, _| {
-            catalog
-                .resolves_replay_category_replay_aware(state, target, category)
-                .into()
-        })
+        uncertainty::unresolved_in(
+            state,
+            schema,
+            catalog.current_database(),
+            |target, category, _| {
+                catalog
+                    .resolves_replay_category_replay_aware(state, target, category)
+                    .into()
+            },
+        )
     } else {
         Vec::new()
     };

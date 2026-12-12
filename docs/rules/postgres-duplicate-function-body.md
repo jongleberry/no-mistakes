@@ -26,6 +26,11 @@ the schema started with an empty routine inventory. An unobserved schema or a
 A routine move can carry a gap from a possible source schema into the
 destination. The destination's original schema-creation evidence still applies.
 
+For `DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT`, a catalog
+that identifies the connected database as `warehouse` limits the gap to
+`archive`. A check of `app` can proceed. A missing or different database
+name leaves the routine inventory uncertain even for `app`.
+
 When `normalizeRaise` is true, each `RAISE` statement becomes
 `RAISE <level> ? ;`. The level is `EXCEPTION`, `WARNING`, `NOTICE`, `INFO`,
 `LOG`, or `DEBUG`, and defaults to `EXCEPTION`. The message, format arguments,

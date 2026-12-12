@@ -7,6 +7,7 @@ mod auxiliary;
 pub(crate) mod call_arguments;
 mod events;
 pub(crate) mod extract;
+mod inventory_index;
 mod model;
 mod objects;
 pub(crate) mod oid_literals;

@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
   "adjacent-quoted": {
@@ -141,6 +140,20 @@ assertion_line: 189
       ]
     }
   },
+  "commit-array": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "committed-execute": {
     "exitCode": 1,
     "report": {
@@ -200,6 +213,81 @@ assertion_line: 189
         "Error: PostgreSQL schema evidence unavailable at replay.sql:13: DROP FUNCTION CASCADE on an unresolved routine",
         "postgres-materialized-view-shape: materialized-view:summary at replay.sql:10 has no proven index inventory; supply a complete schema catalog or a live database to check it"
       ]
+    }
+  },
+  "database-match": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "database-other": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "database-owner": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "database-unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
     }
   },
   "destination-only": {
@@ -630,6 +718,27 @@ assertion_line: 189
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
       ]
+    }
+  },
+  "rollback-array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 2,
+          "message": "replay.sql: column:items.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE app.items (tags text[]);",
+          "target": "column:items.tags"
+        }
+      ],
+      "warnings": []
     }
   },
   "rollback-policy": {

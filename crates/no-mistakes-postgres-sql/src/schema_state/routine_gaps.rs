@@ -2,33 +2,15 @@ use super::{OpaqueSchemaStatement, SchemaFunction, SchemaFunctionKey, SchemaStat
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct InventoryGapIndex {
-    pub(super) global: Vec<usize>,
-    pub(super) by_schema: BTreeMap<String, Vec<usize>>,
-}
-
-impl InventoryGapIndex {
-    fn insert(&mut self, index: usize, schemas: Option<&BTreeSet<String>>) {
-        if let Some(schemas) = schemas {
-            for schema in schemas {
-                self.by_schema
-                    .entry(schema.clone())
-                    .or_default()
-                    .push(index);
-            }
-        } else {
-            self.global.push(index);
-        }
-    }
-}
-
+pub(super) use super::inventory_index::InventoryGapIndex;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) enum OpaqueRoutineScope {
     Exact(Vec<(SchemaFunctionKey, bool)>),
     Unresolved(Option<BTreeSet<String>>),
     InventoryDrop {
         order: usize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        database: Option<String>,
         schemas: Option<BTreeSet<String>>,
     },
 }
@@ -50,7 +32,7 @@ impl OpaqueRoutineScope {
             Self::Unresolved(owners) => schema
                 .zip(owners.as_ref())
                 .is_none_or(|(schema, owners)| owners.contains(schema)),
-            Self::InventoryDrop { order, schemas } => {
+            Self::InventoryDrop { order, schemas, .. } => {
                 schema_start.is_none_or(|start| *order > start)
                     && schema.zip(schemas.as_ref()).is_none_or(|(name, scopes)| {
                         scopes.contains(crate::idents::stored_identifier(name))
@@ -74,7 +56,25 @@ impl SchemaState {
     /// Whether a routine statement leaves unresolved evidence in the selected schema.
     /// Returns `None` for statements without a dedicated routine scope.
     pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {
+        self.opaque_routine_applies_in(index, schema, None)
+    }
+
+    /// Only a matching connection identity permits narrowing a three-part drop.
+    pub fn opaque_routine_applies_in(
+        &self,
+        index: usize,
+        schema: Option<&str>,
+        current_database: Option<&str>,
+    ) -> Option<bool> {
         self.opaque_routine_statements.get(&index).map(|scope| {
+            if let OpaqueRoutineScope::InventoryDrop {
+                database: Some(db), ..
+            } = scope
+            {
+                if Some(db.as_str()) != current_database {
+                    return true;
+                }
+            }
             let schema_start = schema.and_then(|schema| self.routine_schema_start.get(schema));
             let inherited = schema
                 .and_then(|schema| self.routine_inventory_imports.get(schema))
@@ -130,14 +130,25 @@ impl SchemaState {
         }
     }
 
-    pub(super) fn record_routine_inventory_drop(&mut self, schemas: Option<BTreeSet<String>>) {
+    pub(super) fn record_routine_inventory_drop(
+        &mut self,
+        scope: Option<(Option<String>, BTreeSet<String>)>,
+    ) {
+        let (database, schemas) = scope.map_or((None, None), |(db, names)| (db, Some(names)));
         let order = self.last_routine_inventory_drop.unwrap_or_default() + 1;
         self.last_routine_inventory_drop = Some(order);
         let index = self.opaque_statements.len() - 1;
         self.routine_only_gaps += usize::from(self.opaque_statements[index].categories.is_empty());
-        self.routine_gap_index.insert(index, schemas.as_ref());
-        self.opaque_routine_statements
-            .insert(index, OpaqueRoutineScope::InventoryDrop { order, schemas });
+        self.routine_gap_index
+            .insert(order, index, schemas.as_ref());
+        self.opaque_routine_statements.insert(
+            index,
+            OpaqueRoutineScope::InventoryDrop {
+                order,
+                database,
+                schemas,
+            },
+        );
     }
 
     pub(super) fn retain_opaque_statements(
@@ -155,8 +166,9 @@ impl SchemaState {
             let routine = scopes.next_if(|(index, _)| *index == old_index);
             old_index += 1;
             if let Some((previous_index, scope)) = routine {
-                if let OpaqueRoutineScope::InventoryDrop { schemas, .. } = &scope {
-                    self.routine_gap_index.insert(new_index, schemas.as_ref());
+                if let OpaqueRoutineScope::InventoryDrop { order, schemas, .. } = &scope {
+                    self.routine_gap_index
+                        .insert(*order, new_index, schemas.as_ref());
                     if new_index != previous_index {
                         moved_inventory_gaps.insert(previous_index, new_index);
                     }

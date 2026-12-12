@@ -1,4 +1,4 @@
-use super::{query_schema_complete, Category, Evidence, SchemaState};
+use super::{Category, Evidence, SchemaState};
 use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_sql::CategoryCoverage;
 use std::collections::BTreeSet;
@@ -142,3 +142,10 @@ fn query_category(category: Category) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+pub(super) fn query_schema_complete(proven: impl FnMut(Category) -> bool) -> bool {
+    use Category::{Columns, Constraints, Indexes, Partitions};
+    [Columns, Constraints, Partitions, Indexes]
+        .into_iter()
+        .all(proven)
+}

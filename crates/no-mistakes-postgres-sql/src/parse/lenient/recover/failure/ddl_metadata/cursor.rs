@@ -112,7 +112,7 @@ impl Cursor<'_> {
         self.token(Token::RParen) || (self.types() && self.token(Token::RParen))
     }
     pub fn routine_signature(&mut self) -> bool {
-        if !self.function_name() {
+        if !self.function_name() || (self.token(Token::Period) && !self.attribute()) {
             return false;
         }
         if !self.token(Token::LParen) || self.token(Token::RParen) {

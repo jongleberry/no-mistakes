@@ -19,6 +19,7 @@ mod scope;
 #[cfg(test)]
 mod scope_tests;
 mod steps;
+mod type_inventory;
 pub(super) use alter::AttachmentCoverage;
 use steps::Step;
 pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState {
@@ -36,6 +37,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     }
     alter::partition::finish_index_coverage(&mut state);
     state.routine_gap_index = Default::default();
+    state.fresh_type_schemas.clear();
     state
 }
 
@@ -144,19 +146,14 @@ fn apply_event<'a>(
     {
         return;
     }
+    type_inventory::record_type_creation(state, &event.kind);
     let top_level = event.source_order.len() == 1;
     match &event.kind {
         Kind::CreateSchema {
             name,
             conditional: false,
-        } => {
-            if let Some(order) = state.last_routine_inventory_drop {
-                // The earlier namespace may still have replayed definitions after DROP OWNED.
-                state.clear_routines_in_schema(name);
-                state.routine_schema_start.insert(name.clone(), order);
-                state.routine_inventory_imports.remove(name);
-            }
-        }
+        } => state.record_created_schema(name),
+        Kind::OpaqueTypeInventory => state.fresh_type_schemas.clear(),
         Kind::Auxiliary(aux) => {
             auxiliary::apply(state, aux, &provenance, top_level, !tx.unknown_path)
         }

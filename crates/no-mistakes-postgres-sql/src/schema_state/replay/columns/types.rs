@@ -174,7 +174,9 @@ pub(in crate::schema_state::replay) fn domain_casts<'a>(
                             .iter()
                             .take_while(|schema| **schema != key.0)
                             .any(|schema| {
-                                schema != "pg_catalog" && can_shadow_type(state, schema, &name.name)
+                                schema != "pg_catalog"
+                                    && !state.fresh_schema_excludes_type(schema, &name.name)
+                                    && can_shadow_type(state, schema, &name.name)
                             }))
             }) {
                 let authored = format_type_reference(data_type);

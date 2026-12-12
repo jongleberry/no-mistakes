@@ -106,6 +106,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "merged": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "merged.sql",
+          "line": 2,
+          "message": "merged.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text, tenant_id integer);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "merged_renamed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "merged.sql",
+          "line": 2,
+          "message": "merged.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text, tenant_id integer);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "missing_key": {
     "exitCode": 1,
     "report": {

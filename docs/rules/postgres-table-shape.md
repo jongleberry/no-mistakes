@@ -31,6 +31,7 @@ A changed join source, a different `USING` column set or an ambiguous column
 binding leaves an evidence gap.
 For a single natural join between two known sources, replay uses the common
 columns at view creation to verify the catalog’s explicit `USING` clause.
+The catalog can qualify a merged key such as `id` as `i.id`.
 Moving a view aside preserves its dependents. Dropping it with `CASCADE`
 removes them.
 A view that may have survived a cascade remains a write-only evidence gap

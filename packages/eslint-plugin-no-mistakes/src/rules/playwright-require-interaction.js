@@ -49,12 +49,12 @@ module.exports = rule(
           const variable =
             suite?.type === "Identifier" ? resolveVariable(suite, context) : undefined;
           const callback = isFunction(suite) ? suite : namedSuiteCallback(suite, variable, context);
-          if (callback && reachableScope(node, context.sourceCode.ast)) {
+          if (callback) {
             const sites = registrations.get(callback) ?? {
               suites: [],
               direct: directInvocations(variable, context.sourceCode.ast),
             };
-            sites.suites.push(node);
+            if (reachableScope(node, context.sourceCode.ast)) sites.suites.push(node);
             registrations.set(callback, sites);
           }
           return;

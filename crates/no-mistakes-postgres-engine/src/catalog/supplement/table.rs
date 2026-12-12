@@ -137,7 +137,6 @@ pub(super) fn catalog_may_omit(
 }
 
 // The catalog generator retains subpartitioned tables and leaves with local keys.
-// Replay leaves inherited constraints unknown and still records explicit local keys.
 fn catalog_omits_partition_leaf(
     relation: &SchemaRelation,
     parent_omitted_leaves: Option<u32>,
@@ -147,7 +146,7 @@ fn catalog_omits_partition_leaf(
         && relation.kind == SchemaRelationKind::Table
         && relation.coverage.partitions.is_proven()
         && relation.primary_key.is_none()
-        && relation.foreign_keys.is_empty()
+        && !super::leaf_keys::has_local_key(relation)
 }
 
 pub(super) struct Comparison<'a> {

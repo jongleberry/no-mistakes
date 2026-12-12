@@ -1,17 +1,15 @@
-Use `test-no-retries` and `playwright-no-serial` through `no-mistakes check --root <root>
---format json` to detect flaky-test workarounds. Set `testCommands` to the literal
-command prefixes that identify tests in workflow scripts. Document a deliberate
-exception in `allowlist` with a `path` or `project` and a `reason`.
-
-## Full reference (copied from docs/rules/test-no-retries.md)
-
 <!-- cspell:ignore Wandalen wretry pushd -->
 
 # `test-no-retries`
 
-Reports explicit test retries above a configured cap and retry settings whose
-count cannot be determined. Retries can hide the first failing result and let
-timing or shared-state bugs persist.
+Run `no-mistakes check --root <root> --format json` with this rule enabled.
+
+Check Vitest `test.retry` and suite or test `retry` options, Playwright
+`retries` and `test.describe.configure()`, Jest `jest.retryTimes()`, and
+GitHub Actions retry steps. The rule reports counts above the cap and
+settings whose count it cannot determine.
+
+## Configuration
 
 ```yaml
 rules:
@@ -26,20 +24,7 @@ rules:
           reason: External test grid can temporarily reject a browser session
 ```
 
-## Why and when
-
-Enable the rule to keep the first failing result visible in local runs and CI.
-
-## What it catches
-
-| Runner | Settings and calls |
-| --- | --- |
-| Vitest | `test.retry` in configuration, including inline project configuration, and `retry` in test and suite options. |
-| Playwright | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
-| Jest | `jest.retryTimes()`. |
-| GitHub Actions | The `nick-fields/retry` and `Wandalen/wretry.action` actions, and Bash or `sh` rerun loops containing a configured test command. |
-
-## Options
+## Options and defaults
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -65,6 +50,11 @@ test command is followed by retry control flow (`&& break`, `|| continue`,
 `if <test>; then break`, or their negated forms). A loop that only logs its
 iteration variable, updates `cd` or `export` only after the test command, or
 leaves its iteration variable unused still counts as a retry.
+
+## Effort
+
+The rule runs at `max`. If you request `low`, the check warns that only
+`max` is available and runs at that level.
 
 ## Valid example
 
@@ -120,8 +110,7 @@ on an imported binding that cannot be resolved to Playwright's `test` (such as
 an opaque wrapper, an ambiguous or cyclic export, or an unrelated imported
 object with a `.describe.configure` method), retry settings above the cap or
 with an unknown count produce an `incomplete` entry naming the file, line,
-and binding. Add the
-export to `options.fixtures` if it is a Playwright fixture, or exclude/suppress
+and binding. Add the export to `options.fixtures` if it is a Playwright fixture, or exclude/suppress
 the file if it is not. When provenance survives through a receiver that cannot
 be fully traced, such as a later assignment, a mutable or destructured fixture
 export, or an untraceable factory argument or return, the rule records

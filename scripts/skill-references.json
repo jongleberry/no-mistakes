@@ -162,9 +162,5 @@
   {
     "doc": "docs/rules/query-reached-per-item.md",
     "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/test-no-retries.md",
-    "kind": "section"
   }
 ]

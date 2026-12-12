@@ -1,7 +1,7 @@
 //! A cast matches a partial-index literal only when the value cannot change.
 use super::shape::Lit;
 use no_mistakes_postgres_engine::SchemaCatalog;
-use no_mistakes_postgres_sql::idents::object_name_identity;
+use no_mistakes_postgres_sql::idents::catalog_object_name;
 use sqlparser::ast::{CharLengthUnits, CharacterLength, DataType, ObjectName};
 
 pub(super) fn preserves(data_type: &DataType, lit: &Lit, catalog: &SchemaCatalog) -> bool {
@@ -47,8 +47,9 @@ fn enum_label(name: &ObjectName, lit: &Lit, catalog: &SchemaCatalog) -> bool {
     let Lit::Str(text) = lit else {
         return false;
     };
-    catalog
-        .enum_type(&object_name_identity(name))
+    catalog_object_name(name)
+        .as_deref()
+        .and_then(|name| catalog.enum_type(name))
         .is_some_and(|enum_type| enum_type.values.iter().any(|label| label == text))
 }
 

@@ -46,6 +46,12 @@ fn partial_unique_indexes_prove_only_implied_predicates() {
             .map(|enum_type| enum_type.values.clone()),
         Some(vec!["direct".to_string(), "family".to_string()])
     );
+    assert_eq!(
+        catalog
+            .enum_type("\"bigint\"")
+            .map(|enum_type| enum_type.values.clone()),
+        Some(vec!["direct".to_string(), "family".to_string()])
+    );
     for (name, expected) in [
         ("flows-in.sql", &[0][..]),
         ("flows-written.sql", &[0]),

@@ -8,6 +8,9 @@
     },
     "\"SourceKinds\"": {
       "values": ["direct", "family"]
+    },
+    "\"bigint\"": {
+      "values": ["direct", "family"]
     }
   },
   "tables": {
@@ -232,7 +235,7 @@
       "columns": {
         "id": { "dataType": "uuid", "ordinalPosition": 1 },
         "lineage_id": { "dataType": "uuid", "ordinalPosition": 2 },
-        "kind": { "dataType": "\"SourceKinds\"", "ordinalPosition": 3 },
+        "kind": { "dataType": "\"bigint\"", "ordinalPosition": 3 },
         "released_at": { "dataType": "timestamp with time zone", "nullable": true, "ordinalPosition": 4 }
       },
       "primaryKey": { "columns": ["id"] },
@@ -259,8 +262,8 @@
           "ready": true,
           "live": true,
           "immediate": true,
-          "predicate": "((released_at IS NULL) AND (kind = 'direct'::\"SourceKinds\"))",
-          "definition": "CREATE UNIQUE INDEX quoted_kinds_direct ON quoted_kinds (lineage_id) WHERE released_at IS NULL AND kind = 'direct'::\"SourceKinds\"",
+          "predicate": "((released_at IS NULL) AND (kind = 'direct'::\"bigint\"))",
+          "definition": "CREATE UNIQUE INDEX quoted_kinds_direct ON quoted_kinds (lineage_id) WHERE released_at IS NULL AND kind = 'direct'::\"bigint\"",
           "keys": [{ "column": "lineage_id", "expression": "lineage_id" }]
         }
       }

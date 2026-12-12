@@ -56,7 +56,10 @@ The rule emits one finding per failing primary-key or foreign-key constraint and
 lists invalid columns in the constraint's declared order. Type names compare
 case-insensitively to `allowedTypes`, using the catalog's exact `data_type`.
 For a confirmed built-in array alias in a migration, configure its authored
-spelling, such as `pg_catalog._int4`. Domains keep their own type names.
+spelling, such as `pg_catalog._int4`. Domains keep their own type names and do
+not inherit the type of their base. An `allowedTypes` entry that names an enum
+also matches a non-array column when the catalog proves both spellings are the
+same enum; domain columns never use this enum identity matching.
 `character varying(32)` is
 displayed as `character varying` in messages, but type matching retains the
 catalog value. With `allowEnumTypes: true`, catalog enum types are allowed.

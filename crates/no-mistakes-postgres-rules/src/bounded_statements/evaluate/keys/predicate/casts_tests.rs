@@ -59,6 +59,12 @@ fn value_preserving_casts_keep_the_literal() {
         Some(Atom::Eq("kind".to_owned(), Lit::Str("direct".to_owned())))
     );
     assert!(atom(&parsed("kind = 'nope'::\"SourceKinds\""), &catalog).is_none());
+    assert_eq!(
+        atom(&parsed("kind = 'direct'::\"bigint\""), &catalog),
+        Some(Atom::Eq("kind".to_owned(), Lit::Str("direct".to_owned())))
+    );
+    assert!(atom(&parsed("kind = 'nope'::\"bigint\""), &catalog).is_none());
+    assert!(atom(&parsed("kind = 'direct'::bigint"), &catalog).is_none());
     assert!(membership(
         &parsed("status = ANY (ARRAY['pending', 'ready']::text[])"),
         &catalog

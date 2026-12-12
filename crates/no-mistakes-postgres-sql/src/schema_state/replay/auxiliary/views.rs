@@ -11,12 +11,8 @@ mod binding;
 mod columns;
 mod dependents;
 mod drop_candidates;
-pub(in crate::schema_state::replay) use dependents::{
-    cascade_relation_dependents, invalidate_possible_removals,
-};
-pub(in crate::schema_state::replay::auxiliary) use dependents::{
-    cascade_relation_dependents_in, invalidate_possible_removals_in,
-};
+pub(in super::super) use dependents::{cascade_relation_dependents, invalidate_possible_removals};
+pub(super) use dependents::{cascade_relation_dependents_in, invalidate_possible_removals_in};
 pub(in crate::schema_state::replay) use drop_candidates::drop;
 mod definition;
 pub(in crate::schema_state::replay) use definition::rename_output;

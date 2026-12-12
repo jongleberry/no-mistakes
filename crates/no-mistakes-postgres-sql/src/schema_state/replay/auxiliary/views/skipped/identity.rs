@@ -23,7 +23,7 @@ pub(in super::super) fn record_rename(state: &mut SchemaState, source: &Relation
             Default::default()
         }
         // A cascade frees it by dropping the dependents too.
-        Some(_) => super::dependent_view_keys(state, std::slice::from_ref(&destination)),
+        Some(_) => super::dependent_view_keys(state, std::slice::from_ref(&destination), false),
     };
     // Capture column evidence before the conditional DDL invalidates it.
     let dependents = state

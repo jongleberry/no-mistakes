@@ -31,12 +31,12 @@ pub(super) fn project(
                 return AssertionMember::default();
             };
             let Some(target) = facts.get_ts_facts(file) else { return AssertionMember::default() };
-            let defaults = target.value_flow.initializers.get(owner).into_iter().flatten()
-                .filter_map(|init| {
-                    default_decision(member, dispatch_call, init.slot).map(|runs| (init.slot, runs))
+            let defaults = invocations.slots.iter()
+                .filter_map(|&slot| {
+                    default_decision(member, dispatch_call, slot).map(|runs| (slot, runs))
                 })
                 .collect::<Vec<_>>();
-            let projections = invocations
+            let projections = invocations.callbacks
                 .iter()
                 .filter(|(call, _)| !call.in_conditional_parameters(target)
                     || call.initializer_execution(target, &defaults) == Some(true))

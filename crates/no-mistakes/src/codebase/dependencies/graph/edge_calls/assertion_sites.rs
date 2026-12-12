@@ -47,7 +47,10 @@ impl ResolvedCallSite {
     }
 }
 
-type AssertionDefaults = FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<(usize, bool)>>>;
+// Factory and returned calls can share a start offset. Match the callee
+// spelling used by the value-call index as well as the invocation kind.
+type CalleeDefaults = FxHashMap<String, Vec<(usize, bool)>>;
+type AssertionDefaults = FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), CalleeDefaults>>;
 
 #[derive(Default)]
 struct AssertionCallSites {
@@ -134,6 +137,7 @@ impl DepGraph {
     pub(crate) fn assertion_defaults(&self, site: &ResolvedCallSite) -> &[(usize, bool)] {
         self.assertion_call_sites.defaults.get(&site.file)
             .and_then(|calls| calls.get(&(site.offset, site.invocation)))
+            .and_then(|callees| callees.get(&site.source_callee))
             .map_or(&[], Vec::as_slice)
     }
 }

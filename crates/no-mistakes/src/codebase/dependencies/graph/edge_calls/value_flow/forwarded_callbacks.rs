@@ -85,7 +85,8 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             &[][..]
         } else {
             pass.assertion_sites.defaults.entry(outer.file.clone()).or_default()
-                .entry((outer.offset, outer.invocation)).or_insert(defaults).as_slice()
+                .entry((outer.offset, outer.invocation)).or_default()
+                .entry(outer.source_callee.clone()).or_insert(defaults).as_slice()
         };
         let table = file_facts.value_flow.for_of.runner_dispatches.get(&outer.offset);
         for (inner, parameter) in calls {

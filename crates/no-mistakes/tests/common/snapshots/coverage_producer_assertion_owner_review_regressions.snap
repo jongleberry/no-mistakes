@@ -394,6 +394,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function boundedNestedTable(key: keyof typeof mixed) {",
           "target": "boundedNestedTable"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module review-regressions.mts#boundedWrapper",
+              "file": "review-regressions.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 144,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module review-regressions.mts#boundedWrapper; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#boundedWrapper",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundedWrapper() { equal(1, 1); throughWrapper() }",
+          "target": "boundedWrapper"
         }
       ],
       "codebase": [],
@@ -416,6 +431,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function defaultTable() { equal(1, 1); defaultTableCall() }",
           "target": "defaultTable"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 139,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#chainedOverride",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function chainedOverride() { makeDefault()(verify, null) }",
+          "target": "chainedOverride"
         },
         {
           "file": "review-regressions.mts",

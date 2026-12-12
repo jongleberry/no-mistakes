@@ -98,6 +98,7 @@ pub(crate) fn check(
         facts,
         table_roots,
         &producer_scope,
+        &sites,
         |caller| {
             let occurrences = sites.get(caller).map_or(&[][..], Vec::as_slice);
             table_paths::executable_targets(facts, occurrences, &call_index)

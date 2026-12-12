@@ -47,7 +47,7 @@ fn dead_table_fanout_indexes_the_caller_once() {
     let calls = builtins::CallIndex::new(&by_caller, &facts);
     let mut projections = 0;
     let scope = producer_scope(&graph, std::slice::from_ref(&caller), &[]).unwrap();
-    let paths = executable_dependents(&graph, &facts, table_roots, &scope, |node| {
+    let paths = executable_dependents(&graph, &facts, table_roots, &scope, &by_caller, |node| {
         let Some(sites) = by_caller.get(node) else {
             return FxHashSet::default();
         };
@@ -110,7 +110,7 @@ fn reverse_walk_skips_callers_outside_selected_producer_scope() {
     }
     let calls = builtins::CallIndex::new(&by_caller, &facts);
     let mut projected = FxHashSet::default();
-    executable_dependents(&graph, &facts, vec![dispatch], &scope, |node| {
+    executable_dependents(&graph, &facts, vec![dispatch], &scope, &by_caller, |node| {
         projected.insert(node.clone());
         let Some(sites) = by_caller.get(node) else {
             return FxHashSet::default();

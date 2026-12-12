@@ -38,13 +38,23 @@ pub(super) fn executable_dependents<'a>(
     facts: &dyn TsFactLookup,
     table_roots: Vec<NodeId>,
     producer_scope: &FxHashSet<NodeId>,
+    sites: &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
     mut project: impl FnMut(&NodeId) -> FxHashSet<&'a NodeId>,
 ) -> Result<FxHashSet<NodeId>> {
+    if table_roots.is_empty() {
+        return Ok(FxHashSet::default());
+    }
+    let defaults = initializer_callers(graph, facts, producer_scope, sites);
     let mut executable = FxHashMap::default();
     let mut pending = table_roots;
     let mut paths: FxHashSet<_> = pending.iter().cloned().collect();
     while let Some(target) = pending.pop() {
         crate::invocation::check_timeout()?;
+        for caller in defaults.get(&target).into_iter().flatten() {
+            if paths.insert(caller.clone()) {
+                pending.push(caller.clone());
+            }
+        }
         for (caller, kind) in graph.dependents_of_node(&target).into_iter().flatten() {
             if paths.contains(caller) || !producer_scope.contains(caller) || generator(caller, facts) {
                 continue;
@@ -95,4 +105,44 @@ pub(super) fn executable_targets<'a>(
         }
     }
     targets
+}
+
+// Propagate a default's table obligation to the particular caller that
+// activates it. Marking the helper itself would also mark callers that
+// bypass its default. Ordinary reverse traversal handles earlier wrappers.
+fn initializer_callers(
+    graph: &DepGraph,
+    facts: &dyn TsFactLookup,
+    scope: &FxHashSet<NodeId>,
+    sites: &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
+) -> FxHashMap<NodeId, FxHashSet<NodeId>> {
+    let mut callers: FxHashMap<NodeId, FxHashSet<NodeId>> = FxHashMap::default();
+    for caller in scope {
+        for &incoming in sites.get(caller).into_iter().flatten() {
+            let defaults = graph.assertion_defaults(incoming);
+            if defaults.is_empty() || !eligible(incoming, facts) {
+                continue;
+            }
+            for helper in incoming.target_nodes() {
+                for &site in sites.get(helper).into_iter().flatten() {
+                    if executes_default(site, facts, defaults) {
+                        for target in site.target_nodes() {
+                            callers.entry(target.clone()).or_default().insert(caller.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    callers
+}
+
+pub(super) fn executes_default(
+    site: &ResolvedCallSite,
+    facts: &dyn TsFactLookup,
+    defaults: &[(usize, bool)],
+) -> bool {
+    eligible(site, facts) && facts.get_ts_facts(&site.file).is_some_and(|file| {
+        site.initializer_execution(file, defaults) == Some(true)
+    })
 }

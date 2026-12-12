@@ -1,5 +1,6 @@
 export type Relationship =
   | "call"
+  /** Includes direct callbacks in defaults selected by omission or undefined. */
   | "assertion-owner"
   | "import"
   | "import-static"

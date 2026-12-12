@@ -19,6 +19,7 @@ export interface CoverageAssertionOwnership {
 /**
  * Options for the opt-in coverage-producer-assertion-owner check rule.
  * Failed local imports of invoked forwarded callbacks appear in CheckReport.incomplete.
+ * Selected parameter defaults run at call time, including generator creation.
  */
 export interface CoverageProducerAssertionOwnerOptions {
   producers: CoverageProducerFunction[];

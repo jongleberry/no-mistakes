@@ -28,6 +28,7 @@ impl ImportCollector {
         spread: bool,
     ) {
         let key = (span.start, span.end, slot);
+        self.note_literal_argument(key, expression, spread);
         if let Some(expr) =
             expression.filter(|expr| has_dynamic_member(expr, Projection::Invocation))
         {

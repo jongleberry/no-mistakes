@@ -1,6 +1,21 @@
 use super::*;
 
 impl ImportCollector {
+    // Ordinary value flow erases literals, but they suppress defaults.
+    pub(super) fn note_literal_argument(
+        &mut self,
+        key: (u32, u32, usize),
+        expression: Option<&Expression<'_>>,
+        spread: bool,
+    ) {
+        if self.collect_call_eligibility
+            && !spread
+            && expression.is_some_and(|expr| expressions::unwrap_value_wrappers(expr).is_literal())
+        {
+            self.value_flow.callbacks.defined_literals.insert(key);
+        }
+    }
+
     pub(in super::super::super) fn note_callback_arguments(
         &mut self,
         span: oxc_span::Span,

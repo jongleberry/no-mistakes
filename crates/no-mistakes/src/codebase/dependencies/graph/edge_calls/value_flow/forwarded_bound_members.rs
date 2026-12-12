@@ -8,6 +8,7 @@ pub(super) fn project(
     alternatives: &[ResolvedCallSite],
     dispatch: &ResolvedCallSite,
 ) -> Vec<Vec<ForwardedAssertionSite>> {
+    let facts = flow.facts;
     let dispatch_call = flow.indexes.file(flow.facts, &dispatch.file);
     let dispatch_call = dispatch_call
         .as_ref()
@@ -31,6 +32,8 @@ pub(super) fn project(
             };
             invocations
                 .iter()
+                .filter(|(call, _)| facts.get_ts_facts(&call.file)
+                    .is_some_and(|facts| !call.in_conditional_parameters(facts)))
                 .map(|(call, parameter)| {
                     let value = match bound_argument(member, parameter.index) {
                         BoundArgument::Known(file, argument) => flow.value(file, argument),

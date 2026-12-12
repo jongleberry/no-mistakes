@@ -158,7 +158,6 @@ fn assertion_owner_queries_do_not_credit_conditional_parameter_initializers() {
     let root = forwarded_fixture();
     for producer in [
         "explicitInitializerOverride",
-        "omittedInitializer",
         "explicitRestInitializerOverride",
         "explicitComputedInitializerOverride",
         "uninvokedComputedDefault",
@@ -180,6 +179,34 @@ fn assertion_owner_queries_do_not_credit_conditional_parameter_initializers() {
             .any(|node| node["symbol"] == "computedKeyProof"),
         "{report}"
     );
+}
+
+#[test]
+fn assertion_owner_queries_use_the_active_default_and_skip_generator_bodies() {
+    let root = forwarded_fixture();
+    for (producer, expected) in [
+        ("omittedGenerator", true),
+        ("undefinedGenerator", true),
+        ("suppliedGenerator", false),
+        ("unknownGenerator", false),
+        ("nestedArgument", true),
+        ("conditionalArm", false),
+    ] {
+        let producer = format!("review-regressions.mts#{producer}");
+        let report = dependency_report(&root, &producer, &["assertion-owner"]);
+        let files = report["files"].as_array().unwrap();
+        assert_eq!(
+            files.iter().any(|node| node["symbol"] == "verify"),
+            expected,
+            "{report}"
+        );
+    }
+    let report = dependency_report(
+        &root,
+        "boundaries.mts#omittedInitializer",
+        &["assertion-owner"],
+    );
+    assert_eq!(report["files"][0]["symbol"], "scenario", "{report}");
 }
 
 #[test]
@@ -305,6 +332,26 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
             ("unused", callback.clone(), callback.join("unused.yml")),
             ("slots", callback.clone(), callback.join("slots.yml")),
             (
+                "initializer-supplied",
+                failure.clone(),
+                failure.join("initializer-supplied.yml"),
+            ),
+            (
+                "initializer-omitted",
+                failure.clone(),
+                failure.join("initializer-omitted.yml"),
+            ),
+            (
+                "initializer-explicitUndefined",
+                failure.clone(),
+                failure.join("initializer-explicitUndefined.yml"),
+            ),
+            (
+                "initializer-unknown",
+                failure.clone(),
+                failure.join("initializer-unknown.yml"),
+            ),
+            (
                 "initializer-source-failure",
                 failure.clone(),
                 failure.join("initializer-source-failure.yml"),
@@ -319,8 +366,12 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
         false,
         &[],
         &mut |document| {
+            assert_eq!(document["initializer-supplied"]["exitCode"], 0);
             for case in [
                 "initializer-source-failure",
+                "initializer-omitted",
+                "initializer-explicitUndefined",
+                "initializer-unknown",
                 "executed",
                 "relayed",
                 "selected",

@@ -94,3 +94,32 @@ pub(super) fn guard_suppresses(
             })
         })
 }
+
+// Only synchronous collection methods execute the inline argument here.
+// Registering a timer, for example, does not run its callback on this stack.
+pub(super) fn synchronous_callback(site: &CallSite) -> Option<u32> {
+    const METHODS: &[&str] = &[
+        "map",
+        "flatMap",
+        "forEach",
+        "filter",
+        "find",
+        "findIndex",
+        "findLast",
+        "findLastIndex",
+        "some",
+        "every",
+        "reduce",
+        "reduceRight",
+        "sort",
+        "toSorted",
+    ];
+    match (&site.callee_expr, site.arguments.first()) {
+        (ArgExpr::Member(_, method), Some(ArgExpr::Callable(id)))
+            if METHODS.contains(&method.as_str()) =>
+        {
+            Some(*id)
+        }
+        _ => None,
+    }
+}

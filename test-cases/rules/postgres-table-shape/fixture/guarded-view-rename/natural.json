@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {"columns": {
+      "id": {"nullable": true, "dataType": "integer", "ordinalPosition": 1},
+      "note": {"nullable": true, "dataType": "text", "ordinalPosition": 2}
+    }}
+  },
+  "views": {
+    "summary": {
+      "columns": {"id": {"nullable": true, "dataType": "integer", "ordinalPosition": 1}},
+      "definition": " SELECT i.id\n   FROM items i\n     JOIN reporting.source_v2 s USING (id);"
+    }
+  }
+}

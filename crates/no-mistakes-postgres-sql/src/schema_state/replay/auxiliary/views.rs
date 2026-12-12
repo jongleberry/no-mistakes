@@ -102,6 +102,9 @@ pub(in crate::schema_state::replay) fn create(
         .first()
         .filter(|_| dependencies.len() == 1)
         .and_then(|key| columns::direct_columns(&create.query, &state.relations[key]));
+    let natural_join_columns = dependencies_complete
+        .then(|| columns::natural_join_columns(&create.query, state, &dependencies))
+        .flatten();
     let comment = previous.and_then(|old| old.comment.clone());
     let creation_step = binding::creation_step(state, &key, create, at);
     let comment_provenance = previous.and_then(|old| old.comment_provenance.clone());
@@ -159,6 +162,7 @@ pub(in crate::schema_state::replay) fn create(
                 creation_step,
                 definition,
                 direct_columns,
+                natural_join_columns,
                 type_dependencies: types.named_types,
                 type_candidates: types.candidates,
                 type_candidate_search_path,

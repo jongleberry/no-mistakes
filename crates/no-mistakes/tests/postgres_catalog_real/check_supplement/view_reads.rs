@@ -159,6 +159,8 @@ fn guarded_view_rename_preserves_other_source_checks() {
         ("occupied", "occupied.yml"),
         ("freed", "freed.yml"),
         ("cascade", "cascade.yml"),
+        ("moved", "moved.yml"),
+        ("natural", "natural.yml"),
         ("using", "using.yml"),
         ("later_column", "later-column.yml"),
         ("predicate", "predicate.yml"),
@@ -168,7 +170,7 @@ fn guarded_view_rename_preserves_other_source_checks() {
     .map(|(case, config)| (case, root.clone(), root.join(config)));
     let report = assert_saved_fixture_report("postgres_guarded_view_rename", &cases, &[], &[]);
     assert_eq!(report["rows"]["report"]["rules"][1]["target"], "column:notes.source_v2");
-    for case in ["renamed", "skipped", "rows", "freed"] {
+    for case in ["renamed", "skipped", "rows", "freed", "moved", "natural"] {
         assert_eq!(report[case]["report"]["rules"][0]["target"], "column:items.note");
     }
     for case in ["unrelated", "changed_join", "occupied", "predicate", "shadowed", "cascade", "using", "later_column"] {

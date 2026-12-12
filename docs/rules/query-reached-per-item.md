@@ -262,19 +262,27 @@ prevent the exemption.
 A fixed chunk loop must start at zero, compare against the input array's
 `length`, and advance by a positive constant integer greater than one. Calls
 can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
-a local `const` inside the loop. The input needs recognizable array
+a local `const` inside the loop. Parentheses around the end expression,
+as in `ids.slice(i, (i + CHUNK))`, preserve the match.
+The input needs recognizable array
 provenance, such as a parameter with an array annotation or a local type
-alias for one, or a local array literal. A `const` alias can carry this proof
+alias for one, or a local array literal. An alias for the built-in
+`ReadonlyArray<T>` or `Array<T>` may follow the function that uses it.
+A `const` alias can carry this proof
 from its source. A local `const` initialized with `input.toSorted(...)`
 also qualifies when the input has recognizable array provenance. An
 annotated parameter's default must be an array literal.
 A type annotation on a
 factory result gives no evidence that the factory uses the standard
 `slice` method. Use a fresh array literal, such as a spread copy of the
-result, or a justified suppression when the runtime input is known.
+result (`const ids = [...input]` or `let ids = [...input]`), or a justified
+suppression when the runtime input is known. Reassigning `ids` loses the proof.
 Spreading the chunk or mapping it with an inline callback that uses its
-element or index parameter in the returned value preserves the batch. A
-mapper can also capture a local `const` snapshot of the chunk counter, and a
+element or index parameter in the returned value preserves the batch.
+An element-dependent conditional can select distinct literal values, as in
+`chunk.map(row => row.active ? 'active' : 'inactive')`. Identical arms and
+indexed fallbacks such as `rows[i].active` still report.
+A mapper can also capture a local `const` snapshot of the chunk counter, and a
 mapper-local binding can reuse the batch's name. A write to a literal array index on the input keeps a
 direct slice eligible. Reassigning the input or its slice method removes that
 proof.

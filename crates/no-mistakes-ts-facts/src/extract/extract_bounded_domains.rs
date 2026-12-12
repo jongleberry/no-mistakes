@@ -76,12 +76,15 @@ impl ImportCollector {
 
     fn record_bounded_declaration(&mut self, declaration: &VariableDeclaration<'_>) {
         for declarator in &declaration.declarations {
-            let name = binding_identifier_name(&declarator.id)
-                .filter(|_| declaration.kind == VariableDeclarationKind::Const);
+            let binding = binding_identifier_name(&declarator.id);
+            let name = binding.filter(|_| declaration.kind == VariableDeclarationKind::Const);
             let array_alias = name.zip(declarator.init.as_ref())
                 .is_some_and(|(name, init)| self.record_bounded_array_alias(name, init));
             if let Some(init) = declarator.init.as_ref().filter(|_| !array_alias) {
                 self.invalidate_bounded_expression(init);
+                if declaration.kind == VariableDeclarationKind::Let && bounded_array_literal(init) {
+                    self.record_fresh_array(binding);
+                }
             }
             let Some(name) = name else {
                 continue;
@@ -111,12 +114,8 @@ impl ImportCollector {
                     self.closed_record(ty).then_some(BoundedValue::Keys)
                 });
             if let Some(value) = value {
-                self.bounded_domains
-                    .values
-                    .entry(self.current_lexical_scope_id())
-                    .or_default()
-                    .entry(name.to_string())
-                    .or_insert(value);
+                self.bounded_domains.values.entry(self.current_lexical_scope_id())
+                    .or_default().entry(name.to_string()).or_insert(value);
             }
         }
     }

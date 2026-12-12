@@ -1,4 +1,14 @@
 impl ImportCollector {
+    fn predeclare_bounded_scope(&mut self, statements: &[Statement<'_>]) {
+        // Resolve built-ins only after later declarations have shadowed their names.
+        for statement in statements {
+            record_statement_type_binding(self, statement);
+        }
+        for statement in statements {
+            self.predeclare_bounded_statement(statement);
+        }
+    }
+
     fn predeclare_bounded_statement(&mut self, statement: &Statement<'_>) {
         if !self.collect_per_item_calls {
             return;
@@ -61,6 +71,8 @@ impl ImportCollector {
     fn predeclare_bounded_type(&mut self, declaration: &TSTypeAliasDeclaration<'_>) {
         use oxc_ast::ast::TSType;
         if matches!(array_type_inner(&declaration.type_annotation), TSType::TSArrayType(_) | TSType::TSTupleType(_))
+            || matches!(array_type_inner(&declaration.type_annotation), TSType::TSTypeReference(reference)
+                if matches!(type_reference_name(reference).as_deref(), Some("Array" | "ReadonlyArray")))
             || predeclared_literal_domain(&declaration.type_annotation)
         {
             self.record_bounded_type(declaration);

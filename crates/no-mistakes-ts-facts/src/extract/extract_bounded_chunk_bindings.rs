@@ -64,6 +64,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             }
             return;
         }
+        self.record_carry_edge(name, assignment, local);
         let definite_replacement = assignment.operator == oxc_ast::ast::AssignmentOperator::Assign
             && local.zip(statement_block).is_some_and(|(local, block)| {
                 if local.function_scoped {

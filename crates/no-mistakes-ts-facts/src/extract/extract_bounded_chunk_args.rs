@@ -8,6 +8,7 @@ struct ChunkCalls<'c, 'a> {
     values: FxHashMap<&'a str, ChunkBinding>,
     mutable_items: FxHashMap<&'a str, MutableChunkBinding>,
     carried_items: FxHashMap<&'a str, u32>,
+    carry_edges: FxHashMap<&'a str, Vec<(&'a str, u32)>>,
     shared_item_write: bool,
     item_objects: FxHashSet<u32>,
     invalidated: FxHashSet<u32>,
@@ -74,7 +75,7 @@ impl ChunkCalls<'_, '_> {
         member.property.name == "slice"
             && matches!(&member.object, Expression::Identifier(id) if id.name == self.array)
             && matches!(start.as_expression(), Some(Expression::Identifier(id)) if id.name == self.counter)
-            && matches!(end.as_expression(), Some(Expression::BinaryExpression(end))
+            && matches!(end.as_expression().map(Expression::get_inner_expression), Some(Expression::BinaryExpression(end))
                 if end.operator == BinaryOperator::Addition
                     && matches!(&end.left, Expression::Identifier(id) if id.name == self.counter)
                     && self.collector.same_chunk_end(&end.right, self.step))

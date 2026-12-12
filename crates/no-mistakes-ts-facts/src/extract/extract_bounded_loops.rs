@@ -43,6 +43,7 @@ impl ImportCollector {
             values: FxHashMap::default(),
             mutable_items: FxHashMap::default(),
             carried_items: FxHashMap::default(),
+            carry_edges: FxHashMap::default(),
             shared_item_write: false,
             item_objects: FxHashSet::default(),
             invalidated: FxHashSet::default(),
@@ -123,6 +124,19 @@ fn chunk_loop<'a>(
     collector: &ImportCollector,
     statement: &'a oxc_ast::ast::ForStatement<'a>,
 ) -> Option<(&'a str, &'a str, ChunkStep<'a>)> {
+    let (counter, array, increment) = chunk_header(statement)?;
+    if !collector.bounded_array(array) {
+        return None;
+    }
+    let exact = collector.bounded_number(increment);
+    let value = exact.or_else(|| collector.clamp_cap(increment, false))?;
+    let step = ChunkStep { value, exact: exact.is_some(), expr: increment };
+    (value > 1.0 && value.fract() == 0.0).then_some((counter, array, step))
+}
+
+fn chunk_header<'a>(
+    statement: &'a oxc_ast::ast::ForStatement<'a>,
+) -> Option<(&'a str, &'a str, &'a Expression<'a>)> {
     let oxc_ast::ast::ForStatementInit::VariableDeclaration(init) = statement.init.as_ref()? else {
         return None;
     };
@@ -151,9 +165,6 @@ fn chunk_loop<'a>(
     let Expression::Identifier(array) = &length.object else {
         return None;
     };
-    if !collector.bounded_array(array.name.as_str()) {
-        return None;
-    }
     let Expression::AssignmentExpression(update) = statement.update.as_ref()? else {
         return None;
     };
@@ -162,12 +173,5 @@ fn chunk_loop<'a>(
     {
         return None;
     }
-    let exact = collector.bounded_number(&update.right);
-    let value = exact.or_else(|| collector.clamp_cap(&update.right, false))?;
-    let step = ChunkStep {
-        value,
-        exact: exact.is_some(),
-        expr: &update.right,
-    };
-    (value > 1.0 && value.fract() == 0.0).then_some((counter, array.name.as_str(), step))
+    Some((counter, array.name.as_str(), &update.right))
 }

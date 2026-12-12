@@ -1,4 +1,11 @@
 impl ImportCollector {
+    fn record_fresh_array(&mut self, binding: Option<&str>) {
+        if let Some(name) = binding {
+            self.bounded_domains.values.entry(self.current_lexical_scope_id())
+                .or_default().insert(name.to_string(), BoundedValue::FreshArray);
+        }
+    }
+
     fn bounded_array(&self, name: &str) -> bool {
         self.array_origin(name)
             .is_none_or(|origin| !self.bounded_domains.invalidated_arrays.contains(&origin))

@@ -148,8 +148,7 @@ impl<'a> Visit<'a> for ChunkMapperDemand {
             return;
         }
         let previous = self.inside_candidate;
-        self.inside_candidate |= matches!(&statement.update, Some(Expression::AssignmentExpression(update))
-            if update.operator == oxc_ast::ast::AssignmentOperator::Addition);
+        self.inside_candidate |= chunk_header(statement).is_some();
         walk::walk_for_statement(self, statement);
         self.inside_candidate = previous;
     }

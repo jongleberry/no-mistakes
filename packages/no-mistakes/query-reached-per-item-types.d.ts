@@ -9,6 +9,7 @@ export interface QueryReachedPerItemAllowEntry {
 
 /** Options in a `query-reached-per-item` rule application selected by `config`. */
 export interface QueryReachedPerItemOptions {
+  /** Effect sinks to check. Proven whole-chunk reads, including element-dependent label maps, are exempt. */
   effects: string[];
   allow?: QueryReachedPerItemAllowEntry[];
   /** Exempt proven page reads in counted cursor loops. Defaults to false. */

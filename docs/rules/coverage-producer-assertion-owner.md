@@ -45,23 +45,14 @@ which only awaits `Promise.resolve()`. An assertion in a different caller's
 callback cannot satisfy this producer. With `unanalyzable: advise`, the check
 still exits with status 1 because the callback is known and has no assertion.
 
-An omitted or explicitly `undefined` callback can select an empty default.
-Pass an asserting callback or check the result in the default. Creating an
-object evaluates its computed keys but leaves method bodies and parameter
-defaults unexecuted. A dynamic read that may invoke an inline getter is
-advisory under `advise`. Assert on the value you read.
+An omitted or explicitly `undefined` callback can select an empty default,
+which also produces a missing-owner error. Creating an object evaluates its
+computed keys but leaves method bodies and parameter defaults unexecuted.
+A dynamic read that may invoke an inline getter remains advisory under
+`advise` because the selected property is unknown.
 
-Run each saved configuration separately to see which findings affect the
-exit status. See the [migration examples](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-producer-assertion-owner.md#migrating-callbacks-and-computed-members)
+See the [migration examples](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-producer-assertion-owner.md#migrating-callbacks-and-computed-members)
 for the call paths and fixes.
-
-```sh
-root=test-cases/rules/coverage-producer-assertion-owner-forwarded/fixture
-for config in unowned-argument callback-defaults asserting-callback uncalled-method inline-getter; do
-  no-mistakes check --root "$root" --config "$config.yml" --format json
-  echo "$config exit $?"
-done
-```
 
 ## Valid example
 

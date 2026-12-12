@@ -85,6 +85,16 @@ show how resolving callbacks at each call site changes the report.
   getter at key `0`. The rule reports an unresolved `<inline getter>` and
   advises. Read the value and assert on it explicitly in the producer.
 
+Run each saved configuration from the repository root to see its exit status.
+
+```sh
+root=test-cases/rules/coverage-producer-assertion-owner-forwarded/fixture
+for config in unowned-argument callback-defaults asserting-callback uncalled-method inline-getter; do
+  no-mistakes check --root "$root" --config "$config.yml" --format json
+  echo "$config exit $?"
+done
+```
+
 ## Valid example
 
 Fix by calling an assertion-bearing owner from the producer, directly or through

@@ -59,7 +59,9 @@ pub(super) fn guard_suppresses(
         && names.iter().all(|aliases| {
             file.closure_guards.iter().any(|guard| {
                 if guard.owner != callee.callable_id {
-                    return false;
+                    return guard.parameter.is_none()
+                        && aliases.contains(&guard.name)
+                        && summaries.continuation_releases(callee, guard, pool);
                 }
                 let released = match guard.parameter {
                     Some(index) => {
@@ -116,12 +118,15 @@ pub(super) fn callback_run(
         return None;
     };
     let receiver = argument(pools, file, receiver);
+    let joined = site.awaited || site.caller_id
+        .and_then(|id| pools.project.file(file).callable_returns.get(&id))
+        .is_some_and(|returns| returns.iter().any(|value| matches!(value, super::model::ReturnExpr::Expr(ArgExpr::Call(offset)) if *offset == site.offset)));
     let (callback, joined) = match (receiver, method.as_str()) {
         (ArgExpr::Local { scope: 0, name }, "from") if name == "Array" => {
             (site.arguments.get(1), false)
         }
         (ArgExpr::Local { scope: 0, name }, "all" | "allSettled" | "race" | "any")
-            if site.awaited && name == "Promise" =>
+            if joined && name == "Promise" =>
         {
             let ArgExpr::Call(offset) = argument(pools, file, site.arguments.first()?) else {
                 return None;
@@ -132,11 +137,11 @@ pub(super) fn callback_run(
             }
             (mapper.arguments.first(), true)
         }
-        (_, "then" | "catch" | "finally") if site.awaited => (site.arguments.first(), true),
+        (_, "then" | "catch" | "finally") if joined => (site.arguments.first(), true),
         (
             ArgExpr::Array,
-            "map" | "flatMap" | "forEach" | "filter" | "find" | "findIndex" | "some" | "every"
-            | "reduce" | "reduceRight" | "sort",
+            "map" | "flatMap" | "forEach" | "filter" | "find" | "findIndex" | "findLast"
+            | "findLastIndex" | "some" | "every" | "reduce" | "reduceRight" | "sort" | "toSorted",
         ) => (site.arguments.first(), false),
         _ => return None,
     };

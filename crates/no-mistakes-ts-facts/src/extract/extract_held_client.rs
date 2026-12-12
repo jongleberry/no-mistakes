@@ -32,6 +32,7 @@ pub struct HeldClosureGuard {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldClientFacts {
     pub enabled: bool,
+    pub array_receivers: FxHashSet<(u32, u32)>,
     pub first_suspension: FxHashMap<CallableId, u32>,
     /// Links `(scope, binding_name)` of an immutable binding initialized directly
     /// by `new ...(...)` to `(new_expr.span.start, new_expr.span.end)`.
@@ -86,6 +87,22 @@ impl ImportCollector {
             .push((new_expr.span.start, new_expr.span.end));
     }
 
+    pub(super) fn note_array_receiver(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+        let facts = &mut self.value_flow.held_client;
+        if facts.enabled {
+            if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
+                if matches!(
+                    unwrap_ts_wrappers(&member.object),
+                    Expression::ArrayExpression(_)
+                ) {
+                    facts
+                        .array_receivers
+                        .insert((call.span.start, call.span.end));
+                }
+            }
+        }
+    }
+
     pub(super) fn note_held_client_await(&mut self, await_expr: &AwaitExpression<'_>) {
         if !self.value_flow.held_client.enabled {
             return;
@@ -108,19 +125,11 @@ impl ImportCollector {
         }
         if let Some(owner) = self.current_function_id() {
             if self.held_client_guarded.insert(owner) {
-                // A top-level await suspends the callback after evaluating its operand.
-                for stmt in statements {
-                    if let Statement::ExpressionStatement(expr) = stmt {
-                        if let Expression::AwaitExpression(wait) =
-                            unwrap_ts_wrappers(&expr.expression)
-                        {
-                            self.value_flow
-                                .held_client
-                                .first_suspension
-                                .insert(owner, wait.span.end);
-                            break;
-                        }
-                    }
+                if let Some(end) = statements.iter().find_map(suspension_end) {
+                    self.value_flow
+                        .held_client
+                        .first_suspension
+                        .insert(owner, end);
                 }
                 record_closure_guards(
                     statements,
@@ -138,5 +147,22 @@ impl ImportCollector {
             replaying_loop: false,
         }
         .list(statements, &mut Vec::new(), &mut Exits::default());
+    }
+}
+
+// A top-level await suspends the callback after evaluating its operand.
+fn suspension_end(stmt: &Statement<'_>) -> Option<u32> {
+    let awaited = |expr: &Expression<'_>| match unwrap_ts_wrappers(expr) {
+        Expression::AwaitExpression(wait) => Some(wait.span.end),
+        _ => None,
+    };
+    match stmt {
+        Statement::ExpressionStatement(expr) => awaited(&expr.expression),
+        Statement::VariableDeclaration(decl) => decl
+            .declarations
+            .iter()
+            .filter_map(|item| item.init.as_ref())
+            .find_map(awaited),
+        _ => None,
     }
 }

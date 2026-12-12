@@ -57,6 +57,17 @@ pub(super) fn project_call_sites(
         };
         let (arguments, spread_at) =
             effective_arguments(file, call, &calls_by_span, &bindings, graph, facts);
+        let mut callee_expr = project_arg_expr(&call.callee);
+        // A spread loses element precision, but the receiver is still an eager array.
+        if flow
+            .held_client
+            .array_receivers
+            .contains(&(call.offset, call.end))
+        {
+            if let ArgExpr::Member(receiver, _) = &mut callee_expr {
+                **receiver = ArgExpr::Array;
+            }
+        }
         call_sites.push(CallSite {
             caller_id: site.caller_id.map(|id| id.0),
             line: site.line,
@@ -66,7 +77,7 @@ pub(super) fn project_call_sites(
                 .awaited_calls
                 .contains(&(call.offset, call.end)),
             source_callee: site.source_callee.clone(),
-            callee_expr: project_arg_expr(&call.callee),
+            callee_expr,
             // Bound arguments capture values at bind time, before the current aliases.
             bound_count: if spread_at.is_some_and(|index| index >= arguments.len()) {
                 arguments.len()

@@ -119,3 +119,19 @@ fn builtin_array_aliases_survive_an_unrelated_type_drop() {
         ]
     );
 }
+
+#[test]
+fn builtin_array_invalid_interval_modifiers_stay_unconfirmed() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-array-columns/fixture/builtin-array-type-identity/migrations",
+    );
+    let loaded = super::load_sql_files(&dir, &["04_invalid_intervals.sql"]);
+    let files: Vec<_> = loaded
+        .iter()
+        .map(|(path, facts)| (path.as_str(), facts))
+        .collect();
+    let state = SchemaState::from_named_files(&files);
+    let table = state.relation("public", "glyph_invalid_intervals").unwrap();
+    assert_eq!(table.columns.len(), 2);
+    assert!(table.columns.iter().all(|col| col.catalog_array.is_none()));
+}

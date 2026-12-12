@@ -126,6 +126,8 @@ pub struct SqlPossibleTemporary {
 pub struct SqlBareRead {
     pub column: String,
     pub tables: Vec<SqlBareTable>,
+    /// Original SQL identifiers whose ownership is described by this fact.
+    pub sites: Vec<sqlparser::tokenizer::Location>,
 }
 
 /// A possible owner of a bare column and its positional column aliases.

@@ -1,5 +1,5 @@
 //! Compile catalog and pin evidence once before bounded-state propagation.
-use super::{qualified, reads_outer, Evaluation};
+use super::{may_read_outer, qualified, Evaluation};
 use no_mistakes_postgres_engine::statements::{SqlBoundItem, SqlBoundItemKind, SqlPinSource};
 use no_mistakes_postgres_engine::{RelationKind, SchemaCatalog};
 use std::collections::BTreeMap;
@@ -77,7 +77,7 @@ pub(super) fn prepare(
         .enumerate()
         .map(|(index, pin)| {
             if !arrays[index]
-                || reads_outer(&pin.reads, catalog)
+                || may_read_outer(&pin.reads, catalog)
                 || qualified::reads_outer(&pin.qualified_reads, catalog)
             {
                 return None;

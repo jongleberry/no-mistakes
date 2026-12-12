@@ -1,11 +1,10 @@
-use super::super::{Frame, Qualified, SqlBareRead};
+use super::super::{bare, BareSites, Frame, Qualified, SqlBareRead};
 use super::Scope;
-use std::collections::BTreeMap;
 
 pub(in super::super) struct ScopedReads {
     qualifiers: usize,
     reads: usize,
-    bare: BTreeMap<String, usize>,
+    bare: BareSites,
 }
 
 impl ScopedReads {
@@ -39,12 +38,9 @@ impl ScopedReads {
                 }),
         );
         let mut reads = frame.reads.split_off(self.reads);
-        for (column, _) in std::mem::replace(&mut frame.bare, self.bare) {
+        for (column, sites) in std::mem::replace(&mut frame.bare, self.bare) {
             if !frame.scope.whole_rows.contains(&column) {
-                reads.push(SqlBareRead {
-                    column,
-                    tables: Vec::new(),
-                });
+                reads.push(bare::read(column, sites));
             }
         }
         resolve(&frame.scope, &mut reads);

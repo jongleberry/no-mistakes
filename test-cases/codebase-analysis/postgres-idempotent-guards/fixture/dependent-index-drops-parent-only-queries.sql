@@ -23,3 +23,20 @@ WHERE booking.id IN (
   FROM public.parcels CROSS JOIN public.reservations AS local_booking(local_id, other_id)
   LIMIT 1
 );
+DELETE FROM public.reservations
+WHERE id IN (SELECT id FROM archive.spaces AS known(id, label) LIMIT 1);
+DELETE FROM public.reservations
+WHERE id IN (SELECT id FROM archive.spaces AS renamed(space_id, label) LIMIT 1);
+SELECT (
+  SELECT 1 FROM public.reservations AS renamed(id, other_id)
+  CROSS JOIN public.booking_flags AS flags
+  WHERE renamed.id = $2 AND flags.flag = 1 AND candidate_id > 0
+  UNION ALL
+  SELECT 1 FROM public.reservations WHERE id = candidate_id
+)
+FROM public.reservations AS booking WHERE booking.id = $1;
+SELECT (
+  SELECT 1 FROM public.reservations AS renamed(id, other_id)
+  WHERE id = candidate_id
+)
+FROM public.reservations AS booking WHERE booking.id = $1;

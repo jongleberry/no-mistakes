@@ -9,6 +9,7 @@ ALTER TABLE public.parcels_north
   ADD FOREIGN KEY (related_region) REFERENCES public.parcels (region);
 CREATE INDEX parcels_label_idx ON ONLY public.parcels (label);
 CREATE TABLE public.reservations (id integer PRIMARY KEY, candidate_id integer);
+CREATE TABLE public.booking_flags (flag integer PRIMARY KEY);
 
 DO $$ BEGIN
   IF current_setting('migration.retire_indexes', true) = 'on' THEN

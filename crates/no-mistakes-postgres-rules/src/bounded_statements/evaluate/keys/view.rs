@@ -25,7 +25,7 @@ pub(super) fn keys_for(
         .enumerate()
         .map(|(index, pin)| {
             if !arrays[index]
-                || super::super::reads_outer(&pin.reads, catalog)
+                || super::super::may_read_outer(&pin.reads, catalog)
                 || super::super::qualified::reads_outer(&pin.qualified_reads, catalog)
             {
                 return None;

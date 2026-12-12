@@ -49,6 +49,7 @@ fn snapshots_share_records_without_seeing_later_names_or_tables() {
     assert!(!earlier.columns.contains("id"));
     let mut reads = vec![SqlBareRead {
         column: "id".into(),
+        sites: Vec::new(),
         tables: Vec::new(),
     }];
     earlier.resolve_reads(&mut reads);
@@ -67,6 +68,7 @@ fn empty_snapshot_keeps_its_empty_visibility_after_owner_appends() {
     assert!(!earlier.relations.contains(&vec!["later".to_string()]));
     let mut reads = vec![SqlBareRead {
         column: "id".into(),
+        sites: Vec::new(),
         tables: vec![candidate("nested"), candidate("nested")],
     }];
     earlier.resolve_reads(&mut reads);

@@ -1,5 +1,5 @@
 //! A per-call lateral cap becomes global only after its preceding drivers are bounded.
-use super::{qualified, reads_outer};
+use super::{may_read_outer, qualified};
 use no_mistakes_postgres_engine::catalog::decoded_parts;
 use no_mistakes_postgres_engine::{
     SchemaCatalog, SqlBoundItem, SqlBoundItemKind, SqlQualifiedRead,
@@ -12,7 +12,7 @@ pub(super) fn dependencies(
 ) -> Option<Vec<usize>> {
     // Bare outer references have no retained owner identity. Keep them conservative.
     if item.lateral
-        || reads_outer(&item.lateral_reads, catalog)
+        || may_read_outer(&item.lateral_reads, catalog)
         || item
             .lateral_reads
             .iter()

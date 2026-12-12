@@ -1,4 +1,4 @@
-use super::{Frame, Qualified, Scope, SqlBareRead};
+use super::{bare, Frame, Qualified, Scope};
 use std::collections::BTreeMap;
 
 pub(super) struct JoinScope {
@@ -14,7 +14,11 @@ impl JoinScope {
             outside: frame.scope.begin_join(),
             qualifiers: frame.qualifiers.len(),
             escaping_qualifiers: frame.escaping_qualifiers.len(),
-            bare: frame.bare.clone(),
+            bare: frame
+                .bare
+                .iter()
+                .map(|(name, sites)| (name.clone(), sites.len()))
+                .collect(),
         }
     }
 
@@ -38,15 +42,12 @@ impl JoinScope {
                 .split_off(self.escaping_qualifiers),
         );
         let mut reads = Vec::new();
-        frame.bare.retain(|name, count| {
+        frame.bare.retain(|name, sites| {
             let before = self.bare.get(name).copied().unwrap_or(0);
-            if *count > before && !frame.scope.whole_rows.contains(name) {
-                reads.push(SqlBareRead {
-                    column: name.clone(),
-                    tables: Vec::new(),
-                });
+            if sites.len() > before && !frame.scope.whole_rows.contains(name) {
+                reads.push(bare::read(name.clone(), sites.split_off(before)));
             }
-            *count = before;
+            sites.truncate(before);
             before > 0
         });
         frame.scope.resolve_reads(&mut reads);

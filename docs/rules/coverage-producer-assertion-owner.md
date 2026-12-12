@@ -37,6 +37,18 @@ export function produceCoverage() { execute(); }
 function neverCalled() { strictEqual(1, 1); }
 ```
 
+## Explicit callbacks
+
+In the [forwarded callback fixture](../../test-cases/rules/coverage-producer-assertion-owner-forwarded/fixture/boundaries.mts),
+`unownedArgument` passes `unowned` to `runStep`. The helper invokes that callback,
+which only awaits `Promise.resolve()`. An assertion in a different caller's
+callback cannot satisfy this producer. With `unanalyzable: advise`, the check
+still exits with status 1 because the callback is known and has no assertion.
+
+```sh
+no-mistakes check --root test-cases/rules/coverage-producer-assertion-owner-forwarded/fixture --config unowned-argument.yml --format json
+```
+
 ## Valid example
 
 Fix by calling an assertion-bearing owner from the producer, directly or through

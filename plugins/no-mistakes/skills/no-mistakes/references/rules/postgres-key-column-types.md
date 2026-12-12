@@ -69,7 +69,7 @@ are checked as that leaf's own constraints; omit inherited clones to avoid
 duplicate findings. `partitionOf` records the immediate parent, including its
 schema when the parent is outside the catalog's schema.
 Migration-backed checks skip a copied key on an ordinary leaf when an
-ancestor in the selected schema already supplies that key. This applies even
+ancestor in the selected schema supplies the key and its column types. This applies even
 across intermediate partitions in other schemas. The leaf keeps local keys
 and inherited keys with no visible source. Remove stale
 leaf-clone `allow` entries when the finding moves to the parent. If the

@@ -137,7 +137,7 @@ export function flow(
 /**
  * Run configured checks, including migration-backed PostgreSQL key type checks.
  * An unresolved partition primary index preserves local foreign-key findings throughout the subtree.
- * Key-type checks retain inherited leaf findings when no visible ancestor supplies the key.
+ * Key-type checks retain inherited leaf findings when no visible ancestor can check the key.
  * Migration-backed query checks recognize inherited foreign keys on direct leaf writes.
  */
 export function check(

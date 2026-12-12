@@ -68,22 +68,27 @@ pub(super) fn inherit(catalog: &mut SchemaCatalog) {
 
 // An out-of-scope partition can both introduce a key and relay other keys
 // from in-scope ancestors. Only suppress copies with visible source evidence.
-pub(super) fn deduplicate_shape(state: &SchemaState, snapshot: &mut Snapshot) {
-    let schema = snapshot.schema.as_deref();
+pub(super) fn deduplicate_shape(state: &SchemaState, catalog: &mut SchemaCatalog) {
     for ((owner, name), relation) in &state.relations {
+        let schema = catalog.declared_schema();
         if schema.is_some_and(|schema| owner != schema)
             || !relation.coverage.non_primary_constraints_proven()
+            || relation.foreign_keys.is_empty()
         {
             continue;
         }
-        let table = format_relation_key(owner, name, schema);
-        for key in relation.foreign_keys.values() {
-            if super::constraints::inherited_leaf_key(relation, key)
-                && visible_source(state, snapshot, key)
-            {
-                if let Some(leaf) = snapshot.tables.get_mut(&table) {
-                    leaf.foreign_keys.remove(&pg_quote_ident(&key.name));
-                }
+        let copies: std::collections::BTreeSet<_> = relation
+            .foreign_keys
+            .values()
+            .filter(|key| super::constraints::inherited_leaf_key(relation, key))
+            .filter(|key| visible_source(state, catalog, key))
+            .map(|key| pg_quote_ident(&key.name))
+            .collect();
+        if !copies.is_empty() {
+            let table = format_relation_key(owner, name, schema);
+            let normalized = crate::catalog::names::normalize_table_name(&table);
+            if let Some(leaf) = catalog.model_tables.get_mut(&normalized) {
+                leaf.foreign_keys.retain(|key| !copies.contains(&key.name));
             }
         }
     }
@@ -91,7 +96,7 @@ pub(super) fn deduplicate_shape(state: &SchemaState, snapshot: &mut Snapshot) {
 
 fn visible_source<'a>(
     state: &'a SchemaState,
-    snapshot: &Snapshot,
+    catalog: &SchemaCatalog,
     mut key: &'a no_mistakes_postgres_sql::SchemaForeignKey,
 ) -> bool {
     let mut seen = std::collections::BTreeSet::new();
@@ -102,13 +107,9 @@ fn visible_source<'a>(
         let source = crate::catalog::from_state::format_scoped_reference(
             owner,
             table,
-            snapshot.schema.as_deref(),
+            catalog.declared_schema(),
         );
-        if snapshot
-            .tables
-            .get(&source)
-            .is_some_and(|parent| parent.foreign_keys.contains_key(&pg_quote_ident(name)))
-        {
+        if checkable_source(catalog, &source, name, &key.columns) {
             return true;
         }
         let Some(parent) = state
@@ -120,4 +121,27 @@ fn visible_source<'a>(
         key = parent;
     }
     false
+}
+
+// An ancestor with a constraint but no usable type evidence cannot replace
+// the leaf in a key-type check. Evaluate this after resolving supplements.
+fn checkable_source(catalog: &SchemaCatalog, source: &str, name: &str, columns: &[String]) -> bool {
+    use no_mistakes_postgres_sql::SchemaCoverageCategory::Columns;
+    let Some(table) = catalog.table(source) else {
+        return false;
+    };
+    let name = pg_quote_ident(name);
+    catalog.shape_category_known(&table.name, Columns)
+        && catalog.shape_non_primary_constraints_known(&table.name)
+        && table
+            .foreign_keys
+            .iter()
+            .any(|key| key.name == name && key.columns == columns)
+        && columns.iter().all(|column| {
+            catalog.shape_column_type_known(&table.name, column)
+                && table
+                    .columns
+                    .iter()
+                    .any(|candidate| candidate.name == *column)
+        })
 }

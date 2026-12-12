@@ -199,6 +199,7 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
                 root.clone(),
                 root.join("remote-branch.yml"),
             ),
+            ("sequence_gap", root.clone(), root.join("sequence-gap.yml")),
             ("deficit", root.clone(), root.join("deficit.yml")),
             ("nested", root.clone(), root.join("nested.yml")),
             ("nested_live", root.clone(), root.join("nested-live.yml")),
@@ -211,6 +212,13 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
         &[],
         &[],
     );
+    let gap = reports["sequence_gap"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(gap.len(), 3);
+    assert!(gap
+        .iter()
+        .any(|rule| rule["target"] == "constraint:strips.cloth_dye_fk"));
     let branch = reports["remote_branch"]["report"]["rules"]
         .as_array()
         .unwrap();

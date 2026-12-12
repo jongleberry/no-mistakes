@@ -84,7 +84,7 @@ leaf change. A nested partitioned table keeps its own observed constraints.
 Internal foreign-key rows for individual target partitions are excluded.
 An insufficient omitted-leaf count produces a conflict on the parent.
 Migration-backed key-type checks keep an inherited foreign key on an ordinary
-leaf when no projected ancestor supplies that key. An intermediate partition
+leaf when no projected ancestor supplies the key and usable column types. An intermediate partition
 outside the selected schema can introduce its own key and pass down a key
 from a visible ancestor. Only the former needs a finding on the leaf.
 

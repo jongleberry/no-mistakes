@@ -81,6 +81,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/forward.test.ts",
           "import": "globSync",
+          "line": 36,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forward.test.ts:38 passes `join(import.meta.dirname, \"src/*.json\")`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const unsafe = (pattern: string) => globSync(pattern);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/forward.test.ts",
+          "import": "globSync",
           "line": 4,
           "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forward.test.ts:7 passes `\"crates/**/fixtures/*.json\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",

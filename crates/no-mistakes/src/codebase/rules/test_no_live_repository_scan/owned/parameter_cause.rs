@@ -26,6 +26,14 @@ impl Owners<'_> {
             .iter()
             .take_while(|part| *part == "..")
             .count();
+        let relative_glob = !require_exact
+            && origin.glob_cwd_len.is_none()
+            && super::parameters::plain_parameter(origin)
+            && super::super::enumerators::uses_node_glob_syntax(site)
+            && facts
+                .get_ts_facts(&site.file)
+                .and_then(super::path_provenance)
+                .is_some_and(|paths| super::parameters::argument_omitted(paths, site.offset, 1));
         let mut pending = vec![(
             source,
             index,
@@ -82,6 +90,14 @@ impl Owners<'_> {
                     .unwrap_or_else(|| missing_caller(facts, &source, line)));
             };
             for caller in callers.iter().copied() {
+                if relative_glob
+                    && source == start
+                    && member.is_none()
+                    && fixture_pattern(caller, index, facts, fixture_dirs)
+                {
+                    seeded = true;
+                    continue;
+                }
                 let steps = self.caller_steps(
                     caller,
                     Parameter {
@@ -150,3 +166,33 @@ mod tests;
 
 #[path = "parameter_ownership.rs"]
 mod ownership;
+
+fn fixture_pattern(
+    caller: &ResolvedCallSite,
+    index: usize,
+    facts: &dyn TsFactLookup,
+    fixture_dirs: &[&str],
+) -> bool {
+    let Some(path) = facts
+        .get_ts_facts(&caller.file)
+        .and_then(super::path_provenance)
+        .filter(|p| p.literal_path_args.contains(&(caller.offset, index)))
+        .and_then(|p| super::parameters::unproven_argument(p, caller.offset, index))
+    else {
+        return false;
+    };
+    // Check normalized components directly. A native Windows join inserts
+    // separators that are not escapes in the individual literal arguments.
+    !path.dynamic
+        && !path.ambiguous_segments
+        && !path.raw_parent_steps
+        && path
+            .segments
+            .iter()
+            .all(|part| !part.contains(':') && PathOrigin::is_simple_node_glob(part))
+        && path
+            .segments
+            .iter()
+            .take_while(|part| !part.contains(['*', '?']))
+            .any(|part| fixture_dirs.contains(&part.as_str()))
+}

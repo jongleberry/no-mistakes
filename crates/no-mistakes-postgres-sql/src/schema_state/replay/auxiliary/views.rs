@@ -77,9 +77,11 @@ pub(in crate::schema_state::replay) fn create(
     let types = super::type_references::bound_types(state, &create.query);
     let unqualified_type = types.candidates.iter().any(|ty| ty.schema.is_none());
     let type_candidate_search_path = unresolved_type_search_path(state, unqualified_type);
-    let definition = bound
+    let rendered = bound
         .as_deref()
-        .and_then(|query| definition::render(query, &create.column_aliases));
+        .map(|query| definition::render(query, &create.column_aliases));
+    let grouping_unproven = matches!(rendered, Some(Err(definition::RelabelError::Grouping)));
+    let definition = rendered.and_then(Result::ok);
     let function_calls = named::view_function_dependencies(state, calls);
     let definition_stale = definition.is_none()
         || function_calls
@@ -158,6 +160,7 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidates: types.candidates,
                 type_candidate_search_path,
                 definition_stale,
+                grouping_unproven,
                 dependencies,
                 unresolved_source_path,
                 unresolved_source_path_limits,

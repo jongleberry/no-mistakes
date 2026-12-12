@@ -2,6 +2,45 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "grouped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations.sql",
+          "line": 12,
+          "message": "migrations.sql: materialized-view:batch_positions: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.batch_positions (key_id) AS",
+          "target": "materialized-view:batch_positions"
+        },
+        {
+          "file": "migrations.sql",
+          "line": 2,
+          "message": "migrations.sql: materialized-view:batch_keys: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.batch_keys (key_id, total) AS",
+          "target": "materialized-view:batch_keys"
+        },
+        {
+          "file": "migrations.sql",
+          "line": 9,
+          "message": "migrations.sql: materialized-view:batch_totals: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.batch_totals (batch_id, total) AS",
+          "target": "materialized-view:batch_totals"
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:batch_labels at migrations.sql:6 has no proven definition (declared view columns may change GROUP BY binding); supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
   "migrations": {
     "exitCode": 1,
     "report": {
@@ -84,6 +123,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "migrations.sql",
+          "line": 15,
+          "message": "migrations.sql: materialized-view:counted_source: unbounded base table public.samples via view grouped_counts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW counted_source AS SELECT id, item_count FROM grouped_counts;",
+          "target": "materialized-view:counted_source"
+        },
         {
           "file": "migrations.sql",
           "line": 9,

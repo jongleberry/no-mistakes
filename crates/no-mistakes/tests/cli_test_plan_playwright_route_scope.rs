@@ -302,3 +302,23 @@ fn imported_projects_keep_the_runner_inventory_during_graph_preparation() {
         "{plan}"
     );
 }
+
+#[test]
+fn imported_projects_keep_route_only_dependents_and_test_targets() {
+    let fixture = "playwright-imported-projects";
+    let page = "app/orders/page.tsx";
+    let plan = report_for(
+        fixture,
+        &["tests", "plan", "playwright", "--changed-file", page],
+    );
+    let selected = &plan["selected_tests"][0];
+    assert_eq!(selected["test_file"], "browser/route.spec.ts", "{plan}");
+    assert_eq!(selected["reasons"][0]["via"], json!(["route"]));
+    assert_eq!(selected["targets"][0]["project"], "browser");
+    let graph = report_for(fixture, &["dependents", page]);
+    assert_eq!(
+        graph["files"][0]["path"], "browser/route.spec.ts",
+        "{graph}"
+    );
+    assert_eq!(graph["files"][0]["via"], json!(["route-test"]));
+}

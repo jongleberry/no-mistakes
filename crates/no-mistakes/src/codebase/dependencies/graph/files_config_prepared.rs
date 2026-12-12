@@ -42,6 +42,7 @@ impl PreparedGraphConfig {
             root,
             &self.playwright_settings,
             visible_paths,
+            tsconfig,
         )?;
         if let Some(plan) = merged.as_mut() {
             plan.configure_module_resolution(

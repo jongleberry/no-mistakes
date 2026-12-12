@@ -188,7 +188,9 @@ A variable such as `projects: projectList` can point elsewhere. The check report
 incomplete project selection because scanning only the root could miss those tests.
 Flow checks still run for known projects and explicit `testInclude` paths.
 Selecting a named config keeps unrelated project-list errors out of its report.
-Test planning retains projects that runner discovery can resolve through imports.
+Graph preparation uses the runner’s project-list resolver for variable-backed
+and imported arrays. This preserves route and selector dependencies even if the
+spec never imports the changed frontend file.
 
 Static `testMatch` and `testIgnore` accept string globs, RegExp literals, and
 arrays mixing both at the config root or within `projects`. Regexes match the

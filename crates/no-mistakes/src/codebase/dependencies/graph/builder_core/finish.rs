@@ -135,7 +135,7 @@
                         all_files: graph_files.all(),
                         facts,
                         partial_graph: plan.route_imports.then_some(&graph),
-                        graph_tsconfig: plan.route_imports.then_some(tsconfig),
+                        graph_tsconfig: Some(tsconfig),
                         snapshot,
                         prepared_settings: edge_inputs.playwright_settings,
                         interner: &edge_inputs.interner,

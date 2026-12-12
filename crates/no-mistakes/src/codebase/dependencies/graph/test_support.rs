@@ -13,7 +13,7 @@ mod playwright;
 pub(crate) use edge_maps::add_distinct_worker_file_edges;
 pub(super) use edge_maps::add_queue_edges;
 use edge_maps::edge_index_from_test_maps;
-pub(super) use playwright::run_playwright_selector_analysis;
+pub(super) use playwright::{collect_playwright_route_edges, run_playwright_selector_analysis};
 
 /// Construct a graph directly from pre-built maps for tests.
 pub(crate) fn from_raw_maps(
@@ -148,24 +148,6 @@ impl DepGraph {
     ) -> Result<Self> {
         Self::build_with_plan_files_config_and_facts(root, tsconfig, plan, graph_files, None, facts)
     }
-}
-
-pub(super) fn collect_playwright_route_edges(
-    root: &Path,
-    config_path: Option<&Path>,
-    all_files: &[PathBuf],
-    facts: Option<&dyn TsFactLookup>,
-) -> Vec<Edge> {
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
-    crate::playwright::graph::collect_playwright_route_edges_from_snapshot(
-        root,
-        config_path,
-        all_files,
-        facts,
-        &snapshot,
-        &[],
-        &test_interner(),
-    )
 }
 
 pub(super) fn collect_swift_edges(

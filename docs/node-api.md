@@ -993,6 +993,12 @@ The async `check()` API and `analyzeProject()` check reports also support
 `PostgresJsonRelationIdsOptions` and `PostgresJsonRelationIdsAllowEntry` to name
 its configuration. Its findings remain non-failing advisories in both APIs.
 
+`playwrightCheck()`, `playwrightEdges()`, `playwrightRelated()`, and
+`playwrightTests()` reject their promises when the selected config has an
+unresolved `projects` list. An inline array of project objects makes the scope
+explicit. Earlier releases could return a report for only the root directory.
+The aggregate `check()` report records this gap in `incomplete`.
+
 Playwright file selection uses the same static string/RegExp/mixed-array config
 matchers as the CLI. `check()` and `check` reports in `analyzeProject()` retain scoped
 matcher uncertainty in their existing `warnings` field; see

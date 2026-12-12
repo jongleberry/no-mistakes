@@ -50,3 +50,21 @@ pub(crate) fn run_playwright_selector_analysis(
         ),
     }
 }
+
+pub(crate) fn collect_playwright_route_edges(
+    root: &Path,
+    config_path: Option<&Path>,
+    all_files: &[PathBuf],
+    facts: Option<&dyn TsFactLookup>,
+) -> Vec<Edge> {
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
+    crate::playwright::graph::collect_playwright_route_edges_from_snapshot(
+        root,
+        config_path,
+        all_files,
+        facts,
+        (&snapshot, &TsConfig::default()),
+        &[],
+        &super::test_interner(),
+    )
+}

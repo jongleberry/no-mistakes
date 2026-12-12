@@ -31,7 +31,10 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
     config_path: Option<&Path>,
     all_files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
-    snapshot: &VisiblePathSnapshot,
+    (snapshot, tsconfig): (
+        &VisiblePathSnapshot,
+        &crate::codebase::ts_resolver::TsConfig,
+    ),
     prepared_settings: &[Settings],
     interner: &PathInterner,
 ) -> Vec<Edge> {
@@ -40,7 +43,12 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
             .iter()
             .flat_map(|settings| {
                 collect_playwright_route_edges_for_settings(
-                    root, all_files, facts, snapshot, settings, interner,
+                    root,
+                    all_files,
+                    facts,
+                    (snapshot, tsconfig),
+                    settings,
+                    interner,
                 )
             })
             .collect();
@@ -53,7 +61,12 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
         return Vec::new();
     };
     collect_playwright_route_edges_for_settings(
-        root, all_files, facts, snapshot, &settings, interner,
+        root,
+        all_files,
+        facts,
+        (snapshot, tsconfig),
+        &settings,
+        interner,
     )
 }
 
@@ -61,7 +74,10 @@ fn collect_playwright_route_edges_for_settings(
     root: &Path,
     all_files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
-    snapshot: &VisiblePathSnapshot,
+    (snapshot, tsconfig): (
+        &VisiblePathSnapshot,
+        &crate::codebase::ts_resolver::TsConfig,
+    ),
     settings: &Settings,
     interner: &PathInterner,
 ) -> Vec<Edge> {
@@ -73,11 +89,13 @@ fn collect_playwright_route_edges_for_settings(
     if routes.is_empty() {
         return Vec::new();
     }
-    let Ok((test_files, _)) =
-        crate::playwright::analysis::pipeline_setup::discover_playwright_test_files(
-            root, settings, facts, snapshot,
-        )
-    else {
+    let Ok((test_files, _)) = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
+        root,
+        settings,
+        facts,
+        snapshot,
+        Some(tsconfig),
+    ) else {
         return Vec::new();
     };
     let route_idx = crate::playwright::analysis::routes_index::route_index(root, &routes);

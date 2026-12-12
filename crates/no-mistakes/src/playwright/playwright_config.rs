@@ -5,7 +5,7 @@ mod merge;
 mod parse;
 mod selection;
 mod types;
-pub(crate) use selection::load as load_selected;
+pub(crate) use selection::{load as load_selected, GraphProjects};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

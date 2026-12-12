@@ -46,12 +46,12 @@ pub(in crate::integration_tests) struct PlaywrightProject {
 }
 
 #[derive(Default, Clone)]
-struct Options {
+pub(crate) struct Options {
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
-    name: Option<String>,
-    test_dir: Option<String>,
-    test_match: Option<Patterns>,
-    test_ignore: Option<Patterns>,
+    pub(crate) name: Option<String>,
+    pub(crate) test_dir: Option<String>,
+    pub(crate) test_match: Option<Patterns>,
+    pub(crate) test_ignore: Option<Patterns>,
 }
 
 pub(in crate::integration_tests) fn parse_program_with_resolver(
@@ -164,4 +164,14 @@ fn combine(left: Option<Patterns>, right: Option<Patterns>) -> Patterns {
     let mut values = left.unwrap_or_default();
     values.extend(right.unwrap_or_default());
     values
+}
+
+pub(crate) fn graph_project_options(
+    program: &Program<'_>,
+    object: &oxc_ast::ast::ObjectExpression<'_>,
+    source: &str,
+    path: &Path,
+    resolver: &dyn ImportResolution,
+) -> Result<Vec<Options>> {
+    project_arrays::project_options(program, object, source, path, resolver)
 }

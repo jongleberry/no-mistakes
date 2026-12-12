@@ -37,7 +37,7 @@ fn parse_program(
     path: &Path,
     config_dir: &Path,
 ) -> Result<PlaywrightConfig> {
-    let (config, failures) = parse_program_partial(program, source, path, config_dir)?;
+    let (config, failures) = parse_program_partial(program, source, path, config_dir, None)?;
     if let Some((_, error)) = failures.into_iter().next() {
         return Err(error);
     }
@@ -50,8 +50,17 @@ pub(super) fn parse_partial(
     path: &Path,
     config_dir: &Path,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
+    parse_selection(source, path, config_dir, None)
+}
+
+pub(super) fn parse_selection(
+    source: &str,
+    path: &Path,
+    config_dir: &Path,
+    graph: Option<&super::GraphProjects<'_>>,
+) -> Result<(PlaywrightConfig, ProjectFailures)> {
     ast::with_program(path, source, |program, source| {
-        parse_program_partial(program, source, path, config_dir)
+        parse_program_partial(program, source, path, config_dir, graph)
     })?
 }
 
@@ -60,6 +69,7 @@ fn parse_program_partial(
     source: &str,
     path: &Path,
     config_dir: &Path,
+    graph: Option<&super::GraphProjects<'_>>,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
     let bindings = top_level_object_bindings(program);
     let Some(root_object) = default_export_object(program) else {
@@ -97,6 +107,26 @@ fn parse_program_partial(
                 let name = super::ast_nav::property_expression(project_object, "name")
                     .and_then(|value| super::literals::optional_string(value, source));
                 failures.push((name, error));
+            }
+        }
+    }
+    if let Some(graph) =
+        graph.filter(|_| failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>()))
+    {
+        let recovered = graph.resolve(program, root_object, source, path)?;
+        if !recovered.is_empty() {
+            failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
+            let literal_count = projects.len();
+            for options in recovered {
+                let project = merge_project(config_dir, &root_options, Some(options));
+                if !projects[..literal_count].iter().any(|known| {
+                    known.name == project.name
+                        && known.test_dir == project.test_dir
+                        && known.test_match == project.test_match
+                        && known.test_ignore == project.test_ignore
+                }) {
+                    projects.push(project);
+                }
             }
         }
     }

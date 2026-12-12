@@ -1,12 +1,10 @@
-use crate::codebase::check_facts::PreparedPlaywrightTests;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::analysis::app_collect::collect_app_selector_occurrences_from_visible;
-use crate::playwright::analysis::discover::discover_test_files_from_visible;
 use crate::playwright::analysis::types::UniqueSelectorPolicy;
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::VisiblePathSnapshot;
+use crate::playwright::routes;
 use crate::playwright::selectors::{self, AppSelector};
-use crate::playwright::{playwright_config, routes};
 use anyhow::Result;
 use std::path::Path;
 use std::sync::Arc;
@@ -22,42 +20,8 @@ pub(crate) struct AppSelectorSetup {
     pub(crate) app_selector_occurrences: Arc<Vec<AppSelector>>,
 }
 
-pub(crate) fn discover_playwright_test_files(
-    root: &Path,
-    settings: &Settings,
-    facts: Option<&dyn TsFactLookup>,
-    snapshot: &VisiblePathSnapshot,
-) -> Result<PreparedPlaywrightTests> {
-    if let Some((files, warnings)) =
-        facts.and_then(|facts| facts.get_playwright_test_selection(settings))
-    {
-        return Ok((Arc::clone(files), Arc::clone(warnings)));
-    }
-    if let Some(test_files) =
-        facts.and_then(|facts| facts.get_playwright_test_files(settings.project.as_deref()))
-    {
-        let warnings = facts
-            .map(|facts| {
-                facts
-                    .playwright_matcher_warnings(settings.project.as_deref())
-                    .to_vec()
-            })
-            .unwrap_or_default();
-        return Ok((test_files, Arc::new(warnings)));
-    }
-    let playwright = playwright_config::load_many_with_sources(
-        root,
-        &settings.playwright_configs,
-        settings.project.as_deref(),
-        Some(snapshot.source_store_for(root).as_ref()),
-    );
-    let playwright = playwright?;
-    let warnings = playwright.matcher_warnings(root);
-    let files = crate::perf_trace::trace("playwright.discover_test_files", || {
-        discover_test_files_from_visible(root, settings, &playwright, snapshot)
-    })?;
-    Ok((Arc::new(files), Arc::new(warnings)))
-}
+mod discovery;
+pub(crate) use discovery::{discover_graph_tests, discover_playwright_test_files};
 
 pub(crate) fn collect_playwright_routes(
     root: &Path,

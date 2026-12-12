@@ -7,21 +7,24 @@ pub(crate) fn fact_plan(
     root: &Path,
     settings: &[Settings],
     visible_paths: &VisiblePathSnapshot,
+    tsconfig: &crate::codebase::ts_resolver::TsConfig,
 ) -> anyhow::Result<Option<PlaywrightFactPlan>> {
     let mut merged: Option<PlaywrightFactPlan> = None;
+    let projects = crate::playwright::playwright_config::GraphProjects::new(
+        tsconfig,
+        visible_paths.source_store_for(root),
+    );
     for settings in settings {
         let plan = merged.get_or_insert_with(Default::default);
         // Runner discovery may resolve imported project lists beyond the
         // route extractor's static subset. Keep its inventory usable.
-        let mut warnings = Vec::new();
         let config = crate::playwright::playwright_config::load_selected(
             root,
             &settings.playwright_configs,
             settings.project.as_deref(),
-            Some(&visible_paths.source_store_for(root)),
-            Some(&mut warnings),
+            Some(&projects.sources),
+            Some(&projects),
         )?;
-        plan.add_matcher_warnings(settings.project.clone(), warnings);
         crate::playwright::analysis::pipeline::extend_fact_plan_with_config(
             plan,
             root,

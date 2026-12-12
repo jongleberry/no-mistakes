@@ -9,6 +9,13 @@ Analyze Playwright route, selector, fetch, and assertion coverage.
 | [`playwright related`](playwright-related.md) | Find tests related to route/component files. |
 | [`playwright tests`](playwright-tests.md) | Print assertions grouped by test. |
 
+These standalone commands fail without a report if the selected config has a
+`projects` list they cannot read, such as an imported array, a variable, a
+factory call, or a spread entry. Earlier versions could exit successfully after
+checking only the root directory. Inline arrays of project objects work even
+when wrapped in parentheses or a TypeScript `as const` assertion. Aggregate
+`check` records unresolved selection in `incomplete`.
+
 Shared options: `--root`, `--config`, repeatable `--playwright-config`,
 `--project`, `--app`, `--json`, `--assert-conditional-tests`,
 `--allow-skipped-tests`, `--assert-unique-test-ids`,

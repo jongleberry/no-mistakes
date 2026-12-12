@@ -66,7 +66,7 @@ type GraphSettings = fn(
     bool,
 ) -> Result<(Vec<Settings>, Vec<PlaywrightPreparationFailure>)>;
 type GraphFactPlan =
-    fn(&Path, &[Settings], &VisiblePathSnapshot) -> Result<Option<PlaywrightFactPlan>>;
+    fn(&Path, &[Settings], &VisiblePathSnapshot, &TsConfig) -> Result<Option<PlaywrightFactPlan>>;
 type PartialGraphFactPlan = fn(
     &Path,
     &mut Vec<Settings>,
@@ -81,7 +81,7 @@ type RouteEdges = fn(
     Option<&Path>,
     &[PathBuf],
     Option<&dyn TsFactLookup>,
-    &VisiblePathSnapshot,
+    (&VisiblePathSnapshot, &TsConfig),
     &[Settings],
     &PathInterner,
 ) -> Vec<Edge>;

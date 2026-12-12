@@ -15,11 +15,12 @@ fn collect_playwright_selector_edges_for_settings(
         &settings.component_selector_attributes,
         settings.html_ids,
     );
-    let test_files = crate::playwright::analysis::pipeline_setup::discover_playwright_test_files(
+    let test_files = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
         root,
         settings,
         inputs.facts,
         inputs.snapshot,
+        inputs.graph_tsconfig,
     );
     let (test_files, _) = test_files?;
     let app_setup = crate::playwright::analysis::pipeline_setup::collect_app_selectors(

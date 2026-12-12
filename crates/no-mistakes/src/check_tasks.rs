@@ -4,6 +4,7 @@ use no_mistakes::codebase::rules::{self, RuleFinding};
 use no_mistakes::codebase::unique_exports::{self, PreparedUniqueExportFinding};
 use no_mistakes::config::v2::NoMistakesConfig;
 use no_mistakes::integration_tests::{self, IntegrationFinding};
+use no_mistakes_rule_kernel::run::PreparedRuleFindings;
 
 mod configured;
 pub use configured::{queues_configured, rule_configured, unique_exports_configured};
@@ -26,41 +27,39 @@ pub fn run_rules_check(
     sources: &no_mistakes::codebase::ts_source::SourceStore,
     defer_suppression: bool,
 ) -> Result<CheckTask<Vec<RuleFinding>>> {
-    let (((findings, suppression_sources, advisories, pre_suppressed), warning), duration) =
-        no_mistakes::diagnostics::measure_if_enabled(
-            "analysis.rules",
-            no_mistakes::diagnostics::TimingKind::Parallel,
-            || match rules::run_check_with_config_facts_playwright_and_graph_with_suppression(
+    let (result, duration) = no_mistakes::diagnostics::measure_if_enabled(
+        "analysis.rules",
+        no_mistakes::diagnostics::TimingKind::Parallel,
+        || {
+            rules::run_check_with_config_facts_playwright_and_graph_with_suppression(
                 inputs,
                 dependency_graph,
                 sources,
                 defer_suppression,
-            ) {
-                Ok(findings) => (
-                    (
-                        findings.findings,
-                        findings.suppression_sources,
-                        findings.advisories,
-                        findings.suppressed,
-                    ),
-                    None,
-                ),
-                Err(err) => (
-                    (Vec::new(), Vec::new(), Vec::new(), Vec::new()),
-                    Some(format!("warning: rules check skipped: {err:#}")),
-                ),
-            },
-        );
+            )
+        },
+    );
+    let (output, warning) = rules_output(result);
     Ok(CheckTask {
-        findings,
-        pre_suppressed,
+        findings: output.findings,
+        pre_suppressed: output.suppressed,
         react_suppression_targets: Vec::new(),
-        suppression_sources,
-        advisories,
+        suppression_sources: output.suppression_sources,
+        advisories: output.advisories,
         analysis_warnings: Vec::new(),
         warning,
         duration,
     })
+}
+
+fn rules_output(result: Result<PreparedRuleFindings>) -> (PreparedRuleFindings, Option<String>) {
+    match result {
+        Ok(output) => (output, None),
+        Err(err) => (
+            PreparedRuleFindings::default(),
+            Some(format!("warning: rules check skipped: {err:#}")),
+        ),
+    }
 }
 
 pub fn run_integration_check(

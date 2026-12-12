@@ -124,3 +124,16 @@ fn enabled_filesystem_check_runs_both_suppression_modes() {
 
 #[path = "redirect_tests.rs"]
 mod redirects;
+
+#[test]
+fn failed_rules_check_returns_only_the_skip_warning() {
+    let (output, warning) = super::rules_output(Err(anyhow::anyhow!("missing graph")));
+    assert_eq!(
+        warning.as_deref(),
+        Some("warning: rules check skipped: missing graph")
+    );
+    assert!(output.findings.is_empty());
+    assert!(output.suppression_sources.is_empty());
+    assert!(output.advisories.is_empty());
+    assert!(output.suppressed.is_empty());
+}

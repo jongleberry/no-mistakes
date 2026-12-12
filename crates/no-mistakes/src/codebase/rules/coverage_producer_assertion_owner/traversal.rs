@@ -94,7 +94,7 @@ fn visit_node<'a>(
             continue;
         }
         let scope = (node, node_sites, &entry);
-        let projection = entry.projection(cx.graph, site, &projections);
+        let projection = entry.projection(cx, site, &projections, out);
         if let Some((projected, false)) = projection {
             for failed in &projected.failed_sources {
                 out.record_source_failure(failed, cx.facts);

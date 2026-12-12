@@ -1,0 +1,11 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: relay.mts, symbol: namedFactory }
+        - { file: relay.mts, symbol: namespaceFactory }
+        - { file: relay.mts, symbol: importedFactory }
+      assertions: [{ module: './factory.mts', export: check }, { module: './factory.mts', export: importedCheck }]

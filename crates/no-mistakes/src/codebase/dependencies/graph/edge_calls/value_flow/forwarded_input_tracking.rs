@@ -52,7 +52,16 @@ pub(super) fn track_inputs(
             continue;
         }
         for site in incoming.get(&(file.as_path(), owner)).into_iter().flatten() {
-            if let Some(input) = trace_input(flow, site, slot) {
+            let input = trace_input(flow, site, slot);
+            // Even an unresolved callback can require a failed local source.
+            // Drain every slot so another caller cannot inherit its failures.
+            let failures = std::mem::take(&mut flow.callback_failures);
+            let input = if failures.is_empty() {
+                input
+            } else {
+                Some(AssertionInput::Failed(failures))
+            };
+            if let Some(input) = input {
                 if let (Some(caller), AssertionInput::Parameter(parameter)) =
                     (site.caller_id, &input)
                 {

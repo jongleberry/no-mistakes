@@ -46,19 +46,24 @@ impl<'a> Entry<'a> {
 
     pub(in super::super) fn projection(
         &self,
-        graph: &'a DepGraph,
+        cx: &Context<'a, '_>,
         site: &ResolvedCallSite,
         projections: &ProjectionIndex<'a>,
+        out: &mut Outcome,
     ) -> Option<(&'a ForwardedAssertionSite, bool)> {
         let projected = projections.get(&occurrence(site)).copied();
         let Some(projected) = projected else {
-            return graph.assertion_parameter_invocation(site).map(|projected| (projected, false));
+            return cx.graph.assertion_parameter_invocation(site).map(|projected| (projected, false));
         };
-        let proven = projected
+        let input = projected
             .canonical_parameter
-            .and_then(|slot| binding(&self.key.caller, slot))
-            .is_some_and(|input| input.proves(site));
-        Some((projected, proven))
+            .and_then(|slot| binding(&self.key.caller, slot));
+        if let Some(AssertionInput::Failed(sources)) = input {
+            for source in sources {
+                out.record_source_failure(source, cx.facts);
+            }
+        }
+        Some((projected, input.is_some_and(|input| input.proves(site))))
     }
 
     pub(in super::super) fn index_projections(&self) -> ProjectionIndex<'a> {

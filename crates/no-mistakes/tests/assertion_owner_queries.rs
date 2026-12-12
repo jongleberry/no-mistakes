@@ -286,6 +286,13 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
                 callback.clone(),
                 callback.join("generator.yml"),
             ),
+            ("factory", callback.clone(), callback.join("factory.yml")),
+            ("relayed", callback.clone(), callback.join("relayed.yml")),
+            (
+                "unused-relay",
+                callback.clone(),
+                callback.join("unusedRelayInput.yml"),
+            ),
             ("object", callback.clone(), callback.join("object.yml")),
             ("stored", callback.clone(), callback.join("stored.yml")),
             ("selected", callback.clone(), callback.join("selected.yml")),
@@ -310,6 +317,7 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
             for case in [
                 "initializer-source-failure",
                 "executed",
+                "relayed",
                 "selected",
                 "stored",
                 "nested",

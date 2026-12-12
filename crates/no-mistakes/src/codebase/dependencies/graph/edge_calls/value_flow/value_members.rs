@@ -90,7 +90,7 @@ impl ValueFlowResolution<'_, '_> {
                 let (repository_target, callable_id) = match self.resolve_value_export(&file, member, indexes) {
                     ExportedCallableResolution::Value(file, local) => {
                         let value = self.named(&file, &local, Some(0), u32::MAX, None, None);
-                        return callback_member(value, specifier, export_path);
+                        return callback_export(value, specifier, export_path);
                     }
                     ExportedCallableResolution::Namespace(file) => {
                         return FlowValue::CallbackNamespace { file, specifier, export_path };
@@ -166,4 +166,26 @@ fn callback_member(value: FlowValue, specifier: String, export_path: String) -> 
         },
         _ => value,
     }
+}
+
+// An opaque exported factory still has a configured identity. Do not apply
+// this fallback to missing object fields, which have no proven export.
+fn callback_export(value: FlowValue, specifier: String, export_path: String) -> FlowValue {
+    value.map_executor(|value| match value {
+        FlowValue::Unknown | FlowValue::Choice(_) => FlowValue::Bound {
+            target: Box::new(FlowValue::Target(ResolvedCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: None,
+                callable_id: None,
+            })),
+            arguments: vec![BoundArguments::Opaque],
+        },
+        FlowValue::Returned { factory, executor, receiver } => FlowValue::Returned {
+            factory,
+            executor: Box::new(callback_export(*executor, specifier, export_path)),
+            receiver,
+        },
+        _ => callback_member(value, specifier, export_path),
+    })
 }

@@ -82,6 +82,7 @@ type AssertionInputs =
 
 #[derive(PartialEq, Eq, Hash)]
 pub(crate) enum AssertionInput {
+    Failed(std::collections::BTreeSet<PathBuf>),
     Parameter(usize),
     Callable(ResolvedCallTarget, Option<NodeId>),
 }

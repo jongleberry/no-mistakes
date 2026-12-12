@@ -348,8 +348,14 @@ contribute an owner through their own invocation.
 
 When a helper invokes a forwarded callback, a failed local import on the
 callback’s export path appears in `incomplete` even if the producer also
-asserts directly. Passing the callback to a helper that never invokes it
-does not require that source for this rule.
+asserts directly. This also applies when one helper forwards the callback
+to another. Passing the callback without invoking it does not require that
+source for this rule.
+
+A configured factory-built assertion keeps its exported name when passed
+as a callback through either a named import or a namespace import. For
+example, `invoke(api.check)` can match the configured export `check` of
+the module imported as `api`.
 
 A module-private `as const` object can map keys to literal arrays of
 statically resolved functions. It can also reference module-private `as const`

@@ -5,7 +5,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "selection": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 31,
+              "sourceLine": "await forEachRow(rows, cleanChoice);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 31,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, cleanChoice);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 36,
+              "sourceLine": "await forEachRow(rows, flag ? make() : clean);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 36,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, flag ? make() : clean);"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

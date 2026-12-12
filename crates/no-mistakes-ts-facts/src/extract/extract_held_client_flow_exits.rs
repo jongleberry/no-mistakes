@@ -1,6 +1,6 @@
-use super::extract_held_client_flow::Flow;
+use super::extract_held_client_flow::{lexical_names, Flow};
 use super::extract_held_client_hold::{clone_at, reset_at, union_holds, Hold};
-use oxc_ast::ast::{BindingPattern, Statement, TryStatement, VariableDeclarationKind};
+use oxc_ast::ast::{Statement, TryStatement};
 use oxc_span::GetSpan;
 
 #[derive(Clone, PartialEq, Eq)]
@@ -58,36 +58,49 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
     ) -> bool {
-        let mut locals = Vec::new();
-        for stmt in statements {
-            if let Statement::VariableDeclaration(decl) = stmt {
-                if decl.kind != VariableDeclarationKind::Var {
-                    for item in &decl.declarations {
-                        if let BindingPattern::BindingIdentifier(id) = &item.id {
-                            locals.push(id.name.as_str());
-                        }
-                    }
-                }
-            }
-        }
-        if locals.is_empty() {
-            return self.statements(statements, active, exits);
-        }
+        let locals = statements
+            .iter()
+            .filter_map(|stmt| match stmt {
+                Statement::VariableDeclaration(decl) => Some(decl.as_ref()),
+                _ => None,
+            })
+            .flat_map(lexical_names)
+            .collect::<Vec<_>>();
+        self.scoped(
+            locals,
+            statements.last().map_or(0, |stmt| stmt.span().end),
+            active,
+            exits,
+            |flow, active, paths| flow.statements(statements, active, paths),
+        )
+    }
 
-        // A block binding hides its outer namesake on entry. Only surviving
-        // checkouts regain those outer names on normal and abrupt exits.
+    pub(super) fn scoped(
+        &mut self,
+        locals: Vec<&str>,
+        at: u32,
+        active: &mut Vec<Hold>,
+        exits: &mut Exits,
+        walk: impl FnOnce(&mut Self, &mut Vec<Hold>, &mut Exits) -> bool,
+    ) -> bool {
+        if locals.is_empty() {
+            return walk(self, active, exits);
+        }
+        // Hide only the shadowed aliases. Another name may still release
+        // the checkout before this scope ends, even on an abrupt exit.
         let mut hidden = Vec::new();
         for hold in active.iter_mut() {
             hold.names.retain(|name| {
                 if locals.contains(&name.as_str()) {
                     hidden.push((hold.connect_call_start, name.clone()));
-                    return false;
+                    false
+                } else {
+                    true
                 }
-                true
             });
         }
         let mut paths = Exits::default();
-        let normal = self.statements(statements, active, &mut paths);
+        let normal = walk(self, active, &mut paths);
         for hold in active
             .iter_mut()
             .chain(paths.0.iter_mut().flat_map(|(_, holds)| holds))
@@ -99,7 +112,7 @@ impl Flow<'_> {
                 }
             }
         }
-        exits.append(paths, statements.last().map_or(0, |stmt| stmt.span().end));
+        exits.append(paths, at);
         normal
     }
 

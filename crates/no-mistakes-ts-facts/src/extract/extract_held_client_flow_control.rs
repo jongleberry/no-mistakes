@@ -1,7 +1,7 @@
-use super::extract_held_client_flow::Flow;
+use super::extract_held_client_flow::{lexical_names, Flow};
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::{clone_at, extend, flush, reset_at, union_holds, Hold};
-use oxc_ast::ast::{Statement, SwitchStatement};
+use oxc_ast::ast::{ForStatementInit, ForStatementLeft, Statement, SwitchStatement};
 use oxc_span::GetSpan;
 
 impl Flow<'_> {
@@ -46,7 +46,21 @@ impl Flow<'_> {
                 exits.append(paths, span.end);
                 normal || broke
             }
-            _ => self.cover_loop(stmt, active, exits, label),
+            _ => {
+                let head = match stmt {
+                    Statement::ForStatement(stmt) => match &stmt.init {
+                        Some(ForStatementInit::VariableDeclaration(decl)) => Some(decl.as_ref()),
+                        _ => None,
+                    },
+                    Statement::ForOfStatement(stmt) => loop_declaration(&stmt.left),
+                    Statement::ForInStatement(stmt) => loop_declaration(&stmt.left),
+                    _ => None,
+                };
+                let locals: Vec<_> = head.into_iter().flat_map(lexical_names).collect();
+                self.scoped(locals, span.end, active, exits, |flow, holds, paths| {
+                    flow.cover_loop(stmt, holds, paths, label)
+                })
+            }
         }
     }
 
@@ -160,6 +174,15 @@ pub(super) fn loop_body<'a>(stmt: &'a Statement<'a>) -> Option<&'a Statement<'a>
         Statement::ForStatement(stmt) => Some(&stmt.body),
         Statement::ForInStatement(stmt) => Some(&stmt.body),
         Statement::ForOfStatement(stmt) => Some(&stmt.body),
+        _ => None,
+    }
+}
+
+fn loop_declaration<'a>(
+    left: &'a ForStatementLeft<'a>,
+) -> Option<&'a oxc_ast::ast::VariableDeclaration<'a>> {
+    match left {
+        ForStatementLeft::VariableDeclaration(decl) => Some(decl),
         _ => None,
     }
 }

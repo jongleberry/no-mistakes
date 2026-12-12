@@ -6,7 +6,9 @@ use super::extract_held_client_release::ReleaseHelpers;
 use super::extract_held_client_release::{assignment_parts, release_statement};
 use crate::extract::CallableId;
 use crate::fx::FxHashSet;
-use oxc_ast::ast::{BindingPattern, Expression, Statement, VariableDeclarationKind};
+use oxc_ast::ast::{
+    BindingPattern, Expression, Statement, VariableDeclaration, VariableDeclarationKind,
+};
 use oxc_span::GetSpan;
 
 pub(super) struct Flow<'a> {
@@ -81,24 +83,14 @@ impl Flow<'_> {
         }
         match stmt {
             Statement::VariableDeclaration(decl) => {
-                if matches!(
-                    decl.kind,
-                    VariableDeclarationKind::Const
-                        | VariableDeclarationKind::Let
-                        | VariableDeclarationKind::Using
-                        | VariableDeclarationKind::AwaitUsing
-                ) {
-                    for declarator in &decl.declarations {
-                        let end = declarator.span.end;
-                        extend(active, end);
-                        if let (BindingPattern::BindingIdentifier(ident), Some(init)) =
-                            (&declarator.id, &declarator.init)
-                        {
-                            self.bind(active, ident.name.as_str(), Some(init), end);
-                        }
+                for item in &decl.declarations {
+                    let end = item.span.end;
+                    extend(active, end);
+                    if let (BindingPattern::BindingIdentifier(id), Some(init)) =
+                        (&item.id, &item.init)
+                    {
+                        self.bind(active, id.name.as_str(), Some(init), end);
                     }
-                } else {
-                    extend(active, stmt.span().end);
                 }
             }
             Statement::ExpressionStatement(_) => {
@@ -179,4 +171,14 @@ pub(super) fn may_throw(stmt: &Statement<'_>) -> bool {
         | Statement::DoWhileStatement(_) => true,
         _ => false,
     }
+}
+
+pub(super) fn lexical_names<'a>(
+    decl: &'a VariableDeclaration<'a>,
+) -> impl Iterator<Item = &'a str> {
+    decl.declarations
+        .iter()
+        .filter(|_| decl.kind != VariableDeclarationKind::Var)
+        .flat_map(|item| item.id.get_binding_identifiers())
+        .map(|id| id.name.as_str())
 }

@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scan": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/escape.ts",
+          "import": "readdir",
+          "line": 6,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but callers are unknowable because tests/data.test.ts:4 imports `./escape.js` through a namespace import. Fix: import the helper with a named static import and pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(root);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/live.ts",
+          "import": "readdir",
+          "line": 6,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/use.test.ts:19 passes `process.cwd()`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(root);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/receiver.ts",
+          "import": "readdir",
+          "line": 6,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but callers are unknowable because tests/data.test.ts:8 imports `./receiver.js` through a namespace import. Fix: import the helper with a named static import and pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(root);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

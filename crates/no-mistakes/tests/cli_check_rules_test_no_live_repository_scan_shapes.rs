@@ -205,3 +205,13 @@ fn glob_owned_literal_child() {
         &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn static_import_scan_consumers() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6366", "");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6366",
+        &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

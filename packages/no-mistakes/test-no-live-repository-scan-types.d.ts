@@ -30,7 +30,7 @@ export interface TestNoLiveRepositoryScanRuntimeAsset {
   reason: string;
 }
 
-/** Options for `test-no-live-repository-scan`. */
+/** Options for `test-no-live-repository-scan`. Static data imports preserve caller ownership for sibling scans. */
 export interface TestNoLiveRepositoryScanOptions {
   /** Traversal roots. Default: every Vitest project. */
   roots?: TestNoLiveRepositoryScanRoot[];

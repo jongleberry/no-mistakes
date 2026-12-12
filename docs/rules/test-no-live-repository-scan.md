@@ -61,6 +61,10 @@ A glob helper can use `cwd: join(root, "nested")` when each caller supplies
 an owned directory and a bounded relative pattern. A dynamic child, parent
 escape, or absolute pattern still needs review.
 
+A sibling export can still have known callers when another test reads
+`helpers.label`, `helpers["label"]`, or a default literal. Passing the whole
+namespace or invoking a receiver-dependent method keeps the conservative check.
+
 A local function named `dirname` cannot prove a fixture boundary. A native
 `node:path` join can establish a literal fixture suffix for a directory read,
 including a join imported with CommonJS. A stable module directory or fixture

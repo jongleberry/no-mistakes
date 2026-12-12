@@ -81,12 +81,13 @@ fn replay_withholds_complex_wildcards_and_preserves_proven_output_aliases() {
         mixed.definition,
         "SELECT zeta, alpha, 42 AS marker FROM public.parser_shape"
     );
-    for name in [
-        "parser_cte",
-        "parser_derived",
-        "parser_union",
-        "parser_nested",
-    ] {
+    let cte = view("parser_cte");
+    assert!(cte.has_proven_definition());
+    assert_eq!(
+        cte.definition,
+        "WITH source AS (SELECT zeta FROM public.parser_shape) SELECT zeta FROM source"
+    );
+    for name in ["parser_derived", "parser_union", "parser_nested"] {
         assert!(!view(name).has_proven_definition(), "{name}");
     }
     assert_eq!(

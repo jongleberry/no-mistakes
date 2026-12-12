@@ -62,6 +62,11 @@ pub(super) fn source(
             ((String::new(), name), columns)
         }
         [schema, table] => {
+            // A later ADD COLUMN can collide with a positional table alias.
+            // Only CTE inputs have a frozen layout for the lifetime of this query.
+            if alias.is_some_and(|alias| !alias.columns.is_empty()) {
+                return None;
+            }
             let key = (ident_key(schema.as_ident()?), ident_key(table.as_ident()?));
             let columns = known_columns(state, &key)?;
             (key, columns)

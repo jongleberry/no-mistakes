@@ -1460,6 +1460,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/stored.spec.ts",
+          "message": "test on line 51: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/stored.spec.ts",
           "message": "test on line 5: could not resolve registrar `buildRegistrar` from `../support`: the registrar returned by an imported factory is unsupported"
         }
       ],

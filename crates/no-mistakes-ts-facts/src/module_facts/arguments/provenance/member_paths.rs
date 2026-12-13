@@ -58,7 +58,8 @@ impl MemberPaths<'_, '_> {
         if depth >= 8 {
             return;
         }
-        let (paths, unknown) = projector.object_shape(expression, depth);
+        let (paths, unknown) =
+            projector.project_object(expression, depth, |origin, value| (origin, value));
         if !unknown {
             if prefix.is_empty() {
                 self.out
@@ -76,22 +77,25 @@ impl MemberPaths<'_, '_> {
         }
         let mut paths: Vec<_> = paths.into_iter().collect();
         paths.sort_by(|a, b| a.0.cmp(&b.0));
-        for (key, origin) in paths {
+        for (key, (origin, initializer)) in paths {
             let key_path = if prefix.is_empty() {
                 key.clone()
             } else {
                 format!("{prefix}.{key}")
             };
-            let forwarded = origin.param.is_some() && !origin.inexact_components;
+            // Use the effective initializer, including an explicit property after a spread.
+            if origin.param.is_some()
+                && !origin.inexact_components
+                && projector.forwarded_glob(initializer, 0)
+            {
+                self.out.literal_path_args.insert((
+                    self.offset,
+                    self.index,
+                    Some(key_path.clone()),
+                ));
+            }
             self.members.push((self.index, key_path.clone(), origin));
             if let Some(value) = projector.member_initializer(expression, &key, depth + 1) {
-                if forwarded && projector.forwarded_glob(value, 0) {
-                    self.out.literal_path_args.insert((
-                        self.offset,
-                        self.index,
-                        Some(key_path.clone()),
-                    ));
-                }
                 if self.index == 1 && key_path == "cwd" && literal_child(projector, value) {
                     self.out.literal_child_cwds.insert(self.offset);
                 }

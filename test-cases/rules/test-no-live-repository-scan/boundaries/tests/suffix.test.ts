@@ -35,3 +35,12 @@ const more = (base: string, child: string) => {
   byUnsafeAlias(escape);
 };
 more(root, process.argv[2]);
+
+const spread = ({ pattern }: { pattern: string }) => globSync(pattern);
+const replaced = ({ pattern }: { pattern: string }) => globSync(pattern);
+const options = (base: string) => {
+  const defaults = { pattern: join(base, unsafeChild) };
+  spread({ ...defaults, pattern: join(base, "*.json") });
+  replaced({ pattern: join(base, "*.json"), ...defaults });
+};
+options(root);

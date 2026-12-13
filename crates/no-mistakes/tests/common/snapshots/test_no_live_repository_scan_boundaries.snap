@@ -194,6 +194,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "const byUnsafeAlias = (pattern: string) => globSync(pattern);",
           "target": "unresolved root"
+        },
+        {
+          "file": "tests/suffix.test.ts",
+          "import": "globSync",
+          "line": 40,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/suffix.test.ts:44 passes `{ pattern: join(base, \"*.json\"), ...defaults }`, an unproven variable. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const replaced = ({ pattern }: { pattern: string }) => globSync(pattern);",
+          "target": "unresolved root"
         }
       ],
       "codebase": [],

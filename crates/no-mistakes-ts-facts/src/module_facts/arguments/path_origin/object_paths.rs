@@ -13,7 +13,7 @@ impl<'a> Projector<'a, '_> {
 
     // Keep any initializer evidence in the same map as its origin so a
     // spread or computed key replaces or invalidates both together.
-    pub(super) fn project_object<'b, T>(
+    pub(in super::super) fn project_object<'b, T>(
         &mut self,
         expression: &'b Expression<'a>,
         depth: usize,

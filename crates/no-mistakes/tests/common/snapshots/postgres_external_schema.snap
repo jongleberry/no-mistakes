@@ -123,6 +123,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "array_spellings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/100_array_spellings.sql",
+          "line": 2,
+          "message": "migrations/100_array_spellings.sql: stale postgres-array-columns allow entry: column:audit.events.id",
+          "rule": "postgres-array-columns",
+          "sourceLine": "id uuid PRIMARY KEY,",
+          "target": "column:audit.events.id"
+        },
+        {
+          "file": "migrations/100_array_spellings.sql",
+          "line": 4,
+          "message": "migrations/100_array_spellings.sql: stale postgres-array-columns allow entry: column:audit.events.history",
+          "rule": "postgres-array-columns",
+          "sourceLine": "history audit.event_state[][],",
+          "target": "column:audit.events.history"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/100_array_spellings.sql:3); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
   "array_unrelated": {
     "exitCode": 1,
     "report": {

@@ -133,6 +133,7 @@ fn replay_external_schema_check_json_snapshot() {
             "schemaless_qualified_enum_allowance.yml",
         ),
         ("array_unrelated", "array_unrelated.yml"),
+        ("array_spellings", "array_spellings.yml"),
         ("array_generated_allow", "array_generated_allow.yml"),
         ("array_enum_allow", "array_enum_allow.yml"),
         ("array_element_allow", "array_element_allow.yml"),

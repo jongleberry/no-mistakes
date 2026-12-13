@@ -1,0 +1,13 @@
+postgresCatalog:
+  sqlInclude: [migrations/100_array_spellings.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true
+      allowElementTypes: [AUDIT.EVENT_STATE]
+      allow:
+        - {object: 'column:audit.events.generated', reason: Imported generated type}
+        - {object: 'column:audit.events.history', reason: Former array exemption}
+        - {object: 'column:audit.events.pending', reason: Possible enum}
+        - {object: 'column:audit.events.id', reason: Former array key}

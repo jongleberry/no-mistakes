@@ -26,6 +26,23 @@ resolver exposes for your calls. Local functions that shadow an imported name, c
 modules, and local function, class, or static `const` declarations exported
 from relative modules stay outside the check.
 
+### When an override can return a queue
+
+In the saved `handles-and-builtins` case, `Sender.sink()` returns a local
+`Set`. The inherited transaction callback calls `this.sink().add("receipt")`.
+`Local` keeps the set, but `Remote.sink()` returns a queue. Looking only at
+`Sender` made the call appear local. The rule now considers both receivers.
+
+For `src/receivers.ts` line 18 the result changed from no finding to
+`queue-no-enqueue-in-transaction` with `import: "<unknown>.add"` and
+`target: "unanalyzable"`. A publish is possible but unconfirmed. The direct
+`this.items().slice(1)` call in the same file stays clean because every
+candidate returns an array.
+
+Line 30 also changed from clean to `unanalyzable`. Both implementations
+return arrays, but `this.items()[0].add("receipt")` calls a method on an
+element. The array proof says nothing about whether that element publishes.
+
 ### Callback transactions
 
 The transaction call must use a direct import binding so its argument positions

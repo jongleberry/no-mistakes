@@ -2,6 +2,8 @@
 
 # Release stages
 
+See [unreleased changes](../release-notes.md) for user-visible changes and migration notes.
+
 The manual `Release` workflow prepares one versioned commit and source archive.
 Validation and the four native CLI/addon builds start from that same source in
 parallel. Each platform npm publish starts after validation and that target's

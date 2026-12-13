@@ -1,0 +1,25 @@
+# Unreleased changes
+
+## Checks that can start reporting
+
+- [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
+  now produce unresolved-root advisories when a runtime child or unsafe
+  suffix can escape an owned temporary directory. These can fail a baseline
+  ratchet even if the test files have not changed.
+- [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
+  previously treated as local can now report `unanalyzable` when an override
+  may return a queue. The same receiver analysis exposes
+  [new per-item query paths](rules/query-reached-per-item.md#newly-reachable-calls).
+- [Playwright plans](cli/tests-plan.md#playwright-root-overrides) now warn
+  when a computed root key or conditional spread can override project
+  selection. Strict plans fail instead of returning an incomplete selection.
+
+## Migration notes
+
+- [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
+  can make a suppression unnecessary. Four covered lines and one uncovered
+  line meet an 80% pooled threshold. Delete the unused directive if the audit
+  flags it, even if the per-file check previously needed it.
+- [Migration replay](cli/check.md#postgresql-schema-supplements) can leave
+  a domain cast unresolved after an unqualified call that could invoke an
+  overload. Use the `pg_catalog.` qualifier for intended built-ins.

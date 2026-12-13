@@ -1575,6 +1575,19 @@ through the carrying package stay out of the plan, even with an unchanged
 patch hash. An auto-installed peer or a changed patch hash keeps the carrying
 package's importers in scope.
 
+If the root declares `types@2` and an unchanged adapter rebinds from
+`types@1` to `types@2`, a test importing only the adapter provides no path
+to the peer. With no other changes or imports, `testsPlan()` returns empty
+`selectedTests`, a `package-dependency-untraceable` warning and
+`fallbackTriggered: false`. With `globalConfigFallback: true`, the warning
+remains, `fallbackTriggered` becomes true and the full suite runs.
+
+For an ordinary transitive leaf bump, the plan includes tests that import
+the parent and tests that import the hoisted leaf in the affected app.
+A sibling with its own unrelated direct pin stays out of that optional
+search. The [saved pnpm comparisons](../plugins/no-mistakes/skills/no-mistakes/references/pnpm-plan-examples.md)
+show both selections.
+
 ### Unaccounted changes
 
 For every framework, `testsPlan()` returns `unaccountedChangedFiles` when a

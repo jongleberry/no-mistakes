@@ -49,6 +49,19 @@ The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
 connection supplies facts only in categories that replay leaves unknown.
 See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
+### Domain cast resolution
+
+A bare call such as `SELECT setval(123)` can invoke a user-defined overload
+that creates a shadowing domain. Even a schema just created by the migration
+can then contain an unknown type. A later `NULL::item_id` can stay unresolved.
+
+When the intended routine is a PostgreSQL built-in, qualify it with
+`pg_catalog.` and use its real signature, for example
+`SELECT pg_catalog.setval('public.receipt_seq'::regclass, 123)` for an
+existing sequence. The one-argument example calls an overload. Adding a
+prefix alone would not make it a valid built-in call. Qualification prevents
+this source of uncertainty, but cannot restore evidence lost earlier.
+
 For a CHECK that casts to an unqualified domain before calling a dropped routine,
 include the migration that creates any earlier search-path schema unconditionally.
 Replay can then prove the type binding while that schema's type inventory is known.

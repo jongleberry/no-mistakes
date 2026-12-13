@@ -28,6 +28,30 @@ entered through `super()` still dispatches to the instance override.
 Each target of a call has its own parameter defaults,
 so an omitted argument only reaches initializers on that target.
 
+## Newly reachable calls
+
+In the saved `test-cases/rules/query-reached-per-item/receiver-paths` case,
+the exported subclass keeps the hierarchy open. The graph retains the
+lexical target `Quiet.read` and adds the known override `Live.read`.
+Only the override reaches `write`. In a separate loop, `super.read()` in
+`Direct` starts lookup at `Source`. That edge belongs to the shared graph,
+so other callers of reachability queries can also see the path to `write`.
+The replacement loop in `once.mts` calls `read` only once and stays clean.
+
+The complete JSON report for this fixture changed from exit 0 to exit 1.
+
+Before
+
+```json
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[],"warnings":[]}
+```
+
+After
+
+```json
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"paths.mts","import":"this.read","line":5,"message":"per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Quiet/run → Live/read → write","rule":"query-reached-per-item","target":"storage: Quiet/run → Live/read → write"},{"file":"paths.mts","import":"super.read","line":12,"message":"per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `super.read` reaches `storage` via Direct/run → Source/read → write","rule":"query-reached-per-item","target":"storage: Direct/run → Source/read → write"}],"warnings":[]}
+```
+
 ## Why and when
 
 Enable this rule when repeated single-item queries should be replaced with a

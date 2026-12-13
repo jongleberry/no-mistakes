@@ -54,6 +54,23 @@ without an LCOV record. Unreadable files, unparseable sources, and unsupported
 extensions still report as unanalyzable. Configure `options.unanalyzable` using
 the [analysis policy](../configuration/rules.md); it defaults to `report`.
 
+### Upgrading to pooled coverage
+
+A suppression that was necessary with per-file thresholds can become unused
+when a rule pools changed lines across files. At an 80% threshold, suppose
+one file has a single uncovered line with a suppression and another has four
+covered lines.
+
+- Before pooling, the first file would score 0/1 without the suppression.
+  The directive was needed and the check passed.
+- With pooling, even counting the uncovered line gives 4/5 (80%). The
+  directive no longer prevents a finding. If unused directives are errors,
+  the check now fails with `unused-disable-directive`.
+
+Delete the unused suppression. The five lines still meet the threshold.
+A rule that retains per-file thresholds still needs coverage for that line
+or a justified exception.
+
 ### Branch records
 
 The rule judges `DA:` line hits only; `BRDA:` branch records never change a

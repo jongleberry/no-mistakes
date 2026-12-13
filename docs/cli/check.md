@@ -133,6 +133,13 @@ uncertain. When `VALIDATE CONSTRAINT` runs a deferred CHECK that can call a
 routine, the routine could create a shadowing type. Replay keeps earlier CHECK
 bindings but stops using schema freshness to resolve later casts.
 
+An unqualified function call can have the same effect even when its name
+looks built in. In `SELECT setval(123)`, an overload on the search path
+could create a type in the new schema. Replay can no longer rule out that
+type when it sees a later `NULL::item_id`. This affects the type binding
+used to decide whether dropping a routine also removes a CHECK constraint.
+See [domain cast resolution](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-column-check-constraints.md#domain-cast-resolution).
+
 ```sh
 no-mistakes check --root . --connection-env DATABASE_URL --format json
 ```

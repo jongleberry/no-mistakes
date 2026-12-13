@@ -201,10 +201,29 @@ version of `types`, the plan follows imports of `types`. Tests that reach
 `(patch_hash=…)` preserves this behavior.
 
 If no workspace directly resolves either version, pnpm may have installed
-the peer automatically. A workspace pinned to `types@2` does not count.
+the peer automatically. In the `1.0.0` to `1.0.1` example, a workspace
+pinned to `types@2` matches neither version.
 The plan keeps tests that import `adapter` so the change remains traceable.
 A change to the adapter version, patch hash, integrity, or an ordinary
 dependency also reaches its importers.
+
+### When a peer has no source import
+
+Suppose the root already declares `types@2` and the same adapter changes
+from `types@1` to `types@2`. A test importing only the adapter used to run.
+Now the plan follows the declared peer. If no configured test imports it,
+the plan selects no tests and reports `package-dependency-untraceable`.
+With global fallback enabled, the warning remains and the full suite runs.
+The adapter test then runs because of fallback, even though it imports
+only the unchanged adapter.
+
+An ordinary transitive bump has a different result. When `parent` changes
+its dependency from `leaf@1.0.0` to `leaf@1.0.1`, the app's parent import
+and its direct import of the hoisted leaf both count. The optional search
+for hoisted imports excludes a sibling that directly pins `leaf@2.0.0`.
+See the [saved pnpm comparisons](../../pnpm-plan-examples.md).
+
+### Dependency baselines
 
 Pass `--base <pre-change revision>` when the changed files include a package
 manifest or lockfile (`package.json`, `pnpm-lock.yaml`, `package-lock.json`,
@@ -308,6 +327,27 @@ Set [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runne
 to `error` in CI for a non-zero exit and an empty stdout. Pass
 `--unresolved-config warn` or `--unresolved-config error` to override the
 config for a single command. The default is `warn`.
+
+### Playwright root overrides
+
+A literal project list can be incomplete even when every entry is readable.
+A later computed property can replace `projects`. A conditional spread can
+also change the root `testDir` inherited by a project.
+
+The saved configs in `test-cases/codebase-analysis/playwright-mixed-projects/fixture`
+show both cases. In `computed-direct.config.ts`, the root ends with
+`projects: [{ testDir: "browser" }], [key]: []`. In
+`conditional-directory.config.ts`, the named project inherits `"browser"`
+unless `...(process.env.CI ? { testDir: "desktop" } : {})` overrides it.
+
+Previously a plan could report the browser selection as complete. Now the
+default policy retains recoverable tests and reports `test-config-fallback`
+with reason `Playwright projects could not be resolved statically`, even if
+no test matches. With `--unresolved-config error`, the same uncertainty
+exits 2 with empty stdout. A known unrelated key such as
+`workers` does not change selection.
+
+### Direct test selection
 
 The configured `direct` group selects changed tests (`via: self`) and tests
 one reverse import-family or same-directory `TestOf` edge away from a changed

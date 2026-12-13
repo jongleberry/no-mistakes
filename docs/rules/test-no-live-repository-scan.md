@@ -123,6 +123,24 @@ A configured enumerator such as `cpSync` from `node:fs` keeps its finding even
 inside a declared runtime asset tree. Its second argument is a destination,
 so the rule cannot use directory-read options to prove flat traversal.
 
+### New advisories for forwarded globs
+
+A helper can receive a safe temporary directory and still scan outside it.
+The rule now reports a forwarded pattern when a runtime child can redirect
+the scan or a suffix such as `{../src,ok}` can escape the directory. The
+advisory points to the helper's `globSync` call and identifies the caller.
+
+In the saved `test-cases/rules/test-no-live-repository-scan/boundaries` case,
+the following output lists the sorted advisory lines in `tests/suffix.test.ts`.
+Line 23 receives the runtime child. Lines 24 and 25 receive the unsafe suffix
+through an object property and a local alias. The spread on line 40 already
+reported.
+
+```text
+Before  [40]
+After   [23,24,25,40]
+```
+
 ## Valid example
 
 ```ts

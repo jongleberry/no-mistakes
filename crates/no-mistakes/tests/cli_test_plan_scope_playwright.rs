@@ -351,3 +351,29 @@ fn playwright_run_all_rejects_an_effective_directory_getter() {
         "{error}"
     );
 }
+
+#[test]
+fn vitest_fallback_reserves_playwright_siblings_of_directory_getters() {
+    let root = common::fixture("playwright-sibling-reservation");
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "browser/orders.spec.ts",
+        "--changed-file",
+        "unit/prices.spec.ts",
+        "--json",
+    ]);
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "unit/prices.spec.ts"
+    );
+}

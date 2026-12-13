@@ -72,16 +72,6 @@ pub(super) fn runner_projects_lossy_from_visible(
 ) -> Vec<ConfigProject> {
     let catalog =
         crate::codebase::ts_resolver::TsConfigCatalog::forced(root, tsconfig.clone(), None);
-    runner_projects_lossy_from_visible_with_catalog(root, config, runner, visible_paths, &catalog)
-}
-
-pub(super) fn runner_projects_lossy_from_visible_with_catalog(
-    root: &Path,
-    config: &NoMistakesConfig,
-    runner: TestRunner,
-    visible_paths: &[PathBuf],
-    tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
-) -> Vec<ConfigProject> {
     if runner == TestRunner::Dotnet {
         return super::dotnet_projects::dotnet_projects_lossy_from_visible(
             root,
@@ -95,18 +85,36 @@ pub(super) fn runner_projects_lossy_from_visible_with_catalog(
     if runner.is_language_frontend() {
         return super::lang_projects::language_projects(root, config, runner);
     }
+    known_scopes(
+        root,
+        config,
+        runner,
+        visible_paths,
+        &catalog,
+        &Default::default(),
+    )
+    .unwrap_or_else(|_| explicit_policy_projects(root, config, runner))
+}
+
+pub(super) fn known_scopes(
+    root: &Path,
+    config: &NoMistakesConfig,
+    runner: TestRunner,
+    visible_paths: &[PathBuf],
+    tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
+    first_error: &std::cell::OnceCell<String>,
+) -> Result<Vec<ConfigProject>> {
     let (configs, policies) = runner_config(config, runner);
-    let mut projects =
-        crate::integration_tests::project_config::load_projects_from_visible_with_catalog(
-            root,
-            super::types::framework(runner),
-            configs,
-            visible_paths,
-            tsconfig_catalog,
-        )
-        .unwrap_or_default();
+    let mut projects = crate::integration_tests::project_config::load_with_directory_policy(
+        root,
+        super::types::framework(runner),
+        configs,
+        visible_paths,
+        tsconfig_catalog,
+        crate::integration_tests::project_config::DirectoryPolicy::KnownOnly(first_error),
+    )?;
     apply_explicit_policy_projects(root, configs, policies, &mut projects);
-    projects
+    Ok(projects)
 }
 
 pub(super) fn runner_config(

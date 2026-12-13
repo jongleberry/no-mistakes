@@ -70,6 +70,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     path: &Path,
     config_dir: &Path,
     resolver: &dyn ImportResolution,
+    policy: crate::integration_tests::project_config::DirectoryPolicy<'_>,
 ) -> Result<ParsedPlaywrightConfig> {
     let bindings = shared::top_level_object_bindings(program);
     let Some(root_object) = shared::default_export_object(program, &bindings) else {
@@ -83,20 +84,28 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     let (root_options, unproved_binding) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
-    root_options.validate_directory()?;
+    let unknown_root = !root_options.directory_known(policy)?;
     let (project_options, complete) =
-        graph_project_options(program, root_object, source, path, resolver)?;
+        project_arrays::resolve(program, root_object, source, path, resolver)?;
     if !complete {
         let line = projects::project_line(root_object, source);
         crate::integration_tests::runner_config::record_unresolved_projects(path, line);
     }
     if project_options.is_empty() {
         return Ok(ParsedPlaywrightConfig {
-            projects: vec![merge_project(config_dir, &root_options, None)],
+            projects: (!unknown_root)
+                .then(|| merge_project(config_dir, &root_options, None))
+                .into_iter()
+                .collect(),
         });
     }
     let mut projects = Vec::new();
     for mut project_options in project_options {
+        if !project_options.directory_known(policy)?
+            || (unknown_root && project_options.test_dir.is_none())
+        {
+            continue;
+        }
         if unproved_binding {
             super::deadlines::unproved_case(
                 &mut project_options.deadlines,
@@ -111,17 +120,6 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         ));
     }
     Ok(ParsedPlaywrightConfig { projects })
-}
-
-impl PlaywrightProject {
-    fn test_dir(&self, root: &Path) -> PathBuf {
-        let path = Path::new(&self.test_dir);
-        if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            crate::config::resolve(root, &self.config_dir).join(path)
-        }
-    }
 }
 
 fn merge_project(config_dir: &Path, root: &Options, project: Option<Options>) -> PlaywrightProject {

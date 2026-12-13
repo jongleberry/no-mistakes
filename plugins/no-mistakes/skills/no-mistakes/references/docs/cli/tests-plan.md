@@ -309,7 +309,8 @@ default `warn` policy, downstream consumers that read `fallback_triggered`
 that fallback state. `--format explain` shows the same diagnostic in the plan.
 Playwright plans reject an effective `testDir` getter, setter, or method even
 in an environment that runs all tests. That environment still needs a known
-directory to assign tests to each project.
+directory to assign tests to each project. Vitest filename fallback still
+reserves specs in sibling Playwright projects with known directories.
 
 Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.

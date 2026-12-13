@@ -25,6 +25,7 @@ fn program_projects(
             },
             program,
             None,
+            super::super::DirectoryPolicy::Strict,
         )
     })?
 }

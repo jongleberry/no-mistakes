@@ -77,6 +77,7 @@ impl PreparedIntegrationRunnerConfigs {
                         },
                         program,
                         Some(&self.visible_files),
+                        project_config::DirectoryPolicy::Strict,
                     )
                     .map_err(CheckInputFailure::from_error);
                     ProjectResult {

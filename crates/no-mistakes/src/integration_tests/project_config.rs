@@ -50,6 +50,30 @@ pub(crate) fn load_projects_from_visible_with_catalog(
     visible_paths: &[std::path::PathBuf],
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
 ) -> Result<Vec<ConfigProject>> {
+    load_with_directory_policy(
+        root,
+        framework,
+        configs,
+        visible_paths,
+        tsconfig_catalog,
+        DirectoryPolicy::Strict,
+    )
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum DirectoryPolicy<'a> {
+    Strict,
+    KnownOnly(&'a std::cell::OnceCell<String>),
+}
+
+pub(crate) fn load_with_directory_policy(
+    root: &Path,
+    framework: Framework,
+    configs: Option<&StringOrList>,
+    visible_paths: &[std::path::PathBuf],
+    tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
+    policy: DirectoryPolicy<'_>,
+) -> Result<Vec<ConfigProject>> {
     // Keep every path used for config-relative glob prefixing in the same
     // lexical form. Callers may pass roots containing `..`, while the frozen
     // visible inventory is canonicalized during discovery.
@@ -105,6 +129,7 @@ pub(crate) fn load_projects_from_visible_with_catalog(
                 resolver: &resolver,
             },
             Some(&visible_files),
+            policy,
         )?);
     }
     Ok(projects)
@@ -123,6 +148,7 @@ pub(super) struct ConfigProjectInput<'a> {
 pub(super) fn load_config_projects_inner(
     input: ConfigProjectInput<'_>,
     visible_files: Option<&crate::fx::PathSet>,
+    policy: DirectoryPolicy<'_>,
 ) -> Result<Vec<ConfigProject>> {
     let ConfigProjectInput {
         root,
@@ -131,7 +157,7 @@ pub(super) fn load_config_projects_inner(
         path,
         source,
         config_dir,
-        resolver,
+        ..
     } = input;
     if !framework.has_js_runner_config() {
         return Ok(Vec::new());
@@ -156,19 +182,7 @@ pub(super) fn load_config_projects_inner(
         return json::load_vitest_json_projects(input);
     }
     crate::integration_tests::runner_config::with_program(path, source, |program, _| {
-        load_config_projects_from_program(
-            ConfigProjectInput {
-                root,
-                framework,
-                raw,
-                path,
-                source,
-                config_dir,
-                resolver,
-            },
-            program,
-            visible_files,
-        )
+        load_config_projects_from_program(input, program, visible_files, policy)
     })?
 }
 

@@ -1,7 +1,7 @@
 use super::patterns::materialize_patterns;
 use super::ParsedPlaywrightConfig;
 use crate::integration_tests::types::ConfigProject;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 impl ParsedPlaywrightConfig {
     pub(in crate::integration_tests) fn into_projects_from_visible(
@@ -81,6 +81,21 @@ pub(super) fn project_line(root_object: &oxc_ast::ast::ObjectExpression<'_>, sou
 }
 
 impl super::Options {
+    pub(super) fn directory_known(
+        &self,
+        policy: crate::integration_tests::project_config::DirectoryPolicy<'_>,
+    ) -> anyhow::Result<bool> {
+        use crate::integration_tests::project_config::DirectoryPolicy;
+        match (self.validate_directory(), policy) {
+            (Ok(()), _) => Ok(true),
+            (Err(error), DirectoryPolicy::Strict) => Err(error),
+            (Err(error), DirectoryPolicy::KnownOnly(first)) => {
+                first.get_or_init(|| error.to_string());
+                Ok(false)
+            }
+        }
+    }
+
     // Validate after applying spreads: a later data property can replace a getter.
     pub(super) fn validate_directory(&self) -> anyhow::Result<()> {
         if let Some(path) = &self.directory_accessor {
@@ -95,5 +110,16 @@ impl super::Options {
             );
         }
         Ok(())
+    }
+}
+
+impl super::PlaywrightProject {
+    pub(super) fn test_dir(&self, root: &Path) -> PathBuf {
+        let path = Path::new(&self.test_dir);
+        if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            crate::config::resolve(root, &self.config_dir).join(path)
+        }
     }
 }

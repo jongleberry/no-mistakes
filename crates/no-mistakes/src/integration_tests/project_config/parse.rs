@@ -8,6 +8,7 @@ pub(in crate::integration_tests) fn load_config_projects_from_program(
     input: ConfigProjectInput<'_>,
     program: &Program<'_>,
     visible_files: Option<&crate::fx::PathSet>,
+    policy: super::DirectoryPolicy<'_>,
 ) -> Result<Vec<ConfigProject>> {
     let ConfigProjectInput {
         root,
@@ -21,7 +22,7 @@ pub(in crate::integration_tests) fn load_config_projects_from_program(
     match framework {
         Framework::Playwright => {
             let parsed = test_config::playwright::parse_program_with_resolver(
-                program, source, path, config_dir, resolver,
+                program, source, path, config_dir, resolver, policy,
             );
             let parsed = parsed?;
             parsed.into_projects_from_visible(root, raw, visible_files)

@@ -6,6 +6,7 @@ pub struct PreparedTestProjects {
     pub unresolved_playwright_projects: Vec<(PathBuf, u32)>,
     pub unresolved_vitest_projects: Vec<(PathBuf, u32)>,
     root: PathBuf,
+    reserved_playwright: Option<Vec<ConfigProject>>,
     projects: BTreeMap<TestRunner, std::result::Result<Vec<ConfigProject>, String>>,
     discovery_files: Vec<PathBuf>,
     graph_facts: crate::codebase::ts_source::facts::TsFactMap,
@@ -111,6 +112,7 @@ fn prepare_projects(
         },
         playwright,
     };
+    let mut reserved_playwright = None;
     let ((projects, unresolved_playwright_projects, unresolved_vitest_projects, plain_vitest_json), helper_facts) =
         runner_configs.with_request_cache(collect_graph_facts.then_some(runner_fact_plan), || {
             let projects = preparation_plan
@@ -130,6 +132,16 @@ fn prepare_projects(
                             SwiftOwnership::Manifest => swift_projects::traversal_projects(root, config, facts),
                             SwiftOwnership::Plan => swift_projects::swift_projects_from_facts(root, config, facts),
                         })
+                    } else if runner == TestRunner::Playwright {
+                        let first = std::cell::OnceCell::new();
+                        let known = projects::known_scopes(root, config, runner, visible_paths, &tsconfig_catalog, &first);
+                        match (known, first.into_inner()) {
+                            (Ok(scopes), Some(error)) => {
+                                reserved_playwright = Some(scopes);
+                                Err(error)
+                            }
+                            (result, _) => result.map_err(|error| format!("{error:#}")),
+                        }
                     } else {
                         projects::runner_projects_from_visible_with_catalog(
                             root,
@@ -157,6 +169,7 @@ fn prepare_projects(
         plain_vitest_json,
         unresolved_playwright_projects,
         unresolved_vitest_projects,
+        reserved_playwright,
         root: root.to_path_buf(),
         projects,
         discovery_files,

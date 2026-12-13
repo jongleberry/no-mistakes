@@ -25,6 +25,7 @@ fn load_config_projects(
             resolver: &resolver,
         },
         None,
+        DirectoryPolicy::Strict,
     )
 }
 

@@ -11,6 +11,9 @@ impl PreparedTestProjects {
     }
 
     fn projects_if_prepared(&self, runner: TestRunner) -> Option<Vec<ConfigProject>> {
+        if runner == TestRunner::Playwright && self.reserved_playwright.is_some() {
+            return self.reserved_playwright.clone();
+        }
         self.projects
             .get(&runner)
             .and_then(|projects| projects.as_ref().ok())

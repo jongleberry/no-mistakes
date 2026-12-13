@@ -26,9 +26,11 @@ pub(in crate::integration_tests) fn parse_program(
 mod concurrency;
 
 fn fixture_dir(sub: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/vitest-initializer-mutation")
-        .join(sub)
+    crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/vitest-initializer-mutation")
+            .join(sub),
+    )
 }
 
 fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec<(PathBuf, u32)>) {
@@ -65,6 +67,7 @@ fn static_vitest_factory_controls_stay_complete() {
             "static-plain-copy.config.mts",
             vec!["plain", "mocks"],
         ),
+        ("siblings", "static-empty-override.config.mts", vec![]),
     ] {
         let root = fixture_dir(dir);
         let (projects, unresolved) = parse_with_unresolved(&root, file);
@@ -101,6 +104,11 @@ fn mutating_vitest_factory_siblings_report_unresolved_projects() {
             "siblings",
             "mutating-project-factory.config.mts",
             vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-project-conditional.config.mts",
+            vec![],
         ),
         (
             "siblings",
@@ -141,4 +149,10 @@ fn mutating_vitest_factory_siblings_report_unresolved_projects() {
             .collect();
         assert_eq!(names, expected_names, "{dir}/{file}");
     }
+    let root = fixture_dir("siblings");
+    let (root_projects, unresolved) =
+        parse_with_unresolved(&root, "mutating-root-object-factory.config.mts");
+    assert_eq!(unresolved.len(), 1);
+    assert_eq!(root_projects.len(), 1);
+    assert_eq!(root_projects[0].include, vec!["backend/good.test.mts"]);
 }

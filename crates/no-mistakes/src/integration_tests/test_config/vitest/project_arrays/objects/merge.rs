@@ -45,5 +45,5 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
         base.deadline_extends = next.deadline_extends;
     }
     base.nested_test_scope |= next.nested_test_scope;
-    base.incomplete_projects |= next.incomplete_projects;
+    base.incomplete_projects |= next.incomplete_projects || next.unresolved_entry;
 }

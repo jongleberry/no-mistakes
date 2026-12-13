@@ -99,8 +99,8 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     if project_options.is_empty() {
         if complete {
             super::super::runner_config::record_plain_config(path, program);
-            projects.push(to_project(config_dir, root, root_options, resolver));
         }
+        projects.push(to_project(config_dir, root, root_options, resolver));
         return Ok(projects);
     }
 

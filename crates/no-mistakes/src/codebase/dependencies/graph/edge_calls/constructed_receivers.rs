@@ -2,6 +2,7 @@
 struct ConstructedReceivers {
     bindings: Vec<(usize, String)>,
     exclusive: bool,
+    delegates: Arc<FxHashSet<(CallableId, String)>>,
 }
 
 // An extends transition is synthetic and cannot itself prove instantiation.
@@ -22,7 +23,15 @@ fn constructed_receivers(
         .map(|binding| binding.local.as_str())
         .collect();
     let mut open = fx_set();
+    let mut delegates = fx_set();
     for call in &file.function_calls {
+        if let (InvocationKind::Call, Some(owner), Some(method)) = (
+            call.invocation,
+            call.caller_id,
+            call.callee.strip_prefix("super."),
+        ) {
+            delegates.insert((owner, method.to_owned()));
+        }
         if call.invocation != InvocationKind::Construct {
             continue;
         }
@@ -41,6 +50,7 @@ fn constructed_receivers(
             constructed.insert(id, (scope, call.callee.as_str()));
         }
     }
+    let delegates = Arc::new(delegates);
     file.abstract_classes
         .iter()
         .filter_map(|base| {
@@ -57,6 +67,7 @@ fn constructed_receivers(
                 ConstructedReceivers {
                     bindings,
                     exclusive,
+                    delegates: Arc::clone(&delegates),
                 },
             ))
         })
@@ -98,11 +109,21 @@ impl CallableFileIndex {
         let Some(receivers) = owner.receiver.as_deref().filter(|r| !r.exclusive) else {
             return;
         };
+        let Some((_, caller)) = site.caller.as_deref().and_then(|s| s.rsplit_once('/')) else {
+            return;
+        };
         let mut known = Vec::new();
         for (binding, name) in &receivers.bindings {
             let Some(child) = scoped_name(&self.class_bindings, *binding, name) else {
                 continue;
             };
+            // A replacement body cannot execute this loop unless it delegates.
+            if self
+                .instance_member_id(child, caller)
+                .is_some_and(|id| !receivers.delegates.contains(&(id, caller.to_owned())))
+            {
+                continue;
+            }
             let Some(id) = self.instance_member_id(child, member) else {
                 continue;
             };

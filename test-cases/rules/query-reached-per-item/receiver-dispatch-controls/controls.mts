@@ -80,3 +80,31 @@ abstract class Quiet {
 }
 export class Live extends Quiet { read() { return write() } }
 new Live().run([1, 2])
+
+abstract class Sibling {
+  read() { return 0 }
+  run(ids: number[]) {
+    for (const id of ids) this.read()
+  }
+}
+class Regular extends Sibling {}
+class Once extends Sibling {
+  read() { return write() }
+  run(ids: number[]) { this.read() }
+}
+new Regular().run([1, 2])
+new Once().run([1, 2])
+
+abstract class Parent {
+  read() { return 0 }
+  run(ids: number[]) {
+    for (const id of ids) this.read()
+  }
+}
+class Other extends Parent {}
+class Forward extends Parent {
+  read() { return write() }
+  run(ids: number[]) { super.run(ids) }
+}
+new Other().run([1, 2])
+new Forward().run([1, 2])

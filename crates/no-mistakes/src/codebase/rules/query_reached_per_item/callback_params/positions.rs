@@ -91,7 +91,11 @@ impl Positions {
                     self.invoked
                         .get(&file)
                         .and_then(|ids| ids.get(&id))
-                        .is_some_and(|entries| entries.iter().any(|entry| entry.runs(site, graph)))
+                        .is_some_and(|entries| {
+                            entries
+                                .iter()
+                                .any(|entry| entry.runs(site, graph, (&file, id)))
+                        })
                 })
         })
     }

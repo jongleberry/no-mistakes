@@ -17,6 +17,9 @@ A cached `read()` skips the base method's default argument and body. An override
 calling `super.read()` still reaches both, including a query in the default.
 For exported classes or multiple subclasses the check also considers the
 base implementation. A static accessor cannot replace an instance method.
+A subclass replacing the loop contributes its override when it delegates to
+the inherited loop. Each target of a call has its own parameter defaults,
+so an omitted argument only reaches initializers on that target.
 
 ## Why and when
 
@@ -99,7 +102,7 @@ in a loop, a local closure invoked per item, and a named iterator callback.
 For direct calls, a parameter default runs when the argument is omitted or
 proven `undefined`. Arguments supplied through `.bind()` count before the
 arguments at the call site. An unknown argument layout cannot prove a default runs.
-This proof requires one resolved target. If an override and fallback can
+The graph checks each resolved target separately. If an override and fallback can
 receive different arguments, call the fallback directly in its own branch.
 A custom `map` method that directly invokes its first parameter inherits
 repetition from a loop around the method call. Returning the callback alone

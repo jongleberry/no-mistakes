@@ -22,10 +22,18 @@ impl Entry {
         (start <= site.offset).then_some(Self::Default(parameter))
     }
 
-    pub(super) fn runs(self, incoming: &ResolvedCallSite, graph: &super::super::DepGraph) -> bool {
+    pub(super) fn runs(
+        self,
+        incoming: &ResolvedCallSite,
+        graph: &super::super::DepGraph,
+        target: (
+            &std::path::Path,
+            crate::codebase::dependencies::extract::CallableId,
+        ),
+    ) -> bool {
         match self {
             Self::Body => true,
-            Self::Default(index) => graph.executes_default(incoming, index),
+            Self::Default(index) => graph.executes_default(incoming, target, index),
         }
     }
 }

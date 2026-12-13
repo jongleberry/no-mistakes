@@ -200,6 +200,11 @@ fn query_reached_per_item_receiver_dispatch() {
                 ".no-mistakes.yml",
             ),
             rule(
+                "defaults",
+                "query-reached-per-item/receiver-defaults",
+                ".no-mistakes.yml",
+            ),
+            rule(
                 "controls",
                 "query-reached-per-item/receiver-dispatch-controls",
                 ".no-mistakes.yml",

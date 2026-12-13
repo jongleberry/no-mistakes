@@ -31,18 +31,22 @@ pub(in super::super) fn project_defaults(
         },
         false,
     );
-    for site in &pass.sites {
+    // One physical call may enter multiple method bodies. Each target owns
+    // its initializer slots, even when the argument layout is shared.
+    for (site, target) in pass.sites.iter().flat_map(|site| {
+        site.target_nodes().map(move |node| (site, node))
+    }) {
         if !matches!(
             site.invocation,
             InvocationKind::Call | InvocationKind::Construct
         ) {
             continue;
         }
-        let Some(NodeId::Symbol {
+        let NodeId::Symbol {
             file,
             callable_id: Some(owner),
             ..
-        }) = &site.target_node
+        } = target
         else {
             continue;
         };
@@ -79,6 +83,8 @@ pub(in super::super) fn project_defaults(
                         site.offset,
                         site.invocation,
                         site.source_callee.clone(),
+                        file.to_path_buf(),
+                        *owner,
                         slot,
                     ));
             }
@@ -109,7 +115,8 @@ fn direct_method_default(
         &site.source_callee,
         site.invocation,
     ) {
-        return method.callable_id == Some(owner);
+        return method.callable_id == Some(owner)
+            || (site.source_callee.starts_with("this.") && site.target_nodes().len() > 1);
     }
     let ValueExpression::Member(base, _) = &call.callee else {
         return false;

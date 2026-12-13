@@ -133,9 +133,9 @@ impl CallableFileIndex {
             if let Some(id) = class.static_member_ids.get(member) {
                 return Some(Some(self.this_member_callee(class, member, *id)));
             }
-            return self
-                .instance_member_id(class, member)
-                .is_some()
+            return (class.static_getter_ids.contains_key(member)
+                || class.static_setter_ids.contains_key(member)
+                || self.instance_member_id(class, member).is_some())
                 .then_some(None);
         }
         if let Some(id) = self.instance_member_id(class, member) {

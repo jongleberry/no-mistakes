@@ -100,7 +100,7 @@ impl<'a> Repetition<'a> {
                 .and_then(|ids| ids.get_mut(&id))
             {
                 entries.retain(|entry, sites| {
-                    if !entry.runs(incoming, graph) {
+                    if !entry.runs(incoming, graph, (&file, id)) {
                         return true;
                     }
                     for &site in sites.iter() {

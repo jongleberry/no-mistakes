@@ -14,6 +14,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "controls.mts",
           "import": "this.read",
+          "line": 101,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Parent/run → Forward/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Parent/run → Forward/read → write"
+        },
+        {
+          "file": "controls.mts",
+          "import": "this.read",
           "line": 14,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via PublicBase/run → PublicBase/read → write",
           "rule": "query-reached-per-item",
@@ -64,6 +73,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) this.read()",
           "target": "storage: Quiet/run → Live/read → write"
+        },
+        {
+          "file": "static.js",
+          "import": "this.read",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Inherited/run → Source/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Inherited/run → Source/read → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "defaults": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "pages.mts",
+          "line": 1,
+          "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file query-reached-per-item: keyset pagination within a single request",
+          "target": "query-reached-per-item"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "readers.mts",
+          "import": "load",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `storage` via Reader/read → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "read(page = load(write)) { return page }",
+          "target": "storage: Reader/read → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "this.read",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Reader/run → Reader/read → load → pages → execute",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Reader/run → Reader/read → load → pages → execute"
         }
       ],
       "warnings": []

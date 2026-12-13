@@ -1,0 +1,88 @@
+# `github-actions-consistent-action-pins`
+
+## Why and when
+
+Use this rule when a repository pins GitHub Actions to 40-character commit SHAs
+and needs every workflow and composite action to stay on the same SHA for each
+action. Automated update batches such as Dependabot groups can leave one action
+split across multiple SHAs with `# vN` comments, causing inconsistent CI
+behavior across workflows until fixed by hand.
+
+## What it catches
+
+The rule parses `.github/workflows/**` (`.yml` and `.yaml`) and
+`.github/actions/**/action.{yml,yaml}` through the shared YAML workflow parser
+and collects every `uses: owner/repo[/path]@<40-char-sha>` reference across
+workflow jobs, steps, `parallel` steps, and composite action `runs.steps`.
+
+Local action references (`./`, `../`), `docker://` references, and non-SHA refs
+(tags or branches) are excluded.
+
+When any `owner/repo[/path]` is pinned to more than one commit SHA across the
+selected files, the rule chooses the recommended target SHA—preferring the pin
+with the highest `# vN` version comment, then the most frequent SHA, then the
+earliest pin location—and reports every pin that differs from that target SHA.
+Each finding names the action, the recommended target SHA and why it was chosen,
+and every file, line, and SHA where the action appears.
+
+## Valid example
+
+Both the workflow and the composite action pin `actions/setup-node` to the same
+commit SHA, while local and `docker://` references are ignored:
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on: [push]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@2222222222222222222222222222222222222222 # v4
+      - uses: ./.github/actions/setup-env
+      - uses: docker://alpine:3.20
+```
+
+```yaml
+# .github/actions/setup-env/action.yml
+name: Setup Env
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@2222222222222222222222222222222222222222 # v4
+```
+
+## Counterexample
+
+The workflow pins `actions/setup-node` to `# v4`, while the composite action
+still pins it to an older `# v3` SHA. The rule reports the composite action pin
+and recommends standardizing on the `# v4` SHA:
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on: [push]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@2222222222222222222222222222222222222222 # v4
+```
+
+```yaml
+# .github/actions/setup-env/action.yml
+name: Setup Env
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@1111111111111111111111111111111111111111 # v3
+```
+
+## Related rules
+
+[`github-actions-pinned-hash`](github-actions-pinned-hash.md) requires each
+remote action reference to be pinned to a 40-character SHA with a version
+comment. [`version-pin-consistency`](version-pin-consistency.md) compares tool
+version strings against a canonical manifest file.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-consistent-action-pins.md).

@@ -1,0 +1,9 @@
+name: Line Suppressed
+on: [workflow_dispatch]
+jobs:
+  legacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@1111111111111111111111111111111111111111 # no-mistakes-disable-line github-actions-consistent-action-pins: pinned for legacy node
+      # no-mistakes-disable-next-line github-actions-consistent-action-pins: pinned with version comment
+      - uses: actions/setup-node@3333333333333333333333333333333333333333 # v3

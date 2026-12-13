@@ -1,0 +1,10 @@
+name: CI
+on: [push]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v4
+      - uses: actions/setup-node@2222222222222222222222222222222222222222 # v4
+      - uses: ./.github/actions/setup-env
+      - uses: docker://alpine:3.20

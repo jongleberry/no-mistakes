@@ -8,7 +8,7 @@ use std::path::Path;
 
 mod fallback;
 mod yaml_images;
-mod yaml_uses;
+pub(crate) mod yaml_uses;
 
 pub const RULE_ID: &str = "github-actions-pinned-hash";
 

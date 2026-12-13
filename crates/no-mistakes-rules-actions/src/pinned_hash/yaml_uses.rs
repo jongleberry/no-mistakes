@@ -15,6 +15,46 @@ pub(super) struct ActionUse<'doc> {
     pub(super) continuation_quote: Option<char>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct CollectedActionUse<'a> {
+    pub(crate) value: &'a str,
+    pub(crate) line: usize,
+    pub(crate) comment: &'a str,
+}
+
+pub(crate) fn collect_action_uses<'a>(
+    doc: &'a Document,
+    start_root: usize,
+    fallback_line_comments: bool,
+    content: &'a str,
+) -> (Vec<CollectedActionUse<'a>>, Vec<usize>) {
+    let source_lines: Vec<&str> = content.lines().collect();
+    let (actions, incomplete) = collect_uses_from_root(doc, start_root, &source_lines);
+    let collected = actions
+        .into_iter()
+        .map(|action| {
+            let comment = doc.comment(action.comment_line).unwrap_or_else(|| {
+                if fallback_line_comments {
+                    source_lines
+                        .get(action.comment_line.saturating_sub(1))
+                        .and_then(|line| {
+                            super::fallback::trailing_comment(line, action.continuation_quote)
+                        })
+                        .unwrap_or("")
+                } else {
+                    ""
+                }
+            });
+            CollectedActionUse {
+                value: action.value,
+                line: action.line,
+                comment,
+            }
+        })
+        .collect();
+    (collected, incomplete)
+}
+
 struct UsesContext<'a> {
     doc: &'a Document,
     start_root: usize,
@@ -80,8 +120,8 @@ fn append_uses_slice(context: &UsesContext<'_>, findings: &mut Vec<RuleFinding>)
         sha_re,
         version_re,
     } = *context;
-    let source_lines: Vec<&str> = content.lines().collect();
-    let (actions, incomplete) = collect_uses_from_root(doc, start_root, &source_lines);
+    let (actions, incomplete) =
+        collect_action_uses(doc, start_root, fallback_line_comments, content);
     findings.extend(incomplete.into_iter().map(|line| RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -96,21 +136,14 @@ fn append_uses_slice(context: &UsesContext<'_>, findings: &mut Vec<RuleFinding>)
         if exempt(action.value) {
             continue;
         }
-        let comment = doc.comment(action.comment_line).unwrap_or_else(|| {
-            if fallback_line_comments {
-                source_lines
-                    .get(action.comment_line.saturating_sub(1))
-                    .and_then(|line| {
-                        super::fallback::trailing_comment(line, action.continuation_quote)
-                    })
-                    .unwrap_or("")
-            } else {
-                ""
-            }
-        });
-        if let Some(finding) =
-            unpinned_finding(file, action.line, action.value, sha_re, version_re, comment)
-        {
+        if let Some(finding) = unpinned_finding(
+            file,
+            action.line,
+            action.value,
+            sha_re,
+            version_re,
+            action.comment,
+        ) {
             findings.push(finding);
         }
     }

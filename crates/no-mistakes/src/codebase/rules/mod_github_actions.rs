@@ -4,6 +4,7 @@ pub mod github_actions_action_timeout_pair;
 pub mod github_actions_cache_key_policy;
 pub mod github_actions_checkout_credentials;
 pub mod github_actions_composite_step_schema;
+pub mod github_actions_consistent_action_pins;
 pub mod github_actions_docker_host_ports;
 pub mod github_actions_download_integrity;
 pub mod github_actions_job_permissions;

@@ -587,6 +587,12 @@ allowlists on `${{ secrets.* }}` references (across `env:`, `with:`, `run:`,
 `secrets:`, `if:`, and called local composite actions) and `secrets: inherit`.
 See [secret allowlist](../rules/github-actions-secret-allowlist.md).
 
+`github-actions-consistent-action-pins` compares every
+`uses: owner/repo[/path]@<40-char-sha>` across `.github/workflows/**` and
+`.github/actions/**/action.{yml,yaml}` and reports each action pinned to more
+than one SHA, recommending the highest `# vN` comment or most frequent SHA.
+See [consistent action pins](../rules/github-actions-consistent-action-pins.md).
+
 The opt-in [coverage-producer-assertion-owner](../rules/coverage-producer-assertion-owner.md) rule checks configured coverage producers for reachable assertions. Uncertain dispatch follows `unanalyzable`. An unmodeled module call does not erase a reached owner.
 
 The opt-in [forbidden-lint-suppressions](../rules/forbidden-lint-suppressions.md)

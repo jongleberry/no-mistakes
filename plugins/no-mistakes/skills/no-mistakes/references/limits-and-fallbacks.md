@@ -119,6 +119,11 @@ or `workflow#job`. Only YAML secret expressions (and local composite actions
 called by governed jobs) are checked; secrets read from an inherited process
 environment inside external scripts are out of scope.
 
+Use [`github-actions-consistent-action-pins`](rules/github-actions-consistent-action-pins.md)
+to require every `.github/workflows/**` and `.github/actions/**/action.{yml,yaml}`
+reference to an action (`owner/repo[/path]@<sha>`) to pin the same commit SHA.
+Local `./` actions, `docker://` refs, and non-SHA tag/branch refs are excluded.
+
 **Workaround:** `rg` for prose, comments, and file types with no graph domain.
 `importers` stays the fast TS/JS-only reverse static-import scan.
 

@@ -1,0 +1,8 @@
+name: Release
+on: [workflow_dispatch]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb # v4
+      - uses: actions/setup-node@2222222222222222222222222222222222222222 # v4

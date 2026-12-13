@@ -83,7 +83,8 @@ secret names and `${{ secrets.* }}` expressions passed via `with.build-args`,
 Node `check()`, and `analyzeProject()` check reports.
 
 Native GitHub Actions checks include opt-in
-[`github-actions-job-permissions`](rules/github-actions-job-permissions.md) and
+[`github-actions-consistent-action-pins`](rules/github-actions-consistent-action-pins.md),
+[`github-actions-job-permissions`](rules/github-actions-job-permissions.md), and
 [`github-actions-secret-allowlist`](rules/github-actions-secret-allowlist.md).
 Rust, CLI `check`, async Node `check()` and `analyzeProject()` check reports use
 the same workflow scope, findings, unresolved policy, and

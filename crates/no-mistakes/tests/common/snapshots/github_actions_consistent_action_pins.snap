@@ -1,0 +1,122 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "exclude-paths": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/setup-env/action.yml",
+          "line": 6,
+          "message": "`actions/setup-node` is pinned to 2 different SHAs; standardize on `2222222222222222222222222222222222222222` (highest version comment `# v4`). Pins: .github/actions/setup-env/action.yml:6 (`1111111111111111111111111111111111111111`, # v3); .github/workflows/ci.yml:8 (`2222222222222222222222222222222222222222`, # v4); .github/workflows/release.yml:8 (`2222222222222222222222222222222222222222`, # v4)",
+          "rule": "github-actions-consistent-action-pins",
+          "sourceLine": "- uses: actions/setup-node@1111111111111111111111111111111111111111 # v3"
+        },
+        {
+          "file": ".github/workflows/release.yml",
+          "line": 7,
+          "message": "`actions/checkout` is pinned to 2 different SHAs; standardize on `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa` (most frequent: 2 of 3 pins). Pins: .github/actions/setup-env/action.yml:5 (`aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`, # v4); .github/workflows/ci.yml:7 (`aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`, # v4); .github/workflows/release.yml:7 (`bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`, # v4)",
+          "rule": "github-actions-consistent-action-pins",
+          "sourceLine": "- uses: actions/checkout@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb # v4"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "suppression": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unresolved-advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/malformed.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-consistent-action-pins: cannot parse YAML: did not find expected ',' or ']' at line 2 column 1, while parsing a flow sequence at line 1 column 7; repair source syntax so this check can verify the file",
+          "rule": "github-actions-consistent-action-pins",
+          "sourceLine": "jobs: [unclosed",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unresolved-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unresolved-report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/malformed.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-consistent-action-pins: cannot parse YAML: did not find expected ',' or ']' at line 2 column 1, while parsing a flow sequence at line 1 column 7; repair source syntax so this check can verify the file",
+          "rule": "github-actions-consistent-action-pins",
+          "sourceLine": "jobs: [unclosed",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: github-actions-consistent-action-pins
+    scope: repository
+    options:
+      unanalyzable: advise

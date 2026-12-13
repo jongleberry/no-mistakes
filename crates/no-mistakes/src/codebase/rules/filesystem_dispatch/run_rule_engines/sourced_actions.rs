@@ -49,6 +49,15 @@ pub(super) fn run(
                 defer_suppression,
             )
         }
+        crate::codebase::rules::GITHUB_ACTIONS_CONSISTENT_ACTION_PINS => {
+            crate::codebase::rules::github_actions_consistent_action_pins::check_with_files_sources_and_deferred_suppression(
+                root,
+                config,
+                files,
+                sources,
+                defer_suppression,
+            )
+        }
         GITHUB_ACTIONS_JOB_TIMEOUTS => {
             github_actions_job_timeouts::check_with_files_and_sources_deferred(
                 root,

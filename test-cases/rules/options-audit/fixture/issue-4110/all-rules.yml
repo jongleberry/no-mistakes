@@ -34,6 +34,7 @@ rules:
   - {rule: github-actions-cache-setup-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-checkout-credentials, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-composite-step-schema, scope: repository, options: {bogusOption: true}}
+  - {rule: github-actions-consistent-action-pins, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-docker-host-ports, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-download-integrity, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-env-policy, scope: repository, options: {bogusOption: true}}

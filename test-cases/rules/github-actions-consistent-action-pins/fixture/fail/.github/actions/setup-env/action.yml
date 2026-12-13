@@ -1,0 +1,6 @@
+name: Setup Env
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v4
+    - uses: actions/setup-node@1111111111111111111111111111111111111111 # v3

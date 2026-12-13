@@ -1,0 +1,8 @@
+# no-mistakes-disable-file github-actions-consistent-action-pins: archived release workflow
+name: File Suppressed
+on: [workflow_dispatch]
+jobs:
+  archived:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@4444444444444444444444444444444444444444 # v2

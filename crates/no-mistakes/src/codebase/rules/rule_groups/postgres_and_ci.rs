@@ -60,6 +60,7 @@ pub(super) const GITHUB_ACTIONS_RULES: &[&str] = &[
     "github-actions-cache-setup-policy",
     "github-actions-checkout-credentials",
     "github-actions-composite-step-schema",
+    "github-actions-consistent-action-pins",
     "github-actions-docker-host-ports",
     "github-actions-download-integrity",
     "github-actions-env-policy",

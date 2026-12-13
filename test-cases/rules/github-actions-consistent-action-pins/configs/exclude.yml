@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: github-actions-consistent-action-pins
+    scope: repository
+    options:
+      excludePaths:
+        - .github/actions/setup-env/action.yml
+        - .github/workflows/release.yml

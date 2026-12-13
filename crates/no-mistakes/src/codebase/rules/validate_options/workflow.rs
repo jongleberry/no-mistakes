@@ -24,6 +24,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         composite_step_schema,
     ),
     (
+        rules::github_actions_consistent_action_pins::RULE_ID,
+        consistent_action_pins,
+    ),
+    (
         rules::github_actions_job_permissions::RULE_ID,
         job_permissions,
     ),
@@ -76,6 +80,17 @@ fn composite_step_schema(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()
     let options: rules::github_actions_composite_step_schema::Options =
         rule.strict_rule_options()?;
     includes(&rule.rule, &options.include)
+}
+
+fn consistent_action_pins(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
+    let options: rules::github_actions_consistent_action_pins::Options =
+        rule.strict_rule_options()?;
+    globs(
+        &rule.rule,
+        "excludePaths",
+        &options.exclude_paths,
+        |pattern| pattern,
+    )
 }
 
 fn pinned_hash(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {

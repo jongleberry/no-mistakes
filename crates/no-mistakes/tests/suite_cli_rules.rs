@@ -188,6 +188,8 @@ mod cli_gha_snapshot_action_timeout_pair;
 mod cli_gha_snapshot_checkout_credentials;
 #[path = "cli_gha_snapshot_composite_step_schema.rs"]
 mod cli_gha_snapshot_composite_step_schema;
+#[path = "cli_gha_snapshot_consistent_action_pins.rs"]
+mod cli_gha_snapshot_consistent_action_pins;
 #[path = "cli_gha_snapshot_docker_host_ports.rs"]
 mod cli_gha_snapshot_docker_host_ports;
 #[path = "cli_gha_snapshot_download_integrity.rs"]

@@ -188,6 +188,11 @@ rules also run through async `check()` and `analyzeProject()` check reports
 with the same workflow/job allowlist matching, local composite action traversal,
 `options.unanalyzable` handling, and suppressions as CLI `check`.
 
+Configured [`github-actions-consistent-action-pins`](rules/github-actions-consistent-action-pins.md)
+rules run through async `check()` and `analyzeProject()` check reports with the
+same workflow and composite-action pin collection, `options.excludePaths`,
+`options.unanalyzable` handling, and suppressions as CLI `check`.
+
 `no-single-enqueue-in-loop` accepts `singleExportPattern`, `bulkExportPattern`,
 and `moduleGlobs` in the YAML rule options loaded by async `check({ root, config })`
 and `analyzeProject()` check reports. CLI and Node share the prepared call graph

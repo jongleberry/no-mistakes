@@ -584,6 +584,11 @@ none). `options.builtInExemptions` defaults to `["GITHUB_TOKEN"]`. Unlisted
 workflows stay unchecked; dynamic selectors and merges follow
 `options.unanalyzable`.
 
+For [`github-actions-consistent-action-pins`](../rules/github-actions-consistent-action-pins.md),
+`options.excludePaths` defaults to `[]` and skips matching workflow or
+composite action paths before comparing commit SHAs across files. Read and YAML
+parse failures follow `options.unanalyzable`.
+
 For [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md),
 `options.rejectJobAtOrAboveStepSum` defaults to `false`. Enable it to require a
 job timeout below the sum of at least two steps' supported literal timeout

@@ -43,3 +43,14 @@ const fromFactory = makeRegistrar();
 describe("unknown member", fromFactory.options, () => {
   test("seven", () => count());
 });
+
+for (const variant of [{}, {}]) {
+  describe("node variant", variant, () => {
+    test("north", () => navigate());
+    test("south", () => navigate());
+  });
+  browser.describe("browser variant", variant, () => {
+    browser("first page", () => render());
+    browser("second page", () => render());
+  });
+}

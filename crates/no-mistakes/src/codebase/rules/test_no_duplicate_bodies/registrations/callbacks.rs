@@ -68,7 +68,9 @@ fn second_argument(semantic: &Semantic<'_>, runner: Runner, arg: &Argument<'_>) 
                 if scope.symbol_flags(symbol).is_const_variable()
                     && matches!(decl.id, BindingPattern::BindingIdentifier(_)) =>
             {
-                classify(decl.init.as_ref()?.get_inner_expression())
+                decl.init.as_ref().map_or(Second::Unknown, |init| {
+                    classify(init.get_inner_expression())
+                })
             }
             _ => Second::Unknown,
         },

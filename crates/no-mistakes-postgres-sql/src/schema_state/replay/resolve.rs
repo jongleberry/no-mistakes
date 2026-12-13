@@ -138,7 +138,9 @@ pub(super) fn poison_all_defined(
     record_unbound(state, categories, reason, provenance);
 }
 
+mod comment_targets;
 mod comments;
+pub(in crate::schema_state::replay) use comment_targets::may_drop_commented_table;
 pub(super) use comments::{finish_comments, shadowed_comment, unknown_path_gap};
 
 fn record_unbound(

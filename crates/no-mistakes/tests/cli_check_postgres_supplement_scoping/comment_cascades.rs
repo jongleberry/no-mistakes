@@ -1,0 +1,33 @@
+use super::{assert_saved_fixture_report, coverage_scoping_root};
+
+#[test]
+fn comment_cascades_check_json_snapshot() {
+    let root = coverage_scoping_root()
+        .with_file_name("schema-gap-policy")
+        .join("comment-bindings");
+    let cases = [
+        "role-drop",
+        "column-drop",
+        "temp-drop",
+        "other-drop",
+        "fresh-drop",
+        "explicit-drop",
+        "unknown-drop",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let output = assert_saved_fixture_report("comment_cascades", &cases, &[], &[]);
+    for (case, _, _) in cases {
+        let report = &output[case];
+        if matches!(case, "other-drop" | "fresh-drop") {
+            assert_eq!(report["exitCode"], 0, "{case}: {report}");
+        } else {
+            let rules = report["report"]["rules"].as_array().unwrap();
+            assert_eq!(rules.len(), 1, "{case}: {report}");
+            assert_eq!(rules[0]["target"], "unanalyzable");
+            assert!(rules[0]["sourceLine"]
+                .as_str()
+                .unwrap()
+                .starts_with("DROP TABLE"));
+        }
+    }
+}

@@ -21,6 +21,10 @@ pub(in crate::schema_state::replay) fn shadowed_comment(
         } => (table, Some((column, comment))),
         _ => return false,
     };
+    let unresolved = super::relation_key(state, table).is_none();
+    if unresolved {
+        super::comment_targets::record(state, table, false, provenance);
+    }
     if table.schema.is_some() {
         return false;
     }
@@ -33,7 +37,7 @@ pub(in crate::schema_state::replay) fn shadowed_comment(
     // A selected migration can refer to a relation created outside replay.
     // A role schema can be any schema, but a temp shadow alone cannot widen
     // the permanent search path.
-    if super::relation_key(state, table).is_none() {
+    if unresolved {
         let category = if target.is_some() {
             SchemaCoverageCategory::ColumnComments
         } else {
@@ -116,6 +120,7 @@ pub(in crate::schema_state::replay) fn unknown_path_gap(
         } => (table, Some((column, comment))),
         _ => return poison_all_defined(state, categories, reason, provenance),
     };
+    super::comment_targets::record(state, table, true, provenance);
     // The search path hides the schema, but the table and column names
     // still delimit which comments could have changed.
     for rel in state

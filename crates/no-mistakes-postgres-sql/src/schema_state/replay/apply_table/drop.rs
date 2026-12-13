@@ -21,7 +21,8 @@ pub(in crate::schema_state::replay) fn drop_table(
             None => dropped_possible_schema(state, table)
                 .or_else(|| unambiguous_persistent_schema(state, &table.name).map(str::to_owned)),
         };
-        let target_may_exist = !is_proven_absent(state, table) && state.has_relation_opacity();
+        let target_may_exist = !is_proven_absent(state, table)
+            && (state.has_relation_opacity() || resolve::may_drop_commented_table(state, table));
         if let Some(schema) = dropped_schema {
             conditional::retire_unreplayed_drop(
                 state,

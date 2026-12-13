@@ -118,6 +118,9 @@ pub struct SchemaState {
     comment_only_gaps: usize,
     #[serde(skip)]
     comment_schema_start: BTreeMap<String, usize>,
+    /// Unreplayed COMMENT targets by stored name and possible schema, with last replay step.
+    #[serde(skip)]
+    comment_targets: BTreeMap<String, BTreeMap<String, usize>>,
     #[serde(default, skip_serializing_if = "is_zero")]
     enum_label_only_gaps: usize,
     #[serde(default, skip_serializing_if = "is_zero")]

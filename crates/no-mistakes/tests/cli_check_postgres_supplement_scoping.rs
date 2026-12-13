@@ -248,6 +248,8 @@ fn postgres_runtime_table_shapes_check_json_snapshot() {
     }
 }
 
+#[path = "cli_check_postgres_supplement_scoping/comment_cascades.rs"]
+mod comment_cascades;
 #[path = "cli_check_postgres_supplement_scoping/finding_literals.rs"]
 mod finding_literals;
 #[path = "cli_check_postgres_supplement_scoping/schema_gap_policy.rs"]

@@ -2,6 +2,8 @@
 
 Reports a configured queue publish inside an inline transaction callback or
 while a scoped transaction handle is live.
+For a built-in call such as `this.items().slice(1)`, the receiver is local
+when every possible implementation of `items` resolves to repository code.
 
 ## Why and when
 

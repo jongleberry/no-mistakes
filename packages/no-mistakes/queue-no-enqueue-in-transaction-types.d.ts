@@ -19,6 +19,7 @@ export interface QueueNoEnqueueInTransactionBegin {
 
 /** YAML options for the queue-no-enqueue-in-transaction rule. Configure at least one transaction API. */
 export interface QueueNoEnqueueInTransactionOptions {
+  /** Built-in receivers returned by local methods can have multiple known implementations. */
   transactions?: QueueNoEnqueueInTransactionBoundary[];
   beginTransactions?: QueueNoEnqueueInTransactionBegin[];
   publishers: QueueNoEnqueueInTransactionPublisher[];

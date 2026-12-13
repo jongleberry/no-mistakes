@@ -32,6 +32,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let ext_unawaited = rules_path(RULE, "fixture", "imported-external-unawaited");
     let same_file_ext = rules_path(RULE, "fixture", "same-file-external-fetch");
     let identity = rules_path(RULE, "fixture", "checkout-identity");
+    let receivers = rules_path(RULE, "fixture", "open-receivers");
     let flow_shapes = rules_path(RULE, "fixture", "flow-shapes");
 
     let reports = assert_saved_fixture_report(
@@ -183,6 +184,11 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 identity.join(".no-mistakes.yml"),
             ),
             (
+                "open_receivers",
+                receivers.clone(),
+                receivers.join(".no-mistakes.yml"),
+            ),
+            (
                 "flow_shapes",
                 flow_shapes.clone(),
                 flow_shapes.join(".no-mistakes.yml"),
@@ -204,6 +210,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         "connect_release_passed_pool",
         "imported_pool_factory",
         "same_file_helper",
+        "open_receivers",
     ] {
         let report = &reports[case];
         assert_eq!(report["exitCode"], 1, "{case} should report");

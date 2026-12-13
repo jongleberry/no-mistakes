@@ -41,12 +41,25 @@ fn constructed_receivers(
             constructed.insert(id, (scope, call.callee.as_str()));
         }
     }
+    // A named extends clause records the heritage reference on the child
+    // and the identifier in the enclosing scope. Any additional use may
+    // expose the base to an alias, a mixin or an anonymous subclass.
+    let mut references = fx_map();
+    for usage in &file.symbol_references {
+        if let Some(id) = usage.callee_binding_scope
+            .and_then(|scope| scoped_name(bindings, scope, &usage.callee))
+            .filter(|id| children.contains_key(*id))
+        {
+            *references.entry(*id).or_insert(0usize) += 1;
+        }
+    }
     file.abstract_classes
         .iter()
         .filter_map(|base| {
             let direct = children.get(base)?;
             let exclusive = matches!(direct.as_slice(), [child]
-            if !open.contains(base) && !open.contains(child) && !children.contains_key(child));
+            if references.get(base) == Some(&2)
+                && !open.contains(base) && !open.contains(child) && !children.contains_key(child));
             let bindings = direct
                 .iter()
                 .filter_map(|id| constructed.get(id))
@@ -86,7 +99,7 @@ impl CallableFileIndex {
             .iter()
             .filter_map(|call| {
                 let method = call.callee.strip_prefix("super.")?;
-                let (class, is_static) =
+                let (class, is_static, _) =
                     self.enclosing_this_class(call.caller.as_deref(), call.caller_id)?;
                 (!is_static && call.invocation == InvocationKind::Call)
                     .then(|| (class.class_id, method.to_owned()))
@@ -109,15 +122,12 @@ impl CallableFileIndex {
         let ResolvedCallTarget::RepositoryFunction { file, scope } = &site.target else {
             return;
         };
-        let Some((owner, false)) =
+        let Some((owner, false, caller)) =
             self.enclosing_this_class(site.caller.as_deref(), site.caller_id)
         else {
             return;
         };
         let Some(receivers) = owner.receiver.as_deref().filter(|r| !r.exclusive) else {
-            return;
-        };
-        let Some((_, caller)) = site.caller.as_deref().and_then(|s| s.rsplit_once('/')) else {
             return;
         };
         let mut known = Vec::new();

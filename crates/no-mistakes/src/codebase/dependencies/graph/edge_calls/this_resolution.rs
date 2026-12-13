@@ -16,7 +16,7 @@ impl CallableFileIndex {
         if member.is_empty() || member.contains('.') {
             return None;
         }
-        let (class, caller_is_static) = self.enclosing_this_class(caller, caller_id)?;
+        let (class, caller_is_static, _) = self.enclosing_this_class(caller, caller_id)?;
         let start = if receiver == "super" {
             self.unique_class_binding_named(class.local_base.as_deref()?)?
         } else if !caller_is_static {
@@ -27,20 +27,19 @@ impl CallableFileIndex {
         self.resolve_this_member_on_class(start, member, caller_is_static)
     }
 
-    fn enclosing_this_class(
+    fn enclosing_this_class<'a>(
         &self,
-        caller: Option<&str>,
+        caller: Option<&'a str>,
         caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
-    ) -> Option<(&ClassBindingTarget, bool)> {
+    ) -> Option<(&ClassBindingTarget, bool, &'a str)> {
         let mut scope = caller?;
         loop {
             let (parent, method) = scope.rsplit_once('/')?;
             if self.class_scopes.contains(parent) {
                 let class = self.unique_class_binding(parent)?;
-                let caller_method = method.split('/').next()?;
                 let caller_is_static =
-                    self.this_caller_is_static(class, caller_method, caller_id)?;
-                return Some((class, caller_is_static));
+                    self.this_caller_is_static(class, method, caller_id)?;
+                return Some((class, caller_is_static, method));
             }
             scope = parent;
         }

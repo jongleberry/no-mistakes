@@ -13,10 +13,12 @@ An inherited loop follows the instance override when a local abstract class
 has a single directly constructed leaf subclass and neither class is exported.
 A cached `read()` skips the base method's default argument and body. An override
 calling `super.read()` still reaches both, including a query in the default.
-For exported classes or multiple subclasses the check also considers the
-base implementation. A static accessor cannot replace an instance method.
+For exported classes, multiple subclasses or an extra use of the base
+such as passing it to a mixin, the check considers both the base implementation
+and known constructed overrides. A static accessor cannot replace an instance method.
 A subclass replacing the loop contributes its override when it delegates to
-the inherited loop. Each target of a call has its own parameter defaults,
+the inherited loop. This applies to nested callbacks such as `forEach` too.
+Each target of a call has its own parameter defaults,
 so an omitted argument only reaches initializers on that target.
 
 ## Why and when

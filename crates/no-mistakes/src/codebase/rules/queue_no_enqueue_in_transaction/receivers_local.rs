@@ -4,7 +4,7 @@ use super::{
 use crate::codebase::dependencies::extract::{
     CallableId, ImportedBinding, InvocationKind, ValueExpression,
 };
-use crate::codebase::dependencies::graph::ResolvedCallTarget;
+use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallTarget};
 use crate::codebase::rules::queue_no_enqueue_in_transaction::analyze::exact_target;
 use crate::codebase::rules::queue_no_enqueue_in_transaction::builtins;
 use crate::codebase::rules::queue_no_enqueue_in_transaction::reexports::{self, ResolvedApi};
@@ -108,7 +108,16 @@ pub(super) fn inner_call_is_clean(
                                         classify_builtin_site(env, site, inner, tx_owner, depth)
                                             .is_some()
                                     }
-                                    ResolvedCallTarget::Alternatives(_) => false,
+                                    ResolvedCallTarget::Alternatives(_) => {
+                                        !site.has_unknown_target()
+                                            && !site.targets().is_empty()
+                                            && site.targets().all(|candidate| {
+                                                matches!(
+                                                    candidate.target,
+                                                    KnownCallTargetRef::RepositoryFunction { .. }
+                                                )
+                                            })
+                                    }
                                 }
                         })
                     })

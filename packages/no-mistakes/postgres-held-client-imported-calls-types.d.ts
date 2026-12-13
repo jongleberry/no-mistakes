@@ -7,7 +7,10 @@ export interface PostgresHeldClientImportedCallsTransactionHelper {
   poolArgument: number;
 }
 
-/** YAML options for the postgres-held-client-imported-calls rule. */
+/**
+ * YAML options for the postgres-held-client-imported-calls rule.
+ * Calls on a held path follow each known implementation of an instance method.
+ */
 export interface PostgresHeldClientImportedCallsOptions {
   /** Transaction helpers whose inline callback holds a client from the passed pool. */
   transactionHelpers?: PostgresHeldClientImportedCallsTransactionHelper[];

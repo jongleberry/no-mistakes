@@ -213,6 +213,15 @@ fn query_reached_per_item_receiver_dispatch() {
         &[],
         &[],
     );
+    let controls = reports["controls"]["report"]["rules"].as_array().unwrap();
+    assert!(!controls.iter().any(|rule| rule["file"] == "callback.mts"));
+    assert_eq!(
+        controls
+            .iter()
+            .filter(|rule| rule["file"] == "hidden.mts")
+            .count(),
+        3
+    );
     let findings = reports["dispatch"]["report"]["rules"].as_array().unwrap();
     let files = findings
         .iter()

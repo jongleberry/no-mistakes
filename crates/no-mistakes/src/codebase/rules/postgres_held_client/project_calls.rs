@@ -4,7 +4,7 @@ use crate::codebase::dependencies::extract::{
     CallableId, InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
 };
 use crate::codebase::dependencies::graph::{
-    DepGraph, NodeId, ResolvedCallSite, ResolvedCallTarget, TsFactLookup,
+    DepGraph, KnownCallTargetRef, NodeId, ResolvedCallCandidateRef, ResolvedCallSite, TsFactLookup,
 };
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
@@ -68,7 +68,7 @@ pub(super) fn project_call_sites(
                 **receiver = ArgExpr::Array;
             }
         }
-        call_sites.push(CallSite {
+        let mut projected = CallSite {
             caller_id: site.caller_id.map(|id| id.0),
             line: site.line,
             offset: site.offset,
@@ -86,8 +86,18 @@ pub(super) fn project_call_sites(
             },
             arguments,
             spread_at,
-            target: project_call_target(site, path_to_id, facts),
-        });
+            target: CallTarget::Unknown,
+        };
+        if site.alternatives.is_empty() {
+            // Match arguments once per physical call, then follow each candidate.
+            for (index, candidate) in site.targets().enumerate() {
+                if index > 0 {
+                    call_sites.push(projected.clone());
+                }
+                projected.target = project_call_target(candidate, path_to_id, facts);
+            }
+        }
+        call_sites.push(projected);
     }
     call_sites
 }
@@ -116,19 +126,16 @@ pub(super) fn project_arg_expr(expr: &ValueExpression) -> ArgExpr {
 }
 
 fn project_call_target(
-    site: &ResolvedCallSite,
+    candidate: ResolvedCallCandidateRef<'_>,
     path_to_id: &FxHashMap<PathBuf, FileId>,
     facts: &CheckFactMap,
 ) -> CallTarget {
-    if !site.alternatives.is_empty() {
-        return CallTarget::Unknown;
-    }
-    let node_callable_id = match &site.target_node {
+    let node_callable_id = match candidate.node {
         Some(NodeId::Symbol { callable_id, .. }) => *callable_id,
         _ => None,
     };
-    match &site.target {
-        ResolvedCallTarget::ModuleExport {
+    match candidate.target {
+        KnownCallTargetRef::ModuleExport {
             specifier,
             export_path,
             repository_target,
@@ -145,19 +152,19 @@ fn project_call_target(
                                 file: file_id,
                                 callable_id: id.0,
                             },
-                            specifier: Some(specifier.clone()),
-                            export_path: Some(export_path.clone()),
-                            target_export: Some(scope.clone()),
+                            specifier: Some(specifier.to_owned()),
+                            export_path: Some(export_path.to_owned()),
+                            target_export: Some(scope.to_owned()),
                         };
                     }
                 }
             }
             CallTarget::PackageExport {
-                specifier: specifier.clone(),
-                export_path: export_path.clone(),
+                specifier: specifier.to_owned(),
+                export_path: export_path.to_owned(),
             }
         }
-        ResolvedCallTarget::RepositoryFunction { file, scope } => {
+        KnownCallTargetRef::RepositoryFunction { file, scope } => {
             let Some(&file_id) = path_to_id.get(file) else {
                 return CallTarget::Unknown;
             };
@@ -172,7 +179,7 @@ fn project_call_target(
                 },
                 specifier: None,
                 export_path: None,
-                target_export: Some(scope.clone()),
+                target_export: Some(scope.to_owned()),
             }
         }
         _ => CallTarget::Unknown,

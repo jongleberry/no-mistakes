@@ -84,6 +84,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "storage: Quiet/run → Live/read → write"
         },
         {
+          "file": "hidden.mts",
+          "import": "this.read",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Stream/run → Stream/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) this.read() }",
+          "target": "storage: Stream/run → Stream/read → write"
+        },
+        {
+          "file": "hidden.mts",
+          "import": "this.read",
+          "line": 24,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Reader/run → Reader/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) this.read() }",
+          "target": "storage: Reader/run → Reader/read → write"
+        },
+        {
+          "file": "hidden.mts",
+          "import": "this.read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Source/run → Source/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) this.read() }",
+          "target": "storage: Source/run → Source/read → write"
+        },
+        {
           "file": "static.js",
           "import": "this.read",
           "line": 12,

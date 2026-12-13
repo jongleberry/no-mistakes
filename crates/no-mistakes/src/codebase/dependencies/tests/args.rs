@@ -184,7 +184,20 @@ fn vitest_globs_include_test_mts() {
 fn project_discovery_test_filters_escape_literal_paths_and_fallback_when_empty() {
     let root = fixture_root("test-plan-project-discovery");
     let globs = prepared_test_filters(&root, "playwright");
-    assert!(globs.contains(&"e2e/\\[locale\\].pw.ts".to_string()));
+    for escape in [true, false] {
+        let matches = |path: &str| {
+            globs.iter().any(|pattern| {
+                globset::GlobBuilder::new(pattern)
+                    .backslash_escape(escape)
+                    .build()
+                    .unwrap()
+                    .compile_matcher()
+                    .is_match(path)
+            })
+        };
+        assert!(matches("e2e/[locale].pw.ts"));
+        assert!(!matches("e2e/l.pw.ts"));
+    }
 
     let fallback = prepared_test_filters(Path::new("/repo"), "vitest");
     assert!(fallback.contains(&"**/*.test.ts".to_string()));

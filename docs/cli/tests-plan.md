@@ -243,7 +243,7 @@ when no tests match. The fallback reason is
 `Playwright projects could not be resolved statically`. A statically known
 empty spread contributes no tests and causes no warning. A later root spread
 that sets `projects: []` replaces the earlier list with the default project.
-A conditional spread that only sets unrelated options such as retries leaves
+A conditional spread with simple reads and only unrelated options leaves
 selection intact, including `...(enabled && { workers: 1 })` and alternatives
 that spread nothing such as `undefined`, `false` or `null`. Factories returning
 a list or a spread config can hide tests through mutations or earlier return

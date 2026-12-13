@@ -23,6 +23,7 @@ pub(super) fn bind_pattern<'a>(
             bare_var,
             visible_from,
             resolve_at,
+            binding_span: Some(id.span),
             init,
             destructuring: None,
         });
@@ -39,6 +40,7 @@ pub(super) fn bind_pattern<'a>(
             bare_var,
             visible_from,
             resolve_at: visible_from,
+            binding_span: None,
             init: None,
             destructuring: init.map(|expr| (pattern, expr)),
         });
@@ -110,6 +112,7 @@ impl<'a> Collector<'a> {
                 self.mask_iterated_vars(&stmt.left, stmt.body.span().start);
             }
             AstKind::StaticBlock(block) => self.push_span(block.span, ScopeKind::Function),
+            AstKind::TSModuleBlock(block) => self.push_span(block.span, ScopeKind::Function),
             AstKind::SwitchStatement(stmt) => self.switches.push((
                 &stmt.scope_id,
                 Span::new(stmt.discriminant.span().end, stmt.span.end),
@@ -152,6 +155,7 @@ impl<'a> Collector<'a> {
                 | AstKind::ForInStatement(_)
                 | AstKind::ForOfStatement(_)
                 | AstKind::StaticBlock(_)
+                | AstKind::TSModuleBlock(_)
                 | AstKind::SwitchStatement(_)
         ) {
             self.scopes.pop();

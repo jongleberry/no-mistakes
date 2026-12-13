@@ -7,6 +7,9 @@ createWorker("wrapper-unit", (job: { name: string; id?: string }) => {
         attempts: 2, removeOnComplete: true, priority: 3,
       });
       send({}, { deduplication: { id: job.id } });
+      send({}, { deduplication: { id: job.id, mode: "debounce", ttl: getTtl() } });
     }
   }
 });
+
+declare function getTtl(): number;

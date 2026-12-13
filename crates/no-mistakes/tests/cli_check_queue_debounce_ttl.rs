@@ -64,6 +64,7 @@ fn queue_debounce_ttl_check_json_snapshot() {
         followup_jobs,
         vec![
             "alias-mode-finding",
+            "namespace-shadowed-opts-finding",
             "outer-mode-finding",
             "shared-child",
             "template-mode-finding",

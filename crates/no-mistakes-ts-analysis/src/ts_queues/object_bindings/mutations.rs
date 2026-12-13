@@ -10,8 +10,8 @@ pub(super) fn record_node<'a>(bindings: &mut ObjectBindings<'a>, kind: AstKind<'
         AstKind::AssignmentExpression(assign) => record_assignment_target(bindings, &assign.left),
         AstKind::UpdateExpression(update) => record_simple_target(bindings, &update.argument),
         AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-            if let Some(object) = member_object(unary.argument.get_inner_expression()) {
-                record_expr_root(bindings, object);
+            if let Some(member) = unary.argument.get_inner_expression().as_member_expression() {
+                record_expr_root(bindings, member.object());
             }
         }
         AstKind::CallExpression(call) => record_mutating_call(bindings, call),
@@ -20,17 +20,11 @@ pub(super) fn record_node<'a>(bindings: &mut ObjectBindings<'a>, kind: AstKind<'
 }
 
 fn record_assignment_target<'a>(bindings: &mut ObjectBindings<'a>, target: &AssignmentTarget<'a>) {
+    if let Some(simple) = target.as_simple_assignment_target() {
+        record_simple_target(bindings, simple);
+        return;
+    }
     match target {
-        AssignmentTarget::AssignmentTargetIdentifier(id) => {
-            bindings.record_mutated_root(id.name.as_str(), id.span.start);
-        }
-        AssignmentTarget::StaticMemberExpression(m) => record_expr_root(bindings, &m.object),
-        AssignmentTarget::ComputedMemberExpression(m) => record_expr_root(bindings, &m.object),
-        AssignmentTarget::PrivateFieldExpression(m) => record_expr_root(bindings, &m.object),
-        AssignmentTarget::TSAsExpression(e) => record_expr_root(bindings, &e.expression),
-        AssignmentTarget::TSSatisfiesExpression(e) => record_expr_root(bindings, &e.expression),
-        AssignmentTarget::TSNonNullExpression(e) => record_expr_root(bindings, &e.expression),
-        AssignmentTarget::TSTypeAssertion(e) => record_expr_root(bindings, &e.expression),
         AssignmentTarget::ArrayAssignmentTarget(array) => {
             for element in array.elements.iter().flatten() {
                 record_maybe_default(bindings, element);
@@ -55,6 +49,7 @@ fn record_assignment_target<'a>(bindings: &mut ObjectBindings<'a>, target: &Assi
                 record_assignment_target(bindings, &rest.target);
             }
         }
+        _ => {}
     }
 }
 
@@ -62,15 +57,12 @@ fn record_maybe_default<'a>(
     bindings: &mut ObjectBindings<'a>,
     target: &AssignmentTargetMaybeDefault<'a>,
 ) {
-    match target {
-        AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(def) => {
-            record_assignment_target(bindings, &def.binding);
-        }
-        other => {
-            if let Some(target) = other.as_assignment_target() {
-                record_assignment_target(bindings, target);
-            }
-        }
+    let inner = match target {
+        AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(def) => Some(&def.binding),
+        other => other.as_assignment_target(),
+    };
+    if let Some(target) = inner {
+        record_assignment_target(bindings, target);
     }
 }
 
@@ -78,21 +70,16 @@ fn record_simple_target<'a>(
     bindings: &mut ObjectBindings<'a>,
     target: &SimpleAssignmentTarget<'a>,
 ) {
-    match target {
-        SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => {
-            bindings.record_mutated_root(id.name.as_str(), id.span.start);
-        }
-        SimpleAssignmentTarget::StaticMemberExpression(m) => record_expr_root(bindings, &m.object),
-        SimpleAssignmentTarget::ComputedMemberExpression(m) => {
-            record_expr_root(bindings, &m.object)
-        }
-        SimpleAssignmentTarget::PrivateFieldExpression(m) => record_expr_root(bindings, &m.object),
-        SimpleAssignmentTarget::TSAsExpression(e) => record_expr_root(bindings, &e.expression),
-        SimpleAssignmentTarget::TSSatisfiesExpression(e) => {
-            record_expr_root(bindings, &e.expression)
-        }
-        SimpleAssignmentTarget::TSNonNullExpression(e) => record_expr_root(bindings, &e.expression),
-        SimpleAssignmentTarget::TSTypeAssertion(e) => record_expr_root(bindings, &e.expression),
+    if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
+        bindings.record_mutated_root(id.name.as_str(), id.span.start);
+        return;
+    }
+    if let Some(member) = target.as_member_expression() {
+        record_expr_root(bindings, member.object());
+        return;
+    }
+    if let Some(expr) = target.get_expression() {
+        record_expr_root(bindings, expr);
     }
 }
 
@@ -100,23 +87,18 @@ fn record_mutating_call<'a>(
     bindings: &mut ObjectBindings<'a>,
     call: &oxc_ast::ast::CallExpression<'a>,
 ) {
-    let callee = match call.callee.get_inner_expression() {
-        Expression::ChainExpression(chain) => chain.expression.as_member_expression(),
-        expr => expr.as_member_expression(),
-    };
-    let Some(member) = callee else {
+    let Some(member) = expr_member(call.callee.get_inner_expression()) else {
         return;
     };
     let Some(method) = member.static_property_name().and_then(|s| s.as_str()) else {
         return;
     };
     if let Expression::Identifier(id) = member.object().get_inner_expression() {
-        let mutates_first_arg = matches!(
+        if matches!(
             (id.name.as_str(), method),
             ("Object", "assign" | "defineProperty" | "defineProperties")
                 | ("Reflect", "set" | "deleteProperty")
-        );
-        if mutates_first_arg {
+        ) {
             if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
                 record_expr_root(bindings, target);
             }
@@ -142,33 +124,20 @@ fn record_mutating_call<'a>(
 fn record_expr_root<'a>(bindings: &mut ObjectBindings<'a>, mut expr: &Expression<'a>) {
     loop {
         expr = expr.get_inner_expression();
-        match expr {
-            Expression::Identifier(id) => {
-                bindings.record_mutated_root(id.name.as_str(), id.span.start);
-                return;
-            }
-            Expression::ChainExpression(chain) => {
-                if let Some(member) = chain.expression.as_member_expression() {
-                    expr = member.object();
-                } else {
-                    return;
-                }
-            }
-            other => {
-                let Some(object) = member_object(other) else {
-                    return;
-                };
-                expr = object;
-            }
+        if let Expression::Identifier(id) = expr {
+            bindings.record_mutated_root(id.name.as_str(), id.span.start);
+            return;
         }
+        let Some(member) = expr_member(expr) else {
+            return;
+        };
+        expr = member.object();
     }
 }
 
-fn member_object<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b Expression<'a>> {
+fn expr_member<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b oxc_ast::ast::MemberExpression<'a>> {
     match expr {
-        Expression::StaticMemberExpression(m) => Some(&m.object),
-        Expression::ComputedMemberExpression(m) => Some(&m.object),
-        Expression::PrivateFieldExpression(m) => Some(&m.object),
-        _ => None,
+        Expression::ChainExpression(chain) => chain.expression.as_member_expression(),
+        other => other.as_member_expression(),
     }
 }

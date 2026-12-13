@@ -154,7 +154,7 @@ fn returned_wrapper_preserves_worker_job_deduplication() {
             .iter()
             .filter(|finding| finding.file == "feedback.ts")
             .count(),
-        1,
+        2,
         "{report:#?}"
     );
     assert!(report
@@ -163,6 +163,17 @@ fn returned_wrapper_preserves_worker_job_deduplication() {
         .any(|finding| finding.kind == "self-dedup-enqueue"
             && finding.file == "feedback.ts"
             && finding.line == 9));
+    assert!(report
+        .check
+        .iter()
+        .any(|finding| finding.kind == "self-dedup-enqueue"
+            && finding.file == "feedback.ts"
+            && finding.line == 10));
+    assert!(report.diagnostics.iter().any(|diagnostic| {
+        diagnostic.file == "feedback.ts"
+            && diagnostic.line == 10
+            && diagnostic.message.contains("debounce-ttl was not judged")
+    }));
     assert!(report
         .check
         .iter()

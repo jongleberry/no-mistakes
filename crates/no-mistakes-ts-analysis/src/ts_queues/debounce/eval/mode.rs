@@ -51,6 +51,7 @@ pub(super) fn immutable_const_init<'a>(
     id: &IdentifierReference<'_>,
     at: u32,
 ) -> Option<(&'a Expression<'a>, u32)> {
+    let mut expected_span = None;
     if let Some(scoping) = evaluator.scoping {
         let symbol = evaluator.referenced_symbol(id)?;
         if !scoping.symbol_flags(symbol).is_const_variable()
@@ -60,9 +61,12 @@ pub(super) fn immutable_const_init<'a>(
         {
             return None;
         }
+        expected_span = Some(scoping.symbol_span(symbol));
     }
     let binding = evaluator.object_bindings.lookup(id.name.as_str(), at)?;
-    if evaluator.object_bindings.is_mutated(binding.resolve_at) {
+    if expected_span.is_some_and(|span| binding.binding_span != Some(span))
+        || evaluator.object_bindings.is_mutated(binding.resolve_at)
+    {
         return None;
     }
     let init = binding.init?;

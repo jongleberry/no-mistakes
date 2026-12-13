@@ -164,6 +164,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cases.ts",
+          "job": "namespace-shadowed-opts-finding",
+          "kind": "debounce-ttl",
+          "line": 107,
+          "message": "deduplication ttl is ignored when mode is debounce",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await queue.add(\"namespace-shadowed-opts-finding\", {}, nsShadowedOpts);"
+        },
+        {
+          "file": "cases.ts",
           "job": "outer-mode-finding",
           "kind": "debounce-ttl",
           "line": 14,
@@ -176,7 +186,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "cases.ts",
           "job": "shared-child",
           "kind": "debounce-ttl",
-          "line": 115,
+          "line": 145,
           "message": "deduplication ttl is ignored when mode is debounce",
           "queueFile": null,
           "queueName": null,

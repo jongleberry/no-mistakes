@@ -215,6 +215,7 @@ fn followup_cases_scope_modes_abstain_on_mutations_and_accept_absent_options() {
                 "outer-mode-finding",
                 "alias-mode-finding",
                 "template-mode-finding",
+                "namespace-shadowed-opts-finding",
             ][..],
         ),
         (
@@ -228,6 +229,10 @@ fn followup_cases_scope_modes_abstain_on_mutations_and_accept_absent_options() {
                 "mutated-destructured-opts",
                 "mutated-update-dedup",
                 "mutated-cast-dedup",
+                "mutated-delete-dedup",
+                "mutated-array-target",
+                "mutated-array-rest-target",
+                "mutated-obj-rest-target",
             ][..],
         ),
     ] {

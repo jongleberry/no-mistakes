@@ -123,10 +123,7 @@ pub(super) fn dedup<'a>(
         ),
         DebounceTtlVerdict::Abstain => (Vec::new(), true),
     };
-    if abstained {
-        return (false, checks, true);
-    }
-    (closed && dedup_id_token(visitor, value), checks, false)
+    (closed && dedup_id_token(visitor, value), checks, abstained)
 }
 
 fn closed_dedup<'a>(value: &'a Expression<'a>) -> bool {

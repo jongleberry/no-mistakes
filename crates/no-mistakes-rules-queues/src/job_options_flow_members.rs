@@ -154,40 +154,22 @@ pub(super) fn resolve_child_binding<'a>(
     let Expression::Identifier(id) = expr.get_inner_expression() else {
         return ChildBinding::Unknown;
     };
-    let Some(binding) = bindings.lookup(id.name.as_str(), id.span.start) else {
-        return ChildBinding::Unknown;
-    };
-    if bindings.is_mutated(binding.resolve_at) {
-        return ChildBinding::Mutated;
-    }
-    let Some(value) = binding.value() else {
-        return ChildBinding::Unknown;
-    };
-    bound_object(value, bindings, 0)
-}
-
-fn bound_object<'a>(
-    expr: &'a Expression<'a>,
-    bindings: &ObjectBindings<'a>,
-    depth: u8,
-) -> ChildBinding<'a> {
-    if depth > 8 {
-        return ChildBinding::Unknown;
-    }
-    match expr.get_inner_expression() {
-        Expression::ObjectExpression(object) => ChildBinding::Object(object),
-        Expression::Identifier(id) => {
-            let Some(binding) = bindings.lookup(id.name.as_str(), id.span.start) else {
-                return ChildBinding::Unknown;
-            };
-            if bindings.is_mutated(binding.resolve_at) {
-                return ChildBinding::Mutated;
-            }
-            let Some(value) = binding.value() else {
-                return ChildBinding::Unknown;
-            };
-            bound_object(value, bindings, depth + 1)
+    let mut id = id.as_ref();
+    for _ in 0..=8 {
+        let Some(binding) = bindings.lookup(id.name.as_str(), id.span.start) else {
+            return ChildBinding::Unknown;
+        };
+        if bindings.is_mutated(binding.resolve_at) {
+            return ChildBinding::Mutated;
         }
-        _ => ChildBinding::Unknown,
+        let Some(value) = binding.value() else {
+            return ChildBinding::Unknown;
+        };
+        match value.get_inner_expression() {
+            Expression::ObjectExpression(object) => return ChildBinding::Object(object),
+            Expression::Identifier(next) => id = next.as_ref(),
+            _ => return ChildBinding::Unknown,
+        }
     }
+    ChildBinding::Unknown
 }

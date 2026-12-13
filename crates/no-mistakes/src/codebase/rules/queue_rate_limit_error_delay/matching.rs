@@ -5,14 +5,6 @@ use crate::codebase::rules::no_single_enqueue_in_loop::modules::{
 };
 use crate::codebase::ts_source::facts::TsFileFacts;
 
-#[cfg(test)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum TargetFit {
-    All,
-    None,
-    Mixed,
-}
-
 pub(super) struct SiteTargetClassification<'a> {
     pub(super) matched: Vec<&'a Target>,
     pub(super) has_unconfigured: bool,
@@ -58,32 +50,6 @@ pub(super) fn classify_site_targets<'a>(
     SiteTargetClassification {
         matched,
         has_unconfigured,
-    }
-}
-
-#[cfg(test)]
-pub(super) fn target_fit(
-    graph: &DepGraph,
-    target: &Target,
-    site: &ResolvedCallSite,
-    resolved: &ResolvedModules,
-) -> TargetFit {
-    if site.has_unknown_target() || site.targets().is_empty() {
-        return TargetFit::None;
-    }
-    let mut matched = false;
-    let mut missed = false;
-    for candidate in site.targets() {
-        if candidate_matches_target(graph, target, candidate, resolved) {
-            matched = true;
-        } else {
-            missed = true;
-        }
-    }
-    match (matched, missed) {
-        (true, false) => TargetFit::All,
-        (true, true) => TargetFit::Mixed,
-        (false, _) => TargetFit::None,
     }
 }
 

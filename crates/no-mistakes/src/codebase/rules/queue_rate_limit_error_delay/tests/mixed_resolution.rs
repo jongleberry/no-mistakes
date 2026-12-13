@@ -1,4 +1,4 @@
-use super::super::matching::{classify_site_targets, target_fit, TargetFit};
+use super::super::matching::classify_site_targets;
 use super::super::options::{DelaySpec, Target};
 use super::super::scan::{scan, ScanInput};
 use super::instance_target;
@@ -74,19 +74,22 @@ fn mixed_candidates_are_neither_a_full_match_nor_a_miss() {
         )]),
         ..Default::default()
     };
-    let target = instance_target("delayMs");
-    let fit = |targets| target_fit(&graph, &target, &site(targets), &resolved);
+    let targets = [instance_target("delayMs")];
+    let classify = |candidates| {
+        let result = classify_site_targets(&graph, &targets, &site(candidates), &resolved);
+        (result.matched.len(), result.has_unconfigured)
+    };
     assert_eq!(
-        fit(vec![
+        classify(vec![
             export("/repo/src/glide-mq.ts"),
             export("/repo/src/also-glide.ts"),
         ]),
-        TargetFit::All
+        (1, false)
     );
-    assert_eq!(fit(vec![other()]), TargetFit::None);
+    assert_eq!(classify(vec![other()]), (0, true));
     assert_eq!(
-        fit(vec![export("/repo/src/glide-mq.ts"), other()]),
-        TargetFit::Mixed
+        classify(vec![export("/repo/src/glide-mq.ts"), other()]),
+        (1, true)
     );
 }
 

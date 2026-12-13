@@ -96,13 +96,7 @@ fn note_flow_node<'a>(
         return;
     }
     if *remaining == 0 {
-        crate::extract_debounce::emit_verdict(
-            visitor,
-            crate::extract_debounce::DebounceTtlVerdict::Abstain,
-            crate::source::line_number(visitor.source, start),
-            None,
-        );
-        push_site(visitor, start, None, None, None, JobOptionEvidence::open());
+        abstain_flow_node(visitor, start, None);
         return;
     }
     *remaining -= 1;
@@ -161,20 +155,7 @@ fn note_children<'a>(
                 note_flow_node(visitor, object, seen, remaining);
             }
             members::ChildBinding::Mutated => {
-                crate::extract_debounce::emit_verdict(
-                    visitor,
-                    crate::extract_debounce::DebounceTtlVerdict::Abstain,
-                    crate::source::line_number(visitor.source, element.span().start),
-                    None,
-                );
-                push_site(
-                    visitor,
-                    element.span().start,
-                    None,
-                    queue_name.clone(),
-                    None,
-                    JobOptionEvidence::open(),
-                );
+                abstain_flow_node(visitor, element.span().start, queue_name.clone());
             }
             members::ChildBinding::Unknown => {
                 push_site(
@@ -188,4 +169,21 @@ fn note_children<'a>(
             }
         }
     }
+}
+
+fn abstain_flow_node(visitor: &mut QueueVisitor<'_>, start: u32, queue_name: Option<String>) {
+    crate::extract_debounce::emit_verdict(
+        visitor,
+        crate::extract_debounce::DebounceTtlVerdict::Abstain,
+        crate::source::line_number(visitor.source, start),
+        None,
+    );
+    push_site(
+        visitor,
+        start,
+        None,
+        queue_name,
+        None,
+        JobOptionEvidence::open(),
+    );
 }

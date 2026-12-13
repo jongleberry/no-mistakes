@@ -59,6 +59,28 @@ export async function mutatedBindingCases(): Promise<void> {
   const castMutated = { id: "m7", mode: "debounce", ttl: 1000 };
   (castMutated as { mode: string }).mode = "simple";
   await queue.add("mutated-cast-dedup", {}, { deduplication: castMutated });
+
+  const deletedDedup: { id: string; mode?: string; ttl: number } = {
+    id: "m8",
+    mode: "debounce",
+    ttl: 1000,
+  };
+  delete deletedDedup.mode;
+  await queue.add("mutated-delete-dedup", {}, { deduplication: deletedDedup });
+
+  const arrMutated = { id: "m9", mode: "debounce", ttl: 1000 };
+  const restMutated = { id: "m10", mode: "debounce", ttl: 1000 };
+  [arrMutated.mode = "simple", ...restMutated.id] = ["simple"];
+  await queue.add("mutated-array-target", {}, { deduplication: arrMutated });
+  await queue.add("mutated-array-rest-target", {}, { deduplication: restMutated });
+
+  const objRestMutated: { id: string; mode: string; ttl: number; extra?: object } = {
+    id: "m11",
+    mode: "debounce",
+    ttl: 1000,
+  };
+  ({ ...objRestMutated.extra } = { a: 1 });
+  await queue.add("mutated-obj-rest-target", {}, { deduplication: objRestMutated });
 }
 
 // Batch 3 & 4: known-absent options and non-object literal const dedup stay clean.
@@ -68,6 +90,13 @@ const NULL_OPTS_ALIAS = NULL_OPTS;
 const NULL_DEDUP = null;
 const STR_DEDUP = "id-only";
 
+// Namespace constant with the same name must not mask the outer options constant.
+const nsShadowedOpts = { deduplication: { id: "ns1", mode: "debounce", ttl: 1000 } };
+namespace Defaults {
+  export const nsShadowedOpts = undefined;
+}
+void Defaults;
+
 export async function absentAndNonObjectCases(): Promise<void> {
   await queue.add("inline-undef-opts", {}, undefined);
   await queue.add("inline-null-opts", {}, null as unknown as object);
@@ -75,6 +104,7 @@ export async function absentAndNonObjectCases(): Promise<void> {
   await queue.add("const-null-opts", {}, NULL_OPTS_ALIAS as unknown as object);
   await queue.add("const-null-dedup", {}, { deduplication: NULL_DEDUP as unknown as object });
   await queue.add("const-str-dedup", {}, { deduplication: STR_DEDUP as unknown as object });
+  await queue.add("namespace-shadowed-opts-finding", {}, nsShadowedOpts);
   const q1 = new Queue("q-undef", undefined);
   const q2 = new Queue("q-null", null as unknown as object);
   void q1;

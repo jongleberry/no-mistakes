@@ -18,6 +18,7 @@ pub struct ObjectBinding<'a> {
     bare_var: bool,
     pub visible_from: u32,
     pub resolve_at: u32,
+    pub binding_span: Option<Span>,
     pub init: Option<&'a Expression<'a>>,
     pub destructuring: Option<(&'a BindingPattern<'a>, &'a Expression<'a>)>,
 }
@@ -105,6 +106,7 @@ impl<'a> Collector<'a> {
             bare_var: false,
             visible_from,
             resolve_at: visible_from,
+            binding_span: None,
             init: None,
             destructuring: None,
         });

@@ -34,6 +34,17 @@ expression: "serde_json::to_string_pretty(&result).unwrap()"
       "rawPath": "/api/users/:id",
       "queryParams": [],
       "framework": "express"
+    },
+    {
+      "file": "backend/profiles.ts",
+      "line": 13,
+      "method": "get",
+      "route": "/files/*",
+      "rawPath": "/files/:path*",
+      "queryParams": [
+        "download"
+      ],
+      "framework": "express"
     }
   ],
   "edges": [
@@ -53,6 +64,11 @@ expression: "serde_json::to_string_pretty(&result).unwrap()"
       "kind": "server-route"
     },
     {
+      "from": "backend/profiles.ts",
+      "to": "/files/*",
+      "kind": "server-route"
+    },
+    {
       "from": "client.go",
       "to": "/api/team/*",
       "kind": "client-call"
@@ -60,6 +76,11 @@ expression: "serde_json::to_string_pretty(&result).unwrap()"
     {
       "from": "web/client.ts",
       "to": "/api/team/*",
+      "kind": "client-call"
+    },
+    {
+      "from": "web/client.ts",
+      "to": "/files/*",
       "kind": "client-call"
     },
     {
@@ -99,6 +120,15 @@ expression: "serde_json::to_string_pretty(&result).unwrap()"
         "method": "get",
         "route": "/api/users/*",
         "queryParams": []
+      },
+      {
+        "file": "backend/profiles.ts",
+        "line": 13,
+        "method": "get",
+        "route": "/files/*",
+        "queryParams": [
+          "download"
+        ]
       }
     ],
     "clientRefs": [
@@ -120,6 +150,15 @@ expression: "serde_json::to_string_pretty(&result).unwrap()"
           "include"
         ],
         "matchedRoute": null
+      },
+      {
+        "file": "web/client.ts",
+        "line": 10,
+        "route": "/files",
+        "queryParams": [
+          "download"
+        ],
+        "matchedRoute": "/files/*"
       },
       {
         "file": "web/mounted.ts",

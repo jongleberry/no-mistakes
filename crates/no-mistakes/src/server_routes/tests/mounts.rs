@@ -125,7 +125,9 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
         framework: Framework::Express,
     };
     let prefixes = super::mounts::prefixes_for(&site, &facts, &mounts);
-    assert!(prefixes.iter().any(|prefix| prefix.reported.contains("localExport")));
+    assert!(prefixes
+        .iter()
+        .any(|prefix| prefix.reported.contains("localExport")));
 
     let missing_parent = [super::mounts::ResolvedMount {
         parent_file: PathBuf::from("/repo/missing.ts"),
@@ -164,18 +166,14 @@ fn report_builder_includes_diagnostics_and_dynamic_summary() {
     });
 
     let tsconfig = crate::codebase::ts_resolver::TsConfig {
-            dir: root.clone(),
-            paths_dir: root.clone(),
-            paths: Vec::new(),
-            base_url: None,
-        };
+        dir: root.clone(),
+        paths_dir: root.clone(),
+        paths: Vec::new(),
+        base_url: None,
+    };
     let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
-    let report = graph::build_report_with_resolver(
-        &root,
-        &HashMap::from([(file, facts)]),
-        None,
-        &resolver,
-    );
+    let report =
+        graph::build_report_with_resolver(&root, &HashMap::from([(file, facts)]), None, &resolver);
     assert_eq!(report.diagnostics[0].file, "api.ts");
     assert_eq!(report.diagnostics[0].line, 3);
     assert_eq!(report.summary.dynamic_routes, 1);
@@ -337,8 +335,12 @@ fn mount_resolver_covers_local_imported_fallback_and_recursive_prefixes() {
         .any(|mount| mount.child_file == grand && mount.child == "onlyRouter"));
 
     let prefixes = super::mounts::prefixes_for(&facts[&grand].routes[0], &facts, &mounts);
-    assert!(prefixes.iter().any(|prefix| prefix.reported == "/api/nested"));
-    assert!(prefixes.iter().any(|prefix| prefix.reported == "/root/api/nested"));
+    assert!(prefixes
+        .iter()
+        .any(|prefix| prefix.reported == "/api/nested"));
+    assert!(prefixes
+        .iter()
+        .any(|prefix| prefix.reported == "/root/api/nested"));
 }
 
 #[test]
@@ -353,7 +355,10 @@ fn mount_resolver_stops_optional_prefix_cycles_and_keeps_shared_ancestors() {
             prefixes: vec!["/root".to_string()],
         },
     );
-    let facts = HashMap::from([(parent.clone(), parent_facts), (child.clone(), FileFacts::default())]);
+    let facts = HashMap::from([
+        (parent.clone(), parent_facts),
+        (child.clone(), FileFacts::default()),
+    ]);
     let optional_cycle = [
         super::mounts::ResolvedMount {
             parent_file: parent.clone(),
@@ -394,45 +399,17 @@ fn mount_resolver_stops_optional_prefix_cycles_and_keeps_shared_ancestors() {
     let branch_a = PathBuf::from("/repo/branch_a.ts");
     let branch_b = PathBuf::from("/repo/branch_b.ts");
     let shared_mounts = [
-        super::mounts::ResolvedMount {
-            parent_file: super_root,
-            parent: "app".to_string(),
-            child_file: root.clone(),
-            child: "api".to_string(),
-            prefix: "/api".to_string(),
-        },
-        super::mounts::ResolvedMount {
-            parent_file: root.clone(),
-            parent: "api".to_string(),
-            child_file: branch_a.clone(),
-            child: "router".to_string(),
-            prefix: "/a".to_string(),
-        },
-        super::mounts::ResolvedMount {
-            parent_file: root,
-            parent: "api".to_string(),
-            child_file: branch_b.clone(),
-            child: "router".to_string(),
-            prefix: "/b".to_string(),
-        },
-        super::mounts::ResolvedMount {
-            parent_file: branch_a,
-            parent: "router".to_string(),
-            child_file: child.clone(),
-            child: "actual".to_string(),
-            prefix: "/items".to_string(),
-        },
-        super::mounts::ResolvedMount {
-            parent_file: branch_b,
-            parent: "router".to_string(),
-            child_file: child,
-            child: "actual".to_string(),
-            prefix: "/records".to_string(),
-        },
+        resolved_mount(&super_root, "app", &root, "api", "/api"),
+        resolved_mount(&root, "api", &branch_a, "router", "/a"),
+        resolved_mount(&root, "api", &branch_b, "router", "/b"),
+        resolved_mount(&branch_a, "router", &child, "actual", "/items"),
+        resolved_mount(&branch_b, "router", &child, "actual", "/records"),
     ];
     let shared_prefixes = super::mounts::prefixes_for(&site, &HashMap::new(), &shared_mounts);
     assert!(shared_prefixes.iter().any(|p| p.reported == "/api/a/items"));
-    assert!(shared_prefixes.iter().any(|p| p.reported == "/api/b/records"));
+    assert!(shared_prefixes
+        .iter()
+        .any(|p| p.reported == "/api/b/records"));
 }
 
 #[test]
@@ -441,38 +418,75 @@ fn mount_resolver_memoizes_deep_diamond_acyclic_mounts() {
     let layer_file = |layer: usize, side: &str| PathBuf::from(format!("/repo/l{layer}_{side}.ts"));
     let leaf = PathBuf::from("/repo/leaf.ts");
     for side in ["a", "b"] {
-        mounts.push(super::mounts::ResolvedMount {
-            parent_file: layer_file(0, side),
-            parent: "r".to_string(),
-            child_file: leaf.clone(),
-            child: "leaf".to_string(),
-            prefix: String::new(),
-        });
+        mounts.push(resolved_mount(&layer_file(0, side), "r", &leaf, "leaf", ""));
     }
     for layer in 0..24 {
         for parent_side in ["a", "b"] {
             for child_side in ["a", "b"] {
-                mounts.push(super::mounts::ResolvedMount {
-                    parent_file: layer_file(layer + 1, parent_side),
-                    parent: "r".to_string(),
-                    child_file: layer_file(layer, child_side),
-                    child: "r".to_string(),
-                    prefix: String::new(),
-                });
+                mounts.push(resolved_mount(
+                    &layer_file(layer + 1, parent_side),
+                    "r",
+                    &layer_file(layer, child_side),
+                    "r",
+                    "",
+                ));
             }
         }
     }
-    let site = RouteSite {
-        file: leaf,
-        line: 1,
-        binding: "leaf".to_string(),
-        method: "get".to_string(),
-        raw_path: "/item".to_string(),
-        path: "/item".to_string(),
-        query_params: Vec::new(),
-        framework: Framework::Express,
-    };
-    let prefixes = super::mounts::prefixes_for(&site, &HashMap::new(), &mounts);
+    let prefixes = super::mounts::prefixes_for(&leaf_site(leaf, "leaf"), &HashMap::new(), &mounts);
     assert_eq!(prefixes.len(), 1);
     assert_eq!(prefixes[0].reported, "/");
+}
+
+#[test]
+fn mount_resolver_preserves_acyclic_paths_through_shared_cyclic_nodes() {
+    let file = |name: &str| PathBuf::from(format!("/repo/{name}.ts"));
+    let mounts: Vec<_> = [
+        ("a", "s", "/a"),
+        ("b", "s", "/a"),
+        ("c", "a", "/x"),
+        ("c", "b", "/x"),
+        ("a", "c", "/y"),
+        ("e", "a", "/z"),
+    ]
+    .into_iter()
+    .map(|(parent, child, prefix)| {
+        resolved_mount(&file(parent), parent, &file(child), child, prefix)
+    })
+    .collect();
+    let prefixes =
+        super::mounts::prefixes_for(&leaf_site(file("s"), "s"), &HashMap::new(), &mounts);
+    assert!(
+        prefixes.iter().any(|prefix| prefix.reported == "/z/y/x/a"),
+        "expected /z/y/x/a from S -> B -> C -> A -> E: {prefixes:#?}"
+    );
+}
+
+fn resolved_mount(
+    parent_file: &Path,
+    parent: &str,
+    child_file: &Path,
+    child: &str,
+    prefix: &str,
+) -> super::mounts::ResolvedMount {
+    super::mounts::ResolvedMount {
+        parent_file: parent_file.to_path_buf(),
+        parent: parent.to_string(),
+        child_file: child_file.to_path_buf(),
+        child: child.to_string(),
+        prefix: prefix.to_string(),
+    }
+}
+
+fn leaf_site(file: PathBuf, binding: &str) -> RouteSite {
+    RouteSite {
+        file,
+        line: 1,
+        binding: binding.to_string(),
+        method: "get".to_string(),
+        raw_path: "/leaf".to_string(),
+        path: "/leaf".to_string(),
+        query_params: Vec::new(),
+        framework: Framework::Express,
+    }
 }

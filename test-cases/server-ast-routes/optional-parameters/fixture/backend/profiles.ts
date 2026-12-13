@@ -9,3 +9,7 @@ app.get("/api/team/:version?/profiles/:id?", (req, res) => {
 app.get("/api/users/:id?", (_req, res) => {
   res.json({ ok: true });
 });
+
+app.get("/files/:path*", (req, res) => {
+  res.json({ download: req.query.download });
+});

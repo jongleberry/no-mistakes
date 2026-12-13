@@ -10,14 +10,20 @@ pub fn route_defs_from_prepared_facts_with_catalog(
 ) -> Vec<(PathBuf, String)> {
     let root = root.canonicalize().unwrap_or(root.to_path_buf());
     let mut definitions = routes_from_prepared_facts_with_catalog(
-        &root, tsconfig, tsconfig_catalog, route_files, prepared, session,
+        &root,
+        tsconfig,
+        tsconfig_catalog,
+        route_files,
+        prepared,
+        session,
     )
     .into_iter()
-    .map(|route| {
-        (
-            crate::config::resolve(&root, Path::new(&route.file)),
-            route.route,
-        )
+    .flat_map(|route| {
+        let file = crate::config::resolve(&root, Path::new(&route.file));
+        route
+            .client_matching_patterns()
+            .map(|pattern| (file.clone(), pattern.into_owned()))
+            .collect::<Vec<_>>()
     })
     .collect::<Vec<_>>();
     definitions.sort();

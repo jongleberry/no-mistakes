@@ -131,15 +131,16 @@ struct MountPrefixWalk<'a> {
 }
 
 impl MountPrefixWalk<'_> {
-    fn collect(&mut self, file: &Path, binding: &str, suffix: &RoutePaths) {
+    fn collect(&mut self, file: &Path, binding: &str, suffix: &RoutePaths) -> bool {
         let binding_key = (file.to_path_buf(), binding.to_string());
         let state_key = (file.to_path_buf(), binding.to_string(), suffix.clone());
-        if self.seen_states.contains(&state_key)
-            || !self.active_bindings.insert(binding_key.clone())
-        {
-            return;
+        if self.seen_states.contains(&state_key) {
+            return false;
         }
-        self.seen_states.insert(state_key);
+        if !self.active_bindings.insert(binding_key.clone()) {
+            return true;
+        }
+        let mut truncated_by_cycle = false;
         for mount in self
             .mounts
             .iter()
@@ -159,8 +160,12 @@ impl MountPrefixWalk<'_> {
                         .map(|parent_prefix| prefix.prepend(parent_prefix)),
                 );
             }
-            self.collect(&mount.parent_file, &mount.parent, &prefix);
+            truncated_by_cycle |= self.collect(&mount.parent_file, &mount.parent, &prefix);
         }
         self.active_bindings.remove(&binding_key);
+        if !truncated_by_cycle {
+            self.seen_states.insert(state_key);
+        }
+        truncated_by_cycle
     }
 }

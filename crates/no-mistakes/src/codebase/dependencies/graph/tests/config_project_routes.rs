@@ -96,9 +96,13 @@ fn configured_project_routes_reuse_prepared_server_facts() {
         fact_plan,
         &ts_fact_context_from_options(&root, plan, Some(&options)),
     );
-    assert!(facts[&root.join("backend/api/users.ts")].server_routes.is_some());
+    assert!(facts[&root.join("backend/api/users.ts")]
+        .server_routes
+        .is_some());
     assert!(facts[&root.join("src/client.ts")].server_routes.is_none());
-    assert!(facts[&root.join("backend/api/ignored.test.ts")].server_routes.is_none());
+    assert!(facts[&root.join("backend/api/ignored.test.ts")]
+        .server_routes
+        .is_none());
 
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     let reused = collect_project_server_route_defs(ProjectRouteDefInputs {
@@ -164,7 +168,10 @@ fn prepared_project_route_facts_preserve_imported_mounts_and_test_exclusions() {
         session: &session,
     });
 
-    assert!(reused.contains(&(root.join("backend/api/admin-router.ts"), "/api/admin/*".into())));
+    assert!(reused.contains(&(
+        root.join("backend/api/admin-router.ts"),
+        "/api/admin/*".into()
+    )));
     assert!(reused.iter().all(|(file, route)| {
         file != &root.join("backend/api/ignored.test.ts") && route != "/api/test-only"
     }));
@@ -182,14 +189,15 @@ fn workspace_project_routes_resolve_mount_aliases_with_the_owning_tsconfig() {
         ..GraphBuildPlan::default()
     };
     let framework_plan = crate::codebase::test_discovery::FrameworkPreparationPlan::for_graph(plan);
-    let mut shared = crate::codebase::dependencies::SharedTraversalContext::prepare_with_framework_plan(
-        root.clone(),
-        None,
-        None,
-        plan,
-        framework_plan,
-    )
-    .unwrap();
+    let mut shared =
+        crate::codebase::dependencies::SharedTraversalContext::prepare_with_framework_plan(
+            root.clone(),
+            None,
+            None,
+            plan,
+            framework_plan,
+        )
+        .unwrap();
     let app = root.join("packages/api/src/app.ts");
     let admin_router = root.join("packages/api/src/routers/admin-router.ts");
     let client = root.join("packages/web/src/client.ts");
@@ -233,4 +241,63 @@ fn workspace_project_routes_resolve_mount_aliases_with_the_owning_tsconfig() {
         .is_some_and(|edges| edges.iter().any(|(to, kind)| {
             *kind == EdgeKind::HttpCall && to.as_file() == Some(admin_router.as_path())
         })));
+}
+
+#[test]
+fn project_route_defs_preserve_optional_and_catchall_patterns() {
+    let root =
+        crate::codebase::ts_resolver::normalize_path(&fixture("graph-project-route-optional"));
+    let tsconfig =
+        crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
+    let all_files = GraphFiles::discover(&root).all().to_vec();
+    let options = graph_config_options(&root).unwrap();
+    let plan = GraphBuildPlan {
+        routes: true,
+        ..GraphBuildPlan::default()
+    };
+    let facts = collect_ts_facts_with_context(
+        &all_files,
+        effective_ts_fact_plan(plan, Some(&options)),
+        &ts_fact_context_from_options(&root, plan, Some(&options)),
+    );
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let defs = collect_project_server_route_defs(ProjectRouteDefInputs {
+        root: &root,
+        all_files: &all_files,
+        tsconfig: &tsconfig,
+        tsconfig_catalog: None,
+        route_globset: options.project_route_globset.as_ref().unwrap(),
+        facts: Some(&facts),
+        test_filter: options.test_filter.as_ref(),
+        session: &session,
+    });
+    let users_route = root.join("backend/api/users.mts");
+    assert!(
+        defs.contains(&(users_route.clone(), "/api/users/:id?".into())),
+        "expected optional route pattern: {defs:#?}"
+    );
+    assert!(
+        defs.contains(&(users_route.clone(), "/files/:path*".into())),
+        "expected catch-all route pattern: {defs:#?}"
+    );
+    let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
+    let edges = collect_route_edges(
+        &root,
+        &tsconfig,
+        &resolver,
+        &all_files,
+        Some(&facts),
+        Some(&options),
+    );
+    for client in ["src/users-client.ts", "src/files-client.ts"] {
+        let client_path = root.join(client);
+        assert!(
+            edges.iter().any(|(from, to, kind)| {
+                *kind == EdgeKind::RouteRef
+                    && from.as_file() == Some(client_path.as_path())
+                    && to.as_file() == Some(users_route.as_path())
+            }),
+            "expected RouteRef from {client} to backend/api/users.mts: {edges:#?}"
+        );
+    }
 }

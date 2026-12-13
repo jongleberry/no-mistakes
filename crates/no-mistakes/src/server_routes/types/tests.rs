@@ -1,4 +1,4 @@
-use super::EdgeKind;
+use super::{EdgeKind, Framework, ServerRoute};
 
 #[test]
 fn server_route_edge_kind_display_matches_serialized_kebab_names() {
@@ -11,5 +11,45 @@ fn server_route_edge_kind_display_matches_serialized_kebab_names() {
     assert_eq!(
         serde_json::to_value(EdgeKind::ClientCall).unwrap(),
         serde_json::json!("client-call")
+    );
+}
+
+#[test]
+fn client_matching_patterns_preserve_optional_and_catchall_modifiers() {
+    let route = |normalized: &str, raw_path: &str, matching_paths: Vec<&str>| ServerRoute {
+        file: "server.ts".to_string(),
+        line: 1,
+        method: "get".to_string(),
+        route: normalized.to_string(),
+        raw_path: raw_path.to_string(),
+        query_params: Vec::new(),
+        framework: Framework::Express,
+        matching_paths: matching_paths.into_iter().map(str::to_string).collect(),
+    };
+    let patterns = |server_route: &ServerRoute| -> Vec<String> {
+        server_route
+            .client_matching_patterns()
+            .map(|pattern| pattern.into_owned())
+            .collect()
+    };
+    assert_eq!(
+        patterns(&route("/api/users/*", "/api/users/:id", vec![])),
+        vec!["/api/users/*"]
+    );
+    assert_eq!(
+        patterns(&route("/files/*", "/files/:path*", vec![])),
+        vec!["/files/:path*"]
+    );
+    assert_eq!(
+        patterns(&route("/files/*", "/files/:path+", vec![])),
+        vec!["/files/:path+"]
+    );
+    assert_eq!(
+        patterns(&route(
+            "/api/users/*",
+            "/api/users/:id",
+            vec!["/api/users/:id?"]
+        )),
+        vec!["/api/users/:id?"]
     );
 }

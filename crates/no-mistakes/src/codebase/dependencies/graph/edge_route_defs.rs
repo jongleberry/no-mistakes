@@ -21,11 +21,12 @@ fn project_server_route_defs(
 ) -> Vec<(PathBuf, String)> {
     let mut defs: Vec<_> = routes
         .into_iter()
-        .map(|route| {
-            (
-                no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file),
-                route.route,
-            )
+        .flat_map(|route| {
+            let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
+            route
+                .client_matching_patterns()
+                .map(|pattern| (file.clone(), pattern.into_owned()))
+                .collect::<Vec<_>>()
         })
         .collect();
     defs.sort();

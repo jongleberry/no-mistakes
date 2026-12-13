@@ -259,3 +259,17 @@ fn test_no_duplicate_bodies_groups_repeated_extensions_within_their_suite() {
         &[],
     );
 }
+
+#[test]
+fn test_no_duplicate_bodies_preserves_suppressed_pair_baselines_for_tied_titles() {
+    assert_saved_fixture_report(
+        "test_no_duplicate_bodies_prefix_ties",
+        &[c(
+            "prefix ties",
+            "test-no-duplicate-bodies/review/prefix-ties",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+}

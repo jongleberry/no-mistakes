@@ -28,18 +28,15 @@ pub(super) fn findings(
         identities,
     };
     let mut exact = ExactGroups::default();
-    let mut suites: FxHashMap<(&str, u32), Vec<&Member<'_>>> = FxHashMap::default();
-    for member in members {
+    let mut suites: FxHashMap<(&str, u32), Vec<usize>> = FxHashMap::default();
+    for (index, member) in members.iter().enumerate() {
         let body = member.body;
         exact
             .entry((body.expression, &body.segments))
             .or_default()
             .push(member);
         if let Some(suite) = body.suite.filter(|_| !body.expression) {
-            suites
-                .entry((&member.file, suite))
-                .or_default()
-                .push(member);
+            suites.entry((&member.file, suite)).or_default().push(index);
         }
     }
 
@@ -49,7 +46,7 @@ pub(super) fn findings(
 
     for mut suite in suites.into_values() {
         if suite.len() > 1 {
-            output.emit_prefixes(&mut suite);
+            output.emit_prefixes(&mut suite, members);
         }
     }
     output.findings
@@ -63,23 +60,27 @@ struct Report<'a> {
 }
 
 impl Report<'_> {
-    fn emit_prefixes(&mut self, suite: &mut [&Member<'_>]) {
+    fn emit_prefixes(&mut self, suite: &mut [usize], members: &[Member<'_>]) {
         // In lexical order, equal bodies form a run immediately followed by
         // all their strict extensions. Compare actual segments, never hashes.
-        suite.sort_unstable_by_key(|member| member.body.segments.as_slice());
+        let segments = |&index: &usize| members[index].body.segments.as_slice();
+        suite.sort_by_key(segments);
         let mut remaining = &suite[..];
-        for shorter in suite.chunk_by(|a, b| a.body.segments == b.body.segments) {
+        for shorter in suite.chunk_by(|a, b| segments(a) == segments(b)) {
             #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
             super::tests::PREFIX_SEARCHES.with(|count| count.set(count.get() + 1));
             remaining = &remaining[shorter.len()..];
-            let prefix = &shorter[0].body.segments;
-            let count =
-                remaining.partition_point(|member| member.body.segments.starts_with(prefix));
+            let prefix = segments(&shorter[0]);
+            let count = remaining.partition_point(|member| segments(member).starts_with(prefix));
             if count > 0 {
+                // Same-line registrations can tie on title. Restore input order
+                // so suppressed pairs keep their original baseline fingerprints.
+                let mut longer = remaining[..count].to_vec();
+                longer.sort_unstable();
                 self.emit(
                     "Strict-prefix test bodies in one describe",
-                    shorter.to_vec(),
-                    Some(remaining[..count].to_vec()),
+                    shorter.iter().map(|&i| &members[i]).collect(),
+                    Some(longer.into_iter().map(|i| &members[i]).collect()),
                 );
             }
         }

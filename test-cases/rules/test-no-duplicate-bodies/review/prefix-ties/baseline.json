@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:test-no-duplicate-bodies",
+      "file": "tied.test.js",
+      "fingerprint": "34c11e40c83b1f2e3dc6e9b220c3a10d",
+      "count": 1
+    }
+  ]
+}

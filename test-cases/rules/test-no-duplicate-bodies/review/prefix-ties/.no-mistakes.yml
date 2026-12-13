@@ -1,0 +1,6 @@
+baselineRatchet: baseline.json
+rules:
+  - rule: test-no-duplicate-bodies
+    severity: advisory
+    scope: repository
+    include: ["*.test.js"]

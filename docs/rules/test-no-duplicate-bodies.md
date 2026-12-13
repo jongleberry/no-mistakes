@@ -11,7 +11,9 @@ files remain outside the comparison. A partial file list cannot establish
 that a file is missing.
 An explicitly selected project inside a nested Git checkout uses that
 checkout’s inventory for both validation and comparison.
-A repository-relative literal can select one file in a nested checkout.
+A repository-relative literal can select one file in a nested checkout
+when each enclosing checkout lists the next one. An ignored local clone
+cannot satisfy a repository literal.
 Other files in that checkout stay outside repository globs. A file selected
 only this way contributes suppression directives only for this rule.
 

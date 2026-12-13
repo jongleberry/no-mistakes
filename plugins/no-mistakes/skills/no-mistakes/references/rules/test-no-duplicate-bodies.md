@@ -24,7 +24,8 @@ not establish that a file is missing.
 Select the project root explicitly for a nested Git checkout so the check
 uses its own inventory.
 To include a single nested test from a repository-scoped rule, name the
-exact path relative to the parent. Broad repository globs stay within the
+exact path relative to the parent. The nested checkout must be visible to
+the parent. Broad repository globs stay within the
 parent inventory.
 
 For imports from `node:test` and `@playwright/test`, the rule compares the

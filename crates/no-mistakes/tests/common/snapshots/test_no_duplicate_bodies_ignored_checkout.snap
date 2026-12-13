@@ -1,0 +1,29 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "literal": {
+    "exitCode": 2,
+    "stderr": "error: test-no-duplicate-bodies include \"component/sample.test.js\" matches no visible test file. Update or remove the path, or use a glob if an empty match is intentional.\n"
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component/sample.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"one\" at component/sample.test.js:2, \"two\" at component/sample.test.js:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"one\", () => verify());"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

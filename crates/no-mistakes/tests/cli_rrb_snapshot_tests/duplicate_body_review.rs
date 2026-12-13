@@ -362,3 +362,39 @@ fn test_no_duplicate_bodies_checks_a_nested_git_project() {
         assert_eq!(report["rules"][0]["file"], "component/sample.test.js");
     }
 }
+
+#[test]
+fn test_no_duplicate_bodies_respects_parent_visibility_of_nested_literals() {
+    use super::super::git_tracked_rule::git;
+    let (_, fixture, _) = c(
+        "nested",
+        "test-no-duplicate-bodies/review/include-scope/nested",
+        "literal-only.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let project = root.join("component");
+    git(&project, &["init", "-q"]);
+    git(&project, &["add", "."]);
+    git(root, &["init", "-q"]);
+    git(root, &["add", "literal-only.yml"]);
+    let visible = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_visible_checkout",
+        &[("visible", root.to_path_buf(), root.join("literal-only.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(visible["visible"]["exitCode"], 1, "{visible}");
+    fs::rename(root.join(".gitignore.fixture"), root.join(".gitignore")).unwrap();
+    let ignored = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_ignored_checkout",
+        &[
+            ("literal", root.to_path_buf(), root.join("literal-only.yml")),
+            ("project", root.to_path_buf(), root.join("project-only.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(ignored["literal"]["exitCode"], 2, "{ignored}");
+    assert_eq!(ignored["project"]["exitCode"], 1, "{ignored}");
+}

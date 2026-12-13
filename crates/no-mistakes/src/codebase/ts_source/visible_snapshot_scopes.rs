@@ -46,13 +46,37 @@ impl VisiblePathSnapshot {
     /// An exact include can cross a Git boundary without admitting siblings
     /// to the parent repository's glob or graph inventory.
     pub(crate) fn nested_file_visible(&self, path: &Path) -> bool {
-        path.parent().is_some_and(|dir| {
-            dir.starts_with(&self.request_root)
-                && self.cached_scope_root(dir) != self.request_root
-                && self
-                    .classification_for(dir, path)
-                    .is_some_and(|kind| kind.target_is_file())
-        })
+        let Some(dir) = path
+            .parent()
+            .filter(|dir| dir.starts_with(&self.request_root))
+        else {
+            return false;
+        };
+        // Verify enclosing inventories from the outside in. An ignored local
+        // checkout cannot supply tests to a clean checkout of the parent.
+        let mut boundaries = Vec::new();
+        let mut boundary = self.cached_scope_root(dir);
+        while boundary != self.request_root {
+            let parent = boundary.parent().expect("nested scope has a parent");
+            let enclosing = self.cached_scope_root(parent);
+            boundaries.push(boundary);
+            boundary = enclosing;
+        }
+        let mut owner = &self.request_root;
+        for child in boundaries.iter().rev() {
+            let classifier = self.classifier_for(owner);
+            // Git lists untracked checkout directories with a trailing slash.
+            if classifier.classification_for(child).is_none()
+                && classifier.classification_for(&child.join("")).is_none()
+            {
+                return false;
+            }
+            owner = child;
+        }
+        !boundaries.is_empty()
+            && self
+                .classification_for(owner, path)
+                .is_some_and(|kind| kind.target_is_file())
     }
 
     fn cached_scope_root(&self, root: &Path) -> PathBuf {

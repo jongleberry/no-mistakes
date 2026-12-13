@@ -1,7 +1,10 @@
 {
   "version": 1,
-  "entries": [
-    { "file": "src/unchanged.ts", "symbol": "<file>", "max": 4 },
-    { "file": "src/grown.ts", "symbol": "<file>", "max": 4 }
+  "entries": [],
+  "fileTotals": [
+    { "file": "src/unchanged.ts", "max": 4 },
+    { "file": "src/grown.ts", "max": 4 },
+    { "file": "src/method.ts", "max": 6 },
+    { "file": "src/raised.ts", "max": 2 }
   ]
 }

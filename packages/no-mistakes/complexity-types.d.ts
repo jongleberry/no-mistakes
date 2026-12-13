@@ -10,11 +10,11 @@ export interface ComplexityFolderThreshold {
   fileMax?: number;
 }
 
-/** One grandfathered function or file ceiling in a complexity baseline or inline `exceptions` list. */
+/** One grandfathered function ceiling in a complexity baseline or inline `exceptions` list. */
 export interface ComplexityBaselineEntry {
   /** Normalized repository-relative slash path to the file. */
   file: string;
-  /** Function or method name, or `<file>` for the total. */
+  /** Function or method name as reported by `complexity`. */
   symbol: string;
   /** Maximum allowed cyclomatic complexity for this symbol. */
   max: number;
@@ -22,10 +22,14 @@ export interface ComplexityBaselineEntry {
   reason?: string;
 }
 
+/** File ceiling indexed by path, independent of function names. */
+export type ComplexityFileTotal = Omit<ComplexityBaselineEntry, "symbol">;
+
 /** Committed baseline JSON document for the `complexity` rule (`version: 1`). */
 export interface ComplexityBaseline {
   version: 1;
   entries: ComplexityBaselineEntry[];
+  fileTotals?: ComplexityFileTotal[];
 }
 
 /** Options for the opt-in `complexity` check rule. */
@@ -38,7 +42,7 @@ export interface ComplexityRuleOptions {
   thresholds?: ComplexityFolderThreshold[];
   /** Repository-relative path to a committed complexity baseline JSON file. */
   baselineFile?: string;
-  /** Inline function or file baseline exceptions. */
+  /** Inline per-function baseline exceptions. */
   exceptions?: ComplexityBaselineEntry[];
   /** Count TS/JS optional chaining (`?.`) as a decision point (default: `false`). */
   countOptionalChaining?: boolean;

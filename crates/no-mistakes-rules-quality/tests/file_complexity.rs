@@ -1,8 +1,9 @@
 use no_mistakes_metrics::FunctionComplexity;
-use no_mistakes_rule_kernel::baseline::{parse_baseline_json, BaselineIndex};
+use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rules_quality::complexity::{
-    evaluate, CompiledComplexityOptions, EvaluateRequest, FileComplexityInput, RULE_ID,
+    evaluate, parse_complexity_baseline, CompiledComplexityOptions, EvaluateRequest,
+    FileComplexityInput, RULE_ID,
 };
 use no_mistakes_rules_quality::crap::CompiledCrapOptions;
 use serde_json::json;
@@ -33,12 +34,11 @@ fn limits_are_positive_and_independent() {
 
 #[test]
 fn file_ratchet_counts_every_callable_and_reports_only_three_contributors() {
-    let doc = parse_baseline_json(
-        RULE_ID,
-        include_str!("../../../test-cases/rules/complexity/fixture/file-total/baseline.json"),
-    )
+    let doc = parse_complexity_baseline(include_str!(
+        "../../../test-cases/rules/complexity/fixture/file-total/baseline.json"
+    ))
     .unwrap();
-    let baseline = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, Some(&doc.functions), &[]).unwrap();
     let options = CompiledComplexityOptions::compile(
         serde_json::from_value(json!({
             "fileMax":3
@@ -65,6 +65,7 @@ fn file_ratchet_counts_every_callable_and_reports_only_three_contributors() {
             files: &[input],
             options: &options,
             baseline: &baseline,
+            file_totals: Some(&doc.totals),
             baseline_file: Some("baseline.json"),
             unanalyzable_policy: Unanalyzable::Report,
             custom_message: Some("Reduce branches"),
@@ -114,6 +115,7 @@ fn total_limit_is_inclusive_and_does_not_replace_function_limits() {
         files: &files,
         options: &options,
         baseline: &baseline,
+        file_totals: None,
         baseline_file: None,
         unanalyzable_policy: Unanalyzable::Report,
         custom_message: None,

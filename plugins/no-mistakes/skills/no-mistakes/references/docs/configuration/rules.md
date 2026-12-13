@@ -107,9 +107,9 @@ cyclomatic complexity for TS/JS (from the shared `oxc` parse) and Rust (`syn`).
 Configure `options.max` (default `15` per function) and optional `options.fileMax`
 (sum of all function scores). Ordered `options.thresholds` use `paths` and
 either or both positive limits. The first match for each limit wins.
-Use `symbol: "<file>"` for file totals in `options.baselineFile` and inline
-`options.exceptions` ratchets, and `options.countOptionalChaining` (default
-`false`).
+The committed `options.baselineFile` stores `fileTotals` separately from
+function `entries`. Inline `options.exceptions` apply to functions only.
+`options.countOptionalChaining` defaults to `false`.
 
 [`coverage-patch`](../../rules/coverage-patch.md) checks the instrumented changed
 lines using a Git base and merged LCOV inputs. By default, `aggregate: diff`

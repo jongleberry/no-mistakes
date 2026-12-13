@@ -75,6 +75,7 @@
   "CompletedTimingSpan",
   "ComplexityBaseline",
   "ComplexityBaselineEntry",
+  "ComplexityFileTotal",
   "ComplexityFolderThreshold",
   "ComplexityOptions",
   "ComplexityReport",

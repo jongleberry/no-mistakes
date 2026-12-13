@@ -1,5 +1,4 @@
 use super::{EvaluateRequest, FileComplexityInput, RULE_ID};
-use no_mistakes_rule_kernel::baseline::BaselineSource;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::cmp::Reverse;
@@ -19,12 +18,22 @@ pub(super) fn check_total(
         .iter()
         .map(|f| u64::from(f.complexity))
         .sum();
-    let baseline = request.baseline.get(&input.file, FILE_SYMBOL);
+    let baseline = request
+        .file_totals
+        .and_then(|index| index.get(&input.file, FILE_SYMBOL));
     let limit = baseline.map_or(threshold, |b| b.entry.max);
     let mut file = input.file.as_str();
     let mut target = FILE_SYMBOL;
     let mut line = 0;
-    let detail = if total > u64::from(limit) {
+    let detail = if total <= u64::from(threshold) {
+        if baseline.is_none() || !(request.in_scope)(file) {
+            return;
+        }
+        target = "stale-baseline";
+        file = request.baseline_file.unwrap_or(file);
+        line = 1;
+        format!("stale baseline entry for file `{}`: file complexity {total} is within fileMax {threshold}. Remove the entry from the complexity baseline", input.file)
+    } else if total > u64::from(limit) {
         let mut functions: Vec<_> = input.functions.iter().collect();
         functions.sort_unstable_by_key(|f| (Reverse(f.complexity), &f.name, f.start_line));
         let top = functions
@@ -39,16 +48,6 @@ pub(super) fn check_total(
             "fileMax"
         };
         format!("file cyclomatic complexity {total} exceeds {kind} {limit}. Top contributors: {top}. Simplify branching or move independent responsibilities to another file")
-    } else if let Some(indexed) = baseline {
-        if total > u64::from(threshold) || !(request.in_scope)(file) {
-            return;
-        }
-        target = "stale-baseline";
-        if indexed.source == BaselineSource::File {
-            file = request.baseline_file.unwrap_or(file);
-            line = 1;
-        }
-        format!("stale baseline entry for `{FILE_SYMBOL}` in `{}`: file complexity {total} is within fileMax {threshold}. Remove the entry from the complexity baseline", input.file)
     } else {
         return;
     };

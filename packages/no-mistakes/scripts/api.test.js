@@ -610,6 +610,8 @@ test("complexity exports its rule options and programmatic report types", () => 
   assert.match(types, /export interface ComplexityFolderThreshold \{[^}]*fileMax\?: number;/);
   assert.match(types, /export interface ComplexityRuleOptions \{[^}]*fileMax\?: number;/);
   assert.match(types, /export interface ComplexityBaselineEntry/);
+  assert.match(types, /export type ComplexityFileTotal = Omit<ComplexityBaselineEntry, "symbol">/);
+  assert.match(types, /fileTotals\?: ComplexityFileTotal\[\];/);
   assert.match(types, /export interface ComplexityBaseline/);
   assert.match(types, /export interface FunctionComplexity/);
   assert.match(types, /export interface ComplexityOptions/);

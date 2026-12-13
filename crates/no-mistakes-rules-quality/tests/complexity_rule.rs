@@ -179,6 +179,7 @@ fn evaluate_enforces_thresholds_baselines_and_stale_ratchets() {
     }];
 
     let diag = evaluate(EvaluateRequest {
+        file_totals: None,
         files: &inputs,
         options: &options,
         baseline: &baseline,
@@ -235,6 +236,7 @@ fn evaluate_routes_unanalyzable_by_policy_and_skips_stale_checks_for_broken_file
     }];
 
     let report = evaluate(EvaluateRequest {
+        file_totals: None,
         files: &inputs,
         options: &options,
         baseline: &baseline,
@@ -247,6 +249,7 @@ fn evaluate_routes_unanalyzable_by_policy_and_skips_stale_checks_for_broken_file
     assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
 
     let advise = evaluate(EvaluateRequest {
+        file_totals: None,
         files: &inputs,
         options: &options,
         baseline: &baseline,
@@ -263,6 +266,7 @@ fn evaluate_routes_unanalyzable_by_policy_and_skips_stale_checks_for_broken_file
     );
 
     let ignore = evaluate(EvaluateRequest {
+        file_totals: None,
         files: &inputs,
         options: &options,
         baseline: &baseline,
@@ -310,6 +314,7 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
         unanalyzable: Vec::new(),
     }];
     let diag = evaluate(EvaluateRequest {
+        file_totals: None,
         files: &inputs,
         options: &options,
         baseline: &baseline,
@@ -357,6 +362,7 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
         unanalyzable: Vec::new(),
     }];
     let custom = evaluate(EvaluateRequest {
+        file_totals: None,
         files: &inline_inputs,
         options: &options,
         baseline: &inline_stale,
@@ -421,6 +427,7 @@ fn evaluate_preserves_same_line_opaque_macro_findings_with_custom_message() {
         unanalyzable,
     }];
     let diag = evaluate(EvaluateRequest {
+        file_totals: None,
         files: &inputs,
         options: &options,
         baseline: &baseline,
@@ -458,6 +465,7 @@ fn evaluate_preserves_distinct_stale_baseline_findings_with_custom_message() {
         unanalyzable: Vec::new(),
     }];
     let diag = evaluate(EvaluateRequest {
+        file_totals: None,
         files: &inputs,
         options: &options,
         baseline: &baseline,

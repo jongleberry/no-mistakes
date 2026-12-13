@@ -107,10 +107,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for file `src/raised.ts`: file complexity 3 is within fileMax 3. Remove the entry from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        },
+        {
           "file": "src/grown.ts",
           "line": 0,
           "message": "file cyclomatic complexity 5 exceeds baseline limit 4. Top contributors: `clamp` (3), `magnitude` (2). Simplify branching or move independent responsibilities to another file",
           "rule": "complexity",
+          "target": "<file>"
+        },
+        {
+          "file": "src/method.ts",
+          "line": 2,
+          "message": "function `<file>` has cyclomatic complexity 5 which exceeds threshold 4; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "\"<file>\"(x: number) {",
           "target": "<file>"
         },
         {

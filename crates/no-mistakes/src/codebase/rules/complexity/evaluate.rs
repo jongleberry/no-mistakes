@@ -7,11 +7,13 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
 mod rust_input;
-use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex, InvalidBaseline};
+use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex, InvalidBaseline};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, unanalyzable_source};
-use no_mistakes_rules_quality::complexity::{evaluate, EvaluateRequest, FileComplexityInput};
+use no_mistakes_rules_quality::complexity::{
+    evaluate, parse_complexity_baseline as parse_doc, EvaluateRequest, FileComplexityInput,
+};
 use rayon::prelude::*;
 use rust_input::rust_input;
 use std::path::{Path, PathBuf};
@@ -55,7 +57,7 @@ pub(super) fn check_application(
     sources: &SourceStore,
 ) -> Result<AnalysisDiagnostics> {
     let baseline_doc = match app.options.baseline_file.as_deref() {
-        Some(file) => match read_baseline_file(root, RULE_ID, file, sources) {
+        Some(file) => match read_baseline_with(root, RULE_ID, file, sources, parse_doc) {
             Ok(doc) => Some(doc),
             Err(error) if error.is::<InvalidBaseline>() => {
                 let mut diagnostics = AnalysisDiagnostics::default();
@@ -77,7 +79,11 @@ pub(super) fn check_application(
         },
         None => None,
     };
-    let baseline = BaselineIndex::build(RULE_ID, baseline_doc.as_ref(), &app.options.exceptions)?;
+    let baseline = BaselineIndex::build(
+        RULE_ID,
+        baseline_doc.as_ref().map(|doc| &doc.functions),
+        &app.options.exceptions,
+    )?;
     let inputs = collect_inputs(
         root,
         &app.target_files,
@@ -85,11 +91,15 @@ pub(super) fn check_application(
         facts,
         sources,
     )?;
-    let in_scope = |rel: &str| app.filter.is_match(&crate::config::resolve(root, Path::new(rel)));
+    let in_scope = |rel: &str| {
+        app.filter
+            .is_match(&crate::config::resolve(root, Path::new(rel)))
+    };
     Ok(evaluate(EvaluateRequest {
         files: &inputs,
         options: &app.options,
         baseline: &baseline,
+        file_totals: baseline_doc.as_ref().map(|doc| &doc.totals),
         baseline_file: app.options.baseline_file.as_deref(),
         unanalyzable_policy: app.unanalyzable,
         custom_message: app.message,

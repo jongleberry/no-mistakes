@@ -108,7 +108,7 @@ to another module. Extracting a helper in the same file adds a base point.
 
 The optional total sums existing McCabe scores, including the starting point
 for each nested callable. SCC counts tokens, so its limits need recalibration.
-Only fully analyzed files get totals. With a limit of 40, a version 1 entry
-`{"file":"src/legacy.ts","symbol":"<file>","max":50}` allows 50 and rejects 51.
+Only fully analyzed files get totals. With a limit of 40, a version 1 baseline
+`{"version":1,"entries":[],"fileTotals":[{"file":"src/legacy.ts","max":50}]}` allows 50 and rejects 51.
 At 40 or below the entry is stale. Use `// no-mistakes-disable-file complexity`
 for a file exception. A line directive cannot suppress the total.

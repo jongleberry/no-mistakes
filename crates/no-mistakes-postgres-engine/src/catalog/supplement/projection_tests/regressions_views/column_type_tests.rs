@@ -40,3 +40,37 @@ fn generated_view_column_typmods_still_detect_drift() {
         );
     }
 }
+
+#[test]
+fn view_catalog_aliases_preserve_unmodified_column_identity() {
+    let dir = super::fixture_root();
+    let sql = "view-catalog-aliases.sql";
+    let facts = super::extract_migration_facts(&std::fs::read_to_string(dir.join(sql)).unwrap());
+    let state = super::SchemaState::from_named_files(&[(sql, &facts)]);
+    let catalog: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.join("view-catalog-aliases.json")).unwrap())
+            .unwrap();
+    for schema in [Some("public"), None] {
+        let compare = |input| {
+            crate::catalog::supplement::supplement_from_value(&state, schema, input)
+                .unwrap()
+                .conflicts
+        };
+        let matching = compare(catalog.clone());
+        assert!(matching.is_empty(), "{matching:?}");
+        for view in ["label_types", "label_snapshot"] {
+            for (column, old_spelling) in [
+                ("code", "character"),
+                ("codes", "character[]"),
+                ("flags", "bit"),
+                ("masks", "bit[]"),
+            ] {
+                let mut observed = catalog.clone();
+                observed["views"][view]["columns"][column]["dataType"] = old_spelling.into();
+                let conflicts = compare(observed);
+                assert_eq!(conflicts.len(), 1, "{view}.{column}: {conflicts:?}");
+                assert_eq!(conflicts[0].field, "columns");
+            }
+        }
+    }
+}

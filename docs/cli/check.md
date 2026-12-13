@@ -1,4 +1,4 @@
-<!-- cspell:ignore getrusage RUSAGE -->
+<!-- cspell:ignore bpchar getrusage RUSAGE -->
 
 # `no-mistakes check`
 
@@ -127,6 +127,14 @@ export, and codebase rules that are enabled in config.
 
 For views, `pg_catalog.varchar(5)` matches `character varying(5)` in a generated
 catalog. A different length still produces a column conflict.
+
+**Breaking change for strict checks.** Ordinary and materialized views can now
+report conflicts for unmodified `pg_catalog.bpchar` versus `character` and
+`pg_catalog.bit` versus bare `bit`, including their arrays. PostgreSQL displays
+these columns as `bpchar` and `"bit"`. With `--catalog-conflicts error`, a check
+that previously passed can now exit with status 1. The default `warn` reports
+the conflict without failing the check on that basis. Regenerate the catalog
+from the intended schema and investigate any remaining differences.
 
 PostgreSQL schema preparation starts from the configured migration SQL. Supply a
 live database when a check needs database-only facts.

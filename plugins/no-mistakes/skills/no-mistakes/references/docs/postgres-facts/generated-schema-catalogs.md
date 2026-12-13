@@ -57,9 +57,22 @@ outside the migration source.
 
 View columns use PostgreSQL catalog spellings for built-in types. For example,
 `pg_catalog.varchar(5)[]` matches `character varying(5)[]`, while a different
-length, precision, scale, or element type still reports column drift. An
-unmodified `pg_catalog.bpchar` displays as `bpchar`. Routine identities continue
-to omit type modifiers.
+length, precision, scale, or element type still reports column drift. Routine
+identities continue to omit type modifiers.
+
+**Breaking change for strict checks.** For ordinary and materialized views,
+these unmodified type differences can now turn a passing check into a failure
+with `--catalog-conflicts error`. The default `warn` reports the conflict.
+
+| Migration type | Generated column type | Previously accepted catalog spelling |
+| --- | --- | --- |
+| `pg_catalog.bpchar` | `bpchar` | `character` |
+| `pg_catalog.bpchar[]` | `bpchar[]` | `character[]` |
+| `pg_catalog.bit` | `"bit"` | `bit` |
+| `pg_catalog.bit[]` | `"bit"[]` | `bit[]` |
+
+Regenerate the catalog before changing a migration. Compare any remaining
+differences with the intended database schema.
 
 For a top-level view query with a single table source, the comparison ignores
 a redundant column qualifier even when the column name is a SQL keyword.

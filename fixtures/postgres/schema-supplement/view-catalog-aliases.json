@@ -1,0 +1,119 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "views": {
+    "label_snapshot": {
+      "columns": {
+        "code": {
+          "dataType": "bpchar",
+          "ordinalPosition": 1
+        },
+        "codes": {
+          "dataType": "bpchar[]",
+          "ordinalPosition": 2
+        },
+        "flags": {
+          "dataType": "\"bit\"",
+          "ordinalPosition": 3
+        },
+        "masks": {
+          "dataType": "\"bit\"[]",
+          "ordinalPosition": 4
+        }
+      },
+      "comment": null,
+      "definition": " SELECT code,\n    codes,\n    flags,\n    masks\n   FROM archive.labels;",
+      "indexes": {},
+      "materialized": true
+    },
+    "label_types": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 13
+        },
+        "big_id": {
+          "dataType": "bigint",
+          "ordinalPosition": 12
+        },
+        "bits": {
+          "dataType": "bit varying",
+          "ordinalPosition": 8
+        },
+        "code": {
+          "dataType": "bpchar",
+          "ordinalPosition": 1
+        },
+        "codes": {
+          "dataType": "bpchar[]",
+          "ordinalPosition": 2
+        },
+        "cost": {
+          "dataType": "double precision",
+          "ordinalPosition": 15
+        },
+        "created": {
+          "dataType": "timestamp without time zone",
+          "ordinalPosition": 18
+        },
+        "duration": {
+          "dataType": "interval",
+          "ordinalPosition": 20
+        },
+        "flags": {
+          "dataType": "\"bit\"",
+          "ordinalPosition": 3
+        },
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 11
+        },
+        "letter": {
+          "dataType": "\"char\"",
+          "ordinalPosition": 7
+        },
+        "local_time": {
+          "dataType": "time without time zone",
+          "ordinalPosition": 16
+        },
+        "masks": {
+          "dataType": "\"bit\"[]",
+          "ordinalPosition": 4
+        },
+        "physical_codes": {
+          "dataType": "bpchar[]",
+          "ordinalPosition": 5
+        },
+        "physical_masks": {
+          "dataType": "\"bit\"[]",
+          "ordinalPosition": 6
+        },
+        "small_id": {
+          "dataType": "smallint",
+          "ordinalPosition": 10
+        },
+        "title": {
+          "dataType": "character varying",
+          "ordinalPosition": 9
+        },
+        "updated": {
+          "dataType": "timestamp with time zone",
+          "ordinalPosition": 19
+        },
+        "weight": {
+          "dataType": "real",
+          "ordinalPosition": 14
+        },
+        "zoned_time": {
+          "dataType": "time with time zone",
+          "ordinalPosition": 17
+        }
+      },
+      "comment": null,
+      "definition": " SELECT code,\n    codes,\n    flags,\n    masks,\n    physical_codes,\n    physical_masks,\n    letter,\n    bits,\n    title,\n    small_id,\n    id,\n    big_id,\n    active,\n    weight,\n    cost,\n    local_time,\n    zoned_time,\n    created,\n    updated,\n    duration\n   FROM archive.labels;",
+      "indexes": {},
+      "materialized": false
+    }
+  }
+}

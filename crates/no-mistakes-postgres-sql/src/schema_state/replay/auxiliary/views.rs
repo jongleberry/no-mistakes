@@ -8,7 +8,7 @@ use crate::schema_state::{
 use std::collections::{BTreeMap, BTreeSet};
 mod aggregates;
 mod binding;
-mod columns;
+pub(super) mod columns;
 mod dependents;
 mod drop_candidates;
 pub(in super::super) use dependents::{cascade_relation_dependents, invalidate_possible_removals};

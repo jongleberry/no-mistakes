@@ -1,7 +1,10 @@
-use super::{BTreeMap, BTreeSet, RelationKey};
+use super::{BTreeSet, RelationKey};
 use crate::schema_state::{SchemaProvenance, SchemaRelation, SchemaState};
 use sqlparser::ast::{Query, SelectItem, SetExpr, TableFactor};
 
+mod dependents;
+pub(in crate::schema_state::replay) use dependents::column_dependents;
+pub(in crate::schema_state::replay::auxiliary) use dependents::column_dependents_in;
 mod distinct;
 mod reads;
 mod rows;
@@ -159,37 +162,4 @@ pub(in crate::schema_state::replay) fn rename_column_dependency(
             view.definition_stale = true;
         }
     }
-}
-
-pub(in crate::schema_state::replay) fn column_dependents(
-    state: &mut SchemaState,
-    columns: &BTreeMap<RelationKey, BTreeSet<String>>,
-    definite: bool,
-    at: &SchemaProvenance,
-) {
-    let mut dropped = Vec::new();
-    let mut unknown = Vec::new();
-    for (key, view) in state
-        .relations
-        .iter()
-        .filter_map(|(key, rel)| rel.view.as_ref().map(|view| (key, view)))
-    {
-        for removed in view.dependencies.iter().filter_map(|key| columns.get(key)) {
-            match &view.direct_columns {
-                Some(used) if used.is_disjoint(removed) => (),
-                Some(_) if definite => dropped.push(key.clone()),
-                _ => unknown.push(key.clone()),
-            }
-        }
-    }
-    if !dropped.is_empty() {
-        super::cascade_relation_dependents(state, &dropped, at, false);
-    }
-    super::dependents::invalidate_possible_removals(
-        state,
-        &unknown,
-        true,
-        "view may depend on a dropped column",
-        at,
-    );
 }

@@ -105,6 +105,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_role_domain_routine
     state: &mut SchemaState,
     domain: &RoleDomain,
     at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
 ) {
     let roots = state
         .functions
@@ -117,7 +118,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_role_domain_routine
         })
         .map(|(key, _)| key.clone())
         .collect();
-    invalidate_functions(state, roots, at);
+    effects::invalidate_functions_in(state, roots, at, visited);
 }
 
 #[cfg(test)]

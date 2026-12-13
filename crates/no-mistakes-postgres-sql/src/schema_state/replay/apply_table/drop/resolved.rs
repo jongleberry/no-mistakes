@@ -59,15 +59,6 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
         .into_iter()
         .filter(|key| !dropped.contains(key))
         .collect();
-    if cascade {
-        invalidate_possible_dependents(
-            state,
-            &uncertain_children,
-            true,
-            "DROP TABLE CASCADE may remove partition dependents",
-            provenance,
-        );
-    }
     for key in &uncertain_children {
         state.possibly_removed_tables.insert(key.clone());
         uncertain::retain_surviving_child(state, key.clone(), &dropped, cascade, provenance);
@@ -78,6 +69,13 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
             .filter(|key| !possible_replacements.contains(*key) && !renamed.contains(*key));
         let other_roots = sequences.into_iter().chain(indexes);
         cascade_proven_dependents(state, tables, other_roots, provenance, proven_roots);
+        invalidate_possible_dependents(
+            state,
+            &uncertain_children,
+            true,
+            "DROP TABLE CASCADE may remove partition dependents",
+            provenance,
+        );
         possible.extend(renamed);
         let possible_deps: BTreeSet<_> = possible
             .iter()

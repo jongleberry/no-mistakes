@@ -31,13 +31,15 @@ pub(in crate::schema_state::replay::auxiliary) fn drop(
             let uncertain = if cascade {
                 let possible = possible_cascade_targets(state, &targets);
                 let role_domain = role_fallback.then(|| RoleDomain::new(state, &name.name));
-                named::invalidate_domain_type_routines(state, &possible, true, at);
-                type_references::invalidate_domain_view_removals(
+                let mut visited = named::CascadeVisited::default();
+                named::invalidate_domain_type_routines_in(state, &possible, true, at, &mut visited);
+                type_references::invalidate_domain_view_removals_in(
                     state,
                     std::iter::empty(),
                     &possible,
                     role_domain.as_ref(),
                     at,
+                    &mut visited,
                 );
                 if ambiguous {
                     named::invalidate_possible_domain_cascade(
@@ -46,6 +48,7 @@ pub(in crate::schema_state::replay::auxiliary) fn drop(
                         &possible,
                         role_domain.as_ref(),
                         at,
+                        &mut visited,
                     );
                 }
                 possible
@@ -107,7 +110,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_relation_b
         at,
         visited,
     );
-    named::invalidate_possible_domain_cascade(state, first, &possible, None, at);
+    named::invalidate_possible_domain_cascade(state, first, &possible, None, at, visited);
     mark_uncertain_domains(state, possible);
 }
 

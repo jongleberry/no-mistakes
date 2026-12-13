@@ -88,7 +88,15 @@ pub(in crate::schema_state::replay::auxiliary) fn drop_known_type(
         super::super::views::cascade_relation_dependents(state, &views, at, false);
     }
     super::super::type_columns::drop(state, matches_column, at);
-    array_candidates::invalidate(state, &key, &domains, &possible, None, at);
+    array_candidates::invalidate(
+        state,
+        &key,
+        &domains,
+        &possible,
+        None,
+        at,
+        &mut super::CascadeVisited::default(),
+    );
     let routines: Vec<_> = state
         .functions
         .iter()

@@ -101,3 +101,55 @@ fn foreign_schema_move_guards_keep_local_tables_and_withhold_uncertain_foreign_f
         Some(("public".into(), "remote_rows".into()))
     );
 }
+
+#[test]
+fn cyclic_possible_cascade_through_column_domain_terminates_and_marks_dependents_uncertain() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "detach-cyclic-cascade.sql";
+    let sql = std::fs::read_to_string(root.join(name)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+
+    for view_name in ["archive_report", "report"] {
+        assert!(
+            !state
+                .relation("public", view_name)
+                .unwrap()
+                .view
+                .as_ref()
+                .unwrap()
+                .has_proven_presence(),
+            "{view_name} should be possibly removed"
+        );
+    }
+    assert_eq!(
+        state
+            .domains
+            .get(&("public".into(), "archive_view_row".into())),
+        Some(&false)
+    );
+    let func = state
+        .functions
+        .values()
+        .find(|function| function.definition.contains("public.f"))
+        .expect("public.f should remain uncertain");
+    assert!(!func.has_proven_identity());
+}
+
+#[test]
+fn definite_parent_cascade_drops_shared_routine_before_possible_child_invalidation() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "detach-shared-routine-recreate.sql";
+    let sql = std::fs::read_to_string(root.join(name)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+
+    let total = state
+        .functions
+        .values()
+        .find(|function| function.definition.contains("total"))
+        .expect("recreated public.total should be present");
+    assert!(total.has_proven_identity());
+    assert!(total.has_proven_definition());
+    assert!(total.definition.contains("42"), "{}", total.definition);
+}

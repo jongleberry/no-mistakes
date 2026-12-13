@@ -1,3 +1,4 @@
+use super::super::routine_dependencies::CascadeVisited;
 use super::{resolve, Cat, SchemaProvenance, SchemaState, SqlQualifiedName};
 use crate::schema_state::replay::auxiliary::domains::RoleDomain;
 use crate::schema_state::replay::{alter::expressions, dependencies};
@@ -13,9 +14,10 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_domain_cas
     possible: &BTreeSet<DomainKey>,
     role_domain: Option<&RoleDomain>,
     at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
 ) {
     let definite = BTreeSet::new();
-    invalidate(state, root, &definite, possible, role_domain, at);
+    invalidate(state, root, &definite, possible, role_domain, at, visited);
     super::super::expression_dependents::drop_named_types(
         state,
         None,
@@ -25,7 +27,9 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_domain_cas
         at,
     );
     if let Some(domain) = role_domain {
-        super::super::routine_dependencies::invalidate_role_domain_routines(state, domain, at);
+        super::super::routine_dependencies::invalidate_role_domain_routines(
+            state, domain, at, visited,
+        );
     }
 }
 
@@ -36,6 +40,7 @@ pub(super) fn invalidate(
     possible: &BTreeSet<DomainKey>,
     role_domain: Option<&RoleDomain>,
     at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
 ) {
     let possible_names: BTreeSet<_> = possible
         .iter()
@@ -106,15 +111,16 @@ pub(super) fn invalidate(
         dependencies::invalidate_referencing_constraints(state, Some(key.clone()), REASON, at);
     }
     if !partition_roots.is_empty() {
-        withhold_partition_trees(state, partition_roots, at);
+        withhold_partition_trees(state, partition_roots, at, visited);
     }
-    super::super::super::views::column_dependents(state, &affected, false, at);
+    super::super::super::views::columns::column_dependents_in(state, &affected, false, at, visited);
 }
 
 fn withhold_partition_trees(
     state: &mut SchemaState,
     roots: Vec<(String, String)>,
     at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
 ) {
     let partitions: BTreeSet<_> = roots
         .into_iter()
@@ -128,12 +134,13 @@ fn withhold_partition_trees(
         }
     }
     dependencies::invalidate_possible_relation_dependencies(state, &partitions, at);
-    super::super::super::views::invalidate_possible_removals(
+    super::super::super::views::invalidate_possible_removals_in(
         state,
         &partitions.into_iter().collect::<Vec<_>>(),
         true,
         REASON,
         at,
+        visited,
     );
 }
 

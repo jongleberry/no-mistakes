@@ -3,6 +3,10 @@
 const { unwrapExpression } = require("./async-ast");
 const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
 const { registrarRequireSource } = require("./playwright-import-registrar");
+const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
+
+// toHaveURL is intentionally excluded because a URL match alone does not prove the UI rendered.
+const PAGE_UI_MATCHERS = new Set(["toHaveTitle", "toHaveScreenshot", "toMatchAriaSnapshot"]);
 
 function isZeroLiteral(node) {
   let target = unwrapExpression(node);
@@ -151,14 +155,11 @@ function createAssertionClassifier(context, modules, memberKey, propertyKey) {
     if (target.type !== "CallExpression") return null;
     if (!isPlaywrightExpect(target.callee, context, modules, memberKey, propertyKey)) return null;
 
+    if (asyncModifier) return { kind: "neutral" };
     const expectCallee = unwrapExpression(target.callee);
-    if (
-      asyncModifier ||
-      (expectCallee.type === "MemberExpression" && memberKey(expectCallee) === "poll")
-    ) {
+    if (expectCallee.type === "MemberExpression" && memberKey(expectCallee) === "poll") {
       return { kind: "positive" };
     }
-    if (matcher === "toHaveURL") return { kind: "neutral" };
     if (matcher === "toPass" && !negated) {
       return { kind: "retry", callback: target.arguments[0] };
     }
@@ -176,7 +177,9 @@ function createAssertionClassifier(context, modules, memberKey, propertyKey) {
     if (matcher === "toBeAttached") {
       return classifyPresenceMatcher(matcher, "attached", negated, callNode.arguments, propertyKey);
     }
-    return { kind: "positive" };
+    return LOCATOR_MATCHERS.has(matcher) || PAGE_UI_MATCHERS.has(matcher)
+      ? { kind: "positive" }
+      : { kind: "neutral" };
   };
 }
 

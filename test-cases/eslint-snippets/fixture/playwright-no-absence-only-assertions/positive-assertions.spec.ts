@@ -75,9 +75,11 @@ test("expect.poll counts as positive", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
 });
 
-test("resolves and generic text matchers count as positive", async ({ page }) => {
+test("page UI matchers count as positive", async ({ page }) => {
   await page.goto("/posts/1");
-  await expect(Promise.resolve("ok")).resolves.toBe("ok");
+  await expect(page).toHaveTitle("Posts");
+  await expect(page).toHaveScreenshot("posts.png");
+  await expect(page.getByRole("main")).toMatchAriaSnapshot("- main");
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
 });
 
@@ -154,9 +156,4 @@ test("unrelated calls and dynamic matchers do not crash or false-positive", asyn
   const dynamicFn = () => ({ toHaveCount: (_n: number) => undefined });
   dynamicFn().toHaveCount(0);
   await expect(page.getByRole("heading")).toHaveText("Posts");
-});
-
-test.beforeEach(async ({ page }) => {
-  await page.goto("/posts/1");
-  await expect(page.getByTestId("spinner")).toBeHidden();
 });

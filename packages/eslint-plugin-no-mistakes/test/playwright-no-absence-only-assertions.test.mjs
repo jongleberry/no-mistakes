@@ -47,6 +47,9 @@ it("snapshots absence-only Playwright assertion findings", async () => {
           ],
           invalid: [
             spec("absence-only.spec.ts"),
+            spec("unrelated-value-assertions.spec.ts"),
+            spec("before-each-absence-only.spec.ts"),
+            spec("before-each-top-level-absence-only.spec.ts"),
             spec("before-each-sibling.spec.ts"),
             spec("cjs-absence-only.spec.js"),
             spec("custom-fixtures.spec.ts", { registrationPackages: ["./fixtures"] }),

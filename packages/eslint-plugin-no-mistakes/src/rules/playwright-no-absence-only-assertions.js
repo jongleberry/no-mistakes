@@ -166,26 +166,39 @@ module.exports = rule(
           if (list) list.push(fn);
           else hooksByScope.set(scope, [fn]);
         }
-        const scopePositive = new Map();
-        function scopeHasPositive(scope) {
-          if (!hooksByScope.has(scope)) return false;
-          if (!scopePositive.has(scope)) {
-            scopePositive.set(
-              scope,
-              hooksByScope.get(scope).some((hookFn) => analyzeTest(hookFn).hasPositive),
-            );
+        const scopeSummaries = new Map();
+        function summarizeScope(scope) {
+          if (!hooksByScope.has(scope)) return null;
+          if (!scopeSummaries.has(scope)) {
+            const absences = new Set();
+            let hasPositive = false;
+            for (const hookFn of hooksByScope.get(scope)) {
+              const result = analyzeTest(hookFn);
+              if (result.hasPositive) {
+                hasPositive = true;
+                break;
+              }
+              for (const label of result.absences) absences.add(label);
+            }
+            scopeSummaries.set(scope, { absences, hasPositive });
           }
-          return scopePositive.get(scope);
+          return scopeSummaries.get(scope);
         }
-        function hasEnclosingPositiveHook(node) {
+        function summarizeEnclosingHooks(node, absences) {
           for (let cur = node.parent; cur; cur = cur.parent) {
-            if ((cur === program || describeBodies.has(cur)) && scopeHasPositive(cur)) return true;
+            if (cur !== program && !describeBodies.has(cur)) continue;
+            const summary = summarizeScope(cur);
+            if (!summary) continue;
+            if (summary.hasPositive) return true;
+            for (const label of summary.absences) absences.add(label);
           }
           return false;
         }
         for (const { node, fn } of tests) {
           const { absences, hasPositive } = analyzeTest(fn);
-          if (absences.size === 0 || hasPositive || hasEnclosingPositiveHook(node)) continue;
+          if (hasPositive || summarizeEnclosingHooks(node, absences) || absences.size === 0) {
+            continue;
+          }
           context.report({
             node,
             messageId: "absenceOnlyAssertions",

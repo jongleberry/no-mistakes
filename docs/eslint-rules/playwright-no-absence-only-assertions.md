@@ -6,8 +6,10 @@ A Playwright test whose only assertions check element absence (`toHaveCount(0)`,
 `toBeHidden()`, `not.toBeVisible()`, `not.toBeAttached()`, or their
 `{ visible: false }` / `{ attached: false }` forms) passes even when the page,
 menu, or list never rendered the state where the element would otherwise appear.
-`expect(page).toHaveURL(...)` alone does not confirm that the surrounding UI
-rendered.
+`expect(page).toHaveURL(...)` and unrelated value or promise assertions (`toBe`,
+`toEqual`, `toBeOK`, `.resolves` / `.rejects`) do not confirm that the
+surrounding UI rendered. Absence assertions in enclosing same-file `beforeEach`
+hooks are included when evaluating each enclosed test.
 
 ## Disallowed
 

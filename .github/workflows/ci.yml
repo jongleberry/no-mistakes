@@ -2780,18 +2780,7 @@ jobs:
     if: >-
       ${{ github.event_name == 'pull_request' && !cancelled() &&
           needs.changes.result == 'success' &&
-          ((needs.changes.outputs.docs-only == 'true' && needs.changes.outputs.rust == 'true') ||
-           (needs.linux-runtime.result == 'success' &&
-             needs.quality-source.result == 'success' &&
-             needs.javascript-coverage.result == 'success' &&
-             (needs.native-rust-tests.result == 'success' ||
-              (needs.native-rust-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
-             (needs.native-rust-tests-macos.result == 'success' ||
-              (needs.native-rust-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')) &&
-             (needs.native-api-tests.result == 'success' ||
-              (needs.native-api-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
-             (needs.native-api-tests-macos.result == 'success' ||
-              (needs.native-api-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')))) }}
+          (needs.changes.outputs.rust == 'true' || needs.changes.outputs.docs-only != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -2921,6 +2910,28 @@ jobs:
           if [ "$COVERAGE_SPLIT" = true ]; then
             test "$INTEGRATION_BUILD_RESULT" = success
             test "$INTEGRATION_SHARD_RESULT" = success
+          fi
+      - name: Require patch coverage inputs
+        if: ${{ needs.changes.outputs.docs-only != 'true' }}
+        timeout-minutes: 1
+        env:
+          INPUTS_READY: >-
+            ${{ needs.linux-runtime.result == 'success' &&
+                needs.quality-source.result == 'success' &&
+                (needs.javascript-coverage.result == 'success' ||
+                 (needs.javascript-coverage.result == 'skipped' && needs.changes.outputs.internal-rust == 'true')) &&
+                (needs.native-rust-tests.result == 'success' ||
+                 (needs.native-rust-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
+                (needs.native-rust-tests-macos.result == 'success' ||
+                 (needs.native-rust-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')) &&
+                (needs.native-api-tests.result == 'success' ||
+                 (needs.native-api-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
+                (needs.native-api-tests-macos.result == 'success' ||
+                 (needs.native-api-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')) }}
+        run: |
+          if [[ "$INPUTS_READY" != true ]]; then
+            echo "::error::Patch coverage requires successful runtime and selected coverage producers"
+            exit 1
           fi
       - name: Download Linux CLI
         if: ${{ needs.changes.outputs.docs-only != 'true' }}

@@ -16,7 +16,36 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   assert.match(patch.if, /github\.event_name == 'pull_request'/);
   assert.doesNotMatch(patch.if, /github\.event_name == 'merge_group'/);
   assert.equal(jobs["coverage-patch"], undefined);
-  assert.match(patch.if, /needs\.quality-source\.result == 'success'/);
+  assert.doesNotMatch(patch.if, /needs\.(?!changes\.)/);
+  const check = patch.steps.find((step) => step.name === "Require patch coverage inputs");
+  const report = patch.steps.find((step) => step.name === "Write Rust coverage report");
+  assert.ok(report && patch.steps.indexOf(report) < patch.steps.indexOf(check));
+  assert.ok(
+    patch.steps.indexOf(check) <
+      patch.steps.findIndex((step) => step.name === "Download Linux CLI"),
+  );
+  assert.match(check.if, /docs-only != 'true'/);
+  for (const [ready, expected] of [
+    ["true", 0],
+    ["false", 1],
+    ["", 1],
+  ]) {
+    const result = spawnSync("bash", ["-e", "-c", check.run], { env: { INPUTS_READY: ready } });
+    assert.equal(result.status, expected);
+  }
+  const inputs = check.env.INPUTS_READY;
+  assert.match(inputs, /needs\.linux-runtime\.result == 'success'/);
+  assert.match(inputs, /needs\.javascript-coverage\.result == 'success'/);
+  assert.match(
+    inputs,
+    /needs\.javascript-coverage\.result == 'skipped' && needs\.changes\.outputs\.internal-rust == 'true'/,
+  );
+  const jsRequired = "needs.changes.outputs.internal-rust != 'true'";
+  assert.ok(
+    patch.steps.find((step) => step.name === "Download JavaScript LCOV").if.includes(jsRequired),
+  );
+  assert.ok(patch.steps.at(-1).env.JAVASCRIPT_REQUIRED.includes(jsRequired));
+  assert.match(inputs, /needs\.quality-source\.result == 'success'/);
   for (const [job, scope] of [
     ["native-rust-tests", "windows"],
     ["native-rust-tests-macos", "macos"],
@@ -25,7 +54,7 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   ]) {
     const escaped = job.replace(/-/g, "\\-");
     assert.match(
-      patch.if,
+      inputs,
       new RegExp(
         `needs\\.${escaped}\\.result == 'skipped' && needs\\.changes\\.outputs\\.${scope} == 'false'`,
       ),

@@ -30,7 +30,9 @@ For suites with those values, it still checks tests inside the inline third
 argument. It skips those nested tests when the second argument names a
 function declaration or a local `const` initialized with a function. It also
 recognizes methods and inline function properties on a local `const` object
-when the property name is static. It does not track later property assignments.
+when the property name is static. In a `for…of` loop, an array literal
+containing only inline functions also identifies the loop variable as a
+callback. The rule does not track later property assignments.
 
 Playwright chains such as `test.fail.only` and `test.describe.parallel.only`
 are supported. The rule skips `test.skip.only` and tests nested inside

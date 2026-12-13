@@ -1,6 +1,9 @@
 use super::{Registration, Runner};
 use oxc_ast::{
-    ast::{Argument, BindingPattern, Expression, ObjectMethodKind, ObjectPropertyKind},
+    ast::{
+        Argument, BindingPattern, Expression, ObjectMethodKind, ObjectPropertyKind,
+        VariableDeclarator,
+    },
     AstKind,
 };
 use oxc_semantic::Semantic;
@@ -68,13 +71,35 @@ fn second_argument(semantic: &Semantic<'_>, runner: Runner, arg: &Argument<'_>) 
                 if scope.symbol_flags(symbol).is_const_variable()
                     && matches!(decl.id, BindingPattern::BindingIdentifier(_)) =>
             {
-                decl.init.as_ref().map_or(Second::Unknown, |init| {
-                    classify(init.get_inner_expression())
-                })
+                binding_value(semantic, decl)
             }
             _ => Second::Unknown,
         },
     )
+}
+
+fn binding_value(semantic: &Semantic<'_>, decl: &VariableDeclarator<'_>) -> Second {
+    if let Some(init) = &decl.init {
+        return classify(init.get_inner_expression());
+    }
+    // Loop bindings have no initializer. Only reject the suite when every
+    // element of the literal iterable is a callback.
+    let nodes = semantic.nodes();
+    let declaration = nodes.parent_id(decl.node_id.get());
+    if let AstKind::ForOfStatement(statement) = nodes.parent_kind(declaration) {
+        if let Expression::ArrayExpression(array) = statement.right.get_inner_expression() {
+            if !array.elements.is_empty()
+                && array.elements.iter().all(|element| {
+                    element
+                        .as_expression()
+                        .is_some_and(|value| value.get_inner_expression().is_function())
+                })
+            {
+                return Second::Callback;
+            }
+        }
+    }
+    Second::Unknown
 }
 
 // Resolve only a static member of a direct object binding. Walk backwards

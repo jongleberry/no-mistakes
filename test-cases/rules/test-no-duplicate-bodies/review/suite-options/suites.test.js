@@ -54,3 +54,10 @@ for (const variant of [{}, {}]) {
     browser("second page", () => render());
   });
 }
+
+for (const callback of [() => {}, function () {}]) {
+  describe("callback variant", callback, () => {
+    test("ignored north", () => navigate());
+    test("ignored south", () => navigate());
+  });
+}

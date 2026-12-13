@@ -64,3 +64,18 @@ extendedTest("extended test with absence check", async ({ page }) => {
   await page.goto("/posts/1");
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(+0);
 });
+
+test("toPass retry wrapper with only absence checks reports", async ({ page }) => {
+  await page.goto("/posts/1");
+  await expect(async () => {
+    await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  }).toPass();
+});
+
+test("skipped step positive check does not hide absence-only test", async ({ page }) => {
+  await page.goto("/posts/1");
+  await test.step.skip("skipped positive check", async () => {
+    await expect(page.getByRole("menu")).toBeVisible();
+  });
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});

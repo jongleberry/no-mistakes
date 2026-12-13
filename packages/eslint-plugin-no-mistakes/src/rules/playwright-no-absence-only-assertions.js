@@ -3,35 +3,11 @@
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { resolveLocalFunction } = require("./playwright-absence-local");
 const { createAssertionClassifier } = require("./playwright-absence-matchers");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 
 const RULE_ID = "playwright-no-absence-only-assertions";
-
-function resolveLocalFunction(node, context, seen = new Set()) {
-  const target = unwrapExpression(node);
-  if (target.type !== "Identifier") return null;
-  const variable = resolveVariable(target, context);
-  if (!variable || seen.has(variable) || variable.defs.length !== 1) return null;
-  const [def] = variable.defs;
-  if (def.type === "FunctionName") {
-    return variable.references.some((ref) => ref.isWrite() && !ref.init) ? null : def.node;
-  }
-  if (
-    def.type === "Variable" &&
-    def.node.id.type === "Identifier" &&
-    def.node.init &&
-    !isReassigned(target, context)
-  ) {
-    const init = unwrapExpression(def.node.init);
-    if (isFunction(init)) return init;
-    const next = new Set(seen);
-    next.add(variable);
-    return resolveLocalFunction(init, context, next);
-  }
-  return null;
-}
 
 function isInlineCallCallback(node, parent) {
   return (
@@ -79,6 +55,17 @@ module.exports = rule(
     const classifyAssertion = createAssertionClassifier(context, modules, memberKey, propertyKey);
     const visitorKeys = context.sourceCode.visitorKeys;
 
+    function isSkippedStep(callNode) {
+      const callee = unwrapExpression(callNode.callee);
+      return (
+        callee.type === "MemberExpression" &&
+        memberKey(callee) === "skip" &&
+        Boolean(
+          bindings.extractStepTarget({ callee: callee.object, arguments: callNode.arguments }),
+        )
+      );
+    }
+
     function matchesPositiveHelper(callNode) {
       if (positiveHelpers.size === 0) return false;
       const callee = unwrapExpression(callNode.callee);
@@ -95,6 +82,12 @@ module.exports = rule(
       let hasPositive = false;
       const visitedFns = new Set([fn]);
 
+      function walkFunction(targetFn) {
+        if (!targetFn || visitedFns.has(targetFn)) return;
+        visitedFns.add(targetFn);
+        walk(targetFn.body, targetFn);
+      }
+
       function walk(node, parent) {
         if (hasPositive) return;
         if (isFunction(node)) {
@@ -102,26 +95,31 @@ module.exports = rule(
           visitedFns.add(node);
         }
         if (node.type === "CallExpression") {
+          if (isSkippedStep(node)) return;
           const classified = classifyAssertion(node);
           if (classified) {
             if (classified.kind === "positive") hasPositive = true;
             else if (classified.kind === "absence") absences.add(classified.label);
+            else if (classified.kind === "retry" && classified.callback) {
+              const callback = unwrapExpression(classified.callback);
+              walkFunction(
+                isFunction(callback)
+                  ? callback
+                  : resolveLocalFunction(callback, context, memberKey, propertyKey),
+              );
+            }
             return;
           }
           if (matchesPositiveHelper(node)) {
             hasPositive = true;
             return;
           }
-          const stepFn = bindings.extractStepTarget(node);
-          if (stepFn && !visitedFns.has(stepFn)) {
-            visitedFns.add(stepFn);
-            walk(stepFn.body, stepFn);
-            if (hasPositive) return;
-          }
-          const localFn = resolveLocalFunction(node.callee, context);
-          if (localFn && !visitedFns.has(localFn)) {
-            visitedFns.add(localFn);
-            walk(localFn.body, localFn);
+          walkFunction(bindings.extractStepTarget(node));
+          if (hasPositive) return;
+          walkFunction(resolveLocalFunction(node.callee, context, memberKey, propertyKey));
+          if (hasPositive) return;
+          for (const arg of node.arguments) {
+            walkFunction(resolveLocalFunction(arg, context, memberKey, propertyKey));
             if (hasPositive) return;
           }
         }

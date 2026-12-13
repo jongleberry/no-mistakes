@@ -92,6 +92,42 @@ test("toContainText and inline callback assertions count as positive", async ({ 
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
 });
 
+test("named callback passed to map counts as positive", async ({ page }) => {
+  const rows = ["first", "second"];
+  const checkRow = async (label: string) => {
+    await expect(page.getByText(label)).toBeVisible();
+  };
+  await page.goto("/posts/1");
+  await Promise.all(rows.map(checkRow));
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});
+
+test("local object method counts as positive", async ({ page }) => {
+  const menuActions = {
+    async assertOpen() {
+      await expect(page.getByRole("menu")).toBeVisible();
+    },
+  };
+  await page.goto("/posts/1");
+  await menuActions.assertOpen();
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});
+
+test("toPass retry wrapper with positive assertion counts as positive", async ({ page }) => {
+  await page.goto("/posts/1");
+  await expect(async () => {
+    await expect(page.getByRole("menu")).toBeVisible();
+  }).toPass();
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});
+
+test("skipped step absence check alone does not false-positive", async ({ page }) => {
+  await page.goto("/posts/1");
+  await test.step.skip("skipped absence check", async () => {
+    await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  });
+});
+
 test("object spread and non-matching option key are conservative", async ({ page }) => {
   const extra = { timeout: 1000 };
   await page.goto("/posts/1");

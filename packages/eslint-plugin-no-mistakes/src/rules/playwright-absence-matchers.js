@@ -159,6 +159,9 @@ function createAssertionClassifier(context, modules, memberKey, propertyKey) {
       return { kind: "positive" };
     }
     if (matcher === "toHaveURL") return { kind: "neutral" };
+    if (matcher === "toPass" && !negated) {
+      return { kind: "retry", callback: target.arguments[0] };
+    }
     if (matcher === "toHaveCount") {
       return !negated && isZeroLiteral(callNode.arguments[0])
         ? { kind: "absence", label: "toHaveCount(0)" }

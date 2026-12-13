@@ -104,23 +104,48 @@ fn body_return_project_options_without_locals(
     })
 }
 
-// An arbitrary factory can replace projects even when its argument has none.
-pub(super) fn wrapped_config(
-    call: &oxc_ast::ast::CallExpression<'_>,
-    ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<Vec<Options>>> {
-    let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
-        return Ok(None);
-    };
-    let wrapper = ctx.imports.get(name.name.as_str()).is_some_and(|import| {
-        import.imported == "defineConfig"
-            && matches!(
-                import.source.as_str(),
-                "@playwright/test" | "playwright/test"
-            )
-    });
-    match call.arguments[0].as_expression() {
-        Some(argument) if wrapper => super::spread_project_options_inner(argument, ctx),
-        _ => Ok(None),
+// Follow aliases without executing factories or re-entering a helper scope.
+// Only a known Playwright wrapper preserves its single argument.
+pub(super) fn bound_object<'a>(
+    name: &str,
+    ctx: &Ctx<'a, '_>,
+) -> Option<&'a oxc_ast::ast::ObjectExpression<'a>> {
+    let mut seen = BTreeSet::new();
+    let mut value = *ctx.bindings.get(name)?;
+    loop {
+        value = match unwrap_ts_wrappers(value) {
+            Expression::ObjectExpression(object) => return Some(object),
+            Expression::Identifier(id) if seen.insert(id.name.as_str()) => {
+                *ctx.bindings.get(id.name.as_str())?
+            }
+            Expression::CallExpression(call)
+                if call.arguments.len() == 1 && is_wrapper(&call.callee, ctx) =>
+            {
+                call.arguments.first()?.as_expression()?
+            }
+            _ => return None,
+        };
     }
+}
+
+fn is_wrapper(callee: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+    let (name, expected) = match unwrap_ts_wrappers(callee) {
+        Expression::Identifier(id) => (id.name.as_str(), "defineConfig"),
+        Expression::StaticMemberExpression(member) if member.property.name == "defineConfig" => {
+            let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {
+                return false;
+            };
+            (id.name.as_str(), "*")
+        }
+        _ => return false,
+    };
+    !ctx.bindings.contains_key(name)
+        && !ctx.functions.contains_key(name)
+        && ctx.imports.get(name).is_some_and(|import| {
+            import.imported == expected
+                && matches!(
+                    import.source.as_str(),
+                    "@playwright/test" | "playwright/test"
+                )
+        })
 }

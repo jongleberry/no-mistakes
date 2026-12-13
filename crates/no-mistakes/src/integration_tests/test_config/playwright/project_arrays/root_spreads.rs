@@ -66,8 +66,8 @@ fn spread_project_options_inner(
             if !ctx.object_seen.insert(name.to_string()) {
                 return Ok(None);
             }
-            let result = match ctx.bindings.get(name).copied() {
-                Some(value) => spread_project_options_inner(value, ctx),
+            let result = match calls::bound_object(name, ctx) {
+                Some(object) => project_options(object, ctx).map(Some),
                 None => Ok(None),
             };
             ctx.object_seen.remove(name);
@@ -76,9 +76,6 @@ fn spread_project_options_inner(
         Expression::StaticMemberExpression(member) => namespace_member_project_options(member, ctx),
         Expression::CallExpression(call) if call.arguments.is_empty() => {
             calls::call_project_options(&call.callee, ctx)
-        }
-        Expression::CallExpression(call) if call.arguments.len() == 1 => {
-            calls::wrapped_config(call, ctx)
         }
         _ => Ok(None),
     }

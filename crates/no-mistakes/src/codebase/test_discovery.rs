@@ -35,14 +35,9 @@ include!("test_discovery/discover.rs");
 include!("test_discovery/api.rs");
 
 pub fn literal_path_glob(path: &str) -> String {
-    let mut escaped = String::with_capacity(path.len());
-    for ch in path.chars() {
-        if matches!(ch, '*' | '?' | '[' | ']' | '{' | '}' | '\\') {
-            escaped.push('\\');
-        }
-        escaped.push(ch);
-    }
-    escaped
+    // Character classes survive Windows separator normalization. Double
+    // literal backslashes separately for Unix matchers with escaping enabled.
+    globset::escape(path).replace('\\', "\\\\")
 }
 
 fn resolve_tsconfig_lossy(

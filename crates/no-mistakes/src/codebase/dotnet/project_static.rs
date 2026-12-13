@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+mod compile_patterns;
 mod regexes;
 
 use regexes::{
@@ -57,7 +58,14 @@ fn static_compile_files(
     } else {
         BTreeSet::new()
     };
-    for (operation, path) in static_compile_operations(project_dir, source) {
+    for (operation, path) in static_compile_operations(project_dir, source)
+        .into_iter()
+        .flat_map(|(operation, path)| {
+            compile_patterns::expand(path, all_files)
+                .into_iter()
+                .map(move |file| (operation, file))
+        })
+    {
         match operation {
             StaticCompileOperation::Include => {
                 files.insert(path);

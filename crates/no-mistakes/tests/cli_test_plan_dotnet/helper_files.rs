@@ -438,3 +438,38 @@ fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
     assert_eq!(targets.len(), 1, "{report}");
     assert_eq!(targets[0]["config"], "Parent.csproj");
 }
+
+#[test]
+fn static_compile_patterns_preserve_literal_brackets_and_operation_order() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/compile-patterns");
+    let paths = [
+        "checks/Specs/Clock[net8].cs",
+        "checks/Specs/Clock[open.cs",
+        "checks/Specs/sub/Case1.cs",
+        "checks/Specs/sub/Case12.cs",
+    ];
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+    cmd.env("PATH", &root)
+        .args(["tests", "plan", "dotnet", "--root"])
+        .arg(&root)
+        .args(["--format", "json"]);
+    for path in paths {
+        cmd.args(["--changed-file", path]);
+    }
+    let output = cmd.output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = report["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 3, "{report}");
+    for path in &paths[..3] {
+        assert!(
+            selected.iter().any(|test| test["test_file"] == *path),
+            "{report}"
+        );
+    }
+}

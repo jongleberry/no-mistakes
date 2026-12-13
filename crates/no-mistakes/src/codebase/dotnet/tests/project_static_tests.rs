@@ -176,3 +176,19 @@ fn resolve_msbuild_path_handles_backslashes_parent_relative_and_absolute_paths()
         );
     }
 }
+
+#[test]
+fn inferred_compile_paths_match_when_backslash_escaping_is_disabled() {
+    let root = fixture().join("../../compile-patterns/checks/Specs");
+    for name in ["Clock[net8].cs", "Clock[open.cs"] {
+        assert!(root.join(name).is_file());
+        let pattern = crate::codebase::test_discovery::literal_path_glob(name);
+        let matcher = globset::GlobBuilder::new(&pattern)
+            .backslash_escape(false)
+            .build()
+            .unwrap()
+            .compile_matcher();
+        assert!(matcher.is_match(name));
+        assert!(!matcher.is_match("Clock8.cs"));
+    }
+}

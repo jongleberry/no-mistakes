@@ -453,9 +453,12 @@ recognize all three frameworks together. Recognizing an xUnit alias leaves
 sibling NUnit and MSTest methods eligible. Projects without a direct xUnit
 marker of their own retain local C# helpers they compile, even when they
 link a test owned by another project. A nested project cannot claim a
-parent’s test through this fallback if it excludes that file from compilation. Changes to a referenced
-project’s C# sources reach tests through direct and transitive project
-references, including when there is no symbol reference.
+parent’s test through this fallback if it excludes that file from compilation.
+When MSBuild is unavailable, static discovery applies compile item includes
+and removals in declaration order against visible files. It expands `*`,
+`?` and `**` wildcards and treats brackets in filenames literally.
+Changes to a referenced project’s C# sources reach tests through direct and
+transitive project references, including when there is no symbol reference.
 
 For `[Fact]`, the planner looks up both `Fact` and `FactAttribute`. Each can
 resolve through a local or project-wide alias or namespace import. With

@@ -76,5 +76,6 @@ fn is_test_method_attribute(raw: &str) -> bool {
             | "TestCaseSource"
             | "TestMethod"
             | "DataTestMethod"
+            | "STATestMethod"
     )
 }

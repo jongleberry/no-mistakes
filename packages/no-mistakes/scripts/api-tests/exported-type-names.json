@@ -564,6 +564,7 @@
   "RunnerDeadlineStatus",
   "SavedTestPlan",
   "SelectedTest",
+  "SelectedTestKind",
   "ServerContractClientRef",
   "ServerContractMismatch",
   "ServerContractsReport",

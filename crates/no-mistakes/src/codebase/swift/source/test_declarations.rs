@@ -22,6 +22,7 @@ pub(super) fn is_support(source: &str) -> bool {
 
 fn is_test_declaration(node: Node<'_>, source: &str) -> bool {
     let attribute = match node.kind() {
+        "function_declaration" if possible_extension_test(node, source) => return true,
         "function_declaration" => "Test",
         "class_declaration" => "Suite",
         _ => return false,
@@ -69,4 +70,26 @@ fn named(node: Node<'_>, source: &str, name: &str) -> bool {
         .rsplit('.')
         .next()
         .is_some_and(|last| last.trim() == name)
+}
+
+// The XCTestCase declaration may live in a different file. Keep possible
+// extension tests unmarked when this parse cannot establish the base class.
+fn possible_extension_test(node: Node<'_>, source: &str) -> bool {
+    let Some(owner) = node.parent().and_then(|body| body.parent()) else {
+        return false;
+    };
+    if owner
+        .child_by_field_name("declaration_kind")
+        .is_none_or(|kind| kind.kind() != "extension")
+        || node
+            .child_by_field_name("name")
+            .is_none_or(|name| !source[name.byte_range()].starts_with("test"))
+    {
+        return false;
+    }
+    let mut cursor = node.walk();
+    let has_parameters = node
+        .named_children(&mut cursor)
+        .any(|child| child.kind() == "parameter");
+    !has_parameters
 }

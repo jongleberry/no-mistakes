@@ -444,8 +444,10 @@ assembling class filters. The file still counts toward selection limits and
 retains its reasons and execution targets, including when changed directly.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
-and `@Suite` types. The .NET check recognizes test methods with xUnit, NUnit
-or MSTest attributes such as `[Fact]`, `[Test]` and `[TestMethod]`. These are
+and `@Suite` types. An extension with a `test…` method that takes no arguments stays
+unmarked because its XCTest base can live in another file.
+The .NET check recognizes test methods with xUnit, NUnit
+or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMethod]`. These are
 syntax checks. A helper named `MockTests.swift` can be marked even if it
 mentions `@Test` in a string. Indirect base classes and custom attributes
 may need separate handling. Missing or incomplete parses leave the field

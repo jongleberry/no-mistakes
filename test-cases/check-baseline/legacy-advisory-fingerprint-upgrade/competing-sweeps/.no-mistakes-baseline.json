@@ -4,7 +4,19 @@
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/sweeps.ts",
+      "fingerprint": "76e91ac65cf7218704316ace6b82aa48",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/sweeps.ts",
       "fingerprint": "a077dd6ec8bbcda2599d3cf0b4850b4b",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/sweeps.ts",
+      "fingerprint": "ad4adeb9a69e961d2c7a53229fc00218",
       "count": 1
     },
     {

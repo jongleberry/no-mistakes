@@ -24,9 +24,25 @@ pub(super) fn record(
         .map(|row| format!("{}:{:?}", row.subcheck, row.status))
         .collect();
     let line_span = rows[0].span;
-    let legacy_key = |owner: &SqlAdvisoryOwner| match owner.2 {
-        Some(offset) if (line_span.0..line_span.1).contains(&offset) => (None, (offset, offset)),
-        _ => (Some(owner.0.clone()), owner.1),
+    let finding_path = no_mistakes::config::resolve(root, Path::new(&finding.file));
+    let is_native_sql = finding.file.ends_with(".sql");
+    let legacy_key = |owner: &SqlAdvisoryOwner| {
+        if is_native_sql {
+            return owner.1;
+        }
+        if let Some(offset) = owner
+            .2
+            .filter(|offset| (line_span.0..line_span.1).contains(offset))
+        {
+            return (offset, offset + 1);
+        }
+        if owner.0 == finding_path {
+            let offset = line_span.0.max(owner.1 .0);
+            if offset < line_span.1.min(owner.1 .1) {
+                return (offset, offset + 1);
+            }
+        }
+        line_span
     };
     let mut owners = BTreeSet::new();
     let mut legacy_details: BTreeMap<_, (BTreeSet<&str>, BTreeSet<String>)> = BTreeMap::new();

@@ -152,7 +152,7 @@ fn legacy_shared_prefix_sweeps_do_not_steal_standalone_allowances() {
     assert_eq!(status, 0, "{report}");
     assert_eq!(
         report["baselineRatchet"]["counts"]["advisory:postgres-sql-shape-policy"],
-        json!({"baselined": 3, "exempted": 0, "new": 0, "stale": 0}),
+        json!({"baselined": 5, "exempted": 0, "new": 0, "stale": 0}),
         "{report}"
     );
 
@@ -166,14 +166,14 @@ fn legacy_shared_prefix_sweeps_do_not_steal_standalone_allowances() {
         .iter()
         .map(|entry| entry["count"].as_u64().unwrap())
         .sum();
-    assert_eq!(total_count, 3);
+    assert_eq!(total_count, 5);
     assert_ne!(after["entries"], before["entries"]);
 
     let (status, report) = check(work.path(), &[]);
     assert_eq!(status, 0, "{report}");
     assert_eq!(
         report["baselineRatchet"]["counts"]["advisory:postgres-sql-shape-policy"],
-        json!({"baselined": 3, "exempted": 0, "new": 0, "stale": 0}),
+        json!({"baselined": 5, "exempted": 0, "new": 0, "stale": 0}),
         "{report}"
     );
 }

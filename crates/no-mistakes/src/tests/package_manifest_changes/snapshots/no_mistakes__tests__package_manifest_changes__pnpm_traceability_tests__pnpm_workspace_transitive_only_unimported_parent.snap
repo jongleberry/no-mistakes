@@ -6,6 +6,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   "changed_files": [
     "pnpm-lock.yaml"
   ],
+  "unaccounted_changed_files": [
+    "pnpm-lock.yaml"
+  ],
   "selected_tests": [],
   "groups": [
     {

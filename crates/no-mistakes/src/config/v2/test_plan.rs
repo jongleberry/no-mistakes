@@ -139,19 +139,19 @@ pub struct TestPlanTargetedProjectDependency {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub include_changed_tests: Option<bool>,
 }
-
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct TestPlanEnvironment {
     pub all: bool,
     #[serde(alias = "global_config_fallback")]
     pub global_config_fallback: Option<bool>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unaccounted_changed_files_fallback: bool,
     pub limit: Option<TestPlanLimit>,
     pub groups: Vec<TestPlanGroup>,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
 }
-
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct TestPlanGroup {
@@ -171,7 +171,6 @@ pub enum TestPlanGroupType {
     Dependencies,
     Sample,
 }
-
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct TestPlanLimit {

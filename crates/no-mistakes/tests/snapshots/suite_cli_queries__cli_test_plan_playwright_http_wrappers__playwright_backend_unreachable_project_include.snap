@@ -8,6 +8,11 @@ expression: "serde_json::to_string_pretty(&with_include).unwrap()"
     "backend/scripts/backfill.mts",
     "backend/workers/email.ts"
   ],
+  "unaccounted_changed_files": [
+    "backend/routes/billing.ts",
+    "backend/scripts/backfill.mts",
+    "backend/workers/email.ts"
+  ],
   "selected_tests": [],
   "groups": [
     {

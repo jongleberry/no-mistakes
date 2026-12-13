@@ -20,3 +20,18 @@ fn tests_plan_json_samples_limited_group_from_config() {
     assert_eq!(plan["groups"][1]["candidate_count"], 4);
     assert_eq!(plan["groups"][1]["selected"][0], "zeta.test.mts");
 }
+
+#[test]
+fn tests_plan_json_accounts_for_selected_tests_and_reports_unmatched_changes() {
+    let options = json!({
+        "framework": "vitest",
+        "root": super::fixture_root("test-plan-sample-when-limited"),
+        "changedFiles": ["changed.test.mts", "deleted.asset", "deleted.asset"],
+        "environment": "sampledSnake"
+    });
+    let output =
+        crate::tests_plan_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+    let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(plan["unaccounted_changed_files"], json!(["deleted.asset"]));
+    assert_eq!(plan["fallback_triggered"], false);
+}

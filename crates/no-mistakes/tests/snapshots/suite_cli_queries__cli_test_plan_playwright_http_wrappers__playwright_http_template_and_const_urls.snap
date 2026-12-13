@@ -247,6 +247,9 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     "changed_files": [
       "backend/unlinked.ts"
     ],
+    "unaccounted_changed_files": [
+      "backend/unlinked.ts"
+    ],
     "selected_tests": [],
     "groups": [
       {

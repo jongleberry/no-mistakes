@@ -115,6 +115,15 @@ Key flags:
   tests before planning. Use this when CI runs one package slice: limits,
   fallback selection, group accounting, and execution targets then describe
   only that slice.
+- Check `unaccounted_changed_files` (Node `unaccountedChangedFiles`) for
+  changes with no selected test or reason. For a disk read, map the asset
+  under `testPlan.dotnet.fullSuiteTriggers` with an entry such as
+  `{ name: pages, paths: ["src/*.xaml"], targets: [Views] }`.
+  To run every eligible test for remaining gaps, set
+  `testPlan.dotnet.environments.ci.unaccountedChangedFilesFallback: true`
+  and use `--environment ci`. Replace `dotnet` with the requested framework.
+  Filters still apply, limits do not. Inspect `fallback_reason` and the
+  `unaccounted` group for the cause and extra picks.
 - Check `groups[].truncated` before trusting a limited plan. Compare
   `selected_count` with `candidate_count` (Node `selectedCount` and
   `candidateCount`). For `test-plan-group-truncated`, raise or remove the

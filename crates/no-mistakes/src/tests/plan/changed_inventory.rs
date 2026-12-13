@@ -45,6 +45,7 @@ pub(crate) fn generate_plan_with_prepared(
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);
         }
+        super::unaccounted::apply(args, prepared, &mut plan)?;
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         Ok(())
     })?;

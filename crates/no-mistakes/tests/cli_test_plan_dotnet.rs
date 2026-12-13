@@ -4,6 +4,8 @@ use crate::saved_fixture;
 mod helper_files;
 #[path = "cli_test_plan_dotnet/semantic.rs"]
 mod semantic;
+#[path = "cli_test_plan_dotnet/unaccounted.rs"]
+mod unaccounted;
 
 use common::{fixture, run, stdout};
 use std::path::Path;

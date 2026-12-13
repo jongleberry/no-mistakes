@@ -1573,6 +1573,14 @@ through the carrying package stay out of the plan, even with an unchanged
 patch hash. An auto-installed peer or a changed patch hash keeps the carrying
 package's importers in scope.
 
+### Unaccounted changes
+
+For every framework, `testsPlan()` returns `unaccountedChangedFiles` when a
+changed path is absent from both selected test paths and their reasons’
+`changedFile` values. The list reflects filters and limits before optional
+environment fallback. With `unaccountedChangedFilesFallback` enabled, the
+plan keeps that list and reports `fallbackTriggered` and `fallbackReason`.
+
 ## Vitest barrel tracing
 
 For every framework, `testsPlan()` marks groups cut by a group or plan limit

@@ -34,8 +34,11 @@ pub fn render_markdown_plan(plan: &TestPlan) -> String {
     let mut out = String::new();
     out.push_str("# 🧪 Test Impact Analysis\n\n");
 
+    if let Some(warning) = plan.unaccounted_warning() {
+        out.push_str(&format!("⚠️ {warning}\n\n"));
+    }
     if plan.fallback_triggered {
-        out.push_str("⚠️ **Fallback Triggered**: Running all tests in the workspace.\n");
+        out.push_str("⚠️ **Fallback Triggered**\n");
         if let Some(ref reason) = plan.fallback_reason {
             out.push_str(&format!("- **Reason**: {}\n", reason));
         }

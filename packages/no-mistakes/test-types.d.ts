@@ -164,6 +164,8 @@ export interface TestPlanInventory {
 export interface TestPlan {
   /** Complete deterministic changed-file inventory, relative to the request root. */
   changedFiles: string[];
+  /** Paths absent from selected tests and their reasons before optional fallback. Omitted when empty. */
+  unaccountedChangedFiles?: string[];
   /** Vitest follows named barrel exports and tracks eager initialization through runtime imports. */
   selectedTests: SelectedTest[];
   groups?: TestPlanGroup[];

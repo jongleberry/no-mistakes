@@ -7,6 +7,9 @@ pub struct TestPlan {
     /// Complete normalized changed-file inventory used to prepare this plan.
     #[serde(default)]
     pub changed_files: Vec<String>,
+    /// Changed paths missing from selected tests and their reasons before optional widening.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unaccounted_changed_files: Vec<String>,
     pub selected_tests: Vec<SelectedTest>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<TestPlanGroupResult>,

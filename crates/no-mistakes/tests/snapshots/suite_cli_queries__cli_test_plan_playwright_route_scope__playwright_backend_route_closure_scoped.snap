@@ -7,6 +7,10 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     "backend/services/billing.ts",
     "backend/workers/email.ts"
   ],
+  "unaccounted_changed_files": [
+    "backend/services/billing.ts",
+    "backend/workers/email.ts"
+  ],
   "selected_tests": [],
   "groups": [
     {

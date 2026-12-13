@@ -1,0 +1,17 @@
+tests:
+  dotnet:
+    projects:
+      library:
+        project: src/Library.csproj
+      suite:
+        project: tests/Suite.csproj
+        test: true
+      views:
+        project: views/Views.csproj
+        test: true
+testPlan:
+  dotnet:
+    fullSuiteTriggers:
+      - name: pages
+        paths: ["src/*.xaml"]
+        targets: [Views]

@@ -1,0 +1,19 @@
+tests:
+  dotnet:
+    projects:
+      library:
+        project: src/Library.csproj
+      suite:
+        project: tests/Suite.csproj
+        test: true
+      views:
+        project: views/Views.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      ci:
+        unaccountedChangedFilesFallback: true
+        limit: { files: 1 }
+        groups:
+          - type: dependencies

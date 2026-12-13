@@ -70,8 +70,22 @@ describe only matching tests.
 JSON plans include `changed_files`, the sorted, deduplicated, root-relative
 inventory prepared by that invocation. It is present even when no tests are
 selected and retains deleted paths plus both sides of detected renames and
-copies. Non-JSON formats other than `explain` continue to render selected tests
-only.
+copies.
+
+## Unaccounted changes
+
+A test can read a resource from disk without a dependency edge. For example,
+changing both a class and a XAML page can select the class test while missing
+the test that reads the page. Across frameworks, `unaccounted_changed_files`
+lists each changed path that is neither a selected test nor the
+`changed_file` of a selected test’s reason. The comparison uses the selection
+after limits and filters. It omits the field when every path is accounted for.
+Explain and Markdown output warn about these paths. Paths and commands stay
+machine-readable.
+
+By default the gap leaves selection unchanged. An environment can opt into
+[fallback](../configuration/test-plan.md#unaccounted-changes). The original
+gaps remain visible so callers can tell why selection expanded.
 
 ## Group limits
 

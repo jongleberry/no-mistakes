@@ -17,6 +17,9 @@ pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
     } else {
         writeln!(output, "Fallback: not triggered")?;
     }
+    if let Some(warning) = plan.unaccounted_warning() {
+        writeln!(output, "Warning: {warning}")?;
+    }
     if let Some(inventory) = &plan.inventory {
         render_inventory(inventory, output)?;
     }

@@ -5,6 +5,7 @@ expression: report
 Test plan: 1 selected test(s)
 Fallback: triggered
 Fallback reason: `pnpm-lock.yaml` changed transitive dependency `typescript`; falling back to full test suite
+Warning: No selected test or reason accounted for these changed files: unit/setup.ts
 Inventory (repository): 9 file(s) (repository: 9)
 
 Changed files (2):

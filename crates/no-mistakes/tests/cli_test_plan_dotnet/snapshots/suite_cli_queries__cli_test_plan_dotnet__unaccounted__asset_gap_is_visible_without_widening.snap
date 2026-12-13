@@ -1,0 +1,18 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_dotnet/unaccounted.rs
+assertion_line: 48
+expression: "render(&[\"--format\", \"explain\"])"
+---
+Test plan: 1 selected test(s)
+Fallback: not triggered
+Warning: No selected test or reason accounted for these changed files: src/Page.xaml
+Inventory (repository): 9 file(s) (repository: 9)
+
+Changed files (2):
+- src/Clock.cs
+- src/Page.xaml
+
+Test: tests/ClockTests.cs
+Confidence: 🟢 High
+Reason: src/Clock.cs
+  Path: `src/Clock.cs` ➔ [dotnet] ➔ `tests/ClockTests.cs`

@@ -18,14 +18,21 @@ pub(super) fn changed_locator_closures(
     new: &str,
     before: &pairs::Importers,
     after: &pairs::Importers,
-    declared: &BTreeSet<&str>,
+    declared: &super::importer_changes::Declared<'_>,
 ) -> Vec<ChangedLocator> {
     let mut old = locator_graph(old);
     let mut new = locator_graph(new);
     let mut out = Vec::new();
     let pairs = pairs::references(&old, &new, before, after);
     peers::collect_changes(&mut old, &new, false, &mut out, &pairs.forward, declared);
-    peers::collect_changes(&mut new, &old, true, &mut out, &pairs.backward, declared);
+    peers::collect_changes(
+        &mut new,
+        &old,
+        true,
+        &mut out,
+        &pairs.backward,
+        &declared.reversed(),
+    );
     out
 }
 

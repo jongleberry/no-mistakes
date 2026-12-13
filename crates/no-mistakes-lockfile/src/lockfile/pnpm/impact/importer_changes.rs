@@ -1,10 +1,12 @@
+mod declared;
 use crate::lockfile::pnpm::{PnpmImpactImporter, PnpmImporterDependency};
+pub(super) use declared::{scope_optional, Declared};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn importer_change_names(
     old_importers: &[PnpmImpactImporter],
     new_importers: &[PnpmImpactImporter],
-    declared: &BTreeSet<&str>,
+    declared: &Declared<'_>,
     changed: impl IntoIterator<Item = String>,
 ) -> BTreeSet<String> {
     let mut impacted: BTreeSet<String> = changed.into_iter().collect();
@@ -45,7 +47,7 @@ pub(super) fn importer_change_names(
 
 fn add_changed_importer_dependency_names(
     impacted: &mut BTreeSet<String>,
-    declared: &BTreeSet<&str>,
+    declared: &Declared<'_>,
     old: Option<&PnpmImpactImporter>,
     new: Option<&PnpmImpactImporter>,
 ) {
@@ -89,7 +91,7 @@ fn add_changed_importer_dependency_names(
 
 fn add_changed_dependency_group(
     impacted: &mut BTreeSet<String>,
-    declared: &BTreeSet<&str>,
+    declared: &Declared<'_>,
     old: &[PnpmImporterDependency],
     new: &[PnpmImporterDependency],
 ) {
@@ -105,14 +107,11 @@ fn add_changed_dependency_group(
             if before.specifier == after.specifier
                 && before.resolution_name == after.resolution_name
             {
-                if let Some(peers) = super::graph::changed_peers(&before.version, &after.version) {
-                    let all_declared = peers.iter().all(|name| declared.contains(name.as_str()));
-                    impacted.extend(
-                        peers
-                            .into_iter()
-                            .filter(|name| declared.contains(name.as_str())),
-                    );
-                    if all_declared {
+                if let Some((peers, complete)) =
+                    super::graph::changed_peers(&before.version, &after.version, declared)
+                {
+                    impacted.extend(peers);
+                    if complete {
                         continue;
                     }
                 }
@@ -135,4 +134,27 @@ fn add_changed_dependency_group(
             }
         }
     }
+}
+
+pub(super) fn changed_importer_paths(
+    previous: &[PnpmImpactImporter],
+    current: &[PnpmImpactImporter],
+) -> BTreeSet<String> {
+    let old_by_path: BTreeMap<_, _> = previous
+        .iter()
+        .map(|importer| (&importer.path, importer))
+        .collect();
+    let new_by_path: BTreeMap<_, _> = current
+        .iter()
+        .map(|importer| (&importer.path, importer))
+        .collect();
+    old_by_path
+        .keys()
+        .chain(new_by_path.keys())
+        .copied()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter(|path| old_by_path.get(path) != new_by_path.get(path))
+        .cloned()
+        .collect()
 }

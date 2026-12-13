@@ -1,3 +1,4 @@
+use super::super::importer_changes::Declared;
 use super::{locator_from_dependency, reverse_closure, ChangedLocator, LocatorGraph, PnpmLocator};
 use serde_yaml::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,7 +12,7 @@ pub(super) fn collect_changes(
     is_new: bool,
     changes: &mut Vec<ChangedLocator>,
     pairs: &super::pairs::Matches,
-    declared: &BTreeSet<&str>,
+    declared: &Declared<'_>,
 ) {
     let reverse = &mut graph.reverse;
     let mut covered = BTreeMap::<_, BTreeSet<_>>::new();
@@ -79,7 +80,8 @@ pub(super) fn collect_changes(
 pub(in crate::lockfile::pnpm::impact) fn changed_peers(
     old: &str,
     new: &str,
-) -> Option<BTreeSet<String>> {
+    declared: &Declared<'_>,
+) -> Option<(BTreeSet<String>, bool)> {
     let (old_base, old_suffix) = old.split_at(old.find('(').unwrap_or(old.len()));
     let (new_base, new_suffix) = new.split_at(new.find('(').unwrap_or(new.len()));
     if old_base != new_base
@@ -90,16 +92,11 @@ pub(in crate::lockfile::pnpm::impact) fn changed_peers(
     }
     let old = bindings(old_suffix)?;
     let new = bindings(new_suffix)?;
-    let names: BTreeSet<_> = old
-        .symmetric_difference(&new)
-        .map(|(name, _)| name.to_string())
-        .collect();
-    (!names.is_empty()).then_some(names)
+    (old != new).then(|| declared.matches(&old, &new))
 }
 
-fn declared_change(old: &str, new: &str, declared: &BTreeSet<&str>) -> bool {
-    changed_peers(old, new)
-        .is_some_and(|names| names.iter().all(|name| declared.contains(name.as_str())))
+fn declared_change(old: &str, new: &str, declared: &Declared<'_>) -> bool {
+    changed_peers(old, new, declared).is_some_and(|(_, complete)| complete)
 }
 
 // Compare references even if both resolved snapshots survive. Their records
@@ -109,7 +106,7 @@ fn rebound_peers(
     records: &[Value],
     candidate: &PnpmLocator,
     values: &[Value],
-    declared: &BTreeSet<&str>,
+    declared: &Declared<'_>,
 ) -> (BTreeSet<PnpmLocator>, bool) {
     // Auto-installed peers have no direct importer to trace. Keep the carrier
     // as a root and its peer edge intact, even for a nested dependency slot.

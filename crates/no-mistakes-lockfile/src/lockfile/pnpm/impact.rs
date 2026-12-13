@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod graph;
 mod importer_changes;
 use graph::{changed_locator_closures, dependency_locator, env_changed_package_names};
-use importer_changes::importer_change_names;
+use importer_changes::{changed_importer_paths, importer_change_names};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct PnpmLocator {
@@ -39,11 +39,7 @@ pub fn plan_impact(
     let current = parse_importers_for_impact(new);
     let before = importer_locator_index(&previous);
     let after = importer_locator_index(&current);
-    let declared: BTreeSet<_> = before
-        .keys()
-        .chain(after.keys())
-        .map(|key| key.name.as_str())
-        .collect();
+    let declared = importer_changes::Declared::new(&before, &after);
     let changes = |names| importer_change_names(&previous, &current, &declared, names);
     let mut names = BTreeSet::new();
     let mut covered_names = BTreeSet::new();
@@ -109,14 +105,11 @@ pub fn plan_impact(
         .filter(|name| !covered_names.contains(name) || env_changed.contains(name))
         .collect();
     names.extend(changes(uncovered_changed));
-    let optional_names = optional_candidates
-        .into_iter()
-        .filter(|name| !names.contains(name))
-        .collect();
-
+    optional_candidates.retain(|name| !names.contains(name));
+    importer_changes::scope_optional(&current, &mut optional_candidates, &mut paths);
     PnpmLockfileImpact {
         names: names.into_iter().collect(),
-        optional_names,
+        optional_names: optional_candidates.into_iter().collect(),
         importer_paths: paths
             .into_iter()
             .map(|(name, paths)| (name, paths.into_iter().collect()))
@@ -173,27 +166,4 @@ fn importer_dependencies(
         .chain(&importer.dev_dependencies)
         .chain(&importer.optional_dependencies)
         .chain(&importer.peer_dependencies)
-}
-
-fn changed_importer_paths(
-    previous: &[PnpmImpactImporter],
-    current: &[PnpmImpactImporter],
-) -> BTreeSet<String> {
-    let old_by_path: BTreeMap<_, _> = previous
-        .iter()
-        .map(|importer| (&importer.path, importer))
-        .collect();
-    let new_by_path: BTreeMap<_, _> = current
-        .iter()
-        .map(|importer| (&importer.path, importer))
-        .collect();
-    old_by_path
-        .keys()
-        .chain(new_by_path.keys())
-        .copied()
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .filter(|path| old_by_path.get(path) != new_by_path.get(path))
-        .cloned()
-        .collect()
 }

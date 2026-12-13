@@ -24,11 +24,16 @@ fn snapshot_rebinding_between_existing_versions_still_targets_the_peer() {
 
 #[test]
 fn nested_peer_change_does_not_seed_the_enclosing_peer() {
+    let before =
+        super::super::importer_locator_index(&crate::lockfile::pnpm::parse_importers_for_impact(
+            &fixture_text("fixtures/test-plan/pnpm-impact/peer-bump/fixture/pnpm-lock.yaml"),
+        ));
     let names = changed_peers(
         "1.0.0(bridge@2.0.0(@demo/types@1.0.0))",
         "1.0.0(bridge@2.0.0(@demo/types@1.0.1))",
+        &super::super::importer_changes::Declared::new(&before, &before),
     );
-    assert_eq!(names, Some(["@demo/types".to_string()].into()));
+    assert_eq!(names, Some((["@demo/types".to_string()].into(), true)));
 }
 
 #[test]
@@ -113,6 +118,7 @@ fn ordinary_parent_covers_unimported_peers_and_ignores_removed_bindings() {
 fn auto_installed_peers_are_optional_and_patches_still_matter() {
     for (case, expected, optional) in [
         ("auto", vec!["adapter"], vec!["types"]),
+        ("sibling", vec!["adapter"], vec!["types"]),
         ("patched", vec!["types"], vec![]),
     ] {
         let load = |side| {

@@ -157,11 +157,13 @@ Key options: `--root`, `--config`, `--tsconfig`, `--environment`
 
 A pnpm peer suffix can change while the package carrying it stays the same.
 For example, when `adapter@1.0.0(types@1.0.0)` becomes
-`adapter@1.0.0(types@1.0.1)` and a workspace declares `types`, the plan
-follows imports of `types`. Tests that reach `types` only through `adapter`
-stay out of the plan. An unchanged `(patch_hash=…)` preserves this behavior.
+`adapter@1.0.0(types@1.0.1)` and a workspace directly resolves either
+version of `types`, the plan follows imports of `types`. Tests that reach
+`types` only through `adapter` stay out of the plan. An unchanged
+`(patch_hash=…)` preserves this behavior.
 
-If no workspace declares `types`, pnpm may have installed it automatically.
+If no workspace directly resolves either version, pnpm may have installed
+the peer automatically. A workspace pinned to `types@2` does not count.
 The plan keeps tests that import `adapter` so the change remains traceable.
 A change to the adapter version, patch hash, integrity, or an ordinary
 dependency also reaches its importers.

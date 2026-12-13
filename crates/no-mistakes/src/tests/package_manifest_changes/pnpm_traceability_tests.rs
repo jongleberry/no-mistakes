@@ -269,6 +269,7 @@ fn covered_peer_does_not_trigger_global_fallback() {
 fn peer_selection_distinguishes_auto_installs_from_patched_carriers() {
     for (case, expected) in [
         ("auto", "app/view.test.ts"),
+        ("sibling", "app/view.test.ts"),
         ("patched", "app/types.test.ts"),
     ] {
         let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(

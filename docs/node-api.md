@@ -1555,10 +1555,11 @@ appears as an `invalid-baseline` finding. See the
 ## pnpm peer changes
 
 `testsPlan` and `impactedChecks` share the CLI's dependency selection.
-When only a resolved pnpm peer suffix changes, a peer declared by a
-workspace supplies the dependency reason. Tests that reach the peer only
+When only a resolved pnpm peer suffix changes, a peer that a workspace
+directly resolves at its old or new version supplies the dependency reason.
+Tests that reach the peer only
 through the carrying package stay out of the plan, even with an unchanged
-patch hash. An undeclared peer or a changed patch hash keeps the carrying
+patch hash. An auto-installed peer or a changed patch hash keeps the carrying
 package's importers in scope.
 
 ## Vitest barrel tracing

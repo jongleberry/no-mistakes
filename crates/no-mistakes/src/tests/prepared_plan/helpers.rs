@@ -37,45 +37,35 @@ pub(super) fn lockfile_packages(
     root: &Path,
     analysis: &LockfileAnalysis,
 ) -> Vec<super::LockfileChangedPackage> {
-    let mut packages: Vec<_> = analysis
-        .diff_by_lockfile
-        .iter()
-        .flat_map(|(lockfile_path, diff)| {
-            let relative = super::super::plan::relative_path(root, lockfile_path);
-            diff.all_changed_names()
-                .map(|name| {
-                    let scopes = analysis
-                        .pnpm_importer_paths
-                        .get(lockfile_path)
-                        .and_then(|paths| paths.get(name))
-                        .into_iter()
-                        .flatten()
-                        .map(|path| {
-                            lockfile_path
-                                .parent()
-                                .unwrap_or(root)
-                                .join(path)
-                                .join("package.json")
-                        })
-                        .collect();
-                    super::LockfileChangedPackage {
-                        package_name: name.to_string(),
-                        lockfile_rel: relative.clone(),
-                        manifest_scope: scopes,
-                        warn_if_untraceable: true,
-                    }
+    let mut packages = Vec::new();
+    for (lockfile, diff) in &analysis.diff_by_lockfile {
+        let relative = super::super::plan::relative_path(root, lockfile);
+        let optional = analysis.pnpm_optional_packages.get(lockfile);
+        let required = diff.all_changed_names().map(|name| (name, true));
+        let probes = optional
+            .into_iter()
+            .flatten()
+            .map(|name| (name.as_str(), false));
+        for (name, warn_if_untraceable) in required.chain(probes) {
+            let manifest_scope = analysis
+                .pnpm_importer_paths
+                .get(lockfile)
+                .and_then(|paths| paths.get(name))
+                .into_iter()
+                .flatten()
+                .map(|path| {
+                    lockfile
+                        .parent()
+                        .unwrap_or(root)
+                        .join(path)
+                        .join("package.json")
                 })
-                .collect::<Vec<_>>()
-        })
-        .collect();
-    for (lockfile_path, optional) in &analysis.pnpm_optional_packages {
-        let relative = super::super::plan::relative_path(root, lockfile_path);
-        for name in optional {
+                .collect();
             packages.push(super::LockfileChangedPackage {
-                package_name: name.clone(),
+                package_name: name.to_string(),
                 lockfile_rel: relative.clone(),
-                manifest_scope: Vec::new(),
-                warn_if_untraceable: false,
+                manifest_scope,
+                warn_if_untraceable,
             });
         }
     }

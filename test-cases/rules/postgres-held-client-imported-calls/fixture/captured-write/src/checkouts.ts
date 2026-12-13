@@ -136,3 +136,30 @@ export async function caught(other, url) {
   }
   await finish();
 }
+
+export async function flags(discard, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      const safe = true;
+      if (discard) client.release(true);
+      else client.release();
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function condition(check, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      if (check()) client.release(true);
+      else client.release();
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}

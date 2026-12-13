@@ -157,11 +157,7 @@ impl ImportCollector {
                         .first_suspension
                         .insert(owner, end);
                 }
-                record_closure_guards(
-                    statements,
-                    owner,
-                    &mut self.value_flow.held_client.closure_guards,
-                );
+                record_closure_guards(statements, owner, self);
             }
         }
         let owner = self.current_function_id();

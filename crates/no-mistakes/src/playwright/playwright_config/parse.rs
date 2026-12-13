@@ -134,8 +134,7 @@ fn parse_program_partial(
     recovery::validate_shared(&root_options, &project_objects, &bindings)?;
     let mut projects = Vec::new();
     let mut failures = ProjectFailures::new();
-    // A resolved list can still inherit an obscured directory, including
-    // when the list is empty and Playwright creates a default project.
+    // Even an empty list inherits the root directory through its default project.
     root_options.directory_unknown = root_unknown
         && matches!(
             super::ast_nav::lookup(root_object, &bindings, "projects"),
@@ -158,8 +157,9 @@ fn parse_program_partial(
         };
         match parse_options(project_object, source, path, &bindings) {
             Ok(options)
-                if options.inherits_directory()
-                    && (root_unknown || unknown_dir(project_object)) =>
+                if (graph.is_some() && options.directory_error.is_some())
+                    || options.inherits_directory()
+                        && (root_unknown || unknown_dir(project_object)) =>
             {
                 failures.push((options.name, unresolved(Cause::Directory).into()));
             }

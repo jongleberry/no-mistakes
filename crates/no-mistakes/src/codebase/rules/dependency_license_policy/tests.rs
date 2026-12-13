@@ -425,3 +425,39 @@ fn defaults_reject_deprecated_ids_and_allow_base_license_exceptions() {
     assert_eq!(diagnostics.findings.len(), 1);
     assert_eq!(diagnostics.findings[0].target.as_deref(), Some("legacy"));
 }
+
+#[test]
+fn legacy_gnu_exceptions_do_not_waive_only_or_with_requirements() {
+    let mut opts = compile(Options {
+        input_path: "licenses.json".to_owned(),
+        denied_license_prefixes: vec!["GPL".to_owned()],
+        allow_deprecated_license_ids: true,
+        exact_exception_requirements: true,
+        exceptions: vec![LicenseException {
+            license: "GPL-3.0+".to_owned(),
+            packages: None,
+            reason: "Approved later versions".to_owned(),
+        }],
+        ..Options::default()
+    })
+    .unwrap();
+    let packages = [
+        pkg("only", "MIT AND GPL-3.0-only"),
+        pkg("with", "MIT AND GPL-3.0+ WITH Classpath-exception-2.0"),
+        pkg("later", "MIT AND GPL-3.0+"),
+    ];
+    let mut diagnostics = AnalysisDiagnostics::default();
+    evaluate_packages("licenses.json", &packages, &opts, &mut diagnostics);
+    let targets: Vec<_> = diagnostics
+        .findings
+        .iter()
+        .map(|f| f.target.as_deref().unwrap())
+        .collect();
+    assert_eq!(targets, ["only", "with"]);
+
+    opts.exact_exception_requirements = false;
+    let mut diagnostics = AnalysisDiagnostics::default();
+    evaluate_packages("licenses.json", &packages, &opts, &mut diagnostics);
+    assert_eq!(diagnostics.findings.len(), 1);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("only"));
+}

@@ -131,11 +131,7 @@ fn evaluate_package(
         if !is_req_denied(req, opts) {
             return true;
         }
-        let candidates = if opts.exact_exception_requirements {
-            vec![req.to_string().to_ascii_lowercase()]
-        } else {
-            req_match_keys(req)
-        };
+        let candidates = req_match_keys(req, opts, opts.exact_exception_requirements);
         let refs: Vec<&str> = candidates.iter().map(String::as_str).collect();
         let indices = find_matching_exceptions(&package.name, &refs, opts);
         if !indices.is_empty() {

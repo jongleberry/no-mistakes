@@ -287,7 +287,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "licenses.json",
           "line": 1,
-          "message": "licenses.json:1: package `denied` uses denied license expression `GPL-3.0+` (denied: GPL-3.0-or-later); replace the dependency or add a reasoned entry in `exceptions`.",
+          "message": "licenses.json:1: package `denied` uses denied license expression `MIT AND GPL-3.0+` (denied: GPL-3.0-or-later); replace the dependency or add a reasoned entry in `exceptions`.",
           "rule": "dependency-license-policy",
           "sourceLine": "{",
           "target": "denied"

@@ -12,7 +12,8 @@ dependency license policies in CI without maintaining bespoke audit scripts.
 - Applies `licenseAliases`, then parses the resulting license string with the
   `spdx` crate. Set `allowDeprecatedLicenseIds: true` to parse deprecated
   identifiers and legacy GNU forms such as `GPL-3.0+` in reports and alias
-  targets. Denials still apply to the parsed terms.
+  targets. Denials and exceptions treat `GPL-3.0+` and `GPL-3.0-or-later`
+  as equivalent, including inside compound expressions.
 - Set `exactExceptionRequirements: true` to require exceptions to include
   `+` and `WITH` modifiers. For example, denying and then exempting `MPL-2.0`
   still blocks `MPL-2.0+` and `MPL-2.0 WITH Classpath-exception-2.0`.

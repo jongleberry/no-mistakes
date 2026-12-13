@@ -1,7 +1,7 @@
 use super::options::CompiledOptions;
 
 pub(super) fn is_req_denied(req: &spdx::LicenseReq, opts: &CompiledOptions) -> bool {
-    let keys = req_match_keys(req);
+    let keys = req_match_keys(req, opts, false);
     keys.iter().any(|key| {
         opts.denied_license_ids.contains(key)
             || opts
@@ -11,21 +11,29 @@ pub(super) fn is_req_denied(req: &spdx::LicenseReq, opts: &CompiledOptions) -> b
     })
 }
 
-pub(super) fn req_match_keys(req: &spdx::LicenseReq) -> Vec<String> {
-    let mut keys = Vec::with_capacity(2);
+pub(super) fn req_match_keys(
+    req: &spdx::LicenseReq,
+    opts: &CompiledOptions,
+    exact: bool,
+) -> Vec<String> {
     let full = req.to_string().to_ascii_lowercase();
-    keys.push(full.clone());
-    match &req.license {
-        spdx::LicenseItem::Spdx { id, .. } => {
-            let name = id.name.to_ascii_lowercase();
-            if name != full {
-                keys.push(name);
-            }
-        }
-        spdx::LicenseItem::Other { .. } => {
-            let item = req.license.to_string().to_ascii_lowercase();
-            if item != full {
-                keys.push(item);
+    let mut keys = vec![full.clone()];
+    let base = match &req.license {
+        spdx::LicenseItem::Spdx { id, .. } => id.name.to_ascii_lowercase(),
+        spdx::LicenseItem::Other(_) => req.license.to_string().to_ascii_lowercase(),
+    };
+    if !exact && base != full {
+        keys.push(base.clone());
+    }
+    // The SPDX parser normalizes legacy GNU postfixes to -or-later.
+    // Keep the WITH suffix when generating equivalent full requirements.
+    if opts.parse_mode.allow_postfix_plus_on_gpl && req.license.id().is_some_and(|id| id.is_gnu()) {
+        if let Some(stem) = base.strip_suffix("-or-later") {
+            for legacy in [format!("{stem}+"), format!("{stem}-only+")] {
+                keys.push(full.replacen(&base, &legacy, 1));
+                if !exact && base != full {
+                    keys.push(legacy);
+                }
             }
         }
     }

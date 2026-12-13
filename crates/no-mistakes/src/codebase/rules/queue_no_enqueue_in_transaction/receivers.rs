@@ -134,10 +134,10 @@ pub(super) fn classify_builtin_site(
     if env.file_facts.builtin_receiver_calls.contains(&call.offset) {
         return Some(builtin);
     }
-    is_local_or_builtin_receiver(env, receiver, method, call.offset, tx_owner, depth)
-        .then_some(builtin)
+    (local::direct_array_result(env, receiver)
+        || is_local_or_builtin_receiver(env, receiver, method, call.offset, tx_owner, depth))
+    .then_some(builtin)
 }
-
 fn returned_or_typed_from_publisher(env: &FileEnv<'_>, site: &ResolvedCallSite) -> bool {
     let mods = &env.ctx.targets.publisher_modules;
     site.returned_member_from

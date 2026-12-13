@@ -22,3 +22,15 @@ class Local extends Sender {}
 class Remote extends Sender { sink() { return queue } }
 new Local().run()
 new Remote().run()
+
+import { enqueue } from '@sample/jobs'
+abstract class Group {
+  items() { return [...[{ add: enqueue }]] }
+  run() {
+    return withTx(async () => this.items()[0].add('receipt'))
+  }
+}
+class GroupA extends Group {}
+class GroupB extends Group { items() { return [...[{ add: enqueue }]] } }
+new GroupA().run()
+new GroupB().run()

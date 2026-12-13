@@ -147,7 +147,11 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
     );
     assert_eq!(
         handle_unanalyzable,
-        [("src/receivers.ts", 18), ("src/shared-owner.ts", 9)]
+        [
+            ("src/receivers.ts", 18),
+            ("src/receivers.ts", 30),
+            ("src/shared-owner.ts", 9)
+        ]
     );
 
     let local_exports_report = &reports["local_exports"];

@@ -201,6 +201,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/receivers.ts",
+          "import": "<unknown>",
+          "line": 30,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items()[0].add('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receivers.ts",
           "import": "<unknown>.add",
           "line": 18,
           "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",

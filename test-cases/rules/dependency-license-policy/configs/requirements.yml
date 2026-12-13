@@ -1,0 +1,19 @@
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: licenses.json
+      deniedLicenseIds: [MPL-2.0]
+      deniedLicensePrefixes: [GPL]
+      rejectCustomLicenseReferences: true
+      exactExceptionRequirements: true
+      allowDeprecatedLicenseIds: true
+      licenseAliases:
+        Legacy: GPL-3.0 OR MIT
+      exceptions:
+        - license: MPL-2.0
+          packages: [plus, with]
+          reason: Approved only the base license
+        - license: MPL-2.0+
+          packages: [approved]
+          reason: Approved later versions for this package

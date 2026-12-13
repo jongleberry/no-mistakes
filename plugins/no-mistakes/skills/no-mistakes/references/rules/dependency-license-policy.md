@@ -38,6 +38,8 @@ rules:
           packages:
             - my-cli-tool
           reason: File-level copyleft approved for build-time CLI usage
+      exactExceptionRequirements: true
+      allowDeprecatedLicenseIds: false
       rejectCustomLicenseReferences: false
       reportStaleExceptions: true
 ```
@@ -51,7 +53,9 @@ rules:
 | `deniedLicensePrefixes` | `string[]` (default `[]`) | Non-blank SPDX license ID prefixes to deny (case-insensitive), such as `GPL`, `AGPL`, `LGPL`, `EPL`, `CDDL`, `SSPL`, `BUSL`, or `MPL`. |
 | `licenseAliases` | `Record<string, string>` (default `{}`) | Maps non-SPDX license strings to valid SPDX expressions/IDs (or a configured `deniedLicenseIds` entry) before evaluation. |
 | `exceptions` | `Array<{ license: string, packages?: string[], reason: string }>` (default `[]`) | Allows a license globally (when `packages` is omitted) or for an exact list of package names. `reason` is required and must be non-empty. |
-| `rejectCustomLicenseReferences` | `boolean` (default `false`) | Reports custom SPDX license references in any branch after aliasing. |
+| `exactExceptionRequirements` | `boolean` (default `false`) | Match exceptions against the full parsed SPDX term including `+` or `WITH`. Denials still match the base ID. |
+| `allowDeprecatedLicenseIds` | `boolean` (default `false`) | Accept deprecated SPDX IDs and GNU postfix `+` in expressions and alias targets. |
+| `rejectCustomLicenseReferences` | `boolean` (default `false`) | Reports custom SPDX license and addition references in any branch after aliasing. |
 | `reportStaleExceptions` | `boolean` (default `true`) | Reports configured `exceptions` entries that match no package in `inputPath`. |
 
 The shared `options.unanalyzable` (`report` | `advise` | `ignore`, default
@@ -61,12 +65,19 @@ or contains malformed JSON (including `pnpm` error JSON objects).
 ## What it catches
 
 - Applies `licenseAliases`, then parses the resulting license string with the
-  `spdx` crate (`spdx::Expression::parse`).
+  `spdx` crate. Set `allowDeprecatedLicenseIds: true` to parse deprecated
+  identifiers and legacy GNU forms such as `GPL-3.0+` in reports and alias
+  targets. Denials still apply to the parsed terms.
+- Set `exactExceptionRequirements: true` to require exceptions to include
+  `+` and `WITH` modifiers. For example, denying and then exempting `MPL-2.0`
+  still blocks `MPL-2.0+` and `MPL-2.0 WITH Classpath-exception-2.0`.
+  By default a base license exception covers modified terms too.
 - Evaluates SPDX `OR` as allowed when at least one branch is allowed, and `AND`
   as requiring every branch to be allowed.
 - By default, parsed licenses outside the deny lists pass. Set
   `rejectCustomLicenseReferences: true` to report any expression containing
-  `LicenseRef-…` or `DocumentRef-…:LicenseRef-…` after aliasing, even when another
+  `LicenseRef-…` or `AdditionRef-…` (including document-qualified references)
+  after aliasing, even when another
   branch is allowed (for example, `LicenseRef-acme OR MIT`). To waive the finding,
   add an exception for the entire original or aliased expression.
 - Any non-SPDX/unparsed license or license that is still `Unknown` or blank

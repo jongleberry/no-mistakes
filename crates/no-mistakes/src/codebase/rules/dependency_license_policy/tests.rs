@@ -119,6 +119,8 @@ fn spdx_or_and_prefix_and_id_evaluation() {
                 reason: "Unneeded because MIT satisfies OR".to_owned(),
             },
         ],
+        exact_exception_requirements: false,
+        allow_deprecated_license_ids: false,
         reject_custom_license_references: false,
         report_stale_exceptions: true,
     })
@@ -199,6 +201,8 @@ fn whole_expression_and_global_exceptions_and_stale_toggle() {
                 reason: "Unused global exception".to_owned(),
             },
         ],
+        exact_exception_requirements: false,
+        allow_deprecated_license_ids: false,
         reject_custom_license_references: false,
         report_stale_exceptions: false,
     })
@@ -376,4 +380,48 @@ fn custom_reference_rejection_is_opt_in_and_requires_whole_expression_exceptions
     evaluate_packages("licenses.json", &packages, &opts, &mut diagnostics);
     assert_eq!(diagnostics.findings.len(), 1);
     assert_eq!(diagnostics.findings[0].target.as_deref(), Some("mixed"));
+}
+
+#[test]
+fn exact_exceptions_preserve_modifiers_and_legacy_ids_still_obey_denials() {
+    let root = fixture_dir("requirements");
+    let config = load_v2_config(&root, Some(&config_file("requirements.yml"))).unwrap();
+    let findings = check(&root, &config).unwrap();
+    let mut targets: Vec<_> = findings
+        .iter()
+        .map(|f| f.target.as_deref().unwrap())
+        .collect();
+    targets.sort_unstable();
+    assert_eq!(
+        targets,
+        ["MPL-2.0", "custom", "denied", "nested", "plus", "with"]
+    );
+    assert!(findings
+        .iter()
+        .any(|f| f.target.as_deref() == Some("denied")
+            && f.message.contains("denied license expression")));
+}
+
+#[test]
+fn defaults_reject_deprecated_ids_and_allow_base_license_exceptions() {
+    let opts = compile(Options {
+        input_path: "licenses.json".to_owned(),
+        denied_license_ids: vec!["MPL-2.0".to_owned()],
+        exceptions: vec![LicenseException {
+            license: "MPL-2.0".to_owned(),
+            packages: None,
+            reason: "Approved license family".to_owned(),
+        }],
+        ..Options::default()
+    })
+    .unwrap();
+    let mut diagnostics = AnalysisDiagnostics::default();
+    evaluate_packages(
+        "licenses.json",
+        &[pkg("base", "MPL-2.0+"), pkg("legacy", "MIT OR GPL-3.0")],
+        &opts,
+        &mut diagnostics,
+    );
+    assert_eq!(diagnostics.findings.len(), 1);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("legacy"));
 }

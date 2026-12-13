@@ -29,6 +29,11 @@ fn dependency_license_policy_check_json_snapshot() {
                 rules_path(RULE, "configs", "custom.yml"),
             ),
             (
+                "requirements",
+                rules_path(RULE, "fixture", "requirements"),
+                rules_path(RULE, "configs", "requirements.yml"),
+            ),
+            (
                 "missing",
                 main_root,
                 rules_path(RULE, "configs", "missing.yml"),

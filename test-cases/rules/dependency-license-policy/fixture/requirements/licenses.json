@@ -1,0 +1,11 @@
+{
+  "MPL-2.0+": [{ "name": "plus" }],
+  "MPL-2.0 WITH Classpath-exception-2.0": [{ "name": "with" }],
+  "MIT AND MPL-2.0+": [{ "name": "approved" }],
+  "MIT WITH AdditionRef-private": [{ "name": "custom" }],
+  "MIT OR (ISC AND MIT WITH AdditionRef-private)": [{ "name": "nested" }],
+  "(MIT OR GPL-3.0)": [{ "name": "legacy" }],
+  "GPL-3.0+ OR MIT": [{ "name": "alternative" }],
+  "GPL-3.0+": [{ "name": "denied" }],
+  "Legacy": [{ "name": "alias" }]
+}

@@ -10,12 +10,19 @@ dependency license policies in CI without maintaining bespoke audit scripts.
 ## What it catches
 
 - Applies `licenseAliases`, then parses the resulting license string with the
-  `spdx` crate (`spdx::Expression::parse`).
+  `spdx` crate. Set `allowDeprecatedLicenseIds: true` to parse deprecated
+  identifiers and legacy GNU forms such as `GPL-3.0+` in reports and alias
+  targets. Denials still apply to the parsed terms.
+- Set `exactExceptionRequirements: true` to require exceptions to include
+  `+` and `WITH` modifiers. For example, denying and then exempting `MPL-2.0`
+  still blocks `MPL-2.0+` and `MPL-2.0 WITH Classpath-exception-2.0`.
+  By default a base license exception covers modified terms too.
 - Evaluates SPDX `OR` as allowed when at least one branch is allowed, and `AND`
   as requiring every branch to be allowed.
 - By default, parsed licenses outside the deny lists pass. Set
   `rejectCustomLicenseReferences: true` to report any expression containing
-  `LicenseRef-…` or `DocumentRef-…:LicenseRef-…` after aliasing, even when another
+  `LicenseRef-…` or `AdditionRef-…` (including document-qualified references)
+  after aliasing, even when another
   branch is allowed (for example, `LicenseRef-acme OR MIT`). To waive the finding,
   add an exception for the entire original or aliased expression.
 - Any non-SPDX/unparsed license or license that is still `Unknown` or blank

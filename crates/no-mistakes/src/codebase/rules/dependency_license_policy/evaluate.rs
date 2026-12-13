@@ -80,7 +80,7 @@ fn evaluate_package(
         return;
     }
 
-    let expr = match spdx::Expression::parse(effective) {
+    let expr = match spdx::Expression::parse_mode(effective, opts.parse_mode) {
         Ok(expr) => expr,
         Err(error) => {
             if mark_matching_exceptions(&package.name, &keys, opts, used_exceptions) {
@@ -99,9 +99,10 @@ fn evaluate_package(
     };
 
     if opts.reject_custom_license_references
-        && expr
-            .requirements()
-            .any(|term| term.req.license.id().is_none())
+        && expr.requirements().any(|term| {
+            term.req.license.id().is_none()
+                || matches!(term.req.addition, Some(spdx::AdditionItem::Other(_)))
+        })
     {
         if mark_matching_exceptions(&package.name, &keys, opts, used_exceptions) {
             return;
@@ -130,7 +131,11 @@ fn evaluate_package(
         if !is_req_denied(req, opts) {
             return true;
         }
-        let candidates = req_match_keys(req);
+        let candidates = if opts.exact_exception_requirements {
+            vec![req.to_string().to_ascii_lowercase()]
+        } else {
+            req_match_keys(req)
+        };
         let refs: Vec<&str> = candidates.iter().map(String::as_str).collect();
         let indices = find_matching_exceptions(&package.name, &refs, opts);
         if !indices.is_empty() {

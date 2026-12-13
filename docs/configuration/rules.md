@@ -702,7 +702,10 @@ against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`,
 `options.licenseAliases`, and reasoned `options.exceptions`, with
 `options.reportStaleExceptions` (default `true`). Enable
 `options.rejectCustomLicenseReferences` (default `false`) to reject custom SPDX
-references even in an optional branch. Missing, unreadable, or
+license or addition references even in an optional branch.
+`options.exactExceptionRequirements` preserves `+` and `WITH` when matching
+exceptions. `options.allowDeprecatedLicenseIds` accepts deprecated SPDX IDs
+and legacy GNU `+` syntax. Both default to `false`. Missing, unreadable, or
 malformed JSON input follows `options.unanalyzable`.
 
 Use [`docker-build-secrets`](../rules/docker-build-secrets.md) to report secrets

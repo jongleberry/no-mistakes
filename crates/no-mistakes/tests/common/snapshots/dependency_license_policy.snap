@@ -266,5 +266,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "requirements": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `custom` uses a custom license reference in `MIT WITH AdditionRef-private`. Replace the dependency or add the full expression to `exceptions` with a reason.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "custom"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `denied` uses denied license expression `GPL-3.0+` (denied: GPL-3.0-or-later); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `nested` uses a custom license reference in `MIT OR (ISC AND MIT WITH AdditionRef-private)`. Replace the dependency or add the full expression to `exceptions` with a reason.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "nested"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `plus` uses denied license expression `MPL-2.0+` (denied: MPL-2.0+); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "plus"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `with` uses denied license expression `MPL-2.0 WITH Classpath-exception-2.0` (denied: MPL-2.0 WITH Classpath-exception-2.0); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "with"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: stale license exception for `MPL-2.0` (packages [plus, with]) matched no package; remove it from `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "MPL-2.0"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

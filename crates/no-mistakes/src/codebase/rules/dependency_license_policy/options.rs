@@ -17,6 +17,8 @@ pub(crate) struct Options {
     pub(crate) denied_license_prefixes: Vec<String>,
     pub(crate) license_aliases: BTreeMap<String, String>,
     pub(crate) exceptions: Vec<LicenseException>,
+    pub(crate) exact_exception_requirements: bool,
+    pub(crate) allow_deprecated_license_ids: bool,
     pub(crate) reject_custom_license_references: bool,
     #[serde(default = "default_report_stale_exceptions")]
     pub(crate) report_stale_exceptions: bool,
@@ -30,6 +32,8 @@ impl Default for Options {
             denied_license_prefixes: Vec::new(),
             license_aliases: BTreeMap::new(),
             exceptions: Vec::new(),
+            exact_exception_requirements: false,
+            allow_deprecated_license_ids: false,
             reject_custom_license_references: false,
             report_stale_exceptions: default_report_stale_exceptions(),
         }
@@ -59,6 +63,8 @@ pub(super) struct CompiledOptions {
     pub(super) denied_license_prefixes: Vec<String>,
     pub(super) license_aliases: BTreeMap<String, String>,
     pub(super) exceptions: Vec<CompiledException>,
+    pub(super) exact_exception_requirements: bool,
+    pub(super) parse_mode: spdx::ParseMode,
     pub(super) reject_custom_license_references: bool,
     pub(super) report_stale_exceptions: bool,
 }
@@ -88,12 +94,17 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         denied_license_prefixes.push(prefix.trim().to_ascii_lowercase());
     }
 
+    let parse_mode = spdx::ParseMode {
+        allow_deprecated: options.allow_deprecated_license_ids,
+        allow_postfix_plus_on_gpl: options.allow_deprecated_license_ids,
+        ..spdx::ParseMode::STRICT
+    };
     let mut license_aliases = BTreeMap::new();
     for (from, to) in options.license_aliases {
         nonblank(RULE_ID, option("licenseAliases").key(&from), &to)?;
         let trimmed_to = to.trim();
         let target_lower = trimmed_to.to_ascii_lowercase();
-        if spdx::Expression::parse(trimmed_to).is_err()
+        if spdx::Expression::parse_mode(trimmed_to, parse_mode).is_err()
             && !denied_license_ids.contains(&target_lower)
         {
             return Err(invalid(
@@ -155,6 +166,8 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         denied_license_prefixes,
         license_aliases,
         exceptions,
+        parse_mode,
+        exact_exception_requirements: options.exact_exception_requirements,
         reject_custom_license_references: options.reject_custom_license_references,
         report_stale_exceptions: options.report_stale_exceptions,
     })

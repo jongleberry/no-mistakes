@@ -14,6 +14,8 @@ fn dependency_license_policy_is_in_the_public_rule_inventory() {
         "licenseAliases",
         "exceptions",
         "reason",
+        "exactExceptionRequirements",
+        "allowDeprecatedLicenseIds",
         "rejectCustomLicenseReferences",
         "reportStaleExceptions",
         "unanalyzable",

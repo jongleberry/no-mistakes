@@ -22,6 +22,30 @@
         "second_id": {"dataType": "audit._bool", "nullable": true, "ordinalPosition": 2}
       }
     },
+    "collision": {
+      "columns": {
+        "first_id": {"dataType": "integer[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit._int4[]", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "suffixed": {
+      "columns": {
+        "first_id": {"dataType": "boolean[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit._bool_1", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "late_owner": {
+      "columns": {
+        "first_id": {"dataType": "integer[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit._int4", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "late_flag": {
+      "columns": {
+        "first_id": {"dataType": "boolean[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.bool[]", "nullable": true, "ordinalPosition": 2}
+      }
+    },
     "generated": {
       "columns": {
         "first_id": {"dataType": "public.item_key[]", "nullable": true, "ordinalPosition": 1},

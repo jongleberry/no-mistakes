@@ -1,0 +1,42 @@
+use no_mistakes_postgres_sql::{
+    may_name_generated_array, schema_state::is_catalog_builtin_type_name,
+};
+
+pub(super) fn visible(path: Option<&[String]>, name: &str, schema: &str) -> Option<bool> {
+    let Some(path) = path else {
+        // The default can also include the role's schema.
+        return (schema == "public").then_some(true);
+    };
+    if matches!(schema, "pg_catalog" | "pg_temp") {
+        return path
+            .first()
+            .is_some_and(|first| first == schema)
+            .then_some(true);
+    }
+    // A built-in always wins before a later application schema. When omitted,
+    // pg_catalog implicitly precedes all application entries.
+    let candidates = if is_catalog_builtin_type_name(name) {
+        let end = path
+            .iter()
+            .position(|entry| entry == "pg_catalog")
+            .unwrap_or(0);
+        &path[..end]
+    } else {
+        path
+    };
+    if candidates.first().is_some_and(|first| first == schema) {
+        return Some(true);
+    }
+    (!candidates
+        .iter()
+        .any(|entry| entry == schema || entry == "$user"))
+    .then_some(false)
+}
+
+pub(super) fn array_name(name: &str, element: &str, catalog: bool) -> bool {
+    // Only application arrays can need collision suffixes for known built-ins.
+    if catalog && is_catalog_builtin_type_name(element) {
+        return name.strip_prefix('_') == Some(element) && is_catalog_builtin_type_name(name);
+    }
+    may_name_generated_array(name, element)
+}

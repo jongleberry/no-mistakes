@@ -1,10 +1,13 @@
 use super::type_owner;
 use crate::catalog::{column::ObservedColumnType, snapshot::SnapshotColumn};
+use no_mistakes_postgres_sql::decoded_parts;
 use no_mistakes_postgres_sql::schema_state::{
     catalog_name_for_display_type, is_catalog_builtin_type_name,
 };
-use no_mistakes_postgres_sql::{decoded_parts, may_name_generated_array};
+
 use no_mistakes_postgres_sql::{schema_state::PossibleTypeSchemas, SchemaColumn};
+
+mod scope;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::catalog::supplement) enum TypeComparison {
@@ -119,24 +122,7 @@ pub(super) fn compare_unresolved_type(
     else {
         return Different;
     };
-    // An earlier schema can contain a same-named type outside the replayed SQL.
-    let observed_scope = |schema: &str| {
-        let Some(search_path) = authored_search_path else {
-            // Replay uses public for placement. The session default can also name the role's schema.
-            return (schema == "public").then_some(true);
-        };
-        match search_path.first() {
-            Some(first) if first == schema => Some(true),
-            _ if !matches!(schema, "pg_catalog" | "pg_temp")
-                && !search_path
-                    .iter()
-                    .any(|candidate| candidate == schema || candidate == "$user") =>
-            {
-                Some(false)
-            }
-            _ => None,
-        }
-    };
+    let observed_scope = |schema: &str| scope::visible(authored_search_path, authored, schema);
     // The catalog renders types with pg_catalog first on its search path.
     let observed_alias = catalog_name_for_display_type(observed_base);
     let observed_element = if observed_alias == observed_base {
@@ -160,9 +146,14 @@ pub(super) fn compare_unresolved_type(
     if same_scope == Some(false) {
         return Different;
     }
+    let catalog = observed_owner
+        .first()
+        .map(String::as_str)
+        .or(observed_schema)
+        == Some("pg_catalog");
     match (authored_array.is_some(), observed_array.is_some()) {
-        (false, true) if may_name_generated_array(authored, observed_element) => Unresolved,
-        (true, false) if may_name_generated_array(observed, authored) => Unresolved,
+        (false, true) if scope::array_name(authored, observed_element, catalog) => Unresolved,
+        (true, false) if scope::array_name(observed, authored, catalog) => Unresolved,
         (false, false) | (true, true) if authored == observed && same_scope == Some(true) => Same,
         (false, false) | (true, true) if authored == observed => Unresolved,
         _ => Different,

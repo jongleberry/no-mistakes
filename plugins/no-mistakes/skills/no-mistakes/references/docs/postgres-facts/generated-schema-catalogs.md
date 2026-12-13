@@ -33,6 +33,11 @@ an earlier schema on the search path could shadow. A single observed
 role-schema type is still possible. A later `ALTER COLUMN ... TYPE` has its
 own lookup context, even if the spelling stays the same.
 
+For built-in arrays, `integer[]` has the exact catalog name `_int4`. A
+collision name such as `__int4` can belong to an application array. A schema
+after `pg_catalog` cannot supply `_int4`. Only the incompatible observation
+gets a conflict in these cases, so skipping it preserves the valid column.
+
 Migration replay gives confirmed PostgreSQL built-in array aliases the same
 column type as their bracket spelling. For example, `pg_catalog._uuid`
 supplies `uuid[]` to array checks and catalog reconciliation. Table shapes

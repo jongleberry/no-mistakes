@@ -19,3 +19,8 @@ ALTER TABLE public.builtin_change ALTER COLUMN first_id TYPE _int4,
     ALTER COLUMN second_id TYPE _int4;
 CREATE TABLE public.builtin_match (first_id _int4, second_id _int4);
 CREATE TABLE public.builtin_flags (first_id _bool, second_id "_bool");
+CREATE TABLE public.collision (first_id __int4, second_id __int4);
+CREATE TABLE public.suffixed (first_id _bool_1, second_id _bool_1);
+SET search_path TO tenant, pg_catalog, audit, public;
+CREATE TABLE public.late_owner (first_id _int4, second_id _int4);
+CREATE TABLE public.late_flag (first_id _bool, second_id _bool);

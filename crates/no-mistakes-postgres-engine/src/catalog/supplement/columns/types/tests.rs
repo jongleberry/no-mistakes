@@ -194,14 +194,18 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
             ("column:public.builtin_change.second_id", "dataType"),
             ("column:public.builtin_flags.first_id", "dataType"),
             ("column:public.builtin_flags.second_id", "dataType"),
+            ("column:public.collision.first_id", "dataType"),
             ("column:public.generated.first_id", "dataType"),
             ("column:public.generated.second_id", "dataType"),
+            ("column:public.late_flag.second_id", "dataType"),
+            ("column:public.late_owner.second_id", "dataType"),
             ("column:public.phases.first_id", "dataType"),
             ("column:public.phases.second_id", "dataType"),
             ("column:public.renamed.first_id", "dataType"),
             ("column:public.renamed.second_id", "dataType"),
             ("column:public.retyped.first_id", "dataType"),
             ("column:public.retyped.second_id", "dataType"),
+            ("column:public.suffixed.first_id", "dataType"),
         ]
     );
     let sql = supplement.project(CatalogTreatment::Sql).unwrap();
@@ -221,5 +225,16 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
                 .all(|column| column.type_uncertainty.is_some()),
             "{table}"
         );
+    }
+    let skipped = supplement.project(CatalogTreatment::Skip).unwrap();
+    for (table, retained) in [
+        ("late_owner", "first_id"),
+        ("late_flag", "first_id"),
+        ("collision", "second_id"),
+        ("suffixed", "second_id"),
+    ] {
+        let columns = &skipped.table(table).unwrap().columns;
+        assert_eq!(columns.len(), 1, "{table}");
+        assert_eq!(columns[0].name, retained, "{table}");
     }
 }

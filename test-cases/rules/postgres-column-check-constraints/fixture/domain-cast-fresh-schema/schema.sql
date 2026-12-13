@@ -7,6 +7,7 @@ LANGUAGE sql IMMUTABLE AS 'SELECT 1';
 SET search_path TO archive, public;
 SELECT CURRENT_TIMESTAMP(3);
 SELECT * FROM coalesce(1, 2);
+SELECT * FROM unnest(ARRAY[1], ARRAY[2]);
 CREATE TABLE public.items (
     id integer,
     item_count integer,

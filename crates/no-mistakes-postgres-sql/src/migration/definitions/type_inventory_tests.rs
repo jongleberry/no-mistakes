@@ -62,6 +62,16 @@ fn type_inventory_calls_cover_specialized_overloadable_forms() {
         ("SELECT substring('abc', 1)", true),
         ("SELECT substring('abc' FROM 1)", false),
         ("SELECT * FROM unnest(ARRAY[1])", true),
+        ("SELECT * FROM unnest(ARRAY[1], ARRAY[2])", false),
+        (
+            "SELECT * FROM unnest(ARRAY[1], ARRAY[2]) WITH ORDINALITY",
+            false,
+        ),
+        ("SELECT * FROM unnest(ARRAY[setval(123)], ARRAY[2])", true),
+        (
+            "SELECT * FROM unnest(ARRAY[1], ARRAY[2]) AS u(a integer, b integer)",
+            true,
+        ),
     ] {
         assert_eq!(parsed_call(sql), (false, expected), "{sql}");
     }

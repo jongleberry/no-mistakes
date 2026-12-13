@@ -31,7 +31,9 @@ impl Visitor for TypeInventoryCalls {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        if matches!(factor, TableFactor::UNNEST { .. }) {
+        if matches!(factor, TableFactor::UNNEST { .. })
+            && !crate::routine_syntax::catalog_only_multi_unnest(factor)
+        {
             return ControlFlow::Break(());
         }
         let Some((name, args)) = opaque::table_call(factor) else {

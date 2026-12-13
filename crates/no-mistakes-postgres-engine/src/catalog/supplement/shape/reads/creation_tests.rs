@@ -81,10 +81,14 @@ fn natural_filters_use_the_unique_owner_at_creation() {
     let read = |file: &str| std::fs::read_to_string(root.join(file)).unwrap();
     let schema = extract_migration_facts(&read("schema.sql"));
     let explicit = extract_migration_facts(&read("views.sql"));
+    let namesakes = extract_migration_facts(&read("namesakes.sql"));
+    let rows = extract_migration_facts(&read("row-filter.sql"));
     let later = extract_migration_facts(&read("zz-later.sql"));
     let state = SchemaState::from_named_files(&[
         ("schema.sql", &schema),
         ("views.sql", &explicit),
+        ("namesakes.sql", &namesakes),
+        ("row-filter.sql", &rows),
         ("zz-later.sql", &later),
     ]);
     let export: Snapshot = serde_json::from_str(&read("schema.json")).unwrap();
@@ -105,6 +109,12 @@ fn natural_filters_use_the_unique_owner_at_creation() {
     assert!(recovers("owner_rows", &controls["owner"]));
     assert!(!recovers("owner_rows", &controls["wrong_label"]));
     assert!(!recovers("missing", &controls["missing"]));
+
+    let filters: BTreeMap<String, String> = serde_json::from_str(&read("filters.json")).unwrap();
+    for name in ["summary", "entry_rows", "entry_payload"] {
+        assert!(recovers(name, &filters[name]), "{name}");
+    }
+    assert!(!recovers("entry_payload", &filters["missing_row"]));
 
     // An older replay without owner evidence cannot use the current layout.
     let relation = state.relation("public", "owner_rows").unwrap();

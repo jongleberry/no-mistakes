@@ -1,0 +1,6 @@
+{
+  "summary": "SELECT i.id FROM items i JOIN reporting.source_v2 ON i.id = source_v2.id WHERE to_json(source_v2.*) IS NOT NULL",
+  "entry_rows": "SELECT e.entry_id, e.status FROM entries e JOIN status USING (entry_id) WHERE e.status IS NOT NULL",
+  "entry_payload": "SELECT to_json(status.*) AS payload FROM entries e JOIN status USING (entry_id) WHERE e.status IS NOT NULL",
+  "missing_row": "SELECT e.status AS payload FROM entries e JOIN status USING (entry_id) WHERE e.status IS NOT NULL"
+}

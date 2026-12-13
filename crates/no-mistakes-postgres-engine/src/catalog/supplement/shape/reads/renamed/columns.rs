@@ -8,7 +8,6 @@ use std::ops::ControlFlow;
 pub(super) struct ColumnReads<'a> {
     pub(super) filter: Option<&'a Expr>,
     pub(super) inside_filter: bool,
-    pub(super) owners: Option<&'a BTreeMap<String, RelationKey>>,
     pub(super) sources: BTreeMap<String, (RelationKey, bool)>,
     pub(super) reads: Reads,
     pub(super) bare_rows: BTreeSet<String>,
@@ -26,11 +25,19 @@ impl ColumnReads<'_> {
         }
     }
 
+    fn record(&mut self, read: (RelationKey, Option<String>)) {
+        // Projection reads must not mask a dropped or changed filter.
+        if self.inside_filter {
+            self.reads.filters.insert(read.clone());
+        }
+        self.reads.expressions.insert(read);
+    }
+
     fn record_row(&mut self, name: &ObjectName) -> ControlFlow<()> {
         let Some(key) = self.row_argument(name) else {
             return ControlFlow::Break(());
         };
-        self.reads.expressions.insert((key, None));
+        self.record((key, None));
         ControlFlow::Continue(())
     }
 
@@ -38,15 +45,6 @@ impl ColumnReads<'_> {
         match expr {
             Expr::Identifier(ident) => {
                 let name = ident_key(ident);
-                if self.inside_filter && self.sources.len() == 2 {
-                    if let Some(owner) = self.owners.and_then(|owners| owners.get(&name)) {
-                        return self
-                            .reads
-                            .sources
-                            .contains(owner)
-                            .then(|| (owner.clone(), Some(name)));
-                    }
-                }
                 if let Some((key, true)) = self.sources.get(&name) {
                     self.bare_rows.insert(name);
                     return Some((key.clone(), None));
@@ -117,11 +115,7 @@ impl Visitor for ColumnReads<'_> {
                 return ControlFlow::Break(());
             };
             if !read.1.as_ref().is_some_and(|name| merged(self, name)) {
-                // Projection reads must not mask a dropped or changed filter.
-                if self.inside_filter {
-                    self.reads.filters.insert(read.clone());
-                }
-                self.reads.expressions.insert(read);
+                self.record(read);
             }
         }
         ControlFlow::Continue(())

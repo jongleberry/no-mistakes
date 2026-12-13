@@ -52,6 +52,7 @@ pub(super) fn recovered_definition(
         .collect::<BTreeSet<_>>();
     let bindings = matching_relations(view, &observed_relations, snapshot)?;
     view.reconcile_projection(&mut authored, &observed.query, &observed_relations)?;
+    renamed::qualify_filter(view, &mut authored, &relation.schema, &bindings)?;
     let authored_columns = view
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
@@ -98,7 +99,6 @@ struct Bindings<'a> {
     schemas: BTreeMap<&'a str, &'a str>,
     renames: BTreeMap<RelationKey, RelationKey>,
     row_sources: BTreeSet<RelationKey>,
-    filter_owners: BTreeMap<String, RelationKey>,
 }
 
 fn matching_relations<'a>(
@@ -145,7 +145,6 @@ fn matching_relations<'a>(
         // Qualified and unqualified references can identify the same relation.
         matched.insert(relation);
     }
-    bindings.filter_owners = renamed::filter_owners(view, &bindings);
     matched.into_iter().eq(observed.iter()).then_some(bindings)
 }
 

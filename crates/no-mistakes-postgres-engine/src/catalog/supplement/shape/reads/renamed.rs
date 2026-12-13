@@ -98,7 +98,6 @@ fn reads(
         entered: false,
         filter: select.selection.as_ref(),
         inside_filter: false,
-        owners: authored.then_some(&bindings.filter_owners),
     };
     query
         .visit_erased(&mut visitor)
@@ -148,15 +147,46 @@ fn source(
     Some((qualifier, key, row))
 }
 
-pub(super) fn filter_owners(
+// Normalize only proven scalar references in WHERE. The general usage visitor
+// must still see genuine whole-row reads elsewhere in the query.
+pub(super) fn qualify_filter(
     view: &super::SchemaView,
+    authored: &mut no_mistakes_postgres_sql::schema_state::ViewQueryEvidence,
+    schema: &str,
     bindings: &Bindings<'_>,
-) -> BTreeMap<String, RelationKey> {
-    view.natural_filter_owners
-        .iter()
-        .map(|(name, source)| {
-            let owner = bindings.renames.get(source).unwrap_or(source);
-            (name.clone(), owner.clone())
-        })
-        .collect()
+) -> Option<()> {
+    use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions_mut;
+    use sqlparser::ast::{Expr, Ident};
+    use std::ops::ControlFlow;
+    if view.natural_filter_owners.is_empty() {
+        return Some(());
+    }
+    let SetExpr::Select(select) = authored.query.body.as_mut() else {
+        return None;
+    };
+    let from = select.from.first()?;
+    let mut qualifiers = BTreeMap::new();
+    for factor in std::iter::once(&from.relation).chain(from.joins.iter().map(|j| &j.relation)) {
+        let (alias, key, _) = source(factor, schema, bindings, false)?;
+        qualifiers.insert(key, Ident::with_quote('"', alias));
+    }
+    let mut changed = false;
+    let _: ControlFlow<()> = visit_expressions_mut(select.selection.as_mut()?, |expr| {
+        if let Expr::Identifier(column) = expr {
+            if let Some(alias) = view
+                .natural_filter_owners
+                .get(&ident_key(column))
+                .and_then(|owner| qualifiers.get(owner))
+            {
+                *expr = Expr::CompoundIdentifier(vec![alias.clone(), column.clone()]);
+                changed = true;
+            }
+        }
+        ControlFlow::Continue(())
+    });
+    if changed {
+        authored.usage = super::SqlCatalogUsage::default();
+        let _ = authored.query.visit_erased(&mut authored.usage);
+    }
+    Some(())
 }

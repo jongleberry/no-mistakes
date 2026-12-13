@@ -1,5 +1,3 @@
-<!-- Copied from docs/eslint-rules/async-call-disposition.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-mistakes/async-call-disposition`
 
 ## Why
@@ -236,9 +234,9 @@ enqueueEmail(user.id);
 
 ## Related rules
 
-- `async-try-catch-return-await` for returned
+- [`async-try-catch-return-await`](async-try-catch-return-await.md) for returned
   promises inside protected error boundaries.
-- `require-options-on-imported-call` for
+- [`require-options-on-imported-call`](require-options-on-imported-call.md) for
   required options on imported, global, or receiver-shaped calls.
 
 ## Awaiting callback consumers

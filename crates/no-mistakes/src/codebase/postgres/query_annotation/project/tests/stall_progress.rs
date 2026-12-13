@@ -132,7 +132,7 @@ fn saved_fixture_has_opt_in_phase_timings_and_identical_findings() {
     assert_eq!(report["rules"][0]["line"], unsafe_line);
     let docs = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/cli/diagnostics.md"
+        "/../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/diagnostics.md"
     ));
     let (_, phase_docs) = docs
         .split_once("<!-- postgres-annotation-phase-timings:start -->")

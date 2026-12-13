@@ -96,6 +96,6 @@ checks alias targets.
 
 A missing `allow` path is not a finding of this rule; it is an
 `unused-allow-entry` advisory. See
-[allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+[allow-entry hygiene](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/suppressions.md#allow-entry-hygiene).
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/tsconfig-file-coverage.md).

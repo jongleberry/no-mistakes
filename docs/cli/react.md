@@ -1,12 +1,12 @@
 # `no-mistakes react`
 
-Analyze React component traits.
+React analysis connects components to their render sites, stories and tests so
+the impact of a component change is visible.
 
-| Leaf command | Purpose |
+| Topic | Outcome |
 | --- | --- |
-| [`react analyze`](react-analyze.md) | Print component traits for matching files. |
-| [`react check`](react-check.md) | Fail on requested React trait violations. |
-| [`react usages`](react-usages.md) | Find JSX callsites, props, stories/tests, and prop types for a component. |
+| [react analyze](react-analyze.md) | Component analysis describes React component traits so reviewers can understand the responsibilities of a component before changing it. |
+| [react check](react-check.md) | React checks identify components that violate declared policies. |
+| [react usages](react-usages.md) | A component API change can affect render sites, stories and tests. |
 
-Shared options: `--root`, `--config`, `--format json|yml|md|paths|human`
-(default `human`), and `--json`.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/react.md)

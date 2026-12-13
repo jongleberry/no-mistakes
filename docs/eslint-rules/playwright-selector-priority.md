@@ -47,15 +47,6 @@ heading = page.getByRole;
 heading("h2");
 ```
 
-## Options
-
-This rule has no options.
-
-## Fix
-
-Use `getByRole`, `getByLabel`, or `getByText` when the UI has semantic text;
-use a test ID only when a semantic locator is not appropriate.
-
 ## Limits
 
 `require("@playwright/test")` and `import pw = require("@playwright/test")` admit the file outside an `e2e/` path, including a locator that appears before that require. A locator argument wrapped in `as`, `satisfies`, `!`, or parentheses is still that selector.
@@ -76,21 +67,9 @@ import { find } from "../selectors.mjs";
 find("#save");
 ```
 
-## Suppression
-
-```ts
-// eslint-disable-next-line no-mistakes/playwright-selector-priority -- verifies generated CSS selector contract
-// no-mistakes-disable-next-line playwright-selector-priority -- verifies generated CSS selector contract
-// no-mistakes-disable-line playwright-selector-priority -- verifies generated CSS selector contract
-// no-mistakes-disable-file playwright-selector-priority -- verifies generated CSS selector contract
-page.locator(".generated-widget");
-```
-
-`no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and
-`no-mistakes-disable-file` also suppress this rule when the comment names it.
-Directive-looking string literals do not.
-
 ## Related rules
 
 - [`playwright-prefer-get-by-test-id`](playwright-prefer-get-by-test-id.md)
   gives the preferred form for exact test-id CSS selectors.
+
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/playwright-selector-priority.md)

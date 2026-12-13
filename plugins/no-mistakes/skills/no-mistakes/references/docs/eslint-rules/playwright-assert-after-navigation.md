@@ -1,0 +1,63 @@
+# playwright-assert-after-navigation
+
+## Why
+
+An awaited assertion or an awaited `page.waitForURL()` on the same page
+confirms that the test reached the page it meant to exercise.
+When an assertion combines locators with `and()` or `or()`, both must target
+the same frame. A page locator combined with an iframe locator cannot
+confirm the destination. Clicking or hovering over such a composition leaves
+any missing destination assertions reportable.
+
+## Disallowed
+
+```ts
+import { test } from "@playwright/test";
+
+test("opens orders", async ({ page }) => {
+  await page.goto("/orders");
+});
+```
+
+## Allowed
+
+```ts
+import { expect, test } from "@playwright/test";
+
+test("opens orders", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+});
+```
+
+The lint analyzes inline callbacks containing direct call statements from a
+named `test` import in `@playwright/test`. It skips callbacks with declarations,
+helper calls, branches, or computed keys.
+
+## Options
+
+This rule has no options.
+
+## Fix
+
+Add an awaited web-first assertion after navigation and before the next
+navigation or the end of the test. An earlier assertion or a generic
+`expect(visible).toBe(true)` leaves the destination unchecked.
+
+## Suppression
+
+```ts
+import { test } from "@playwright/test";
+
+test("records the initial page for manual inspection", async ({ page }) => {
+  // no-mistakes-disable-next-line playwright-assert-after-navigation -- manual inspection
+  await page.goto("/orders");
+});
+```
+
+The lint also supports `no-mistakes-disable-line` and `no-mistakes-disable-file`.
+
+## Related rules
+
+Use [`playwright-test-flow`](../../rules/playwright-test-flow.md) for shared fixture
+registrars and imported page objects.

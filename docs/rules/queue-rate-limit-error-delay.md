@@ -12,7 +12,7 @@ provider's cooldown and falls back to the worker's default limiter window or
 immediate retries. This rule is opt-in and disabled by default: configure
 `options.targets` for the queue package or internal error module your workers
 throw. (For per-process `worker.rateLimit(ms)` calls and multi-job shared queue
-rate limits, see [`queues check`](../cli/queues-check.md#per-process-worker-rate-limit).)
+rate limits, see [`queues check`](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md#per-process-worker-rate-limit).)
 
 ## What it catches
 
@@ -73,7 +73,7 @@ export async function fetchProvider(): Promise<never> {
 
 ## Related rules
 
-- [`queues check`](../cli/queues-check.md#per-process-worker-rate-limit)
+- [`queues check`](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md#per-process-worker-rate-limit)
   reports `worker-rate-limit-per-process` for `worker.rateLimit(ms)` calls,
   `shared-queue-rate-limit` for rate limits on multi-job queues, and
   `debounce-ttl` for dead `ttl` values in debounce-mode `deduplication`.

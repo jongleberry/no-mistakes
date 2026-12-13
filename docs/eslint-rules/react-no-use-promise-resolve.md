@@ -39,19 +39,6 @@ const value = initialUser;
 const userFromServer = React.use(userPromise);
 ```
 
-## Options
-
-`unanalyzable` is `"finding"` or `"ignore"`. It defaults to `"finding"`. A call
-that looks like `use(Promise.resolve(...))` whose `use` import cannot be
-resolved reports `unanalyzable` instead of passing silently. `"ignore"` drops
-only that uncertain report.
-
-## Fix
-
-Use the value directly, await outside render where appropriate, or pass the
-real asynchronous promise to `React.use`. Choose the rewrite that matches the
-actual operand; the rule does not autofix by removing `Promise.resolve`.
-
 ## Limits
 
 A default or namespace import of `react`, `const { use } = React`, `require("react")`, `import React = require("react")`, a string or expression-free template key, optional chaining, a comma callee, and `Promise.resolve.call` are the same call. `React.use["call"]` forwards the same way as `.call`, and so does a `const` bound to `"call"` or `"apply"`. A computed key on a React namespace or an unresolved module reports `unanalyzable`, including `const { [key]: use } = React` when `key` is not a static string. A `const` identifier bound to a string literal is that key, including through `as` and a computed destructuring key. A name bound by array or object destructuring is not that whole initializer. A later assignment of `use` to that binding is that call when the pattern itself is not an import. A repeated `var` initialized from `require("react").use` reports `unanalyzable`, and one declaration of that member stays `use`. A computed key on any other value is not static. `as`, `satisfies`, and a type-argument instantiation on `use` or `Promise.resolve` do not hide the call. A type-only import is not a runtime `use`. A type-only `import type { require }` does not shadow the loader. An inner type named `require` does not hide an outer runtime `require`. A non-static `require` of the callee reports `unanalyzable`. `import { default as React }` is the default import. `const P = Promise as typeof Promise` still reaches `P.resolve`, including `typeof globalThis.Promise`. A type query is not a runtime use of the global object. A local overload named `use` is not the React import. A const alias of `React.use` stays that call when an inner binding reuses the alias name. A later write to a destructured binding is `unanalyzable`. A `let` or `var` alias of `use` with no later write is that call, and a later write reports `unanalyzable`. A dynamic member of a type-only namespace is not a runtime `use`. `let React = require("react")` is that namespace, and a later write to that `let` reports `unanalyzable`. A `let` or `var` reassigned between local functions, including the same function twice, is not `use`. `var left = right?.x; var right = left?.y` reports `unanalyzable`. A later assignment of an import, or a write whose value cannot be read, reports `unanalyzable`. A destructuring default reports `unanalyzable` when it is not the same import as the property. An inner type does not hide an outer value import of the same name. Repeated `var` bindings assigned an import report `unanalyzable`. An assignment after a call does not make that call the import.
@@ -80,19 +67,9 @@ use(Promise.resolve(value));
 
 `barrel` may be `export { use } from "react"` or `export * from "react"`.
 
-## Suppression
-
-```tsx
-// eslint-disable-next-line no-mistakes/react-no-use-promise-resolve -- framework compatibility probe
-const value = React.use(Promise.resolve(initialValue));
-```
-
-`no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and
-`no-mistakes-disable-file` also suppress this rule when the comment names
-`react-no-use-promise-resolve` or `no-mistakes/react-no-use-promise-resolve`.
-Directive-looking string literals do not.
-
 ## Related rules
 
 - [`react-no-iife-in-jsx`](react-no-iife-in-jsx.md) keeps render expressions
   analyzable.
+
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/react-no-use-promise-resolve.md)

@@ -1,5 +1,3 @@
-<!-- Copied from docs/configuration/test-plan.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # Test Plan Configuration
 
 `testPlan` controls `no-mistakes tests plan`. The Vitest `dependencies` group
@@ -98,14 +96,14 @@ lists also trigger this policy when the graph cannot establish the complete
 project scope, even if the known projects select no tests.
 
 Override the policy for one `tests plan` run with `--unresolved-config warn|error`
-or the Node `unresolvedConfig` option. `impacted-checks`
+or the Node `unresolvedConfig` option. [`impacted-checks`](../cli/impacted-checks.md)
 (and Node `impactedChecks()`) also inherit `testPlan.unresolvedConfig` from
 configuration with no per-call override. They apply `warn` or `error` only when
 the changed files trigger an unresolved runner-config fallback. Pass
 `--generic-only` (`genericOnly: true`) to bypass test-framework planning and
 report only matching `checks.commands` entries. For whole-project checks that
 cover other selected commands, configure
-`supersedes` to keep one
+[`supersedes`](../cli/impacted-checks.md#how-it-works) to keep one
 command and combine its matched files. `globalConfigFallback` controls broader
 full-suite triggers independently.
 

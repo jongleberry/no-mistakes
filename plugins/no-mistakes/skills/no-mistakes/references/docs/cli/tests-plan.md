@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/tests-plan.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-mistakes tests plan`
 
 Select tests to run from changed files, diffs, configured environments, and
@@ -307,7 +305,7 @@ schema, includes a `test-config-fallback` entry in `warnings`, and sets
 Playwright matcher fallbacks,
 `"Playwright test matchers could not be resolved statically"`). Under the
 default `warn` policy, downstream consumers that read `fallback_triggered`
-(such as `impacted-checks` and `tests comment`) reflect
+(such as [`impacted-checks`](impacted-checks.md) and `tests comment`) reflect
 that fallback state. `--format explain` shows the same diagnostic in the plan.
 Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.
@@ -702,7 +700,7 @@ These warnings leave the plan's exit status unchanged.
 ## Semantic change reports
 
 Use `--changes <file.json>` to consume a schemaVersion 1 report from
-`changes diff`. Category names, test-source globs, literal ID
+[`changes diff`](changes-diff.md). Category names, test-source globs, literal ID
 match templates, fallback triggers and exclusions are declared in
 [changes configuration](../configuration/changes.md).
 

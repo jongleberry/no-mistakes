@@ -152,7 +152,7 @@ rules:
 rule diagnostics generally appear as findings under `report`, advisories under
 `advise`, and are omitted under `ignore`. Use `error` to fail checks on opaque
 PostgreSQL migrations that leave required schema evidence unresolved. See the
-[configuration guide](docs/configuration/README.md#postgresql-schema-replay).
+[configuration guide](plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/README.md#postgresql-schema-replay).
 
 ## How it works
 

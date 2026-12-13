@@ -1,9 +1,7 @@
-<!-- Copied from docs/configuration/effects.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # Effects
 
 Top-level `effects` declares named families of effect functions or constructors.
-The `effects` query reports configured occurrences reachable
+The [`effects` query](../cli/effects.md) reports configured occurrences reachable
 from an entry file; [`query-reached-per-item`](../../rules/query-reached-per-item.md)
 uses the same families to detect repeated calls through helpers.
 

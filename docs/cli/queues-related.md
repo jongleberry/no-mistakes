@@ -1,13 +1,6 @@
 # `no-mistakes queues related`
 
-Print queue files and virtual job nodes related to inputs.
+The result connects files to related producers, processors and job nodes. A
+change in a producer can affect a worker in another project.
 
-```sh
-no-mistakes queues related src/jobs/enqueue.mts --direction both --format paths
-```
-
-Use this to connect producers, queue definitions, processors, and workers.
-
-Key option: `--direction deps|dependents|both`.
-
-Node API: `queueRelated(options)`.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-related.md)

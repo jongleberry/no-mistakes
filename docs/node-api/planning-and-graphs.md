@@ -66,7 +66,7 @@ The command is silent on success. Argument and analysis failures write a
 UTF-8-safe diagnostic of at most 4 KiB to stderr and exit `1`. It is
 intentionally unavailable from the Cargo-installed native binary.
 
-The [runtime inventory](../node-api.md#runtime-exports) is the complete runtime export surface. Keeping this
+The [runtime inventory](../../plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md#runtime-exports) is the complete runtime export surface. Keeping this
 list exhaustive makes a newly added function visible to agents even when it
 does not have a one-to-one CLI command. Analysis JSON objects may include
 optional `jobsPoolWarning` (`JobsPoolWarning`), exposed by the exported

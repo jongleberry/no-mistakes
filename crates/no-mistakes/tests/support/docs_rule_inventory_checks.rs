@@ -50,7 +50,9 @@ fn github_actions_job_permissions_is_in_the_public_rule_inventory() {
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
     let root = repo_root();
     let doc = read(&crate::docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
-    let config_doc = read(&root.join("docs/configuration/rules.md"));
+    let config_doc = read(
+        &root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md"),
+    );
     for option in ["requireWorkflowPermissions", "defaultCeiling", "ceilings"] {
         assert!(doc.contains(option), "missing {option} in rule doc");
         assert!(
@@ -69,9 +71,9 @@ fn github_actions_required_pr_path_filters_are_documented() {
     assert!(root.join(format!("docs/rules/{rule}.md")).is_file());
     for path in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
     ] {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
@@ -82,7 +84,10 @@ fn postgres_pool_error_listener_rule_has_public_documentation() {
     let page = "postgres-pool-requires-error-listener.md";
     let docs = repo_root().join("docs/eslint-rules");
     assert!(read(&docs.join("README.md")).contains(page));
-    let body = read(&docs.join(page));
+    let reference = repo_root()
+        .join("plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules")
+        .join(page);
+    let body = read(&reference);
     for contract in [
         "extraModules",
         "once",
@@ -114,9 +119,9 @@ fn swift_darwin_imports_are_in_the_public_rule_inventory() {
     assert!(root.join("docs/rules").join(&page).is_file());
     for entry in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
     ] {
         assert!(read(&root.join(entry)).contains(&page), "{entry}");
     }
@@ -130,9 +135,9 @@ fn terraform_iam_wildcard_rule_is_documented() {
     assert!(root.join(format!("docs/rules/{rule}.md")).is_file());
     for path in [
         "docs/rules/README.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {
@@ -148,9 +153,9 @@ fn native_control_nesting_is_in_the_public_rule_inventory() {
     for path in [
         "docs/rules/README.md",
         "docs/rules/react-no-nested-buttons-and-links.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {
@@ -166,9 +171,9 @@ fn package_json_export_target_prefix_is_in_the_public_rule_inventory() {
     assert!(root.join(format!("docs/rules/{rule}.md")).is_file());
     for path in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/configuration/rules.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {
@@ -183,8 +188,8 @@ fn github_actions_cache_setup_policy_is_in_the_public_inventory() {
     assert!(rule_ids_from_source(&root).contains(rule));
     assert!(root.join(format!("docs/rules/{rule}.md")).is_file());
     for file in [
-        "docs/configuration/rules.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "plugins/no-mistakes-rules/skills/github-actions-rules/SKILL.md",
     ] {
         assert!(read(&root.join(file)).contains(rule), "{file}");
@@ -205,9 +210,9 @@ fn postgres_lock_reason_is_in_the_public_rule_inventory() {
         .is_file());
     for entry in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
         "plugins/no-mistakes/skills/no-mistakes/SKILL.md",
     ] {
         assert!(read(&root.join(entry)).contains(rule), "{entry}");
@@ -232,9 +237,9 @@ fn queue_rate_limit_error_delay_is_in_the_public_rule_inventory() {
     }
     for entry in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {
@@ -249,9 +254,9 @@ fn transaction_enqueue_rule_is_documented_across_check_entry_points() {
     assert!(rule_ids_from_source(&root).contains(rule));
     for path in [
         "docs/rules/README.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/SKILL.md",
     ] {
@@ -270,9 +275,9 @@ fn github_actions_reusable_workflow_permissions_is_documented() {
     }
     for path in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
     ] {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
@@ -297,14 +302,16 @@ fn cross_module_checks_are_in_the_public_rule_inventory() {
         assert!(root.join("docs/rules").join(&page).is_file(), "{rule}");
         for path in [
             "docs/rules/README.md",
-            "docs/cli/check.md",
-            "docs/node-api.md",
-            "docs/configuration/rules.md",
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
             "docs/feature-parity.md",
         ] {
             assert!(read(&root.join(path)).contains(&page), "{path} {rule}");
         }
-        let eslint_page = root.join(format!("docs/eslint-rules/{eslint_rule}.md"));
+        let eslint_page = root.join(format!(
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/{eslint_rule}.md"
+        ));
         assert!(read(&eslint_page).contains(&page), "{eslint_rule}");
     }
 }
@@ -328,10 +335,19 @@ fn github_actions_runner_policy_is_documented() {
     }
     for (path, target) in [
         ("docs/rules/README.md", format!("{rule}.md")),
-        ("docs/cli/check.md", format!("../rules/{rule}.md")),
-        ("docs/node-api.md", format!("rules/{rule}.md")),
+        (
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+            format!("../../rules/{rule}.md"),
+        ),
+        (
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+            format!("../rules/{rule}.md"),
+        ),
         ("docs/feature-parity.md", format!("rules/{rule}.md")),
-        ("docs/configuration/rules.md", format!("../rules/{rule}.md")),
+        (
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+            format!("../../rules/{rule}.md"),
+        ),
     ] {
         let doc = read(&root.join(path));
         assert!(
@@ -365,9 +381,9 @@ fn container_image_policy_is_documented() {
     }
     for path in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
     ] {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
@@ -381,9 +397,9 @@ fn postgres_held_client_imported_calls_is_documented() {
     for path in [
         "docs/rules/README.md",
         "docs/rules/postgres-held-client-imported-calls.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
     ] {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }

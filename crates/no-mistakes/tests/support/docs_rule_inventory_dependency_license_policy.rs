@@ -27,9 +27,9 @@ fn dependency_license_policy_is_in_the_public_rule_inventory() {
     }
     for path in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
         "docs/feature-parity.md",
     ] {
         assert!(read(&root.join(path)).contains(rule), "{path}");

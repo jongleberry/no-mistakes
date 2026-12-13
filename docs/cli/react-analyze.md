@@ -1,12 +1,6 @@
 # `no-mistakes react analyze`
 
-Analyze component traits for target globs.
+The report identifies components that render children, fetch data or read
+context. These traits reveal which responsibilities a change may affect.
 
-```sh
-no-mistakes react analyze 'web/**/*.tsx' --format json
-```
-
-Use this to learn whether components render children, call fetch, use context,
-or expose other traits tracked by the analyzer.
-
-Node API: `reactAnalyze(options)`.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/react-analyze.md)

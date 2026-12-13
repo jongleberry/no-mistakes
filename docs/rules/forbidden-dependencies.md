@@ -70,13 +70,13 @@ broader behavior only when the boundary intentionally spans those domains.
 Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
-`ignore` omits them. See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+`ignore` omits them. See [allow-entry hygiene](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/suppressions.md#allow-entry-hygiene).
 
 With `reportUnusedAllowEntries: report` or `advise`, literal `exceptions[].allowedFiles` paths also
 produce `unused-allow-entry` when the literal path is absent from both the
 request inventory and disk, within the application's configured scope. Remove
 the entry or fix its path. Existing excluded or ignored files and empty glob
 matches stay silent; narrowed runs do not audit paths outside their scope.
-See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+See [allow-entry hygiene](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/suppressions.md#allow-entry-hygiene).
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-dependencies.md).

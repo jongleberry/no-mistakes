@@ -143,6 +143,6 @@ A custom `message` precedes the breakdown for a multi-file pool and replaces
 the default text for a single file. Both modes keep `uncoveredLines`.
 Use `check --format github` to turn each finding into a GitHub Actions
 annotation on its file and first uncovered line
-([docs](../cli/check.md#github-annotations)).
+([docs](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#github-annotations)).
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-patch.md).

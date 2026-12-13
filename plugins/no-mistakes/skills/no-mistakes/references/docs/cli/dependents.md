@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/dependents.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-mistakes dependents`
 
 Find files, tests, or module nodes that depend on the input files.
@@ -59,7 +57,7 @@ Use `--relationship resource` to find runtime consumers of a tracked resource.
 Only literal supported filesystem and static glob calls become resource edges;
 dynamic paths are reported by test-impact diagnostics rather than guessed here.
 
-Key options match `dependencies`: `--root`, `--tsconfig`,
+Key options match [`dependencies`](dependencies.md): `--root`, `--tsconfig`,
 `--depth`, `--filter`, `--target-module`, `--relationship`, `--test`,
 `--symbols`, `--projection`, `--format`, `--json`, and `--timings`.
 `--candidate-include` / `--candidate-exclude` are not valid on `dependents`

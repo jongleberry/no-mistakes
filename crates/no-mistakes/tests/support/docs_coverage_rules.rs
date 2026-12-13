@@ -99,7 +99,7 @@ fn rule_configuration_check_requires_a_structural_rules_entry() {
     }
 }
 
-fn assert_split_doc_split(root: &Path, rule_id: &str, body: &str, file: &str) {
+fn assert_rule_sections(root: &Path, rule_id: &str, body: &str, file: &str) {
     let lowercase_body = body.to_ascii_lowercase();
     for (section, markers) in [
         ("why and when", &["## why and when"][..]),
@@ -153,7 +153,6 @@ fn assert_split_doc_split(root: &Path, rule_id: &str, body: &str, file: &str) {
 #[test]
 fn no_mistakes_rules_have_docs() {
     let root = repo_root();
-    let pages = docs_rule_pages::RulePages::load(&root);
     let rule_ids = documented_rule_ids(&root);
     rule_inventory::assert_inventory(&root, &rule_ids);
     for rule_id in rule_ids {
@@ -165,43 +164,7 @@ fn no_mistakes_rules_have_docs() {
             body.contains(&format!("# `{rule_id}`")),
             "{file} needs a rule title"
         );
-        if pages.is_split_rule(&rule_id) {
-            assert_split_doc_split(&root, &rule_id, &body, &file);
-            continue;
-        }
-        assert!(
-            body.contains("rules:"),
-            "{file} needs configuration guidance"
-        );
-        let lowercase_body = body.to_ascii_lowercase();
-        for (section, markers) in [
-            ("why and when", &["## why and when"][..]),
-            (
-                "behavior",
-                &["## what it catches", "## what it requires"][..],
-            ),
-            (
-                "valid example",
-                &["## valid example", "compliant example:"][..],
-            ),
-            ("counterexample", &["counterexample"][..]),
-            ("fix", &["fix"][..]),
-            ("suppression", &["suppression"][..]),
-            ("related rules", &["related rules"][..]),
-        ] {
-            assert!(
-                markers.iter().any(|marker| lowercase_body.contains(marker)),
-                "{file} needs {section} guidance"
-            );
-        }
-        assert!(
-            lowercase_body.contains("options"),
-            "{file} must explain its rule-local options or state that none exist"
-        );
-        assert!(
-            lowercase_body.contains("default"),
-            "{file} must state every option default or that no default exists"
-        );
+        assert_rule_sections(&root, &rule_id, &body, &file);
     }
 }
 
@@ -344,9 +307,9 @@ pub(super) fn assert_run_command_policy_docs(root: &std::path::Path, rule: &str)
     }
     for path in [
         "docs/rules/README.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {
@@ -373,9 +336,9 @@ fn github_actions_workflow_script_paths_is_in_the_public_rule_inventory() {
     }
     for path in [
         "docs/rules/README.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {
@@ -388,18 +351,63 @@ fn postgres_explain_write_rollback_docs_are_reachable_from_check_surfaces() {
     let root = repo_root();
     for (page, link) in [
         (
-            "docs/cli/check.md",
-            "../rules/postgres-explain-write-rollback.md",
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+            "../../rules/postgres-explain-write-rollback.md",
         ),
         (
-            "docs/node-api.md",
-            "rules/postgres-explain-write-rollback.md",
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+            "../rules/postgres-explain-write-rollback.md",
         ),
         ("docs/rules/README.md", "postgres-explain-write-rollback.md"),
     ] {
         assert!(
             read(&root.join(page)).contains(&format!("]({link})")),
             "{page}"
+        );
+    }
+}
+
+#[test]
+fn test_correspondence_documents_configuration_and_check_surfaces() {
+    let root = repo_root();
+    let rule = no_mistakes::codebase::rules::TEST_CORRESPONDENCE;
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let page = read(&docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
+    for section in [
+        "## Valid example",
+        "## Counterexample",
+        "## Fix",
+        "## Options",
+        "## Suppression",
+        "## Baseline",
+    ] {
+        assert!(page.contains(section), "{section}");
+    }
+    for doc in [
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+    ] {
+        assert!(read(&root.join(doc)).contains(rule), "{doc}");
+    }
+}
+
+#[test]
+fn check_baseline_ratchet_flag_is_documented_with_its_config_and_node_api() {
+    let root = repo_root();
+    for (path, contract) in [
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md", "--write-baseline"),
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md", "--allow-growth"),
+        ("docs/configuration/README.md", "(baseline-ratchet.md)"),
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/baseline-ratchet.md", "baselineRatchet:"),
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/baseline-ratchet.md", "--allow-growth"),
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md", "`writeCheckBaselineJson`"),
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md", "`WriteCheckBaselineOptions`"),
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md", "`CheckBaselineGrowth`"),
+    ] {
+        assert!(
+            read(&root.join(path)).contains(contract),
+            "{path} omits {contract}"
         );
     }
 }

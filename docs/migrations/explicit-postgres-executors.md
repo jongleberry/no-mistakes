@@ -224,7 +224,7 @@ empty for the rules that previously expanded an empty list to `**/*.sql`; set
 `sqlInclude` on the project when those rules should still read SQL files.
 `effects.postgres.project` supplies the factory and type selectors. Leave
 `returnedMembers` on the effect. See
-[PostgreSQL scope](../configuration/projects.md#postgresql-scope).
+[PostgreSQL scope](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/projects.md#postgresql-scope).
 
 ### Undeclared receiver types
 

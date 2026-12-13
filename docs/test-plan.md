@@ -159,7 +159,7 @@ triggers a full suite run. The plan also sets `incomplete` to
 `Package.resolved` inputs with `swift-manifest-no-baseline` and
 `swift-resolved-no-baseline`. Those inputs share one kind. That marker
 means dependency coverage is unfinished; `fallback_triggered` alone does not. See
-[tests plan](cli/tests-plan.md#dependency-manifests-and-lockfiles).
+[tests plan](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#dependency-manifests-and-lockfiles).
 
 Binary lockfiles (`bun.lockb`) cannot be parsed and always trigger a warning. Full-suite
 selection still requires explicit global fallback opt-in.

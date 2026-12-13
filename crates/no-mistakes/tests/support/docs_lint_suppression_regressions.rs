@@ -25,7 +25,8 @@ fn lint_suppression_docs_keep_the_explicit_configuration_contract() {
             "missing rule documentation: {marker}"
         );
     }
-    let node = read(&root.join("docs/node-api.md"));
+    let node =
+        read(&root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md"));
     for marker in [
         "ForbiddenLintSuppressionsOptions",
         "ForbiddenLintSuppressionDirective",

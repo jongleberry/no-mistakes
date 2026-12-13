@@ -1,13 +1,10 @@
 # lock
 
-Inspect the per-user invocation lock that serializes `no-mistakes`
-analyses. Analyses can use every core, so invocations sharing a lock run serially.
+The per-user lock coordinates competing analyses. Its status helps distinguish
+contention from slow analysis.
 
-## Subcommands
-
-| Command | Purpose |
+| Topic | Outcome |
 | --- | --- |
-| [`lock status`](lock-status.md) | Report whether another invocation holds the lock, and who. |
+| [lock status](lock-status.md) | The status identifies whether another analysis holds the invocation lock. |
 
-See the [exit-code contract](README.md#exit-code-contract) for how lock
-contention surfaces as exit `75`.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/lock.md)

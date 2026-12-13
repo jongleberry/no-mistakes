@@ -1,5 +1,3 @@
-<!-- Copied from docs/configuration/changes.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 <!-- cspell:ignore resx -->
 # Categorized semantic changes
 
@@ -8,7 +6,7 @@ nested rule and every category-level `id` needs at least one path. An explicit
 `match` needs an `{id}` or `<id>` placeholder.
 
 Declare opaque category names under `changes.categories`. The same configuration
-controls `changes diff` and
+controls [`changes diff`](../cli/changes-diff.md) and
 [`tests plan --changes`](../cli/tests-plan.md#semantic-change-reports).
 
 ```yaml

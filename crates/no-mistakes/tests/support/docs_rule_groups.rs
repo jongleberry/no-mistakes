@@ -121,10 +121,10 @@ fn playwright_test_flow_is_linked_from_both_lints_and_check_entrypoints() {
     let rule = no_mistakes::playwright::rules::PLAYWRIGHT_TEST_FLOW;
     assert!(rules_in_group(RuleGroup::Playwright).contains(&rule));
     for doc in [
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/eslint-rules/playwright-assert-after-navigation.md",
-        "docs/eslint-rules/playwright-require-interaction.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/playwright-assert-after-navigation.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/playwright-require-interaction.md",
     ] {
         assert!(
             read(&root.join(doc)).contains("rules/playwright-test-flow.md"),

@@ -1186,7 +1186,10 @@ const typescriptImportCode = 'import { createProgram } from "typescript"; create
 
 it("snapshots remaining diagnostics", async () => {
   const asyncDoc = readFileSync(
-    resolve(__dirname, "../../../docs/eslint-rules/async-call-disposition.md"),
+    resolve(
+      __dirname,
+      "../../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/async-call-disposition.md",
+    ),
     "utf8",
   );
   const asyncDocSnippets = [...asyncDoc.matchAll(/```ts\n([\s\S]*?)```/g)];

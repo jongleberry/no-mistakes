@@ -195,29 +195,9 @@ on other imported values those names can be Function intrinsics, so only
 proven forwarding is checked. The rule does not resolve another file to
 compare signatures.
 
-## Options
-
-This rule has no options.
-
-## Fix
-
-Export or call the original directly when it is available. For expanded forms,
-preserve its receiver, arguments and contract. Keep a facade when it exposes a
-private implementation or transforms inputs. Suppress a justified bare-identifier
-facade that the released rule reports.
-
-## Suppression
-
-```ts
-import { createUser } from "./users";
-// no-mistakes-disable-next-line ts-no-function-aliases -- stable deprecation facade
-export const makeUser = (input) => createUser(input);
-```
-
-`no-mistakes-disable-line` and `no-mistakes-disable-file` work the same way.
-Standard ESLint/Oxlint disable directives also apply.
-
 ## Related rules
 
 - [`ts-no-export-renaming`](ts-no-export-renaming.md) rejects renamed value
   exports.
+
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/ts-no-function-aliases.md)

@@ -79,32 +79,8 @@ is a locator, including when both branches call the same helper. A helper with
 more than one return stays quiet. The rule also stays quiet when the locator's
 origin is in an imported module.
 
-## Options
-
-This rule has no options. Enable it explicitly with
-`"no-mistakes/playwright-no-voided-locator": "error"`.
-
-## Fix
-
-Use the locator in a web-first assertion or a Playwright action. Remove the
-expression if the test does not need it. The rule offers no autofix because
-the intended assertion or action depends on the test.
-
-## Suppression
-
-```ts
-import { test } from "@playwright/test";
-
-test("save", ({ page }) => {
-  // no-mistakes-disable-next-line playwright-no-voided-locator -- fixture demonstrates a discarded locator
-  void page.getByTestId("save");
-});
-```
-
-Use `no-mistakes-disable-line` on the same line, or place a
-`no-mistakes-disable-file` directive before the first token to suppress the rule
-for the file.
-
 ## Related rules
 
 - [`test-no-unfailable-assertion`](test-no-unfailable-assertion.md) provides a type-aware advisory `discarded-locator` diagnostic.
+
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/playwright-no-voided-locator.md)

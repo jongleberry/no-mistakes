@@ -54,6 +54,6 @@ even when an inline suppression also applies. Partial or uncertain scopes do
 not produce stale-entry advisories.
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
-`ignore` omits them. See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+`ignore` omits them. See [allow-entry hygiene](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/suppressions.md#allow-entry-hygiene).
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/no-raw-ephemeral-port.md).

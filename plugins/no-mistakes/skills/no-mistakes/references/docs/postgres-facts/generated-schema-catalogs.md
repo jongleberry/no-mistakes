@@ -100,7 +100,8 @@ conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.
 Known, justified conflicts can use `postgresCatalog.allow` entries with an exact
 object ref and a required reason. Allowed conflicts remain listed with that
 reason. The report marks unmatched entries as stale. The treatment option applies
-to allowed conflicts and conflicts permitted by `warn`.
+to allowed conflicts and conflicts permitted by `warn`. See
+[configuration](../configuration/README.md#postgresql-catalog-supplements).
 
 The PostgreSQL shape and naming rules use proven SQL facts under every conflict
 treatment. Catalog conflicts are still reported according to

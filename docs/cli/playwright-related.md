@@ -1,14 +1,6 @@
 # `no-mistakes playwright related`
 
-Print Playwright tests that cover route or component files.
+Route and component changes can affect browser tests that never import the
+source file. The result identifies tests related through application behavior.
 
-```sh
-no-mistakes playwright related web/app/users/page.tsx --json
-```
-
-Use this for targeted browser test selection after changing a page, route, or
-component with tracked selectors.
-
-Shared Playwright options are documented in [`playwright`](playwright.md).
-
-Node API: `playwrightRelated(options)`.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/playwright-related.md)

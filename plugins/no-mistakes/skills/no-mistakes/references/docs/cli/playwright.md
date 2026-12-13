@@ -1,0 +1,84 @@
+# `no-mistakes playwright`
+
+Analyze Playwright route, selector, fetch, and assertion coverage.
+
+| Leaf command | Purpose |
+| --- | --- |
+| [`playwright check`](playwright-check.md) | Fail on uncovered configured routes/selectors or duplicate selectors. |
+| [`playwright edges`](playwright-edges.md) | Print test-to-route and test-to-selector edges. |
+| [`playwright related`](playwright-related.md) | Find tests related to route/component files. |
+| [`playwright tests`](playwright-tests.md) | Print assertions grouped by test. |
+
+Default exports wrapped in TypeScript `as` or `satisfies` now apply literal
+`testDir`, `testMatch` and `projects` settings. Unreadable project lists in
+these exports fail even without a strict plan option.
+
+These standalone commands fail without a report if the selected config has a
+`projects` list they cannot read, such as an imported array, a variable, a
+factory call, or a spread entry. Earlier versions could exit successfully after
+checking only the root directory. Inline arrays of project objects work even
+when wrapped in parentheses or a TypeScript `as const` assertion. Aggregate
+`check` records unresolved selection in `incomplete`.
+When an inline project inherits an unknown directory, the standalone error
+identifies `testDir`. Separate diagnostics explain when a write, a potentially
+mutating call or a later config argument can invalidate the initializer.
+
+A root object spread can supply or replace the project list. For example,
+`{ projects: [{ testDir: "browser" }], ...{ projects: [{ testDir: "desktop" }] } }`
+selects only desktop tests. A later unknown spread could replace the list,
+so standalone reports reject that selection. A computed key or a write to a
+spread binding can also obscure the list. A final explicit list restores it
+when the effective test directory is known. If code later assigns
+`config.projects` on the exported object, standalone reports flag the list
+as unresolved because the initializer can describe obsolete projects.
+An unchanged config name still lets a named report skip that config.
+Adding a reporter leaves project selection intact. Writes to a parameter
+or local variable that shadows a config binding leave the outer binding
+intact too. Writes through an alias of the outer object still count,
+including when a local helper changes a property on its argument.
+Assignments, updates such as `profile.projects.length--`, deletion,
+destructuring targets, array mutators and object mutation APIs can all
+invalidate a static list. Passing a config or its members to an unknown
+call also makes selection uncertain because the call may change them.
+Playwright's imported `defineConfig` remains a read under a local alias.
+Standalone reports flag merged config arguments as unresolved because a
+later argument can replace the first project's directory or list.
+Changing an aliased reporter list leaves the project list intact. Read-only
+array methods such as `at` and `slice` preserve a known list. Editing a
+project returned by those methods still invalidates the list. Callback
+methods such as `forEach` can still invalidate it when a callback mutates
+an element or passes it to unknown code.
+Standalone reports reject a project such as `{ ...getOptions() }` when
+the spread might supply `testDir`. A literal directory after the spread
+settles that project's directory.
+A project can supply its own
+`testDir` if a spread obscures the root directory. Accessors and opaque
+spreads affecting `testMatch` or `testIgnore` make file matching uncertain. The coverage
+report warns and keeps possible matches, including custom test extensions.
+Only confirmed selections count toward coverage. A navigation in a file
+selected solely by an unknown matcher appears in `possibleEdges` and the
+route's `possibleTests`. A confirmed visit from a sibling project still counts.
+An explicit `testInclude` selects files directly. Playwright projects still supply
+base URLs and test-ID attributes for those files.
+
+Shared options: `--root`, `--config`, repeatable `--playwright-config`,
+`--project`, `--app`, `--json`, `--assert-conditional-tests`,
+`--allow-skipped-tests`, `--assert-unique-test-ids`,
+and `--assert-unique-html-ids`.
+
+`--project <NAME>` selects a top-level Playwright config name (or, for a
+single unnamed config, a `projects[].name` inside it) — it does not select a
+frontend app. `--app <NAME>` is the `.no-mistakes.yml` `projects:` key of the
+frontend app to analyze and matches the Node `app` option. When the repository
+configures more than one `type: nextjs` project, set
+[`tests.playwright.apps.<project>.project`](../configuration/tests.md#multiple-frontend-apps)
+so these commands know which app `--project` exercises; without it, an
+ambiguous repository fails with an error naming the candidate apps instead of
+guessing.
+
+Config `testMatch` / `testIgnore` support string globs, RegExp literals, and mixed
+arrays. Regexes match absolute file paths within the configured `testDir`.
+See [static matcher recovery](../configuration/tests.md#playwright-file-matchers)
+for the supported subset. Unknown matchers produce scoped warnings in aggregate
+`check` and an optional `warnings` array in `playwright check --json`. The
+standalone command exits 1 while selection is uncertain.

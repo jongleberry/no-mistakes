@@ -1,5 +1,3 @@
-<!-- Copied from docs/configuration/workflow-topology-policy-concurrency.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # Workflow topology concurrency options
 
 This page documents the `concurrencyPolicy`, `forbidConcurrencyGroupCollisions`,
@@ -175,4 +173,5 @@ with a null value or a trigger inherited through a YAML merge key. The ban
 applies even when the workflow has no callers. When YAML cannot be parsed,
 `check` records the file in `incomplete` and continues evaluating the other
 workflows. To inspect the graph diagnostic, run `no-mistakes ci topology`.
-It reports `malformed-workflow` on stderr.
+It reports `malformed-workflow` on stderr. See the
+[workflow topology command](../cli/ci-topology.md#exit-behavior).

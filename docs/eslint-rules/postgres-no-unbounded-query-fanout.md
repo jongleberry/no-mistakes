@@ -33,55 +33,6 @@ for (const id of userIds) {
 }
 ```
 
-## Options
-
-```js
-{
-  "no-mistakes/postgres-no-unbounded-query-fanout": [
-    "error",
-    { importSpecifier: "@example/db" },
-  ],
-}
-```
-
-- `importSpecifier` identifies the database module; it defaults to empty. Set
-  it explicitly to select imports from a module.
-- `executorNames` lists checked executor names. It defaults to `["query",
-  "read", "write"]` with a configured module. Without a module, supply
-  `executorNames` explicitly. An empty list selects no named executors. [Executor option validation](https://github.com/jongleberry/no-mistakes/blob/cc505a7c1e9c3cb6ad6d69cce53633b67d0c999e/packages/eslint-plugin-no-mistakes/src/rules/postgres-executor.js#L7-L21).
-- `executorFactoryNames` lists imports whose call result bound with `const`,
-  `let`, `using`, or `await using` is an executor inside the declaring block. It
-  defaults to `[]`.
-- `executorTypeNames` lists imported type names whose annotated parameters
-  (including optional and inline-destructured ones) are executors inside the
-  declaring function. With typed linting, this also follows required properties
-  of declared options types, including named interfaces, type aliases, and
-  destructured aliases. The property must resolve to a configured imported
-  executor type. It defaults to `[]`. A `typeof` annotation can also name a
-  configured executor obtained by immutable destructuring from a static
-  CommonJS `require`, including a member of an inline parameter type.
-- `trustedSqlTags` defaults to `[]`. Each entry has `module` and `name`.
-  It is accepted so a shared executor configuration validates. This rule still
-  reads every tagged template.
-- Imports for the two scoped options above match `importSpecifier` and its
-  subpaths (`@example/db/types` for `@example/db`), not sibling packages such as
-  `@example/dbx`. A relative import matches only when it resolves into that
-  package. If the package root cannot be determined, relative imports do not match.
-- `chunkFunctionNames` lists approved chunk helpers and defaults to
-  `["chunkArray"]`.
-- `transactionCallbackNames` lists transaction-wrapper exports of
-  `importSpecifier` and defaults to `[]`.
-- `unanalyzable` is `advise` (the default), `report`, or `ignore`. A dynamic
-  module whose mapped callback calls a configured executor is reported as
-  `unanalyzable` instead of `unboundedFanout`. `advise` and `report` use the
-  same message. A direct call of a helper that maps a callback parameter also
-  reports when the helper can be reassigned or an argument spread obscures the
-  parameter positions. An unresolved transaction wrapper reports when two batch
-  items share its executor, including wrappers imported via a relative module,
-  default or named object imports from `importSpecifier`, and factory or
-  constructor results traced to `importSpecifier` or a dynamic `require`.
-  `ignore` omits these findings. A traced local stays quiet.
-
 ## Limits
 
 The executor calls above include same-file immutable `const` aliases,
@@ -158,24 +109,6 @@ aliases (`const { all } = Promise; all.call(Promise, items.map(query))`) and
 aggregate or map aliases with a `let`/`var` declaration or a later assignment
 are also not followed. Rewrite these to the static calls above.
 
-## Fix
-
-Use a static array (whose spread operands are themselves statically bounded), a
-SCREAMING_CASE bounded collection, sequential work, or a configured chunk
-helper before the mapped executor calls. `[...rows]` and `[0, ...rows]` stay
-unbounded unless `rows` is statically bounded. Only the loop variable itself is
-bounded: `for (const ids of chunkArray(...))`. A `let` or `var` declared in the
-loop body, or a reassigned binding, is still unbounded.
-
-## Suppression
-
-```ts
-// no-mistakes-disable-next-line postgres-no-unbounded-query-fanout -- bounded upstream list is enforced by the API contract
-await Promise.all(ids.map((id) => query(sql, [id])));
-```
-
-`no-mistakes-disable-line` and `no-mistakes-disable-file` are also supported.
-
 ## Related rules
 
 - [`postgres-no-manual-transaction`](postgres-no-manual-transaction.md) covers
@@ -209,47 +142,4 @@ configure `executorTypeNames: ["Pool", "Client"]` alongside
 `importSpecifier: "pg"` to restore reporting. For a client from
 `await pool.connect()`, use a parameter annotated `db: Client` instead.
 
-
-## Queries sharing a transaction
-
-Set `transactionCallbackNames` to the transaction-wrapper exports of
-`importSpecifier`. Direct wrapper matching (`concurrentTransactionQueries`)
-requires `importSpecifier` for named imports, namespace member calls, and
-static CommonJS `require`. The list defaults to empty. The rule reports
-`Promise.all([…])` when two calls use the same inline transaction callback's
-first parameter, either directly through `session.query` or through a literal
-`{ query }` argument forwarded by a single-call local helper. TypeScript
-assertions preserve read-only references to `session.query`. A helper with
-default parameters is checked when the caller supplies the executor explicitly.
-
-Non-computed property reads of other fields on `session` (such as `session.id`,
-`session?.id`, or `session.id.trim()`) do not disable checking of concurrent
-`session.query` calls. Writes to `session` properties (assignments, updates,
-`delete`, `for...in`/`for...of`, or destructuring targets), direct method,
-constructor, or tagged-template calls on `session` (`session.reset()`,
-`session?.reset()`, `new session.Helper()`, ``session.tag`...` ``), computed
-accesses (`session[key]`), unsupported `session.query` references, and escapes
-of `session` (`helper(session)`, `const s = session`, `{ ...session }`) still
-opt the session out because they may swap or mutate `session.query`.
-
-When a configured wrapper name is called on a default or named non-namespace
-import, a constructor or factory call result (including `await`, chained calls
-such as `const pool = new Pool(); const client = await pool.connect()`, and
-immutable `const` aliases or destructured bindings without defaults) whose provenance
-traces to `importSpecifier` or a dynamic `require`, the rule reports
-`unanalyzableTransactionWrapper` if the callback's batch shares its executor.
-Unrelated same-named methods stay clean: receivers from other packages,
-relative-module factories (`import { connect } from "./db"`), local factories,
-local object literals, untyped parameters, and `let`/`var` or reassigned
-factory bindings are not traced to `importSpecifier`.
-
-```ts
-import { withTransaction } from "@example/db";
-
-await withTransaction(async ({ query }) => {
-  await Promise.all([claimBatch({ query }), recordBatch({ query })]);
-});
-```
-
-Await the helper calls individually in the transaction, or combine their SQL.
-Separate transactions retain separate executor scopes.
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/postgres-no-unbounded-query-fanout.md)

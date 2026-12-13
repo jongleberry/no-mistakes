@@ -1,11 +1,10 @@
 # config
 
-Inspect the effective no-mistakes configuration after discovery, including
-automatically merged `.no-mistakes/` section fragments, and frontend-app
-resolution. An explicit `--config` path still selects exactly one file.
+The resolved configuration makes the scope of a repository analysis visible,
+including settings assembled from fragments.
 
-## Subcommands
-
-| Command | Purpose |
+| Topic | Outcome |
 | --- | --- |
-| [`config resolve`](config-resolve.md) | Print the resolved report, or use `--view declared` for the source-level merged config without defaults. |
+| [config resolve](config-resolve.md) | The effective configuration shows what discovery, application resolution and test trigger expansion produced. |
+
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/config.md)

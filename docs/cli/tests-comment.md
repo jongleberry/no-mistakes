@@ -1,15 +1,6 @@
 # `no-mistakes tests comment`
 
-Render a test plan JSON file as a Markdown PR comment.
+A Markdown summary makes the selected tests and their reasoning visible during
+pull request review.
 
-```sh
-no-mistakes tests comment plan.json
-no-mistakes tests comment plan.json --out test-plan.md
-```
-
-Use this in CI or review automation after `tests plan --format json`.
-
-Key options: positional plan JSON path and optional `--out`.
-
-Node API: `testsComment(options)`. Pass `collectDiagnostics("testsComment",
-options)` to collect phase timings alongside the Markdown string.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-comment.md)

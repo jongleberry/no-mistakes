@@ -25,15 +25,6 @@ export import createUser = createUser;
 exports.createUser = createUser;
 ```
 
-## Options
-
-- `allowDefaultReExports` permits default re-exports; it defaults to `false`.
-- `includePathPatterns` scopes files to check; it defaults to all files.
-- `unanalyzable` is `"finding"` or `"ignore"`. It defaults to `"finding"`.
-  An `export import`, `exports.Name`, or `module.exports.Name` write whose
-  right-hand side is not one identifier is reported instead of passing
-  silently. `"ignore"` reports only definite renames.
-
 ## Limits
 
 This rule checks value-export syntax, including explicit cross-file renames
@@ -50,31 +41,9 @@ same name stays quiet. `exports.makeUser = createUser` and
 one identifier, so it is `unanalyzable` instead of a silent pass. Assigning
 `module.exports` itself is not a named rename.
 
-## Fix
-
-Export the original value name, or rename the declaration itself so source and
-public API use the same symbol.
-
-## Suppression
-
-`no-mistakes-disable-file` must be the first token in the file. The three comments below are separate forms.
-
-```ts
-// no-mistakes-disable-file no-mistakes/ts-no-export-renaming -- public compatibility aliases for this module
-```
-
-```ts
-// no-mistakes-disable-next-line no-mistakes/ts-no-export-renaming -- public compatibility alias
-export import makeUser = createUser;
-```
-
-```ts
-exports.publishUser = createUser; // no-mistakes-disable-line no-mistakes/ts-no-export-renaming -- public compatibility alias
-```
-
-Standard ESLint and Oxlint disable comments also apply.
-
 ## Related rules
 
 - [`ts-no-function-aliases`](ts-no-function-aliases.md) rejects implementation
   wrappers that create the same indirection.
+
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/ts-no-export-renaming.md)

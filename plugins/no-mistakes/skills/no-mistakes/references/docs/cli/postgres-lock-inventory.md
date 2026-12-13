@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/postgres-lock-inventory.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-mistakes postgres lock-inventory`
 
 Report PostgreSQL lock sites in the configured scope and compare them with the

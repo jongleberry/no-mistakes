@@ -60,7 +60,7 @@ their UUID indexes.
 
 ### Runtime-generated tables
 
-[Declare a runtime table](../configuration/README.md#runtime-generated-tables)
+[Declare a runtime table](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/README.md#runtime-generated-tables)
 to use its template's column types. For example, if the template defines
 `sensor_number bigint`, a cast of that column to text on a matching runtime
 table clears the UUID check. The declaration leaves the generated table's

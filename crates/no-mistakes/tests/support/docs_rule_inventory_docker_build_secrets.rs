@@ -21,9 +21,9 @@ fn docker_build_secrets_is_documented() {
     }
     for path in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
     ] {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }

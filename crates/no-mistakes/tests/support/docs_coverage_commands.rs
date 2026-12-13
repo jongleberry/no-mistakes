@@ -85,6 +85,8 @@ fn cli_commands_have_docs() {
     // group page. Follow only links rooted under docs/cli so an orphan page
     // cannot make itself appear reachable by containing its own filename.
     let linked_pages = reachable_cli_pages(&cli_dir);
+    let references = root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/cli");
+    let linked_references = reachable_cli_pages(&references);
     for entry in std::fs::read_dir(root.join("docs/cli")).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().and_then(|ext| ext.to_str()) != Some("md")
@@ -93,6 +95,10 @@ fn cli_commands_have_docs() {
             continue;
         }
         let file = path.file_name().unwrap().to_string_lossy();
+        assert!(
+            references.join(file.as_ref()).is_file() && linked_references.contains(file.as_ref()),
+            "missing or unlinked CLI skill reference for {file}"
+        );
         assert!(
             linked_pages.contains(file.as_ref()),
             "CLI page {file} is not linked by a CLI index or command group"

@@ -5,6 +5,10 @@ const { join } = require("node:path");
 const { runInNewContext } = require("node:vm");
 const test = globalThis.test || require("node:test").test;
 const root = join(__dirname, "..", "..", "..");
+const auditReference = join(
+  root,
+  "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-audit.md",
+);
 
 test("audit types require exclusive plan and observations inputs", () => {
   const parser = require.resolve("@typescript-eslint/parser", {
@@ -30,7 +34,7 @@ test("audit types require exclusive plan and observations inputs", () => {
 });
 
 test("documented Istanbul adapter counts statement, function and branch execution", () => {
-  const docs = readFileSync(join(root, "docs", "cli", "tests-audit.md"), "utf8");
+  const docs = readFileSync(auditReference, "utf8");
   const match = docs.match(/\.filter\(file => ([\s\S]+?)\)\n\s+\.map/);
   assert.ok(match, "producer execution filter must remain executable");
   // Execute the actual recipe expression, including function-only and branch-only traces.
@@ -42,7 +46,7 @@ test("documented Istanbul adapter counts statement, function and branch executio
 });
 
 test("documented adapter uses runner evidence for test-file execution", () => {
-  const docs = readFileSync(join(root, "docs", "cli", "tests-audit.md"), "utf8");
+  const docs = readFileSync(auditReference, "utf8");
   const match = docs.match(
     /if \(row\.testFileExecuted === true\) executedFiles\.push\(row\.testFile\);/,
   );

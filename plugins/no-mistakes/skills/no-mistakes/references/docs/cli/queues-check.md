@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/queues-check.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-mistakes queues check`
 
 Check queue producers, workers, and the enqueue calls those workers make.
@@ -38,7 +36,8 @@ checks. Returned-call options are judged at the call site: invalid `jobId`,
 mixed priorities, debounce TTL, and required job options are not lost at the
 factory declaration. Wrapper defaults are applied before per-call overrides.
 Unresolved properties, spread definitions, and mutable bindings do not invent
-producer names or worker edges.
+producer names or worker edges. See
+[factory configuration](../configuration/queues.md#configured-enqueue-selectors-and-returned-callables).
 
 Findings use these
 `kind` values:
@@ -59,9 +58,9 @@ Findings use these
 | `empty-glob` | A configured `enqueues` or `workers` glob matches no file. Fix the glob or remove it. An empty list still disables that side and is not a finding. |
 | `queue-cycle` | A worker queue enqueues another queue that eventually enqueues it back. Only an enqueue inside that worker's processor counts. Two workers in one file do not share each other's enqueues. Review the loop before shipping; this check has no terminator allowlist. |
 | `mixed-priority` | Producers on one queue enqueue both priority 0 and a priority greater than 0. See [Mixed priority](#mixed-priority). |
-| `missing-job-option` | A producer omits one or more keys from `queues.requiredJobOptions`. One finding lists every missing key in configuration order. `message` is `job options missing {keys}`. On `FlowProducer`, children after an unresolved spread or computed key, identifier-bound and TypeScript-wrapped children, and cyclic children with explicit `opts` are judged; mutated identifier children abstain and shared child objects are analyzed once within a bounded traversal budget. |
-| `unbounded-job-retention` | A queue `defaultJobOptions` or producer keeps completed or failed jobs without a bound under `queues.unboundedJobRetention`. |
-| `job-state-as-record` | Advisory (`severity: "advisory"`). Code reads ephemeral queue job state (`getJob` -> `getState`/`isFailed`/`isCompleted` guarding `retry`/`remove`/`add`, or `getFailed`/`getCompleted`/`getJobs` feeding `add`/`addBulk`/`retry`) under `queues.jobStateAsRecord`. Report-only: does not fail `queues check` and moves to `advisories` in aggregate `check`. |
+| `missing-job-option` | A producer omits one or more keys from [`queues.requiredJobOptions`](../configuration/queues.md#required-job-options). One finding lists every missing key in configuration order. `message` is `job options missing {keys}`. On `FlowProducer`, children after an unresolved spread or computed key, identifier-bound and TypeScript-wrapped children, and cyclic children with explicit `opts` are judged; mutated identifier children abstain and shared child objects are analyzed once within a bounded traversal budget. |
+| `unbounded-job-retention` | A queue `defaultJobOptions` or producer keeps completed or failed jobs without a bound under [`queues.unboundedJobRetention`](../configuration/queues.md#unbounded-job-retention). |
+| `job-state-as-record` | Advisory (`severity: "advisory"`). Code reads ephemeral queue job state (`getJob` -> `getState`/`isFailed`/`isCompleted` guarding `retry`/`remove`/`add`, or `getFailed`/`getCompleted`/`getJobs` feeding `add`/`addBulk`/`retry`) under [`queues.jobStateAsRecord`](../configuration/queues.md#queue-job-state-as-record-of-work). Report-only: does not fail `queues check` and moves to `advisories` in aggregate `check`. |
 
 The wait check recognizes member calls such as `this.queue.addAndWait(...)`
 and literal computed members such as `queue["addAndWait"](...)`. It also
@@ -78,7 +77,7 @@ Configure additional wrapper-name patterns with
 `queues.factories.enqueueAndWaitPatterns` (Rust `regex` syntax; default `[]`).
 Enable `queues.factories.forbidEnqueueAndWaitDeclarations` (default `false`)
 to reject matching wrapper declarations even without a call. Both kinds of
-wait finding respect `projects.<name>.queues.waitScopes`.
+wait finding respect [`projects.<name>.queues.waitScopes`](../configuration/queues.md).
 For example, replace a forbidden `submitForResult` wrapper with an enqueue-only
 `submit` function and return control to the caller. Fix guidance remains in
 `message`; these options add no JSON fields. With both new options off,
@@ -121,7 +120,7 @@ and `queues edges` match producers and workers across the project:
   rule-specific diagnostics on test-scope files, and test-scope files are
   omitted from `queues edges`. No hardcoded filename conventions (`*.test.*`,
   `__tests__`) are applied when no test scope is declared. Set
-  `queues.includeTests` to `true`
+  [`queues.includeTests`](../configuration/queues.md#test-file-scope) to `true`
   or a list of relative globs to explicitly include test files back in the
   shared queue scope.
 - **Test-file producers without workers:** A producer inside a configured test
@@ -370,7 +369,8 @@ Fix: set `removeOnComplete` and `removeOnFail` to `true`, a count, or an
 `{ age, count }` object in `defaultJobOptions` or at the producer call site,
 and store durable work records in the database. Exempt operator tooling or
 one-off scripts with `queues.unboundedJobRetention.allowPaths`, or suppress a
-single call with `// no-mistakes-disable-next-line queues-check`.
+single call with `// no-mistakes-disable-next-line queues-check`. See also
+[Unbounded job retention](../../rules/unbounded-job-retention.md).
 
 ## Queue job state as record of work
 
@@ -417,7 +417,8 @@ for (const row of await pendingWidgets(db, 100)) {
 Fix: query durable application state from the database to decide what to
 enqueue or retry. Exempt operator tooling and dashboards with
 `queues.jobStateAsRecord.allowPaths`, or suppress a single location with
-`// no-mistakes-disable-next-line queues-check`.
+`// no-mistakes-disable-next-line queues-check`. See also
+[Job state as record](../../rules/job-state-as-record.md).
 
 ## Suppression
 

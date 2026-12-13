@@ -13,18 +13,22 @@ describe("docs coverage", () => {
       const path = resolve(repo, "docs/eslint-rules", file);
       assert.ok(existsSync(path), `missing docs for ${ruleId}`);
       assert.ok(index.includes(file), `docs/eslint-rules/README.md must link ${file}`);
-      const body = readFileSync(path, "utf8");
-      for (const section of [
-        "Why",
-        "Disallowed",
-        "Allowed",
-        "Options",
-        "Fix",
-        "Suppression",
-        "Related rules",
-      ]) {
-        assert.match(body, new RegExp(`^## ${section}$`, "m"), `${file} needs ${section}`);
+      const overview = readFileSync(path, "utf8");
+      const reference = resolve(
+        repo,
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules",
+        file,
+      );
+      const body = readFileSync(reference, "utf8");
+      for (const section of ["Why", "Disallowed", "Allowed", "Related rules"]) {
+        assert.match(overview, new RegExp(`^## ${section}$`, "m"), `${file} needs ${section}`);
       }
+      for (const section of ["Options", "Fix", "Suppression"]) {
+        const heading = new RegExp(`^## ${section}$`, "m");
+        assert.match(body, heading, `${file} reference needs ${section}`);
+        assert.doesNotMatch(overview, heading, `${file} keeps ${section} guidance`);
+      }
+      assert.ok((overview.match(/```/g) ?? []).length >= 4, `${file} needs both examples`);
       assert.ok(
         (body.match(/```/g) ?? []).length >= 6,
         `${file} needs invalid, valid, and suppression examples`,

@@ -90,72 +90,11 @@ still propagates. `expect(locator).toBeVisible()` is an assertion, not a
 state method. Other `!` expressions, including `!locator` and `!""`, are not
 booleans.
 
-## Known unreported shapes
-
-The rule does not follow these shapes:
-
-- Named catch handlers, even a same-file function that returns a boolean.
-- Aliases of the state method or its promise, and intervening promise chains
-  such as `locator.isVisible().then(transform).catch(() => false)`.
-- Dynamic computed method names such as `locator[name]()`. A static computed key, including `"isVisible" as const` or `"catch" as const`, is that method.
-- A `try` that discards the awaited state result, returns a different value,
-  or returns the promise without awaiting it.
-- A state result returned through a destructured or reassigned binding, or
-  through another function call.
-- A state check inside a nested `try` with its own `catch`, even if that
-  inner handler rethrows to an outer catch that returns a boolean.
-- Catch results other than a boolean literal or a negated numeric literal,
-  such as `null`, `0`, `!locator`, or a name bound to `false`.
-
-Review these shapes manually and replace swallowed failures with the assertion
-shown below.
-
-## Options
-
-The rule is opt-in. It is not part of `configs.recommended` or
-`configs.strict`. Scope it with the flat-config `files` glob. There is no
-built-in spec path.
-
-`methods` replaces the default list `isVisible`, `isHidden`, `isEnabled`, and
-`isChecked`. An empty list matches nothing. `message` replaces the report
-text. A named handler is still not resolved when `methods` includes the call.
-
-```js
-{
-  files: ["**/*.spec.ts"],
-  rules: {
-    "no-mistakes/playwright-no-swallowed-visibility": [
-      "error",
-      {
-        methods: ["isVisible", "isHidden", "isEnabled", "isChecked"],
-      },
-    ],
-  },
-}
-```
-
-## Fix
-
-Seed the state the test needs, then assert it:
-
-```ts
-await expect(locator).toBeVisible();
-await expect(locator).toBeHidden();
-```
-
-## Suppression
-
-```ts
-// no-mistakes-disable-next-line playwright-no-swallowed-visibility -- visibility is seeded by the previous step
-await locator.isVisible().catch(() => false);
-```
-
-`no-mistakes-disable-line` and `no-mistakes-disable-file` suppress this rule
-the same way. A directive for another rule does not.
-
 ## Related rules
 
 - [`forbidden-member-chains`](forbidden-member-chains.md) bans a static member
   path and does not read catch handlers or `try`/`catch`.
 - [`no-inline-noop-promise-catch`](no-inline-noop-promise-catch.md) rejects
   empty inline catch callbacks, not a returned boolean.
+
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/playwright-no-swallowed-visibility.md)

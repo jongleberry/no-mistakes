@@ -1,9 +1,11 @@
 # `no-mistakes changes`
 
-Compare caller-provided local snapshots without Git or network access.
+Local snapshots let reviewers compare the same inputs without access to Git
+history or a network. The report separates path changes from their configured
+meaning.
 
-- [`changes diff`](changes-diff.md) emits configured path or semantic ID changes
-  for `tests plan --changes` and other structured consumers.
+| Topic | Outcome |
+| --- | --- |
+| [changes diff](changes-diff.md) | A file edit can affect several categories of work. |
 
-Use [changes configuration](../configuration/changes.md) to declare categories,
-ID extraction, excludes and test-routing policies.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/changes.md)

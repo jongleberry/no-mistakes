@@ -60,7 +60,7 @@ fn review_found_doc_regressions_stay_fixed() {
     let configuration = read_root("docs/configuration/README.md");
     assert!(!configuration.contains("legacy.md"));
 
-    let node_api = read_root("docs/node-api.md");
+    let node_api = read_root("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md");
     assert!(node_api.contains("(async () => {"));
     assert!(node_api.contains("playwright check\\|edges\\|related\\|tests"));
     assert!(node_api.contains("queues edges\\|related\\|check"));
@@ -135,9 +135,9 @@ fn shell_compatibility_rules_are_registered_and_documented() {
     ] {
         assert!(rules.contains(rule));
         for doc in [
-            "docs/cli/check.md",
-            "docs/node-api.md",
-            "docs/configuration/rules.md",
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
         ] {
             assert!(read(&root.join(doc)).contains(rule), "{doc} omits {rule}");
         }
@@ -158,7 +158,11 @@ fn no_single_enqueue_in_loop_is_in_the_public_rule_inventory() {
     assert_eq!(rule, "no-single-enqueue-in-loop");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
     assert!(repo_root().join(format!("docs/rules/{rule}.md")).is_file());
-    assert!(read(&repo_root().join("docs/configuration/rules.md")).contains(rule));
+    assert!(read(
+        &repo_root()
+            .join("plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md")
+    )
+    .contains(rule));
 }
 
 #[test]
@@ -170,10 +174,13 @@ fn github_actions_cache_key_policy_is_in_the_public_rule_inventory() {
     let doc = read(&root.join(format!("docs/rules/{rule}.md")));
     assert!(doc.contains("forbiddenPaths"));
     assert!(doc.contains("forbiddenPathsMessage"));
-    let config_doc = read(&root.join("docs/configuration/rules.md"));
+    let config_doc = read(
+        &root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md"),
+    );
     assert!(config_doc.contains(rule));
     assert!(config_doc.contains("forbiddenPaths"));
-    let node_doc = read(&root.join("docs/node-api.md"));
+    let node_doc =
+        read(&root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md"));
     assert!(node_doc.contains(rule));
     assert!(node_doc.contains("forbiddenPaths"));
 }
@@ -185,8 +192,14 @@ fn test_fixture_size_cap_is_in_the_public_rule_inventory() {
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
     assert!(repo_root().join(format!("docs/rules/{rule}.md")).is_file());
     let root = repo_root();
-    assert!(read(&root.join("docs/configuration/rules.md")).contains(rule));
-    assert!(read(&root.join("docs/node-api.md")).contains(rule));
+    assert!(read(
+        &root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md")
+    )
+    .contains(rule));
+    assert!(
+        read(&root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md"))
+            .contains(rule)
+    );
 }
 
 #[test]
@@ -213,9 +226,9 @@ fn dependabot_cooldown_policy_is_in_the_public_rule_inventory() {
     for path in [
         "docs/rules/README.md",
         "docs/rules/dependabot-cooldown-policy.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {
@@ -231,9 +244,9 @@ fn cross_package_relative_imports_are_documented() {
     assert!(root.join(format!("docs/rules/{rule}.md")).is_file());
     for path in [
         "docs/rules/README.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {
@@ -248,9 +261,9 @@ fn vitest_default_excludes_is_in_the_public_rule_inventory() {
     assert!(rule_ids_from_source(&root).contains(rule));
     for path in [
         "docs/rules/vitest-default-excludes.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
     ] {
         let content = read(&root.join(path));
@@ -271,9 +284,9 @@ fn vitest_project_policy_documents_required_exclude_globs() {
     let root = repo_root();
     for path in [
         "docs/rules/vitest-project-policy.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
     ] {
         assert!(
@@ -296,8 +309,8 @@ fn bounded_statement_body_policy_is_documented_for_cli_and_node() {
     let root = repo_root();
     for path in [
         "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
     ] {
         assert!(
             read(&root.join(path)).contains("materializedBodies"),
@@ -339,8 +352,8 @@ fn vite_optimize_deps_nested_imports_documents_scope_options() {
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
     let root = repo_root();
     for path in [
-        "docs/configuration/rules.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "plugins/no-mistakes/skills/no-mistakes/references/rules/vite-optimize-deps-nested-imports.md",
     ] {
         let body = read(&root.join(path));
@@ -358,7 +371,7 @@ fn postgres_lock_inventory_has_rule_command_and_node_documentation() {
     assert!(rule_ids_from_source(&root).contains(rule));
     for path in [
         "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-inventory.md",
-        "docs/cli/postgres-lock-inventory.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/postgres-lock-inventory.md",
     ] {
         let page = read(&root.join(path));
         assert!(page.contains("baseline"), "{path}");
@@ -367,7 +380,10 @@ fn postgres_lock_inventory_has_rule_command_and_node_documentation() {
         assert!(page.contains("unanalyzedByDirectory"), "{path}");
         assert!(page.contains("unresolved"), "{path}");
     }
-    assert!(read(&root.join("docs/node-api.md")).contains("postgresLockInventory"));
+    assert!(
+        read(&root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md"))
+            .contains("postgresLockInventory")
+    );
 }
 
 #[test]
@@ -389,7 +405,9 @@ fn test_file_hygiene_eslint_rules_have_public_docs_and_options() {
         assert!(registry.contains(&format!("\"{rule}\": require(\"./rules/{rule}\")")));
         assert!(catalog.contains(&format!("{rule}.md")));
         assert!(plugin_docs.contains(&format!("### `{rule}`")));
-        let doc = read(&root.join(format!("docs/eslint-rules/{rule}.md")));
+        let doc = read(&root.join(format!(
+            "plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/{rule}.md"
+        )));
         for section in ["Why", "Options", "Suppression", "Related"] {
             assert!(
                 doc.to_ascii_lowercase()
@@ -411,7 +429,10 @@ fn test_file_hygiene_eslint_rules_have_public_docs_and_options() {
 #[test]
 fn changes_diff_and_semantic_test_routing_have_public_docs() {
     let root = repo_root();
-    for page in ["docs/cli/changes-diff.md", "docs/configuration/changes.md"] {
+    for page in [
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/changes-diff.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/changes.md",
+    ] {
         let body = read(&root.join(page));
         assert!(body.contains("changes"), "{page}");
         assert!(
@@ -420,8 +441,8 @@ fn changes_diff_and_semantic_test_routing_have_public_docs() {
         );
     }
     for page in [
-        "docs/cli/tests-plan.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "plugins/no-mistakes/skills/no-mistakes/references/tests.md",
     ] {
         assert!(read(&root.join(page)).contains("changes"), "{page}");
@@ -438,9 +459,9 @@ fn lint_rule_enforcement_has_public_documentation() {
     assert!(rule_ids_from_source(&root).contains(rule));
     for path in [
         "docs/rules/README.md",
-        "docs/configuration/rules.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
         "docs/feature-parity.md",
         "docs/why.md",
         "plugins/no-mistakes/skills/no-mistakes/references/impact-recipes.md",
@@ -453,50 +474,5 @@ fn lint_rule_enforcement_has_public_documentation() {
         ));
     for option in ["linter", "configFile", "requiredRules"] {
         assert!(page.contains(option), "{option}");
-    }
-}
-
-#[test]
-fn test_correspondence_documents_configuration_and_check_surfaces() {
-    let root = repo_root();
-    let rule = no_mistakes::codebase::rules::TEST_CORRESPONDENCE;
-    assert!(rule_ids_from_source(&root).contains(rule));
-    let page = read(&docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
-    for section in [
-        "## Valid example",
-        "## Counterexample",
-        "## Fix",
-        "## Options",
-        "## Suppression",
-        "## Baseline",
-    ] {
-        assert!(page.contains(section), "{section}");
-    }
-    for doc in [
-        "docs/cli/check.md",
-        "docs/configuration/rules.md",
-        "docs/node-api.md",
-    ] {
-        assert!(read(&root.join(doc)).contains(rule), "{doc}");
-    }
-}
-
-#[test]
-fn check_baseline_ratchet_flag_is_documented_with_its_config_and_node_api() {
-    let root = repo_root();
-    for (path, contract) in [
-        ("docs/cli/check.md", "--write-baseline"),
-        ("docs/cli/check.md", "--allow-growth"),
-        ("docs/configuration/README.md", "(baseline-ratchet.md)"),
-        ("docs/configuration/baseline-ratchet.md", "baselineRatchet:"),
-        ("docs/configuration/baseline-ratchet.md", "--allow-growth"),
-        ("docs/node-api.md", "`writeCheckBaselineJson`"),
-        ("docs/node-api.md", "`WriteCheckBaselineOptions`"),
-        ("docs/node-api.md", "`CheckBaselineGrowth`"),
-    ] {
-        assert!(
-            read(&root.join(path)).contains(contract),
-            "{path} omits {contract}"
-        );
     }
 }

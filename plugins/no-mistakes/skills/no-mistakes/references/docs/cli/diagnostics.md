@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/diagnostics.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # Performance diagnostics
 
 Every CLI leaf inherits opt-in diagnostics flags:
@@ -15,7 +13,7 @@ beneath each rule phase, slowest first; combined passes are labeled as such.
 also emits deterministic work counts for discovery, source reads, parsing,
 resolution, graph construction, traversal, and output. Diagnostics go only to
 stderr; stdout, structured output order, exit status, and actionable error text
-are unchanged.
+are unchanged. See [partial timeout snapshots](diagnostics-timeouts.md).
 
 On Unix, `--verbose-timings` also emits `[memory] peak_rss_kib: N` when
 process resource sampling succeeds. This is the process-lifetime peak resident
@@ -446,7 +444,8 @@ The async Node API provides the same verbose observation through
 `collectDiagnostics(operation, ...args)`, returning `{ result, diagnostics }`
 without stderr. The ordinary result retains its existing shape; the caller owns
 the completed report. Errors may carry `.diagnostics` if observation began
-before rejection. No completed-request registry is retained.
+before rejection. No completed-request registry is retained. See the
+[Node API](../node-api.md) for supported selectors and exported report types.
 
 The async Node API remains stderr-free. `impactedChecks({ timings: true })`
 retains its structured `{ phase, duration_ms }[]` response. `check({ timings: true })`
@@ -454,4 +453,4 @@ returns phase and rule entries as `{ label, durationMs, parallel }[]`. Repositor
 register live progress and `diagnosticsSnapshot({ id })` polls the same structured
 snapshot without acquiring the invocation lock. IDs must be unique while active;
 completion and failure remove them, and polling then returns `null`. Node calls
-install no process signal handler or stderr heartbeat.
+install no process signal handler or stderr heartbeat. See [Node API](../node-api.md).

@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/postgres-catalog.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 <!-- cspell:ignore libpq dbname sslmode sslrootcert sslcert sslkey PGSERVICE PGSERVICEFILE PGHOSTADDR partkeydef functiondef viewdef constraintdef triggerdef indexdef extversion -->
 
 # `postgres catalog`

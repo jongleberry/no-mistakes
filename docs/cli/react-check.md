@@ -1,14 +1,6 @@
 # `no-mistakes react check`
 
-Check React component trait assertions.
+React checks identify components that violate declared policies. Findings point
+to the affected component and the policy it violates.
 
-```sh
-no-mistakes react check 'web/**/*.tsx' --assert-no-fetch --format json
-```
-
-Use this when a configured frontend root must keep server/data fetching out of
-React component trees.
-
-Key option: `--assert-no-fetch`.
-
-Node API: `reactCheck(options)`.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/react-check.md)

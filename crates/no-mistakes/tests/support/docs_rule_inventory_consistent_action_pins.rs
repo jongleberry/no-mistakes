@@ -18,9 +18,9 @@ fn github_actions_consistent_action_pins_is_documented() {
     }
     for path in [
         "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
     ] {

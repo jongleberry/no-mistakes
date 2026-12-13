@@ -1,27 +1,11 @@
 # `no-mistakes swift`
 
-Query the Swift package graph: which files import a Swift file, and which test
-targets cover it. Built on the Swift facts already integrated into the dependency
-graph (`swift-import`, `swift-ref`, `swift-package` edges).
+The Swift package graph connects source files to their consumers and covering
+test targets.
 
-Configure the analyzed packages via `tests.swift.packages`; no Swift analysis
-happens without it.
-
-```yaml
-tests:
-  swift:
-    packages:
-      - swift-clients/core
-      - swift-clients/ui
-```
-
-## Subcommands
-
-| Command | Purpose |
+| Topic | Outcome |
 | --- | --- |
-| [`swift importers`](swift-importers.md) | Swift files that import or reference a Swift file. |
-| [`swift test-targets`](swift-test-targets.md) | SwiftPM test targets that transitively cover a Swift file. |
+| [swift importers](swift-importers.md) | The result identifies Swift sources that import or reference a given file. |
+| [swift test-targets](swift-test-targets.md) | The result identifies SwiftPM test targets that transitively cover a source file, including tests reached through intermediate dependencies. |
 
-Shared options: `--root`, `--config`, `--format` (default `human`), and `--json`.
-
-See [`Graph edges`](../graph-edges.md) for the Swift edge kinds these queries use.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/swift.md)

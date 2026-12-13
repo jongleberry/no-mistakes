@@ -17,10 +17,10 @@ and inline SQLx query macros through CLI `check` and async Node `check()`. Bound
 no offset, and transformed UUID predicates share the prepared PostgreSQL
 statement facts used for SQL files and TypeScript and JavaScript executors.
 Rust-specific transaction, helper-flow, and annotation proofs are outside
-this frontend. See [Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
+this frontend. See [Rust SQLx executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#rust-sqlx-executors).
 
 The same four PostgreSQL statement rules also check
-[configured Python executors](configuration/rules.md#python-psycopg-executors)
+[configured Python executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#python-psycopg-executors)
 through the CLI and async Node API. This covers SQL literals on proven
 PostgreSQL driver connections and cursors.
 
@@ -44,7 +44,7 @@ keys and source lines across Rust, CLI `check`, and async Node check reports.
 See [the rule](rules/github-actions-no-required-pr-path-filters.md).
 
 GitHub Actions `workflow-topology-policy` supports opt-in
-[`forbidReusableWorkflowConcurrency`](configuration/workflow-topology-policy-concurrency.md#forbidreusableworkflowconcurrency)
+[`forbidReusableWorkflowConcurrency`](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/workflow-topology-policy-concurrency.md#forbidreusableworkflowconcurrency)
 with identical workflow-level locations and suppression in Rust, CLI, and async
 N-API check reports. Job-level locks remain allowed.
 
@@ -128,9 +128,9 @@ and async Node `check()` and `analyzeProject()` check reports.
 Playwright config `testMatch` / `testIgnore` accept static string globs, RegExp
 literals, and mixed arrays in both CLI and Node analysis. Unsupported matchers
 produce scoped aggregate-check warnings; see
-[matcher recovery](configuration/tests.md#playwright-file-matchers).
+[matcher recovery](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md#playwright-file-matchers).
 Playwright plans can trace static calls on
-[configured HTTP client imports](configuration/tests.md#http-client-helpers)
+[configured HTTP client imports](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md#http-client-helpers)
 from Next.js pages to TypeScript or JavaScript server routes and their
 imported services.
 
@@ -214,7 +214,7 @@ case/hook/fixture deadline evidence through Rust, CLI
 `analyzeProject()` check reports. The shared prepared owner retains config
 failures, absent/known/unknown slots and source/inheritance provenance. Absence
 does not supply SDK defaults, and this evidence does not prove runtime timeout
-enforcement. See [declared runner evidence](cli/check.md#declared-runner-config-evidence)
+enforcement. See [declared runner evidence](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#declared-runner-config-evidence)
 and the [agent reference](../plugins/no-mistakes/skills/no-mistakes/references/tests.md).
 
 TypeScript/JavaScript route coverage includes opt-in registered Vitest integration
@@ -1359,7 +1359,7 @@ Parenthesized PostgreSQL `TABLE relation` scalar subqueries retain quoted and qu
 Recursive `WITH` bodies can also start with `TABLE` or use it as a set-operation arm. Forward CTE dependencies resolve before projection, and one quoted name containing a dot remains distinct from a schema-qualified name.
 
 Selected TS/JS module binding and import facts are available through the async
-`analyzeTypeScriptModules` Node API; see [Node API](node-api.md#selected-typescript-and-javascript-module-facts).
+`analyzeTypeScriptModules` Node API; see [Node API](../plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md#selected-typescript-and-javascript-module-facts).
 
 PostgreSQL pure-source Rust and async Node APIs project INSERT/UPDATE/DELETE/MERGE
 CTE bodies through `query.nestedStatements`, including source provenance, typed
@@ -1459,7 +1459,7 @@ canonical call paths and configured effect sinks, including transaction markers
 and batch exemptions. Python uses Ruff, Rust uses syn, and Go, Ruby, PHP,
 Java, Kotlin, Elixir, Dart, Swift, and C# use Tree-sitter. Set
 `options.languages` and the corresponding `tests` roots to enable their
-[per-item call policy](rules/query-reached-per-item.md#other-languages). Detected
+[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Detected
 calls with unresolved dispatch and files rejected by a parser follow
 `options.unanalyzable`. The `call-sites` query stays TypeScript-only. Dedicated language CLIs remain later work.
 
@@ -1611,7 +1611,7 @@ See the [rule](rules/test-no-live-repository-scan.md) for the supported bounds.
 
 Categorized local changes have CLI and async Node parity:
 [`changes diff`](cli/changes-diff.md) maps to `changesDiff()`, and
-[`tests plan --changes`](cli/tests-plan.md#semantic-change-reports) maps to
+[`tests plan --changes`](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#semantic-change-reports) maps to
 `testsPlan({ changes })`. The shared engine supports JavaScript package locks,
 SwiftPM versions 1–3, NuGet framework keys, JSON, Apple strings and .NET resource
 catalogs. Unsafe report input selects the full test suite.

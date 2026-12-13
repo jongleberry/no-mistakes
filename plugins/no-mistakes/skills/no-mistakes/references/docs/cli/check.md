@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/check.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 <!-- cspell:ignore bpchar getrusage RUSAGE -->
 
 # `no-mistakes check`
@@ -233,7 +231,7 @@ Each `<selector>` is one of:
 
 - a registered rule ID (for example `postgres-object-naming`)
 - a declared rule group (`group:<name>`, for example `group:postgres`, `group:github-actions`,
-  `group:typescript`, `group:rust`, `group:playwright`; see Rule Groups)
+  `group:typescript`, `group:rust`, `group:playwright`; see [Rule Groups](../../rules/README.md#rule-groups))
 - a declared rule requirement (`requires:schemaCatalogPath`)
 
 `--skip` wins over `--only`. Combine groups, requirements, and rule IDs by repeating
@@ -410,7 +408,7 @@ The shared `unanalyzable` policy accepts `report`, `advise`, `ignore`, and `erro
 With `error`, an opaque migration that leaves required PostgreSQL schema evidence
 unresolved produces a finding with `target: "unanalyzable"` at the migration
 statement. A run with such an unsuppressed finding exits 1 at the rule's default
-severity.
+severity. See [PostgreSQL schema replay](../configuration/README.md#postgresql-schema-replay).
 
 `unanalyzableSql` remains a SQL-specific alias. Legacy PostgreSQL `fail`
 values map to `report`, and the shared `report` value maps to each rule's
@@ -456,7 +454,9 @@ rule reports JSON identifier keys without a same-row foreign key and unique
 fingerprint columns as non-failing advisories. Configure its patterns
 explicitly; with no options it reports nothing.
 
-Rules must be explicitly configured. `path-regex-capture` matches visible symlink paths, including directory-target
+Rules must be explicitly configured. See [no-mistakes rules](../../rules/README.md)
+and [configuration](../configuration/README.md).
+`path-regex-capture` matches visible symlink paths, including directory-target
 links; see [finite-set-consistency](../../rules/finite-set-consistency.md).
 
 If a requested check consumer cannot finish because a prerequisite failed, `check`

@@ -19,10 +19,6 @@ export interface UserResponse {
 }
 ```
 
-## Options
-
-This rule has no options.
-
 ## Limits
 
 This rule checks direct exported `never` declarations and explicit type exports
@@ -44,25 +40,11 @@ export type { Remote };
 aliases, static member keys, and forwarding wrappers do not apply to this
 type-declaration check.
 
-## Fix
-
-Define the real exported contract or remove the temporary export until the
-surface exists.
-
-## Suppression
-
-```ts
-// eslint-disable-next-line no-mistakes/no-placeholder-never-type-exports -- intentional impossible state used by a generated compatibility declaration
-export type ImpossibleLegacyState = never;
-```
-
-`no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and
-`no-mistakes-disable-file` also suppress this rule when the comment names it.
-Directive-looking string literals do not.
-
 ## Related rules
 
 - [`ts-no-export-renaming`](ts-no-export-renaming.md) keeps exported value
   identities direct.
 - [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md)
   follows type exports across modules in Rust `check`.
+
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/no-placeholder-never-type-exports.md)

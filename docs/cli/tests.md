@@ -1,15 +1,16 @@
 # `no-mistakes tests`
 
-Plan, explain, and visualize test impact from changed files.
+Test planning connects changes to checks that can expose regressions. Plans,
+explanations and audits make those decisions reviewable.
 
-| Leaf command | Purpose |
+| Topic | Outcome |
 | --- | --- |
-| [`tests plan`](tests-plan.md) | Select tests from changed files, diffs, and config. |
-| [`tests targets`](tests-targets.md) | Look up exact runner/project commands for test files. |
-| [`tests audit`](tests-audit.md) | Compare a targeted plan with full-suite execution observations. |
-| [`tests impact`](tests-impact.md) | Find impacted tests from `file#symbol` entrypoints. |
-| [`tests why`](tests-why.md) | Explain why a test was selected. |
-| [`tests comment`](tests-comment.md) | Render a plan JSON as a PR comment. |
-| [`tests graph`](tests-graph.md) | Render plan relationships as Mermaid or JSON. |
+| [tests audit](tests-audit.md) | Differences between planned tests and full-suite observations |
+| [tests comment](tests-comment.md) | Pull request summary of the test plan |
+| [tests graph](tests-graph.md) | Paths from changes to tests |
+| [tests impact](tests-impact.md) | Tests affected by a file or symbol change |
+| [tests plan](tests-plan.md) | Test selection and fallback decisions |
+| [tests targets](tests-targets.md) | Runner and project commands for each test |
+| [tests why](tests-why.md) | Evidence behind a selection decision |
 
-`no-mistakes test` is an alias for `no-mistakes tests`.
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests.md)

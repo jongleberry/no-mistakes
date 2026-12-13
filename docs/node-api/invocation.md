@@ -190,7 +190,7 @@ an `Error` that keeps the CLI's message and adds:
   (`kind`, `phase`, `message`, `exitCode`, and for lock failures `holder` with
   `pid`, `cwd`, `command`, `startedAtMs`, `ageSeconds`). Lock failures carry
   `exitCode` `75` and deadlines `124`, matching the
-  [CLI exit-code contract](../cli/README.md#exit-code-contract).
+  [CLI exit-code contract](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/README.md#exit-code-contract).
 
 Lock failures and deadlines detected at the invocation boundary are structured.
 Other failures keep plain messages.
@@ -211,7 +211,7 @@ status --format json`. A simultaneous `--fail-on-lock` CLI invocation may
 contend with that probe. The state is `held`, `free`, or `unavailable`.
 The selected `lockFile` is `null` when every candidate fails. The API uses
 the same fallback directories and stderr warning as the CLI.
-See [lock locations](../cli/lock-status.md#lock-locations).
+See [lock locations](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/lock-status.md#lock-locations).
 The status command ignores `--timeout`,
 `--invocation-timeout-ms`, `--lock-timeout`, and `--fail-on-lock`. Its holder
 sidecar is best-effort and remains after release or a crash, so a held lock may

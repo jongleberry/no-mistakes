@@ -1,5 +1,3 @@
-<!-- Copied from docs/eslint-rules/restricted-api-usage.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-mistakes/restricted-api-usage`
 
 ## Why
@@ -247,6 +245,7 @@ Directive-looking strings do not suppress findings.
 
 ## Related rules
 
+- [`no-banned-import-outside-allowed-paths`](no-banned-import-outside-allowed-paths.md)
   restricts reachable uses of exact capability names outside allowed paths.
-- `forbidden-member-chains` restricts static access
+- [`forbidden-member-chains`](forbidden-member-chains.md) restricts static access
   paths, including reads rather than only calls.

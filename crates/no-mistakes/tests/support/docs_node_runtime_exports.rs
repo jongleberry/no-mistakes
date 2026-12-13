@@ -10,7 +10,8 @@ fn table_cells(line: &str) -> Option<Vec<&str>> {
 fn node_runtime_exports_have_api_docs() {
     let root = repo_root();
     let source = read(&root.join("packages/no-mistakes/index.js"));
-    let docs = read(&root.join("docs/node-api.md"));
+    let docs =
+        read(&root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md"));
     let exports = source
         .lines()
         .filter_map(|line| line.trim().strip_prefix("module.exports."))

@@ -75,7 +75,7 @@ Reasoned per-object conflict allowances belong in the repository configuration.
 When comparing [view definitions](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements),
 `check()` distinguishes keyword expressions such as `user` from quoted columns
 such as `"user"`, even when the catalog qualifies the column.
-[Config reference](../configuration/README.md#postgresql-catalog-supplements).
+[Config reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/README.md#postgresql-catalog-supplements).
 
 ## Catalog rule APIs
 

@@ -218,6 +218,38 @@ fn deleted_workspace_candidates_scan_only_their_load_kind_export() {
 }
 
 #[test]
+fn deleted_root_candidates_scan_the_manifest_export_before_entry_fallback() {
+    let export_target = PathBuf::from("/repo/packages/api/lib/index.mjs");
+    let fallback = PathBuf::from("/repo/packages/api/src/index.mjs");
+    let map = IndexedWorkspaceMap::from_packages(vec![WorkspacePackage {
+        name: "@x/api".to_string(),
+        dir: PathBuf::from("/repo/packages/api"),
+        entry: Some(fallback.clone()),
+        exports: Some(serde_json::json!("./lib/index.mjs")),
+        imports: None,
+    }]);
+    let importer = Path::new("/repo/src/consumer.ts");
+    let visible = std::collections::HashSet::from([fallback.clone()]);
+
+    for load in [WorkspaceLoadKind::Import, WorkspaceLoadKind::Require] {
+        let mut visited = Vec::new();
+        map.visit_candidates_before_target(
+            "@x/api",
+            importer,
+            Some(&fallback),
+            &visible,
+            load,
+            |candidate| visited.push(candidate.to_path_buf()),
+        );
+        assert_eq!(
+            visited.first(),
+            Some(&export_target),
+            "{load:?}: {visited:?}"
+        );
+    }
+}
+
+#[test]
 fn unresolved_workspace_candidates_scan_the_selected_load_export() {
     let import_target = PathBuf::from("/repo/packages/api/dual.mjs");
     let require_target = PathBuf::from("/repo/packages/api/dual.cjs");

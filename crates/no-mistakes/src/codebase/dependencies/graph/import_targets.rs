@@ -174,9 +174,11 @@ impl DepGraph {
                         ImportTarget::File(path) if record.dependency_eligible => {
                             Some(path.as_path())
                         }
-                        ImportTarget::File(_) => return None,
-                        ImportTarget::Unresolved => None,
-                        ImportTarget::External | ImportTarget::Ambiguous => return None,
+                        ImportTarget::Unresolved if record.dependency_eligible => None,
+                        ImportTarget::File(_)
+                        | ImportTarget::Unresolved
+                        | ImportTarget::External
+                        | ImportTarget::Ambiguous => return None,
                     };
                     Some((specifier.as_str(), resolved, *kind))
                 })

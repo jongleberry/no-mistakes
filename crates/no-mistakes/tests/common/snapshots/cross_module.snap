@@ -535,6 +535,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "type-mixed-entry.ts",
+          "line": 3,
+          "message": "Type re-export `MixedDirect` exposes the `never` placeholder `Draft` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export { type Draft as MixedDirect, runtime as mixedRuntime } from \"./types\";",
+          "target": "MixedDirect"
+        },
+        {
+          "file": "type-mixed-entry.ts",
+          "line": 4,
+          "message": "Type re-export `MixedImported` exposes the `never` placeholder `Draft` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Draft as MixedImported };",
+          "target": "MixedImported"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

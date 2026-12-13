@@ -21,6 +21,7 @@ impl IndexedWorkspaceMap {
                 })
             },
             load,
+            true,
         );
     }
 }

@@ -146,6 +146,7 @@ impl IndexedWorkspaceMap {
             importing_file,
             |base| resolve_workspace_path(base, visible_files),
             load,
+            false,
         )
     }
 
@@ -155,6 +156,7 @@ impl IndexedWorkspaceMap {
         importing_file: Option<&Path>,
         resolve_path: impl FnOnce(&Path) -> Option<PathBuf>,
         load: WorkspaceLoadKind,
+        use_candidate_root: bool,
     ) -> Option<PathBuf> {
         if specifier.starts_with("#") {
             let base = self
@@ -166,6 +168,7 @@ impl IndexedWorkspaceMap {
         let package = self.package_by_name(&name)?;
         let base = match subpath {
             Some(subpath) => package.subpath_base_for_load(&subpath, load)?,
+            None if use_candidate_root => package.root_candidate_base_for_load(load)?,
             None => package.root_base_for_load(load)?,
         };
         resolve_path(&base)

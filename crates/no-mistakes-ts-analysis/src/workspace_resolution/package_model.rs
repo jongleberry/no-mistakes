@@ -36,6 +36,15 @@ impl WorkspacePackage {
         self.entry.clone()
     }
 
+    fn root_candidate_base_for_load(&self, load: WorkspaceLoadKind) -> Option<PathBuf> {
+        if let Some(exports) = &self.exports {
+            if let Some(target) = exports_to_entry_path_for_load(exports, load) {
+                return Some(normalize_path(&self.dir.join(target)));
+            }
+        }
+        self.root_base_for_load(load)
+    }
+
     fn resolve_import_for_load(
         &self,
         specifier: &str,

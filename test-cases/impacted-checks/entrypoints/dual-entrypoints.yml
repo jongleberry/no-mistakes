@@ -13,3 +13,11 @@ checks:
       entrypoints: ["scripts/explain/require-dual.cjs"]
       command: ["node", "scripts/explain/run.mts", "--shard", "require-dual"]
       fileArgs: none
+    - name: require-dual-unreachable-entrypoint
+      entrypoints: ["scripts/explain/require-dual-unreachable.cjs"]
+      command: ["node", "scripts/explain/run.mts", "--shard", "require-dual-unreachable"]
+      fileArgs: none
+    - name: import-rooted-entrypoint
+      entrypoints: ["scripts/explain/import-rooted.mts"]
+      command: ["node", "scripts/explain/run.mts", "--shard", "import-rooted"]
+      fileArgs: none

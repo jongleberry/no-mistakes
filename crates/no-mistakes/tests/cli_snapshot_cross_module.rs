@@ -12,6 +12,7 @@ fn cross_module_check_json_snapshot() {
         "custom",
         "edges",
         "diamond",
+        "mixed",
         "scoped-symbols",
     ]
     .map(|policy| {

@@ -194,3 +194,23 @@ fn type_reexports_use_their_own_load_kind_target() {
     .unwrap();
     assert!(findings.is_empty(), "{findings:#?}");
 }
+
+#[test]
+fn mixed_type_reexports_use_their_declaration_operation_target() {
+    let root = fixture_root();
+    let findings = crate::codebase::rules::run_check(
+        &root,
+        Some(&root.join("../configs/mixed.yml")),
+        None,
+    )
+    .unwrap();
+
+    for (line, target) in [(3, "MixedDirect"), (4, "MixedImported")] {
+        assert!(findings.iter().any(|finding| {
+            finding.file == "type-mixed-entry.ts"
+                && finding.line == line
+                && finding.target.as_deref() == Some(target)
+                && finding.message.contains("exposes the `never` placeholder")
+        }), "missing {target}: {findings:#?}");
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "@demo/rooted",
+  "private": true,
+  "exports": "./lib/index.mjs",
+  "main": "./src/index.mjs"
+}

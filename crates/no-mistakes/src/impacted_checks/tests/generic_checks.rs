@@ -197,7 +197,7 @@ fn checks_commands_entrypoints_select_dependents_of_deleted_imported_modules() {
 }
 
 #[test]
-fn deleted_workspace_entries_match_only_their_load_kind_entrypoints() {
+fn deleted_workspace_entries_match_only_reachable_load_kind_entrypoints() {
     let fixture = crate::test_support::materialize_saved_fixture(&entrypoints_fixture());
     let root = fixture.path().canonicalize().unwrap();
     crate::test_support::git_init(&root);
@@ -218,5 +218,30 @@ fn deleted_workspace_entries_match_only_their_load_kind_entrypoints() {
     assert_eq!(
         command_strings(&report),
         ["node scripts/explain/run.mts --shard require-dual"]
+    );
+}
+
+#[test]
+fn deleted_shared_root_exports_match_entrypoints_before_main_fallbacks() {
+    let fixture = crate::test_support::materialize_saved_fixture(&entrypoints_fixture());
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_add_force(&root, &["."]);
+    std::fs::remove_file(root.join("packages/rooted/lib/index.mjs")).unwrap();
+    let mut request = args(&[]);
+    request.files.clear();
+    request.root = root.clone();
+    request.config = Some(root.join("dual-entrypoints.yml"));
+    request.generic_only = true;
+    request.diff_content = Some(
+        "diff --git a/packages/rooted/lib/index.mjs b/packages/rooted/lib/index.mjs\ndeleted file mode 100644\n--- a/packages/rooted/lib/index.mjs\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const rootedValue = \"exported\";\n"
+            .into(),
+    );
+
+    let (report, _) = generate_impacted_checks_with_stats(&request).unwrap();
+
+    assert_eq!(
+        command_strings(&report),
+        ["node scripts/explain/run.mts --shard import-rooted"]
     );
 }

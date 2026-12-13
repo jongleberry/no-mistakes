@@ -34,12 +34,9 @@ fn traversal_stages_graph_configuration_around_one_prepared_test_project_pass() 
         2
     );
     assert_eq!(shared.matches("TestFileFilter::fallback_only()").count(), 1);
-    assert_eq!(
-        shared
-            .matches("prepare_test_projects_from_visible_with_sources_and_plan(")
-            .count(),
-        1
-    );
+    assert_eq!(shared.matches("prepare_projects(").count(), 1);
+    assert_eq!(shared.matches("SwiftOwnership::Manifest").count(), 1);
+    assert!(!shared.contains("prepare_test_projects_from_visible_with_sources_and_plan("));
     assert_eq!(
         shared
             .matches("TestFileFilter::from_prepared_projects(")

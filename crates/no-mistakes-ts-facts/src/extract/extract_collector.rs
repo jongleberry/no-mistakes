@@ -108,9 +108,7 @@ struct ImportCollector {
     /// which is not unique across sibling lexical scopes. Preserve their
     /// parser-owned identity next to their owning class binding.
     class_member_callable_ids: FxHashMap<CallableId, FxHashMap<String, CallableId>>,
-    /// Every class method's identity, used only to invalidate the exact
-    /// reassigned lexical binding without promoting instance methods to static
-    /// graph edges.
+    /// Exact method identities for reassignment checks, including instance methods.
     aggregate_callable_member_ids: FxHashMap<CallableId, FxHashMap<String, CallableId>>,
     /// `const facade = api` candidates are expanded after traversal, once the
     /// source aggregate's members have been collected.
@@ -126,10 +124,10 @@ struct ImportCollector {
     object_setter_member_ids: FxHashMap<CallableId, FxHashSet<String>>,
     static_setter_member_ids: FxHashMap<CallableId, FxHashMap<String, CallableId>>,
     class_local_bases: FxHashMap<CallableId, String>,
-    /// One-based declaration line of each class that has a statically named base.
+    abstract_classes: Vec<CallableId>,
+    /// Declaration lines of classes with a base.
     class_declaration_lines: Vec<(CallableId, u32)>,
-    /// Namespace declarations and the uses of their names; see
-    /// [`NamespaceFacts`].
+    /// Namespace declarations and uses.
     namespace: NamespaceState,
     /// Depth of TypeScript module blocks (`namespace`, `declare module`,
     /// `declare global`) the visitor is inside. Balanced around every block.

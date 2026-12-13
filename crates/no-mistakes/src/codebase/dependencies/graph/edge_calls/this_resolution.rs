@@ -9,12 +9,22 @@ impl CallableFileIndex {
         if invocation != InvocationKind::Call {
             return None;
         }
-        let member = callee.strip_prefix("this.")?;
+        let (receiver, member) = callee.split_once('.')?;
+        if !matches!(receiver, "this" | "super") {
+            return None;
+        }
         if member.is_empty() || member.contains('.') {
             return None;
         }
         let (class, caller_is_static) = self.enclosing_this_class(caller, caller_id)?;
-        self.resolve_this_member_on_class(class, member, caller_is_static)
+        let start = if receiver == "super" {
+            self.unique_class_binding_named(class.local_base.as_deref()?)?
+        } else if !caller_is_static {
+            self.inherited_receiver(class, caller?).unwrap_or(class)
+        } else {
+            class
+        };
+        self.resolve_this_member_on_class(start, member, caller_is_static)
     }
 
     fn enclosing_this_class(

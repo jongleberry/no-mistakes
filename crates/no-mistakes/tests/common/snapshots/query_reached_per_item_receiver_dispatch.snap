@@ -1,0 +1,67 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "controls.mts",
+          "import": "this.read",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via PublicBase/run → PublicBase/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: PublicBase/run → PublicBase/read → write"
+        },
+        {
+          "file": "controls.mts",
+          "import": "this.read",
+          "line": 23,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Shared/run → Shared/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Shared/run → Shared/read → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dispatch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "delegated.mts",
+          "import": "this.read",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Reader/run → Child/read → Reader/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Reader/run → Child/read → Reader/read → write"
+        },
+        {
+          "file": "plain.mts",
+          "import": "this.read",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Reader/run → Reader/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Reader/run → Reader/read → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

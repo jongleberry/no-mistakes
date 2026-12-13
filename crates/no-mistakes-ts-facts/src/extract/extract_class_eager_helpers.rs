@@ -5,6 +5,9 @@ fn walk_class_with_scoped_methods<'a>(
     class: &Class<'a>,
     decorated_members: bool,
 ) {
+    if class.r#abstract {
+        collector.abstract_classes.push(class_id);
+    }
     let previous = begin_decorator_applications(collector, class, decorated_members);
     record_decorator_invocations(collector, &class.decorators);
     walk::walk_decorators(collector, &class.decorators);

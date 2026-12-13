@@ -132,6 +132,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         lexical_scope_parents,
         callable_scopes,
         class_scopes,
+        abstract_classes: collector.abstract_classes,
         class_declaration_lines,
         namespaces,
         has_unknown_top_level_call: collector.has_unknown_top_level_call,

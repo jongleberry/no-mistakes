@@ -24,6 +24,7 @@ fn simple_static_member_name(member: &StaticMemberExpression<'_>) -> Option<Stri
     let object = match crate::syntax_helpers::unwrap_ts_wrappers(&member.object) {
         Expression::Identifier(object) => object.name.to_string(),
         Expression::ThisExpression(_) => "this".to_string(),
+        Expression::Super(_) => "super".to_string(),
         Expression::ImportMeta(_) => "import.meta".to_string(),
         Expression::StaticMemberExpression(object) => simple_static_member_name(object)?,
         Expression::ComputedMemberExpression(object) => simple_computed_member_name(object)?,
@@ -39,7 +40,7 @@ fn has_dynamic_static_member_receiver(expr: &Expression<'_>) -> bool {
         return false;
     };
     match crate::syntax_helpers::unwrap_ts_wrappers(&member.object) {
-        Expression::Identifier(_) | Expression::ThisExpression(_) => false,
+        Expression::Identifier(_) | Expression::ThisExpression(_) | Expression::Super(_) => false,
         Expression::StaticMemberExpression(_) => has_dynamic_static_member_receiver(&member.object),
         Expression::ComputedMemberExpression(member) => {
             simple_computed_member_name(member).is_none()
@@ -87,7 +88,6 @@ fn jsx_member_expression_name(member: &oxc_ast::ast::JSXMemberExpression<'_>) ->
 fn type_reference_name(reference: &TSTypeReference<'_>) -> Option<String> {
     ts_type_name_name(&reference.type_name)
 }
-
 fn ts_type_name_name(name: &TSTypeName<'_>) -> Option<String> {
     match name {
         TSTypeName::IdentifierReference(identifier) => Some(identifier.name.to_string()),
@@ -95,7 +95,6 @@ fn ts_type_name_name(name: &TSTypeName<'_>) -> Option<String> {
         TSTypeName::ThisExpression(_) => None,
     }
 }
-
 fn ts_qualified_name_name(name: &TSQualifiedName<'_>) -> Option<String> {
     let left = ts_type_name_name(&name.left)?;
     Some(format!("{}.{}", left, name.right.name.as_str()))

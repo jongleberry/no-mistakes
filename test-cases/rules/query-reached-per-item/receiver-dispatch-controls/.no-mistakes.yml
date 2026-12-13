@@ -1,0 +1,8 @@
+effects:
+  storage:
+    functions: [write]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [storage]

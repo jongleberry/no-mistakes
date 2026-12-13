@@ -9,6 +9,7 @@ export interface QueryReachedPerItemAllowEntry {
 
 /**
  * Options in a `query-reached-per-item` rule application selected by `config`.
+ * Inherited loops follow a proven local override and its explicit super calls.
  * Findings include proven effect paths from inline and const-bound conditional callbacks.
  * A reachable factory arm without a proven sink produces an unresolved-dispatch advisory.
  * Chunk exemptions require a stable slice source and a proven result for each

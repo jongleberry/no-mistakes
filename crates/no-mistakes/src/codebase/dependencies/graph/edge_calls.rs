@@ -43,6 +43,7 @@ struct ClassBindingTarget {
     /// A simple local `extends Base` relationship. Imported, computed, and
     /// expression bases intentionally stay unresolved here.
     local_base: Option<String>,
+    receiver: Option<Box<(usize, String)>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -76,6 +77,7 @@ impl CallableFileIndex {
                 .iter()
                 .map(|(scope, binding, id)| ((*scope, binding.clone()), *id)),
         );
+        let receivers = constructed_receivers(file, &callable_bindings);
         let invocation_offsets =
             invocation_offsets_from_bindings(&callable_bindings, &file.function_calls);
         let (imported, type_imported) = index_import_bindings(file);
@@ -116,6 +118,7 @@ impl CallableFileIndex {
                                     .get(id)
                                     .cloned()
                                     .unwrap_or_default(),
+                                receiver: receivers.get(id).cloned().map(Box::new),
                                 local_base: local_bases.get(id).cloned(),
                             },
                         )
@@ -132,6 +135,7 @@ impl CallableFileIndex {
 
 include!("edge_calls/class_resolution.rs");
 include!("edge_calls/this_resolution.rs");
+include!("edge_calls/constructed_receivers.rs");
 #[path = "edge_calls/alias_resolution.rs"]
 mod alias_resolution;
 include!("edge_calls/alias_liveness.rs");

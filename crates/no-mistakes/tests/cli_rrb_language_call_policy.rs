@@ -188,3 +188,34 @@ fn query_reached_per_item_language_call_policy() {
     assert_eq!(recovered[0]["line"], 1);
     assert_eq!(recovered[0]["causes"][0]["kind"], "unresolved-dispatch");
 }
+
+#[test]
+fn query_reached_per_item_receiver_dispatch() {
+    let reports = assert_saved_fixture_report(
+        "query_reached_per_item_receiver_dispatch",
+        &[
+            rule(
+                "dispatch",
+                "query-reached-per-item/receiver-dispatch",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "controls",
+                "query-reached-per-item/receiver-dispatch-controls",
+                ".no-mistakes.yml",
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let findings = reports["dispatch"]["report"]["rules"].as_array().unwrap();
+    let files = findings
+        .iter()
+        .map(|finding| finding["file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(files, ["delegated.mts", "plain.mts"]);
+    assert!(findings[0]["target"]
+        .as_str()
+        .unwrap()
+        .contains("Child/read"));
+}

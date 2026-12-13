@@ -38,10 +38,12 @@ pub struct SqlScopes {
     runner_policy: runner_scope::RunnerPolicyScope,
     allow_audits: BTreeSet<String>,
     recovered_ownerless: BTreeSet<(String, PathBuf, String)>,
+    owner_missing: owner_transfer::OwnerMissingCache,
 }
 use test_no_duplicate_bodies::project_paths::ProjectPaths;
 mod advisory_scope;
 mod legacy_helpers;
+mod owner_transfer;
 mod profile;
 mod runner_scope;
 mod sql_scopes;
@@ -78,6 +80,7 @@ impl BaselineCoverage {
                 runner_policy: runner_scope::RunnerPolicyScope::new(root, config)?,
                 allow_audits: crate::codebase::rules::allow_audit::baseline_profiles(root, config),
                 recovered_ownerless: BTreeSet::new(),
+                owner_missing: Default::default(),
             }),
         })
     }

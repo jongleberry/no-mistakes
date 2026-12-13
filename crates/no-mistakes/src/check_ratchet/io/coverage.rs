@@ -31,11 +31,15 @@ impl BaselineRun {
             &config.filesystem.skip_directories,
             &candidates.into_iter().collect::<Vec<_>>(),
         );
+        let present = crate::codebase::check_facts::PathMembership::new(files);
         deleted.retain(|path| {
-            std::fs::symlink_metadata(path)
-                .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+            !present.contains(path)
+                && std::fs::symlink_metadata(path)
+                    .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
         });
-        BaselineCoverage::planned(&self.root, config, plan)?
-            .with_observed_advisories(config, files, &deleted, session, directives)
+        let mut coverage = BaselineCoverage::planned(&self.root, config, plan)?
+            .with_observed_advisories(config, files, &deleted, session, directives)?;
+        coverage.seed_owner_existence(files, self.baseline.as_ref());
+        Ok(coverage)
     }
 }

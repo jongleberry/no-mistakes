@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "selection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "each",
+          "line": 23,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `each` reaches `postgres` via many → each → fn (src/entry.mts:18) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return cond ? await each(q, x) : await b(q, x)",
+          "target": "postgres: many → each → fn (src/entry.mts:18) → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

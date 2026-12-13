@@ -1,0 +1,11 @@
+reportUnusedDisableDirectives: report
+effects:
+  postgres:
+    transactionFunctions: [query]
+    targets:
+      - { module: './db.mjs', export: write, category: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]

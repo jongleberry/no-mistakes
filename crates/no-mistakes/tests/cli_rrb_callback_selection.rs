@@ -21,6 +21,16 @@ fn query_reached_per_item_callback_selection_members_check_json_snapshot() {
     );
 }
 
+#[test]
+fn query_reached_per_item_awaited_branches_check_json_snapshot() {
+    check_selection(
+        "awaited-branches",
+        "query_reached_per_item_awaited_branches",
+        &[23],
+        &[],
+    );
+}
+
 fn check_selection(dir: &str, name: &str, expected: &[u64], unresolved: &[u64]) {
     let result = assert_saved_fixture_report(
         name,

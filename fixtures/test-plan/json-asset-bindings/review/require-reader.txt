@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+const view = require('./captions');
+test('opaque', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(view.caption('kiln.banner')).toBe('Old banner');
+});

@@ -123,6 +123,7 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
         let mut plan = TestPlan {
             changed_files: Vec::new(),
             groups: vec![TestPlanGroupResult {
+                truncation: None,
                 r#type: "direct-test-owner".to_string(),
                 selected: selected_tests
                     .iter()

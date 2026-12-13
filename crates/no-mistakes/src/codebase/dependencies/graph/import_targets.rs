@@ -90,6 +90,16 @@ impl DepGraph {
     }
 
     #[doc(hidden)]
+    pub fn is_external_node_builtin(&self, importer: &Path, specifier: &str) -> bool {
+        // An unmatched bare package may be a runtime-only project alias.
+        specifier.starts_with("node:")
+            && matches!(
+                self.import_target(importer, specifier),
+                Some(ImportTarget::External)
+            )
+    }
+
+    #[doc(hidden)]
     pub fn resolved_import_file(&self, importer: &Path, specifier: &str) -> Option<&Path> {
         match self.import_target(importer, specifier)? {
             ImportTarget::File(file) => Some(file),

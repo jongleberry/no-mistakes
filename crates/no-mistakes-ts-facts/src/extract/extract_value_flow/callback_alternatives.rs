@@ -150,10 +150,10 @@ impl ImportCollector {
             Expression::ComputedMemberExpression(member)
                 if write_targets::static_key(&member.expression).is_none() =>
             {
-                if matches!(projection, Projection::Invocation) {
-                    return Some(ValueExpression::Unknown);
-                }
                 let receiver = self.callback_escape_value(&member.object);
+                if matches!(projection, Projection::Invocation) {
+                    return Some(ValueExpression::OpaqueMember(std::sync::Arc::new(receiver)));
+                }
                 if preserve_nullishness {
                     // The receiver is a potential callback source. A missing key
                     // can still produce undefined even when the receiver exists.
@@ -194,3 +194,7 @@ impl ImportCollector {
         std::sync::Arc::new(self.callback_value(expression, preserve_nullishness, projection))
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "callback_alternatives_tests.rs"]
+mod tests;

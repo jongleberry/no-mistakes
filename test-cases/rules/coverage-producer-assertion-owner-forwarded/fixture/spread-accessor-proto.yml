@@ -1,0 +1,19 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: spread-accessor-proto.mts, symbol: spreadProtoSetterDoesNotOverwrite }
+        - { file: spread-accessor-proto.mts, symbol: spreadComputedProtoOverwritesSetter }
+        - { file: spread-accessor-proto.mts, symbol: spreadShorthandProtoOverwritesSetter }
+        - { file: spread-accessor-proto.mts, symbol: spreadGetterIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadUnusedObjectGetterIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadGetterBeforeLaterKeyIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadGetterStaticReadIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadShadowedGetterOverwrites }
+        - { file: spread-accessor-proto.mts, symbol: spreadSetterOnlyOverwrites }
+        - { file: spread-accessor-proto.mts, symbol: spreadPairedAccessorIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: nestedSpreadGetterIsUncertain }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

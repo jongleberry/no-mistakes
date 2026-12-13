@@ -1,0 +1,2 @@
+export * from './captions';
+export declare const caption: (id: string) => string;

@@ -60,6 +60,37 @@ pub struct TestPlanGroupResult {
     pub selected: Vec<String>,
     pub remaining: usize,
     pub limit: Option<usize>,
+    #[serde(flatten)]
+    pub truncation: Option<GroupTruncation>,
+}
+
+/// Counts at the point the group spends its budget, before any later narrowing.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct GroupTruncation {
+    pub truncated: bool,
+    pub selected_count: usize,
+    pub candidate_count: usize,
+}
+
+impl GroupTruncation {
+    pub(super) fn new(selected_count: usize, candidate_count: usize) -> Option<Self> {
+        (selected_count < candidate_count).then_some(Self {
+            truncated: true,
+            selected_count,
+            candidate_count,
+        })
+    }
+}
+
+impl TestPlanGroupResult {
+    pub(super) fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
+        let previous = self
+            .truncation
+            .as_ref()
+            .map_or(self.selected.len(), |t| t.candidate_count);
+        self.selected.extend(picked);
+        self.truncation = GroupTruncation::new(self.selected.len(), previous + count);
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

@@ -91,33 +91,6 @@ impl DepGraph {
     }
 }
 
-type AssertionInputs =
-    FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<(usize, AssertionInput)>>>;
-
-#[derive(PartialEq, Eq, Hash)]
-pub(crate) enum AssertionInput {
-    Failed(std::collections::BTreeSet<PathBuf>),
-    Parameter(usize),
-    Callable(ResolvedCallTarget, Option<NodeId>),
-}
-
-impl AssertionInput {
-    pub(crate) fn proves(&self, site: &ResolvedCallSite) -> bool {
-        let Self::Callable(target, node) = self else {
-            return false;
-        };
-        !site.has_unknown_target()
-            && !site.targets().is_empty()
-            && site.targets().all(|candidate| {
-                if let Some(node) = node {
-                    candidate.node == Some(node)
-                } else {
-                    target.as_known() == Some(candidate.target)
-                }
-            })
-    }
-}
-
 impl DepGraph {
     pub(crate) fn assertion_inputs(&self, site: &ResolvedCallSite) -> &[(usize, AssertionInput)] {
         self.assertion_call_sites

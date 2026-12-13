@@ -1,8 +1,12 @@
 use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::{Exit, Exits};
+use super::extract_held_client_hold::narrow_checkout;
 use super::extract_held_client_hold::{clone_at, extend, flush, reset_at, union_holds, Hold};
 use oxc_ast::ast::{Statement, SwitchStatement};
 use oxc_span::GetSpan;
+
+#[path = "extract_held_client_loop_head.rs"]
+mod loop_head;
 
 impl Flow<'_> {
     pub(super) fn control(
@@ -19,6 +23,7 @@ impl Flow<'_> {
             Statement::IfStatement(branch) => {
                 self.cover_until(active, branch.test.span().end);
                 let mut then_holds = clone_at(active, branch.consequent.span().start);
+                narrow_checkout(&branch.test, &mut then_holds, active);
                 let then_normal = self.one(&branch.consequent, &mut then_holds, exits);
                 let else_normal = branch.alternate.as_ref().is_none_or(|alt| {
                     *active = clone_at(active, alt.span().start);
@@ -46,7 +51,12 @@ impl Flow<'_> {
                 exits.append(paths, span.end);
                 normal || broke
             }
-            _ => self.cover_loop(stmt, active, exits, label),
+            _ => {
+                let locals = loop_head::names(stmt);
+                self.scoped(locals, span.end, active, exits, |flow, holds, paths| {
+                    flow.cover_loop(stmt, holds, paths, label)
+                })
+            }
         }
     }
 
@@ -67,9 +77,11 @@ impl Flow<'_> {
         };
         let end = stmt.span().end;
         let always_enters = matches!(stmt, Statement::DoWhileStatement(_));
-        self.cover_until(active, body.span().start);
+        let testless = matches!(stmt, Statement::ForStatement(stmt) if stmt.test.is_none());
+        self.initialize_loop(stmt, active, exits, body.span().start);
         let mut next = clone_at(active, body.span().start);
         let mut paths = Exits::default();
+        self.iteration_target(stmt, &mut next, body.span().start);
         let completed = self.one(body, &mut next, &mut paths);
         let continued = take_join(&mut next, &mut paths, Exit::Continue(None), body.span().end);
         let continued_label = label.is_some_and(|name| {
@@ -82,36 +94,52 @@ impl Flow<'_> {
         });
         let repeats = completed || continued || continued_label;
         if repeats {
-            self.revisit_loop(body, active, &next);
+            self.loop_update(stmt, &mut next, exits);
+            self.revisit_loop(stmt, body, active, &next, &mut paths);
+            paths.take(Exit::Continue(None));
+            if let Some(name) = label {
+                paths.take(Exit::Continue(Some(name.to_owned())));
+            }
         }
         if let Statement::DoWhileStatement(stmt) = stmt {
             next = reset_at(next, stmt.test.span().start);
             self.cover_until(&mut next, stmt.test.span().end);
         }
-        if !always_enters {
+        if testless {
+            // Only a break reaches the next statement.
+            next.clear();
+        } else if !always_enters {
             next = union_holds(next, std::mem::take(active), end);
         }
         let broke = take_join(&mut next, &mut paths, Exit::Break(None), end);
         exits.append(paths, end);
         *active = reset_at(next, end);
-        !always_enters || repeats || broke
+        broke || (!testless && (!always_enters || repeats))
     }
 
-    fn revisit_loop(&mut self, body: &Statement<'_>, entry: &[Hold], back_edge: &[Hold]) {
+    fn revisit_loop(
+        &mut self,
+        stmt: &Statement<'_>,
+        body: &Statement<'_>,
+        entry: &[Hold],
+        back_edge: &[Hold],
+        paths: &mut Exits,
+    ) {
         if self.replaying_loop
             || !back_edge.iter().any(|hold| {
-                entry
-                    .iter()
-                    .all(|prior| prior.connect_call_start != hold.connect_call_start)
+                entry.iter().all(|prior| {
+                    prior.connect_call_start != hold.connect_call_start || prior.names != hold.names
+                })
             })
         {
             return;
         }
-        // Only check sites reached on another iteration. Do not replay loops
-        // recursively or carry those extra paths into the enclosing flow.
+        // A break on the next iteration can carry a newly acquired checkout.
+        // Collect its exits in the same scope, without recursively replaying loops.
         self.replaying_loop = true;
         let mut holds = clone_at(back_edge, body.span().start);
-        self.one(body, &mut holds, &mut Exits::default());
+        self.iteration_target(stmt, &mut holds, body.span().start);
+        self.one(body, &mut holds, paths);
         self.replaying_loop = false;
     }
 

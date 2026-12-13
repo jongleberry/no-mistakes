@@ -295,3 +295,22 @@ fn postgres_held_client_captured_write_json_matches_snapshot() {
         .unwrap();
     assert_eq!(rules.len(), 10);
 }
+
+#[test]
+fn postgres_held_client_binding_scopes_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "binding-scopes");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_binding_scopes",
+        &[(
+            "binding_scopes",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let rules = reports["binding_scopes"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(rules.len(), 22);
+}

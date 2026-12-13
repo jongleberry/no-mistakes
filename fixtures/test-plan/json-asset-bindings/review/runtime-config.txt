@@ -1,0 +1,4 @@
+export default {
+  resolve: { alias: { 'catalog-alias': new URL('./captions.ts', import.meta.url).pathname } },
+  test: { include: ['*.test.ts'] }
+};

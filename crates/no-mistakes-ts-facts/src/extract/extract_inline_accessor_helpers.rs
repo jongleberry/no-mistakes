@@ -41,13 +41,7 @@ fn record_inline_accessor<'key>(
     // Inline accessor bodies have no modeled receiver. Record uncertainty
     // where the accessor can execute.
     if could_invoke_inline_accessor(object, property().as_deref(), kind, &mut fx_set()) {
-        collector.value_flow.inline_accessor_calls.push(UnknownCall {
-            caller: collector.current_function(),
-            caller_id: collector.current_function_id(),
-            line: import_line_at(&collector.line_starts, offset as usize),
-            offset,
-            invocation,
-        });
+        push_inline_accessor_call(collector, offset, invocation);
     }
 }
 
@@ -65,10 +59,7 @@ fn could_invoke_inline_accessor<'a>(
             ObjectPropertyKind::ObjectProperty(property) => {
                 let key = inline_accessor_key(&property.key);
                 // The literal prototype setter never creates an own property.
-                if !property.shorthand
-                    && !property.key.is_computed()
-                    && key.as_deref() == Some("__proto__")
-                {
+                if is_proto_setter(property, key.as_deref()) {
                     if kind == ObjectMethodKind::Set {
                         prototype = Some(&property.value);
                     }
@@ -92,8 +83,12 @@ fn could_invoke_inline_accessor<'a>(
                 return None;
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if name.is_some_and(|name| static_spread_has_key(&spread.argument, name)) {
-                    return Some(false);
+                if let Some(read) = name {
+                    if static_spread_has_key(&spread.argument, read) {
+                        return Some(false);
+                    }
+                } else {
+                    collect_static_spread_keys(&spread.argument, overwritten);
                 }
                 return None;
             }
@@ -133,21 +128,6 @@ fn prototype_may_supply_setter<'a>(
         Expression::RegExpLiteral(_) => true,
         value => !value.is_literal() && !value.is_string_literal(),
     }
-}
-
-fn static_spread_has_key(argument: &Expression<'_>, name: &str) -> bool {
-    let Expression::ObjectExpression(object) = argument.get_inner_expression() else {
-        return false;
-    };
-    object.properties.iter().any(|property| match property {
-        ObjectPropertyKind::ObjectProperty(property) => {
-            inline_accessor_key(&property.key).as_deref() == Some(name)
-        }
-        ObjectPropertyKind::MethodProperty(method) => {
-            inline_accessor_key(&method.key).as_deref() == Some(name)
-        }
-        ObjectPropertyKind::SpreadProperty(spread) => static_spread_has_key(&spread.argument, name),
-    })
 }
 
 fn negative_numeric_key<'a>(

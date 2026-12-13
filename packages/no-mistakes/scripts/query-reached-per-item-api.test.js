@@ -321,6 +321,10 @@ test(
       [
         [31, "unresolved-dispatch"],
         [36, "unresolved-dispatch"],
+        [38, "unresolved-dispatch"],
+        [40, "unresolved-dispatch"],
+        [41, "unresolved-dispatch"],
+        [43, "unresolved-dispatch"],
       ],
     );
     assert.deepEqual(await esm.check({ root }), report);

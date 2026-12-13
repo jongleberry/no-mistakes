@@ -1,6 +1,6 @@
-use super::extract_held_client_flow::Flow;
+use super::extract_held_client_flow::{lexical_names, Flow};
 use super::extract_held_client_hold::{clone_at, reset_at, union_holds, Hold};
-use oxc_ast::ast::{BindingPattern, Statement, TryStatement, VariableDeclarationKind};
+use oxc_ast::ast::{Statement, TryStatement};
 use oxc_span::GetSpan;
 
 #[derive(Clone, PartialEq, Eq)]
@@ -60,34 +60,48 @@ impl Flow<'_> {
     ) -> bool {
         let mut locals = Vec::new();
         for stmt in statements {
-            if let Statement::VariableDeclaration(decl) = stmt {
-                if decl.kind != VariableDeclarationKind::Var {
-                    for item in &decl.declarations {
-                        if let BindingPattern::BindingIdentifier(id) = &item.id {
-                            locals.push(id.name.as_str());
-                        }
-                    }
+            match stmt {
+                Statement::VariableDeclaration(decl) => locals.extend(lexical_names(decl)),
+                Statement::ClassDeclaration(class) => {
+                    locals.extend(class.id.iter().map(|id| id.name.as_str()))
                 }
+                Statement::FunctionDeclaration(func) => {
+                    locals.extend(func.id.iter().map(|id| id.name.as_str()))
+                }
+                _ => {}
             }
         }
-        if locals.is_empty() {
-            return self.statements(statements, active, exits);
-        }
+        let end = statements.last().map_or(0, |stmt| stmt.span().end);
+        self.scoped(locals, end, active, exits, |flow, holds, paths| {
+            flow.statements(statements, holds, paths)
+        })
+    }
 
-        // A block binding hides its outer namesake on entry. Only surviving
-        // checkouts regain those outer names on normal and abrupt exits.
+    pub(super) fn scoped(
+        &mut self,
+        locals: Vec<&str>,
+        at: u32,
+        active: &mut Vec<Hold>,
+        exits: &mut Exits,
+        walk: impl FnOnce(&mut Self, &mut Vec<Hold>, &mut Exits) -> bool,
+    ) -> bool {
+        if locals.is_empty() {
+            return walk(self, active, exits);
+        }
+        // Hide only the shadowed aliases. Another name may still release
+        // the checkout before this scope ends, even on an abrupt exit.
         let mut hidden = Vec::new();
         for hold in active.iter_mut() {
             hold.names.retain(|name| {
-                if locals.contains(&name.as_str()) {
+                let visible = !locals.contains(&name.as_str());
+                if !visible {
                     hidden.push((hold.connect_call_start, name.clone()));
-                    return false;
                 }
-                true
+                visible
             });
         }
         let mut paths = Exits::default();
-        let normal = self.statements(statements, active, &mut paths);
+        let normal = walk(self, active, &mut paths);
         for hold in active
             .iter_mut()
             .chain(paths.0.iter_mut().flat_map(|(_, holds)| holds))
@@ -99,7 +113,7 @@ impl Flow<'_> {
                 }
             }
         }
-        exits.append(paths, statements.last().map_or(0, |stmt| stmt.span().end));
+        exits.append(paths, at);
         normal
     }
 
@@ -117,7 +131,15 @@ impl Flow<'_> {
         if let Some(handler) = &stmt.handler {
             if let Some(caught) = paths.take(Exit::Throw) {
                 let mut caught = reset_at(caught, handler.body.span.start);
-                if self.list(&handler.body.body, &mut caught, &mut paths) {
+                let locals = handler
+                    .param
+                    .iter()
+                    .flat_map(|param| param.pattern.get_binding_identifiers())
+                    .map(|id| id.name.as_str())
+                    .collect();
+                if self.scoped(locals, at, &mut caught, &mut paths, |flow, holds, exits| {
+                    flow.list(&handler.body.body, holds, exits)
+                }) {
                     *active = union_holds(std::mem::take(active), caught, at);
                     normal = true;
                 }

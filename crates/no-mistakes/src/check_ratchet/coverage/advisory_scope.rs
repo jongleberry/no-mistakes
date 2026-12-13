@@ -56,7 +56,11 @@ pub(super) fn catalogs(
     plan: &CheckFactPlan,
 ) -> Result<BTreeMap<String, BTreeSet<PathBuf>>> {
     let mut paths: BTreeMap<String, BTreeSet<PathBuf>> = BTreeMap::new();
-    for id in [postgres_redundant_index::RULE_ID, "postgres-table-shape"] {
+    for id in [
+        postgres_redundant_index::RULE_ID,
+        "postgres-table-shape",
+        crate::codebase::rules::postgres_catalog_counts::RULE_ID,
+    ] {
         for rule in config.rule_applications(id) {
             if id == postgres_redundant_index::RULE_ID {
                 let options: postgres_redundant_index::Options = rule.try_rule_options()?;
@@ -145,54 +149,5 @@ impl BaselineCoverage {
             };
         }
         Ok(self)
-    }
-}
-
-impl SqlScopes {
-    pub(super) fn native_covers(
-        &self,
-        rule: Option<&str>,
-        path: &Path,
-        relative: &str,
-        full: bool,
-    ) -> bool {
-        use crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection;
-        if self.native_scopes_planned || !self.native.is_empty() {
-            return self.native.iter().any(|scope| {
-                rule.is_none_or(|rule| scope.rule_id == rule)
-                    && (!full || !uses_ddl_projection(&scope.rule_id))
-                    && scope.includes(path, relative)
-            });
-        }
-        match rule {
-            Some(rule) => self.rule_covers(rule, path),
-            None => self.rules.iter().any(|(name, filters)| {
-                name.starts_with("postgres-")
-                    && (!full || !uses_ddl_projection(name))
-                    && filters.iter().any(|filter| filter.is_match(path))
-            }),
-        }
-    }
-}
-
-impl SqlScopes {
-    pub(super) fn covers_advisory_profile(&self, profile: &str) -> Option<bool> {
-        if let Some(file) = profile.strip_prefix(super::super::REQUIRED_PREDICATE_OWNER_PROFILE) {
-            let path = no_mistakes_rule_kernel::baseline::relative_baseline_path(
-                "baselineRatchet",
-                "executor file",
-                file,
-            );
-            return Some(path.is_ok_and(|path| {
-                self.embedded_covers(
-                    Some(crate::codebase::rules::postgres_required_predicates::RULE_ID),
-                    &self.root.join(path),
-                    file,
-                )
-            }));
-        }
-        profile
-            .starts_with("allow-audit:")
-            .then(|| self.allow_audits.contains(profile))
     }
 }

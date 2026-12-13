@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+function format(require: (value: string) => string) { return require('./captions'); }
+test('glaze', () => {
+  expect(format(String)).toBe('./captions');
+  expect(caption('glaze')).toBe('Glaze');
+});

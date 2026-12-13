@@ -1,0 +1,2 @@
+export * from './captions';
+export function caption() { return 'fixed'; }

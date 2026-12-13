@@ -21,6 +21,7 @@ use scope::*;
 #[derive(Debug)]
 pub(crate) struct SetupFallback {
     pub(crate) reason: String,
+    additional_candidates: usize,
     pub(crate) picked: Vec<SelectedTest>,
     pub(crate) diagnostics: Vec<Warning>,
 }
@@ -36,6 +37,26 @@ pub(crate) fn selection(
     discovered: &DiscoveredTests,
     used: &HashSet<String>,
     limit: usize,
+) -> Option<SetupFallback> {
+    select_with_budget(
+        root,
+        changed_files,
+        deleted_files,
+        projects,
+        discovered,
+        used,
+        (limit, &HashSet::new()),
+    )
+}
+
+fn select_with_budget(
+    root: &Path,
+    changed_files: &[PathBuf],
+    deleted_files: &[PathBuf],
+    projects: Option<&[ConfigProject]>,
+    discovered: &DiscoveredTests,
+    used: &HashSet<String>,
+    (limit, counted): (usize, &HashSet<String>),
 ) -> Option<SetupFallback> {
     let projects = projects?;
     let mut candidates = BTreeMap::new();
@@ -154,6 +175,10 @@ pub(crate) fn selection(
     diagnostics.dedup();
     Some(SetupFallback {
         reason,
+        additional_candidates: candidates
+            .keys()
+            .filter(|file| !counted.contains(*file))
+            .count(),
         picked: stable_take(candidates.into_values().collect(), limit),
         diagnostics,
     })

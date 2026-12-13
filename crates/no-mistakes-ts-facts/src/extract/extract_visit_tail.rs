@@ -22,6 +22,11 @@ macro_rules! visit_import_collector_tail {
             walk::walk_ts_import_equals_declaration(self, declaration);
         }
 
+        fn visit_object_expression(&mut self, object: &ObjectExpression<'a>) {
+            record_object_spread_getters(self, object);
+            walk::walk_object_expression(self, object);
+        }
+
         fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
             let assignment = self
                 .assignment_member

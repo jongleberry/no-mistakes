@@ -186,6 +186,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "indirect-table-failure": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "broken.mts",
+          "message": "source failure in broken.mts: parsing broken.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 22, end: 23 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "initializer-explicitUndefined": {
     "exitCode": 1,
     "report": {
@@ -1122,6 +1141,178 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function tableOmitted(key: keyof typeof table) {",
           "target": "tableOmitted"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread-accessor-proto": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "spread-accessor-proto.mts",
+              "kind": "unresolved-dispatch",
+              "line": 19,
+              "sourceLine": "({ get value() { return 0 }, ...{ get value() { verify(); return 1 } } })['value']"
+            }
+          ],
+          "file": "spread-accessor-proto.mts",
+          "line": 18,
+          "message": "unanalyzable coverage producer: unresolved dispatch at spread-accessor-proto.mts:19 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: spread-accessor-proto.mts#spreadGetterIsUncertain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadGetterIsUncertain() {",
+          "target": "spreadGetterIsUncertain"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "spread-accessor-proto.mts",
+              "kind": "unresolved-dispatch",
+              "line": 23,
+              "sourceLine": "return { ...{ get value() { verify(); return 1 } } }"
+            }
+          ],
+          "file": "spread-accessor-proto.mts",
+          "line": 22,
+          "message": "unanalyzable coverage producer: unresolved dispatch at spread-accessor-proto.mts:23 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: spread-accessor-proto.mts#spreadUnusedObjectGetterIsUncertain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadUnusedObjectGetterIsUncertain() {",
+          "target": "spreadUnusedObjectGetterIsUncertain"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "spread-accessor-proto.mts",
+              "kind": "unresolved-dispatch",
+              "line": 27,
+              "sourceLine": "({ ...{ get other() { verify(); return 1 } }, value: 0 })['value']"
+            }
+          ],
+          "file": "spread-accessor-proto.mts",
+          "line": 26,
+          "message": "unanalyzable coverage producer: unresolved dispatch at spread-accessor-proto.mts:27 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: spread-accessor-proto.mts#spreadGetterBeforeLaterKeyIsUncertain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadGetterBeforeLaterKeyIsUncertain() {",
+          "target": "spreadGetterBeforeLaterKeyIsUncertain"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "spread-accessor-proto.mts",
+              "kind": "unresolved-dispatch",
+              "line": 31,
+              "sourceLine": "({ ...{ get other() { verify(); return 1 } } }).value"
+            }
+          ],
+          "file": "spread-accessor-proto.mts",
+          "line": 30,
+          "message": "unanalyzable coverage producer: unresolved dispatch at spread-accessor-proto.mts:31 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: spread-accessor-proto.mts#spreadGetterStaticReadIsUncertain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadGetterStaticReadIsUncertain() {",
+          "target": "spreadGetterStaticReadIsUncertain"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "spread-accessor-proto.mts",
+              "kind": "unresolved-dispatch",
+              "line": 43,
+              "sourceLine": "({ set value(_next: number) {}, ...{ get value() { verify(); return 1 }, set value(_next: number) {} } })['value'] = 1"
+            }
+          ],
+          "file": "spread-accessor-proto.mts",
+          "line": 42,
+          "message": "unanalyzable coverage producer: unresolved dispatch at spread-accessor-proto.mts:43 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: spread-accessor-proto.mts#spreadPairedAccessorIsUncertain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadPairedAccessorIsUncertain() {",
+          "target": "spreadPairedAccessorIsUncertain"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "spread-accessor-proto.mts",
+              "kind": "unresolved-dispatch",
+              "line": 47,
+              "sourceLine": "({ get value() { return 0 }, ...{ ...{ get other() { verify(); return 1 } }, value: 0 } })['value']"
+            }
+          ],
+          "file": "spread-accessor-proto.mts",
+          "line": 46,
+          "message": "unanalyzable coverage producer: unresolved dispatch at spread-accessor-proto.mts:47 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: spread-accessor-proto.mts#nestedSpreadGetterIsUncertain",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function nestedSpreadGetterIsUncertain() {",
+          "target": "nestedSpreadGetterIsUncertain"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "spread-accessor-proto.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "({ set ['__proto__'](_next: unknown) { verify() }, ...{ __proto__: null } })['__proto__'] = 1"
+            }
+          ],
+          "file": "spread-accessor-proto.mts",
+          "line": 5,
+          "message": "unanalyzable coverage producer: unresolved dispatch at spread-accessor-proto.mts:6 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: spread-accessor-proto.mts#spreadProtoSetterDoesNotOverwrite",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadProtoSetterDoesNotOverwrite() {",
+          "target": "spreadProtoSetterDoesNotOverwrite"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "spread-accessor-proto.mts",
+          "line": 13,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: spread-accessor-proto.mts#spreadShorthandProtoOverwritesSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadShorthandProtoOverwritesSetter() {",
+          "target": "spreadShorthandProtoOverwritesSetter"
+        },
+        {
+          "file": "spread-accessor-proto.mts",
+          "line": 34,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: spread-accessor-proto.mts#spreadShadowedGetterOverwrites",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadShadowedGetterOverwrites() {",
+          "target": "spreadShadowedGetterOverwrites"
+        },
+        {
+          "file": "spread-accessor-proto.mts",
+          "line": 38,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: spread-accessor-proto.mts#spreadSetterOnlyOverwrites",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadSetterOnlyOverwrites() {",
+          "target": "spreadSetterOnlyOverwrites"
+        },
+        {
+          "file": "spread-accessor-proto.mts",
+          "line": 9,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: spread-accessor-proto.mts#spreadComputedProtoOverwritesSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadComputedProtoOverwritesSetter() {",
+          "target": "spreadComputedProtoOverwritesSetter"
         }
       ],
       "warnings": []

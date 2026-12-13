@@ -26,7 +26,9 @@ fn expression(value: &ValueExpression, hash: &mut impl Hasher) {
         }
         ValueExpression::Call(start, end) => (start, end).hash(hash),
         ValueExpression::Callable(id) | ValueExpression::Super(id) => id.hash(hash),
-        ValueExpression::Awaited(value) => expression(value, hash),
+        ValueExpression::Awaited(value) | ValueExpression::OpaqueMember(value) => {
+            expression(value, hash);
+        }
         ValueExpression::Member(value, member) => {
             expression(value, hash);
             member.hash(hash);

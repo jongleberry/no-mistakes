@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "lib/helper.ts",
+      "fingerprint": "5b4886f4dfd4c18424d0ef3c4a46fcff",
+      "count": 1
+    }
+  ]
+}

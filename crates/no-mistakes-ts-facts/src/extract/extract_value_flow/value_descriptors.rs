@@ -21,6 +21,9 @@ pub enum ValueExpression {
     Callable(CallableId),
     Super(CallableId),
     Member(std::sync::Arc<ValueExpression>, String),
+    /// A property selected by a computed key; the receiver is provenance, not a
+    /// possible runtime value of the property.
+    OpaqueMember(std::sync::Arc<ValueExpression>),
     Object(std::sync::Arc<FxHashMap<String, ValueExpression>>, bool),
     /// Object with known post-spread properties, spread sources, and computed/accessor values.
     OpenObject(

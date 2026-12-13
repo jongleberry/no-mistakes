@@ -10,7 +10,7 @@ use std::{
     mem::discriminant,
 };
 
-#[derive(Eq, Hash, PartialEq)]
+#[derive(Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub(super) struct Segment {
     pub(super) tokens: Vec<u8>,
     pub(super) syntax: Vec<u64>,

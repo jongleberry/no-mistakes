@@ -178,4 +178,7 @@ mod held_review;
 #[path = "cli_check_baseline_ratchet/producer_coverage.rs"]
 mod producer_coverage;
 
+#[path = "cli_check_baseline_ratchet/partial_coverage.rs"]
+mod partial_coverage;
+
 include!("cli_check_baseline_ratchet/write_only_view.rs");

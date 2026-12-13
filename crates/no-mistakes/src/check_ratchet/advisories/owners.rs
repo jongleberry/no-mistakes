@@ -1,10 +1,13 @@
-use super::{fingerprint, BaselineSite, RuleFinding, SqlFingerprints};
+use super::{fingerprint, relative_slash_path, BaselineSite, RuleFinding, SqlFingerprints};
+use crate::check_ratchet::SQL_ADVISORY_OWNER_PROFILE;
+use std::path::{Path, PathBuf};
 
 impl SqlFingerprints {
     pub fn remember_owners<'a>(
         &mut self,
+        root: &Path,
         finding: &RuleFinding,
-        statements: impl IntoIterator<Item = String>,
+        owners: impl IntoIterator<Item = (PathBuf, String)>,
         details: impl IntoIterator<Item = &'a str>,
     ) {
         let details: Vec<_> = details.into_iter().collect();
@@ -16,11 +19,11 @@ impl SqlFingerprints {
                 finding.message.clone(),
             ))
             .or_default()
-            .extend(
-                statements
-                    .into_iter()
-                    .map(|statement| owner_digest(&statement, &details)),
-            );
+            .extend(owners.into_iter().map(|(path, statement)| {
+                let file = relative_slash_path(root, &path);
+                let owner = (file != finding.file).then_some(file);
+                (owner, owner_digest(&statement, &details))
+            }));
     }
 
     pub(super) fn expand_owners(&mut self, sites: Vec<BaselineSite>) -> Vec<BaselineSite> {
@@ -38,9 +41,17 @@ impl SqlFingerprints {
                         .get_mut(&(rule.to_owned(), site.file.clone(), line, message.clone()))
                 });
             if let Some(owners) = owners {
-                expanded.extend(owners.drain(..).map(|fingerprint| BaselineSite {
-                    fingerprint,
-                    ..site.clone()
+                expanded.extend(owners.drain(..).map(|(owner, fingerprint)| {
+                    let mut attributed = BaselineSite {
+                        fingerprint,
+                        ..site.clone()
+                    };
+                    if let Some(file) = owner {
+                        attributed
+                            .analysis_profiles
+                            .insert(format!("{SQL_ADVISORY_OWNER_PROFILE}{file}"));
+                    }
+                    attributed
                 }));
             } else {
                 expanded.push(site);

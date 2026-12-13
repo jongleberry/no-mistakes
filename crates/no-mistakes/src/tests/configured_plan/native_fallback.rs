@@ -1,7 +1,7 @@
 use super::environment::framework_name;
 use super::relative_path;
 use crate::tests::configured_plan_candidates::{
-    group_candidates, merge_selected, selected_from_paths, stable_take, CandidateContext,
+    group_candidates, merge_selected, selected_from_paths, CandidateContext,
 };
 use crate::tests::{SelectedTest, TestFramework, Warning};
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
@@ -38,7 +38,6 @@ pub(super) struct NativeFallbackSelectionInputs<'a> {
     pub(super) selected_map: &'a BTreeMap<PathBuf, SelectedTest>,
     pub(super) extra_traced_changed_files: &'a HashSet<String>,
     pub(super) used: &'a HashSet<String>,
-    pub(super) limit: usize,
 }
 
 pub(super) fn native_traceable_changed_files(
@@ -72,7 +71,6 @@ pub(super) fn native_fallback_selection(
         selected_map,
         extra_traced_changed_files,
         used,
-        limit,
     } = inputs;
     let NativeFallbackScope {
         framework,
@@ -126,8 +124,7 @@ pub(super) fn native_fallback_selection(
         trigger_list,
         framework_name(framework)
     );
-    let picked = stable_take(native_candidates.into_values().collect(), limit);
-    Some((reason, picked))
+    Some((reason, native_candidates.into_values().collect()))
 }
 
 pub(super) fn untraced_native_changes(
@@ -165,238 +162,11 @@ pub(super) fn untraced_native_changes(
     triggers.into_iter().collect()
 }
 
-pub(super) fn native_fallback_tests(
-    scope: NativeFallbackScope<'_>,
-    trigger_file: &Path,
-) -> Vec<PathBuf> {
-    let NativeFallbackScope {
-        framework,
-        root,
-        config,
-        all_tests,
-        discovered,
-        visible_paths,
-        allow_full_suite_fallback,
-    } = scope;
-    let scoped = match framework {
-        TestFramework::Swift => {
-            swift_manifest_fallback_tests(root, trigger_file, all_tests, discovered)
-        }
-        TestFramework::Dotnet => dotnet_fallback_tests(
-            root,
-            config,
-            trigger_file,
-            all_tests,
-            discovered,
-            visible_paths,
-        ),
-        TestFramework::Python
-        | TestFramework::Go
-        | TestFramework::Cargo
-        | TestFramework::Rails
-        | TestFramework::Php
-        | TestFramework::Java
-        | TestFramework::Kotlin
-        | TestFramework::Elixir
-        | TestFramework::Dart => super::native_fallback_lang::language_fallback_tests(
-            framework,
-            root,
-            config,
-            trigger_file,
-            all_tests,
-            discovered,
-        ),
-        TestFramework::Playwright | TestFramework::Vitest | TestFramework::Jest => Vec::new(),
-    };
-    if scoped.is_empty() && allow_full_suite_fallback {
-        all_tests.to_vec()
-    } else {
-        scoped
-    }
-}
-
-fn is_native_source_or_project_change(
-    framework: TestFramework,
-    root: &Path,
-    config: &NoMistakesConfig,
-    rel: &str,
-) -> bool {
-    let rel = slash_path(rel);
-    match framework {
-        TestFramework::Dotnet => {
-            rel.ends_with(".csproj")
-                || dotnet::is_configured_solution(root, config, &rel)
-                || is_dotnet_global_configuration(&rel)
-                || (rel.ends_with(".cs") && !dotnet::is_test_path(&rel))
-        }
-        TestFramework::Swift => {
-            rel.ends_with("Package.swift")
-                || (rel.ends_with(".swift")
-                    && !rel
-                        .split('/')
-                        .any(|part| part.eq_ignore_ascii_case("tests")))
-        }
-        TestFramework::Python
-        | TestFramework::Go
-        | TestFramework::Cargo
-        | TestFramework::Rails
-        | TestFramework::Php
-        | TestFramework::Java
-        | TestFramework::Kotlin
-        | TestFramework::Elixir
-        | TestFramework::Dart => {
-            super::native_fallback_lang::is_language_native_change(framework, root, config, &rel)
-        }
-        TestFramework::Playwright | TestFramework::Vitest | TestFramework::Jest => false,
-    }
-}
-
-fn is_dotnet_global_configuration(rel: &str) -> bool {
-    matches!(
-        rel.rsplit('/').next(),
-        Some("Directory.Build.props" | "Directory.Build.targets" | "NuGet.config" | "global.json")
-    )
-}
-
-fn swift_manifest_fallback_tests(
-    root: &Path,
-    trigger_file: &Path,
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-) -> Vec<PathBuf> {
-    let rel = slash_path(&relative_path(root, trigger_file));
-    if !rel.ends_with("Package.swift") {
-        return Vec::new();
-    }
-    let package = if rel == "Package.swift" {
-        ""
-    } else {
-        let Some(package) = rel.strip_suffix("/Package.swift") else {
-            return Vec::new();
-        };
-        package
-    };
-    tests_with_strict_target_configs(all_tests, discovered, [package.to_string()])
-}
-
-fn dotnet_fallback_tests(
-    root: &Path,
-    config: &NoMistakesConfig,
-    trigger_file: &Path,
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    visible_paths: &[PathBuf],
-) -> Vec<PathBuf> {
-    let rel = relative_path(root, trigger_file);
-    if rel.ends_with(".csproj") {
-        return dotnet::project_fallback_tests(
-            root,
-            config,
-            trigger_file,
-            all_tests,
-            discovered,
-            visible_paths,
-        );
-    }
-    if rel.ends_with(".sln") {
-        return dotnet::solution_fallback_tests(root, trigger_file, all_tests, discovered);
-    }
-    Vec::new()
-}
-
-fn tests_with_target_configs<I>(
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    configs: I,
-) -> Vec<PathBuf>
-where
-    I: IntoIterator<Item = String>,
-{
-    let configs: BTreeSet<String> = configs
-        .into_iter()
-        .map(|config| normalize_config_path(&config))
-        .collect();
-    if configs.is_empty() {
-        return Vec::new();
-    }
-    tests_with_target_config_set(all_tests, discovered, &configs)
-}
-
-fn tests_with_strict_target_configs<I>(
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    configs: I,
-) -> Vec<PathBuf>
-where
-    I: IntoIterator<Item = String>,
-{
-    let configs: BTreeSet<String> = configs
-        .into_iter()
-        .map(|config| normalize_config_path(&config))
-        .collect();
-    if configs.is_empty() {
-        return Vec::new();
-    }
-    all_tests
-        .iter()
-        .filter(|test| {
-            discovered
-                .targets_by_path
-                .get(*test)
-                .is_some_and(|targets| {
-                    targets.iter().any(|target| {
-                        target
-                            .config
-                            .as_ref()
-                            .is_some_and(|config| configs.contains(&normalize_config_path(config)))
-                    })
-                })
-        })
-        .cloned()
-        .collect()
-}
-
-fn tests_with_nonempty_target_configs<I>(
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    configs: I,
-) -> Vec<PathBuf>
-where
-    I: IntoIterator<Item = String>,
-{
-    let configs: BTreeSet<String> = configs
-        .into_iter()
-        .map(|config| normalize_config_path(&config))
-        .collect();
-    if configs.is_empty() {
-        return Vec::new();
-    }
-    tests_with_target_config_set(all_tests, discovered, &configs)
-}
-
-fn tests_with_target_config_set(
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    configs: &BTreeSet<String>,
-) -> Vec<PathBuf> {
-    all_tests
-        .iter()
-        .filter(|test| {
-            discovered
-                .targets_by_path
-                .get(*test)
-                .is_some_and(|targets| {
-                    targets.iter().any(|target| {
-                        target
-                            .config
-                            .as_ref()
-                            .is_none_or(|config| configs.contains(&normalize_config_path(config)))
-                    })
-                })
-        })
-        .cloned()
-        .collect()
-}
+mod scope;
+mod targets;
+use scope::is_native_source_or_project_change;
+pub(super) use scope::native_fallback_tests;
+use targets::*;
 
 pub(super) fn slash_path(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))

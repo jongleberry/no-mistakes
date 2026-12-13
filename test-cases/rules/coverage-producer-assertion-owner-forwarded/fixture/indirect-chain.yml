@@ -1,0 +1,51 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: indirect-chain.mts, symbol: firstCaller }
+        - { file: indirect-chain.mts, symbol: secondCaller }
+        - { file: indirect-chain.mts, symbol: unownedCaller }
+        - { file: indirect-chain.mts, symbol: dynamicTable }
+        - { file: indirect-chain.mts, symbol: mixedTable }
+        - { file: indirect-chain.mts, symbol: externalCallback }
+        - { file: indirect-chain.mts, symbol: deepChainFirst }
+        - { file: indirect-chain.mts, symbol: deepChainMixedTable }
+        - { file: indirect-chain.mts, symbol: boundMemberTable }
+        - { file: indirect-chain.mts, symbol: indirectDefaultOmitted }
+        - { file: indirect-chain.mts, symbol: indirectDefaultUndefined }
+        - { file: indirect-chain.mts, symbol: indirectDefaultSupplied }
+        - { file: indirect-chain.mts, symbol: indirectDefaultUnknownArg }
+      assertions: [{ module: 'node:assert', export: strictEqual }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 1
+      producers:
+        - { file: indirect-chain.mts, symbol: boundedIndirectTable }
+      assertions: [{ module: 'node:assert', export: strictEqual }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 1
+      producers:
+        - { file: indirect-chain.mts, symbol: boundedIndirectTableDepth }
+      assertions: [{ module: 'node:assert', export: strictEqual }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 1
+      producers:
+        - { file: indirect-chain.mts, symbol: tightBudgetTerminalProducer }
+      assertions:
+        - { module: 'node:assert', export: strictEqual }
+        - { module: './indirect-terminal-helper.mts', export: terminalWrapper }
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 1
+      producers:
+        - { file: indirect-chain.mts, symbol: tightBudgetTerminalProducer }
+      assertions: [{ module: 'node:assert', export: strictEqual }]

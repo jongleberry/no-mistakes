@@ -1,0 +1,11 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: indirect-table-failure.mts, symbol: indirectBrokenTable }
+      assertions:
+        - { module: 'node:assert/strict', export: equal }
+        - { module: './indirect-assert-helper.mts', export: assertHelper }

@@ -1,8 +1,11 @@
 use super::*;
 use std::collections::VecDeque;
+#[path = "forwarded_dispatch.rs"]
+mod dispatch;
+pub(super) use dispatch::{handle_conditional_dispatch, merge_supplied_target, model_contracts};
 #[path = "forwarded_entries.rs"]
 mod entries;
-pub(super) use entries::{handle_conditional_dispatch, model_contracts, Entry};
+pub(super) use entries::{Entry, Projection};
 #[path = "required_frontier.rs"]
 mod required_frontier;
 pub(super) use required_frontier::RequiredFrontier;

@@ -104,7 +104,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             }
         }
         if !all_tests.is_empty() {
-            if let Some((reason, picked)) = native_fallback_selection(NativeFallbackSelectionInputs {
+            if let Some((reason, candidates)) = native_fallback_selection(NativeFallbackSelectionInputs {
                 scope: NativeFallbackScope {
                     framework, root, config, all_tests, discovered: discovered_tests,
                     visible_paths: root_visible_paths,
@@ -112,10 +112,10 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 },
                 changed_files, deleted_files, selected_map: &selected_map,
                 extra_traced_changed_files: &native_traceable_changed_files,
-                used: &used, limit: remaining_global,
+                used: &used,
             }) {
                 append_native_fallback_picks(
-                    root, all_tests, has_global_limit.then_some(remaining_global), picked,
+                    root, all_tests, has_global_limit.then_some(remaining_global), candidates,
                     &mut used, &mut selected_map, &mut group_results,
                 );
                 fallback_reasons.push(reason);
@@ -125,6 +125,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             let remaining_global = global_limit.saturating_sub(used.len());
             vitest_setup_fallback.apply_without_dependency_group(
                 VitestSetupSelection {
+                    counted: &HashSet::new(),
                     used: &mut used, selected_map: &mut selected_map,
                     group_results: &mut group_results, fallback_reasons: &mut fallback_reasons,
                 },

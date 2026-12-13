@@ -62,6 +62,7 @@ fn fallback_group(
         .count();
     TestPlanGroupResult {
         r#type: group_type.to_string(),
+        truncation: crate::tests::GroupTruncation::new(selected.len(), all_tests.len()),
         selected,
         remaining,
         limit,

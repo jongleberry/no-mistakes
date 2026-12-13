@@ -7,7 +7,7 @@ fn query_reached_per_item_callback_selection_check_json_snapshot() {
         "callback-selection",
         "query_reached_per_item_callback_selection",
         &[18, 20, 22, 24],
-        &[31, 36],
+        &[31, 36, 38, 40, 41, 43],
     );
 }
 

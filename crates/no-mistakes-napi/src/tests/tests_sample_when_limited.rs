@@ -15,5 +15,8 @@ fn tests_plan_json_samples_limited_group_from_config() {
 
     assert_eq!(plan["fallback_triggered"], false);
     assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 2);
+    assert_eq!(plan["groups"][1]["truncated"], true);
+    assert_eq!(plan["groups"][1]["selected_count"], 1);
+    assert_eq!(plan["groups"][1]["candidate_count"], 4);
     assert_eq!(plan["groups"][1]["selected"][0], "zeta.test.mts");
 }

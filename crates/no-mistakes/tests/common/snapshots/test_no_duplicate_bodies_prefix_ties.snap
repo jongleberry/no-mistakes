@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "prefix ties": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "tied.test.js",
+            "fingerprint": "34c11e40c83b1f2e3dc6e9b220c3a10d",
+            "kind": "advisory:test-no-duplicate-bodies",
+            "line": 3,
+            "message": "Strict-prefix test bodies in one describe: \"short\" at tied.test.js:3, tied.test.js:4. Merge these cases into one test or make each assert something different.",
+            "sourceLine": "test(\"short\", () => { a(); });"
+          }
+        ],
+        "counts": {
+          "advisory:test-no-duplicate-bodies": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

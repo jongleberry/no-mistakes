@@ -82,7 +82,7 @@ fn default_groups(framework: TestFramework) -> Vec<TestPlanGroup> {
     groups
 }
 
-pub(super) fn framework_name(framework: TestFramework) -> &'static str {
+pub(in crate::tests) fn framework_name(framework: TestFramework) -> &'static str {
     match framework {
         TestFramework::Playwright => "playwright",
         TestFramework::Vitest => "vitest",

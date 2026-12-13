@@ -92,12 +92,20 @@ execute(loadImportStatement());
 The CLI and batched Node checks use the same scope for queue and disable
 directive advisories. Deleting an in-scope file makes its advisory allowance
 stale, so a refresh prunes it. Files excluded by the producer configuration
-keep their allowances. For required-predicate advisories attributed to an
-imported SQL helper, each executor call consumes an allowance while the
-advisory remains grouped at the helper. Refresh uses the executor's path to
-check whether that allowance was observed. For advisory findings about unused rule
-options, refresh uses the application that owned the allowance. Rule selectors preserve
-unverified disable-directive allowances during a partial check.
+keep their allowances. For SQL advisories attributed to an imported SQL helper
+(including required-predicate and SQL shape-policy advisories), each executor
+call consumes an allowance while the advisory remains grouped at the helper.
+Refresh records the executor's path in `analysisProfiles` and uses it to check
+whether that allowance was observed. Existing baselines without executor-owner
+profiles remain readable on newer versions and adopt the owner profile on the
+next `--write-baseline` while the advisory is still active. Because older CLI
+and Node readers emit imported SQL advisories without executor-owner profiles
+and cannot match refreshed entries that carry them, upgrade every reader sharing
+the baseline before committing a refresh that adds executor-owner profiles, and
+restore the pre-refresh baseline if rolling back to an older reader. For
+advisory findings about unused rule options, refresh uses the application that
+owned the allowance. Rule selectors preserve unverified disable-directive
+allowances during a partial check.
 
 An incomplete rule can also leave a directive unverified. To see why its
 allowance survives a refresh, use a copy of `fixtures/check/partial-vitest-parity`

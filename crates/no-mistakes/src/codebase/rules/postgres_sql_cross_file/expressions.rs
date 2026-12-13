@@ -8,7 +8,9 @@ pub(crate) fn walk_expression(expr: &ValueExpression, visit: &mut impl FnMut(&Va
                 walk_expression(part, visit);
             }
         }
-        ValueExpression::Awaited(inner) => walk_expression(inner, visit),
+        ValueExpression::Awaited(inner) | ValueExpression::OpaqueMember(inner) => {
+            walk_expression(inner, visit);
+        }
         ValueExpression::Member(inner, _) => walk_expression(inner, visit),
         ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right)

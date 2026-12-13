@@ -3,7 +3,7 @@ use super::*;
 pub(super) fn visit_site<'a>(
     cx: &Context<'a, '_>,
     (node, node_sites, entry): (&NodeId, &[&'a ResolvedCallSite], &Entry<'a>),
-    (site, projected): (&'a ResolvedCallSite, bool),
+    (call_site, site, projected): (&'a ResolvedCallSite, &ResolvedCallSite, bool),
     (targets, live_fs): (&mut Targets<'a>, &mut Vec<&'a ResolvedCallSite>),
     out: &mut Outcome,
 ) {
@@ -16,7 +16,7 @@ pub(super) fn visit_site<'a>(
             if matches!(target, NodeId::Symbol { file, callable_id: Some(id), .. }
                 if cx.facts.get_ts_facts(file).is_some_and(|f| f.value_flow.initializers.contains_key(id)))
             {
-                targets.add(target, entry.for_call(cx.graph, site));
+                targets.add(target, entry.for_call(cx.graph, call_site));
             }
         }
         return;
@@ -34,13 +34,19 @@ pub(super) fn visit_site<'a>(
             // This target has no incoming argument proof for its own parameters.
             targets.add_scoped(target);
         } else {
-            targets.add(target, entry.for_call(cx.graph, site));
+            targets.add(target, entry.for_call(cx.graph, call_site));
         }
     }
     // External calls remain opaque unless an ownership model or a built-in applies.
     if let Some(callbacks) = builtins::classify(site, node_sites, cx.calls, cx.facts) {
         for callback in callbacks.executed {
-            visit_site(cx, (node, node_sites, entry), (callback, false), (targets, live_fs), out);
+            visit_site(
+                cx,
+                (node, node_sites, entry),
+                (callback, callback, false),
+                (targets, live_fs),
+                out,
+            );
         }
         for callback in callbacks.unresolved {
             out.dispatch(site, format!("built-in callback `{callback}` is not statically resolved"));
@@ -51,7 +57,7 @@ pub(super) fn visit_site<'a>(
         out.dispatch(site, "external call has no ownership model");
     }
     if modeled.is_empty() && external::fs_effect(site) {
-        live_fs.push(site);
+        live_fs.push(call_site);
         if external::callback_argument(site, cx.facts) {
             out.dispatch(site, "callback argument execution is not modeled");
         }

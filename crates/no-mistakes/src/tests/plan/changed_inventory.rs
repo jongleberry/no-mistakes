@@ -42,6 +42,9 @@ pub(crate) fn generate_plan_with_prepared(
             retain_include_glob(&mut plan, &matcher);
         }
         super::super::unresolved_config::apply(args, prepared, &mut plan)?;
+        if let Some(framework) = args.framework {
+            warn_about_truncation(&mut plan, framework);
+        }
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         Ok(())
     })?;
@@ -74,6 +77,24 @@ fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
         .retain(|test| matcher.is_match(&test.test_file));
     for group in &mut plan.groups {
         group.selected.retain(|file| matcher.is_match(file));
+    }
+}
+
+// Include the framework because impacted-checks deduplicates warnings across plans.
+fn warn_about_truncation(plan: &mut TestPlan, framework: crate::tests::TestFramework) {
+    let name = crate::tests::configured_plan::framework_name(framework);
+    for (index, group) in plan.groups.iter().enumerate() {
+        if let Some(cut) = &group.truncation {
+            plan.warnings.push(Warning {
+                r#type: "test-plan-group-truncated".into(),
+                file: format!("{name}.groups[{index}]"),
+                line: None,
+                message: format!(
+                    "The {} group selected {} of {} eligible tests. Raise or remove the group or plan limit to include them all.",
+                    group.r#type, cut.selected_count, cut.candidate_count
+                ),
+            });
+        }
     }
 }
 

@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { createRequire } from 'node:module';
+import { caption } from './captions';
+function load(require: NodeJS.Require) { return require('./captions'); }
+test('loads the banner', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(load(createRequire(import.meta.url)).caption('kiln.banner')).toBe('Old banner');
+});

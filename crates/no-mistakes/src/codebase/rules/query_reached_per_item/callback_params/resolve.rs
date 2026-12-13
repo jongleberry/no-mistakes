@@ -76,6 +76,12 @@ pub(super) fn resolve_arg(
             resolve_named(ctx, name, *scope, matched, out)
         }
         ValueExpression::Member(base, member) => resolve_member(ctx, base, member, out),
+        ValueExpression::OpaqueMember(receiver) => {
+            let mut provenance = ArgOutcome::default();
+            resolve_arg(ctx, receiver, &mut provenance);
+            out.unresolved |= provenance.unresolved;
+            CallbackValue::UNKNOWN
+        }
         ValueExpression::Default(left, right) | ValueExpression::Either(left, right) => {
             let left = resolve_arg(ctx, left, out);
             left.union(resolve_arg(ctx, right, out))

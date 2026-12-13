@@ -69,6 +69,7 @@ pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
         }
     }
     let mut added = Vec::new();
+    let mut omitted = HashSet::new();
     for test in &seed_result.candidates {
         if used.contains(&test.test_file) {
             if let Some(existing) =
@@ -80,6 +81,7 @@ pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
             continue;
         }
         if added.len() >= max_to_add {
+            omitted.insert(&test.test_file);
             continue;
         }
         if used.insert(test.test_file.clone()) {
@@ -90,23 +92,21 @@ pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
             added.push(test.test_file.clone());
         }
     }
-    if !added.is_empty() {
+    let count = added.len() + omitted.len();
+    if count > 0 {
         if let Some(dep_group) = group_results
             .iter_mut()
             .find(|g| g.r#type == "dependencies")
         {
-            for name in added {
-                if !dep_group.selected.contains(&name) {
-                    dep_group.selected.push(name);
-                }
-            }
+            dep_group.extend_candidates(added.into_iter(), count);
             dep_group.remaining = all_tests.len().saturating_sub(used.len());
         } else {
             group_results.push(TestPlanGroupResult {
                 r#type: "dependencies".to_string(),
+                truncation: crate::tests::GroupTruncation::new(added.len(), count),
                 selected: added,
                 remaining: all_tests.len().saturating_sub(used.len()),
-                limit: None,
+                limit: has_global_limit.then_some(max_to_add),
             });
         }
     }

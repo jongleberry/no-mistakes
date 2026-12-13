@@ -1,0 +1,13 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    severity: advisory
+    exclude: ['schema.json']
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: counts.json
+      shapes:
+        - name: tables
+          select:
+            kind: tables

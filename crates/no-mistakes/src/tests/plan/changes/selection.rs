@@ -92,7 +92,6 @@ impl Selection<'_> {
             }
         }
     }
-
     fn select(
         &mut self,
         path: &Path,
@@ -139,7 +138,6 @@ impl Selection<'_> {
             .and_modify(|test| merge_selected(test, &next))
             .or_insert(next);
     }
-
     fn fallback(&mut self, reason: String, targets: Option<&matching::RunnerTargets>) {
         self.full_suite_fallback |= targets.is_none();
         let scope = targets.map_or("the full discovered suite", |_| "configured runner targets");
@@ -191,6 +189,7 @@ impl Selection<'_> {
             })
             .count();
         self.plan.groups.push(TestPlanGroupResult {
+            truncation: None,
             r#type: "changes".into(),
             selected,
             remaining,

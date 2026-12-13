@@ -32,7 +32,6 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
         selected_map: &BTreeMap::new(),
         extra_traced_changed_files: &HashSet::new(),
         used: &HashSet::new(),
-        limit: 10,
     });
     assert!(disabled.is_none());
 
@@ -51,7 +50,6 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
         selected_map: &BTreeMap::new(),
         extra_traced_changed_files: &HashSet::new(),
         used: &HashSet::new(),
-        limit: 10,
     })
     .expect("explicit opt-in should permit the full-suite native fallback");
     assert_eq!(enabled.len(), 1);
@@ -218,7 +216,6 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
         selected_map: &selected_map,
         extra_traced_changed_files: &HashSet::new(),
         used: &used,
-        limit: 10,
     })
     .is_none());
 }

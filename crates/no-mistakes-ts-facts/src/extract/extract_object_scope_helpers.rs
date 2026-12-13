@@ -3,6 +3,7 @@ fn walk_object_values_with_parent_scope<'a>(
     parent: &str,
     object: &ObjectExpression<'a>,
 ) {
+    record_object_spread_getters(collector, object);
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {

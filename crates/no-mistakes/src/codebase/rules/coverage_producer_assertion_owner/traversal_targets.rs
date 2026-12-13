@@ -1,5 +1,5 @@
 use super::*;
-use crate::codebase::dependencies::graph::{AssertionMember, ForwardedAssertionSite};
+use crate::codebase::dependencies::graph::AssertionMember;
 use std::collections::BTreeSet;
 
 #[derive(Default)]
@@ -34,7 +34,7 @@ impl<'a> Targets<'a> {
     pub(in super::super) fn require(
         &mut self,
         (cx, node): (&Context<'_, '_>, &NodeId),
-        table: &'a ForwardedAssertionSite,
+        (dispatch_site, table_site): (&ResolvedCallSite, &ResolvedCallSite),
         members: &'a [AssertionMember],
         out: &mut Outcome,
     ) {
@@ -42,8 +42,8 @@ impl<'a> Targets<'a> {
             return;
         }
         let assertions = &cx.options.assertions;
-        let mut unknown = table.site.has_unknown_target();
-        for (alternative, member) in table.site.alternatives.iter().zip(members) {
+        let mut unknown = table_site.has_unknown_target();
+        for (alternative, member) in table_site.alternatives.iter().zip(members) {
             if alternative.has_unknown_target() {
                 // A known fallback does not establish what this member executes.
                 unknown = true;
@@ -71,7 +71,7 @@ impl<'a> Targets<'a> {
         }
         if unknown {
             out.unresolved_members = true;
-            out.dispatch(&table.site, "runner table member target is unknown");
+            out.dispatch(dispatch_site, "runner table member target is unknown");
         }
     }
 }

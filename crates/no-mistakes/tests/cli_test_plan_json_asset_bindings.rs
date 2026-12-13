@@ -245,3 +245,76 @@ fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators()
         }
     }
 }
+
+#[test]
+fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers() {
+    for (reader, helper, normalize, fallback) in [
+        ("hidden-reader", "hidden-star", "normalize", false),
+        ("shadow-reader", "hidden-star", "normalize", false),
+        ("dynamic-reader", "external-star", "normalize", false),
+        ("dynamic-reader", "repeated-binding", "normalize", false),
+        ("require-reader", "hidden-star", "normalize", true),
+        ("ambient-reader", "ambient-helper", "normalize", true),
+        ("runtime-reader", "runtime-helper", "normalize", true),
+        ("injected-reader", "hidden-star", "normalize", true),
+        ("default-loader", "hidden-star", "normalize", true),
+        ("dynamic-reader", "namespace-helper", "normalize", true),
+        ("dynamic-reader", "missing-helper", "normalize", true),
+        ("dynamic-reader", "cyclic-helper", "cyclic-normalize", true),
+    ] {
+        let fixture =
+            gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");
+        let root = fixture.path();
+        if reader == "runtime-reader" {
+            std::fs::copy(root.join("runtime-config.txt"), root.join("vitest.config.ts")).unwrap();
+        }
+        for (source, target) in [
+            (reader, "reader.test.ts"),
+            (helper, "helpers.ts"),
+            (normalize, "normalize.ts"),
+            ("default-clause-catalog", "captions.ts"),
+        ] {
+            std::fs::copy(root.join(format!("{source}.txt")), root.join(target)).unwrap();
+        }
+        let enabled = plan(root, Some("vitest"), &["--diff", "phrases.diff"]);
+        let disabled = plan(
+            root,
+            Some("vitest"),
+            &[
+                "--diff",
+                "phrases.diff",
+                "--config",
+                "disabled.no-mistakes.yml",
+            ],
+        );
+        assert_eq!(
+            selected(&disabled),
+            json!(["display.test.ts", "reader.test.ts"])
+        );
+        if fallback {
+            assert_eq!(
+                selected(&enabled),
+                selected(&disabled),
+                "{reader} {helper}: {enabled:#}"
+            );
+            assert_fallback(
+                &enabled,
+                "phrases.json",
+                "untraceable catalog namespace in reader.test.ts",
+            );
+        } else {
+            assert_eq!(
+                selected(&enabled),
+                json!(["display.test.ts"]),
+                "{reader} {helper}: {enabled:#}"
+            );
+            assert_eq!(enabled["warnings"], json!([]));
+            if helper == "repeated-binding" {
+                insta::assert_snapshot!(
+                    "visible_namespace_reasons",
+                    enabled["selected_tests"].to_string()
+                );
+            }
+        }
+    }
+}

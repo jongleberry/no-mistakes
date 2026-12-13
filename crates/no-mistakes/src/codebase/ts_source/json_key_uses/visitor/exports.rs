@@ -4,6 +4,9 @@ use oxc_syntax::symbol::SymbolId;
 
 impl<'a> KeyVisitor<'a, '_> {
     pub(super) fn export_declaration(&mut self, export: &ExportDeclaration<'a>) {
+        if export.declaration.is_typescript_syntax() {
+            return;
+        }
         match &export.declaration {
             Declaration::FunctionDeclaration(function) => {
                 if let Some(id) = &function.id {

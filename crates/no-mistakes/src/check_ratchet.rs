@@ -12,6 +12,7 @@ mod io;
 pub use io::BaselineRun;
 
 const REQUIRED_PREDICATE_OWNER_PROFILE: &str = "required-predicate-owner:";
+const SQL_ADVISORY_OWNER_PROFILE: &str = "sql-advisory-owner:";
 pub(crate) const NATIVE_FULL_PROFILE: &str = "native-full";
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

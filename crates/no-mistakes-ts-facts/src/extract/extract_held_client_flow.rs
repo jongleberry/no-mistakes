@@ -2,11 +2,13 @@ use super::extract_held_client::HeldClientCheckout;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_helpers::awaited_connect_span;
 use super::extract_held_client_hold::{close_name, extend, flush, Hold};
+use super::extract_held_client_release::release_statement;
 use super::extract_held_client_release::ReleaseHelpers;
-use super::extract_held_client_release::{assignment_parts, release_statement};
 use crate::extract::CallableId;
 use crate::fx::FxHashSet;
-use oxc_ast::ast::{BindingPattern, Expression, Statement, VariableDeclarationKind};
+use oxc_ast::ast::{
+    BindingPattern, Expression, Statement, VariableDeclaration, VariableDeclarationKind,
+};
 use oxc_span::GetSpan;
 
 pub(super) struct Flow<'a> {
@@ -81,31 +83,11 @@ impl Flow<'_> {
         }
         match stmt {
             Statement::VariableDeclaration(decl) => {
-                if matches!(
-                    decl.kind,
-                    VariableDeclarationKind::Const
-                        | VariableDeclarationKind::Let
-                        | VariableDeclarationKind::Using
-                        | VariableDeclarationKind::AwaitUsing
-                ) {
-                    for declarator in &decl.declarations {
-                        let end = declarator.span.end;
-                        extend(active, end);
-                        if let (BindingPattern::BindingIdentifier(ident), Some(init)) =
-                            (&declarator.id, &declarator.init)
-                        {
-                            self.bind(active, ident.name.as_str(), Some(init), end);
-                        }
-                    }
-                } else {
-                    extend(active, stmt.span().end);
-                }
+                self.declaration(active, decl);
             }
-            Statement::ExpressionStatement(_) => {
+            Statement::ExpressionStatement(expr) => {
                 extend(active, stmt.span().end);
-                if let Some((name, init)) = assignment_parts(stmt) {
-                    self.bind(active, name, init, stmt.span().end);
-                }
+                self.apply_assignment(active, &expr.expression, stmt.span().end);
             }
             Statement::ReturnStatement(_)
             | Statement::ThrowStatement(_)
@@ -132,7 +114,22 @@ impl Flow<'_> {
         true
     }
 
-    fn bind(
+    pub(super) fn declaration(&mut self, active: &mut Vec<Hold>, decl: &VariableDeclaration<'_>) {
+        for item in &decl.declarations {
+            let end = item.span.end;
+            extend(active, end);
+            let Some(init) = &item.init else { continue };
+            if let BindingPattern::BindingIdentifier(id) = &item.id {
+                self.bind(active, id.name.as_str(), Some(init), end);
+            } else {
+                for id in item.id.get_binding_identifiers() {
+                    self.bind(active, id.name.as_str(), None, end);
+                }
+            }
+        }
+    }
+
+    pub(super) fn bind(
         &mut self,
         active: &mut Vec<Hold>,
         name: &str,
@@ -179,4 +176,14 @@ pub(super) fn may_throw(stmt: &Statement<'_>) -> bool {
         | Statement::DoWhileStatement(_) => true,
         _ => false,
     }
+}
+
+pub(super) fn lexical_names<'a>(
+    decl: &'a VariableDeclaration<'a>,
+) -> impl Iterator<Item = &'a str> {
+    decl.declarations
+        .iter()
+        .filter(|_| decl.kind != VariableDeclarationKind::Var)
+        .flat_map(|item| item.id.get_binding_identifiers())
+        .map(|id| id.name.as_str())
 }

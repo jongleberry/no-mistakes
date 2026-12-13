@@ -2,13 +2,9 @@ use super::baseline::{Identities, ProjectLocation};
 use super::extract::{Segment, TestBody};
 use crate::fx::FxHashMap;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use rustc_hash::FxHasher;
+use std::sync::Arc;
 
 mod report;
-use std::{
-    hash::{Hash, Hasher},
-    sync::Arc,
-};
 
 pub(super) struct Member<'a> {
     pub(super) file: Arc<str>,
@@ -18,8 +14,6 @@ pub(super) struct Member<'a> {
 }
 
 type ExactGroups<'a> = FxHashMap<(bool, &'a [Segment]), Vec<&'a Member<'a>>>;
-type PrefixGroups<'a> = FxHashMap<(&'a str, u32, u64), Vec<&'a Member<'a>>>;
-type PrefixMatches<'a> = FxHashMap<(&'a str, u32, &'a [Segment]), Vec<&'a Member<'a>>>;
 
 pub(super) fn findings(
     members: &[Member<'_>],
@@ -34,24 +28,15 @@ pub(super) fn findings(
         identities,
     };
     let mut exact = ExactGroups::default();
-    let mut suite_members = Vec::new();
-    let mut prefix_groups = PrefixGroups::default();
-    for member in members {
+    let mut suites: FxHashMap<(&str, u32), Vec<usize>> = FxHashMap::default();
+    for (index, member) in members.iter().enumerate() {
         let body = member.body;
         exact
             .entry((body.expression, &body.segments))
             .or_default()
             .push(member);
         if let Some(suite) = body.suite.filter(|_| !body.expression) {
-            let mut hash = FxHasher::default();
-            for part in &body.segments {
-                part.hash(&mut hash);
-            }
-            prefix_groups
-                .entry((&member.file, suite, prefix_hash(&hash, body.segments.len())))
-                .or_default()
-                .push(member);
-            suite_members.push((member, suite));
+            suites.entry((&member.file, suite)).or_default().push(index);
         }
     }
 
@@ -59,53 +44,12 @@ pub(super) fn findings(
         output.emit("Identical test bodies", group, None);
     }
 
-    let mut prefix_matches = PrefixMatches::default();
-    for (member, suite) in suite_members {
-        let parts = &member.body.segments;
-        // Match whole leading statements without rehashing earlier statements.
-        let mut hash = FxHasher::default();
-        for (index, part) in parts[..parts.len() - 1].iter().enumerate() {
-            part.hash(&mut hash);
-            let prefix = &parts[..index + 1];
-            let Some(shorter) =
-                prefix_groups.get(&(&member.file, suite, prefix_hash(&hash, prefix.len())))
-            else {
-                continue;
-            };
-            if shorter
-                .iter()
-                .any(|shorter| shorter.body.segments == prefix)
-            {
-                prefix_matches
-                    .entry((&member.file, suite, prefix))
-                    .or_default()
-                    .push(member);
-            }
+    for mut suite in suites.into_values() {
+        if suite.len() > 1 {
+            output.emit_prefixes(&mut suite, members);
         }
-    }
-    for ((file, suite, prefix), longer) in prefix_matches {
-        let mut hash = FxHasher::default();
-        for part in prefix {
-            part.hash(&mut hash);
-        }
-        let shorter = prefix_groups[&(file, suite, prefix_hash(&hash, prefix.len()))]
-            .iter()
-            .copied()
-            .filter(|member| member.body.segments == prefix)
-            .collect::<Vec<_>>();
-        output.emit(
-            "Strict-prefix test bodies in one describe",
-            shorter,
-            Some(longer),
-        );
     }
     output.findings
-}
-
-fn prefix_hash(hash: &FxHasher, length: usize) -> u64 {
-    let mut hash = hash.clone();
-    length.hash(&mut hash);
-    hash.finish()
 }
 
 struct Report<'a> {
@@ -116,6 +60,32 @@ struct Report<'a> {
 }
 
 impl Report<'_> {
+    fn emit_prefixes(&mut self, suite: &mut [usize], members: &[Member<'_>]) {
+        // In lexical order, equal bodies form a run immediately followed by
+        // all their strict extensions. Compare actual segments, never hashes.
+        let segments = |&index: &usize| members[index].body.segments.as_slice();
+        suite.sort_by_key(segments);
+        let mut remaining = &suite[..];
+        for shorter in suite.chunk_by(|a, b| segments(a) == segments(b)) {
+            #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+            super::tests::PREFIX_SEARCHES.with(|count| count.set(count.get() + 1));
+            remaining = &remaining[shorter.len()..];
+            let prefix = segments(&shorter[0]);
+            let count = remaining.partition_point(|member| segments(member).starts_with(prefix));
+            if count > 0 {
+                // Same-line registrations can tie on title. Restore input order
+                // so suppressed pairs keep their original baseline fingerprints.
+                let mut longer = remaining[..count].to_vec();
+                longer.sort_unstable();
+                self.emit(
+                    "Strict-prefix test bodies in one describe",
+                    shorter.iter().map(|&i| &members[i]).collect(),
+                    Some(longer.into_iter().map(|i| &members[i]).collect()),
+                );
+            }
+        }
+    }
+
     fn emit<'a>(
         &mut self,
         kind: &str,

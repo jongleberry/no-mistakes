@@ -115,6 +115,11 @@ Key flags:
   tests before planning. Use this when CI runs one package slice: limits,
   fallback selection, group accounting, and execution targets then describe
   only that slice.
+- Check `groups[].truncated` before trusting a limited plan. Compare
+  `selected_count` with `candidate_count` (Node `selectedCount` and
+  `candidateCount`). For `test-plan-group-truncated`, raise or remove the
+  group or plan cap if CI requires all eligible tests. Check this even when
+  fallback is false.
 - `--limit-percent <N>` / `--limit-files <N>` — override `testPlan` limits.
 - `--global-config-fallback true|false` — run the full suite when a global
   config file changes (package.json, tsconfig.json, etc.) or when a lockfile
@@ -482,6 +487,13 @@ trigger is unchanged. See [the shared changes schema](docs/configuration/changes
 The async APIs are `changesDiff(options)` and `testsPlan({ changes, ...options })`.
 
 ## JSON asset keys
+
+For an `untraceable catalog namespace` warning, inspect visible value
+exports and unresolved cycles. A plain star omits defaults and respects
+explicit overrides. A namespace star can expose a default reader. Check
+for injected loaders and bare runtime aliases. A shadowing `require`
+parameter is safe to ignore when every direct call to the local function
+supplies global `String` and there is no default or reassignment.
 
 If the loader maps IDs to aliases, set `keyJoin` to an ordered list of
 `{ file, recordKey, select }` steps. Each JSON array maps matching string

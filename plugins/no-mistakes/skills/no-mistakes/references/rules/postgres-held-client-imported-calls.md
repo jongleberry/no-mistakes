@@ -38,6 +38,10 @@ the replacement. The original checkout still counts as held during later
 pool or external calls. Reassigning the variable after release leaves the
 original checkout closed.
 
+A block declaration or loop head can shadow an outer checkout, including
+through nested destructuring. Releasing the inner binding leaves the outer
+checkout held. A `var` checkout or alias stays in scope after its block ends.
+
 While a client from a pool may still be checked out — inside a configured
 `transactionHelpers` callback, or after `const client = await pool.connect()`
 until every path has released that client — the rule reports a direct

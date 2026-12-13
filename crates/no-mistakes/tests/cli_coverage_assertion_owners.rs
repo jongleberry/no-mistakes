@@ -490,6 +490,7 @@ fn coverage_producer_assertion_owner_forwarded_callbacks_match_snapshot() {
             ("compatibility", "compatibility.yml"),
             ("compatibility-budget", "compatibility-budget.yml"),
             ("shared-helper-chain", "shared-helper-chain.yml"),
+            ("indirect-chain", "indirect-chain.yml"),
         ]
         .map(|(name, config)| (name, root.clone(), root.join(config))),
     );

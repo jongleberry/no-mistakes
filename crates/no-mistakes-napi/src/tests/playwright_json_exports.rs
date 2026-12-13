@@ -68,7 +68,16 @@ fn tests_plan_json_ignores_deleted_changed_files() {
 
     assert_eq!(plan["fallback_triggered"], false);
     assert!(plan["fallback_reason"].is_null());
-    assert!(plan["warnings"].as_array().unwrap().is_empty());
+    // The direct test exhausts the budget. Only the remaining sample is capped.
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{plan:#}");
+    assert_eq!(warnings[0]["type"], "test-plan-group-truncated");
+    assert_eq!(warnings[0]["file"], "vitest.groups[2]");
+    let sample = &plan["groups"][2];
+    assert_eq!(sample["type"], "sample");
+    assert_eq!(sample["truncated"], true);
+    assert_eq!(sample["selected_count"], 0);
+    assert_eq!(sample["candidate_count"], 1);
     assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
     assert!(plan["selected_tests"]
         .as_array()

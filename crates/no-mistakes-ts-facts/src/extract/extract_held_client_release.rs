@@ -29,20 +29,25 @@ pub(super) fn release_statement<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str,
     Some((name, may_throw))
 }
 
-pub(super) fn assignment_parts<'a>(
-    stmt: &'a Statement<'a>,
-) -> Option<(&'a str, Option<&'a Expression<'a>>)> {
-    let Statement::ExpressionStatement(expr_stmt) = stmt else {
-        return None;
-    };
-    let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(&expr_stmt.expression) else {
-        return None;
-    };
-    let name = assignment_name(&assign.left)?;
-    Some((
-        name,
-        (assign.operator == AssignmentOperator::Assign).then_some(&assign.right),
-    ))
+impl super::extract_held_client_flow::Flow<'_> {
+    pub(super) fn apply_assignment(
+        &mut self,
+        active: &mut Vec<super::extract_held_client_hold::Hold>,
+        expr: &Expression<'_>,
+        end: u32,
+    ) {
+        let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(expr) else {
+            return;
+        };
+        if let Some(name) = assignment_name(&assign.left) {
+            let value = (assign.operator == AssignmentOperator::Assign).then_some(&assign.right);
+            self.bind(active, name, value, end);
+        } else {
+            for name in crate::extract::assignment_target_names(&assign.left) {
+                self.bind(active, &name, None, end);
+            }
+        }
+    }
 }
 
 fn call_release_name<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {

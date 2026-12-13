@@ -6,7 +6,7 @@ use no_mistakes::config::v2::schema::{
 
 include!("tests/changed_test_policy.rs");
 
-fn vitest_setup_args(root: PathBuf, changed_file: Vec<PathBuf>) -> PlanArgs {
+pub(super) fn vitest_setup_args(root: PathBuf, changed_file: Vec<PathBuf>) -> PlanArgs {
     PlanArgs {
         framework: Some(TestFramework::Vitest),
         root,

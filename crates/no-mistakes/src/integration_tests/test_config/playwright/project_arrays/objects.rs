@@ -47,7 +47,7 @@ pub(super) fn project_object_options(
             ObjectPropertyKind::ObjectProperty(property) => {
                 let name = crate::ast::property_key_name(&property.key);
                 if property.key.is_computed() && name.is_none() {
-                    obscure_selection(&mut options);
+                    obscure_selection(&mut options, ctx, property.span());
                     deadlines::obscure(
                         &mut options.deadlines,
                         ctx.path,
@@ -66,11 +66,21 @@ pub(super) fn project_object_options(
                 )?;
             }
             ObjectPropertyKind::MethodProperty(property) => {
+                let warning = |key| {
+                    Some(super::super::Patterns::opaque_spread(
+                        property.span(),
+                        ctx.source,
+                        ctx.path,
+                        key,
+                    ))
+                };
                 match crate::ast::property_key_name(&property.key).as_deref() {
-                    Some("testMatch") => options.match_unknown = true,
-                    Some("testIgnore") => options.ignore_unknown = true,
+                    Some("testMatch") => options.test_match = warning("testMatch"),
+                    Some("testIgnore") => options.test_ignore = warning("testIgnore"),
                     Some("testDir") => options.directory_unknown = true,
-                    None if property.key.is_computed() => obscure_selection(&mut options),
+                    None if property.key.is_computed() => {
+                        obscure_selection(&mut options, ctx, property.span())
+                    }
                     _ => {}
                 }
                 if property.kind != ObjectMethodKind::Method
@@ -89,7 +99,7 @@ pub(super) fn project_object_options(
                 } else {
                     if !super::root_spreads::conditional::preserves_selection(&spread.argument, ctx)
                     {
-                        obscure_selection(&mut options);
+                        obscure_selection(&mut options, ctx, spread.span());
                     }
                     deadlines::obscure(
                         &mut options.deadlines,

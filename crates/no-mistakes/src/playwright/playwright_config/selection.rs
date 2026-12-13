@@ -120,12 +120,8 @@ impl<'a> GraphProjects<'a> {
                 root.directory_unknown = resolved.directory_unknown;
                 root.test_dir = resolved.test_dir;
             }
-            if !resolved.match_unknown {
-                root.test_match = resolved.test_match;
-            }
-            if !resolved.ignore_unknown {
-                root.test_ignore = resolved.test_ignore;
-            }
+            root.test_match = resolved.test_match;
+            root.test_ignore = resolved.test_ignore;
         }
         let projects = projects
             .into_iter()

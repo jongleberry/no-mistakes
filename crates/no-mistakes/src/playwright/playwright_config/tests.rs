@@ -135,6 +135,9 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     assert_eq!(config.projects.len(), 1);
     assert_eq!(config.projects[0].test_dir, "desktop");
     assert_eq!(issues.lock().unwrap().len(), 1);
+    let restored = load("restored-matchers.config.ts").unwrap();
+    assert!(restored.matcher_warnings(&root).is_empty());
+    assert_eq!(restored.projects[0].test_match, ["**/*.pw.ts"]);
     let explicit = load("imported-filters-explicit.config.ts").unwrap();
     assert_eq!(explicit.projects[0].test_dir, "browser");
     assert!(explicit.projects[0].test_match.is_empty());

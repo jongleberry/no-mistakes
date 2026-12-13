@@ -72,7 +72,6 @@ pub(super) fn merge_property(
             options.test_dir = directory.ok();
         }
         Some("testMatch") => {
-            options.match_unknown = false;
             options.test_match = Some(Patterns::parse(
                 value,
                 ctx.source,
@@ -82,7 +81,6 @@ pub(super) fn merge_property(
             ));
         }
         Some("testIgnore") => {
-            options.ignore_unknown = false;
             options.test_ignore = Some(Patterns::parse(
                 value,
                 ctx.source,
@@ -96,11 +94,21 @@ pub(super) fn merge_property(
     Ok(())
 }
 
-pub(super) fn obscure_selection(options: &mut Options) {
+pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
     options.directory_error = None;
     options.directory_unknown = true;
-    options.match_unknown = true;
-    options.ignore_unknown = true;
+    options.test_match = Some(Patterns::opaque_spread(
+        span,
+        ctx.source,
+        ctx.path,
+        "testMatch",
+    ));
+    options.test_ignore = Some(Patterns::opaque_spread(
+        span,
+        ctx.source,
+        ctx.path,
+        "testIgnore",
+    ));
 }
 
 pub(super) fn merge_options(base: &mut Options, next: Options) {
@@ -124,12 +132,10 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
             base.test_dir = next.test_dir;
         }
     }
-    if next.test_match.is_some() || next.match_unknown {
-        base.match_unknown = next.match_unknown;
+    if next.test_match.is_some() {
         base.test_match = next.test_match;
     }
-    if next.test_ignore.is_some() || next.ignore_unknown {
-        base.ignore_unknown = next.ignore_unknown;
+    if next.test_ignore.is_some() {
         base.test_ignore = next.test_ignore;
     }
 }

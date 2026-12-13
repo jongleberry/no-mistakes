@@ -66,3 +66,17 @@ fn playwright_opaque_matchers_keep_custom_extension_candidates() {
         "{report}"
     );
 }
+
+#[test]
+fn playwright_nested_matcher_uncertainty_keeps_runner_and_graph_candidates() {
+    let name = "playwright-nested-opaque-pattern";
+    let file = "desktop/orders.pw.ts";
+    let plan = report_for(
+        name,
+        &["tests", "plan", "playwright", "--changed-file", file],
+    );
+    assert_eq!(plan["selected_tests"][0]["test_file"], file, "{plan}");
+    assert!(plan["warnings"].to_string().contains("testMatch"), "{plan}");
+    let graph = report_for(name, &["dependents", "app/orders/page.tsx"]);
+    assert_eq!(graph["files"][0]["path"], file, "{graph}");
+}

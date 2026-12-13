@@ -255,3 +255,28 @@ test("CLI exits 2 with usage on unknown subcommand", () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /usage: consumer-plugin-check\.mts/);
 });
+
+test("only Vouchington migrates PostgreSQL and generates the catalog before check", () => {
+  const { services, steps } = workflow.jobs.check;
+  const condition = "${{ matrix.repo == 'vouchington/vouchington' }}";
+  assert.match(
+    services.postgres.image,
+    /^\$\{\{ matrix\.repo == 'vouchington\/vouchington' && 'ghcr\.io\/vouchington\/dependency-pgvector:pg18@sha256:[a-f0-9]{64}' \|\| '' \}\}$/,
+  );
+  const check = steps.findIndex((step) => step.name === "Run no-mistakes check");
+  const setup = steps.slice(check - 4, check);
+  for (const step of setup) {
+    assert.equal(step.if, condition);
+    assert.equal(step["continue-on-error"], undefined);
+  }
+  const [, install, migrate, generate] = setup;
+  assert.match(install.run, /pnpm install --frozen-lockfile/);
+  assert.equal(migrate.run, "node data-stores/psql/migrate.mts");
+  assert.equal(migrate["working-directory"], "consumer/backend");
+  assert.equal(migrate.env.ENVIRONMENT, "staging");
+  assert.equal(generate.run, "pnpm run db:no-mistakes-catalog");
+  assert.equal(generate["working-directory"], "consumer");
+  assert.match(generate.env.DATABASE_URL, /job.services.postgres.ports\['5432'\]/);
+  assert.equal(generate.env.DATABASE_URL, migrate.env.DATABASE_URL);
+  assert.equal(steps[check].if, undefined);
+});

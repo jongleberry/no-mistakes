@@ -226,6 +226,25 @@ jobs:
       fail-fast: false
       matrix:
         repo: ${{ fromJSON(needs.setup.outputs.repos) }}
+    services:
+      postgres:
+        # An empty service image leaves other consumers without a database.
+        image: ${{ matrix.repo == 'vouchington/vouchington' && 'ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782' || '' }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: voucha_tmp_consumer
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log'
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          --health-start-period 30s
+          --health-start-interval 1s
+          --tmpfs /var/lib/postgresql:rw,size=1g
     steps:
       - name: Download CLI
         timeout-minutes: 3
@@ -253,6 +272,39 @@ jobs:
           echo "consumer: $CONSUMER_REPO@$(git -C consumer rev-parse HEAD)"
           chmod +x "$RUNNER_TEMP/cli/no-mistakes"
           "$RUNNER_TEMP/cli/no-mistakes" --version
+      # vouchington/vouchington#7305 generates the catalog from the migrated schema.
+      - name: Set up Vouchington catalog tooling
+        if: ${{ matrix.repo == 'vouchington/vouchington' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          version: 12
+          runtime: node@26
+          working-directory: consumer
+          cache: false
+          install: false
+      - name: Install Vouchington catalog dependencies
+        if: ${{ matrix.repo == 'vouchington/vouchington' }}
+        timeout-minutes: 6
+        working-directory: consumer
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Migrate Vouchington PostgreSQL
+        if: ${{ matrix.repo == 'vouchington/vouchington' }}
+        timeout-minutes: 3
+        working-directory: consumer/backend
+        env:
+          NODE_ENV: test
+          ENVIRONMENT: staging
+          DATABASE_URL: postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/voucha_tmp_consumer
+        run: node data-stores/psql/migrate.mts
+      - name: Generate Vouchington PostgreSQL catalog
+        if: ${{ matrix.repo == 'vouchington/vouchington' }}
+        timeout-minutes: 2
+        working-directory: consumer
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/voucha_tmp_consumer
+        run: pnpm run db:no-mistakes-catalog
       - name: Run no-mistakes check
         timeout-minutes: 15
         shell: bash

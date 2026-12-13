@@ -29,7 +29,9 @@ The same lookup binds a scalar and its array element type. This includes
 array names such as `_member_key` reported as `member_key[]` and enums that
 an earlier schema on the search path could shadow. A single observed
 role-schema type is still possible. A later `ALTER COLUMN ... TYPE` has its
-own lookup context, even if the spelling stays the same.
+own lookup context, even if the spelling stays the same. A direct view
+projection preserves the original lookup when `CREATE TABLE ... LIKE`
+copies the projected columns, including through aliases.
 
 For built-in arrays, `integer[]` has the exact catalog name `_int4`. A
 collision name such as `__int4` can belong to an application array. A schema

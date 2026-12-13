@@ -50,3 +50,14 @@ ALTER TABLE public.changed_proof ALTER COLUMN proof SET DATA TYPE pg_catalog.xid
 CREATE TABLE public.together (first_id integer, second_id integer, proof integer);
 ALTER TABLE public.together ALTER first_id TYPE _xid8, ALTER second_id TYPE _xid8,
     ALTER proof TYPE pg_catalog.xid8;
+CREATE VIEW public.projected AS SELECT first_id, second_id FROM public.renamed;
+CREATE TABLE public.view_copy (LIKE public.projected);
+CREATE VIEW public.layered AS
+    WITH keys AS (SELECT p.first_id AS a, p.second_id AS b FROM public.projected AS p)
+    SELECT k.a AS first_id, k.b AS second_id, 1 AS revision FROM keys AS k;
+CREATE TABLE public.view_chain (LIKE public.layered);
+CREATE VIEW public.independent AS SELECT first_id, second_id FROM public.copied;
+CREATE TABLE public.view_split (LIKE public.independent);
+DROP VIEW public.independent;
+DROP VIEW public.layered;
+DROP VIEW public.projected;

@@ -47,6 +47,7 @@ impl Source {
                     .map(|column| Output {
                         name: column.name.clone(),
                         kind: OutputType {
+                            statement_step: column.statement_step,
                             data_type: column.data_type.clone(),
                             catalog_array: column.catalog_array.clone(),
                             enum_type: column.enum_type.clone(),

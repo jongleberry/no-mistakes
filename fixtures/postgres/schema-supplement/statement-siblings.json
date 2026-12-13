@@ -112,6 +112,25 @@
         "proof": {"dataType": "xid8", "nullable": true, "ordinalPosition": 3}
       }
     },
+    "view_copy": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.item_key", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "view_chain": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.item_key", "nullable": true, "ordinalPosition": 2},
+        "revision": {"dataType": "integer", "nullable": true, "ordinalPosition": 3}
+      }
+    },
+    "view_split": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.item_key", "nullable": true, "ordinalPosition": 2}
+      }
+    },
     "generated": {
       "columns": {
         "first_id": {"dataType": "public.item_key[]", "nullable": true, "ordinalPosition": 1},

@@ -41,6 +41,7 @@ struct Output {
 
 #[derive(Clone)]
 struct OutputType {
+    statement_step: Option<usize>,
     data_type: String,
     catalog_array: Option<String>,
     enum_type: Option<super::RelationKey>,
@@ -51,7 +52,7 @@ struct OutputType {
 impl Output {
     fn column(self, provenance: &SchemaProvenance) -> SchemaColumn {
         SchemaColumn {
-            statement_step: None,
+            statement_step: self.kind.statement_step,
             name: self.name,
             data_type: self.kind.data_type,
             catalog_array: self.kind.catalog_array,
@@ -171,6 +172,7 @@ fn output_type(
         _ => return None,
     };
     Some(OutputType {
+        statement_step: None,
         data_type: scalar,
         catalog_array: None,
         enum_type: None,

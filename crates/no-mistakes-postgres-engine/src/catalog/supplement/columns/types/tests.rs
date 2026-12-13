@@ -210,6 +210,10 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
             ("column:public.scalar_proof.second_id", "dataType"),
             ("column:public.suffixed.first_id", "dataType"),
             ("column:public.together.second_id", "dataType"),
+            ("column:public.view_chain.first_id", "dataType"),
+            ("column:public.view_chain.second_id", "dataType"),
+            ("column:public.view_copy.first_id", "dataType"),
+            ("column:public.view_copy.second_id", "dataType"),
             ("column:public.witness.second_id", "dataType"),
         ]
     );
@@ -233,6 +237,10 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
     }
     let skipped = supplement.project(CatalogTreatment::Skip).unwrap();
     assert_eq!(skipped.table("legacy").unwrap().columns.len(), 13);
+    assert_eq!(skipped.table("view_split").unwrap().columns.len(), 2);
+    let chain = &skipped.table("view_chain").unwrap().columns;
+    assert_eq!(chain.len(), 1);
+    assert_eq!(chain[0].name, "revision");
     for table in ["upgraded", "changed_proof"] {
         assert_eq!(skipped.table(table).unwrap().columns.len(), 3, "{table}");
     }

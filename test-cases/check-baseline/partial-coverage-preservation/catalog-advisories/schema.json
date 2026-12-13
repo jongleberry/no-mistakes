@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "BadEvents": {
+      "comment": null,
+      "columns": {
+        "created": {
+          "dataType": "timestamp with time zone"
+        }
+      }
+    }
+  }
+}

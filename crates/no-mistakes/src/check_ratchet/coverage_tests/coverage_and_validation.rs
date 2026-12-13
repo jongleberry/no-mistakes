@@ -128,3 +128,39 @@ fn runner_policy_exclude_paths_omits_excluded_workflows_from_ratchet_coverage() 
         .unwrap();
     assert!(observed_true.checked(&entry(".github/workflows")));
 }
+
+#[test]
+fn owner_profile_transfer_rejects_incomplete_non_owner_and_mismatched_profiles() {
+    use no_mistakes_rule_kernel::check_ratchet::{BaselineSite, Coverage};
+    let make_site = |profiles: &[&str]| BaselineSite {
+        diagnostic_file: None,
+        kind: "advisory:postgres-sql-shape-policy".into(),
+        file: "lib/helper.ts".into(),
+        line: Some(1),
+        fingerprint: "a".repeat(32),
+        legacy_fingerprints: Vec::new(),
+        exemption: None,
+        message: None,
+        analysis_profiles: profiles.iter().map(|s| (*s).to_string()).collect(),
+    };
+    let owner_a = BTreeSet::from(["sql-advisory-owner:src/a.ts".to_string()]);
+    assert!(!BaselineCoverage::Incomplete
+        .can_transfer_owner_profile(&make_site(&["sql-advisory-owner:src/b.ts"]), &owner_a));
+
+    let coverage = BaselineCoverage::planned(
+        Path::new("/repo"),
+        &NoMistakesConfig::default(),
+        &CheckFactPlan::default(),
+    )
+    .unwrap();
+    assert!(!coverage.can_transfer_owner_profile(&make_site(&[]), &owner_a));
+    assert!(!coverage.can_transfer_owner_profile(&make_site(&["max:abc"]), &owner_a));
+    assert!(!coverage.can_transfer_owner_profile(
+        &make_site(&["sql-advisory-owner:src/b.ts"]),
+        &BTreeSet::new(),
+    ));
+    assert!(!coverage.can_transfer_owner_profile(
+        &make_site(&["sql-advisory-owner:src/b.ts"]),
+        &BTreeSet::from(["required-predicate-owner:src/a.ts".to_string()]),
+    ));
+}

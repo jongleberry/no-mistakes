@@ -33,7 +33,10 @@ fn site(fp: &str, analysis_profiles: &[&str]) -> BaselineSite {
 }
 
 fn consume(index: &mut EntryIndex, site: BaselineSite) -> Option<BTreeSet<String>> {
-    index.match_sites(&[site]).pop().unwrap()
+    index
+        .match_sites(&[site], &TestCoverage { complete: false })
+        .pop()
+        .unwrap()
 }
 
 #[test]

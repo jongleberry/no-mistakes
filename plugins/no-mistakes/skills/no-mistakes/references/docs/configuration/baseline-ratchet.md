@@ -103,11 +103,19 @@ keep their allowances. For SQL advisories attributed to an imported SQL helper
 (including required-predicate and SQL shape-policy advisories), each executor
 call consumes an allowance while the advisory remains grouped at the helper.
 Refresh records the executor's path in `analysisProfiles` and uses it to check
-whether that allowance was observed. Existing baselines without executor-owner
+whether that allowance was observed. When a covered executor file is renamed or
+moved while the imported helper SQL is unchanged, the new executor path inherits
+the covered allowance and `--write-baseline` updates the recorded owner profile
+in place; partial runs that exclude the old executor never transfer its
+allowance to a new caller. Existing baselines without executor-owner
 profiles or with pre-upgrade advisory fingerprints remain readable on newer
 versions: `no-mistakes check --write-baseline` migrates matched active entries
 to the current prose-free fingerprints and adopts executor-owner profiles while
-continuing to prune stale entries and reject new debt. Because older CLI and
+continuing to prune stale entries and reject new debt. If a pre-upgrade
+ownerless allowance on an imported helper already has all of its callers fixed
+before the first refresh (the helper itself executes no SQL and no uncovered
+file imports it), `check` reports the entry as stale and `--write-baseline`
+prunes it. Because older CLI and
 Node readers cannot match refreshed entries that use the newer fingerprints or
 carry executor-owner profiles, upgrade every reader sharing the baseline before
 committing a refresh, and restore the pre-refresh baseline if rolling back to an

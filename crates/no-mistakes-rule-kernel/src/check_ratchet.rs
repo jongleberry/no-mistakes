@@ -16,6 +16,13 @@ pub trait Coverage {
     fn is_complete(&self) -> bool;
     fn retain_unchecked_profiles(&self, site: &BaselineSite, profiles: &mut BTreeSet<String>);
     fn retain_unchecked_entry(&self, entry: &mut BaselineEntry) -> bool;
+    fn can_transfer_owner_profile(
+        &self,
+        _site: &BaselineSite,
+        _entry_profiles: &BTreeSet<String>,
+    ) -> bool {
+        false
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -102,7 +109,7 @@ impl BaselineReport {
         });
         let mut remaining = EntryIndex::default();
         remaining.extend(baseline);
-        let matches = remaining.match_sites(&sites);
+        let matches = remaining.match_sites(&sites, coverage);
         let mut report = Self {
             baseline_file: file,
             ..Self::default()

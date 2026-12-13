@@ -60,6 +60,19 @@ pub(super) fn catalogs(
         postgres_redundant_index::RULE_ID,
         "postgres-table-shape",
         crate::codebase::rules::postgres_catalog_counts::RULE_ID,
+        "postgres-required-comments",
+        "postgres-column-naming",
+        "postgres-object-naming",
+        "postgres-array-columns",
+        "postgres-column-check-constraints",
+        "postgres-column-requires-trigger",
+        "postgres-duplicate-function-body",
+        "postgres-finite-text-columns",
+        "postgres-key-column-types",
+        "postgres-materialized-view-shape",
+        "postgres-polymorphic-target",
+        "postgres-relational-storage",
+        "postgres-status-with-lifecycle-timestamps",
     ] {
         for rule in config.rule_applications(id) {
             if id == postgres_redundant_index::RULE_ID {

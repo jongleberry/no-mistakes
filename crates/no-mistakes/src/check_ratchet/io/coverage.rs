@@ -35,7 +35,8 @@ impl BaselineRun {
             std::fs::symlink_metadata(path)
                 .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
         });
-        BaselineCoverage::planned(&self.root, config, plan)?
-            .with_observed_advisories(config, files, &deleted, session, directives)
+        Ok(BaselineCoverage::planned(&self.root, config, plan)?
+            .with_observed_advisories(config, files, &deleted, session, directives)?
+            .with_legacy_ownerless_recovery(self.baseline.as_ref(), session))
     }
 }

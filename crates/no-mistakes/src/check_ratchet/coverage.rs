@@ -37,9 +37,11 @@ pub struct SqlScopes {
     no_empty: advisory_scope::NoEmptyScope,
     runner_policy: runner_scope::RunnerPolicyScope,
     allow_audits: BTreeSet<String>,
+    recovered_ownerless: BTreeMap<String, BTreeSet<PathBuf>>,
 }
 use test_no_duplicate_bodies::project_paths::ProjectPaths;
 mod advisory_scope;
+mod legacy_helpers;
 mod profile;
 mod runner_scope;
 mod sql_scopes;
@@ -72,6 +74,7 @@ impl BaselineCoverage {
                 no_empty: advisory_scope::NoEmptyScope::new(root, config)?,
                 runner_policy: runner_scope::RunnerPolicyScope::new(root, config)?,
                 allow_audits: crate::codebase::rules::allow_audit::baseline_profiles(root, config),
+                recovered_ownerless: BTreeMap::new(),
             }),
         })
     }
@@ -120,7 +123,9 @@ impl BaselineCoverage {
             let native = kind != "unproven-query"
                 && *native_sql
                 && scopes.native_covers(advisory, &path, &entry.file, false);
-            native || scopes.embedded_covers(advisory, &path, &entry.file)
+            native
+                || scopes.embedded_covers(advisory, &path, &entry.file)
+                || advisory.is_some_and(|rule| scopes.recovered_ownerless_covers(rule, &path))
         } else if let Some(rule) = advisory {
             scopes.rule_covers(rule, &path)
         } else {
@@ -154,4 +159,41 @@ impl Coverage for BaselineCoverage {
         }
         true
     }
+
+    fn can_transfer_owner_profile(
+        &self,
+        site: &BaselineSite,
+        entry_profiles: &BTreeSet<String>,
+    ) -> bool {
+        let Self::Complete { scopes, .. } = self else {
+            return false;
+        };
+        let Some(prefix) = single_owner_prefix(&site.analysis_profiles) else {
+            return false;
+        };
+        if entry_profiles.is_empty()
+            || !entry_profiles
+                .iter()
+                .all(|profile| profile.starts_with(prefix))
+        {
+            return false;
+        }
+        let path = scopes.root.join(&site.file);
+        entry_profiles
+            .iter()
+            .all(|profile| scopes.profile_covers(&site.kind, profile, &path, &site.file))
+    }
+}
+
+fn single_owner_prefix(profiles: &BTreeSet<String>) -> Option<&'static str> {
+    if profiles.len() != 1 {
+        return None;
+    }
+    let profile = profiles.iter().next()?;
+    [
+        super::SQL_ADVISORY_OWNER_PROFILE,
+        super::REQUIRED_PREDICATE_OWNER_PROFILE,
+    ]
+    .into_iter()
+    .find(|prefix| profile.starts_with(prefix))
 }

@@ -178,3 +178,154 @@ fn broad_sql_include_skips_non_sql_files_for_sql_extension_rules() {
     assert_eq!(report["baselineRatchet"]["new"], json!([]), "{report}");
     assert_eq!(report["baselineRatchet"]["stale"], json!([]), "{report}");
 }
+
+#[test]
+fn legacy_ownerless_imported_advisory_recovers_when_caller_is_already_fixed() {
+    let fixture = fixture("partial-coverage-preservation/imported-advisory-owner");
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let baseline = root.join(".no-mistakes-baseline.json");
+    fs::copy(root.join("legacy-ownerless-baseline.json"), &baseline).unwrap();
+    let kind = "advisory:postgres-sql-shape-policy";
+
+    // While the broken caller is excluded, keep the pre-upgrade ownerless allowance.
+    let (status, excluded) = check(
+        root,
+        &["--config", "caller-excluded.yml", "--write-baseline"],
+    );
+    assert_eq!(status, 0, "{excluded}");
+    let preserved: Value = serde_json::from_str(&fs::read_to_string(&baseline).unwrap()).unwrap();
+    assert_eq!(preserved["entries"].as_array().unwrap().len(), 1);
+
+    // Fixing the caller before ever refreshing lets check report stale and prune on refresh.
+    fs::copy(
+        root.join("replacement/caller.ts"),
+        root.join("src/caller.ts"),
+    )
+    .unwrap();
+    let (status, stale) = check(root, &[]);
+    assert_eq!(status, 1, "{stale}");
+    assert_eq!(
+        stale["baselineRatchet"]["counts"][kind]["stale"], 1,
+        "{stale}"
+    );
+    let (status, refreshed) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+    let pruned: Value = serde_json::from_str(&fs::read_to_string(&baseline).unwrap()).unwrap();
+    assert_eq!(pruned["entries"], json!([]));
+
+    fs::copy(fixture.join("src/caller.ts"), root.join("src/caller.ts")).unwrap();
+    let (status, recurred) = check(root, &[]);
+    assert_eq!(status, 1, "{recurred}");
+    assert_eq!(
+        recurred["baselineRatchet"]["counts"][kind]["new"], 1,
+        "{recurred}"
+    );
+}
+
+#[test]
+fn imported_sql_advisory_transfers_allowance_when_caller_is_renamed() {
+    let fixture = fixture("partial-coverage-preservation/imported-advisory-owner");
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let baseline = root.join(".no-mistakes-baseline.json");
+    let kind = "advisory:postgres-sql-shape-policy";
+
+    let (status, initial) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    assert_eq!(
+        initial["baselineRatchet"]["counts"][kind]["baselined"], 1,
+        "{initial}"
+    );
+
+    // Renaming the covered caller inherits the allowance instead of failing CI.
+    fs::rename(
+        root.join("src/caller.ts"),
+        root.join("src/renamed-caller.ts"),
+    )
+    .unwrap();
+    let (status, renamed) = check(root, &[]);
+    assert_eq!(status, 0, "{renamed}");
+    assert_eq!(
+        renamed["baselineRatchet"]["counts"][kind],
+        json!({"baselined": 1, "exempted": 0, "new": 0, "stale": 0}),
+        "{renamed}"
+    );
+    let (status, refreshed) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+    let updated: Value = serde_json::from_str(&fs::read_to_string(&baseline).unwrap()).unwrap();
+    assert_eq!(
+        updated["entries"][0]["analysisProfiles"],
+        json!(["sql-advisory-owner:src/renamed-caller.ts"])
+    );
+
+    // A partial run excluding the recorded owner must not let a new caller steal its slot.
+    fs::copy(
+        fixture.join("src/caller.ts"),
+        root.join("replacement/caller.ts"),
+    )
+    .unwrap();
+    let (status, partial) = check(root, &["--config", "replacement-only.yml"]);
+    assert_eq!(status, 1, "{partial}");
+    assert_eq!(
+        partial["baselineRatchet"]["counts"][kind]["new"], 1,
+        "{partial}"
+    );
+    assert_eq!(partial["baselineRatchet"]["stale"], json!([]), "{partial}");
+}
+
+#[test]
+fn remaining_catalog_rules_prune_when_resolved_and_preserve_when_excluded() {
+    let fixture = fixture("partial-coverage-preservation/catalog-advisories");
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let baseline = root.join(".no-mistakes-baseline.json");
+    let kinds = [
+        "advisory:postgres-required-comments",
+        "advisory:postgres-column-naming",
+        "advisory:postgres-object-naming",
+    ];
+
+    let (status, initial) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    for kind in kinds {
+        assert_eq!(
+            initial["baselineRatchet"]["counts"][kind]["baselined"], 1,
+            "{kind}: {initial}"
+        );
+    }
+
+    fs::copy(
+        root.join("replacement/schema.json"),
+        root.join("schema.json"),
+    )
+    .unwrap();
+    let (status, excluded) = check(root, &["--config", "rule-excluded.yml", "--write-baseline"]);
+    assert_eq!(status, 0, "{excluded}");
+    let preserved: Value = serde_json::from_str(&fs::read_to_string(&baseline).unwrap()).unwrap();
+    assert_eq!(preserved["entries"].as_array().unwrap().len(), 3);
+
+    let (status, stale) = check(root, &[]);
+    assert_eq!(status, 1, "{stale}");
+    for kind in kinds {
+        assert_eq!(
+            stale["baselineRatchet"]["counts"][kind]["stale"], 1,
+            "{kind}: {stale}"
+        );
+    }
+
+    let (status, refreshed) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+    let pruned: Value = serde_json::from_str(&fs::read_to_string(&baseline).unwrap()).unwrap();
+    assert_eq!(pruned["entries"], json!([]));
+
+    fs::copy(fixture.join("schema.json"), root.join("schema.json")).unwrap();
+    let (status, recurred) = check(root, &[]);
+    assert_eq!(status, 1, "{recurred}");
+    for kind in kinds {
+        assert_eq!(
+            recurred["baselineRatchet"]["counts"][kind]["new"], 1,
+            "{kind}: {recurred}"
+        );
+    }
+}

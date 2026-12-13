@@ -1,4 +1,4 @@
-use super::{BaselineEntry, BaselineSite};
+use super::{BaselineEntry, BaselineSite, Coverage};
 use std::collections::{BTreeMap, BTreeSet};
 
 type EntryKey = (String, String, String);
@@ -19,9 +19,32 @@ impl EntryIndex {
         }
     }
 
-    pub(super) fn match_sites(&mut self, sites: &[BaselineSite]) -> Vec<Option<BTreeSet<String>>> {
+    pub(super) fn match_sites(
+        &mut self,
+        sites: &[BaselineSite],
+        coverage: &impl Coverage,
+    ) -> Vec<Option<BTreeSet<String>>> {
         let mut matches = vec![None; sites.len()];
-        self.match_pass(sites, &mut matches, |site| Some(site.fingerprint.as_str()));
+        self.match_all_tiers(sites, &mut matches, |entry, site| {
+            profile_rank(entry, &site.analysis_profiles)
+        });
+        if coverage.is_complete() {
+            self.match_all_tiers(sites, &mut matches, |entry, site| {
+                coverage
+                    .can_transfer_owner_profile(site, entry)
+                    .then_some(0)
+            });
+        }
+        matches
+    }
+
+    fn match_all_tiers(
+        &mut self,
+        sites: &[BaselineSite],
+        matches: &mut [Option<BTreeSet<String>>],
+        rank: impl Fn(&BTreeSet<String>, &BaselineSite) -> Option<u8>,
+    ) {
+        self.match_pass(sites, matches, None, &rank);
         let max_legacy = sites
             .iter()
             .filter(|site| site.exemption.is_none())
@@ -29,28 +52,28 @@ impl EntryIndex {
             .max()
             .unwrap_or(0);
         for tier in 0..max_legacy {
-            self.match_pass(sites, &mut matches, |site| {
-                site.legacy_fingerprints
-                    .get(tier)
-                    .map(String::as_str)
-                    .filter(|&legacy| legacy != site.fingerprint.as_str())
-            });
+            self.match_pass(sites, matches, Some(tier), &rank);
         }
-        matches
     }
 
-    fn match_pass<'a>(
+    fn match_pass(
         &mut self,
-        sites: &'a [BaselineSite],
+        sites: &[BaselineSite],
         matches: &mut [Option<BTreeSet<String>>],
-        fingerprint: impl Fn(&'a BaselineSite) -> Option<&'a str>,
+        tier: Option<usize>,
+        rank: &impl Fn(&BTreeSet<String>, &BaselineSite) -> Option<u8>,
     ) {
         let mut groups: BTreeMap<_, Vec<_>> = BTreeMap::new();
         for (index, site) in sites.iter().enumerate() {
             if site.exemption.is_some() || matches[index].is_some() {
                 continue;
             }
-            let Some(fp) = fingerprint(site) else {
+            let Some(fp) = tier.map_or(Some(site.fingerprint.as_str()), |tier| {
+                site.legacy_fingerprints
+                    .get(tier)
+                    .map(String::as_str)
+                    .filter(|&legacy| legacy != site.fingerprint.as_str())
+            }) else {
                 continue;
             };
             groups
@@ -63,7 +86,7 @@ impl EntryIndex {
                 continue;
             };
             group.sort_by_key(|&site| &sites[site].analysis_profiles);
-            match_group(counts, sites, &group, matches);
+            match_group(counts, sites, &group, matches, rank);
         }
     }
 
@@ -115,6 +138,7 @@ fn match_group(
     sites: &[BaselineSite],
     group: &[usize],
     matches: &mut [Option<BTreeSet<String>>],
+    rank: &impl Fn(&BTreeSet<String>, &BaselineSite) -> Option<u8>,
 ) {
     let mut buckets: Vec<_> = counts.iter_mut().filter(|(_, count)| **count > 0).collect();
     let mut occupants = vec![Vec::new(); buckets.len()];
@@ -126,8 +150,7 @@ fn match_group(
                 .iter()
                 .enumerate()
                 .filter_map(|(id, (profiles, _))| {
-                    profile_rank(profiles, &sites[site].analysis_profiles)
-                        .map(|rank| (rank, profiles.len(), id))
+                    rank(profiles, &sites[site]).map(|rank| (rank, profiles.len(), id))
                 })
                 .collect();
             eligible.sort_unstable();

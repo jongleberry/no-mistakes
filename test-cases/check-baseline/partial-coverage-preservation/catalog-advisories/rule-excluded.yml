@@ -1,0 +1,26 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    severity: advisory
+    exclude: ['schema.json']
+    options:
+      schemaCatalogPath: schema.json
+      objects: [table]
+  - rule: postgres-column-naming
+    scope: repository
+    severity: advisory
+    exclude: ['schema.json']
+    options:
+      schemaCatalogPath: schema.json
+      typeRules:
+        - types: ['timestamp with time zone']
+          namePattern: '_at$'
+  - rule: postgres-object-naming
+    scope: repository
+    severity: advisory
+    exclude: ['schema.json']
+    options:
+      schemaCatalogPath: schema.json
+      patterns:
+        table: '^[a-z][a-z0-9_]*$'

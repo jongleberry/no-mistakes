@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "events": {
+      "comment": "Recorded domain events for audit reporting.",
+      "columns": {
+        "created_at": {
+          "dataType": "timestamp with time zone"
+        }
+      }
+    }
+  }
+}

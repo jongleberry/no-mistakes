@@ -39,6 +39,20 @@ impl SqlScopes {
             }))
     }
 
+    pub(super) fn embedded_options_for(&self, rule: &str) -> Vec<&EmbeddedSqlOptions> {
+        self.max
+            .values()
+            .filter(|(_, scans)| scans.iter().any(|scan| scan.rule_id == rule))
+            .map(|(options, _)| options)
+            .collect()
+    }
+
+    pub(super) fn recovered_ownerless_covers(&self, rule: &str, path: &Path) -> bool {
+        self.recovered_ownerless.get(rule).is_some_and(|paths| {
+            paths.contains(&crate::codebase::ts_resolver::normalize_path(path))
+        })
+    }
+
     pub(super) fn rule_covers(&self, rule: &str, path: &Path) -> bool {
         if let Some(covered) = self.observed_advisories.covers(rule, path) {
             return covered;

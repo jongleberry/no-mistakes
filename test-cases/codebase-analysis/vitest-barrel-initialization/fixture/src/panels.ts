@@ -5,14 +5,8 @@ function readPanelHelper() {
 }
 
 const Panel = class Internal {
-  accessor status = ' ready '.trim()
   accessor value = readFileSync('src/panel.txt', 'utf8')
   accessor helper = readPanelHelper()
-  accessor dynamic = (this as Record<string, () => string>)['loadDynamic']()
-
-  loadDynamic() {
-    return readFileSync('src/panel-dynamic.txt', 'utf8')
-  }
 }
 
 export function makePanel() {

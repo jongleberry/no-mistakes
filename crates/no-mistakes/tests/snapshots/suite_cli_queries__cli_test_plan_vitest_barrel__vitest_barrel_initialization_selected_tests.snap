@@ -31,7 +31,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
               "call_sites": [
                 {
                   "call_kind": "read-file-sync",
-                  "line": 31
+                  "line": 25
                 }
               ]
             },
@@ -221,7 +221,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
               "call_sites": [
                 {
                   "call_kind": "read-file-sync",
-                  "line": 9
+                  "line": 8
                 }
               ]
             },
@@ -296,17 +296,17 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
       ]
     }
   ],
-  "src/panel-dynamic.txt": [
+  "src/dynamic-panel.txt": [
     {
       "test_file": "tests/panel.test.ts",
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "src/panel-dynamic.txt",
+          "changed_file": "src/dynamic-panel.txt",
           "path": [
-            "src/panel-dynamic.txt",
-            "src/panels.ts",
-            "src/display.ts#Child",
+            "src/dynamic-panel.txt",
+            "src/dynamic-panels.ts",
+            "src/display.ts#makeDynamicPanel",
             "tests/panel.test.ts"
           ],
           "via": [
@@ -317,11 +317,61 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           "via_details": [
             {
               "type": "resource",
-              "consumer_file": "src/panels.ts",
+              "consumer_file": "src/dynamic-panels.ts",
               "call_sites": [
                 {
                   "call_kind": "read-file-sync",
-                  "line": 14
+                  "line": 15
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/dynamic-sibling.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/dynamic-sibling.txt",
+          "path": [
+            "src/dynamic-sibling.txt",
+            "src/dynamic-panels.ts",
+            "src/display.ts#makeDynamicPanel",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/dynamic-panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 4
                 }
               ]
             },

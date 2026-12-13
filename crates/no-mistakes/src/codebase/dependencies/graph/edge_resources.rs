@@ -40,11 +40,17 @@ fn collect_timed_resource_edges(
             if file_facts.resource_calls.is_empty() && file_facts.resource_diagnostics.is_empty() {
                 return (Vec::new(), Vec::new());
             }
-            let reachability = ResourceReachability::new(file_facts);
+            // Start from exported and factory-reached scopes. When any reached
+            // scope makes an unresolved call, keep the file-wide fallback so
+            // sibling classes constructed through that call are never omitted;
+            // narrowing applies only when reached scopes have no unknown calls.
+            let reachable = import_scopes(file_facts, ImportRoots::Exported);
             let diagnostics = file_facts
                 .resource_diagnostics
                 .iter()
-                .filter(|diagnostic| reachability.allows_diagnostic(diagnostic))
+                .filter(|diagnostic| {
+                    resource_diagnostic_is_reachable(diagnostic, file_facts, &reachable)
+                })
                 .map(|diagnostic| ResourceGraphDiagnostic {
                     consumer: consumer.clone(),
                     kind: diagnostic.kind,
@@ -55,7 +61,7 @@ fn collect_timed_resource_edges(
             let calls = file_facts
                 .resource_calls
                 .iter()
-                .filter(|call| reachability.allows_call(call))
+                .filter(|call| resource_is_reachable(call, file_facts, &reachable))
                 .map(|call| ResolvedResourceCall {
                     consumer: consumer.clone(),
                     eager: trace_initialization

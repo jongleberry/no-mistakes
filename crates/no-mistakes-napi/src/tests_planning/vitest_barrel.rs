@@ -70,7 +70,12 @@ fn tests_plan_json_distinguishes_vitest_data_and_initialization() {
             json!(["tests/panel.test.ts"]),
         ),
         (
-            "src/panel-dynamic.txt",
+            "src/dynamic-panel.txt",
+            ".no-mistakes.yml",
+            json!(["tests/panel.test.ts"]),
+        ),
+        (
+            "src/dynamic-sibling.txt",
             ".no-mistakes.yml",
             json!(["tests/panel.test.ts"]),
         ),

@@ -1,14 +1,11 @@
 # ESLint And Oxlint Rules
 
 `eslint-plugin-no-mistakes` keeps local source patterns deterministic and easy
-to review. Use `configs.recommended` for the baseline rules and
-`configs.strict` for the broader set; both presets and installation are
-documented in [`eslint-plugin`](../eslint-plugin.md).
+to review. `configs.recommended` covers the baseline rules and
+`configs.strict` includes a broader set.
 
-Every rule page states the reason for the rule, exact disallowed and allowed
-forms, options, fix guidance, suppression, and related rules. Rules with
-options are configured through normal ESLint rule options; the exhaustive
-cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-options).
+Each page explains why the rule exists and shows disallowed and allowed
+forms. The packaged skill covers options, fixes and suppressions.
 
 ## Async and module boundaries
 

@@ -139,7 +139,8 @@ JSON-LD, or `structuredDataMessage?: string` for a custom diagnostic. Both
 accept nonempty strings; either enables raw JSON-LD reports, and the custom
 message wins when both are set. Inline-id exemptions do not bypass this
 opt-in. Scope adoption with flat-config `files` and `ignores`, including an
-ignore for the wrapper implementation.
+ignore for the wrapper implementation. See the
+[rule and example](eslint-rules/nextjs-no-manual-script-tags.md).
 
 ### `no-banned-import-outside-allowed-paths`
 
@@ -183,7 +184,7 @@ files (empty `checkedPathPatterns` checks every file).
 ### `playwright-no-voided-locator`
 
 Opt-in. Reports Playwright locators discarded by `void` or a bare expression
-statement. This rule has no options.
+statement. This rule has no options. See [the rule reference](eslint-rules/playwright-no-voided-locator.md).
 
 ### `playwright-literals`
 
@@ -201,7 +202,7 @@ statement. This rule has no options.
 Opt-in. Requires an awaited web-first assertion or URL wait after navigation
 in direct callbacks registered with the imported Playwright `test`.
 Use the [Rust check](../rules/playwright-test-flow.md) for shared fixtures and
-imported page objects.
+imported page objects. See the [ESLint rule](eslint-rules/playwright-assert-after-navigation.md).
 
 ### `playwright-require-interaction`
 
@@ -210,7 +211,7 @@ Use `allowTags` to set the literal tags that opt out on tests or enclosing
 suites. The default is `["@smoke"]`. The lint skips tests with an applicable
 direct `beforeEach` or `beforeAll` hook. Use the
 [Rust check](../rules/playwright-test-flow.md) for shared fixtures and imported
-page objects.
+page objects. See the [ESLint rule](eslint-rules/playwright-require-interaction.md).
 
 ### `playwright-no-absence-only-assertions`
 
@@ -225,7 +226,8 @@ assertions in enclosing same-file `beforeEach` hooks are included.
 defaults to `[]` and admits additional modules exporting Playwright `test`,
 `expect`, or `mergeTests`. `positiveAssertionHelpers?: string[]` defaults to `[]`
 and names helper functions or methods that perform positive UI assertions. The
-plugin exports `PlaywrightNoAbsenceOnlyAssertionsOptions`.
+plugin exports `PlaywrightNoAbsenceOnlyAssertionsOptions`. See
+[the rule reference](eslint-rules/playwright-no-absence-only-assertions.md).
 
 ### `playwright-no-browser-new-page`
 
@@ -241,7 +243,8 @@ CommonJS `const` bindings, destructured helpers and namespace members.
 `message?: string` customizes definite `browser.newPage()` diagnostics. The
 plugin exports `PlaywrightNoBrowserNewPageOptions` and
 `PlaywrightRuleUnanalyzable`. `PlaywrightNoBrowserNewPageUnanalyzable` is a
-deprecated alias of that type and is removed in 0.111.0.
+deprecated alias of that type and is removed in 0.111.0. See
+[the rule reference](eslint-rules/playwright-no-browser-new-page.md).
 
 ### `playwright-no-hoisted-unique-token`
 
@@ -253,13 +256,14 @@ deprecated alias of that type and is removed in 0.111.0.
 `scrollHelper?: string` (default `""`), and optional
 `sentinelLocatorNames?: string[]` and `sentinelTestIds?: string[]` to check
 `scrollIntoViewIfNeeded()` on configured pagination sentinels.
+See [the rule reference](eslint-rules/playwright-no-raw-scroll-pagination.md).
 
 ### `playwright-no-swallowed-visibility`
 
 Opt-in. Not enabled by `configs.recommended` or `configs.strict`. `methods`
 replaces the default `isVisible`, `isHidden`, `isEnabled`, and `isChecked`
 list. `message` replaces the report text. File scope stays on the flat-config
-`files` glob.
+`files` glob. See [the rule reference](eslint-rules/playwright-no-swallowed-visibility.md).
 
 ### `playwright-require-exported-component-attribute`
 
@@ -312,6 +316,8 @@ property. To get a judged report, move the builder to a local non-exported
 configured tag. It also abstains when a caller parameter or bound local is untyped,
 `Promise`-typed, `any`, `unknown`, `object`, a Promise-compatible type
 literal, or unresolved, and when the result is only tested for truthiness.
+See
+[the rule reference](eslint-rules/postgres-no-async-sql-builder.md).
 
 ### `postgres-no-correlated-sql-builder`
 
@@ -326,6 +332,8 @@ chaining. The plugin exports `PostgresNoCorrelatedSqlBuilderOptions`. A
 repeated `if` that appends a string,
 untagged template, or configured tag to one builder for one selector suggests
 one switch that returns a complete statement and throws in `default`.
+See
+[the rule reference](eslint-rules/postgres-no-correlated-sql-builder.md).
 
 ### `postgres-no-executor-adapter`
 
@@ -338,7 +346,7 @@ templates expose SQL in `"forwarding-only"` mode), and `mode?: "all" |
 "forwarding-only"` (default `"all"`; that mode reports a call that omits an
 optional field, such as `put(tx, { id: row.id })`. The opt-in mode reports
 forwarding callbacks and hidden SQL paths, and treats that omission as
-undefined).
+undefined). See the [rule reference](eslint-rules/postgres-no-executor-adapter.md).
 
 `nonWritingCallees?: { module: string, export: string }[]` defaults to empty.
 Each `module` and `export` pair trusts the exact named import or `export: "default"`
@@ -367,13 +375,14 @@ receivers; both default to `[]`. `trustedSqlTags` accepts shared `module` /
 `name` entries and defaults to `[]`. With a module, `.query` needs a proven
 receiver. A non-literal key into a `const` object of identifier strings, used as
 that executor's SQL argument, suggests a switch with one `return` per entry
-and a throwing `default`.
+and a throwing `default`. See
+[the rule reference](eslint-rules/postgres-no-nonliteral-sql-registry-key.md).
 
 ### `no-unbounded-drain-loop`
 
 Require a maximum batch count or deadline when a database loop only stops
 on an empty result. Enable it with the executor import options in the
-rule documentation.
+[rule documentation](eslint-rules/no-unbounded-drain-loop.md).
 
 ### `postgres-no-unbounded-query-fanout`
 
@@ -403,7 +412,8 @@ quiet, such as a cheap local logger. `extraModules?: string[]` adds exact
 `Pool` module names to `pg`. `poolFactories?: string[]` names calls that
 return a pool. `transactionHelpers?: string[]` names calls whose callback
 holds a client; the default is none. A helper imported from another file stays
-quiet unless its module is external.
+quiet unless its module is external. See
+[the rule reference](eslint-rules/postgres-no-external-call-while-holding-client.md).
 
 ### `postgres-no-pool-query-while-holding-client`
 
@@ -413,7 +423,8 @@ that may check out a connection. `extraModules?: string[]` adds exact `Pool`
 module names to `pg`. `poolFactories?: string[]` names calls that return a
 pool, including an imported factory. `transactionHelpers?: string[]` names
 calls whose callback holds a client; the default is none. A helper imported
-from another file stays quiet unless one of those options names it.
+from another file stays quiet unless one of those options names it. See
+[the rule reference](eslint-rules/postgres-no-pool-query-while-holding-client.md).
 
 ### `postgres-pool-requires-error-listener`
 
@@ -421,7 +432,8 @@ Opt-in. `extraModules?: string[]` defaults to `[]` and adds exact compatible
 module names to the built-in `pg` module. A pool needs a same-module
 `on("error", ...)`, `once`, or `addListener` registration on its own binding or
 class member. Both ECMAScript imports and literal CommonJS `require` calls are
-supported.
+supported. See [the rule reference](eslint-rules/postgres-pool-requires-error-listener.md)
+for supported patterns and fixes.
 
 ### `react-no-nullish-react-node`
 
@@ -454,7 +466,8 @@ Reports tests that read a static non-fixture file only to assert literals in its
 text or parsed fields; exempts cross-file invariants, executed scripts, fixtures,
 and files written by the test. `no-mistakes-disable-*` directives require a
 nonempty reason after `--`. The plugin exports `TestNoConfigMirrorAssertionOptions`
-and `TestNoConfigMirrorParser`.
+and `TestNoConfigMirrorParser`. See
+[the rule reference](eslint-rules/test-no-config-mirror-assertion.md).
 
 ### `test-no-fixed-temp-paths`
 
@@ -465,7 +478,8 @@ disposable variants, are allowed. Files that mock the filesystem with
 `jest.mock` are exempt. `vi.mock` does not exempt `require()`-based calls.
 `unanalyzable?: "finding" | "ignore"`
 defaults to `"finding"` when an `fs` binding comes from a non-static
-`require`.
+`require`. See
+[the rule reference](eslint-rules/test-no-fixed-temp-paths.md).
 
 ### `test-no-nullish-tolerant-assertion`
 
@@ -477,7 +491,8 @@ Opt-in syntactic rule (no options) with ESLint and Oxlint parity. Reports
 `constructed-instanceof` (`expect(new ...).toBeInstanceOf(...)`),
 `resolves-not-to-throw` (`expect(...).resolves.not.toThrow()`), and `same-call`
 (`expect(fn(args)).toBe(fn(args))`). Disable comments require a non-empty
-`-- <reason>`.
+`-- <reason>`. See
+[the rule reference](eslint-rules/test-no-nullish-tolerant-assertion.md).
 
 ### `test-no-shared-state`
 
@@ -494,13 +509,16 @@ declaration annotations. `allow` defaults to `[]` and accepts `skip`,
 wrappers stay bound; `testModules` names import specifiers whose exported
 `test` is Playwright's, matching the specifier as written.
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`.
+See [the rule reference](eslint-rules/test-no-skips.md) for import matching,
+table callbacks, configuration, and `no-mistakes` suppression directives.
 
 ### `test-no-style-class-assertion`
 
 Opt-in with no rule-local options. Reports Vitest and Jest assertions on
 `className`, `toHaveClass(...)`, `classList.contains(...)`, and
 `getAttribute("class")` in test filenames, with no default class exemptions.
-`no-mistakes-disable-*` directives require a non-empty `-- <reason>`.
+`no-mistakes-disable-*` directives require a non-empty `-- <reason>`. See
+[the rule reference](eslint-rules/test-no-style-class-assertion.md).
 
 ### `test-no-typed-enqueue-fake`
 
@@ -512,6 +530,7 @@ and Jest mock constructors and mock wrapper types (`Mock<...>` and
 `typeof` on a namespace member and `Parameters<typeof enqueueEmail>`. It also
 reports `vi.mocked` and `jest.mocked` casts of matching imports.
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`.
+See [the rule reference](eslint-rules/test-no-typed-enqueue-fake.md).
 
 ### `test-no-unfailable-assertion`
 
@@ -534,7 +553,8 @@ services to JS plugins even with `--type-aware`, so the rule writes a
 once-per-run `stderr` notice under Oxlint while any type-based code remains
 enabled (set those three codes to `"off"` in `severities` to silence it, and
 run typed ESLint with `parserOptions.projectService` to enforce them). Disable
-comments require a non-empty `-- <reason>`.
+comments require a non-empty `-- <reason>`. See
+[the rule reference](eslint-rules/test-no-unfailable-assertion.md).
 
 ### `test-no-wall-time-assertions`
 
@@ -542,14 +562,15 @@ Opt-in. `allowedPaths?: string[]` defaults to `[]` and exempts benchmark paths
 using globs relative to the ESLint working directory. Numeric bounds on elapsed
 `Date.now()` or `performance.now()` values are reported in test filenames;
 files that call Vitest or Jest fake timers are exempt.
-`unanalyzable?: "finding" | "ignore"` defaults to `"finding"`.
+`unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. See
+[the rule reference](eslint-rules/test-no-wall-time-assertions.md).
 
 ### `ts-no-const-aliases`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. Differently
 named `const` aliases and value import-equals aliases are reported. A
 qualified or `require()` import-equals is unanalyzable instead of a silent
-pass.
+pass. See [the rule reference](eslint-rules/ts-no-const-aliases.md).
 
 ### `ts-no-export-renaming`
 
@@ -558,7 +579,8 @@ pass.
 `unanalyzable?: "finding" | "ignore"` (default `"finding"`). `export import`
 and CommonJS `exports.Name` / `module.exports.Name` assignments are renames
 when the names differ. A right-hand side that is not one identifier is
-unanalyzable instead of a silent pass.
+unanalyzable instead of a silent pass. See
+[the rule reference](eslint-rules/ts-no-export-renaming.md).
 
 ### `ts-preserve-null-option-defaults`
 
@@ -591,7 +613,8 @@ module.exports = [
 ];
 ```
 
-
+See the [ESLint rule index](eslint-rules/README.md) for behavior, fixes, and
+suppression guidance.
 
 Executor import matching has no module default. Set `importSpecifier` explicitly
 to your database module to enable default `query`, `read`, and `write` names.
@@ -621,29 +644,33 @@ Reviewed helper export roles distinguish assertions from opaque registrars;
 builtin SDK and known registrar identities cannot be overridden. Under finding
 policy, `effectiveSlot` reports unproved inherited registration deadlines/latches,
 even when subsequent local slow operations are legal. This is not canonical
-cross-file owner proof.
+cross-file owner proof. See [the rule reference](eslint-rules/playwright-test-timeout-cap.md).
 
 ### `no-vitest-sequential`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"` when a sequential
 registration's Vitest binding comes from a non-static `require`. A static
 `require("vitest")` and `import = require("vitest")` are runners for `test`,
-`it`, and `describe`. Vitest's default import is not a runner.
+`it`, and `describe`. Vitest's default import is not a runner. See
+[the rule reference](eslint-rules/no-vitest-sequential.md).
 
 ### `vitest-mock-test-file-naming`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"` when a module
-mock's `vi` or `jest` binding comes from a non-static `require`.
+mock's `vi` or `jest` binding comes from a non-static `require`. See
+[the rule reference](eslint-rules/vitest-mock-test-file-naming.md).
 
 ### `test-no-delayed-rejects`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"` when a
-`.rejects` matcher's `expect` comes from a non-static `require`.
+`.rejects` matcher's `expect` comes from a non-static `require`. See
+[the rule reference](eslint-rules/test-no-delayed-rejects.md).
 
 ### `test-no-error-message-matching`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"` when an
-assertion's `expect` comes from a non-static `require`.
+assertion's `expect` comes from a non-static `require`. See
+[the rule reference](eslint-rules/test-no-error-message-matching.md).
 
 ### `vitest-timeout-cap`
 
@@ -665,6 +692,8 @@ unresolved configuration values to a separate effective runner policy without
 changing known-invalid findings or those outside configuration.
 Same-module constants, aliases, config callbacks with a single return,
 object/array spreads and effective `mergeConfig` precedence are supported.
+See [the rule reference](eslint-rules/vitest-timeout-cap.md) for limits and
+`no-mistakes` file/line/next-line suppressions.
 
 ### `gh-api-argument-safety`
 
@@ -672,12 +701,12 @@ Opt-in literal GitHub CLI API argv checks. `wrappers` entries select `callee`,
 `argumentPosition`, and `includesApi`; `factoryWrappers` entries select a
 `factory`, `method`, `argumentPosition`, and `includesApi` on an immediate
 `factory(...).method([...])` receiver; `endpointMessage` and `methodMessage`
-customize diagnostics.
+customize diagnostics. See [the rule reference](eslint-rules/gh-api-argument-safety.md).
 
 ### `no-argv-main-guard`
 
 Opt-in, scope-aware main-module guard lint. Its optional `message` customizes
-entrypoint guidance; see the rule reference.
+entrypoint guidance; see [the rule reference](eslint-rules/no-argv-main-guard.md).
 
 ### `no-locale-less-date-format`
 
@@ -695,6 +724,7 @@ when a configured constructor namespace comes from an unread import or
 `require()`. Supports `no-mistakes-disable-*` directives.
 Use flat-config `files`/`ignores` for scope. Direct helper calls are not checked.
 The plugin exports `NoLocaleLessDateFormatOptions` for TypeScript configuration.
+See [the rule reference](eslint-rules/no-locale-less-date-format.md).
 
 ### `no-comment-phrases`
 
@@ -702,6 +732,7 @@ Opt-in comment-phrase lint. `patterns` entries set `pattern`, optional `flags`,
 and an optional scoped `message`; a top-level `message` is the fallback.
 `requireSuppressionReason` defaults off and, when true, requires a nonempty
 reason on this rule's `no-mistakes-disable-*` directives only.
+See [the rule reference](eslint-rules/no-comment-phrases.md).
 
 ### `openai-no-chat-completions`
 
@@ -711,7 +742,8 @@ Opt-in ban on a configured SDK package's `chat.completions` chain, off unless
 a parameter or dynamic expression) reports `unanalyzable`; static imports from
 another file stay quiet when the current file leaves their iterable provenance
 intact. Imported wrappers are outside the rule’s scope. Both
-`configs.recommended` and `configs.strict` leave the rule disabled.
+`configs.recommended` and `configs.strict` leave the rule disabled. See
+[the rule reference](eslint-rules/openai-no-chat-completions.md).
 
 ### `forbidden-member-chains`
 
@@ -720,7 +752,8 @@ Opt-in bans for configured static member chains. Each `chains` entry sets
 `path` is a schema error. A `const` string or number key is that segment. A
 computed key the rule cannot read is unanalyzable when it could complete a
 configured path. Object destructuring of the final segment matches,
-and a named root ignores shadowing. File scope stays on the lint config.
+and a named root ignores shadowing. File scope stays on the lint config. See
+[the rule reference](eslint-rules/forbidden-member-chains.md).
 
 ### `restricted-api-usage`
 
@@ -743,9 +776,9 @@ exclusions, suppression, and complete examples.
 
 ### Explicit client and lifecycle contracts
 
-`no-consecutive-unbatched-reads` accepts `clients`, `imports` selectors with `source` and `imported`, required `readMethods`, and optional `message`. It reports adjacent direct awaited reads on the same selected client binding unless the second references a previous result.
+`no-consecutive-unbatched-reads` accepts `clients`, `imports` selectors with `source` and `imported`, required `readMethods`, and optional `message`. It reports adjacent direct awaited reads on the same selected client binding unless the second references a previous result. See [the rule](eslint-rules/no-consecutive-unbatched-reads.md) for the configured independence contract and static limits.
 
-`require-top-level-registration` accepts required `registrar` (`source`, `imported`) and `callback`, plus optional `message`. Scope owner modules with lint configuration; a genuine runtime imported registrar must receive the callback in a direct module-level expression statement.
+`require-top-level-registration` accepts required `registrar` (`source`, `imported`) and `callback`, plus optional `message`. Scope owner modules with lint configuration; a genuine runtime imported registrar must receive the callback in a direct module-level expression statement. See [the rule](eslint-rules/require-top-level-registration.md).
 
 Both rules are opt-in and support ESLint and Oxlint, custom messages, and file/line/next-line suppression. Neither is enabled by a preset.
 
@@ -753,7 +786,7 @@ Both rules are opt-in and support ESLint and Oxlint, custom messages, and file/l
 
 An opt-in rule for module-level `await`, `for await`, and `await using`.
 `allowInImportMetaMain` defaults to `true` inside a direct main-guard consequent;
-set it to `false` to report those too. `message` customizes the diagnostic.
+set it to `false` to report those too. `message` customizes the diagnostic. See [options and examples](eslint-rules/no-top-level-await.md).
 
 ### Error fields, adjacent awaits, and pagination
 

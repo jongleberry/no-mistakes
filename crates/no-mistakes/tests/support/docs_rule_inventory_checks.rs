@@ -83,13 +83,14 @@ fn postgres_pool_error_listener_rule_has_public_documentation() {
     let docs = repo_root().join("docs/eslint-rules");
     assert!(read(&docs.join("README.md")).contains(page));
     let body = read(&docs.join(page));
-    for contract in [
-        "extraModules",
-        "once",
-        "addListener",
-        "no-mistakes-disable-file",
-    ] {
+    for contract in ["once", "addListener"] {
         assert!(body.contains(contract), "missing {contract}");
+    }
+    let reference =
+        repo_root().join("plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules");
+    let usage = read(&reference.join(page));
+    for contract in ["extraModules", "no-mistakes-disable-file"] {
+        assert!(usage.contains(contract), "missing {contract}");
     }
 }
 

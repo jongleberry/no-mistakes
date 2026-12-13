@@ -138,7 +138,7 @@ accept nonempty strings; either enables raw JSON-LD reports, and the custom
 message wins when both are set. Inline-id exemptions do not bypass this
 opt-in. Scope adoption with flat-config `files` and `ignores`, including an
 ignore for the wrapper implementation. See the
-[rule options and example](eslint-rules/nextjs-no-manual-script-tags.md#options).
+[rule and example](eslint-rules/nextjs-no-manual-script-tags.md).
 
 ### `no-banned-import-outside-allowed-paths`
 

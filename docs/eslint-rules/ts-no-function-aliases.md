@@ -155,14 +155,12 @@ without discarding a distinct asserted type:
 import { db } from "./db";
 type Handler = typeof db.createUser;
 const create = (input) => (db.createUser as Handler)(input);
-// Fix: use db.createUser directly instead of create.
 
 export function original(input: string): string {
   return input;
 }
 type Output = string;
 const forwarded = (input) => original(input) as Output;
-// Fix: use original directly instead of forwarded.
 ```
 
 This cast path intentionally adds three bare-identifier findings beyond the
@@ -172,14 +170,12 @@ proof, so the wrapper can be replaced by a direct call:
 ```ts
 import { g } from "./api";
 const importedAlias = (i) => (g as typeof g)(i);
-// Fix: call g(i) directly.
 
 export function lf(i: string): string {
   return i;
 }
 const localAlias = (i) => (lf as typeof lf)(i);
 const resultAlias = (i) => lf(i) as string;
-// Fix: call lf(i) directly in place of either wrapper.
 ```
 
 Unresolved or imported aliases, a changed primitive result type, and
@@ -194,28 +190,6 @@ literally named `call` or `apply` on an imported namespace is an actual export;
 on other imported values those names can be Function intrinsics, so only
 proven forwarding is checked. The rule does not resolve another file to
 compare signatures.
-
-## Options
-
-This rule has no options.
-
-## Fix
-
-Export or call the original directly when it is available. For expanded forms,
-preserve its receiver, arguments and contract. Keep a facade when it exposes a
-private implementation or transforms inputs. Suppress a justified bare-identifier
-facade that the released rule reports.
-
-## Suppression
-
-```ts
-import { createUser } from "./users";
-// no-mistakes-disable-next-line ts-no-function-aliases -- stable deprecation facade
-export const makeUser = (input) => createUser(input);
-```
-
-`no-mistakes-disable-line` and `no-mistakes-disable-file` work the same way.
-Standard ESLint/Oxlint disable directives also apply.
 
 ## Related rules
 

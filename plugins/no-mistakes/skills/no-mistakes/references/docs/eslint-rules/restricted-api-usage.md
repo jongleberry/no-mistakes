@@ -1,42 +1,4 @@
-<!-- Copied from docs/eslint-rules/restricted-api-usage.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-mistakes/restricted-api-usage`
-
-## Why
-
-A runtime wrapper can make an otherwise valid library API unsafe. Ban selected
-value imports before they become reachable, and optionally ban explicitly named
-calls anywhere in the configured files. This is an opt-in file-local rule with
-no built-in sources or API names. ESLint and Oxlint use the same implementation.
-
-## Disallowed
-
-```ts
-import { paginateEntries as pages } from "@example/client";
-import * as client from "@example/client";
-pages();
-client.paginateEntries();
-export { paginateEntries as exportedPages } from "@example/client";
-export * from "@example/client";
-const { paginateEntries: entries } = client;
-const alias = client.paginateEntries;
-await import("@example/client");
-require("@example/client");
-other.paginateEntries();
-paginateEntries();
-```
-
-## Allowed
-
-```ts
-import { ListEntriesCommand } from "@example/client";
-import type { paginateEntries } from "@example/client";
-function paginate(items: string[]) {
-  return items;
-}
-paginate([]);
-client.send(new ListEntriesCommand({ cursor }));
-```
 
 ## Options
 
@@ -244,9 +206,3 @@ paginateEntries(); // no-mistakes-disable-line restricted-api-usage
 Put `// no-mistakes-disable-file restricted-api-usage` before the first token to
 suppress a whole file. Qualified `no-mistakes/restricted-api-usage` is also accepted.
 Directive-looking strings do not suppress findings.
-
-## Related rules
-
-  restricts reachable uses of exact capability names outside allowed paths.
-- `forbidden-member-chains` restricts static access
-  paths, including reads rather than only calls.

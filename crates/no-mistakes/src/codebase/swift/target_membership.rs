@@ -43,6 +43,8 @@ pub(super) fn target_index(
             let Some(rank) = target.membership(file) else {
                 continue;
             };
+            // Conventional guesses only own files left unclaimed by resolved targets.
+            let rank = (!target.guessed_root, rank);
             if Some(rank) > best {
                 owners.clear();
                 best = Some(rank);

@@ -452,6 +452,8 @@ Explicit source matches take precedence, and equally specific matches retain
 all candidate execution targets.
 When a test target path is computed, conventional test paths in that package
 remain eligible for fallback unless explicitly excluded.
+Resolved targets take precedence over guessed directories. Same-name YAML
+projects still replace manifest targets when a sibling path is computed.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays

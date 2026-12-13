@@ -156,10 +156,13 @@ fn swift_manifest_membership_precedes_conventions_and_inferred_owners() {
         serde_json::json!(["--filter", "Regression"]),
         "{nested}"
     );
+    let slow = plan("dial/Tests/Unit/Slow.swift");
+    assert_eq!(slow["selected_tests"], serde_json::json!([]), "{slow}");
     let excluded = plan("dial/Tests/DialChecks/Fixtures/Example.swift");
     assert_eq!(excluded["selected_tests"], serde_json::json!([]));
     for (path, expected) in [
         ("dial/Tests/DialChecks/Helper.swift", vec!["DialChecks"]),
+        ("dial/Tests/Extras/Smoke.swift", vec!["Main"]),
         ("dial/Checks/Beta.swift", vec!["BetaChecks"]),
         (
             "dial/Checks/Other.swift",

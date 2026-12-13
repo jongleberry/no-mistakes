@@ -113,7 +113,7 @@ fn apply_configured_projects(
 }
 
 fn retains_candidate(candidate: &ConfigProject, name: &str, normalized_name: &str) -> bool {
-    if candidate.scope.is_none() {
+    if candidate.scope.is_none() && candidate.runner_project_arg.is_none() {
         // Explicit YAML aliases are distinct keys even when their paths normalize alike.
         return true;
     }

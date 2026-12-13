@@ -1,6 +1,10 @@
 tests:
   swift:
     packages: ["dial"]
+    projects:
+      Unit:
+        include: ["dial/Tests/Unit/**/*.swift"]
+        exclude: ["dial/Tests/Unit/Slow.swift"]
 testPlan:
   swift:
     environments:

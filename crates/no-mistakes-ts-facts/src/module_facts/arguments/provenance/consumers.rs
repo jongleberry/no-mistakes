@@ -1,44 +1,7 @@
 use super::super::{line_in, ArgumentValue, PathProvenance, Projector, RouteKind, RouteSite};
-use crate::module_facts::modules::imports_namespace::{receiver_use, writes_member};
-use oxc_ast::{ast::*, AstKind};
+use crate::module_facts::modules::imports_namespace::value_members;
+use oxc_ast::ast::*;
 use oxc_semantic::Semantic;
-use oxc_span::GetSpan;
-
-fn namespace_selectors(
-    semantic: &Semantic<'_>,
-    local: &str,
-) -> Option<(Vec<String>, crate::fx::FxHashSet<String>)> {
-    let scoping = semantic.scoping();
-    let symbol = scoping.get_binding(scoping.root_scope_id(), local.into())?;
-    let mut names = Vec::new();
-    let mut receiver_calls = crate::fx::FxHashSet::default();
-    let mut selected = crate::fx::FxHashSet::default();
-    for reference in scoping.get_resolved_references(symbol) {
-        if !reference.flags().is_value() || reference.flags().is_value_as_type() {
-            continue;
-        }
-        let nodes = semantic.nodes();
-        let node = reference.node_id();
-        let AstKind::StaticMemberExpression(member) = nodes.parent_kind(node) else {
-            return None;
-        };
-        if member.object.span() != nodes.kind(node).span() {
-            return None;
-        }
-        let name = member.property.name.as_str();
-        if selected.insert(name) {
-            names.push(name.to_owned());
-        }
-        let access = nodes.parent_id(node);
-        if writes_member(nodes, access) {
-            return None;
-        }
-        if receiver_use(nodes, access) {
-            receiver_calls.insert(name.to_owned());
-        }
-    }
-    Some((names, receiver_calls))
-}
 
 const LOADERS: [&str; 8] = [
     "importActual",
@@ -166,7 +129,7 @@ pub(super) fn from_facts(
                                 binding.namespace_calls.iter().cloned().collect(),
                             )
                         })
-                        .or_else(|| namespace_selectors(semantic, &binding.local));
+                        .or_else(|| value_members(semantic, &binding.local));
                     if let Some(names) = selection {
                         out.namespace_selectors.insert(binding.span.start, names);
                     }

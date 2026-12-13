@@ -7,3 +7,6 @@ import * as last from "./live.js";
 console.log(first.label, second["label"], label, other, last.label);
 import * as receiver from "./receiver.js";
 receiver["inspect"]();
+import * as mixed from "./mixed.js";
+const options: mixed.Options = { title: mixed["label"] };
+console.log(options);

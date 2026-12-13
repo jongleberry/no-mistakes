@@ -6,10 +6,33 @@ pub(super) fn runtime_members(
     symbol: SymbolId,
     calls: &mut Vec<String>,
 ) -> Option<Vec<String>> {
+    members(semantic, symbol, calls, false)
+}
+
+pub(in crate::module_facts) fn value_members(
+    semantic: &Semantic<'_>,
+    local: &str,
+) -> Option<(Vec<String>, crate::fx::FxHashSet<String>)> {
+    let scoping = semantic.scoping();
+    let symbol = scoping.get_binding(scoping.root_scope_id(), local.into())?;
+    let mut calls = Vec::new();
+    let names = members(semantic, symbol, &mut calls, true)?;
+    Some((names, calls.into_iter().collect()))
+}
+
+fn members(
+    semantic: &Semantic<'_>,
+    symbol: SymbolId,
+    calls: &mut Vec<String>,
+    values_only: bool,
+) -> Option<Vec<String>> {
     let nodes = semantic.nodes();
     let mut members = Vec::new();
     for reference in semantic.scoping().get_resolved_references(symbol) {
-        if reference.is_write() || reference.is_type() {
+        if values_only && (!reference.flags().is_value() || reference.flags().is_value_as_type()) {
+            continue;
+        }
+        if reference.is_write() || (!values_only && reference.is_type()) {
             return None;
         }
         let node = reference.node_id();
@@ -37,7 +60,7 @@ pub(super) fn runtime_members(
     }
     members.sort_unstable();
     members.dedup();
-    (!members.is_empty()).then_some(members)
+    (values_only || !members.is_empty()).then_some(members)
 }
 
 pub(in crate::module_facts) fn receiver_use(

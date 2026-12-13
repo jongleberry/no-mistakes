@@ -72,41 +72,54 @@ impl MdxExpressionScanner {
     }
 
     fn observe_code_byte(&mut self, byte: u8, next: Option<u8>) -> ByteAction {
-        let active = self.is_inside_expression();
-        if self.esm
-            && !byte.is_ascii_whitespace()
-            && !matches!((byte, next), (b'/', Some(b'/' | b'*')))
-        {
+        if self.esm {
+            self.observe_esm_byte(byte, next);
+        }
+        match byte {
+            b'{' => self.open_brace(),
+            b'}' if self.depth > 0 => self.close_brace(),
+            _ if self.is_inside_expression() => return self.observe_expression_byte(byte, next),
+            _ => {}
+        }
+        ByteAction::Advance(0)
+    }
+
+    fn observe_esm_byte(&mut self, byte: u8, next: Option<u8>) {
+        if !byte.is_ascii_whitespace() && !matches!((byte, next), (b'/', Some(b'/' | b'*'))) {
             self.last_js_code_byte = Some(byte);
             self.esm_export_prefix = false;
             self.esm_value_pending = false;
         }
+        match byte {
+            b'(' => self.paren_depth += 1,
+            b')' => self.paren_depth = self.paren_depth.saturating_sub(1),
+            b'[' => self.bracket_depth += 1,
+            b']' => self.bracket_depth = self.bracket_depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+
+    fn observe_expression_byte(&mut self, byte: u8, next: Option<u8>) -> ByteAction {
         match (byte, next) {
-            (b'/', Some(b'/')) if active => return ByteAction::Break,
-            (b'/', Some(b'*')) if active => {
+            (b'/', Some(b'/')) => return ByteAction::Break,
+            (b'/', Some(b'*')) => {
                 self.literal = Literal::BlockComment;
                 return ByteAction::Advance(1);
             }
-            (b'/', _) if active && self.can_start_regex => {
+            (b'/', _) if self.can_start_regex => {
                 self.literal = Literal::Regex;
                 self.regex_character_class = false;
             }
-            (b'/', _) if active => self.can_start_regex = true,
-            (b'\'', _) if active => self.literal = Literal::SingleQuoted,
-            (b'"', _) if active => self.literal = Literal::DoubleQuoted,
-            (b'`', _) if active => self.literal = Literal::Template,
-            (b'{', _) => self.open_brace(),
-            (b'}', _) if self.depth > 0 => self.close_brace(),
-            (b'(', _) if self.esm => self.open_paren(),
-            (b')', _) if self.esm && self.paren_depth > 0 => self.close_paren(),
-            (b'[', _) if self.esm => self.open_bracket(),
-            (b']', _) if self.esm && self.bracket_depth > 0 => self.close_bracket(),
-            (b'+' | b'-', Some(next)) if active && next == byte => {
+            (b'/', _) => self.can_start_regex = true,
+            (b'\'', _) => self.literal = Literal::SingleQuoted,
+            (b'"', _) => self.literal = Literal::DoubleQuoted,
+            (b'`', _) => self.literal = Literal::Template,
+            (b'+' | b'-', Some(next)) if next == byte => {
                 self.can_start_regex = false;
                 return ByteAction::Advance(1);
             }
-            (b')' | b']' | b'.', _) if active => self.can_start_regex = false,
-            (byte, _) if active && allows_following_regex(byte) => self.can_start_regex = true,
+            (b')' | b']' | b'.', _) => self.can_start_regex = false,
+            (byte, _) if allows_following_regex(byte) => self.can_start_regex = true,
             _ => {}
         }
         ByteAction::Advance(0)
@@ -127,26 +140,6 @@ impl MdxExpressionScanner {
             return;
         }
         self.resume_jsx_after_expression();
-    }
-
-    fn open_paren(&mut self) {
-        self.paren_depth += 1;
-        self.can_start_regex = true;
-    }
-
-    fn close_paren(&mut self) {
-        self.paren_depth -= 1;
-        self.can_start_regex = false;
-    }
-
-    fn open_bracket(&mut self) {
-        self.bracket_depth += 1;
-        self.can_start_regex = true;
-    }
-
-    fn close_bracket(&mut self) {
-        self.bracket_depth -= 1;
-        self.can_start_regex = false;
     }
 
     fn observe_quoted(&mut self, byte: u8, delimiter: u8) {

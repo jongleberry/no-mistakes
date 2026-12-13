@@ -98,12 +98,6 @@
       "maxComplexity": 32
     },
     {
-      "file": "crates/no-mistakes/src/mermaid_validation/extract/html_fallback/mdx_expression/javascript.rs",
-      "symbol": "MdxExpressionScanner::observe_code_byte",
-      "max": 40,
-      "maxComplexity": 40
-    },
-    {
       "file": "crates/no-mistakes/src/react_traits/traits/props.rs",
       "symbol": "has_function_params",
       "max": 32,

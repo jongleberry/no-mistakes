@@ -63,7 +63,9 @@ pub(crate) fn merge_sql(
                 baselines.remember_owners(
                     root,
                     &finding,
-                    owners.into_iter().map(|((path, _, _), digest)| (path, digest)),
+                    owners
+                        .into_iter()
+                        .map(|((path, _, _), digest)| (path, digest)),
                     checks.iter().map(String::as_str),
                 );
             }

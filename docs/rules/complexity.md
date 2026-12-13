@@ -110,5 +110,5 @@ The optional total sums existing McCabe scores, including the starting point
 for each nested callable. SCC counts tokens, so its limits need recalibration.
 Only fully analyzed files get totals. With a limit of 40, a version 1 baseline
 `{"version":1,"entries":[],"fileTotals":[{"file":"src/legacy.ts","max":50}]}` allows 50 and rejects 51.
-At 40 or below the entry is stale. Use `// no-mistakes-disable-file complexity`
-for a file exception. A line directive cannot suppress the total.
+At 40 or below the entry is stale. Only a file-wide suppression applies to
+the total because it has no single source line.

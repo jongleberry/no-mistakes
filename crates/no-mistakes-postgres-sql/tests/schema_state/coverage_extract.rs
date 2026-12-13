@@ -63,16 +63,22 @@ fn search_path_facts_distinguish_unresolved_mutations_from_unrelated_queries() {
         [
             (1, UnknownSearchPath { local: Some(false) }),
             (2, UnknownSearchPath { local: Some(true) }),
+            (3, OpaqueTypeInventory),
             (3, UnknownSearchPath { local: Some(false) }),
+            (4, OpaqueTypeInventory),
             (4, UnknownSearchPath { local: Some(false) }),
+            (5, OpaqueTypeInventory),
             (5, UnknownSearchPath { local: Some(false) }),
+            (6, OpaqueTypeInventory),
             (6, UnknownSearchPath { local: None }),
+            (7, OpaqueTypeInventory),
             (7, UnknownSearchPath { local: None }),
             (8, OpaqueTypeInventory),
             (8, UnknownSearchPath { local: Some(false) }),
             (9, OpaqueTypeInventory),
             (9, UnknownSearchPath { local: Some(false) }),
             (13, OpaqueTypeInventory),
+            (14, OpaqueTypeInventory),
             (
                 14,
                 SearchPath {

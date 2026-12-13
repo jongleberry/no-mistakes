@@ -38,7 +38,7 @@ pub(in crate::migration) fn record_schema_events(
     if matches!(
         statement,
         Statement::Insert(_) | Statement::Update(_) | Statement::Delete(_) | Statement::Merge(_)
-    ) || crate::migration::definitions::opaque::calls_opaque_function(statement)
+    ) || crate::migration::definitions::type_inventory::calls_type_inventory_function(statement)
     {
         // A guarded CREATE TABLE AS is one event. Its query only runs when
         // replay cannot prove that the table already exists.

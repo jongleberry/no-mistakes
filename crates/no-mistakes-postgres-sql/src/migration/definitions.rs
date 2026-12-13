@@ -11,6 +11,7 @@ mod drops;
 pub(super) mod opaque;
 mod session;
 mod signature;
+pub(super) mod type_inventory;
 pub(super) use barriers::Barriers;
 use signature::function_identity;
 pub(crate) use signature::pg_catalog_type_alias;
@@ -155,3 +156,5 @@ fn qualified_name(name: &ObjectName) -> Option<[String; 2]> {
 mod opaque_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod type_inventory_tests;

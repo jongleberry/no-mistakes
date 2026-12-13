@@ -199,6 +199,27 @@ AS 'CREATE DOMAIN overload_items.item_id AS integer; SELECT 1';
 ALTER TABLE public.validation_seed ADD COLUMN sequence_id integer DEFAULT nextval(123);
 CREATE TABLE public.overload_cast (CHECK (NULL::item_id IS NULL));
 
+CREATE SCHEMA select_overload_items;
+SET search_path TO select_overload_items, public;
+CREATE FUNCTION public.setval(integer) RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN select_overload_items.item_id AS integer; SELECT 1';
+SELECT setval(123);
+CREATE TABLE public.overload_select_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA ctas_overload_items;
+SET search_path TO ctas_overload_items, public;
+CREATE FUNCTION public.currval(integer) RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN ctas_overload_items.item_id AS integer; SELECT 1';
+CREATE TABLE public.overload_query_items AS SELECT currval(123);
+CREATE TABLE public.overload_ctas_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA skipped_overload_items;
+SET search_path TO skipped_overload_items, public;
+CREATE OR REPLACE FUNCTION public.nextval(integer) RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN skipped_overload_items.item_id AS integer; SELECT 1';
+CREATE TABLE IF NOT EXISTS public.existing_items AS SELECT nextval(123);
+CREATE TABLE public.skipped_overload_query_cast (CHECK (NULL::item_id IS NULL));
+
 CREATE SCHEMA validation_items;
 SET search_path TO validation_items, public;
 CREATE FUNCTION public.seed_check(integer) RETURNS boolean LANGUAGE sql

@@ -36,17 +36,18 @@ const CONDITIONAL_FORMS: &[&str] = &["coalesce", "greatest", "least", "nullif"];
 /// A query, DML statement, or `CREATE TABLE ... AS` that calls a function outside the
 /// built-in inventory, or `set_config` with a parameter name that is not a literal.
 pub(in crate::migration) fn calls_opaque_function(statement: &Statement) -> bool {
-    match statement {
+    executable_query(statement) && statement.visit_erased(&mut OpaqueCalls).is_break()
+}
+
+pub(super) fn executable_query(statement: &Statement) -> bool {
+    matches!(
+        statement,
         Statement::Query(_)
-        | Statement::Insert(_)
-        | Statement::Update(_)
-        | Statement::Delete(_)
-        | Statement::Merge(_) => {}
-        Statement::CreateTable(table)
-            if table.query.is_some() && table.with_data.is_none_or(|clause| clause.data) => {}
-        _ => return false,
-    }
-    statement.visit_erased(&mut OpaqueCalls).is_break()
+            | Statement::Insert(_)
+            | Statement::Update(_)
+            | Statement::Delete(_)
+            | Statement::Merge(_)
+    ) || matches!(statement, Statement::CreateTable(table) if table.query.is_some() && table.with_data.is_none_or(|clause| clause.data))
 }
 
 struct OpaqueCalls;
@@ -62,20 +63,26 @@ impl Visitor for OpaqueCalls {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        let (name, args) = match factor {
-            TableFactor::Table {
-                name,
-                args: Some(args),
-                ..
-            } => (name, args.args.as_slice()),
-            TableFactor::Function { name, args, .. } => (name, args.as_slice()),
-            _ => return ControlFlow::Continue(()),
+        let Some((name, args)) = table_call(factor) else {
+            return ControlFlow::Continue(());
         };
         if opaque_call(name, Some(args)) {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
         }
+    }
+}
+
+pub(super) fn table_call(factor: &TableFactor) -> Option<(&ObjectName, &[FunctionArg])> {
+    match factor {
+        TableFactor::Table {
+            name,
+            args: Some(args),
+            ..
+        } => Some((name, args.args.as_slice())),
+        TableFactor::Function { name, args, .. } => Some((name, args.as_slice())),
+        _ => None,
     }
 }
 
@@ -90,7 +97,7 @@ fn opaque_function(function: &Function) -> bool {
     opaque_call(&function.name, args)
 }
 
-fn opaque_call(name: &ObjectName, args: Option<&[FunctionArg]>) -> bool {
+pub(super) fn opaque_call(name: &ObjectName, args: Option<&[FunctionArg]>) -> bool {
     if is_named(name, "set_config") {
         return !args.is_some_and(literal_first_argument);
     }
@@ -98,14 +105,18 @@ fn opaque_call(name: &ObjectName, args: Option<&[FunctionArg]>) -> bool {
 }
 
 fn known(name: &ObjectName) -> bool {
-    let bare = name.0.len() == 1;
     is_inventoried_builtin(name)
-        || (bare
-            && object_name_ident(name).is_some_and(|ident| {
-                let key = ident_key(ident);
-                SESSION_NEUTRAL.contains(&key.as_str())
-                    || (ident.quote_style.is_none() && CONDITIONAL_FORMS.contains(&key.as_str()))
-            }))
+        || (name.0.len() == 1
+            && object_name_ident(name)
+                .is_some_and(|ident| SESSION_NEUTRAL.contains(&ident_key(ident).as_str())))
+        || conditional_form(name)
+}
+
+pub(super) fn conditional_form(name: &ObjectName) -> bool {
+    name.0.len() == 1
+        && object_name_ident(name).is_some_and(|ident| {
+            ident.quote_style.is_none() && CONDITIONAL_FORMS.contains(&ident_key(ident).as_str())
+        })
 }
 
 fn is_named(name: &ObjectName, expected: &str) -> bool {

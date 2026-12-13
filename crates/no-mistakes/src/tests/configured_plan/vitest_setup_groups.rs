@@ -17,6 +17,7 @@ pub(super) struct VitestSetupFallbackInputs<'a> {
 }
 
 pub(super) struct VitestSetupSelection<'a> {
+    pub(super) counted: &'a HashSet<String>,
     pub(super) used: &'a mut HashSet<String>,
     pub(super) selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
     pub(super) group_results: &'a mut Vec<TestPlanGroupResult>,

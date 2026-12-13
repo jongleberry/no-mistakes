@@ -115,6 +115,11 @@ Key flags:
   tests before planning. Use this when CI runs one package slice: limits,
   fallback selection, group accounting, and execution targets then describe
   only that slice.
+- Check `groups[].truncated` before trusting a limited plan. Compare
+  `selected_count` with `candidate_count` (Node `selectedCount` and
+  `candidateCount`). For `test-plan-group-truncated`, raise or remove the
+  group or plan cap if CI requires all eligible tests. Check this even when
+  fallback is false.
 - `--limit-percent <N>` / `--limit-files <N>` — override `testPlan` limits.
 - `--global-config-fallback true|false` — run the full suite when a global
   config file changes (package.json, tsconfig.json, etc.) or when a lockfile

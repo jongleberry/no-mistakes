@@ -212,6 +212,12 @@ export interface TestPlanGroup {
   type: string;
   selected: string[];
   remaining: number;
+  /** Present when a group or plan limit excluded eligible tests. */
+  truncated?: true;
+  /** Tests picked at the limit, before any later narrowing. */
+  selectedCount?: number;
+  /** Eligible tests in this group before applying its limit. */
+  candidateCount?: number;
   limit?: number | null;
 }
 
@@ -219,6 +225,7 @@ export interface TestPlanWarning {
   /**
    * `test-config-fallback` can indicate incomplete Playwright project selection,
    * including when no known test matches.
+   * Includes `test-plan-group-truncated` when a limit cuts a group.
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous

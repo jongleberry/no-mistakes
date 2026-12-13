@@ -21,6 +21,7 @@ pub(in crate::tests::configured_plan) fn apply_selection(
         all_test_count,
     } = *inputs;
     let VitestSetupSelection {
+        counted,
         used,
         selected_map,
         group_results,
@@ -34,16 +35,17 @@ pub(in crate::tests::configured_plan) fn apply_selection(
         .min(remaining_global);
     let SetupFallback {
         reason,
+        additional_candidates,
         picked,
         diagnostics: selected_diagnostics,
-    } = selection(
+    } = select_with_budget(
         root,
         changed_files,
         deleted_files,
         projects,
         discovered,
         used,
-        fallback_remaining,
+        (fallback_remaining, counted),
     )?;
     diagnostics.extend(selected_diagnostics);
     for test in &picked {
@@ -53,16 +55,18 @@ pub(in crate::tests::configured_plan) fn apply_selection(
             .and_modify(|entry| merge_selected(entry, test))
             .or_insert_with(|| test.clone());
     }
-    if !picked.is_empty() {
+    if additional_candidates > 0 {
         if let Some((index, _)) = dependency_group {
             let group = &mut group_results[index];
-            group
-                .selected
-                .extend(picked.iter().map(|test| test.test_file.clone()));
+            group.extend_candidates(
+                picked.iter().map(|test| test.test_file.clone()),
+                additional_candidates,
+            );
             group.remaining = all_test_count.saturating_sub(used.len());
         } else {
             group_results.push(TestPlanGroupResult {
                 r#type: "dependencies".to_string(),
+                truncation: crate::tests::GroupTruncation::new(picked.len(), additional_candidates),
                 selected: picked.iter().map(|test| test.test_file.clone()).collect(),
                 remaining: all_test_count.saturating_sub(used.len()),
                 limit: has_global_limit.then_some(fallback_remaining),

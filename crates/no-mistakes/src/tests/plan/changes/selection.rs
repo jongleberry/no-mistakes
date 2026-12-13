@@ -92,7 +92,6 @@ impl Selection<'_> {
             }
         }
     }
-
     fn select(
         &mut self,
         path: &Path,
@@ -139,7 +138,6 @@ impl Selection<'_> {
             .and_modify(|test| merge_selected(test, &next))
             .or_insert(next);
     }
-
     fn fallback(&mut self, reason: String, targets: Option<&matching::RunnerTargets>) {
         self.full_suite_fallback |= targets.is_none();
         let scope = targets.map_or("the full discovered suite", |_| "configured runner targets");
@@ -159,7 +157,6 @@ impl Selection<'_> {
             self.select(path, ["changes-fallback".into()], targets);
         }
     }
-
     fn finish(self) {
         if self.selected.is_empty() {
             return;
@@ -179,18 +176,20 @@ impl Selection<'_> {
         }
         self.plan.selected_tests = tests.into_values().collect();
         let root = &self.prepared.root;
-        let selected_tests = &self.plan.selected_tests;
+
         let remaining = self
             .discovered
             .tests
             .iter()
             .filter(|path| {
-                selected_tests
+                self.plan
+                    .selected_tests
                     .binary_search_by(|test| test.test_file.cmp(&relative_path(root, path)))
                     .is_err()
             })
             .count();
         self.plan.groups.push(TestPlanGroupResult {
+            truncation: None,
             r#type: "changes".into(),
             selected,
             remaining,

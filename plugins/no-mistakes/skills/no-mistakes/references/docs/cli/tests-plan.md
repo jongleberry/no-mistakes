@@ -75,6 +75,22 @@ selected and retains deleted paths plus both sides of detected renames and
 copies. Non-JSON formats other than `explain` continue to render selected tests
 only.
 
+## Group limits
+
+Across all frameworks, a group that loses eligible tests to a group or plan
+limit reports `truncated: true`, `selected_count` and `candidate_count`.
+For example, a dependencies group capped at one of two eligible tests reports
+counts of 1 and 2. These counts describe the selection at the limit, before
+later narrowing. Tests already picked by earlier groups are excluded. A later
+group may still pick an omitted test. The group's `remaining` counts all
+unselected tests in the inventory, including unrelated tests.
+
+JSON warnings, explain output and Markdown identify each such group with
+`test-plan-group-truncated`. An exhausted plan budget can select zero of a
+nonempty group. An exact fit or an empty group omits the three fields and
+produces no truncation warning. Truncation alone leaves `fallback_triggered`
+unchanged, so CI can decide whether to run a wider suite.
+
 ## Planner scope and inventory
 
 When `projects` are declared in `.no-mistakes.yml`, `tests plan` bounds its

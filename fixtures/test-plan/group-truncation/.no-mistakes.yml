@@ -1,0 +1,23 @@
+tests:
+  dotnet:
+    projects:
+      library:
+        project: src/Library.csproj
+      suite:
+        project: tests/Suite.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      prePush:
+        groups:
+          - type: dependencies
+            limit: { percent: 1 }
+      exact:
+        groups:
+          - type: dependencies
+            limit: { files: 2 }
+      exhausted:
+        limit: { files: 0 }
+        groups:
+          - type: dependencies

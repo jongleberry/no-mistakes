@@ -1,0 +1,94 @@
+use super::*;
+
+pub(in crate::tests::configured_plan) fn native_fallback_tests(
+    scope: NativeFallbackScope<'_>,
+    trigger_file: &Path,
+) -> Vec<PathBuf> {
+    let NativeFallbackScope {
+        framework,
+        root,
+        config,
+        all_tests,
+        discovered,
+        visible_paths,
+        allow_full_suite_fallback,
+    } = scope;
+    let scoped = match framework {
+        TestFramework::Swift => {
+            swift_manifest_fallback_tests(root, trigger_file, all_tests, discovered)
+        }
+        TestFramework::Dotnet => dotnet_fallback_tests(
+            root,
+            config,
+            trigger_file,
+            all_tests,
+            discovered,
+            visible_paths,
+        ),
+        TestFramework::Python
+        | TestFramework::Go
+        | TestFramework::Cargo
+        | TestFramework::Rails
+        | TestFramework::Php
+        | TestFramework::Java
+        | TestFramework::Kotlin
+        | TestFramework::Elixir
+        | TestFramework::Dart => super::super::native_fallback_lang::language_fallback_tests(
+            framework,
+            root,
+            config,
+            trigger_file,
+            all_tests,
+            discovered,
+        ),
+        TestFramework::Playwright | TestFramework::Vitest | TestFramework::Jest => Vec::new(),
+    };
+    if scoped.is_empty() && allow_full_suite_fallback {
+        all_tests.to_vec()
+    } else {
+        scoped
+    }
+}
+
+pub(super) fn is_native_source_or_project_change(
+    framework: TestFramework,
+    root: &Path,
+    config: &NoMistakesConfig,
+    rel: &str,
+) -> bool {
+    let rel = slash_path(rel);
+    match framework {
+        TestFramework::Dotnet => {
+            rel.ends_with(".csproj")
+                || dotnet::is_configured_solution(root, config, &rel)
+                || is_dotnet_global_configuration(&rel)
+                || (rel.ends_with(".cs") && !dotnet::is_test_path(&rel))
+        }
+        TestFramework::Swift => {
+            rel.ends_with("Package.swift")
+                || (rel.ends_with(".swift")
+                    && !rel
+                        .split('/')
+                        .any(|part| part.eq_ignore_ascii_case("tests")))
+        }
+        TestFramework::Python
+        | TestFramework::Go
+        | TestFramework::Cargo
+        | TestFramework::Rails
+        | TestFramework::Php
+        | TestFramework::Java
+        | TestFramework::Kotlin
+        | TestFramework::Elixir
+        | TestFramework::Dart => super::super::native_fallback_lang::is_language_native_change(
+            framework, root, config, &rel,
+        ),
+        TestFramework::Playwright | TestFramework::Vitest | TestFramework::Jest => false,
+    }
+}
+
+fn is_dotnet_global_configuration(rel: &str) -> bool {
+    matches!(
+        rel.rsplit('/').next(),
+        Some("Directory.Build.props" | "Directory.Build.targets" | "NuGet.config" | "global.json")
+    )
+}

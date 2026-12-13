@@ -419,6 +419,7 @@ fn apply_selection_creates_dependencies_group_and_merges_existing_entry() {
     let picked = apply_selection(
         &inputs,
         VitestSetupSelection {
+            counted: &HashSet::new(),
             used: &mut used,
             selected_map: &mut selected_map,
             group_results: &mut group_results,

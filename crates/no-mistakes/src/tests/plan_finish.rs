@@ -19,6 +19,19 @@ impl TestPlan {
                 }
             }
         }
+        for (index, group) in self.groups.iter().enumerate() {
+            if let Some(cut) = &group.truncation {
+                self.warnings.push(super::Warning {
+                    r#type: "test-plan-group-truncated".into(),
+                    file: format!("groups[{index}]"),
+                    line: None,
+                    message: format!(
+                        "The {} group selected {} of {} eligible tests. Raise or remove the group or plan limit to include them all.",
+                        group.r#type, cut.selected_count, cut.candidate_count
+                    ),
+                });
+            }
+        }
         self.incomplete = dependency_baseline_incomplete(&self.warnings);
         self.execution_targets = grouped_execution_targets(&self.selected_tests, prefixes);
         if include_comment {

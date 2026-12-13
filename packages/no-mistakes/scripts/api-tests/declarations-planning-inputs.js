@@ -42,6 +42,7 @@ test("test plan declarations require current results but accept saved legacy pla
     /framework: TestPlanFramework;[\s\S]*entrypoints\?: never;/,
     /limitPercent\?: never;[\s\S]*limitFiles\?: never;/,
     /globalConfigFallback\?: never;\s*unresolvedConfig\?: never;[\s\S]*directTestOwner\?: false(?:;|\s*\})/,
+    /export interface TestPlanGroup \{[^}]*truncated\?: true;[^}]*selectedCount\?: number;[^}]*candidateCount\?: number;/,
     /export interface TestPlanIncompleteness \{/,
     /export type TestPlanIncompletenessKind = "dependency-baseline-missing";/,
     /incomplete\?: TestPlanIncompleteness\[\];/,

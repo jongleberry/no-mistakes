@@ -83,6 +83,7 @@ fn new_seeds_respect_existing_dependencies_group_budget() {
     let mut selected = BTreeMap::new();
     let mut used = HashSet::new();
     let mut groups = vec![TestPlanGroupResult {
+        truncation: None,
         r#type: "dependencies".to_string(),
         selected: vec!["existing.test.ts".to_string()],
         remaining: 0,
@@ -110,6 +111,8 @@ fn new_seeds_respect_existing_dependencies_group_budget() {
         vec!["existing.test.ts", "first.test.ts"]
     );
     assert_eq!(groups[0].remaining, 2);
+    let cut = groups[0].truncation.as_ref().unwrap();
+    assert_eq!((cut.selected_count, cut.candidate_count), (2, 3));
     assert!(selected.contains_key(&root.join("first.test.ts")));
     assert!(!selected.contains_key(&root.join("second.test.ts")));
 }
@@ -192,6 +195,7 @@ fn post_loop_seed_merges_into_used_targeted_test_at_zero_budget() {
     )]);
     let mut used = HashSet::from(["src/shared.test.ts".to_string()]);
     let original_groups = vec![TestPlanGroupResult {
+        truncation: None,
         r#type: "direct".to_string(),
         selected: vec!["src/shared.test.ts".to_string()],
         remaining: discovered.tests.len().saturating_sub(1),

@@ -288,6 +288,10 @@ fn setup_fallback_uses_later_dependency_group_capacity() {
     assert_eq!(plan.groups.len(), 2, "{plan:#?}");
     assert!(plan.groups[0].selected.is_empty(), "{plan:#?}");
     assert_eq!(
+        plan.groups[0].truncation.as_ref().unwrap().selected_count,
+        0
+    );
+    assert_eq!(
         plan.groups[1].selected,
         ["inherits/inherited.test.ts"],
         "{plan:#?}"

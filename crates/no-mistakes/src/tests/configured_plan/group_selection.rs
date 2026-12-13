@@ -41,31 +41,9 @@ pub(super) fn select_configured_groups(
 
     for (group_index, group) in groups.iter().enumerate() {
         let recover_targeted_overlaps = targeted_overlaps.should_recover(framework, group.type_);
-        let merge_zero_budget_targeted =
-            group.type_ == TestPlanGroupType::Dependencies && !targeted_candidates.is_empty();
-        if remaining_global == 0 && !recover_targeted_overlaps && !merge_zero_budget_targeted {
-            let result_index = group_results.len();
-            group_results.push(super::finalize::empty_group_result(
-                super::environment::group_type_name(group.type_),
-                all_tests.len().saturating_sub(used.len()),
-                has_global_limit.then_some(0),
-            ));
-            if group.type_ == TestPlanGroupType::Dependencies {
-                vitest_setup_fallback.apply_dependency_group(
-                    VitestSetupSelection {
-                        used: &mut used,
-                        selected_map: &mut selected_map,
-                        group_results: &mut group_results,
-                        fallback_reasons: &mut fallback_reasons,
-                    },
-                    result_index,
-                    0,
-                    0,
-                );
-            }
-            continue;
+        if remaining_global > 0 || recover_targeted_overlaps {
+            reject_unsupported_coverage_group(framework, group.type_)?;
         }
-        reject_unsupported_coverage_group(framework, group.type_)?;
         let target_only_group = target_only_group_index == Some(group_index);
         let candidate_used =
             targeted_overlaps.candidate_used_override(&used, recover_targeted_overlaps);
@@ -124,6 +102,15 @@ pub(super) fn select_configured_groups(
             .and_then(|limit| super::environment::limit_count(Some(limit), all_tests.len()))
             .unwrap_or(remaining_global)
             .min(remaining_global);
+        let candidate_count = candidates.len();
+        // Setup fallbacks share the dependency budget and may rediscover dropped tests.
+        let mut counted = std::collections::HashSet::new();
+        if framework == super::TestFramework::Vitest
+            && group.type_ == TestPlanGroupType::Dependencies
+            && candidate_count > group_limit
+        {
+            counted.extend(candidates.iter().map(|test| test.test_file.clone()));
+        }
         let picked = if group.type_ == TestPlanGroupType::Direct {
             super::finalize::select_limited_direct_candidates(
                 candidates,
@@ -151,6 +138,7 @@ pub(super) fn select_configured_groups(
         let result_index = group_results.len();
         group_results.push(TestPlanGroupResult {
             r#type: super::environment::group_type_name(group.type_).to_string(),
+            truncation: crate::tests::GroupTruncation::new(picked.len(), candidate_count),
             selected: picked.iter().map(|test| test.test_file.clone()).collect(),
             remaining: all_tests.len().saturating_sub(used.len()),
             limit: group
@@ -162,6 +150,7 @@ pub(super) fn select_configured_groups(
         if group.type_ == TestPlanGroupType::Dependencies {
             let picked_count = vitest_setup_fallback.apply_dependency_group(
                 VitestSetupSelection {
+                    counted: &counted,
                     used: &mut used,
                     selected_map: &mut selected_map,
                     group_results: &mut group_results,
@@ -186,3 +175,6 @@ pub(super) fn select_configured_groups(
         lockfile_seeds_injected,
     })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

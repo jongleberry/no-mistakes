@@ -34,19 +34,6 @@ pub(super) fn sorted_warnings(mut warnings: Vec<Warning>) -> Vec<Warning> {
     warnings
 }
 
-pub(super) fn empty_group_result(
-    group_type: &str,
-    remaining: usize,
-    limit: Option<usize>,
-) -> TestPlanGroupResult {
-    TestPlanGroupResult {
-        r#type: group_type.to_string(),
-        selected: Vec::new(),
-        remaining,
-        limit,
-    }
-}
-
 pub(super) fn select_limited_group_candidates(
     candidates: Vec<SelectedTest>,
     limit: usize,
@@ -90,11 +77,13 @@ pub(super) fn append_native_fallback_picks(
     root: &Path,
     all_tests: &[PathBuf],
     limit: Option<usize>,
-    picked: Vec<SelectedTest>,
+    candidates: Vec<SelectedTest>,
     used: &mut std::collections::HashSet<String>,
     selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
     group_results: &mut Vec<TestPlanGroupResult>,
 ) {
+    let count = candidates.len();
+    let picked = stable_take(candidates, limit.unwrap_or(count));
     for test in &picked {
         used.insert(test.test_file.clone());
         selected_map
@@ -102,9 +91,10 @@ pub(super) fn append_native_fallback_picks(
             .and_modify(|entry| merge_selected(entry, test))
             .or_insert_with(|| test.clone());
     }
-    if !picked.is_empty() {
+    if count > 0 {
         group_results.push(TestPlanGroupResult {
             r#type: "dependencies".to_string(),
+            truncation: crate::tests::GroupTruncation::new(picked.len(), count),
             selected: picked.iter().map(|test| test.test_file.clone()).collect(),
             remaining: all_tests.len().saturating_sub(used.len()),
             limit,

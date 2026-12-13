@@ -19,10 +19,8 @@ impl ImportCollector {
         if call.arguments.len() < 2 {
             return false;
         }
-        let object = match crate::syntax_helpers::unwrap_ts_wrappers(&call.callee) {
-            Expression::StaticMemberExpression(member) => &member.object,
-            Expression::ComputedMemberExpression(member) => &member.object,
-            _ => return false,
+        let Some(object) = iteration_object(call) else {
+            return false;
         };
         match crate::syntax_helpers::unwrap_ts_wrappers(object) {
             Expression::ArrayExpression(_) => true,
@@ -44,4 +42,15 @@ impl ImportCollector {
                 .insert(index, (read, write));
         }
     }
+}
+
+// Iteration recognition already requires a statically named method. Preserve
+// TypeScript assertions on the object for the fixed-tuple proof.
+fn iteration_object<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+    let object = match crate::syntax_helpers::unwrap_ts_wrappers(&call.callee) {
+        Expression::StaticMemberExpression(member) => &member.object,
+        Expression::ComputedMemberExpression(member) => &member.object,
+        _ => return None,
+    };
+    Some(object.without_parentheses())
 }

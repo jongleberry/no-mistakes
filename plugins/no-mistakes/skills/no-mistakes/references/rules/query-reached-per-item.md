@@ -29,6 +29,8 @@ nested in the callback keeps the callback’s receiver. Reading a setter-only
 property does not run its setter. An update such as `super.count++` both
 reads and writes. Inline array literals and named arrays supply the same
 callback receiver, even when the callback accepts the array argument.
+Dot and literal bracket calls on a fixed tuple have the same exemption
+when the callback preserves the tuple and cannot access the source argument.
 A `super` getter read, setter assignment or literal bracket call can also
 enter an inherited loop.
 A subclass replacing the loop contributes its override when it delegates to

@@ -290,6 +290,7 @@ fn query_reached_per_item_receiver_dispatch() {
         ("iteration-scope.js", vec![5]),
         ("inline-arrays.mts", vec![3, 4, 6, 8]),
         ("updates.mts", vec![3, 4, 5]),
+        ("tuple-calls.mts", vec![7, 8, 9, 11]),
     ] {
         let mut lines = controls
             .iter()

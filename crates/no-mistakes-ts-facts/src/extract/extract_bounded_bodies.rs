@@ -31,10 +31,7 @@ impl ImportCollector {
         if !self.collect_per_item_calls || self.inside_per_item(call.span) {
             return None;
         }
-        let Expression::StaticMemberExpression(member) = &call.callee else {
-            return None;
-        };
-        let guard = self.closed_iteration(&member.object)?;
+        let guard = self.closed_iteration(iteration_object(call)?)?;
         if !bounded_callback_hides_source(callback) {
             return None;
         }

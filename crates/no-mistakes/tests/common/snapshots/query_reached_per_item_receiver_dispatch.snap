@@ -295,6 +295,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "storage: Inherited/run → Source/read → write"
         },
         {
+          "file": "tuple-calls.mts",
+          "import": "write",
+          "line": 11,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `write` reaches `storage` via visit/<anonymous:8> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items['map'](value => write(value))",
+          "target": "storage: visit/<anonymous:8> → write"
+        },
+        {
+          "file": "tuple-calls.mts",
+          "import": "write",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `write` reaches `storage` via <anonymous:5> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": ";[1, 2].forEach(id => write(id))",
+          "target": "storage: <anonymous:5> → write"
+        },
+        {
+          "file": "tuple-calls.mts",
+          "import": "write",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `write` reaches `storage` via <anonymous:6> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": ";[1, 2]['forEach'](id => write(id))",
+          "target": "storage: <anonymous:6> → write"
+        },
+        {
+          "file": "tuple-calls.mts",
+          "import": "write",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `write` reaches `storage` via <anonymous:7> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": ";([1, 2] as const)['map']((id, index, items) => write(items[index]))",
+          "target": "storage: <anonymous:7> → write"
+        },
+        {
           "file": "updates.mts",
           "import": "write",
           "line": 3,

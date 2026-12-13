@@ -83,12 +83,21 @@ fn collect_from_ts_facts(path: &Path, facts: &CheckFactMap) -> Vec<DeclarationSp
     if file_facts.parse_error.is_some() {
         return Vec::new();
     }
-    let functions = file_facts
+    file_facts
         .complexity
-        .standard
+        .declarations
         .as_deref()
-        .or(file_facts.complexity.optional_chaining.as_deref());
-    functions.map(from_complexity).unwrap_or_default()
+        .map(|declarations| {
+            declarations
+                .iter()
+                .map(|decl| DeclarationSpan {
+                    name: decl.name.clone(),
+                    start_line: decl.start_line,
+                    end_line: decl.end_line,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 pub(super) fn from_complexity(functions: &[FunctionComplexity]) -> Vec<DeclarationSpan> {

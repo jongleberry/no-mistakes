@@ -45,7 +45,8 @@ pub(super) fn sites(
                 exemption: None,
                 sql: None,
             });
-            if let Some(decl) = declarations::enclosing_declaration(
+            let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
+            let next = match declarations::enclosing_declaration(
                 &mut decl_cache,
                 root,
                 sources,
@@ -53,20 +54,27 @@ pub(super) fn sites(
                 &finding.file,
                 line,
             ) {
-                let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-                let legacy = std::mem::replace(
-                    &mut item.fingerprint,
-                    fingerprint([
-                        "line",
-                        text.as_str(),
-                        target.unwrap_or(""),
-                        import.unwrap_or(""),
-                        "decl",
-                        decl,
-                    ]),
-                );
-                item.legacy_fingerprints.insert(0, legacy);
-            }
+                Some(decl) => fingerprint([
+                    "line",
+                    text.as_str(),
+                    target.unwrap_or(""),
+                    import.unwrap_or(""),
+                    "decl",
+                    decl,
+                ]),
+                None => fingerprint([
+                    "line",
+                    text.as_str(),
+                    target.unwrap_or(""),
+                    import.unwrap_or(""),
+                    "scope",
+                    "file",
+                ]),
+            };
+            // Keep the pre-upgrade unscoped line hash only as a migration alias so
+            // fresh top-level allowances cannot transfer into functions after refresh.
+            let legacy = std::mem::replace(&mut item.fingerprint, next);
+            item.legacy_fingerprints.insert(0, legacy);
             sites.push(item);
         }
     }

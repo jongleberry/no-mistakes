@@ -12,11 +12,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod api;
+mod declarations;
 mod evaluate;
 mod options;
 mod report;
 
 pub use api::{analyze_complexity, ComplexityApiOptions};
+pub(crate) use declarations::TsDeclarationSpan;
 pub(super) use evaluate::collect_inputs;
 pub use evaluate::{diagnostics_prepared, diagnostics_with_files};
 pub(super) use options::validate_options;
@@ -32,6 +34,7 @@ pub struct ComplexityDemand {
     pub standard: bool,
     pub duplication: bool,
     pub optional_chaining: bool,
+    pub declarations: bool,
 }
 
 impl ComplexityDemand {
@@ -39,6 +42,7 @@ impl ComplexityDemand {
         self.standard |= other.standard;
         self.duplication |= other.duplication;
         self.optional_chaining |= other.optional_chaining;
+        self.declarations |= other.declarations;
     }
 
     pub fn for_optional_chaining(count_optional_chaining: bool) -> Self {
@@ -46,6 +50,7 @@ impl ComplexityDemand {
             standard: !count_optional_chaining,
             duplication: false,
             optional_chaining: count_optional_chaining,
+            declarations: false,
         }
     }
 }
@@ -56,6 +61,7 @@ pub(crate) struct CollectedComplexity {
     pub(crate) standard: Option<Vec<FunctionComplexity>>,
     pub(crate) duplication: Option<Vec<no_mistakes_metrics::duplication::SourceToken>>,
     pub(crate) optional_chaining: Option<Vec<FunctionComplexity>>,
+    pub(crate) declarations: Option<Vec<TsDeclarationSpan>>,
 }
 
 pub(crate) fn collect_for_plan(
@@ -97,10 +103,14 @@ pub(crate) fn collect_for_plan(
             })
         })
         .flatten();
+    let declarations = demand
+        .declarations
+        .then(|| declarations::collect_ts_declarations(program, source));
     CollectedComplexity {
         duplication,
         standard,
         optional_chaining,
+        declarations,
     }
 }
 

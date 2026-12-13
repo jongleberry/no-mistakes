@@ -106,7 +106,12 @@ continuing to prune stale entries and reject new debt. Because older CLI and
 Node readers cannot match refreshed entries that use the newer fingerprints or
 carry executor-owner profiles, upgrade every reader sharing the baseline before
 committing a refresh, and restore the pre-refresh baseline if rolling back to an
-older reader.
+older reader. For advisory `coverage-patch` findings, each uncovered changed
+line includes its innermost enclosing named declaration in its fingerprint when
+available (TypeScript/JavaScript, Rust, C#, Swift, and Python), falling back to
+the normalized line when outside a named declaration or in an unsupported
+extension; existing count-based line allowances remain readable and upgrade to
+declaration-scoped entries on the next `--write-baseline` refresh.
 
 If you ever need to regenerate a tracked baseline from scratch instead of
 refreshing it in place, commit the removal of the tracked baseline first

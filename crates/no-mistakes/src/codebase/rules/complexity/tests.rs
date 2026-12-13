@@ -118,6 +118,7 @@ rules:
             duplication: false,
             standard: true,
             optional_chaining: true,
+            declarations: false,
         })
     );
 }
@@ -301,6 +302,7 @@ rules:
             duplication: false,
             standard: true,
             optional_chaining: true,
+            declarations: false,
         })
     );
 }

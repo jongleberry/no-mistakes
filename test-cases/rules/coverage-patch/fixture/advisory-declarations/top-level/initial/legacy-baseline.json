@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:coverage-patch",
+      "file": "src/audit.ts",
+      "fingerprint": "1ae1f8815a309128642ac9c326a2edea",
+      "count": 1
+    }
+  ]
+}

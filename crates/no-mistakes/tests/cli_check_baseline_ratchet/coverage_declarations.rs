@@ -152,3 +152,112 @@ fn coverage_patch_migrates_legacy_count_allowances_across_languages() {
     assert_eq!(counts(&swapped)["stale"], 5, "{swapped}");
     assert_eq!(counts(&swapped)["baselined"], 0, "{swapped}");
 }
+
+#[test]
+fn coverage_patch_rejects_top_level_allowance_transfer_into_function() {
+    let fixture = super::super::check_json_snapshot::rules_path(
+        "coverage-patch",
+        "fixture",
+        "advisory-declarations/top-level",
+    );
+    let repository =
+        super::super::cli_snapshot_coverage_patch::committed_base(&fixture.join("base"));
+    let root = repository.path();
+    let config = root.join("advisory.yml");
+    let config_path = config.to_str().unwrap();
+
+    fs::copy(
+        fixture.join("initial/src/audit.ts"),
+        root.join("src/audit.ts"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("initial/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("initial/legacy-baseline.json"),
+        root.join("baseline.json"),
+    )
+    .unwrap();
+
+    // Pre-upgrade line-only baseline matches the top-level miss and upgrades on refresh.
+    let (status, compat) = check(root, &["--config", config_path]);
+    assert_eq!(status, 0, "{compat}");
+    assert_eq!(counts(&compat)["baselined"], 1, "{compat}");
+    let (status, refreshed) = check(root, &["--config", config_path, "--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+
+    // Shifting coverage from top-level to an identical statement inside `save()` must fail.
+    fs::copy(
+        fixture.join("swap/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, swapped) = check(root, &["--config", config_path]);
+    assert_eq!(status, 1, "{swapped}");
+    assert_eq!(counts(&swapped)["new"], 1, "{swapped}");
+    assert_eq!(counts(&swapped)["stale"], 1, "{swapped}");
+    assert_eq!(counts(&swapped)["baselined"], 0, "{swapped}");
+}
+
+#[test]
+fn coverage_patch_distinguishes_typescript_getter_and_setter_accessors() {
+    let fixture = super::super::check_json_snapshot::rules_path(
+        "coverage-patch",
+        "fixture",
+        "advisory-declarations/accessors",
+    );
+    let repository =
+        super::super::cli_snapshot_coverage_patch::committed_base(&fixture.join("base"));
+    let root = repository.path();
+    let config = root.join("advisory.yml");
+    let config_path = config.to_str().unwrap();
+
+    fs::copy(
+        fixture.join("initial/src/store.ts"),
+        root.join("src/store.ts"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("initial/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, written) = check(root, &["--config", config_path, "--write-baseline"]);
+    assert_eq!(status, 0, "{written}");
+    assert_eq!(counts(&written)["baselined"], 1, "{written}");
+
+    // Inserting a covered line inside the getter preserves identity.
+    fs::copy(
+        fixture.join("insert-above/src/store.ts"),
+        root.join("src/store.ts"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("insert-above/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, moved) = check(root, &["--config", config_path]);
+    assert_eq!(status, 0, "{moved}");
+    assert_eq!(counts(&moved)["baselined"], 1, "{moved}");
+
+    // Covering the getter while missing the identical statement in the setter must fail.
+    fs::copy(
+        fixture.join("initial/src/store.ts"),
+        root.join("src/store.ts"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("swap/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, swapped) = check(root, &["--config", config_path]);
+    assert_eq!(status, 1, "{swapped}");
+    assert_eq!(counts(&swapped)["new"], 1, "{swapped}");
+    assert_eq!(counts(&swapped)["stale"], 1, "{swapped}");
+    assert_eq!(counts(&swapped)["baselined"], 0, "{swapped}");
+}

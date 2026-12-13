@@ -53,7 +53,7 @@ pub(in crate::codebase::rules) fn add_demands(
                 .entry(normalize_path(&path))
                 .or_default()
                 .include(ComplexityDemand {
-                    standard: true,
+                    declarations: true,
                     ..ComplexityDemand::default()
                 });
         }

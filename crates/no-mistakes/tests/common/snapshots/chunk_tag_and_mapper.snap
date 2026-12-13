@@ -158,70 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql-tag-init.mts",
           "import": "read",
-          "line": 112,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via hoistedCalledBeforeInit → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
-          "target": "postgres: hoistedCalledBeforeInit → read"
-        },
-        {
-          "file": "sql-tag-init.mts",
-          "import": "read",
-          "line": 119,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via hoistedDefaultBeforeInit → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
-          "target": "postgres: hoistedDefaultBeforeInit → read"
-        },
-        {
-          "file": "sql-tag-init.mts",
-          "import": "read",
-          "line": 45,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via calledBeforeInit → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
-          "target": "postgres: calledBeforeInit → read"
-        },
-        {
-          "file": "sql-tag-init.mts",
-          "import": "read",
-          "line": 53,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via transitivelyCalledBeforeInit → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
-          "target": "postgres: transitivelyCalledBeforeInit → read"
-        },
-        {
-          "file": "sql-tag-init.mts",
-          "import": "read",
-          "line": 65,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via <anonymous:1> → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
-          "target": "postgres: <anonymous:1> → read"
-        },
-        {
-          "file": "sql-tag-init.mts",
-          "import": "read",
-          "line": 72,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "void read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
-          "target": "postgres: read"
-        },
-        {
-          "file": "sql-tag-init.mts",
-          "import": "read",
-          "line": 81,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via destructuringDefaultBeforeInit → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
-          "target": "postgres: destructuringDefaultBeforeInit → read"
-        },
-        {
-          "file": "sql-tag-init.mts",
-          "import": "read",
-          "line": 90,
+          "line": 147,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via forwardChainedControl → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(badForwardTag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
@@ -230,11 +167,110 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql-tag-init.mts",
           "import": "read",
-          "line": 97,
+          "line": 154,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mutableTagControl → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(mutableTag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
           "target": "postgres: mutableTagControl → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 178,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via hoistedCalledBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: hoistedCalledBeforeInit → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 185,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via hoistedDefaultBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: hoistedDefaultBeforeInit → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 227,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via calledViaObjectBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: calledViaObjectBeforeInit → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 234,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via registeredBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: registeredBeforeInit → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 241,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via staticBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: staticBeforeInit → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 248,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via reassignedBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: reassignedBeforeInit → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 48,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via calledBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: calledBeforeInit → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 56,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via transitivelyCalledBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: transitivelyCalledBeforeInit → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 68,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via <anonymous:1> → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: <anonymous:1> → read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 75,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "void read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: read"
+        },
+        {
+          "file": "sql-tag-init.mts",
+          "import": "read",
+          "line": 84,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via destructuringDefaultBeforeInit → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: destructuringDefaultBeforeInit → read"
         }
       ],
       "warnings": []

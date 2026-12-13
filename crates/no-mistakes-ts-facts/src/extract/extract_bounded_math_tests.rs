@@ -153,8 +153,12 @@ fn module_sql_tag_aliases_allow_post_init_and_reject_tdz_calls() {
     );
     assert_eq!(
         unbounded_read_lines(source),
-        [45, 53, 65, 72, 81, 90, 97, 112, 119]
+        [48, 56, 68, 75, 84, 147, 154, 178, 185, 227, 234, 241, 248]
     );
+    let default_export = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-tag-and-mapper/sql-tag-default-export.mts"
+    );
+    assert_eq!(unbounded_read_lines(default_export), Vec::<u32>::new());
 }
 
 #[test]

@@ -22,30 +22,31 @@ pub(super) fn project_options(
     object: &ObjectExpression<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
-    let mut found = super::entries::absent();
-    for property in &object.properties {
-        match property {
+    // Skip superseded declarations, retaining uncertainty from later opaque keys.
+    let mut selection = super::entries::Selection::default();
+    for property in object.properties.iter().rev() {
+        let projects = match property {
             ObjectPropertyKind::ObjectProperty(p) => {
                 match crate::ast::property_key_name(&p.key).as_deref() {
-                    Some("projects") => found = expression_options(&p.value, ctx)?,
-                    None if p.key.is_computed() => super::entries::apply_spread(&mut found, None),
-                    _ => {}
+                    Some("projects") => Some(expression_options(&p.value, ctx)?),
+                    None if p.key.is_computed() => None,
+                    _ => continue,
                 }
             }
             ObjectPropertyKind::MethodProperty(p) => {
                 match crate::ast::property_key_name(&p.key).as_deref() {
-                    Some("projects") => found.clear(),
-                    None if p.key.is_computed() => super::entries::apply_spread(&mut found, None),
-                    _ => {}
+                    Some("projects") => Some(Vec::new()),
+                    None if p.key.is_computed() => None,
+                    _ => continue,
                 }
             }
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                let projects = spread_project_options(&spread.argument, ctx)?;
-                super::entries::apply_spread(&mut found, projects);
-            }
+            ObjectPropertyKind::SpreadProperty(p) => spread_project_options(&p.argument, ctx)?,
+        };
+        if selection.accept(projects) {
+            break;
         }
     }
-    Ok(found)
+    Ok(selection.finish())
 }
 
 fn spread_project_options_inner(

@@ -71,19 +71,37 @@ pub(super) fn absent() -> Vec<Options> {
     }]
 }
 
-pub(super) fn apply_spread(found: &mut Vec<Options>, spread: Option<Vec<Options>>) {
-    match spread {
-        None => found.push(Options {
-            list_entry: Entry::Unresolved,
-            ..Default::default()
-        }),
-        Some(projects)
-            if projects
-                .first()
-                .is_some_and(|o| matches!(o.list_entry, Entry::Absent)) =>
+#[derive(Default)]
+pub(super) struct Selection {
+    projects: Option<Vec<Options>>,
+    uncertain: bool,
+}
+
+impl Selection {
+    pub(super) fn accept(&mut self, projects: Option<Vec<Options>>) -> bool {
+        let Some(options) = projects else {
+            self.uncertain = true;
+            return false;
+        };
+        if options
+            .first()
+            .is_some_and(|o| matches!(o.list_entry, Entry::Absent))
         {
-            found.extend(projects.into_iter().skip(1));
+            self.uncertain |= options.len() > 1;
+            return false;
         }
-        Some(projects) => *found = projects,
+        self.projects = Some(options);
+        true
+    }
+
+    pub(super) fn finish(self) -> Vec<Options> {
+        let mut projects = self.projects.unwrap_or_else(absent);
+        if self.uncertain {
+            projects.push(Options {
+                list_entry: Entry::Unresolved,
+                ..Default::default()
+            });
+        }
+        projects
     }
 }

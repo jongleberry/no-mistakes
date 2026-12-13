@@ -1,8 +1,8 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common;
 
-use common::{run, stdout};
 use crate::saved_fixture::materialize;
+use common::{run, stdout};
 use std::path::PathBuf;
 
 fn apps_fixture() -> PathBuf {
@@ -251,4 +251,32 @@ fn explicit_gitignored_input_keeps_final_playwright_selector_facts() {
         serde_json::json!(["selector"]),
         "{plan:#}"
     );
+}
+
+#[test]
+fn playwright_winning_list_skips_invalid_template_keyed_defaults() {
+    let root = common::fixture("playwright-replaced-template");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "app/orders/page.tsx",
+        "--unresolved-config",
+        "error",
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "browser/orders.spec.ts"
+    );
+    assert_eq!(plan["fallback_triggered"], false);
 }

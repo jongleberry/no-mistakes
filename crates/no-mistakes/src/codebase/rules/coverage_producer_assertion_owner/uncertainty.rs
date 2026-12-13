@@ -7,7 +7,7 @@ use std::path::PathBuf;
 const MESSAGE_CAUSES: usize = 5;
 const STRUCTURED_CAUSES: usize = 25;
 
-#[derive(PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Cause {
     Dispatch {
         file: PathBuf,

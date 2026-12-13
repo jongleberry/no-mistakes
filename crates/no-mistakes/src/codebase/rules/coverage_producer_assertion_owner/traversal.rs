@@ -23,7 +23,7 @@ pub(super) fn analyze<'f>(
     site_inputs: (&FxHashMap<NodeId, Vec<&ResolvedCallSite>>, &builtins::CallIndex<'f>),
     contracts_and_paths: (&[ownership::Contract], &table_paths::TablePaths),
 ) -> Outcome {
-    analyze_counted(root, options, graph, facts, site_inputs, contracts_and_paths, None)
+    analyze_counted(root, options, graph, facts, site_inputs, contracts_and_paths, (true, None))
 }
 pub(super) fn analyze_counted<'f>(
     root: &NodeId,
@@ -32,27 +32,36 @@ pub(super) fn analyze_counted<'f>(
     facts: &'f dyn TsFactLookup,
     (sites, calls): (&FxHashMap<NodeId, Vec<&ResolvedCallSite>>, &builtins::CallIndex<'f>),
     (contracts, table_paths): (&[ownership::Contract], &table_paths::TablePaths),
-    mut visits: Option<&mut usize>,
+    (memo_enabled, mut visits): (bool, Option<&mut usize>),
 ) -> Outcome {
     let cx = Context { sites, options, graph, facts, calls, contracts, table_paths };
-    let max_nodes = options.max_nodes.unwrap_or(10000);
     let mut required = RequiredFrontier::default();
     let root = Visit { node: root.clone(), depth: 0, entry: Entry::default() };
     let mut budget = Budget::new(&root);
     let mut memo = WalkMemo::default();
-    let (mut out, trace) = walk(&cx, root, &mut budget, &mut required, &memo, visits.as_deref_mut());
+    // Skip tracing the root walk so producers without runner tables pay zero cache overhead.
+    let mut out = walk(&cx, root, &mut budget, &mut required, (&memo, None), visits.as_deref_mut());
     required.record(&out);
-    if required.has_pending() {
-        memo.commit(trace, budget.is_full(max_nodes));
-    }
     while let Some(visit) = required.pop(options, &mut budget, &mut out) {
-        let proof = match memo.reuse_member(&visit, options, &mut required, &mut budget) {
+        let proof = match memo_enabled
+            .then(|| memo.reuse_member(&visit, options, &mut required, &mut budget))
+            .flatten()
+        {
             Some(proof) => proof,
             None => {
-                let (proof, trace) =
-                    walk(&cx, visit, &mut budget, &mut required, &memo, visits.as_deref_mut());
-                if required.has_pending() {
-                    memo.commit(trace, budget.is_full(max_nodes));
+                let mut trace = (memo_enabled && required.has_pending()).then(WalkTrace::default);
+                let proof = walk(
+                    &cx,
+                    visit,
+                    &mut budget,
+                    &mut required,
+                    (&memo, trace.as_mut()),
+                    visits.as_deref_mut(),
+                );
+                if let Some(trace) = trace {
+                    if required.has_pending() {
+                        memo.commit(trace);
+                    }
                 }
                 proof
             }
@@ -70,17 +79,18 @@ fn walk<'a>(
     visit: Visit<'a>,
     budget: &mut Budget<'a>,
     required: &mut RequiredFrontier<'a>,
-    memo: &WalkMemo<'a>,
+    (memo, mut trace): (&WalkMemo<'a>, Option<&mut WalkTrace<'a>>),
     mut visits: Option<&mut usize>,
-) -> (Outcome, WalkTrace<'a>) {
+) -> Outcome {
     let mut out = Outcome::default();
-    let mut trace = WalkTrace::default();
     let mut frontier = Frontier::new(visit);
     while let Some(Visit { node, depth, entry }) = frontier.pop() {
         if let Some(count) = visits.as_deref_mut() {
             *count += 1;
         }
-        let node_id = trace.begin_node((node.clone(), entry.key()), depth);
+        let node_id = trace
+            .as_deref_mut()
+            .map_or(0, |t| t.begin_node((node.clone(), entry.key())));
         let mut node_out = Outcome::default();
         let file = node.as_file().expect("callable file");
         if unavailable(file, cx.facts) {
@@ -95,14 +105,16 @@ fn walk<'a>(
                 cx,
                 (&node, depth, node_id),
                 targets,
-                (required, budget, memo, &mut trace),
+                (required, budget, memo, trace.as_deref_mut()),
                 (&mut node_out, &mut out),
             );
         }
-        trace.finish_node(node_id, &node_out);
+        if let Some(t) = trace.as_deref_mut() {
+            t.finish_node(node_id, &node_out);
+        }
         out.merge_node(node_out);
     }
-    (out, trace)
+    out
 }
 fn visit_node<'a>(
     cx: &Context<'a, '_>,

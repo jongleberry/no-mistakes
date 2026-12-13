@@ -241,3 +241,42 @@ const coveredCutoffTable = { both: [firstCoveredMember, secondCoveredMember] } a
 export function coveredDescendantDepthCutoffProducer() {
   for (const runner of coveredCutoffTable["both"]) invoke(runner);
 }
+
+// Regression: depth-limited walk on x->c1->c2->y->y1..y6 must not prevent bSecond
+// from proving y6 through the shorter w->y path (or reporting bSecond missing when
+// y6 does not assert).
+function y6Owned() { equal(1, 1); }
+function y5Owned() { y6Owned(); }
+function y4Owned() { y5Owned(); }
+function y3Owned() { y4Owned(); }
+function y2Owned() { y3Owned(); }
+function y1Owned() { y2Owned(); }
+function yOwned() { y1Owned(); }
+function c2Owned() { yOwned(); }
+function c1Owned() { c2Owned(); }
+function xOwned() { c1Owned(); }
+function wOwned() { yOwned(); }
+function aFirstOwned() { verify(); xOwned(); }
+function bSecondOwned() { xOwned(); wOwned(); }
+const shorterOwnedTable = { both: [aFirstOwned, bSecondOwned] } as const;
+export function depthCutoffShorterPathOwned() {
+  for (const runner of shorterOwnedTable["both"]) invoke(runner);
+}
+
+function y6Unowned() {}
+function y5Unowned() { y6Unowned(); }
+function y4Unowned() { y5Unowned(); }
+function y3Unowned() { y4Unowned(); }
+function y2Unowned() { y3Unowned(); }
+function y1Unowned() { y2Unowned(); }
+function yUnowned() { y1Unowned(); }
+function c2Unowned() { yUnowned(); }
+function c1Unowned() { c2Unowned(); }
+function xUnowned() { c1Unowned(); }
+function wUnowned() { yUnowned(); }
+function aFirstUnowned() { verify(); xUnowned(); }
+function bSecondUnowned() { xUnowned(); wUnowned(); }
+const shorterUnownedTable = { both: [aFirstUnowned, bSecondUnowned] } as const;
+export function depthCutoffShorterPathUnowned() {
+  for (const runner of shorterUnownedTable["both"]) invoke(runner);
+}

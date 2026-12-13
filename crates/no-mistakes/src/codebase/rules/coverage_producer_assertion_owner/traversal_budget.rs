@@ -7,10 +7,6 @@ impl<'a> Budget<'a> {
         Self([(root.node.clone(), root.entry.key())].into_iter().collect())
     }
 
-    pub(in super::super) fn is_full(&self, max_nodes: usize) -> bool {
-        self.0.len() >= max_nodes
-    }
-
     pub(super) fn contains(&self, key: &VisitKey<'a>) -> bool {
         self.0.contains(key)
     }

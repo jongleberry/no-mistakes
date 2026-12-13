@@ -33,16 +33,18 @@ fn setup() -> (DepGraph, crate::codebase::ts_source::facts::TsFactMap) {
     (graph, facts)
 }
 
-fn run_producer(
+fn run_producer_mode(
     graph: &DepGraph,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
+    file_name: &str,
     symbol: &str,
     max_depth: Option<usize>,
     max_nodes: Option<usize>,
+    memo_enabled: bool,
 ) -> (traversal::Outcome, usize) {
     let options = Options {
         producers: vec![config::Function {
-            file: "shared-helper-chain.mts".into(),
+            file: file_name.into(),
             symbol: symbol.into(),
         }],
         assertions: vec![config::Import {
@@ -99,11 +101,11 @@ fn run_producer(
             matches!(
                 node,
                 NodeId::Symbol { file, symbol: name, .. }
-                    if file.ends_with("shared-helper-chain.mts") && name.as_ref() == symbol
+                    if file.ends_with(file_name) && name.as_ref() == symbol
             )
         })
         .cloned()
-        .unwrap_or_else(|| panic!("missing producer node {symbol}"));
+        .unwrap_or_else(|| panic!("missing producer node {file_name}#{symbol}"));
     let scope = table_paths::producer_scope(graph, std::slice::from_ref(&node), &[]).unwrap();
     let paths = table_paths::executable_dependents(
         |target| graph.dependents_of_node(target),
@@ -126,9 +128,27 @@ fn run_producer(
         facts,
         (&sites, &calls),
         (&[], &paths),
-        Some(&mut visits),
+        (memo_enabled, Some(&mut visits)),
     );
     (outcome, visits)
+}
+
+fn run_producer(
+    graph: &DepGraph,
+    facts: &crate::codebase::ts_source::facts::TsFactMap,
+    symbol: &str,
+    max_depth: Option<usize>,
+    max_nodes: Option<usize>,
+) -> (traversal::Outcome, usize) {
+    run_producer_mode(
+        graph,
+        facts,
+        "shared-helper-chain.mts",
+        symbol,
+        max_depth,
+        max_nodes,
+        true,
+    )
 }
 
 #[test]
@@ -137,21 +157,23 @@ fn runner_members_reuse_shared_helper_chain_traversal() {
 
     // 32 members -> 60-helper chain: without memoization this visits ~1,954 nodes.
     let (out, visits) = run_producer(&graph, &facts, "sharedChainProducer", None, None);
+    let (unmemo, unmemo_visits) = run_producer_mode(
+        &graph,
+        &facts,
+        "shared-helper-chain.mts",
+        "sharedChainProducer",
+        None,
+        None,
+        false,
+    );
     assert!(out.assertion && out.missing_members.is_empty() && !out.uncertain());
+    assert_eq!(out.assertion, unmemo.assertion);
     assert!(
-        visits < 120,
-        "expected shared 60-helper chain reuse, visited {visits} nodes"
+        visits < 120 && unmemo_visits > 1900,
+        "expected shared 60-helper chain reuse, memo={visits} vs unmemo={unmemo_visits}"
     );
 
-    // Depth-limited shared chain reuses exact-depth summaries across all 32 members.
-    let (out, visits) = run_producer(&graph, &facts, "sharedChainDepthLimited", Some(20), None);
-    assert!(out.uncertain());
-    assert!(
-        visits < 80,
-        "expected depth-limited chain reuse, visited {visits} nodes"
-    );
-
-    // Node-limited shared chain reuses frozen-budget summaries across all 32 members.
+    // Node-limited shared chain (depth-complete) reuses summaries across all 32 members.
     let (out, visits) = run_producer(&graph, &facts, "sharedChainNodeLimited", None, Some(40));
     assert!(out.uncertain());
     assert!(
@@ -165,10 +187,7 @@ fn traversal_memo_preserves_depth_bindings_cycles_and_nested_tables() {
     let (graph, facts) = setup();
 
     let (depth_out, _) = run_producer(&graph, &facts, "shallowAndDeepDepthProducer", Some(5), None);
-    assert!(
-        depth_out.uncertain(),
-        "deeper member must not reuse shallow member's depth proof"
-    );
+    assert!(depth_out.uncertain());
 
     let (bound_out, _) = run_producer(&graph, &facts, "distinctBoundCallbacksProducer", None, None);
     assert_eq!(bound_out.missing_members.len(), 1);
@@ -201,10 +220,7 @@ fn traversal_memo_preserves_depth_bindings_cycles_and_nested_tables() {
         Some(6),
         Some(10),
     );
-    assert!(
-        !race_out.missing_members.is_empty() && !race_out.uncertain(),
-        "sibling dispatcher must still expose unowned member instead of losing the last budget slot"
-    );
+    assert!(!race_out.missing_members.is_empty() && !race_out.uncertain());
 
     let (cov_out, _) = run_producer(
         &graph,
@@ -213,8 +229,81 @@ fn traversal_memo_preserves_depth_bindings_cycles_and_nested_tables() {
         Some(6),
         None,
     );
-    assert!(
-        cov_out.assertion && cov_out.missing_members.is_empty() && !cov_out.uncertain(),
-        "covered dispatcher must not trigger a false depth cutoff on a longer path"
-    );
+    assert!(cov_out.assertion && cov_out.missing_members.is_empty() && !cov_out.uncertain());
+
+    let (shorter_ok, _) =
+        run_producer(&graph, &facts, "depthCutoffShorterPathOwned", Some(10), None);
+    assert!(shorter_ok.assertion && shorter_ok.missing_members.is_empty() && !shorter_ok.uncertain());
+
+    let (shorter_miss, _) =
+        run_producer(&graph, &facts, "depthCutoffShorterPathUnowned", Some(10), None);
+    assert_eq!(shorter_miss.missing_members.len(), 1);
+    assert!(!shorter_miss.uncertain());
+}
+
+#[test]
+fn differential_memo_matches_unmemoized_across_depths_and_budgets() {
+    let (graph, facts) = setup();
+    let producers = [
+        ("shared-helper-chain.mts", "shallowAndDeepDepthProducer"),
+        ("shared-helper-chain.mts", "distinctBoundCallbacksProducer"),
+        ("shared-helper-chain.mts", "cyclicOwnedSharedProducer"),
+        ("shared-helper-chain.mts", "cyclicUnownedSharedProducer"),
+        ("shared-helper-chain.mts", "nestedTableChainProducer"),
+        ("shared-helper-chain.mts", "cyclicNestedTableProducer"),
+        ("shared-helper-chain.mts", "uncertainSharedHelperProducer"),
+        ("shared-helper-chain.mts", "seenMemoHitProducer"),
+        ("shared-helper-chain.mts", "deferredMemberBudgetRaceProducer"),
+        ("shared-helper-chain.mts", "coveredDescendantDepthCutoffProducer"),
+        ("shared-helper-chain.mts", "depthCutoffShorterPathOwned"),
+        ("shared-helper-chain.mts", "depthCutoffShorterPathUnowned"),
+        ("review-table-proofs.mts", "equivalentMemberProofs"),
+        ("review-table-proofs.mts", "shallowerMemberProof"),
+        ("review-table-proofs.mts", "tooDeepMemberProof"),
+        ("review-table-proofs.mts", "recursiveTable"),
+        ("review-table-proofs.mts", "groundedRecursiveTable"),
+        ("review-table-proofs.mts", "sharedOrdinaryAndRequiredVisit"),
+    ];
+    let depths = [
+        Some(1),
+        Some(2),
+        Some(3),
+        Some(4),
+        Some(5),
+        Some(6),
+        Some(8),
+        Some(10),
+        Some(12),
+        None,
+    ];
+    let budgets = [Some(1), Some(6), Some(10), None];
+    for (file, symbol) in producers {
+        for &max_depth in &depths {
+            for &max_nodes in &budgets {
+                let (memo, _) =
+                    run_producer_mode(&graph, &facts, file, symbol, max_depth, max_nodes, true);
+                let (base, _) =
+                    run_producer_mode(&graph, &facts, file, symbol, max_depth, max_nodes, false);
+                assert_eq!(
+                    (
+                        memo.assertion,
+                        &memo.missing_members,
+                        memo.unresolved_members,
+                        memo.uncertain(),
+                        &memo.causes,
+                        &memo.source_failures,
+                    ),
+                    (
+                        base.assertion,
+                        &base.missing_members,
+                        base.unresolved_members,
+                        base.uncertain(),
+                        &base.causes,
+                        &base.source_failures,
+                    ),
+                    "divergence on {file}#{symbol} at max_depth={max_depth:?} max_nodes={max_nodes:?}"
+                );
+            }
+        }
+    }
 }

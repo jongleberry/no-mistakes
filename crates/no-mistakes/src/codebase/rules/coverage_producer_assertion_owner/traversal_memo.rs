@@ -28,42 +28,31 @@ pub(super) struct SubtreeSummary<'a> {
 }
 
 #[derive(Default)]
-struct CachedEntry<'a> {
-    complete: Option<SubtreeSummary<'a>>,
-    at_depth: FxHashMap<(usize, bool), SubtreeSummary<'a>>,
-}
-
-#[derive(Default)]
 pub(in super::super) struct WalkMemo<'a> {
-    entries: FxHashMap<VisitKey<'a>, CachedEntry<'a>>,
+    entries: FxHashMap<VisitKey<'a>, SubtreeSummary<'a>>,
     edges: FxHashMap<VisitKey<'a>, Vec<VisitKey<'a>>>,
 }
 
 impl<'a> WalkMemo<'a> {
+    pub(super) fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     pub(super) fn get(
         &self,
         key: &VisitKey<'a>,
         depth: usize,
-        (max_depth, max_nodes): (usize, usize),
+        max_depth: usize,
         budget: &Budget<'a>,
-    ) -> Option<(&SubtreeSummary<'a>, bool)> {
-        let entry = self.entries.get(key)?;
-        let candidate = entry
-            .complete
-            .as_ref()
-            .filter(|summary| depth.saturating_add(summary.max_hops) <= max_depth)
-            .map(|summary| (summary, false))
-            .or_else(|| {
-                entry
-                    .at_depth
-                    .get(&(depth, budget.is_full(max_nodes)))
-                    .map(|summary| (summary, true))
-            })?;
-        (!admits_new_budget_slot(candidate.0, depth, max_depth, budget)).then_some(candidate)
+    ) -> Option<&SubtreeSummary<'a>> {
+        let summary = self.entries.get(key)?;
+        (depth.saturating_add(summary.max_hops) <= max_depth
+            && !admits_new_budget_slot(summary, depth, max_depth, budget))
+        .then_some(summary)
     }
 
-    pub(in super::super) fn commit(&mut self, trace: WalkTrace<'a>, budget_full: bool) {
-        scc::condense(&mut self.entries, &mut self.edges, trace, budget_full);
+    pub(in super::super) fn commit(&mut self, trace: WalkTrace<'a>) {
+        scc::condense(&mut self.entries, &mut self.edges, trace);
     }
 
     pub(in super::super) fn reuse_member(
@@ -73,10 +62,13 @@ impl<'a> WalkMemo<'a> {
         required: &mut RequiredFrontier<'a>,
         budget: &mut Budget<'a>,
     ) -> Option<Outcome> {
+        if self.entries.is_empty() {
+            return None;
+        }
         let max_depth = options.max_depth.unwrap_or(64);
         let max_nodes = options.max_nodes.unwrap_or(10000);
         let key = (visit.node.clone(), visit.entry.key());
-        let (summary, _) = self.get(&key, visit.depth, (max_depth, max_nodes), budget)?;
+        let summary = self.get(&key, visit.depth, max_depth, budget)?;
         let mut proof = Outcome::default();
         apply_summary(summary, visit.depth, (max_depth, max_nodes), required, budget, &mut proof);
         Some(proof)

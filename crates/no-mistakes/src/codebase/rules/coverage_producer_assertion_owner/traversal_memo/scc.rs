@@ -7,7 +7,6 @@ mod tarjan;
 struct SccSummary<'a> {
     summary: SubtreeSummary<'a>,
     hit_depth_limit: bool,
-    strict_layered: bool,
     cacheable: bool,
 }
 
@@ -17,7 +16,6 @@ struct CompAcc<'a> {
     unresolved_members: bool,
     has_uncertainty: bool,
     hit_depth_limit: bool,
-    strict_layered: bool,
     cacheable: bool,
     max_hops: usize,
     local_req: Vec<RequiredRel<'a>>,
@@ -32,7 +30,6 @@ impl<'a> CompAcc<'a> {
             unresolved_members: false,
             has_uncertainty: false,
             hit_depth_limit: false,
-            strict_layered: k == 1,
             cacheable: true,
             max_hops: k - 1,
             local_req: Vec::new(),
@@ -56,7 +53,6 @@ impl<'a> CompAcc<'a> {
         &mut self,
         summary: &SubtreeSummary<'a>,
         hit_depth_limit: bool,
-        layered: bool,
         cacheable: bool,
     ) {
         self.assertion |= summary.assertion;
@@ -65,7 +61,6 @@ impl<'a> CompAcc<'a> {
         self.hit_depth_limit |= hit_depth_limit;
         self.cacheable &= cacheable;
         self.max_hops = self.max_hops.max(self.k + summary.max_hops);
-        self.strict_layered &= layered;
         if let Some((rc, off)) = &summary.required {
             self.req_sources.push((Rc::clone(rc), off + 1));
         }
@@ -88,17 +83,15 @@ impl<'a> CompAcc<'a> {
                 required,
             },
             hit_depth_limit: self.hit_depth_limit,
-            strict_layered: self.strict_layered,
             cacheable: self.cacheable,
         }
     }
 }
 
 pub(super) fn condense<'a>(
-    entries: &mut FxHashMap<VisitKey<'a>, CachedEntry<'a>>,
+    entries: &mut FxHashMap<VisitKey<'a>, SubtreeSummary<'a>>,
     edges: &mut FxHashMap<VisitKey<'a>, Vec<VisitKey<'a>>>,
     trace: WalkTrace<'a>,
-    budget_full: bool,
 ) {
     let n = trace.nodes.len();
     let mut adj = vec![Vec::new(); n];
@@ -131,8 +124,10 @@ pub(super) fn condense<'a>(
     let mut summaries: Vec<SccSummary<'a>> = Vec::with_capacity(components.len());
     for (my_scc, comp) in components.iter().enumerate() {
         let built = build_component(my_scc, comp, &trace.nodes, (&adj, &hits), (&scc_of, &summaries));
-        if built.cacheable {
-            record_entries(entries, comp, &trace.nodes, &built, budget_full);
+        if built.cacheable && !built.hit_depth_limit {
+            for &u in comp {
+                entries.insert(trace.nodes[u].key.clone(), built.summary.clone());
+            }
         }
         summaries.push(built);
     }
@@ -147,39 +142,17 @@ fn build_component<'a>(
 ) -> SccSummary<'a> {
     let mut acc = CompAcc::new(comp.len());
     for &u in comp {
-        let node = &nodes[u];
-        acc.absorb_node(node);
+        acc.absorb_node(&nodes[u]);
         for &v in &adj[u] {
             let child_scc = scc_of[v];
-            if child_scc == my_scc {
-                acc.strict_layered &= nodes[v].depth == node.depth + 1;
-            } else {
+            if child_scc != my_scc {
                 let child = &summaries[child_scc];
-                let layered = child.strict_layered && nodes[v].depth == node.depth + 1;
-                acc.absorb_summary(&child.summary, child.hit_depth_limit, layered, child.cacheable);
+                acc.absorb_summary(&child.summary, child.hit_depth_limit, child.cacheable);
             }
         }
-        for (_, summary, depth_limited, hit_depth) in &hits[u] {
-            let layered = !*depth_limited || *hit_depth == node.depth + 1;
-            acc.absorb_summary(summary, *depth_limited, layered, true);
+        for (_, summary) in &hits[u] {
+            acc.absorb_summary(summary, false, true);
         }
     }
     acc.finish()
-}
-
-fn record_entries<'a>(
-    entries: &mut FxHashMap<VisitKey<'a>, CachedEntry<'a>>,
-    comp: &[usize],
-    nodes: &[TraceNode<'a>],
-    built: &SccSummary<'a>,
-    budget_full: bool,
-) {
-    for &u in comp {
-        let entry = entries.entry(nodes[u].key.clone()).or_default();
-        if !built.hit_depth_limit {
-            entry.complete = Some(built.summary.clone());
-        } else if built.strict_layered {
-            entry.at_depth.insert((nodes[u].depth, budget_full), built.summary.clone());
-        }
-    }
 }

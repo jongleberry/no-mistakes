@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) type MemoHit<'a> = (VisitKey<'a>, SubtreeSummary<'a>, bool, usize);
+pub(super) type MemoHit<'a> = (VisitKey<'a>, SubtreeSummary<'a>);
 
 pub(super) enum TraceEdge<'a> {
     Key(VisitKey<'a>),
@@ -9,7 +9,6 @@ pub(super) enum TraceEdge<'a> {
 
 pub(super) struct TraceNode<'a> {
     pub(super) key: VisitKey<'a>,
-    pub(super) depth: usize,
     pub(super) assertion: bool,
     pub(super) unresolved_members: bool,
     pub(super) has_uncertainty: bool,
@@ -28,12 +27,11 @@ pub(in super::super::super) struct WalkTrace<'a> {
 }
 
 impl<'a> WalkTrace<'a> {
-    pub(in super::super::super) fn begin_node(&mut self, key: VisitKey<'a>, depth: usize) -> usize {
+    pub(in super::super::super) fn begin_node(&mut self, key: VisitKey<'a>) -> usize {
         let id = self.nodes.len();
         self.index.insert(key.clone(), id);
         self.nodes.push(TraceNode {
             key,
-            depth,
             assertion: false,
             unresolved_members: false,
             has_uncertainty: false,
@@ -86,17 +84,14 @@ impl<'a> WalkTrace<'a> {
         id: usize,
         key: &VisitKey<'a>,
         depth: usize,
-        limits: (usize, usize),
+        max_depth: usize,
         budget: &Budget<'a>,
         memo: &WalkMemo<'a>,
     ) {
-        if let Some((summary, depth_limited)) = memo.get(key, depth, limits, budget) {
-            self.nodes[id].edges.push(TraceEdge::MemoHit((
-                key.clone(),
-                summary.clone(),
-                depth_limited,
-                depth,
-            )));
+        if let Some(summary) = memo.get(key, depth, max_depth, budget) {
+            self.nodes[id]
+                .edges
+                .push(TraceEdge::MemoHit((key.clone(), summary.clone())));
         } else {
             self.nodes[id].uncacheable = true;
         }

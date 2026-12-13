@@ -65,11 +65,11 @@ impl<'a> Frontier<'a> {
         cx: &Context<'_, '_>,
         (node, depth, node_id): (&NodeId, usize, usize),
         targets: Targets<'a>,
-        (required, budget, memo, trace): (
+        (required, budget, memo, mut trace): (
             &mut RequiredFrontier<'a>,
             &mut Budget<'a>,
             &WalkMemo<'a>,
-            &mut WalkTrace<'a>,
+            Option<&mut WalkTrace<'a>>,
         ),
         (node_out, walk_out): (&mut Outcome, &mut Outcome),
     ) {
@@ -86,7 +86,9 @@ impl<'a> Frontier<'a> {
         );
         for target in &reachable {
             for entry in members.remove(target).into_iter().flatten() {
-                trace.record_required(node_id, target.clone(), entry.clone(), node.clone());
+                if let Some(trace) = trace.as_deref_mut() {
+                    trace.record_required(node_id, target.clone(), entry.clone(), node.clone());
+                }
                 let visit = Visit { node: target.clone(), depth: depth + 1, entry };
                 required.enqueue(visit, node, limits, budget, node_out);
             }
@@ -96,7 +98,7 @@ impl<'a> Frontier<'a> {
                     (node, target, depth, node_id),
                     entry,
                     limits,
-                    (required, budget, memo, trace),
+                    (required, budget, memo, trace.as_deref_mut()),
                     (node_out, walk_out),
                 );
             }
@@ -113,45 +115,60 @@ impl<'a> Frontier<'a> {
             &mut RequiredFrontier<'a>,
             &mut Budget<'a>,
             &WalkMemo<'a>,
-            &mut WalkTrace<'a>,
+            Option<&mut WalkTrace<'a>>,
         ),
         (node_out, walk_out): (&mut Outcome, &mut Outcome),
     ) {
         let (max_depth, _) = limits;
         let key = (target.clone(), entry.key());
         if self.seen.contains(&key) {
-            trace.record_seen_edge(node_id, &key);
+            if let Some(trace) = trace {
+                trace.record_seen_edge(node_id, &key);
+            }
             return;
         }
-        let in_budget = budget.contains(&key);
+        let has_memo = !memo.is_empty();
+        let in_budget = has_memo && budget.contains(&key);
         if self.covered_by_memo.contains(&key)
             || (depth + 1 > max_depth
                 && in_budget
                 && self.materialize_and_check(&key, max_depth, budget, memo))
         {
-            trace.record_covered_edge(node_id, &key, depth + 1, limits, budget, memo);
+            if let Some(trace) = trace {
+                trace.record_covered_edge(node_id, &key, depth + 1, max_depth, budget, memo);
+            }
             return;
         }
         let (admitted, depth_limited, node_limited) =
             budget.admit_checked(&key, depth + 1, limits, node, node_out);
         if !admitted {
-            trace.record_cutoff(node_id, depth_limited, node_limited);
+            if let Some(trace) = trace {
+                trace.record_cutoff(node_id, depth_limited, node_limited);
+            }
             node_out.unresolved_members |= entry.reaches_runner_table(cx, target);
             return;
         }
-        if let Some((summary, hit_dl)) = memo.get(&key, depth + 1, limits, budget) {
-            self.seen.insert(key.clone());
-            self.pending_covered.push((key.clone(), depth + 1));
-            memo::apply_summary(summary, depth + 1, limits, required, budget, walk_out);
-            trace.record_memo_hit(node_id, key.clone(), (key, summary.clone(), hit_dl, depth + 1));
-            return;
-        }
-        if in_budget && self.materialize_and_check(&key, max_depth, budget, memo) {
-            trace.record_covered_edge(node_id, &key, depth + 1, limits, budget, memo);
-            return;
+        if has_memo {
+            if let Some(summary) = memo.get(&key, depth + 1, max_depth, budget) {
+                self.seen.insert(key.clone());
+                self.pending_covered.push((key.clone(), depth + 1));
+                memo::apply_summary(summary, depth + 1, limits, required, budget, walk_out);
+                if let Some(trace) = trace {
+                    trace.record_memo_hit(node_id, key.clone(), (key, summary.clone()));
+                }
+                return;
+            }
+            if in_budget && self.materialize_and_check(&key, max_depth, budget, memo) {
+                if let Some(trace) = trace {
+                    trace.record_covered_edge(node_id, &key, depth + 1, max_depth, budget, memo);
+                }
+                return;
+            }
         }
         self.seen.insert(key.clone());
-        trace.record_edge(node_id, key);
+        if let Some(trace) = trace {
+            trace.record_edge(node_id, key);
+        }
         self.queue.push_back(Visit { node: target.clone(), depth: depth + 1, entry });
     }
 }

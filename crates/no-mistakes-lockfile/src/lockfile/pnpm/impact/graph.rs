@@ -1,3 +1,4 @@
+mod pairs;
 mod peers;
 #[cfg(test)]
 mod peers_tests;
@@ -12,13 +13,19 @@ pub(super) struct ChangedLocator {
     pub(super) is_new: bool,
 }
 
-pub(super) fn changed_locator_closures(old: &str, new: &str) -> Vec<ChangedLocator> {
-    let mut old_graph = locator_graph(old);
-    let mut new_graph = locator_graph(new);
-    let mut closures = Vec::new();
-    peers::collect_changes(&mut old_graph, &new_graph, false, &mut closures);
-    peers::collect_changes(&mut new_graph, &old_graph, true, &mut closures);
-    closures
+pub(super) fn changed_locator_closures(
+    old: &str,
+    new: &str,
+    before: &pairs::Importers,
+    after: &pairs::Importers,
+) -> Vec<ChangedLocator> {
+    let mut old = locator_graph(old);
+    let mut new = locator_graph(new);
+    let mut out = Vec::new();
+    let pairs = pairs::references(&old, &new, before, after);
+    peers::collect_changes(&mut old, &new, false, &mut out, &pairs.forward);
+    peers::collect_changes(&mut new, &old, true, &mut out, &pairs.backward);
+    out
 }
 
 #[derive(Default)]

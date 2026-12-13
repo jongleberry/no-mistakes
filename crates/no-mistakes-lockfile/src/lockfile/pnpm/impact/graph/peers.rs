@@ -35,6 +35,7 @@ pub(super) fn collect_changes(
     other: &LocatorGraph,
     is_new: bool,
     changes: &mut Vec<ChangedLocator>,
+    pairs: &super::pairs::Matches,
 ) {
     let reverse = &mut graph.reverse;
     let mut roots = Vec::new();
@@ -42,21 +43,15 @@ pub(super) fn collect_changes(
         if other.records.get(key) == Some(records) {
             continue;
         }
-        let base = PnpmLocator {
-            peer_context: String::new(),
-            ..key.clone()
-        };
-        let counterpart = other
-            .records
-            .range(base..)
-            .take_while(|(candidate, _)| {
-                candidate.name == key.name && candidate.version == key.version
-            })
-            .find(|(candidate, values)| {
-                (*candidate == key || !other.records.contains_key(key))
-                    && equivalent(key, records, candidate, values)
-            });
-        if let Some((candidate, values)) = counterpart {
+        let mut matched = false;
+        for candidate in pairs.get(key).into_iter().flatten() {
+            let Some(values) = other.records.get(candidate) else {
+                continue;
+            };
+            if !equivalent(key, records, candidate, values) {
+                continue;
+            }
+            matched = true;
             for child in rebound_peers(key, records, candidate, values) {
                 if let Some(parents) = reverse.get_mut(&child) {
                     parents.remove(key);
@@ -69,7 +64,8 @@ pub(super) fn collect_changes(
                     is_new,
                 });
             }
-        } else {
+        }
+        if !matched {
             roots.push(key);
         }
     }

@@ -45,7 +45,7 @@ pub fn plan_impact(
     let mut optional_candidates = BTreeSet::new();
     let mut paths: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
-    for entry in changed_locator_closures(old, new) {
+    for entry in changed_locator_closures(old, new, &old_index, &new_index) {
         let index = if entry.is_new { &new_index } else { &old_index };
         let mut covered = false;
         for locator in &entry.closure {

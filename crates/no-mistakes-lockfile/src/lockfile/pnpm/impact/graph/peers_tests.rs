@@ -37,6 +37,7 @@ fn peer_references_keep_exact_workspace_and_nested_context() {
         ("retained", "types", "worker"),
         ("nested", "bridge", "app"),
         ("shared", "types", "app"),
+        ("distinct", "engine", "app"),
     ] {
         let load = |side| {
             fixture_text(format!(

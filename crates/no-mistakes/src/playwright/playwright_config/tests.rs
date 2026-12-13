@@ -180,6 +180,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("conditional.config.ts", "browser"),
         ("conditional-options.config.ts", "."),
         ("type-only.config.ts", "desktop"),
+        ("initializer-read.config.ts", "browser"),
         ("computed-restored.config.ts", "desktop"),
         ("computed-unrelated.config.ts", "browser"),
     ] {
@@ -195,6 +196,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "computed-direct.config.ts",
         "computed-method.config.ts",
         "mutated.config.ts",
+        "initializer-write.config.ts",
         "config-branch.config.ts",
         "config-mutation.config.ts",
         "logical-projects.config.ts",

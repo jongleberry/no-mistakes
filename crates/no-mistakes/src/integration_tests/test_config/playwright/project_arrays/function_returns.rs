@@ -1,3 +1,4 @@
+use super::root_spreads::conditional::is_static_read;
 use super::{expression_options, shared, Ctx, Expression, FunctionBody, Options, Statement};
 use anyhow::Result;
 use std::collections::BTreeSet;
@@ -48,13 +49,20 @@ pub(super) fn returned_projects(
         let Statement::ReturnStatement(return_statement) = statement else {
             // A preceding statement can mutate the returned binding or exit
             // through a different branch. Keep known candidates as partial.
-            uncertain |= !matches!(
-                statement,
-                Statement::VariableDeclaration(_)
-                    | Statement::TSTypeAliasDeclaration(_)
-                    | Statement::TSInterfaceDeclaration(_)
-                    | Statement::EmptyStatement(_)
-            );
+            uncertain |= match statement {
+                Statement::VariableDeclaration(declaration) => {
+                    declaration.declarations.iter().any(|binding| {
+                        binding
+                            .init
+                            .as_ref()
+                            .is_some_and(|init| !is_static_read(init))
+                    })
+                }
+                Statement::TSTypeAliasDeclaration(_)
+                | Statement::TSInterfaceDeclaration(_)
+                | Statement::EmptyStatement(_) => false,
+                _ => true,
+            };
             continue;
         };
         let Some(argument) = &return_statement.argument else {

@@ -331,7 +331,11 @@ A conditional spread with simple reads and only unrelated options leaves
 selection intact, including `...(enabled && { workers: 1 })` and alternatives
 that spread nothing such as `undefined`, `false` or `null`. Factories returning
 a list or a spread config can hide tests through mutations or earlier return
-branches. Plans retain known projects and warn in either case.
+branches. This includes a variable initializer such as
+`const count = projects.push(desktop)` before `return projects`. Previously
+the plan could show just the original projects without a warning. Now it
+keeps those projects and reports incomplete discovery. A simple read such
+as `const count = projects.length` leaves the selection complete.
 
 Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
 change also triggers full-suite fallback. In a generic plan, `--include-glob`

@@ -299,3 +299,31 @@ fn playwright_check_rejects_unreadable_projects_in_wrapped_default_export() {
         "{error}"
     );
 }
+
+#[test]
+fn playwright_initializer_mutation_keeps_known_projects_and_warns() {
+    let root = common::fixture("playwright-initializer-mutation");
+    let args = [
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "app/orders/page.tsx",
+        "--json",
+    ];
+    let plan = run_plan(&args);
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert_eq!(plan["warnings"][0]["type"], "test-config-fallback");
+    assert_eq!(plan["warnings"][0]["file"], "playwright.config.ts");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "browser/orders.spec.ts"
+    );
+    let strict = run(&[&args[..], &["--unresolved-config", "error"]].concat());
+    assert_eq!(strict.status.code(), Some(2));
+    assert!(strict.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&strict.stderr)
+        .contains("Cannot determine all Playwright projects"));
+}

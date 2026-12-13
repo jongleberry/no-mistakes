@@ -70,7 +70,9 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
 }
 
 // Calls and writes can change a previously bound list while the spread runs.
-fn is_static_read(expression: &Expression<'_>) -> bool {
+pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_static_read(
+    expression: &Expression<'_>,
+) -> bool {
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {

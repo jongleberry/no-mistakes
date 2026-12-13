@@ -51,7 +51,7 @@ fn walk_node(
         | "struct_declaration"
         | "interface_declaration"
         | "record_declaration" => {
-            if let Some(name) = field_text(node, "name", source) {
+            if let Some(name) = declaration_name(node, source) {
                 scope.push(name);
                 if let Some(body) = node.child_by_field_name("body") {
                     walk_children(body, source, scope, spans);
@@ -60,24 +60,24 @@ fn walk_node(
             }
         }
         "method_declaration" | "local_function_statement" => {
-            if let Some(name) = field_text(node, "name", source) {
+            if let Some(name) = declaration_name(node, source) {
                 let local = format!("{name}({})", parameter_types(node, source));
                 record_and_descend(node, local, source, scope, spans);
             }
         }
         "constructor_declaration" => {
-            if let Some(name) = field_text(node, "name", source) {
+            if let Some(name) = declaration_name(node, source) {
                 let local = format!("{name}({})", parameter_types(node, source));
                 record_and_descend(node, local, source, scope, spans);
             }
         }
         "destructor_declaration" => {
-            if let Some(name) = field_text(node, "name", source) {
+            if let Some(name) = declaration_name(node, source) {
                 record_and_descend(node, format!("~{name}"), source, scope, spans);
             }
         }
-        "property_declaration" => {
-            if let Some(name) = field_text(node, "name", source) {
+        "property_declaration" | "event_declaration" => {
+            if let Some(name) = declaration_name(node, source) {
                 record_and_descend(node, name, source, scope, spans);
             }
         }
@@ -131,6 +131,28 @@ fn field_text(node: Node<'_>, field: &str, source: &str) -> Option<String> {
     let child = node.child_by_field_name(field)?;
     let text = collapse_ws(&source[child.byte_range()]);
     (!text.is_empty()).then_some(text)
+}
+
+fn declaration_name(node: Node<'_>, source: &str) -> Option<String> {
+    let mut name = field_text(node, "name", source)?;
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        match child.kind() {
+            "explicit_interface_specifier" => {
+                name.insert_str(0, &collapse_ws(&source[child.byte_range()]))
+            }
+            "type_parameter_list" => {
+                let mut params = child.walk();
+                let arity = child
+                    .named_children(&mut params)
+                    .filter(|item| item.kind() == "type_parameter")
+                    .count();
+                name.push_str(&format!("`{arity}"));
+            }
+            _ => {}
+        }
+    }
+    Some(name)
 }
 
 fn parameter_types(node: Node<'_>, source: &str) -> String {

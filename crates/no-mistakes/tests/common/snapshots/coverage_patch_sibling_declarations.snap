@@ -1,0 +1,371 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "swap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/service.cs",
+          "line": 7,
+          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.cs 5/10 (test lines 7, 19, 22, 37, 49), src/service.py 3/6 (test lines 9, 13, 24), src/service.rs 3/6 (test lines 10, 21, 31), src/service.swift 4/8 (test lines 6, 12, 18, 26), src/service.ts 4/8 (test lines 11, 23, 37, 52)",
+          "rule": "coverage-patch",
+          "sourceLine": "Console.WriteLine(\"parse\");",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            19,
+            22,
+            37,
+            49,
+            7
+          ]
+        },
+        {
+          "file": "src/service.py",
+          "line": 9,
+          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.py 3/6 (test lines 9, 13, 24)",
+          "rule": "coverage-patch",
+          "sourceLine": "print(\"value\")",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            13,
+            24,
+            9
+          ]
+        },
+        {
+          "file": "src/service.rs",
+          "line": 10,
+          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.rs 3/6 (test lines 10, 21, 31)",
+          "rule": "coverage-patch",
+          "sourceLine": "false",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            10,
+            21,
+            31
+          ]
+        },
+        {
+          "file": "src/service.swift",
+          "line": 6,
+          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.swift 4/8 (test lines 6, 12, 18, 26)",
+          "rule": "coverage-patch",
+          "sourceLine": "print(\"load\")",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            12,
+            18,
+            26,
+            6
+          ]
+        },
+        {
+          "file": "src/service.ts",
+          "line": 11,
+          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.ts 4/8 (test lines 11, 23, 37, 52)",
+          "rule": "coverage-patch",
+          "sourceLine": "return 1;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            11,
+            23,
+            37,
+            52
+          ]
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "advisory:coverage-patch": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 19,
+            "stale": 19
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/service.cs",
+            "fingerprint": "53b2ed8c9ed50342c36275870161b57a",
+            "kind": "advisory:coverage-patch",
+            "line": 22,
+            "message": "uncovered changed line",
+            "sourceLine": "Console.WriteLine(\"remove\");"
+          },
+          {
+            "file": "src/service.cs",
+            "fingerprint": "91f6cfb65179830a7bebdaad92107dfa",
+            "kind": "advisory:coverage-patch",
+            "line": 37,
+            "message": "uncovered changed line",
+            "sourceLine": "Console.WriteLine(\"listen\");"
+          },
+          {
+            "file": "src/service.cs",
+            "fingerprint": "9b79c5cde3165bd313e5c0b54f207cfe",
+            "kind": "advisory:coverage-patch",
+            "line": 19,
+            "message": "uncovered changed line",
+            "sourceLine": "Console.WriteLine(\"add\");"
+          },
+          {
+            "file": "src/service.cs",
+            "fingerprint": "e60023c0fd0e283d711496ae4c449a91",
+            "kind": "advisory:coverage-patch",
+            "line": 49,
+            "message": "uncovered changed line",
+            "sourceLine": "return 4;"
+          },
+          {
+            "file": "src/service.cs",
+            "fingerprint": "f55f0dc7083b951311e8e1e5bd3724e3",
+            "kind": "advisory:coverage-patch",
+            "line": 7,
+            "message": "uncovered changed line",
+            "sourceLine": "Console.WriteLine(\"parse\");"
+          },
+          {
+            "file": "src/service.py",
+            "fingerprint": "5c65624958f7687db841e06825f611c7",
+            "kind": "advisory:coverage-patch",
+            "line": 13,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"clear\")"
+          },
+          {
+            "file": "src/service.py",
+            "fingerprint": "6047218386c1bd524c029d45ad45ad9b",
+            "kind": "advisory:coverage-patch",
+            "line": 24,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"current\")"
+          },
+          {
+            "file": "src/service.py",
+            "fingerprint": "edc1031268029a9a55ef93e42a0779aa",
+            "kind": "advisory:coverage-patch",
+            "line": 9,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"value\")"
+          },
+          {
+            "file": "src/service.rs",
+            "fingerprint": "4617062b51751a3de103a65b02563959",
+            "kind": "advisory:coverage-patch",
+            "line": 21,
+            "message": "uncovered changed line",
+            "sourceLine": "true"
+          },
+          {
+            "file": "src/service.rs",
+            "fingerprint": "526599cca570853ddd6f33037bd479c9",
+            "kind": "advisory:coverage-patch",
+            "line": 10,
+            "message": "uncovered changed line",
+            "sourceLine": "false"
+          },
+          {
+            "file": "src/service.rs",
+            "fingerprint": "8ce5683e47a7da8098ed564521e64b75",
+            "kind": "advisory:coverage-patch",
+            "line": 31,
+            "message": "uncovered changed line",
+            "sourceLine": "return false;"
+          },
+          {
+            "file": "src/service.swift",
+            "fingerprint": "163b49e91be6ac625dd48ec0871f2024",
+            "kind": "advisory:coverage-patch",
+            "line": 12,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"init\")"
+          },
+          {
+            "file": "src/service.swift",
+            "fingerprint": "dcb92e154866322150e2b82a8089eb78",
+            "kind": "advisory:coverage-patch",
+            "line": 26,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"extension\")"
+          },
+          {
+            "file": "src/service.swift",
+            "fingerprint": "ebfee56727b71d90fbd0f2c22393c2ca",
+            "kind": "advisory:coverage-patch",
+            "line": 18,
+            "message": "uncovered changed line",
+            "sourceLine": "return 0"
+          },
+          {
+            "file": "src/service.swift",
+            "fingerprint": "edcaf703a69de049542d5d01ec542b6c",
+            "kind": "advisory:coverage-patch",
+            "line": 6,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"load\")"
+          },
+          {
+            "file": "src/service.ts",
+            "fingerprint": "086ad8424c4bb2e95ba18e6cf4e00145",
+            "kind": "advisory:coverage-patch",
+            "line": 23,
+            "message": "uncovered changed line",
+            "sourceLine": "return 2;"
+          },
+          {
+            "file": "src/service.ts",
+            "fingerprint": "4c8cf5bc883adb9254f58e6f833e5bee",
+            "kind": "advisory:coverage-patch",
+            "line": 11,
+            "message": "uncovered changed line",
+            "sourceLine": "return 1;"
+          },
+          {
+            "file": "src/service.ts",
+            "fingerprint": "4d3e5905319e9bac264ccac15a2b97ad",
+            "kind": "advisory:coverage-patch",
+            "line": 37,
+            "message": "uncovered changed line",
+            "sourceLine": "return 3;"
+          },
+          {
+            "file": "src/service.ts",
+            "fingerprint": "cbea37f3f38c49c64282d6e9b2a100e5",
+            "kind": "advisory:coverage-patch",
+            "line": 52,
+            "message": "uncovered changed line",
+            "sourceLine": "return 5;"
+          }
+        ],
+        "stale": [
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "10883a7965c6a1012e5a14389ca54bcf",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "36b301b1780e2eb3bcacd17042ad28ec",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "3fe1c973d7e77e5bb9bbf5e406b581c1",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "7c8ae7ea5a683939fdbfbb30060a0ca3",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "f55f1b67573b951311e8e1e5c2cdd686",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "7d066b6a60029a9a55c49ce88e21547e",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "b7d74c8ea87614d18cb8e9f1fbfc3a86",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "f60745f1131644dd574eec44c9ac4504",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.rs",
+            "fingerprint": "2b6f416045f5c016d425b31cc0c45b4f",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.rs",
+            "fingerprint": "6fb4635fa34b48909c8f8e8ccb1b0239",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.rs",
+            "fingerprint": "bfc269800b536d6c5a090ff18204c069",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.swift",
+            "fingerprint": "16a53e1f586594b26074f5ca763bcedf",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.swift",
+            "fingerprint": "17bd9a0d0b36bbaf9248dd3f6f7f4233",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.swift",
+            "fingerprint": "4f2fededd1eb6101d008c6713b548c97",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.swift",
+            "fingerprint": "b0e54db4f0f460f0c906f52e39d824e9",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.ts",
+            "fingerprint": "0d894b44aea2355dbd5b15c91119dde5",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.ts",
+            "fingerprint": "761fd447ffc809187b09e518b5cc93b3",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.ts",
+            "fingerprint": "9042a86860947ffa3dca205145fbb35d",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.ts",
+            "fingerprint": "fd95fbec40bd86b695529c5128281eef",
+            "kind": "advisory:coverage-patch"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -120,6 +120,11 @@ with a warning instead of degrading the baseline. Existing count-based line
 allowances remain readable and upgrade to declaration-scoped entries on the next
 `--write-baseline` refresh.
 
+[Coverage declaration identities](../../rules/coverage-patch.md) distinguish
+overloads, property and event accessors, and qualified implementation paths.
+Older fingerprints that grouped distinct declarations can appear as a stale
+allowance paired with a new miss after upgrading.
+
 If you ever need to regenerate a tracked baseline from scratch instead of
 refreshing it in place, commit the removal of the tracked baseline first
 (`git rm <baseline>` and commit; deleting the file or only staging the deletion

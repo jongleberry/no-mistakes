@@ -47,12 +47,12 @@ fn walk_node(
         }
         "function_declaration" => {
             if let Some(name) = field_text(node, "name", source) {
-                let local = format!("{name}({})", parameter_labels(node, source));
+                let local = format!("{name}({})", parameter_signature(node, source));
                 record_and_descend(node, local, source, scope, spans);
             }
         }
         "init_declaration" => {
-            let local = format!("init({})", parameter_labels(node, source));
+            let local = format!("init({})", parameter_signature(node, source));
             record_and_descend(node, local, source, scope, spans);
         }
         "deinit_declaration" => {
@@ -64,7 +64,7 @@ fn walk_node(
             }
         }
         "subscript_declaration" => {
-            let local = format!("subscript({})", parameter_labels(node, source));
+            let local = format!("subscript({})", parameter_signature(node, source));
             record_and_descend(node, local, source, scope, spans);
         }
         "computed_getter" => record_and_descend(node, "get".to_owned(), source, scope, spans),
@@ -103,7 +103,7 @@ fn field_text(node: Node<'_>, field: &str, source: &str) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-fn parameter_labels(node: Node<'_>, source: &str) -> String {
+fn parameter_signature(node: Node<'_>, source: &str) -> String {
     let mut cursor = node.walk();
     let mut labels = Vec::new();
     for child in node.named_children(&mut cursor) {
@@ -115,9 +115,20 @@ fn parameter_labels(node: Node<'_>, source: &str) -> String {
             .or_else(|| child.child_by_field_name("name"))
             .map(|item| child_text(item, source))
             .unwrap_or_else(|| "_".to_owned());
-        labels.push(format!("{label}:"));
+        // The grammar can expose the type under the name field as well.
+        // The colon separates both labels from modifiers, type and variadic marker.
+        let mut fields = child.walk();
+        let ty = child
+            .children(&mut fields)
+            .skip_while(|part| part.kind() != ":")
+            .skip(1)
+            .filter(|part| !part.is_extra())
+            .map(|part| child_text(part, source))
+            .collect::<Vec<_>>()
+            .join(" ");
+        labels.push(format!("{label}:{ty}"));
     }
-    labels.join("")
+    labels.join(",")
 }
 
 fn child_text(node: Node<'_>, source: &str) -> String {

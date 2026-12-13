@@ -1,6 +1,6 @@
 use super::declarations::DeclarationSpan;
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
-use ruff_python_ast::{PySourceType, Stmt};
+use ruff_python_ast::{Expr, PySourceType, Stmt, StmtFunctionDef};
 use ruff_python_parser::parse_unchecked_source;
 use ruff_text_size::Ranged;
 
@@ -36,7 +36,7 @@ impl<'a> Visitor<'a> for PythonCollector {
                 self.scope.pop();
             }
             Stmt::FunctionDef(func_def) => {
-                let local = func_def.name.to_string();
+                let local = function_name(func_def);
                 let name = if self.scope.is_empty() {
                     local.clone()
                 } else {
@@ -57,4 +57,21 @@ impl<'a> Visitor<'a> for PythonCollector {
             _ => walk_stmt(self, stmt),
         }
     }
+}
+
+fn function_name(function: &StmtFunctionDef) -> String {
+    let name = function.name.as_str();
+    for decorator in &function.decorator_list {
+        let role = match &decorator.expression {
+            Expr::Name(id) if id.id.as_str() == "property" => "getter",
+            Expr::Attribute(attr) => match attr.attr.as_str() {
+                "property" => "getter",
+                role @ ("getter" | "setter" | "deleter") => role,
+                _ => continue,
+            },
+            _ => continue,
+        };
+        return format!("{name}::{role}");
+    }
+    name.to_owned()
 }

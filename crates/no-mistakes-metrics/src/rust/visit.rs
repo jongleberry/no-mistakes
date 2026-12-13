@@ -1,6 +1,8 @@
 //! `syn::visit::Visit` implementation for Rust complexity counting.
 
+mod impl_names;
 mod macros;
+use impl_names::{impl_scope, qualified_receiver};
 use macros::visit_macro_arguments;
 
 use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
@@ -69,25 +71,18 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
 
     fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
         let ty = impl_type_name(&item.self_ty);
-        let scope = if let Some((path, _)) = &item.trait_ {
-            let trait_name = path
-                .segments
-                .iter()
-                .map(|segment| segment.ident.to_string())
-                .collect::<Vec<_>>()
-                .join("::");
-            let prefix = if path.leading_colon.is_some() {
-                "::"
-            } else {
-                ""
-            };
-            format!("<{ty} as {prefix}{trait_name}>")
-        } else {
-            ty
-        };
+        let scope = impl_scope(item, &ty);
+        let qualified = qualified_receiver(&item.self_ty).filter(|full| full != &ty);
+        if let Some(full) = &qualified {
+            self.impl_scopes
+                .push((self.scope_stack.len(), impl_scope(item, full)));
+        }
         self.scope_stack.push(scope);
         self.with_isolated_frame(|this| visit::visit_item_impl(this, item));
         self.scope_stack.pop();
+        if qualified.is_some() {
+            self.impl_scopes.pop();
+        }
     }
 
     fn visit_item_trait(&mut self, item: &'ast ItemTrait) {

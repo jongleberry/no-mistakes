@@ -92,7 +92,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/service.swift",
-            "fingerprint": "a8accdd73e133e7ee445c746bc1a3d59",
+            "fingerprint": "6ec04fb317da6b600ecabe6b2e3e1f39",
             "kind": "advisory:coverage-patch",
             "line": 8,
             "message": "uncovered changed line",
@@ -315,7 +315,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/service.swift",
-            "fingerprint": "590335eae44d4b250750797e893ea3fe",
+            "fingerprint": "74bcff055352717560dc262fc83f35ae",
             "kind": "advisory:coverage-patch",
             "line": 11,
             "message": "uncovered changed line",
@@ -352,7 +352,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/service.swift",
-            "fingerprint": "a8accdd73e133e7ee445c746bc1a3d59",
+            "fingerprint": "6ec04fb317da6b600ecabe6b2e3e1f39",
             "kind": "advisory:coverage-patch"
           },
           {

@@ -118,6 +118,14 @@ site and a stale allowance. Existing count-based line allowances remain
 readable and upgrade to declaration-scoped entries on the next
 `--write-baseline` refresh.
 
+Compare new and stale sites before refreshing an older declaration-scoped
+baseline. Swift parameter types, C# generic arity and event names, Python
+property roles, qualified Rust impl paths, and the surrounding if, conditional
+or switch branch of anonymous JS/TS classes now contribute to identity.
+These sites can change fingerprints on upgrade. Confirm each miss is the
+same accepted debt before running `check --write-baseline`. Moving a miss
+between overloads or accessors requires a separate decision.
+
 In file mode each failing file produces one finding. Its `line` is the first uncovered changed
 line, its `uncoveredLines` field lists every uncovered changed line in order,
 and the default message names them as compact ranges:

@@ -90,3 +90,28 @@ export default class {
         ]
     );
 }
+
+#[test]
+fn anonymous_class_branches_survive_unrelated_insertions_and_body_edits() {
+    let names = |file: &str| {
+        let path = crate::test_support::rule_fixture_root("coverage-patch")
+            .join("advisory-declarations/siblings")
+            .join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        crate::ast::with_program_observed(
+            &path,
+            Arc::<str>::from(source),
+            || {},
+            collect_ts_declarations,
+        )
+        .unwrap()
+        .into_iter()
+        .map(|span| span.name)
+        .filter(|name| name.ends_with("::read"))
+        .collect::<Vec<_>>()
+    };
+    let before = names("branches.js");
+    assert_eq!(before.len(), 2);
+    assert_ne!(before[0], before[1]);
+    assert_eq!(before, names("inserted.js"));
+}

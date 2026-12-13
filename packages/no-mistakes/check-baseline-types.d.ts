@@ -3,6 +3,7 @@ export type CheckBaselineKind = "unanalyzable" | "unproven-query" | `advisory:${
 export interface CheckBaselineEntry {
   kind: CheckBaselineKind;
   file: string;
+  /** Opaque identity. Coverage advisories include the enclosing declaration when available. */
   fingerprint: string;
   count: number;
   analysisProfiles?: string[];
@@ -12,6 +13,7 @@ export interface CheckBaselineSite {
   kind: CheckBaselineKind;
   file: string;
   line?: number;
+  /** Opaque identity. Coverage advisories include the enclosing declaration when available. */
   fingerprint: string;
   exemption?: string;
   message?: string;

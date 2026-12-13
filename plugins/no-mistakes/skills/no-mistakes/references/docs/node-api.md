@@ -29,6 +29,7 @@ exported from `no-mistakes`.
 
 The opt-in [`coverage-patch`](../rules/coverage-patch.md) rule runs through async
 `check()` and `analyzeProject()` with the same diff and LCOV inputs as the CLI.
+Advisory baseline fingerprints include the enclosing declaration when available.
 The package exports `CoveragePatchRuleOptions` and `CoveragePatchAggregate`.
 By default, `aggregate: diff` checks the pool once. On failure each file with
 misses gets a finding and the first message includes all per-file counts.

@@ -477,3 +477,6 @@ fn coverage_patch_advisory_declarations_check_json_snapshot() {
         &[],
     );
 }
+
+#[path = "coverage_siblings.rs"]
+mod siblings;

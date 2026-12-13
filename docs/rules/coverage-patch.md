@@ -124,6 +124,13 @@ site and a stale allowance. Existing count-based line allowances remain
 readable and upgrade to declaration-scoped entries on the next
 `--write-baseline` refresh.
 
+For example, switching the uncovered line from a Swift `load(value: Int)`
+overload to `load(value: String)` produces a new miss even if both bodies
+contain the same statement. Moving that line down inside the original
+overload preserves the allowance. The same distinction applies to C# generic
+arity and event accessors, Python property roles, qualified Rust impl paths,
+and anonymous JS or TS classes returned from different conditional branches.
+
 In file mode each failing file produces one finding. Its `line` is the first uncovered changed
 line, its `uncoveredLines` field lists every uncovered changed line in order,
 and the default message names them as compact ranges:

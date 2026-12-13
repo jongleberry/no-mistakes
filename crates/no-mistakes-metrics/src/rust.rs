@@ -30,6 +30,7 @@ struct OpaqueMacro {
 pub(super) struct RustComplexityCollector<'s> {
     pub(super) file: &'s str,
     pub(super) scope_stack: Vec<String>,
+    impl_scopes: Vec<(usize, String)>,
     pub(super) anon_namer: AnonymousNamer,
     pub(super) stack: Vec<Frame>,
     pub(super) finished: Vec<(FunctionComplexity, (bool, proc_macro2::Span))>,
@@ -56,6 +57,19 @@ impl RustComplexityCollector<'_> {
         }
     }
 
+    // Coverage distinguishes qualified receivers without renaming complexity symbols.
+    fn declaration_name(&self, local: &str, metric_name: &str) -> String {
+        if self.impl_scopes.is_empty() {
+            return metric_name.to_owned();
+        }
+        let mut scope = self.scope_stack.clone();
+        for (index, name) in &self.impl_scopes {
+            scope[*index].clone_from(name);
+        }
+        scope.push(local.to_owned());
+        scope.join("::")
+    }
+
     pub(super) fn enter_span(&mut self, name: String, span: proc_macro2::Span) {
         self.stack.push(Frame {
             name,
@@ -77,7 +91,7 @@ impl RustComplexityCollector<'_> {
         let name = self.scoped_name(&local);
         let start_line = sig.fn_token.span.start().line as u32;
         self.declarations.push(DeclarationSpan {
-            name: name.clone(),
+            name: self.declaration_name(&local, &name),
             start_line,
             end_line: span.end().line as u32,
         });
@@ -161,6 +175,7 @@ fn collect(
     let mut collector = RustComplexityCollector {
         file,
         scope_stack: Vec::new(),
+        impl_scopes: Vec::new(),
         anon_namer: AnonymousNamer::default(),
         stack: Vec::new(),
         finished: Vec::new(),

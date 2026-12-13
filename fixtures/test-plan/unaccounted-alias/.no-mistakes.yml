@@ -1,0 +1,9 @@
+tests:
+  vitest: {}
+testPlan:
+  vitest:
+    environments:
+      ci:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: direct

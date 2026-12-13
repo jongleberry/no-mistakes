@@ -79,13 +79,16 @@ changing both a class and a XAML page can select the class test while missing
 the test that reads the page. Across frameworks, `unaccounted_changed_files`
 lists each changed path that is neither a selected test nor the
 `changed_file` of a selected test’s reason. The comparison uses the selection
-after limits and filters. It omits the field when every path is accounted for.
+after limits and filters. A manual symlink keeps its supplied inventory path,
+but a selected test or reason for its resolved target also accounts for it.
+The plan omits the field when every path is accounted for.
 Explain and Markdown output warn about these paths. Paths and commands stay
 machine-readable.
 
 By default the gap leaves selection unchanged. An environment can opt into
 [fallback](../configuration/test-plan.md#unaccounted-changes). The original
-gaps remain visible so callers can tell why selection expanded.
+gaps remain visible so callers can tell why selection expanded. Playwright
+matcher validation covers projects added by this fallback.
 
 ## Group limits
 

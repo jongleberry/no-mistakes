@@ -196,6 +196,7 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
     let empty_collected = crate::tests::changed_files::ChangedFiles {
         files: Vec::new(),
         inventory_files: Vec::new(),
+        manual_aliases: Default::default(),
         deleted: Vec::new(),
         git_files: Vec::new(),
         manual_files: Vec::new(),

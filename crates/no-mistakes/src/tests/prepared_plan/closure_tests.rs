@@ -93,7 +93,7 @@ fn repository_plan_reuses_snapshot_and_preserves_resolve_check_output_parity() {
     let json = serde_json::to_string(&plan).unwrap();
     assert_eq!(
         json,
-        r#"{"changed_files":["web/app/routes/closure-0/page.tsx"],"selected_tests":[],"warnings":[],"fallback_triggered":false,"fallback_reason":null,"inventory":{"scope":"repository","total_files":2121,"skipped_files":0,"sources":{"repository":2121,"projects":0,"runner_tests":0,"runner_setups":0,"framework_scope":0,"imports":0,"explicit_inputs":0}}}"#
+        r#"{"changed_files":["web/app/routes/closure-0/page.tsx"],"unaccounted_changed_files":["web/app/routes/closure-0/page.tsx"],"selected_tests":[],"warnings":[],"fallback_triggered":false,"fallback_reason":null,"inventory":{"scope":"repository","total_files":2121,"skipped_files":0,"sources":{"repository":2121,"projects":0,"runner_tests":0,"runner_setups":0,"framework_scope":0,"imports":0,"explicit_inputs":0}}}"#
     );
 }
 

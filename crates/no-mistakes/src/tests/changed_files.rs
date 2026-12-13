@@ -1,7 +1,7 @@
 use super::diff_parser::DiffFile;
 use super::PlanArgs;
 use anyhow::{Context, Result};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -25,6 +25,8 @@ pub(crate) struct ChangedFiles {
     /// symlinks retain the caller's repository-relative identity while
     /// `files` contains their resolved analysis targets.
     pub inventory_files: Vec<PathBuf>,
+    /// Only manual inputs whose lexical path differs from their analysis target.
+    pub manual_aliases: HashMap<String, String>,
     pub deleted: Vec<PathBuf>,
     /// Paths reported specifically by the automatic `--base`/`--head` Git
     /// comparison. Kept separate so other input sources cannot borrow Git's
@@ -50,6 +52,7 @@ pub(crate) struct ChangedFiles {
 pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<ChangedFiles> {
     let mut files = Vec::new();
     let mut inventory_files = Vec::new();
+    let mut manual_aliases = HashMap::new();
     let mut deleted = Vec::new();
     let mut git_provenance_files = Vec::new();
     let mut manual_files = Vec::new();
@@ -58,6 +61,7 @@ pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<Chan
 
     for f in &args.changed_file {
         let (inventory_path, analysis_path) = resolve_manual_path(f, root)?;
+        paths::record_alias(&mut manual_aliases, root, &inventory_path, &analysis_path);
         inventory_files.push(inventory_path);
         files.push(analysis_path.clone());
         authoritative_files.push(analysis_path.clone());
@@ -73,6 +77,7 @@ pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<Chan
             if !line.is_empty() {
                 let (inventory_path, analysis_path) =
                     resolve_manual_path(&PathBuf::from(line), root)?;
+                paths::record_alias(&mut manual_aliases, root, &inventory_path, &analysis_path);
                 inventory_files.push(inventory_path);
                 files.push(analysis_path.clone());
                 authoritative_files.push(analysis_path.clone());
@@ -160,6 +165,7 @@ pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<Chan
     Ok(ChangedFiles {
         files: result,
         inventory_files,
+        manual_aliases,
         deleted: deleted_result,
         git_files,
         manual_files,

@@ -4,3 +4,9 @@ testPlan:
       pre-push:
         groups:
           - type: direct
+  playwright:
+    environments:
+      ci:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: direct

@@ -420,3 +420,55 @@ fn impacted_checks_reports_ordinary_changes_under_strict_config() {
         .iter()
         .any(|warning| warning["type"] == "test-config-fallback"));
 }
+
+#[test]
+fn fallback_only_project_obeys_matcher_policy() {
+    let run_plan = |policy| {
+        plan(
+            "playwright",
+            "missing.asset",
+            &[
+                "--config",
+                "direct-only.yml",
+                "--environment",
+                "ci",
+                "--unresolved-config",
+                policy,
+                "--format",
+                "json",
+            ],
+        )
+    };
+    let warn = run_plan("warn");
+    assert!(warn.status.success());
+    let report: TestPlan = serde_json::from_str(&stdout(&warn)).unwrap();
+    assert_eq!(report.unaccounted_changed_files, ["missing.asset"]);
+    assert!(report
+        .warnings
+        .iter()
+        .any(|warning| warning.message.contains("readMatchers()")));
+    let reason = report.fallback_reason.unwrap();
+    assert!(reason.contains("missing.asset") && reason.contains("Playwright test matchers"));
+
+    let strict = run_plan("error");
+    assert!(!strict.status.success());
+    assert!(strict.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&strict.stderr).contains("readMatchers()"));
+}
+
+#[test]
+fn manual_alias_preserves_inventory_without_widening() {
+    let output = plan_fixture(
+        "unaccounted-alias",
+        "vitest",
+        "alias.mts",
+        &["--environment", "ci", "--format", "json"],
+    );
+    assert!(output.status.success());
+    let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report.changed_files, ["alias.mts"]);
+    assert!(report.unaccounted_changed_files.is_empty());
+    assert!(!report.fallback_triggered);
+    assert_eq!(report.selected_tests.len(), 1);
+    assert_eq!(report.selected_tests[0].test_file, "changed.test.mts");
+}

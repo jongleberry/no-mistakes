@@ -7,6 +7,12 @@ use std::path::{Path, PathBuf};
 impl ChangedFiles {
     pub(crate) fn push_manual_path(&mut self, path: &Path, root: &Path) -> Result<()> {
         let (inventory_path, analysis_path) = resolve_manual_path(path, root)?;
+        record_alias(
+            &mut self.manual_aliases,
+            root,
+            &inventory_path,
+            &analysis_path,
+        );
         push_unique(&mut self.inventory_files, inventory_path);
         push_unique(&mut self.files, analysis_path.clone());
         push_unique(&mut self.authoritative_files, analysis_path.clone());
@@ -15,6 +21,21 @@ impl ChangedFiles {
             push_unique(&mut self.deleted, analysis_path);
         }
         Ok(())
+    }
+}
+
+pub(super) fn record_alias(
+    aliases: &mut std::collections::HashMap<String, String>,
+    root: &Path,
+    lexical: &Path,
+    analysis: &Path,
+) {
+    use no_mistakes::codebase::ts_source::relative_slash_path;
+    if lexical != analysis {
+        aliases.insert(
+            relative_slash_path(root, lexical),
+            relative_slash_path(root, analysis),
+        );
     }
 }
 

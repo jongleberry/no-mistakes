@@ -26,6 +26,11 @@ pub(super) fn apply(
         accounted.insert(&test.test_file);
         accounted.extend(test.reasons.iter().map(|reason| &reason.changed_file));
     }
+    for (alias, target) in &prepared.collected.manual_aliases {
+        if accounted.contains(target) {
+            accounted.insert(alias);
+        }
+    }
     plan.unaccounted_changed_files = plan
         .changed_files
         .iter()

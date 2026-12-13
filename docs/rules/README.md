@@ -1,37 +1,8 @@
 # no-mistakes Rules
 
-These are configured `no-mistakes check` rules. Add them under `rules:` in
-`.no-mistakes.yml`.
-
-Disable comments that suppress nothing produce advisory diagnostics by default.
-Comments naming unknown or disabled rules are reported separately. Configure
-`reportUnusedDisableDirectives: report` to fail the check. The `ignore` mode
-keeps unknown rule IDs visible as advice. See
-[suppression hygiene](../configuration/suppressions.md).
-
-```yaml
-rules:
-  - rule: unique-exports
-    projects: [web]
-```
-
-Counterexample:
-
-```yaml
-# Does nothing useful because the rule has no effective target.
-rules:
-  - rule: unique-exports
-```
-
-## Reading a rule page
-
-Each rule page explains why the policy exists, when to enable it, the behavior
-it catches or requires, and every rule-specific option and default. It also
-shows a valid configuration or code shape, an invalid counterexample, a manual
-fix, suppression guidance, and related rules where another check covers the
-same workflow. The common `scope`, `projects`, `include`, and `exclude` fields
-select the rule application; a page's `options:` block configures that rule's
-behavior.
+Each page explains what the check reports and why it matters, with examples
+of code that passes and code that triggers a finding. The packaged skill
+contains the setup, fixes and suppression guidance for each rule.
 
 ## Choose by problem
 
@@ -60,8 +31,7 @@ explains which checks compose well and which one owns an overlapping concern.
 
 ## Rule Groups
 
-Every rule declares one group in code for `no-mistakes check --only group:<name>`
-and `--skip group:<name>` selectors (see [`check`](../cli/check.md#selecting-rules-with---only-and---skip)).
+Each rule belongs to one group. The [check report](../cli/check.md#rule-selection) can focus on a group of related findings.
 
 | Group | Rules |
 | --- | --- |
@@ -230,6 +200,7 @@ and `--skip group:<name>` selectors (see [`check`](../cli/check.md#selecting-rul
 | [`playwright-unique-test-ids`](playwright-unique-test-ids.md)                 | Require unique test ID values in Playwright analysis.                           |
 | [`postgres-lock-ordering`](postgres-lock-ordering.md)                         | Require ORDER BY/SKIP LOCKED and optionally a catalog key prefix on multi-row FOR UPDATE locks. |
 | [`production-dependency-declarations`](production-dependency-declarations.md) | Require production-reachable imports to be declared as runtime dependencies.    |
+| [`production-exports-only-used-by-tests`](production-exports-only-used-by-tests.md) | Identify production APIs retained only by tests. |
 | [`require-files-in-subdirs`](require-files-in-subdirs.md)                     | Require files under matching subdirectories.                                    |
 | [`require-storybook-stories`](require-storybook-stories.md)                   | Require Storybook coverage for selected components.                             |
 | [`require-test-per-subdir`](require-test-per-subdir.md)                       | Require tests in each first-level subdirectory.                                 |
@@ -273,34 +244,3 @@ and `--skip group:<name>` selectors (see [`check`](../cli/check.md#selecting-rul
 | [`vitest-test-correspondence`](vitest-test-correspondence.md)                 | Enforce source/test correspondence for Vitest.                                  |
 | [`workflow-topology-policy`](workflow-topology-policy.md)                     | Declarative GitHub Actions topology inventory, edges, and step order.           |
 | [`workspace-package-cycles`](workspace-package-cycles.md)                     | Prevent dependency cycles between workspace packages.                           |
-
-## Suppression
-
-Use `no-mistakes` directives, not legacy `guardrails` directives:
-
-```ts
-// no-mistakes-disable-next-line unique-exports: intentional public alias
-export { handler as GET };
-```
-
-Top-of-file opt-outs use `no-mistakes-disable-file`. Line suppressions require
-rules to report line numbers. `no-mistakes check --include-suppressed` is an
-opt-in audit view: it adds a deterministic `suppressed` array containing the
-domain, rule ID, finding location/reason, and matching directive kind/line.
-A comment that does not parse as a directive is ignored. A parsed directive
-that names an unknown, disabled, or out-of-scope rule is
-`invalid-disable-directive`. A directive that suppresses nothing triggers
-`unused-disable-directive` only when the rule completed analysis for that
-file. If `--only` or `--skip` excludes any application of the rule that could
-cover the file, the audit defers that decision. Both diagnostics are advisories by default
-(`reportUnusedDisableDirectives: advise`) and never hide a real finding.
-`report` fails the check. The `ignore` mode omits hygiene diagnostics except
-for unknown rule IDs. File directives apply even when a finding has no line.
-Line and next-line directives require an exact finding location.
-
-Each rule page says when a file-level directive is the practical option. Prefer
-repairing the input or narrowing rule configuration: a suppression intentionally
-hides future regressions in the selected scope.
-
-For production APIs retained only by tests, use
-[`production-exports-only-used-by-tests`](production-exports-only-used-by-tests.md).

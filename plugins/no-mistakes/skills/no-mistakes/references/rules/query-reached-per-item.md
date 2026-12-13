@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/query-reached-per-item.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 <!-- cspell:ignore hget -->
 # `query-reached-per-item`
 
@@ -306,7 +304,7 @@ restores the imported annotation; matching still requires the configured module
 and export identity.
 
 Effect `functions` and `categories` retain the spelling matching documented for
-`effects`, including unrelated bindings with matching names.
+[`effects`](../docs/cli/effects.md), including unrelated bindings with matching names.
 Use targets instead of broad spelling lists to avoid those collisions. Adding
 targets does not restrict existing lists. `transactionFunctions` names additional sinks
 which carry the transaction marker; they require an exact source spelling and

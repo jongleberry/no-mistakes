@@ -99,7 +99,7 @@ fn rule_configuration_check_requires_a_structural_rules_entry() {
     }
 }
 
-fn assert_split_doc_split(root: &Path, rule_id: &str, body: &str, file: &str) {
+fn assert_rule_split(root: &Path, rule_id: &str, body: &str, file: &str) {
     let lowercase_body = body.to_ascii_lowercase();
     for (section, markers) in [
         ("why and when", &["## why and when"][..]),
@@ -153,7 +153,6 @@ fn assert_split_doc_split(root: &Path, rule_id: &str, body: &str, file: &str) {
 #[test]
 fn no_mistakes_rules_have_docs() {
     let root = repo_root();
-    let pages = docs_rule_pages::RulePages::load(&root);
     let rule_ids = documented_rule_ids(&root);
     rule_inventory::assert_inventory(&root, &rule_ids);
     for rule_id in rule_ids {
@@ -165,43 +164,7 @@ fn no_mistakes_rules_have_docs() {
             body.contains(&format!("# `{rule_id}`")),
             "{file} needs a rule title"
         );
-        if pages.is_split_rule(&rule_id) {
-            assert_split_doc_split(&root, &rule_id, &body, &file);
-            continue;
-        }
-        assert!(
-            body.contains("rules:"),
-            "{file} needs configuration guidance"
-        );
-        let lowercase_body = body.to_ascii_lowercase();
-        for (section, markers) in [
-            ("why and when", &["## why and when"][..]),
-            (
-                "behavior",
-                &["## what it catches", "## what it requires"][..],
-            ),
-            (
-                "valid example",
-                &["## valid example", "compliant example:"][..],
-            ),
-            ("counterexample", &["counterexample"][..]),
-            ("fix", &["fix"][..]),
-            ("suppression", &["suppression"][..]),
-            ("related rules", &["related rules"][..]),
-        ] {
-            assert!(
-                markers.iter().any(|marker| lowercase_body.contains(marker)),
-                "{file} needs {section} guidance"
-            );
-        }
-        assert!(
-            lowercase_body.contains("options"),
-            "{file} must explain its rule-local options or state that none exist"
-        );
-        assert!(
-            lowercase_body.contains("default"),
-            "{file} must state every option default or that no default exists"
-        );
+        assert_rule_split(&root, &rule_id, &body, &file);
     }
 }
 

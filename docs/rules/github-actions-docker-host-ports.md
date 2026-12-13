@@ -59,17 +59,6 @@ is not a string is not a finding. A `-p` after the image is the container
 command, not a publish mapping. Flow-style
 steps that the line scan cannot place are reported on line 1.
 
-## Options
-
-This rule has no options. There is no configurable default. Listing the rule
-is what turns it on. Product defaults do not enable it.
-
-```yaml
-rules:
-  - rule: github-actions-docker-host-ports
-    scope: repository
-```
-
 ## Valid example
 
 Let Docker choose the host port.
@@ -100,56 +89,6 @@ jobs:
     steps:
       - run: docker run -p 5432:5432 postgres
 ```
-
-## Fix
-
-Publish with a Docker-allocated host port:
-
-```yaml
-      - run: docker run -p 127.0.0.1::5432 postgres
-```
-
-`::5432`, `0:5432`, and a container port alone are the same fix. A variable
-host port (`$PORT:5432`, `${PORT}:5432`, `${{ env.PORT }}:5432`) is not judged:
-the rule cannot tell whether the variable holds a fixed port. The same rewrite
-applies to `--publish`, `docker create`, and composite `runs.steps`. Literal
-`ports:` on a job `services:` entry or `container:` are judged the same way,
-as one scalar, a flow list, a block list, or a block list written in the
-same column as `ports:`. A flow mapping (`services: { pg: { ports: [...] } }`)
-is judged too. `options:` on a service is read for `-p` and `--publish`.
-An empty list item is not a publish. A container port alone, including a
-flow list such as `ports: [6004]`, is not a finding.
-
-## Analysis
-
-### Effort
-
-- Runs at `max` only. Configuring `effort: low` (on the rule, or as a repository or CLI default) is not an error: `check` records the warning `requested effort low; effective effort max because this rule has no low implementation` and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-When a selected file has invalid YAML, the rule reports the parser location.
-A selected file that cannot be read is reported at line 1.
-The effective `unanalyzable` policy controls these diagnostics. Use `report`
-(the default) for a finding, `advise` for an advisory, or `ignore` to omit it.
-Restore read access or fix the YAML syntax so the rule can verify the file. Valid sibling files are
-still checked.
-
-## Suppression
-
-Use a YAML comment. `no-mistakes-disable-next-line github-actions-docker-host-ports`
-suppresses the next line. `no-mistakes-disable-line github-actions-docker-host-ports`
-suppresses the same line. `no-mistakes-disable-file github-actions-docker-host-ports`
-in the leading comment block suppresses the file.
-
-```yaml
-# no-mistakes-disable-next-line github-actions-docker-host-ports
-- run: docker run -p 5432:5432 postgres
-- run: docker run -p 5432:5432 postgres # no-mistakes-disable-line github-actions-docker-host-ports
-```
-
-When a step's `-` item sits in the same column as `steps:`, the finding is on
-that step line, so `no-mistakes-disable-next-line` above the step applies.
 
 ## Related rules
 

@@ -70,29 +70,6 @@ A flag this rule does not know consumes the next token only when that token is
 A flow-style step is reported on the source line that contains the `run`
 script.
 
-## Options
-
-`options.projects` defaults to an empty list. Each entry requires `project`
-and a non-empty `workflows` list of repo-relative paths or globs. `nameFilters`
-is `allow` or `reject`; the default is `allow`. Duplicate project names, an
-empty project name, an empty workflow pattern, an absolute path, a backslash,
-or a `..` segment is a configuration error. Unknown option keys are rejected.
-
-```yaml
-rules:
-  - rule: github-actions-vitest-project-selection
-    scope: repository
-    options:
-      projects:
-        - project: widgets
-          workflows:
-            - .github/workflows/widgets.yml
-        - project: items
-          workflows:
-            - .github/workflows/items.yml
-          nameFilters: reject
-```
-
 ## Valid example
 
 Select the project and leave file selection to that project's Vitest config.
@@ -125,56 +102,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: pnpm exec vitest run --project widgets src/widgets.test.ts
-```
-
-## Fix
-
-Run the configured project without a positional file argument.
-
-```yaml
-# .github/workflows/widgets.yml
-name: Widgets
-on: push
-jobs:
-  unit:
-    runs-on: ubuntu-latest
-    steps:
-      - run: pnpm exec vitest run --project widgets
-```
-
-For a project with `nameFilters: reject`, also drop positional test names and
-`-t` / `--testNamePattern`, or set `nameFilters` to `allow` when a non-file
-filter is intentional.
-
-## Analysis
-
-### Effort
-
-- Runs at `max` only. Configuring `effort: low` (on the rule, or as a repository or CLI default) is not an error: `check` records the warning `requested effort low; effective effort max because this rule has no low implementation` and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-When a file selected by a project has invalid YAML, the rule reports the parser location.
-A selected file that cannot be read is reported at line 1.
-The effective `unanalyzable` policy controls these diagnostics. Use `report`
-(the default) for a finding, `advise` for an advisory, or `ignore` to omit it.
-Restore read access or fix the YAML syntax so the rule can verify the file. Valid sibling files are
-still checked.
-
-A command is left unjudged when a positional, a `--project` value, or an unknown flag value contains `$` or a backtick. Those inputs are not sent through `options.unanalyzable`. A literal positional file or name on a recognized Vitest command is judged, including when a known value flag such as `--shard` is dynamic.
-
-## Suppression
-
-Use a YAML comment. `no-mistakes-disable-next-line github-actions-vitest-project-selection`
-suppresses the next line. `no-mistakes-disable-line github-actions-vitest-project-selection`
-suppresses the same line. `no-mistakes-disable-file github-actions-vitest-project-selection`
-in the leading comment block suppresses the file.
-
-```yaml
-# .github/workflows/widgets.yml
-# no-mistakes-disable-next-line github-actions-vitest-project-selection
-- run: pnpm exec vitest run --project widgets src/widgets.test.ts
-- run: pnpm exec vitest run --project widgets src/items.test.ts # no-mistakes-disable-line github-actions-vitest-project-selection
 ```
 
 ## Related rules

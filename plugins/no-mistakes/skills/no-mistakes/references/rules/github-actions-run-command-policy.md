@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/github-actions-run-command-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 <!-- cspell:ignore ccore nohup pwsh XGET -->
 
 # `github-actions-run-command-policy`
@@ -288,7 +286,7 @@ steps:
 
 ## Related rules
 
-- `gh-api-argument-safety` checks
+- [`gh-api-argument-safety`](../docs/eslint-rules/gh-api-argument-safety.md) checks
   TypeScript and JavaScript `gh api` invocations in ESLint and Oxlint.
 - [`github-actions-action-input-policy`](github-actions-action-input-policy.md)
   enforces required and banned `with:` inputs on configured `uses:` actions.

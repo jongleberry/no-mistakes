@@ -1,9 +1,5 @@
 # Job state as record
 
-Advises when code reads ephemeral BullMQ or compatible queue job state to
-decide retries, removals, or re-enqueues instead of querying durable database
-state.
-
 ## Why and when
 
 Queue job state is ephemeral: jobs vanish under retention limits, Redis or
@@ -29,37 +25,6 @@ such as `Set.add` are ignored. Because findings are advisory, `queues check`
 still exits `0` when only advisory findings are present, and aggregate
 `no-mistakes check` reports them under `advisories`.
 
-## Options and defaults
-
-`queues.jobStateAsRecord` is opt-in and disabled by default (`false` or
-omitted). Set it to `true` or pass `allowPaths`:
-
-```yaml
-queues:
-  jobStateAsRecord:
-    allowPaths: ["apps/admin/**"]
-```
-
-- `allowPaths`: relative glob patterns skipped by the check (for example,
-  operator dashboards). Defaults to `[]`.
-
-### Shared test-file scope
-
-`job-state-as-record` shares the declared queue scope with producer/worker
-matching and every other queue check. Files matched by configured `tests.*`
-scopes (or discovered Vitest/Playwright configs) are excluded by default, with
-no hardcoded filename conventions. To check specific test files or all
-configured test files, opt them back into the shared queue scope with
-`queues.includeTests` (default `false`):
-
-```yaml
-queues:
-  includeTests: ["tests/orders.test.ts"]
-  jobStateAsRecord: true
-```
-
-See [queue configuration](../configuration/queues.md#test-file-scope).
-
 ## Valid example
 
 ```ts
@@ -82,22 +47,6 @@ export async function retryOrder(ordersQueue: Queue, id: string) {
     await job.retry();
   }
 }
-```
-
-## Fix
-
-Read durable work status from the application database to decide what to
-enqueue or retry. Exempt operator tooling and dashboards with
-`queues.jobStateAsRecord.allowPaths`.
-
-## Suppression
-
-In aggregate `no-mistakes check`, use `no-mistakes-disable-next-line queues-check`,
-`no-mistakes-disable-line queues-check`, or `no-mistakes-disable-file queues-check`.
-
-```ts
-// no-mistakes-disable-next-line queues-check: operator repair endpoint
-const job = await ordersQueue.getJob(id);
 ```
 
 ## Related rules

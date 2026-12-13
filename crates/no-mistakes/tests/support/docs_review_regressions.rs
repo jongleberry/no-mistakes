@@ -253,11 +253,7 @@ fn reviewed_commands_and_rule_options_stay_accurate() {
     let pages = crate::docs_rule_pages::RulePages::load(&root);
     for (file, options) in reviewed_rule_options {
         let rule_id = file.trim_end_matches(".md");
-        let path = if pages.is_split_rule(rule_id) {
-            crate::docs_rule_pages::reference_path(&root, rule_id)
-        } else {
-            root.join("docs/rules").join(file)
-        };
+        let path = pages.rule_page_path(rule_id);
         let body = std::fs::read_to_string(path).unwrap();
         for option in options {
             assert!(body.contains(option), "{file} must document {option}");

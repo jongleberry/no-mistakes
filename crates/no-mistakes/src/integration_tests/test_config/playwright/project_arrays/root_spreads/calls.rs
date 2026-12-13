@@ -1,4 +1,4 @@
-use super::{import_bindings, objects, project_options, shared, Ctx, ImportBinding, Options};
+use super::{import_bindings, objects, project_options, Ctx, ImportBinding, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use oxc_ast::ast::{Expression, FunctionBody};
@@ -69,33 +69,6 @@ fn helper_project_options(
 }
 
 fn body_return_project_options(
-    body: &FunctionBody<'_>,
-    ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<Vec<Options>>> {
-    let body_bindings = shared::function_body_bindings(body);
-    if !body_bindings.is_empty() {
-        let mut bindings = ctx.bindings.clone();
-        bindings.extend(body_bindings);
-        let mut local_seen = BTreeSet::new();
-        let mut object_seen = BTreeSet::new();
-        let mut scoped = Ctx {
-            is_test_object: false,
-            source: ctx.source,
-            bindings,
-            functions: ctx.functions.clone(),
-            imports: ctx.imports.clone(),
-            resolver: ctx.resolver,
-            path: ctx.path,
-            seen: ctx.seen,
-            local_seen: &mut local_seen,
-            object_seen: &mut object_seen,
-        };
-        return body_return_project_options_without_locals(body, &mut scoped);
-    }
-    body_return_project_options_without_locals(body, ctx)
-}
-
-fn body_return_project_options_without_locals(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<Options>>> {

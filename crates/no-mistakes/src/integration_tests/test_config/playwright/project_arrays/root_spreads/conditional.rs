@@ -2,7 +2,7 @@ use super::super::ExprMap;
 use super::{shared, unwrap_ts_wrappers, Ctx, Expression, ObjectPropertyKind};
 
 mod source;
-use source::source;
+use source::{safe_read, source, Scope};
 
 // Only prove absence. An opaque branch or a computed key can still override
 // inherited selection options, so do not evaluate either branch or guess which one will run.
@@ -76,19 +76,24 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
 // Calls and writes can change a previously bound list while the spread runs.
 pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_static_initializer(
     expression: &Expression<'_>,
-    bindings: &ExprMap<'_>,
+    local: &ExprMap<'_>,
+    outer: &ExprMap<'_>,
 ) -> bool {
-    static_read(expression, Some(bindings))
+    static_read(expression, Some(Scope { local, outer }))
 }
 
 fn is_static_read(expression: &Expression<'_>) -> bool {
     static_read(expression, None)
 }
 
-fn static_read(expression: &Expression<'_>, bindings: Option<&ExprMap<'_>>) -> bool {
+fn static_read(expression: &Expression<'_>, bindings: Option<Scope<'_, '_>>) -> bool {
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
-        match unwrap_ts_wrappers(value) {
+        let value = unwrap_ts_wrappers(value);
+        if bindings.is_some_and(|scope| !safe_read(value, scope)) {
+            return false;
+        }
+        match value {
             Expression::Identifier(_)
             | Expression::ArrowFunctionExpression(_)
             | Expression::FunctionExpression(_) => {}
@@ -166,7 +171,7 @@ fn static_read(expression: &Expression<'_>, bindings: Option<&ExprMap<'_>>) -> b
     true
 }
 
-fn plain_object(value: &Expression<'_>, bindings: &ExprMap<'_>) -> bool {
+fn plain_object(value: &Expression<'_>, bindings: Scope<'_, '_>) -> bool {
     let Some(Expression::ObjectExpression(object)) = source(value, bindings) else {
         return false;
     };

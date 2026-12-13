@@ -339,7 +339,9 @@ as `const count = projects.length` leaves the selection complete. A copy
 of a known array or plain data object can also be complete, including
 `{ ...projects[0] }` when the element is a plain object. Spreading an
 unknown source, an object with a getter, or a custom iterable can execute
-code. Use plain data in the factory to keep discovery complete.
+code. Direct reads such as `defaults[0].retries` can also run a getter.
+Keep the source and its properties statically visible as plain data to
+keep discovery complete.
 
 Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
 change also triggers full-suite fallback. In a generic plan, `--include-glob`

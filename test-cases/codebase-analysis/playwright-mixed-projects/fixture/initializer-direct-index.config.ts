@@ -1,0 +1,15 @@
+const projects = [{ testDir: "browser" }];
+const preset = {
+  get retries() {
+    projects.push({ testDir: "desktop" });
+    return 1;
+  },
+};
+
+const defaults = [preset];
+function makeProjects() {
+  const options = defaults[0].retries;
+  return projects;
+}
+
+export default { projects: makeProjects() };

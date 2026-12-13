@@ -59,6 +59,29 @@ fn imported_sql_advisory_uses_executor_file_for_coverage() {
 }
 
 #[test]
+fn legacy_ownerless_imported_advisory_baseline_upgrades_on_refresh() {
+    let fixture = fixture("partial-coverage-preservation/imported-advisory-owner");
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let baseline = root.join(".no-mistakes-baseline.json");
+    fs::copy(root.join("legacy-ownerless-baseline.json"), &baseline).unwrap();
+    let kind = "advisory:postgres-sql-shape-policy";
+    let (status, check_report) = check(root, &[]);
+    assert_eq!(status, 0, "{check_report}");
+    assert_eq!(
+        check_report["baselineRatchet"]["counts"][kind]["baselined"], 1,
+        "{check_report}"
+    );
+    let (status, refreshed) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+    let upgraded: Value = serde_json::from_str(&fs::read_to_string(&baseline).unwrap()).unwrap();
+    assert_eq!(
+        upgraded["entries"][0]["analysisProfiles"],
+        json!(["sql-advisory-owner:src/caller.ts"])
+    );
+}
+
+#[test]
 fn explicitly_selected_non_sql_extension_collects_and_prunes_parse_gaps() {
     let fixture = fixture("partial-coverage-preservation/selected-psql");
     let saved = super::super::saved_fixture::materialize_path(&fixture);

@@ -58,6 +58,14 @@ An initialized instance field shadows a prototype getter for `this`. A
 base constructor runs before derived fields are installed. A `super` read
 always starts at the base prototype.
 
+Literal bracket calls such as `super["read"]()` also start at the base.
+Namespace exports keep the hierarchy open. An ordinary callback on a known
+array can receive a local class or constructed instance as its explicit
+`thisArg`. Arrows retain the enclosing receiver, including inside a static
+setter paired with a getter. Call edges use the array identity at method
+lookup, before the callback can mutate its source. This also applies when
+only `forbidden-calls` is active.
+
 Class-base and constructor analysis can demand package declaration facts through
 the request-owned source store. These facts add canonical `Extends` targets,
 ambient class records, and internal constructor proof metadata. Ordinary

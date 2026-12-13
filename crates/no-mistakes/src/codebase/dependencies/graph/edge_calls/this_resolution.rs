@@ -19,6 +19,9 @@ impl CallableFileIndex {
         if let Some(bound) = caller_id.and_then(|id| self.iteration_receivers.get(&id)) {
             let (scope, name) = bound.binding.as_ref()?;
             let class = scoped_name(&self.class_bindings, *scope, name)?;
+            if bound.instance && self.initialized_field(class, member) {
+                return None;
+            }
             return self.resolve_this_member_on_class(class, member, !bound.instance);
         }
         let (class, caller_is_static, method) = self.enclosing_this_class(caller, caller_id)?;

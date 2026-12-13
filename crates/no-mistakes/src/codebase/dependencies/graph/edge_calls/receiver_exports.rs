@@ -7,7 +7,10 @@ fn exported_receiver_classes(
     aliases: &ScopedNameMap<IndexedAlias>,
 ) -> FxHashSet<CallableId> {
     let mut visited = fx_set();
-    let mut open = fx_set();
+    let mut open: FxHashSet<_> = file.namespaces.members.iter()
+        .filter(|member| member.exported && !file.private_constructor_classes.contains(&member.id))
+        .map(|member| member.id)
+        .collect();
     for export in file
         .exported_bindings
         .iter()

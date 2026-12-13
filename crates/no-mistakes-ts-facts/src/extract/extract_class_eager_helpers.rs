@@ -55,12 +55,7 @@ fn walk_class_with_scoped_methods<'a>(
                     collector.private_instance_methods.push(method_id);
                 }
             }
-            record_class_computed_key_symbol_reference(
-                collector,
-                class_name,
-                class_id,
-                &method.key,
-            );
+            record_class_computed_key_symbol_reference(collector, class_name, class_id, &method.key);
             if let Some(name) = class_method_membership_name(method) {
                 collector.record_aggregate_callable_member_id(class_id, &name, method_id);
                 if !method.r#static && matches!(method.kind, MethodDefinitionKind::Get | MethodDefinitionKind::Set) {

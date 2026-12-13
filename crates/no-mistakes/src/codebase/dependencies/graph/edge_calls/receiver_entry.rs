@@ -52,31 +52,6 @@ impl CallableFileIndex {
             || self.delegates_for(child, caller).is_some()
     }
 
-    // Any instance method on the receiver can enter a base method via super.
-    // Use class identity so a sibling or a static method cannot lend evidence.
-    fn index_super_delegations(&mut self, file: &TsFileFacts) {
-        if !self.has_receiver_targets() {
-            return;
-        }
-        // Reads and writes can invoke accessors without an explicit call.
-        for call in file.function_calls.iter().chain(&file.symbol_references) {
-            let Some(method) = call.callee.strip_prefix("super.") else {
-                continue;
-            };
-            let Some((class, false, entry)) =
-                self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
-            else {
-                continue;
-            };
-            self.super_delegations
-                .entry(class.class_id)
-                .or_default()
-                .entry(method.to_owned())
-                .or_default()
-                .insert(entry.to_owned());
-        }
-    }
-
     fn exclusive_child(&self, owner: &ClassBindingTarget) -> Option<&ClassBindingTarget> {
         let receivers = owner.receiver.as_deref().filter(|r| r.exclusive)?;
         let (scope, name) = receivers.bindings.first()?;
@@ -97,7 +72,7 @@ impl CallableFileIndex {
             .collect()
     }
     fn index_super_delegations(&mut self, file: &TsFileFacts) {
-        if file.abstract_classes.is_empty() {
+        if !self.has_receiver_targets() {
             return;
         }
         // Reads and assignments can enter a base accessor without a call.
@@ -111,18 +86,14 @@ impl CallableFileIndex {
             let Some(method) = call.callee.strip_prefix("super.") else {
                 continue;
             };
-            let Some((class, false, _)) =
+            let Some((class, false, entry)) =
                 self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
             else {
                 continue;
             };
             // Taking a method value alone does not enter the base loop.
             if let Some((read, write)) = access {
-                let Some(base) = class
-                    .local_base
-                    .as_deref()
-                    .and_then(|name| self.unique_class_binding_named(name))
-                else {
+                let Some(base) = self.local_base_class(class) else {
                     continue;
                 };
                 let getter = read
@@ -144,7 +115,9 @@ impl CallableFileIndex {
                 self.super_delegations
                     .entry(id)
                     .or_default()
-                    .insert(method.to_owned());
+                    .entry(method.to_owned())
+                    .or_default()
+                    .insert(entry.to_owned());
             }
         }
     }

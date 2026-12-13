@@ -130,6 +130,9 @@ impl CallableFileIndex {
         edges: &mut Vec<Edge>,
         interner: &PathInterner,
     ) {
+        if site.caller_id.is_some_and(|id| self.iteration_receivers.contains_key(&id)) {
+            return;
+        }
         let Some(member) = site.source_callee.strip_prefix("this.") else {
             return;
         };

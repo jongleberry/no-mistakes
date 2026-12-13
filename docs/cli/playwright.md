@@ -38,8 +38,11 @@ destructuring targets, array mutators and object mutation APIs can all
 invalidate a static list. Passing a config or its members to an unknown
 call also makes selection uncertain because the call may change them.
 Playwright's imported `defineConfig` remains a read under a local alias.
+Standalone reports flag merged config arguments as unresolved because a
+later argument can replace the first project's directory or list.
 Changing an aliased reporter list leaves the project list intact. Read-only
-array methods such as `at` and `slice` preserve a known list. Callback
+array methods such as `at` and `slice` preserve a known list. Editing a
+project returned by those methods still invalidates the list. Callback
 methods such as `forEach` can still invalidate it when a callback mutates
 an element or passes it to unknown code.
 Standalone reports reject a project such as `{ ...getOptions() }` when

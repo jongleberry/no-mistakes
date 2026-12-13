@@ -68,6 +68,36 @@ impl Writes<'_, '_> {
             );
             value = member.object().get_inner_expression();
         }
+        // A read can return a live project. Keep the receiver as the alias
+        // source, including for shallow copies whose elements are shared.
+        if let Expression::CallExpression(call) = value {
+            let member = call.callee.get_member_expr()?;
+            let method = member.static_property_name()?.as_str()?;
+            if !matches!(
+                method,
+                "at" | "find"
+                    | "slice"
+                    | "filter"
+                    | "concat"
+                    | "flat"
+                    | "toSorted"
+                    | "toReversed"
+                    | "toSpliced"
+                    | "with"
+            ) {
+                return None;
+            }
+            if matches!(
+                path.first().and_then(|key| key.as_deref()),
+                Some("name" | "testDir" | "length")
+            ) {
+                return None;
+            }
+            let mut result = self.root(member.object())?;
+            result.path.push(None);
+            result.path.extend(path.into_iter().rev());
+            return Some(result);
+        }
         let Expression::Identifier(id) = value else {
             return None;
         };

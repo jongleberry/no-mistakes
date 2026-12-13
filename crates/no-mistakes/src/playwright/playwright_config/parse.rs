@@ -77,7 +77,7 @@ fn parse_program_partial(
         name: None,
         projects: Vec::new(),
     };
-    let Some(root_object) = default_export_object(program, &bindings) else {
+    let Some((root_object, merged)) = default_export_object(program, &bindings) else {
         let mut config = empty();
         config
             .projects
@@ -85,7 +85,7 @@ fn parse_program_partial(
         return Ok((config, Vec::new()));
     };
     let unresolved = || UnresolvedProjects(path.to_owned(), projects_line(root_object, source));
-    if super::writes::filter_invalidates_export(program, &mut bindings) {
+    if merged || super::writes::filter_invalidates_export(program, &mut bindings) {
         // Recovery from the initializer would reintroduce stale projects.
         let mut config = empty();
         config.name = super::partial_identity::stable_name(program, source);

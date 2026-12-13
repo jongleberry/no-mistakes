@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [queries.ts, queries.sql]
+    options:
+      importSpecifier: '@example/db'
+      sqlInclude: [queries.sql]
+      partitionKeys: require
+      schemaCatalogPath: schema.json

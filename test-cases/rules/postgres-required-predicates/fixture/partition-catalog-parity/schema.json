@@ -1,0 +1,36 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false },
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1, "nullable": false },
+        "owner_id": { "dataType": "uuid", "ordinalPosition": 2, "nullable": false },
+        "parent_id": { "dataType": "uuid", "ordinalPosition": 3, "nullable": false }
+      }
+    },
+    "indexed_events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false },
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1, "nullable": false },
+        "owner_id": { "dataType": "uuid", "ordinalPosition": 2, "nullable": false }
+      },
+      "indexes": {
+        "indexed_events_owner_id_idx": {
+          "accessMethod": "btree",
+          "keys": [
+            { "column": "owner_id", "expression": "owner_id" },
+            { "column": "id", "expression": "id" }
+          ],
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  }
+}

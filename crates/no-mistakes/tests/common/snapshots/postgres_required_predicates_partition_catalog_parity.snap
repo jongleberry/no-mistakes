@@ -1,0 +1,130 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "import": "events.id",
+          "line": 4,
+          "message": "queries.sql:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM events WHERE parent_id = $1",
+          "target": "events"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.events.id",
+          "line": 1,
+          "message": "queries.sql:1: SELECT reads partitioned table public.events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.events WHERE parent_id = $1 AND ($2::uuid IS NULL OR id > $2);",
+          "target": "public.events"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.events.id",
+          "line": 8,
+          "message": "queries.sql:8: SELECT reads partitioned table public.events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.events WHERE parent_id = $1 FOR UPDATE;",
+          "target": "public.events"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.indexed_events.id",
+          "line": 13,
+          "message": "queries.sql:13: SELECT reads partitioned table public.indexed_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.indexed_events WHERE owner_id = $1;",
+          "target": "public.indexed_events"
+        },
+        {
+          "file": "queries.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "queries.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "const base = \"SELECT id FROM events WHERE owner_id = $1\";",
+          "target": "events"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "import": "events.id",
+          "line": 4,
+          "message": "queries.sql:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM events WHERE parent_id = $1",
+          "target": "events"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.events.id",
+          "line": 1,
+          "message": "queries.sql:1: SELECT reads partitioned table public.events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.events WHERE parent_id = $1 AND ($2::uuid IS NULL OR id > $2);",
+          "target": "public.events"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.events.id",
+          "line": 8,
+          "message": "queries.sql:8: SELECT reads partitioned table public.events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.events WHERE parent_id = $1 FOR UPDATE;",
+          "target": "public.events"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.indexed_events.id",
+          "line": 12,
+          "message": "queries.sql:12: SELECT reads partitioned table public.indexed_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.indexed_events WHERE owner_id = $1 ORDER BY id DESC LIMIT 20;",
+          "target": "public.indexed_events"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.indexed_events.id",
+          "line": 13,
+          "message": "queries.sql:13: SELECT reads partitioned table public.indexed_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.indexed_events WHERE owner_id = $1;",
+          "target": "public.indexed_events"
+        },
+        {
+          "file": "queries.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "queries.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "const base = \"SELECT id FROM events WHERE owner_id = $1\";",
+          "target": "events"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

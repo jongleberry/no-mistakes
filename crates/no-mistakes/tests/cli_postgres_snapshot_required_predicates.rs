@@ -483,3 +483,14 @@ fn postgres_required_predicates_foreign_partition_check_json_snapshot() {
         assert_eq!(targets, expected, "{mode}");
     }
 }
+
+#[test]
+fn postgres_required_predicates_partition_catalog_parity_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "partition-catalog-parity");
+    let cases =
+        ["catalog", "replay"].map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
+    assert_saved_fixture(
+        "postgres_required_predicates_partition_catalog_parity",
+        &cases,
+    );
+}

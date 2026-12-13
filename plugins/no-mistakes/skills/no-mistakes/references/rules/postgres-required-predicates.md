@@ -136,6 +136,15 @@ column declared as `"tenant.id"`, change the YAML list entry from
 partitioned table. Every column of the partition key must be constrained;
 a column keeps that role with a `COLLATE` or operator class, as in
 `name COLLATE "C" text_pattern_ops`.
+
+In both saved catalogs and migration replay, constrain the key on every
+page. Appending `AND id < $2` only when a cursor exists leaves the first
+page unconstrained. Likewise, `$2::uuid IS NULL OR id > $2` admits every
+key when the cursor is null. A CTE or `FOR UPDATE` does not change this
+requirement. For a first page that uses equality on a different column
+and a `LIMIT`, see [bounded index probes](#bounded-index-probes). A saved
+catalog can prove that exception even when replay cannot.
+
 The rule skips the partition-key requirement for range-partitioned tables
 whose only direct child is known to be a `DEFAULT` leaf. With one leaf there
 are no sibling partitions to prune. Migration replay derives this

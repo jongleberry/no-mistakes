@@ -93,23 +93,27 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                 property_options::apply_method_property(&mut options, property, nested_test, ctx);
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Some(imported) = spread_options(&spread.argument, ctx)? {
-                    merge_options(&mut options, imported);
-                } else {
-                    options.concurrent = Some(true);
-                    deadlines::obscure(
-                        &mut options.deadlines,
-                        ctx.path,
-                        spread.span(),
-                        DeadlineUnknownReason::OpaqueSpread,
-                        true,
-                    );
-                    options.extends = Some(Extends::Unknown {
-                        path: ctx.path.to_path_buf(),
-                        span: Some((spread.span.start, spread.span.end)),
-                    });
-                    if !ctx.is_test_object {
-                        options.deadline_extends = options.extends.clone();
+                match spread_options(&spread.argument, ctx)? {
+                    Some(imported) if !imported.unresolved_entry => {
+                        merge_options(&mut options, imported);
+                    }
+                    unresolved => {
+                        options.incomplete_projects |= unresolved.is_some();
+                        options.concurrent = Some(true);
+                        deadlines::obscure(
+                            &mut options.deadlines,
+                            ctx.path,
+                            spread.span(),
+                            DeadlineUnknownReason::OpaqueSpread,
+                            true,
+                        );
+                        options.extends = Some(Extends::Unknown {
+                            path: ctx.path.to_path_buf(),
+                            span: Some((spread.span.start, spread.span.end)),
+                        });
+                        if !ctx.is_test_object {
+                            options.deadline_extends = options.extends.clone();
+                        }
                     }
                 }
             }

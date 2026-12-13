@@ -149,30 +149,34 @@ fn replace_test_object(
     ctx.is_test_object = true;
     let parsed = expression_object_options(&property.value, ctx);
     ctx.is_test_object = was_test_object;
-    if let Some(mut test_options) = parsed? {
-        options.name = None;
-        options.include = None;
-        options.exclude = None;
-        options.setup_files = None;
-        options.global_setup = None;
-        options.setup_files_cleared = false;
-        options.global_setup_cleared = false;
-        options.deadlines = Default::default();
-        options.concurrent = None;
-        // SDK extends is an outer project field, never test.extends.
-        test_options.deadline_extends = None;
-        test_options.nested_test_scope = true;
-        merge_options(options, test_options);
-    } else {
-        options.concurrent = Some(true);
-        options.nested_test_scope = true;
-        deadlines::obscure(
-            &mut options.deadlines,
-            ctx.path,
-            property.value.span(),
-            DeadlineUnknownReason::OpaqueTestObject,
-            true,
-        );
+    match parsed? {
+        Some(mut test_options) if !test_options.unresolved_entry => {
+            options.name = None;
+            options.include = None;
+            options.exclude = None;
+            options.setup_files = None;
+            options.global_setup = None;
+            options.setup_files_cleared = false;
+            options.global_setup_cleared = false;
+            options.deadlines = Default::default();
+            options.concurrent = None;
+            // SDK extends is an outer project field, never test.extends.
+            test_options.deadline_extends = None;
+            test_options.nested_test_scope = true;
+            merge_options(options, test_options);
+        }
+        unresolved => {
+            options.incomplete_projects |= unresolved.is_some();
+            options.concurrent = Some(true);
+            options.nested_test_scope = true;
+            deadlines::obscure(
+                &mut options.deadlines,
+                ctx.path,
+                property.value.span(),
+                DeadlineUnknownReason::OpaqueTestObject,
+                true,
+            );
+        }
     }
     Ok(())
 }

@@ -84,7 +84,8 @@ fn argument_options(
         Expression::ObjectExpression(object) => project_options(object, ctx).map(Some),
         // The existing ExprMap contains let/var and object aliases without write/escape proof.
         // Preserve ordinary structural options; the existing interpreter marks deadlines unknown.
-        Expression::Identifier(_) => super::super::expression_object_options(expression, ctx),
+        Expression::Identifier(_) => Ok(super::super::expression_object_options(expression, ctx)?
+            .filter(|options| !options.unresolved_entry)),
         Expression::CallExpression(call) => {
             let role = public_config_call(&call.callee, program, ctx);
             match role.as_deref() {

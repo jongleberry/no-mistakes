@@ -156,3 +156,47 @@ fn mutating_vitest_factory_siblings_report_unresolved_projects() {
     assert_eq!(root_projects.len(), 1);
     assert_eq!(root_projects[0].include, vec!["backend/good.test.mts"]);
 }
+
+#[test]
+fn opaque_factory_returns_preserve_conservative_concurrency_and_deadlines() {
+    use crate::integration_tests::types::{DeadlineUnknownReason, DeadlineValue};
+    let root = fixture_dir("siblings");
+    for (file, expected_reason) in [
+        (
+            "opaque-spread-factory.config.mts",
+            DeadlineUnknownReason::OpaqueSpread,
+        ),
+        (
+            "opaque-project-spread-factory.config.mts",
+            DeadlineUnknownReason::OpaqueSpread,
+        ),
+        (
+            "opaque-test-factory.config.mts",
+            DeadlineUnknownReason::OpaqueTestObject,
+        ),
+        (
+            "opaque-project-test-factory.config.mts",
+            DeadlineUnknownReason::OpaqueTestObject,
+        ),
+    ] {
+        let (projects, unresolved) = parse_with_unresolved(&root, file);
+        assert_eq!(unresolved.len(), 1, "{file} should record unresolved");
+        assert_eq!(projects.len(), 1, "{file} should keep project");
+        assert!(
+            projects[0].vitest_concurrent,
+            "{file} must preserve conservative concurrency"
+        );
+        assert!(
+            matches!(
+                projects[0]
+                    .declared_deadlines
+                    .case
+                    .as_ref()
+                    .map(|d| &d.value),
+                Some(DeadlineValue::Unknown(reason)) if *reason == expected_reason
+            ),
+            "{file}: {:?}",
+            projects[0].declared_deadlines.case
+        );
+    }
+}

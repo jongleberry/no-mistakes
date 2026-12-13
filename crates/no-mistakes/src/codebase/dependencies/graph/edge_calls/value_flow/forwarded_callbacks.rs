@@ -135,7 +135,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 .unwrap_or_else(|| flow.parameter_default(file, parameter));
             let failed_sources = std::mem::take(&mut flow.callback_failures);
             if let (Some(caller), Some(parameter)) = (outer.caller_id, canonical_parameter) {
-                demands.push((outer.file.clone(), caller, parameter));
+                demands.push((outer.file.clone(), caller, parameter, *inner));
             }
             // Unknown execution retains import prerequisites without a target or edge.
             let (site, table_members) = if execution.is_none() {
@@ -150,7 +150,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                     &parameter_calls,
                     members,
                     &site.alternatives,
-                    Some(inner),
+                    inner,
                 );
                 (site, Some(projections))
             } else {

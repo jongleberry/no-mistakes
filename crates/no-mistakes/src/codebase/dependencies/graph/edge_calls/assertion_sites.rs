@@ -91,43 +91,6 @@ impl DepGraph {
     }
 }
 
-type AssertionInputs =
-    FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<(usize, AssertionInput)>>>;
-
-#[derive(PartialEq, Eq, Hash)]
-pub(crate) enum AssertionInput {
-    Failed(std::collections::BTreeSet<PathBuf>),
-    Parameter(usize),
-    Callable(Box<ForwardedAssertionSite>),
-}
-
-impl AssertionInput {
-    pub(crate) fn callable(&self) -> Option<&ForwardedAssertionSite> {
-        match self {
-            Self::Callable(projected) => Some(projected),
-            _ => None,
-        }
-    }
-
-    pub(crate) fn has_table_members(&self) -> bool {
-        self.callable()
-            .and_then(|p| p.table_members.as_ref())
-            .is_some_and(|m| !m.is_empty())
-    }
-
-    pub(crate) fn proves(&self, site: &ResolvedCallSite) -> bool {
-        let Self::Callable(projected) = self else { return false };
-        if projected.table_members.is_some() || site.has_unknown_target() || site.targets().is_empty() {
-            return false;
-        }
-        let (target, node) = (&projected.site.target, &projected.site.target_node);
-        site.targets().all(|candidate| match node {
-            Some(node) => candidate.node == Some(node),
-            None => target.as_known() == Some(candidate.target),
-        })
-    }
-}
-
 impl DepGraph {
     pub(crate) fn assertion_inputs(&self, site: &ResolvedCallSite) -> &[(usize, AssertionInput)] {
         self.assertion_call_sites

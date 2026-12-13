@@ -1,5 +1,7 @@
 use super::*;
-use crate::codebase::dependencies::graph::{AssertionInput, AssertionMember, ForwardedAssertionSite};
+use crate::codebase::dependencies::graph::{
+    AssertionInput, AssertionMember, ForwardedAssertionSite, ForwardedTableInput,
+};
 
 type Bindings<'a> = Vec<(usize, &'a AssertionInput)>;
 
@@ -22,6 +24,10 @@ pub(in super::super) enum Projection<'a> {
         call: &'a ForwardedAssertionSite,
         supplied: &'a ForwardedAssertionSite,
     },
+    SuppliedTable {
+        call: &'a ForwardedAssertionSite,
+        table: &'a ForwardedTableInput,
+    },
     Proven,
 }
 
@@ -41,11 +47,16 @@ impl<'a> Entry<'a> {
                             && table_paths.contains(&contract.to)
                     }))
         };
+        let input_reaches = |input: &AssertionInput, check_contracts: bool| match input {
+            AssertionInput::Table(table) => table.has_members(),
+            AssertionInput::Callable(p) => check(p, check_contracts),
+            _ => false,
+        };
         // A callback or table supplied by this caller can reach a table even
         // when other callers prevent a canonical edge from the shared helper.
         self.key.projections.iter().any(|p| check(p, true))
-            || self.key.caller.iter().filter_map(|(_, i)| i.callable()).any(|p| check(p, true))
-            || self.key.supplied.iter().filter_map(|(_, i)| i.callable()).any(|p| check(p, false))
+            || self.key.caller.iter().any(|(_, i)| input_reaches(i, true))
+            || self.key.supplied.iter().any(|(_, i)| input_reaches(i, false))
     }
 
     pub(super) fn member(member: &'a AssertionMember) -> Self {
@@ -80,11 +91,14 @@ impl<'a> Entry<'a> {
                 Some(Projection::Direct(projected))
             }
             Some(AssertionInput::Callable(supplied)) => {
-                if input.is_some_and(|input| input.proves(site)) {
+                if supplied.proves(site) {
                     Some(Projection::Proven)
                 } else {
                     Some(Projection::Supplied { call: projected, supplied })
                 }
+            }
+            Some(AssertionInput::Table(table)) => {
+                Some(Projection::SuppliedTable { call: projected, table })
             }
             _ => Some(Projection::Direct(projected)),
         }

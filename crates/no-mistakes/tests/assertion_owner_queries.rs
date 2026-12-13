@@ -332,6 +332,11 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
             ("factory", callback.clone(), callback.join("factory.yml")),
             ("relayed", callback.clone(), callback.join("relayed.yml")),
             (
+                "indirect-table-failure",
+                callback.clone(),
+                callback.join("indirect-table-failure.yml"),
+            ),
+            (
                 "unused-relay",
                 callback.clone(),
                 callback.join("unusedRelayInput.yml"),

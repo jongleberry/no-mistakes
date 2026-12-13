@@ -1,4 +1,5 @@
 import { strictEqual } from 'node:assert'
+import { terminalWrapper } from './indirect-terminal-helper.mts'
 
 function first() { strictEqual(1, 1) }
 function second() { strictEqual(2, 2) }
@@ -38,4 +39,37 @@ export function boundedIndirectTable(key: keyof typeof mixed) {
 export function boundedIndirectTableDepth(key: keyof typeof mixed) {
   strictEqual(1, 1)
   for (const runner of mixed[key]) wrapper(runner)
+}
+
+function defaultRunner(callback = noOwner) { callback() }
+const defaultRunners = { only: [defaultRunner] } as const
+function invokeOmitted(runner: (cb?: () => void) => void) { runner() }
+function wrapOmitted(runner: (cb?: () => void) => void) { invokeOmitted(runner) }
+function invokeUndefined(runner: (cb?: () => void) => void) { runner(undefined) }
+function wrapUndefined(runner: (cb?: () => void) => void) { invokeUndefined(runner) }
+function invokeSupplied(runner: (cb?: () => void) => void) { runner(first) }
+function wrapSupplied(runner: (cb?: () => void) => void) { invokeSupplied(runner) }
+declare const maybeCallback: (() => void) | undefined
+function invokeUnknownArg(runner: (cb?: () => void) => void) { runner(maybeCallback) }
+function wrapUnknownArg(runner: (cb?: () => void) => void) { invokeUnknownArg(runner) }
+
+export function indirectDefaultOmitted(key: keyof typeof defaultRunners) {
+  for (const runner of defaultRunners[key]) wrapOmitted(runner)
+}
+export function indirectDefaultUndefined(key: keyof typeof defaultRunners) {
+  for (const runner of defaultRunners[key]) wrapUndefined(runner)
+}
+export function indirectDefaultSupplied(key: keyof typeof defaultRunners) {
+  for (const runner of defaultRunners[key]) wrapSupplied(runner)
+}
+export function indirectDefaultUnknownArg(key: keyof typeof defaultRunners) {
+  for (const runner of defaultRunners[key]) wrapUnknownArg(runner)
+}
+
+function runTerminalTable(key: keyof typeof mixed) {
+  for (const runner of mixed[key]) terminalWrapper(runner)
+}
+export function tightBudgetTerminalProducer(key: keyof typeof mixed) {
+  strictEqual(1, 1)
+  runTerminalTable(key)
 }

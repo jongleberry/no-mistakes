@@ -130,14 +130,19 @@ fn visit_node<'a>(
     let projections = entry.index_projections();
     for site in node_sites.iter().copied().filter(|site| eligible(site, cx.facts)) {
         let projection = entry.projection(cx, site, &projections, out);
-        if let Some(Projection::Direct(p)) = projection {
-            for failed in &p.failed_sources {
-                out.record_source_failure(failed, cx.facts);
+        match projection {
+            Some(Projection::Direct(p)) => {
+                p.failed_sources.iter().for_each(|f| out.record_source_failure(f, cx.facts));
             }
-        } else if let Some(Projection::Supplied { call, supplied }) = projection {
-            for failed in call.failed_sources.iter().chain(&supplied.failed_sources) {
-                out.record_source_failure(failed, cx.facts);
+            Some(Projection::Supplied { call, supplied }) => {
+                call.failed_sources.iter().chain(&supplied.failed_sources)
+                    .for_each(|f| out.record_source_failure(f, cx.facts));
             }
+            Some(Projection::SuppliedTable { call, table }) => {
+                call.failed_sources.iter().chain(&table.failed_sources)
+                    .for_each(|f| out.record_source_failure(f, cx.facts));
+            }
+            _ => {}
         }
         if forwarded::handle_conditional_dispatch(&entry, cx, node_sites, site, out) {
             continue;
@@ -146,18 +151,17 @@ fn visit_node<'a>(
         match projection {
             Some(Projection::Direct(projected)) => {
                 if let Some(members) = &projected.table_members {
-                    targets.require((cx, node), (&projected.site, projected), members, out);
+                    targets.require((cx, node), (&projected.site, &projected.site), members, out);
                     continue;
                 }
                 visit_site(cx, scope, (site, &projected.site, true), (&mut targets, &mut live_fs), out);
             }
-            Some(Projection::Supplied { call, supplied }) => {
-                if let Some(members) = &supplied.table_members {
-                    targets.require((cx, node), (&call.site, supplied), members, out);
-                    continue;
-                }
+            Some(Projection::Supplied { supplied, .. }) => {
                 let merged = forwarded::merge_supplied_target(site, &supplied.site);
                 visit_site(cx, scope, (site, &merged, true), (&mut targets, &mut live_fs), out);
+            }
+            Some(Projection::SuppliedTable { call, table }) => {
+                targets.require((cx, node), (&call.site, &table.site), table.members_for(&call.site), out);
             }
             Some(Projection::Proven) => {
                 targets.retain_proven_targets(site);

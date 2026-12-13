@@ -77,7 +77,7 @@ pub(crate) fn check(
                     .iter()
                     .any(|(_, input)| input.has_table_members()))
         {
-            table_roots.push(caller.clone());
+            table_roots.push((caller.clone(), site));
         }
         sites.entry(caller).or_default().push(site);
     }
@@ -104,16 +104,21 @@ pub(crate) fn check(
     for (application, options, producers, contracts) in applications {
         let table_paths = match projections.entry(options.assertions.clone()) {
             std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-            std::collections::hash_map::Entry::Vacant(entry) => entry.insert(
-                table_paths::executable_dependents(
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                let roots = table_roots
+                    .iter()
+                    .filter(|(_, site)| !options.terminal_assertion(site, facts))
+                    .map(|(caller, _)| caller.clone())
+                    .collect();
+                entry.insert(table_paths::executable_dependents(
                     |target| graph.dependents_of_node(target),
-                    facts, table_roots.clone(), &producer_scope, (graph, &sites), &options,
+                    facts, roots, &producer_scope, (graph, &sites), &options,
                     |caller| {
                         let occurrences = sites.get(caller).map_or(&[][..], Vec::as_slice);
                         table_paths::executable_targets(facts, occurrences, &call_index, &options)
                     },
-                )?,
-            ),
+                )?)
+            }
         };
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let declaration_files = producer_selection::declaration_files(&producers);

@@ -98,6 +98,7 @@ impl<'a> Frontier<'a> {
                 .filter(|(_, kind)| matches!(kind, EdgeKind::Call | EdgeKind::AssertionOwner))
                 .map(|(target, _)| target.clone()),
         );
+        let mut group_proofs = FxHashMap::default();
         for target in &reachable {
             for entry in members.remove(target).into_iter().flatten() {
                 if let Some(trace) = trace.as_deref_mut() {
@@ -105,6 +106,13 @@ impl<'a> Frontier<'a> {
                 }
                 let visit = Visit { node: target.clone(), depth: depth + 1, entry };
                 required.enqueue(visit, node, limits, budget, node_out);
+            }
+            if groups.iter().any(|group| group.contains(target)) {
+                if let Some(trace) = trace.as_deref_mut() {
+                    trace.record_required(node_id);
+                }
+                let visit = Visit { node: target.clone(), depth: depth + 1, entry: Entry::default() };
+                group_proofs.insert(target.clone(), required.schedule(visit, node, limits, budget, node_out));
             }
             for entry in ordinary.remove(target).into_iter().flatten() {
                 self.enqueue_ordinary(
@@ -118,10 +126,7 @@ impl<'a> Frontier<'a> {
             }
         }
         for group in groups {
-            if let Some(trace) = trace.as_deref_mut() {
-                trace.record_required(node_id);
-            }
-            required.enqueue_group(group, depth + 1, node, limits, budget, node_out);
+            required.require_any(group.iter().map(|target| group_proofs[target]).collect());
         }
     }
 

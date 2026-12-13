@@ -1,5 +1,5 @@
 use super::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 #[path = "required_frontier/proofs.rs"]
 mod proofs;
 use proofs::MemberProofs;
@@ -24,35 +24,11 @@ impl<'a> RequiredFrontier<'a> {
         self.proofs.require(proof);
     }
 
-    pub(super) fn enqueue_group(
-        &mut self,
-        targets: BTreeSet<NodeId>,
-        depth: usize,
-        parent: &NodeId,
-        limits: (usize, usize),
-        budget: &mut Budget<'a>,
-        out: &mut Outcome,
-    ) {
-        let proofs = targets
-            .into_iter()
-            .map(|node| {
-                self.schedule(
-                    Visit {
-                        node,
-                        depth,
-                        entry: Entry::default(),
-                    },
-                    parent,
-                    limits,
-                    budget,
-                    out,
-                )
-            })
-            .collect();
+    pub(super) fn require_any(&mut self, proofs: Vec<usize>) {
         self.proofs.require_any(proofs);
     }
 
-    fn schedule(
+    pub(super) fn schedule(
         &mut self,
         visit: Visit<'a>,
         parent: &NodeId,

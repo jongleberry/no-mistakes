@@ -107,3 +107,13 @@ const repeatedMember = { one: [spawnSync, spawnSync] } as const
 export function repeatedMemberTable(key: keyof typeof repeatedMember) {
   for (const runner of repeatedMember[key]) chainedDispatch(runner)
 }
+
+export function aEmptyOwner() {}
+function zSetup() {}
+export function competingDispatch(run: (command: string) => unknown) {
+  zSetup()
+  run('checks')
+}
+export function competingOrdinaryBudgetTable(key: keyof typeof spawnOnly) {
+  for (const runner of spawnOnly[key]) competingDispatch(runner)
+}

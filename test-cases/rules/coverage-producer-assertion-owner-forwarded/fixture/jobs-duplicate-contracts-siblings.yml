@@ -119,3 +119,15 @@ rules:
         - producer: { file: jobs-duplicate-contracts.mts, symbol: depthUnresolvedDispatch }
           via: { module: 'node:child_process', export: spawnSync }
           owner: { file: jobs-duplicate-contracts.mts, symbol: deepOwner }
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 3
+      unanalyzable: ignore
+      producers:
+        - { file: jobs-duplicate-contracts.mts, symbol: competingOrdinaryBudgetTable }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+      ownership:
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: competingDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: aEmptyOwner }

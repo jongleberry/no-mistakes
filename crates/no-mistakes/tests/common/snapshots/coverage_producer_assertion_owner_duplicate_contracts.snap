@@ -187,6 +187,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "jobs-duplicate-contracts.mts",
+          "line": 117,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#aEmptyOwner); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#competingOrdinaryBudgetTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function competingOrdinaryBudgetTable(key: keyof typeof spawnOnly) {",
+          "target": "competingOrdinaryBudgetTable"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
           "line": 40,
           "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: jobs-duplicate-contracts.mts#bothEmptyDirect",
           "rule": "coverage-producer-assertion-owner",

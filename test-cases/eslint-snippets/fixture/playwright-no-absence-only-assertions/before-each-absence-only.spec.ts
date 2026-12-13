@@ -6,6 +6,9 @@ test.describe("absence-only beforeEach", () => {
     await expect(page.getByTestId("spinner")).toBeHidden();
   });
 
+  test.skip(({ browserName }) => browserName === "webkit", "WebKit only");
+  test.fixme(({ browserName }) => browserName === "firefox", "Firefox only");
+
   test("no assertions in body inherits enclosing beforeEach absence", async ({ page }) => {
     await page.getByRole("button", { name: "Refresh" }).click();
   });

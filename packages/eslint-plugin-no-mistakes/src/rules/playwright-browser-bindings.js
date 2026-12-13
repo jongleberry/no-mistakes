@@ -128,7 +128,10 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
       : { kind: "opaque", node: slot, reason: `unresolved ${kind} callback` };
   }
 
-  function extractCallTarget(callNode, { includeHooks = true } = {}) {
+  function extractCallTarget(
+    callNode,
+    { includeHooks = true, includeModifierPredicates = true } = {},
+  ) {
     const api = resolveRegistrar(callNode.callee);
     if (!api) return null;
     if (api.kind === "opaque") return { kind: "opaque", node: callNode, reason: api.reason };
@@ -156,7 +159,7 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
       if (args.length === 0) return null;
       if (args[0].type === "SpreadElement") return callbackSlot(args[0], "test");
       const first = resolveCallback(args[0]);
-      if (first.kind === "fn") return first;
+      if (first.kind === "fn") return includeModifierPredicates ? first : null;
       if (args.length < 2) return null;
       const slot = args[args.length - 1];
       const resolved = callbackSlot(slot, "test");

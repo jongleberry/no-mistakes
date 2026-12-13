@@ -8,6 +8,12 @@ const { createAssertionClassifier } = require("./playwright-absence-matchers");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 
 const RULE_ID = "playwright-no-absence-only-assertions";
+const TEST_TARGET_OPTIONS = { includeHooks: false, includeModifierPredicates: false };
+const STRING_LIST_SCHEMA = {
+  type: "array",
+  items: { type: "string", pattern: "\\S" },
+  uniqueItems: true,
+};
 
 module.exports = rule(
   {
@@ -21,16 +27,8 @@ module.exports = rule(
         type: "object",
         additionalProperties: false,
         properties: {
-          registrationPackages: {
-            type: "array",
-            items: { type: "string", pattern: "\\S" },
-            uniqueItems: true,
-          },
-          positiveAssertionHelpers: {
-            type: "array",
-            items: { type: "string", pattern: "\\S" },
-            uniqueItems: true,
-          },
+          registrationPackages: STRING_LIST_SCHEMA,
+          positiveAssertionHelpers: STRING_LIST_SCHEMA,
         },
       },
     ],
@@ -153,7 +151,7 @@ module.exports = rule(
         if (describeFn?.body?.type === "BlockStatement") describeBodies.add(describeFn.body);
         const hookFn = bindings.extractBeforeEachTarget(node);
         if (hookFn) beforeEachCalls.push({ node, fn: hookFn });
-        const target = bindings.extractCallTarget(node, { includeHooks: false });
+        const target = bindings.extractCallTarget(node, TEST_TARGET_OPTIONS);
         if (target?.kind === "fn" && !suppressed(node)) tests.push({ node, fn: target.fn });
       },
       "Program:exit"(program) {
@@ -162,32 +160,33 @@ module.exports = rule(
         for (const { node, fn } of beforeEachCalls) {
           const scope = node.parent?.type === "ExpressionStatement" ? node.parent.parent : null;
           if (scope !== program && !describeBodies.has(scope)) continue;
-          const list = hooksByScope.get(scope);
-          if (list) list.push(fn);
-          else hooksByScope.set(scope, [fn]);
+          const list = hooksByScope.get(scope) ?? [];
+          list.push(fn);
+          hooksByScope.set(scope, list);
         }
         const scopeSummaries = new Map();
         function summarizeScope(scope) {
-          if (!hooksByScope.has(scope)) return null;
-          if (!scopeSummaries.has(scope)) {
-            const absences = new Set();
-            let hasPositive = false;
-            for (const hookFn of hooksByScope.get(scope)) {
-              const result = analyzeTest(hookFn);
-              if (result.hasPositive) {
-                hasPositive = true;
-                break;
-              }
-              for (const label of result.absences) absences.add(label);
+          const hooks = hooksByScope.get(scope);
+          if (!hooks) return null;
+          const cached = scopeSummaries.get(scope);
+          if (cached) return cached;
+          const absences = new Set();
+          let hasPositive = false;
+          for (const hookFn of hooks) {
+            const result = analyzeTest(hookFn);
+            if (result.hasPositive) {
+              hasPositive = true;
+              break;
             }
-            scopeSummaries.set(scope, { absences, hasPositive });
+            for (const label of result.absences) absences.add(label);
           }
-          return scopeSummaries.get(scope);
+          const summary = { absences, hasPositive };
+          scopeSummaries.set(scope, summary);
+          return summary;
         }
         function summarizeEnclosingHooks(node, absences) {
           for (let cur = node.parent; cur; cur = cur.parent) {
-            if (cur !== program && !describeBodies.has(cur)) continue;
-            const summary = summarizeScope(cur);
+            const summary = cur === program || describeBodies.has(cur) ? summarizeScope(cur) : null;
             if (!summary) continue;
             if (summary.hasPositive) return true;
             for (const label of summary.absences) absences.add(label);

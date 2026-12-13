@@ -1,13 +1,32 @@
 use super::{expression_options, shared, Ctx, FunctionBody, Options, Statement};
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::body_has_uncertain_statements;
 use anyhow::Result;
+use oxc_ast::ast::{ObjectExpression, ObjectPropertyKind, Program};
+use oxc_span::GetSpan;
 use std::collections::BTreeSet;
+
+pub(super) fn unresolved_entry() -> Options {
+    Options {
+        unresolved_entry: true,
+        ..Options::default()
+    }
+}
+
+pub(super) fn finish_project_options(mut options: Vec<Options>) -> (Vec<Options>, bool) {
+    let complete = !options
+        .iter()
+        .any(|option| option.unresolved_entry || option.incomplete_projects);
+    options.retain(|option| !option.unresolved_entry);
+    (options, complete)
+}
 
 pub(super) fn body_return_options(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
+    let uncertain = body_has_uncertain_statements(body, &ctx.bindings);
     let body_bindings = shared::function_body_bindings(body);
-    if !body_bindings.is_empty() {
+    let mut options = if !body_bindings.is_empty() {
         let mut bindings = ctx.bindings.clone();
         bindings.extend(body_bindings);
         let mut local_seen = BTreeSet::new();
@@ -24,9 +43,14 @@ pub(super) fn body_return_options(
             local_seen: &mut local_seen,
             object_seen: &mut object_seen,
         };
-        return body_return_options_without_locals(body, &mut scoped);
+        body_return_options_without_locals(body, &mut scoped)?
+    } else {
+        body_return_options_without_locals(body, ctx)?
+    };
+    if uncertain {
+        options.push(unresolved_entry());
     }
-    body_return_options_without_locals(body, ctx)
+    Ok(options)
 }
 
 fn body_return_options_without_locals(
@@ -43,4 +67,63 @@ fn body_return_options_without_locals(
         return expression_options(argument, ctx);
     }
     Ok(Vec::new())
+}
+
+pub(in crate::integration_tests::test_config::vitest) fn project_line(
+    root_object: &ObjectExpression<'_>,
+    source: &str,
+) -> u32 {
+    let start = root_object
+        .properties
+        .iter()
+        .rev()
+        .find_map(|property| match property {
+            ObjectPropertyKind::ObjectProperty(p)
+                if shared::property_key_name(&p.key).as_deref() == Some("test") =>
+            {
+                let test_span = p.value.span().start;
+                if let oxc_ast::ast::Expression::ObjectExpression(test) =
+                    crate::codebase::ts_source::unwrap_ts_wrappers(&p.value)
+                {
+                    let projects_span =
+                        test.properties.iter().rev().find_map(|field| match field {
+                            ObjectPropertyKind::ObjectProperty(field)
+                                if shared::property_key_name(&field.key).as_deref()
+                                    == Some("projects") =>
+                            {
+                                Some(field.value.span().start)
+                            }
+                            _ => None,
+                        });
+                    return Some(projects_span.unwrap_or(test_span));
+                }
+                Some(test_span)
+            }
+            _ => None,
+        })
+        .unwrap_or(root_object.span().start);
+    line_for_offset(source, start)
+}
+
+pub(in crate::integration_tests::test_config::vitest) fn workspace_project_line(
+    program: &Program<'_>,
+    source: &str,
+) -> u32 {
+    let start = program
+        .body
+        .iter()
+        .find_map(|statement| match statement {
+            Statement::ExportDefaultDeclaration(export) => Some(export.span.start),
+            _ => None,
+        })
+        .unwrap_or(0);
+    line_for_offset(source, start)
+}
+
+fn line_for_offset(source: &str, offset: u32) -> u32 {
+    source[..offset as usize]
+        .bytes()
+        .filter(|b| *b == b'\n')
+        .count() as u32
+        + 1
 }

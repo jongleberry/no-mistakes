@@ -42,6 +42,8 @@ mod cli_test_plan_swift_native_source;
 mod cli_test_plan_targeted_triggers;
 #[path = "cli_test_plan_unresolved_config.rs"]
 mod cli_test_plan_unresolved_config;
+#[path = "cli_test_plan_vitest_factory.rs"]
+mod cli_test_plan_vitest_factory;
 #[path = "cli_tests_impact.rs"]
 mod cli_tests_impact;
 #[path = "cli_tests_impact_diff.rs"]

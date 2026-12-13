@@ -85,6 +85,9 @@ pub(super) fn apply(
             plan.warnings.extend(warnings);
         }
     }
+    if matches!(args.framework, None | Some(TestFramework::Vitest)) {
+        apply_vitest_project_warnings(&prepared.root, &prepared.unresolved_vitest_projects(), plan);
+    }
     if args
         .unresolved_config
         .unwrap_or(prepared.config.test_plan.unresolved_config)
@@ -103,21 +106,45 @@ pub(super) fn apply_project_warnings(
     configs: &[(std::path::PathBuf, u32)],
     plan: &mut TestPlan,
 ) {
+    apply_runner_project_warnings(
+        root, configs, "Playwright projects could not be resolved statically",
+        "Cannot determine all Playwright projects. Test selection may be incomplete. Use an inline array of project objects.", plan,
+    );
+}
+
+pub(super) fn apply_vitest_project_warnings(
+    root: &std::path::Path,
+    configs: &[(std::path::PathBuf, u32)],
+    plan: &mut TestPlan,
+) {
+    apply_runner_project_warnings(
+        root, configs, "Vitest projects could not be resolved statically",
+        "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.", plan,
+    );
+}
+
+fn apply_runner_project_warnings(
+    root: &std::path::Path,
+    configs: &[(std::path::PathBuf, u32)],
+    reason: &str,
+    message: &str,
+    plan: &mut TestPlan,
+) {
     if configs.is_empty() {
         return;
     }
-    let reason = "Playwright projects could not be resolved statically";
     plan.fallback_triggered = true;
     plan.fallback_reason = Some(plan.fallback_reason.take().map_or_else(
         || reason.to_string(),
         |previous| format!("{previous}; {reason}"),
     ));
-    plan.warnings.extend(configs.iter().map(|(path, line)| Warning {
-        r#type: warning_type(TsConfigDiagnosticKind::UnresolvedPlaywrightProjects).into(),
-        file: super::plan::relative_path(root, path),
-        line: Some(*line),
-        message: "Cannot determine all Playwright projects. Test selection may be incomplete. Use an inline array of project objects.".into(),
-    }));
+    plan.warnings
+        .extend(configs.iter().map(|(path, line)| Warning {
+            r#type: WARNING_TYPE.into(),
+            file: super::plan::relative_path(root, path),
+            line: Some(*line),
+            message: message.into(),
+        }));
 }
 
 impl PreparedTestPlanRequest {

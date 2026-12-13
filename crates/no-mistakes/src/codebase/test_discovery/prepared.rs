@@ -4,6 +4,7 @@
 pub struct PreparedTestProjects {
     pub(crate) plain_vitest_json: bool,
     pub unresolved_playwright_projects: Vec<(PathBuf, u32)>,
+    pub unresolved_vitest_projects: Vec<(PathBuf, u32)>,
     root: PathBuf,
     projects: BTreeMap<TestRunner, std::result::Result<Vec<ConfigProject>, String>>,
     discovery_files: Vec<PathBuf>,
@@ -94,7 +95,7 @@ pub fn prepare_test_projects_from_visible_with_sources_and_plan(
         },
         playwright,
     };
-    let ((projects, unresolved_playwright_projects, plain_vitest_json), helper_facts) =
+    let ((projects, unresolved_playwright_projects, unresolved_vitest_projects, plain_vitest_json), helper_facts) =
         runner_configs.with_request_cache(collect_graph_facts.then_some(runner_fact_plan), || {
             let projects = preparation_plan
                 .runners()
@@ -131,11 +132,17 @@ pub fn prepare_test_projects_from_visible_with_sources_and_plan(
             let plain_json = projects.get(&TestRunner::Vitest)
                 .and_then(|projects| projects.as_ref().ok())
                 .is_some_and(|projects| runner_configs.plain_vitest_json(projects));
-            (projects, crate::integration_tests::runner_config::take_unresolved_projects(), plain_json)
+            (
+                projects,
+                crate::integration_tests::runner_config::take_unresolved_projects(),
+                crate::integration_tests::runner_config::take_unresolved_vitest_projects(),
+                plain_json,
+            )
         });
     PreparedTestProjects {
         plain_vitest_json,
         unresolved_playwright_projects,
+        unresolved_vitest_projects,
         root: root.to_path_buf(),
         projects,
         discovery_files,

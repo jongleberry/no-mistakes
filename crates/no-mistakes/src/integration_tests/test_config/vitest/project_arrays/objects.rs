@@ -39,6 +39,7 @@ fn object_call_ops() -> ObjectCallOps<Options> {
     ObjectCallOps {
         expression_object_options,
         import_bindings: super::import_bindings,
+        mark_uncertain: Some(|options| options.incomplete_projects = true),
     }
 }
 

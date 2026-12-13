@@ -62,7 +62,11 @@ fn project_options_in(
             ObjectPropertyKind::MethodProperty(_) => {}
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(projects) = spread_project_options(&spread.argument, ctx, scope)? {
-                    found = Some(projects);
+                    if projects.iter().all(|option| option.unresolved_entry) {
+                        found.get_or_insert_with(Vec::new).extend(projects);
+                    } else {
+                        found = Some(projects);
+                    }
                 }
             }
         }

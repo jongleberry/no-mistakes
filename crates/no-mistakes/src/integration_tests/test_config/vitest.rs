@@ -14,12 +14,8 @@ pub(crate) mod setup_resolution;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
 
-use merge::merge_options;
+use merge::{default_include, merge_options};
 use setup_resolution::resolve_setup_dependencies;
-
-const DEFAULT_EXTENSIONS: &[&str] = &[
-    "js", "jsx", "ts", "tsx", "mjs", "mjsx", "mts", "mtsx", "cjs", "cjsx", "cts", "ctsx",
-];
 
 #[derive(Default, Clone)]
 pub(super) struct Options {
@@ -43,16 +39,13 @@ pub(super) struct Options {
     pub(super) extends: Option<Extends>,
     /// SDK outer-project inheritance, independent of legacy setup planning.
     pub(super) deadline_extends: Option<Extends>,
-    /// A config named directly by `test.projects` is independent of the
-    /// aggregate config that referenced it.
+    /// Standalone `test.projects` config paths are independent of the aggregate
+    /// config and resolve relative settings against `config_base`.
     pub(super) standalone_config: bool,
-    /// Canonical path of a standalone `test.projects` config, retained only
-    /// while parsing so glob negations can remove the matching entry.
     pub(super) standalone_config_path: Option<PathBuf>,
-    /// A project config named by `test.projects` is a standalone config file.
-    /// Its relative settings are therefore based on that file, not the
-    /// aggregate config that happened to reference it.
     pub(super) config_base: Option<PathBuf>,
+    pub(super) unresolved_entry: bool,
+    pub(super) incomplete_projects: bool,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -77,11 +70,17 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     let bindings = shared::top_level_object_bindings(program);
     let root_object = shared::default_export_object(program, &bindings)
         .or_else(|| project_arrays::callback_root_object(program, source, path, resolver));
-    let workspace_options = (root_object.is_none() && is_vitest_project_array_path(path))
+    let workspace_result = (root_object.is_none() && is_vitest_project_array_path(path))
         .then(|| project_arrays::workspace_options(program, source, path, resolver))
-        .transpose()?
-        .unwrap_or_default();
+        .transpose()?;
     if root_object.is_none() {
+        let Some((workspace_options, complete)) = workspace_result else {
+            return Ok(Vec::new());
+        };
+        if !complete {
+            let line = project_arrays::workspace_project_line(program, source);
+            super::super::runner_config::record_unresolved_vitest_projects(path, line);
+        }
         return Ok(workspace_options
             .into_iter()
             .map(|options| to_project(config_dir, root, options, resolver))
@@ -89,12 +88,19 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     }
     let root_object = root_object.expect("workspace branch returns when config object is absent");
     let root_options = project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let project_options =
+    let (project_options, complete) =
         project_arrays::project_options(program, root_object, source, path, resolver)?;
+    let complete = complete && !root_options.incomplete_projects;
+    if !complete {
+        let line = project_arrays::project_line(root_object, source);
+        super::super::runner_config::record_unresolved_vitest_projects(path, line);
+    }
     let mut projects = Vec::new();
     if project_options.is_empty() {
-        super::super::runner_config::record_plain_config(path, program);
-        projects.push(to_project(config_dir, root, root_options, resolver));
+        if complete {
+            super::super::runner_config::record_plain_config(path, program);
+            projects.push(to_project(config_dir, root, root_options, resolver));
+        }
         return Ok(projects);
     }
 
@@ -187,14 +193,4 @@ fn to_project(
             .chain(options.global_setup.into_iter().flatten())
             .collect(),
     }
-}
-
-fn default_include() -> Vec<String> {
-    let mut include = Vec::with_capacity(DEFAULT_EXTENSIONS.len() * 3);
-    for ext in DEFAULT_EXTENSIONS {
-        include.push(format!("**/*.test.{ext}"));
-        include.push(format!("**/*.spec.{ext}"));
-        include.push(format!("**/__tests__/**/*.{ext}"));
-    }
-    include
 }

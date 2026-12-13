@@ -78,8 +78,13 @@ fn body_return_project_options(
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
 ) -> Result<Option<Vec<Options>>> {
+    let uncertain =
+        crate::integration_tests::test_config::shared_project_arrays::static_initializer::body_has_uncertain_statements(
+            body,
+            &ctx.bindings,
+        );
     let body_bindings = shared::function_body_bindings(body);
-    if !body_bindings.is_empty() {
+    let result = if !body_bindings.is_empty() {
         let mut bindings = ctx.bindings.clone();
         bindings.extend(body_bindings);
         let mut local_seen = BTreeSet::new();
@@ -96,9 +101,16 @@ fn body_return_project_options(
             local_seen: &mut local_seen,
             object_seen: &mut object_seen,
         };
-        return body_return_project_options_without_locals(body, &mut scoped, scope);
+        body_return_project_options_without_locals(body, &mut scoped, scope)?
+    } else {
+        body_return_project_options_without_locals(body, ctx, scope)?
+    };
+    if !uncertain {
+        return Ok(result);
     }
-    body_return_project_options_without_locals(body, ctx, scope)
+    let mut options = result.unwrap_or_default();
+    options.push(super::super::function_returns::unresolved_entry());
+    Ok(Some(options))
 }
 
 fn body_return_project_options_without_locals(

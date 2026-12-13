@@ -66,5 +66,10 @@ pub(super) fn finish(
         impact_graph.graph.unresolved_playwright_projects(),
         &mut plan,
     );
+    crate::tests::unresolved_config::apply_vitest_project_warnings(
+        root,
+        &impact_graph.unresolved_vitest_projects,
+        &mut plan,
+    );
     plan
 }

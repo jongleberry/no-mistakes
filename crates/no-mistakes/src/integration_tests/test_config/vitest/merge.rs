@@ -65,6 +65,8 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         standalone_config: project.standalone_config,
         standalone_config_path: project.standalone_config_path,
         config_base: project.config_base.or_else(|| root.config_base.clone()),
+        unresolved_entry: project.unresolved_entry,
+        incomplete_projects: project.incomplete_projects || root.incomplete_projects,
     }
 }
 
@@ -109,4 +111,18 @@ fn combine(left: Option<Vec<String>>, right: Option<Vec<String>>) -> Option<Vec<
     let mut values = left.unwrap_or_default();
     values.extend(right.unwrap_or_default());
     (!values.is_empty()).then_some(values)
+}
+
+const DEFAULT_EXTENSIONS: &[&str] = &[
+    "js", "jsx", "ts", "tsx", "mjs", "mjsx", "mts", "mtsx", "cjs", "cjsx", "cts", "ctsx",
+];
+
+pub(super) fn default_include() -> Vec<String> {
+    let mut include = Vec::with_capacity(DEFAULT_EXTENSIONS.len() * 3);
+    for ext in DEFAULT_EXTENSIONS {
+        include.push(format!("**/*.test.{ext}"));
+        include.push(format!("**/*.spec.{ext}"));
+        include.push(format!("**/__tests__/**/*.{ext}"));
+    }
+    include
 }

@@ -18,6 +18,28 @@ pub(in crate::integration_tests) fn record_plain_config(path: &Path, program: &P
     }
 }
 
+pub(in crate::integration_tests) fn record_unresolved_vitest_projects(path: &Path, line: u32) {
+    REQUEST_CACHES.with(|caches| {
+        if let Some(cache) = caches.borrow_mut().last_mut() {
+            cache
+                .unresolved_vitest_projects
+                .insert(path.to_owned(), line);
+        }
+    });
+}
+
+pub(crate) fn take_unresolved_vitest_projects() -> Vec<(std::path::PathBuf, u32)> {
+    REQUEST_CACHES.with(|caches| {
+        let mut caches = caches.borrow_mut();
+        let cache = caches
+            .last_mut()
+            .expect("runner discovery owns a request cache");
+        std::mem::take(&mut cache.unresolved_vitest_projects)
+            .into_iter()
+            .collect()
+    })
+}
+
 impl PreparedIntegrationRunnerConfigs {
     pub(crate) fn plain_vitest_json(&self, projects: &[ConfigProject]) -> bool {
         REQUEST_CACHES.with(|caches| {

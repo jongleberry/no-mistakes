@@ -162,6 +162,12 @@ impl PreparedTestPlanRequest {
         }
     }
 
+    pub(in crate::tests) fn unresolved_vitest_projects(&self) -> Vec<(PathBuf, u32)> {
+        self.prepared_test_projects
+            .unresolved_vitest_projects
+            .clone()
+    }
+
     pub(crate) fn playwright_projects(
         &self,
     ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {

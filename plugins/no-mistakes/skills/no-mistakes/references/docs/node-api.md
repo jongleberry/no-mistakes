@@ -1686,7 +1686,12 @@ expression. Named imports stay precise when the importing client also calls a
 backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
 
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
-when unresolved Vitest setup adds a test to the impact report.
+when unresolved Vitest setup adds a test to the impact report, or when a Vitest
+project or workspace factory cannot be resolved statically (for example because
+a variable initializer mutates the returned project list). In the Vitest project
+factory case, `testsPlan()` and `testsImpact()` keep known matches and set
+`fallback_triggered` with reason `Vitest projects could not be resolved statically`,
+and `testsPlan()` rejects under `unresolvedConfig: "error"`.
 
 Playwright project discovery can be incomplete when a helper initializes
 a variable with a call that may mutate the returned list or spreads a

@@ -353,6 +353,17 @@ Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
 change also triggers full-suite fallback. In a generic plan, `--include-glob`
 limits unresolved setup diagnostics to fallbacks that contribute a matching test.
 
+Vitest project and workspace factories follow the same completeness rule as
+Playwright factories. When a factory returning `test.projects`, a config or
+`test` spread, a project object, or a `defineWorkspace(...)` list executes a
+mutating statement, an early branch, or a non-static variable initializer (such
+as `const count = projects.push(...)`, spreading an unknown iterable, or
+spreading/reading an object with a getter) before `return`, the plan keeps any
+recoverable projects, reports `test-config-fallback` with reason
+`Vitest projects could not be resolved statically`, and exits non-zero under
+`--unresolved-config error`. Static length reads, literal array spreads, and
+plain data object copies remain complete.
+
 Set [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
 to `error` in CI for a non-zero exit and an empty stdout. Pass
 `--unresolved-config warn` or `--unresolved-config error` to override the

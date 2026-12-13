@@ -1,9 +1,11 @@
 use super::parse_program_with_resolver;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
+use crate::config::v2::NoMistakesConfig;
+use crate::integration_tests::runner_config::{prepare, take_unresolved_vitest_projects};
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use oxc_ast::ast::Program;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(in crate::integration_tests) fn parse_program(
     program: &Program<'_>,
@@ -22,3 +24,121 @@ pub(in crate::integration_tests) fn parse_program(
 }
 
 mod concurrency;
+
+fn fixture_dir(sub: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/vitest-initializer-mutation")
+        .join(sub)
+}
+
+fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec<(PathBuf, u32)>) {
+    let path = dir.join(filename);
+    let source = std::fs::read_to_string(&path).unwrap();
+    let visible = vec![path.clone(), dir.join("mutating-helper.mts")];
+    let runner_configs = prepare(
+        dir,
+        &NoMistakesConfig::default(),
+        &visible,
+        &TsConfig::default(),
+    );
+    let (result, _) = runner_configs.with_request_cache(None, || {
+        let projects = crate::integration_tests::test_support::parse_vitest(
+            &source,
+            &path,
+            dir,
+            dir,
+            &TsConfig::default(),
+        )
+        .unwrap();
+        let unresolved = take_unresolved_vitest_projects();
+        (projects, unresolved)
+    });
+    result
+}
+
+#[test]
+fn static_vitest_factory_controls_stay_complete() {
+    for (dir, file, expected_names) in [
+        ("static-spread", "vitest.config.mts", vec!["plain", "mocks"]),
+        (
+            "siblings",
+            "static-plain-copy.config.mts",
+            vec!["plain", "mocks"],
+        ),
+    ] {
+        let root = fixture_dir(dir);
+        let (projects, unresolved) = parse_with_unresolved(&root, file);
+        assert!(unresolved.is_empty(), "{dir}/{file}: {unresolved:?}");
+        let names: Vec<_> = projects
+            .iter()
+            .filter_map(|p| p.policy_name.as_deref())
+            .collect();
+        assert_eq!(names, expected_names, "{dir}/{file}");
+    }
+}
+
+#[test]
+fn mutating_vitest_factory_siblings_report_unresolved_projects() {
+    let cases = [
+        ("fixture", "vitest.config.mts", vec!["plain"]),
+        ("workspace", "vitest.workspace.mts", vec!["plain"]),
+        ("siblings", "mutating-arrow.config.mts", vec!["plain"]),
+        ("siblings", "mutating-fn-expr.config.mts", vec!["plain"]),
+        ("siblings", "mutating-branch.config.mts", vec!["plain"]),
+        ("siblings", "mutating-empty-push.config.mts", vec![]),
+        ("siblings", "mutating-root-spread.config.mts", vec!["plain"]),
+        (
+            "siblings",
+            "mutating-root-spread-absent.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-test-factory.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-project-factory.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-root-object-factory.config.mts",
+            vec![],
+        ),
+        ("siblings", "mutating-imported.config.mts", vec!["plain"]),
+        (
+            "siblings",
+            "mutating-getter-spread.config.mts",
+            vec!["plain"],
+        ),
+        ("siblings", "mutating-getter-read.config.mts", vec!["plain"]),
+        (
+            "siblings",
+            "mutating-opaque-spread.config.mts",
+            vec!["plain"],
+        ),
+        ("siblings", "mutating-shadow-let.config.mts", vec!["plain"]),
+        ("siblings", "mutating-destructure.config.mts", vec!["plain"]),
+        (
+            "siblings",
+            "mutating-spread-shift.config.mts",
+            vec!["plain"],
+        ),
+    ];
+    for (dir, file, expected_names) in cases {
+        let root = fixture_dir(dir);
+        let (projects, unresolved) = parse_with_unresolved(&root, file);
+        assert_eq!(
+            unresolved.len(),
+            1,
+            "{dir}/{file} should record unresolved projects"
+        );
+        let names: Vec<_> = projects
+            .iter()
+            .filter_map(|p| p.policy_name.as_deref())
+            .collect();
+        assert_eq!(names, expected_names, "{dir}/{file}");
+    }
+}

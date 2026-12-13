@@ -10,11 +10,15 @@ struct AnalysisCollector {
 }
 
 mod vitest_json;
-pub(in crate::integration_tests) use vitest_json::record_plain_config;
+pub(crate) use vitest_json::take_unresolved_vitest_projects;
+pub(in crate::integration_tests) use vitest_json::{
+    record_plain_config, record_unresolved_vitest_projects,
+};
 
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,
     unresolved_projects: BTreeMap<PathBuf, u32>,
+    unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
     programs: ParsedProgramCache,
     fact_plan: Option<RunnerConfigFactPlan>,
     helper_fact_paths: HashSet<PathBuf>,
@@ -31,6 +35,7 @@ impl RequestCache {
             plain_configs: HashSet::new(),
             programs: crate::ast::current_request_parse_cache().unwrap_or_default(),
             unresolved_projects: BTreeMap::new(),
+            unresolved_vitest_projects: BTreeMap::new(),
             fact_plan,
             helper_fact_paths: HashSet::new(),
             helper_facts: HashMap::new(),

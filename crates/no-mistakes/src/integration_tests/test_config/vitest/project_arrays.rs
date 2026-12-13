@@ -44,7 +44,8 @@ use crate::integration_tests::test_config::shared_project_arrays::{Context as Ct
 use expression_options::{
     expression_options, helper_expression_options, imported_options, member_ops,
 };
-use function_returns::body_return_options;
+use function_returns::{body_return_options, finish_project_options};
+pub(super) use function_returns::{project_line, workspace_project_line};
 use imports::{direct_literal_require_binding, import_bindings, ImportBinding};
 use project_entries::{
     flattened_project_elements, global_excluded_string_projects, selected_string_project_paths,
@@ -63,7 +64,7 @@ pub(super) fn project_options(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<Vec<Options>> {
+) -> Result<(Vec<Options>, bool)> {
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
@@ -79,7 +80,8 @@ pub(super) fn project_options(
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
     };
-    root_spreads::project_options(object, &mut ctx).map(|options| options.unwrap_or_default())
+    root_spreads::project_options(object, &mut ctx)
+        .map(|options| finish_project_options(options.unwrap_or_default()))
 }
 
 /// A `vitest.workspace.*` or `vitest.projects.*` file exports projects directly, rather than nesting
@@ -90,7 +92,7 @@ pub(super) fn workspace_options(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<Vec<Options>> {
+) -> Result<(Vec<Options>, bool)> {
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
@@ -106,7 +108,7 @@ pub(super) fn workspace_options(
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
     };
-    exports::workspace_default_options(program, &mut ctx)
+    exports::workspace_default_options(program, &mut ctx).map(finish_project_options)
 }
 
 pub(super) fn array_options(

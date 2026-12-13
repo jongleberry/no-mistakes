@@ -16,8 +16,12 @@ mod tests;
 #[cfg(test)]
 mod tests_access;
 pub(in crate::integration_tests) use cache::{read_request_source, with_program};
-pub(in crate::integration_tests) use cache::{record_plain_config, record_unresolved_projects};
-pub(crate) use cache::{take_unresolved_projects, with_request_sources};
+pub(in crate::integration_tests) use cache::{
+    record_plain_config, record_unresolved_projects, record_unresolved_vitest_projects,
+};
+pub(crate) use cache::{
+    take_unresolved_projects, take_unresolved_vitest_projects, with_request_sources,
+};
 pub use prepared::{configured_runner_config_dirs, configured_runner_config_dirs_from_visible};
 pub(crate) use prepared::{prepare, prepare_dynamic_configs, prepare_with_catalog_and_sources};
 pub use prepared::{

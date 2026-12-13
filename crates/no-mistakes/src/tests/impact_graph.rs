@@ -21,6 +21,7 @@ pub(crate) struct ImpactGraph {
     pub(crate) graph: DepGraph,
     pub(crate) test_filter: TestFileFilter,
     pub(crate) vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
+    pub(crate) unresolved_vitest_projects: Vec<(PathBuf, u32)>,
     pub(crate) vitest_discovered: DiscoveredTests,
     pub(crate) visible_files: crate::fx::PathSet,
 }
@@ -391,6 +392,7 @@ fn build_test_impact_graph_for_request(
             graph: graph.with_vitest_setup_projects(projects.vitest_setup_projects()),
             test_filter,
             vitest_projects,
+            unresolved_vitest_projects: projects.unresolved_vitest_projects.clone(),
             vitest_discovered,
             visible_files: visible_paths.iter().cloned().collect(),
         },

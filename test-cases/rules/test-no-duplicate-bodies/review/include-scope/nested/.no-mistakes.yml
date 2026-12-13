@@ -1,0 +1,8 @@
+version: 2
+projects:
+  component:
+    root: component
+rules:
+  - rule: test-no-duplicate-bodies
+    projects: [component]
+    include: [sample.test.js]

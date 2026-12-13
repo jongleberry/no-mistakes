@@ -1,0 +1,25 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component/sample.test.js",
+          "line": 1,
+          "message": "Identical test bodies: \"one\" at component/sample.test.js:1, \"two\" at component/sample.test.js:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"one\", () => verify());"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

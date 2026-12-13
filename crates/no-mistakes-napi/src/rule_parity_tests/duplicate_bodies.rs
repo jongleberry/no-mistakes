@@ -167,26 +167,5 @@ fn duplicate_test_bodies_audit_jsx_comments_without_reparsing() {
     }
 }
 
+mod include_scope;
 mod worker_ownership;
-
-#[test]
-fn duplicate_body_checks_reject_stale_literal_includes() {
-    let fixture = no_mistakes::test_support::rule_fixture_root("test-no-duplicate-bodies")
-        .with_file_name("review")
-        .join("include-scope");
-    let saved = no_mistakes::test_support::materialize_saved_fixture(&fixture);
-    let root = saved.path();
-    let direct = crate::check_json_impl(crate::options::test_json_arg(serde_json::json!({
-        "root": root
-    })));
-    let aggregate =
-        crate::analyze_project_json_impl(crate::options::test_json_arg(serde_json::json!({
-            "root": root, "reports": [{"type":"check"}]
-        })));
-    for error in [
-        direct.unwrap_err().to_string(),
-        aggregate.unwrap_err().to_string(),
-    ] {
-        assert!(error.contains("spec/missing.test.js"), "{error}");
-    }
-}

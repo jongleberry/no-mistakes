@@ -20,6 +20,30 @@ fn snapshot_scope_root(request_root: &Path, root: &Path) -> PathBuf {
 }
 
 impl VisiblePathSnapshot {
+    /// A parent Git index lists a nested checkout as one entry. Project its
+    /// own cached inventory only for the configured subtree.
+    #[doc(hidden)]
+    pub fn extend_nested_project_files(&self, project: &Path, files: &mut Vec<PathBuf>) {
+        if !self.has_complete_request_inventory()
+            || !project.starts_with(&self.request_root)
+            || project == self.request_root
+            || self.cached_scope_root(project) == self.request_root
+        {
+            return;
+        }
+        let classifier = self.classifier_for(project);
+        files.extend(
+            self.paths_for(project)
+                .iter()
+                .filter(|path| {
+                    classifier
+                        .classification_for(path)
+                        .is_some_and(|kind| kind.target_is_file())
+                })
+                .cloned(),
+        );
+    }
+
     fn cached_scope_root(&self, root: &Path) -> PathBuf {
         let mut scopes = self
             .scope_roots

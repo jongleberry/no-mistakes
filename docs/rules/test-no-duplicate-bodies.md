@@ -9,6 +9,8 @@ of `spec/old.test.js` would silently lose coverage. A pattern such as
 `spec/*.test.js` can intentionally match no files. Excluded and skipped
 files remain outside the comparison. A partial file list cannot establish
 that a file is missing.
+An explicitly selected project inside a nested Git checkout uses that
+checkout’s inventory for both validation and comparison.
 
 ## Why and when
 

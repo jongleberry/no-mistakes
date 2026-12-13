@@ -317,3 +317,42 @@ fn test_no_duplicate_bodies_requires_active_literals_only_in_full_inventories() 
         2
     );
 }
+
+#[test]
+fn test_no_duplicate_bodies_checks_a_nested_git_project() {
+    use super::super::git_tracked_rule::git;
+    let (_, fixture, _) = c(
+        "nested",
+        "test-no-duplicate-bodies/review/include-scope/nested",
+        ".no-mistakes.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let project = root.join("component");
+    git(&project, &["init", "-q"]);
+    git(&project, &["add", "."]);
+    git(
+        &project,
+        &[
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "-qm",
+            "sample",
+        ],
+    );
+    git(root, &["init", "-q"]);
+    git(root, &["add", "."]);
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_nested_project",
+        &[("nested", root.to_path_buf(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(
+        reports["nested"]["report"]["rules"][0]["file"],
+        "component/sample.test.js"
+    );
+}

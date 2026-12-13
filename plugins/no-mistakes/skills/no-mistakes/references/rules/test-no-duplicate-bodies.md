@@ -21,6 +21,8 @@ relative to the repository or at least one selected project. Update or
 remove a renamed path. Use a glob if the set can be empty. Rule and project
 exclusions and skipped directories take precedence. Supplied subsets do
 not establish that a file is missing.
+Select the project root explicitly for a nested Git checkout so the check
+uses its own inventory.
 
 For imports from `node:test` and `@playwright/test`, the rule compares the
 inline function in the second argument even when a third argument is present.

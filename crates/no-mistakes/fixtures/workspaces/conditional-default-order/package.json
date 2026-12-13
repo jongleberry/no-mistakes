@@ -11,6 +11,8 @@
       "default": "./features/index.mjs",
       "import": "./features/*.mjs"
     },
+    "./features/*.js": "./fallback.mjs",
+    "./features/*.test.js": "./special/*.mjs",
     "./nested": {
       "default": {
         "require": "./nested-require.cjs",

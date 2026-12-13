@@ -1,0 +1,12 @@
+{
+  "name": "@fixture/helpers",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./types.d.ts",
+      "import": "./runtime.ts",
+      "default": "./runtime.ts"
+    }
+  }
+}

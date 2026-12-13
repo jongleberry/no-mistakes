@@ -1,5 +1,6 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use crate::fx::FxHashSet;
@@ -123,7 +124,7 @@ impl<'a> Modules<'a> {
             return Ok(ImportedExport::Runner(Some(Export::OtherRunner)));
         }
         self.graph
-            .resolved_import_file(importer, specifier)
+            .resolved_import_file_for_kind(importer, specifier, ImportKind::Static)
             .map(ImportedExport::File)
             .ok_or("the imported module could not be resolved")
     }

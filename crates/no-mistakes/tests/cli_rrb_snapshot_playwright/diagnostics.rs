@@ -197,3 +197,42 @@ fn playwright_test_flow_proves_a_barrel_export_once_across_spec_files() {
         "{stderr}"
     );
 }
+
+#[test]
+fn playwright_test_flow_uses_the_runtime_target_when_a_type_import_splits_one_specifier() {
+    let (_, root, config) = c(
+        "registrar-type-import",
+        "playwright-test-flow/registrar-type-import",
+        ".no-mistakes.yml",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(&config)
+        .args(["--format", "json", "--lock-timeout", "0"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(report["incomplete"].is_null(), "{report}");
+    assert_eq!(report["rules"].as_array().unwrap().len(), 2, "{report}");
+    assert_eq!(report["rules"][0]["rule"], "playwright-test-flow");
+    assert_eq!(report["rules"][0]["file"], "e2e/browse.spec.ts");
+    assert_eq!(report["rules"][0]["line"], 7);
+    assert!(
+        report["rules"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("navigates without a user action"),
+        "{report}"
+    );
+    assert_eq!(report["rules"][1]["line"], 8);
+    assert!(
+        report["rules"][1]["message"]
+            .as_str()
+            .unwrap()
+            .contains("awaited web-first assertion"),
+        "{report}"
+    );
+}

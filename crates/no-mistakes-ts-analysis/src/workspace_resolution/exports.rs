@@ -120,6 +120,10 @@ fn compare_export_patterns(
     if star_order != Ordering::Equal {
         return star_order;
     }
+    let length_order = b.len().cmp(&a.len());
+    if length_order != Ordering::Equal {
+        return length_order;
+    }
     a.cmp(b)
 }
 

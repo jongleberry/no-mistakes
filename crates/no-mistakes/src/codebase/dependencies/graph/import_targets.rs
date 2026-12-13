@@ -164,6 +164,19 @@ impl DepGraph {
     }
 
     #[doc(hidden)]
+    pub fn resolved_import_file_for_kind(
+        &self,
+        importer: &Path,
+        specifier: &str,
+        kind: ImportKind,
+    ) -> Option<&Path> {
+        match self.import_target_for_kind(importer, specifier, kind)? {
+            ImportTarget::File(file) => Some(file),
+            _ => None,
+        }
+    }
+
+    #[doc(hidden)]
     pub fn local_import_resolutions(
         &self,
     ) -> impl Iterator<Item = (&Path, impl Iterator<Item = (&str, Option<&Path>, ImportKind)>)> {

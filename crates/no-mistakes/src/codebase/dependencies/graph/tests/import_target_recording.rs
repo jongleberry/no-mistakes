@@ -154,3 +154,53 @@ fn one_specifier_can_keep_distinct_import_and_require_targets() {
         Some(&ImportTarget::Ambiguous)
     );
 }
+
+#[test]
+fn kind_specific_file_lookup_ignores_aggregate_ambiguity() {
+    let importer = path("/repo/widgets/both.ts");
+    let runtime = path("/repo/orders/runtime.ts");
+    let types = path("/repo/orders/types.d.ts");
+    let mut graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
+        path("/repo"),
+        std::collections::HashMap::new(),
+        std::collections::HashMap::new(),
+    );
+    merge_import_target_for_kind(
+        &mut graph.import_targets,
+        &importer,
+        "@widgets/orders",
+        ImportKind::Static,
+        ImportTarget::File(runtime.clone()),
+    );
+    merge_import_target_for_kind(
+        &mut graph.import_targets,
+        &importer,
+        "@widgets/orders",
+        ImportKind::Type,
+        ImportTarget::File(types.clone()),
+    );
+    merge_import_target_for_kind(
+        &mut graph.import_targets,
+        &importer,
+        "@widgets/orders",
+        ImportKind::Dynamic,
+        ImportTarget::External,
+    );
+
+    assert_eq!(
+        graph.resolved_import_file(&importer, "@widgets/orders"),
+        None
+    );
+    assert_eq!(
+        graph.resolved_import_file_for_kind(&importer, "@widgets/orders", ImportKind::Static),
+        Some(runtime.as_path())
+    );
+    assert_eq!(
+        graph.resolved_import_file_for_kind(&importer, "@widgets/orders", ImportKind::Type),
+        Some(types.as_path())
+    );
+    assert_eq!(
+        graph.resolved_import_file_for_kind(&importer, "@widgets/orders", ImportKind::Dynamic),
+        None
+    );
+}

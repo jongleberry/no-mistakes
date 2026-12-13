@@ -155,6 +155,25 @@ fn conditional_exports_follow_manifest_declaration_order() {
 }
 
 #[test]
+fn overlapping_export_patterns_prefer_the_more_specific_suffix() {
+    let manifest_path = crate::test_support::fixture_root("workspaces")
+        .join("conditional-default-order/package.json");
+    let manifest: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(manifest_path).expect("read saved manifest"))
+            .expect("parse saved manifest");
+    let exports = &manifest["exports"];
+
+    assert_eq!(
+        resolve_export_subpath_for_load(
+            exports,
+            "./features/cart.test.js",
+            WorkspaceLoadKind::Import,
+        ),
+        Some("./special/cart.mjs".to_string())
+    );
+}
+
+#[test]
 fn conditional_exports_keep_the_single_condition_fallback() {
     let require_only = serde_json::json!({"require": "./cjs.cjs"});
     let import_only = serde_json::json!({"import": "./esm.mjs"});

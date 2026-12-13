@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [01_tables.sql, 03_replace.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [table]
+unanalyzable: error

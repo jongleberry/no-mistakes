@@ -48,6 +48,8 @@ pub struct SchemaRelation {
     pub comment_uncertain: bool,
     pub comment: Option<String>,
     pub comment_provenance: Option<SchemaProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table_comment_removed_at: Option<SchemaProvenance>,
     pub columns: Vec<SchemaColumn>,
     pub primary_key: Option<SchemaPrimaryKey>,
     pub unique_constraints: BTreeMap<String, SchemaUniqueConstraint>,
@@ -162,4 +164,14 @@ pub struct SchemaSequence {
 
 pub(super) fn locally_defined() -> bool {
     true
+}
+
+impl SchemaRelation {
+    /// A removal is a definitive write even though no comment remains.
+    pub fn table_comment_origin(&self) -> &SchemaProvenance {
+        self.comment_provenance
+            .as_ref()
+            .or(self.table_comment_removed_at.as_ref())
+            .unwrap_or(&self.provenance)
+    }
 }

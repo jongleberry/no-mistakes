@@ -82,24 +82,29 @@ pub(super) fn apply_comment(
     use super::resolve;
     match kind {
         Kind::CommentTable { table, comment } => {
-            let shadowed = temporary_shadow(state, table);
-            if shadowed {
-                resolve::apply_scoped_opaque(
-                    state,
-                    table,
-                    &[crate::schema_state::SchemaCoverageCategory::Columns],
-                    "unqualified comment may target a temporary relation",
-                    &provenance,
-                );
+            use crate::schema_state::{CategoryCoverage, SchemaCoverageCategory::TableComments};
+            let Some(key) = resolve::relation_key(state, table) else {
+                return;
+            };
+            let rel = state
+                .relations
+                .get_mut(&key)
+                .expect("resolved comment target");
+            rel.comment = comment.clone();
+            if comment.is_some() {
+                rel.comment_provenance = Some(provenance);
+                rel.table_comment_removed_at = None;
+            } else {
+                rel.comment_provenance = None;
+                rel.table_comment_removed_at = Some(provenance);
             }
-            if let Some(rel) = resolve::existing_mut(state, table) {
-                if shadowed {
-                    rel.comment_uncertain |= rel.comment != *comment;
-                    return;
-                }
-                rel.comment_uncertain = false;
-                rel.comment = comment.clone();
-                rel.comment_provenance = comment.as_ref().map(|_| provenance);
+            // A definitive write (including IS NULL) supersedes only earlier
+            // comment-only gaps for this binding. Keep identity uncertainty.
+            if !rel.coverage.table_comments.is_proven() && !rel.may_be_absent() {
+                rel.coverage.table_comments = CategoryCoverage::Proven;
+                state.retain_opaque_statements(|gap| {
+                    gap.target.as_ref() != Some(&key) || gap.categories != [TableComments]
+                });
             }
         }
         Kind::CommentColumn {

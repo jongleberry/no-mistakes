@@ -144,6 +144,7 @@ pub(in crate::schema_state::replay) fn create(
             comment,
             comment_provenance,
             comment_uncertain,
+            table_comment_removed_at: None,
             columns: columns.unwrap_or_default(),
             primary_key: None,
             unique_constraints: BTreeMap::new(),

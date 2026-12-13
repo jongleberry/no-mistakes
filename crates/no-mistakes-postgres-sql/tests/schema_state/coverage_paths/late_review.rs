@@ -212,6 +212,14 @@ fn conditional_object_mutations_withhold_key_trigger_and_comment_evidence() {
     assert!(!reference.coverage.constraints.is_proven());
     assert!(reference.foreign_keys.is_empty());
     assert!(reference.coverage.columns.is_proven());
+    // Older saved coverage omitted the independent comment fields.
+    let saved = serde_json::to_value(&reference.coverage).unwrap();
+    assert!(saved.get("table_comments").is_none());
+    assert!(saved.get("column_comments").is_none());
+    let restored: no_mistakes_postgres_sql::RelationCoverage =
+        serde_json::from_value(saved).unwrap();
+    assert!(restored.table_comments.is_proven());
+    assert!(restored.column_comments.is_proven());
 
     let (_, routine) = state
         .functions

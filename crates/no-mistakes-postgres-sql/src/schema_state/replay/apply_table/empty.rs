@@ -26,6 +26,7 @@ pub(in crate::schema_state::replay) fn empty_relation(
         comment_uncertain: false,
         comment: None,
         comment_provenance: None,
+        table_comment_removed_at: None,
         columns: Vec::new(),
         primary_key: None,
         unique_constraints: BTreeMap::new(),

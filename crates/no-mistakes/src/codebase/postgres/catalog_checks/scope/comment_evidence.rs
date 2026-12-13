@@ -31,8 +31,8 @@ pub(super) fn categories(rule: &RuleDef) -> &'static [Category] {
         // Conditional view creation and moves are recorded against the
         // projected output inventory. Keep those gaps for view consumers.
         (true, false) if checks_views(rule) => &[Partitions, Columns, TableComments],
-        (false, false) if checks_views(rule) => &[Partitions, Columns],
+
         (true, false) => &[Partitions, TableComments],
-        (false, false) => &[Partitions],
+        (false, false) => &[Partitions, Columns],
     }
 }

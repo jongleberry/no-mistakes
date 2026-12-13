@@ -58,11 +58,10 @@ pub(super) fn merge(
         return BTreeSet::new();
     };
     if relation.coverage.table_comments.is_proven() {
-        let origin = relation.comment_provenance.as_ref();
         context.record(
             ("table", None),
             None,
-            origin.unwrap_or(&relation.provenance),
+            relation.table_comment_origin(),
             "comment",
             &baseline.comment,
             &candidate.comment,

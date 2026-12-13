@@ -133,7 +133,7 @@ fn apply_event<'a>(
         if let Some((target, only)) = scope::qualified_alter_target(&event.kind) {
             scope::mark_table_change(state, target, only, &categories, reason, &provenance);
         } else {
-            resolve::poison_all_defined(state, &categories, reason, &provenance);
+            resolve::unknown_path_gap(state, &event.kind, &categories, reason, &provenance);
         }
         if let Kind::Auxiliary(event) = &event.kind {
             auxiliary::record_enum_gap(state, event);

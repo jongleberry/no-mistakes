@@ -1,0 +1,12 @@
+CREATE TABLE public.items (id integer, stable integer);
+CREATE SCHEMA archive;
+CREATE TABLE archive.items (id integer, stable integer);
+CREATE TABLE public.labels (id integer);
+CREATE TABLE public.items_log (note text);
+COMMENT ON TABLE public.items_log IS 'log';
+COMMENT ON COLUMN public.items_log.note IS 'note';
+SELECT set_config('search_path', 'public' || '', false);
+COMMENT ON TABLE items IS 'current inventory';
+COMMENT ON COLUMN items.id IS 'identifier';
+COMMENT ON COLUMN archive.items.id IS NULL;
+COMMENT ON COLUMN archive.items.stable IS 'stable identifier';

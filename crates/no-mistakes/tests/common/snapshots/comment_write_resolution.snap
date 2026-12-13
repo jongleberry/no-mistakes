@@ -1,0 +1,139 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "03_path.sql",
+          "line": 1,
+          "message": "03_path.sql: column:public.items.stable: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.items (id integer, stable integer);",
+          "target": "column:public.items.stable"
+        },
+        {
+          "file": "03_path.sql",
+          "line": 10,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: statement target depends on an unknown search_path. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "03_path.sql",
+          "line": 3,
+          "message": "03_path.sql: column:archive.items.id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE archive.items (id integer, stable integer);",
+          "target": "column:archive.items.id"
+        },
+        {
+          "file": "03_path.sql",
+          "line": 4,
+          "message": "03_path.sql: column:public.labels.id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.labels (id integer);",
+          "target": "column:public.labels.id"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "removed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: table:public.items: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint);",
+          "target": "table:public.items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replaced": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: table:items: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint);",
+          "target": "table:items"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict table:public.items (comment), 02_remove.sql:1: migration value null, catalog value [redacted]"
+      ]
+    }
+  },
+  "table-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "03_path.sql",
+          "line": 4,
+          "message": "03_path.sql: table:public.labels: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.labels (id integer);",
+          "target": "table:public.labels"
+        },
+        {
+          "file": "03_path.sql",
+          "line": 9,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: statement target depends on an unknown search_path. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS 'current inventory';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

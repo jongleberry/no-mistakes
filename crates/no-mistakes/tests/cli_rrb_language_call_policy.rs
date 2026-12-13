@@ -254,6 +254,22 @@ fn query_reached_per_item_receiver_dispatch() {
     let controls = reports["controls"]["report"]["rules"].as_array().unwrap();
     assert!(!controls.iter().any(|rule| rule["file"] == "callback.mts"));
     assert!(!controls.iter().any(|rule| rule["file"] == "reference.mts"));
+    for (file, expected) in [
+        ("iteration-owners.mts", vec![11]),
+        ("custom-iterator.mts", vec![]),
+        ("property-reads.mts", vec![]),
+        ("accessor-directions.mts", vec![5, 6]),
+        ("iteration-alias.mts", vec![8, 13]),
+        ("iteration-scope.js", vec![5]),
+    ] {
+        let mut lines = controls
+            .iter()
+            .filter(|rule| rule["file"] == file)
+            .map(|rule| rule["line"].as_u64().unwrap())
+            .collect::<Vec<_>>();
+        lines.sort_unstable();
+        assert_eq!(lines, expected, "{file}");
+    }
     let mut entries = controls
         .iter()
         .filter(|rule| rule["file"] == "exclusive-entry.mts")

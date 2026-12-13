@@ -80,7 +80,7 @@ impl CallableFileIndex {
         let invocation_offsets = invocation_offsets_from_bindings(&callable_bindings, &file.function_calls);
         let (imported, type_imported) = index_import_bindings(file);
         let mut index = Self {
-            iteration_receivers: file.receiver_dispatch.callbacks.iter().map(|r| (r.callback, r.clone())).collect(),
+            iteration_receivers: file.receiver_dispatch.callbacks.clone(),
             super_delegations: fx_map(),
             values: FlowFileIndex::new(
                 &file.value_flow,

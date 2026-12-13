@@ -49,7 +49,13 @@ fn walk_class_with_scoped_methods<'a>(
             if let Some(name) = class_method_membership_name(method) {
                 collector.record_aggregate_callable_member_id(class_id, &name, method_id);
                 if !method.r#static && matches!(method.kind, MethodDefinitionKind::Get | MethodDefinitionKind::Set) {
-                    collector.receiver_dispatch.accessors.entry(class_id).or_default().insert(name.into_owned());
+                    let dispatch = &mut collector.receiver_dispatch;
+                    let members = if method.kind == MethodDefinitionKind::Get {
+                        &mut dispatch.getters
+                    } else {
+                        &mut dispatch.setters
+                    };
+                    members.entry(class_id).or_default().insert(name.into_owned());
                 }
             }
             if method.r#static {

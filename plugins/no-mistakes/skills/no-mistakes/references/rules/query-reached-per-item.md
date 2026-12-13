@@ -23,7 +23,10 @@ another receiver. A class exported through a visible TypeScript namespace
 keeps the hierarchy open. A static accessor cannot replace an instance method.
 Both halves of a static accessor pair and their arrows use the class receiver.
 In `ids.forEach(function () { this.read() }, new Reader())`, the callback
-uses the supplied instance. An arrow keeps its enclosing receiver.
+uses the supplied instance when `ids` is a known array. A custom method
+named `forEach` need not use its second argument as a receiver. An arrow
+nested in the callback keeps the callback’s receiver. Reading a setter-only
+property does not run its setter.
 A `super` getter read, setter assignment or literal bracket call can also
 enter an inherited loop.
 A subclass replacing the loop contributes its override when it delegates to

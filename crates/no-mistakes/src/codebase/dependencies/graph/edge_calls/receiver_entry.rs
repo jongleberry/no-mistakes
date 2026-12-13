@@ -18,4 +18,56 @@ impl CallableFileIndex {
             })
             .collect()
     }
+    fn index_super_delegations(&mut self, file: &TsFileFacts) {
+        if file.abstract_classes.is_empty() {
+            return;
+        }
+        // Reads and assignments can enter a base accessor without a call.
+        let dispatch = &file.receiver_dispatch;
+        let calls = file.function_calls.iter().map(|call| (call, None));
+        let references = dispatch
+            .super_access
+            .iter()
+            .map(|(&index, &access)| (&file.symbol_references[index], Some(access)));
+        for (call, access) in calls.chain(references) {
+            let Some(method) = call.callee.strip_prefix("super.") else {
+                continue;
+            };
+            let Some((class, false, _)) =
+                self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
+            else {
+                continue;
+            };
+            // Taking a method value alone does not enter the base loop.
+            if let Some((read, write)) = access {
+                let Some(base) = class
+                    .local_base
+                    .as_deref()
+                    .and_then(|name| self.unique_class_binding_named(name))
+                else {
+                    continue;
+                };
+                let getter = read
+                    && dispatch
+                        .getters
+                        .get(&base.class_id)
+                        .is_some_and(|members| members.contains(method));
+                let setter = write
+                    && dispatch
+                        .setters
+                        .get(&base.class_id)
+                        .is_some_and(|members| members.contains(method));
+                if !getter && !setter {
+                    continue;
+                }
+            }
+            if call.invocation == InvocationKind::Call {
+                let id = class.class_id;
+                self.super_delegations
+                    .entry(id)
+                    .or_default()
+                    .insert(method.to_owned());
+            }
+        }
+    }
 }

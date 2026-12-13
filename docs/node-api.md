@@ -250,7 +250,7 @@ is no new binding. The exported `QueryReachedPerItemOptions` and
 `QueryReachedPerItemAllowEntry` describe that configuration; the async runtime
 entrypoints and report fields are unchanged.
 The shared call graph distinguishes static accessor pairs and explicit
-iteration callback receivers. It preserves inherited query paths through
+array callback receivers, including through nested arrows. It preserves inherited query paths through
 namespace exports and delegation via `super`.
 The report includes proven effect paths from conditional callback arguments,
 including conditionals assigned to a `const` before being passed to a per-item

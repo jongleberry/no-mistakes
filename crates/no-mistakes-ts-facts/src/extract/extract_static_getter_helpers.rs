@@ -11,7 +11,7 @@ fn visit_static_member_expression_with_getters<'a>(
             record_static_getter_read(collector, member.span.start, &name);
             record_object_getter_read(collector, member, &name);
         }
-        collector.push_value_symbol_reference(name);
+        collector.push_member_reference(name, member.span, reads_value);
     }
     walk::walk_static_member_expression(collector, member);
 }
@@ -41,7 +41,7 @@ fn visit_computed_member_expression_with_getters<'a>(
         if reads_value {
             record_static_getter_read(collector, member.span.start, &name);
         }
-        collector.push_value_symbol_reference(name);
+        collector.push_member_reference(name, member.span, reads_value);
     }
     collector.visit_expression(&member.object);
     let conditional = member.optional || has_optional_chain(&member.object);

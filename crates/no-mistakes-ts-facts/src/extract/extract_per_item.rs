@@ -13,20 +13,7 @@ pub struct PerItemCall {
     pub bounded_batch: bool,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ReceiverDispatch {
-    pub callbacks: Vec<IterationReceiver>,
-    pub accessors: FxHashMap<CallableId, FxHashSet<String>>,
-}
-
-// A function callback takes its receiver from the second argument. An
-// arrow instead keeps the lexical receiver, even when this argument exists.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct IterationReceiver {
-    pub callback: CallableId,
-    pub binding: Option<(usize, String)>,
-    pub instance: bool,
-}
+include!("extract_receiver_dispatch.rs");
 
 struct PerItemRange {
     span: oxc_span::Span,
@@ -86,7 +73,7 @@ impl ImportCollector {
 
     fn record_iteration_callback(&mut self, call: &CallExpression<'_>) -> Option<(u32, String)> {
         let callee = simple_callee_name(&call.callee)?;
-        let (_, method) = callee.rsplit_once('.')?;
+        let (receiver, method) = callee.rsplit_once('.')?;
         if !matches!(
             method,
             "map" | "flatMap" | "forEach" | "filter" | "some" | "every" | "reduce" | "find"
@@ -105,12 +92,11 @@ impl ImportCollector {
                         other => (other, false),
                     };
                     let binding = simple_callee_name(target)
+                        .filter(|_| self.known_array(receiver))
                         .and_then(|name| Some((self.callee_binding_scope(&name)?, name)));
-                    self.receiver_dispatch.callbacks.push(IterationReceiver {
-                        callback: CallableId(function.span.start),
-                        binding,
-                        instance,
-                    });
+                    self.receiver_dispatch.callbacks.insert(
+                        CallableId(function.span.start), IterationReceiver { binding, instance },
+                    );
                 }
             }
         }

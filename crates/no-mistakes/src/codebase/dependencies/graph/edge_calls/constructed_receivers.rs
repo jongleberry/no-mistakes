@@ -94,37 +94,6 @@ impl CallableFileIndex {
 
     // Any instance method on the receiver can enter a base method via super.
     // Use class identity so a sibling or a static method cannot lend evidence.
-    fn index_super_delegations(&mut self, file: &TsFileFacts) {
-        if file.abstract_classes.is_empty() {
-            return;
-        }
-        // Reads and assignments can enter a base accessor without a call.
-        let calls = file.function_calls.iter().map(|call| (call, false));
-        let references = file.symbol_references.iter().map(|call| (call, true));
-        for (call, reference) in calls.chain(references) {
-            let Some(method) = call.callee.strip_prefix("super.") else {
-                continue;
-            };
-            let Some((class, false, _)) =
-                self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
-            else {
-                continue;
-            };
-            // Taking a method value alone does not enter the base loop.
-            if reference && !class.local_base.as_deref()
-                .and_then(|name| self.unique_class_binding_named(name))
-                .and_then(|base| file.receiver_dispatch.accessors.get(&base.class_id))
-                .is_some_and(|members| members.contains(method))
-            {
-                continue;
-            }
-            if call.invocation == InvocationKind::Call {
-                let id = class.class_id;
-                self.super_delegations.entry(id).or_default().insert(method.to_owned());
-            }
-        }
-    }
-
     fn can_enter_base_method(&self, child: &ClassBindingTarget, caller: &str) -> bool {
         // Constructors are chained through super(), not overridden methods.
         caller == "constructor" || self.instance_member_id(child, caller).is_none()

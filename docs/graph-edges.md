@@ -20,7 +20,7 @@ no descendants and an explicit construction. In open hierarchies the graph
 keeps the lexical target alongside known direct overrides. A `super.method()`
 call starts lookup at the declaring class’s local base. A literal bracket
 call such as `super["read"]()` starts there too. Namespace exports keep
-the hierarchy open. An ordinary iteration callback can receive a local
+the hierarchy open. An ordinary callback on a known array can receive a local
 class or constructed instance as its explicit `thisArg`. Arrows retain the
 enclosing receiver, including inside a static setter paired with a getter.
 

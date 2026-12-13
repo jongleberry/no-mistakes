@@ -21,7 +21,7 @@ export interface QueryReachedPerItemAllowEntry {
  * reachable branch of a short-circuit mapper return. Unshadowed undefined is a scalar fallback.
  * Storing a source alias in a container loses the proof. A comparison result keeps it.
  * Mapping a fresh slice inline is supported. Dynamic keys and shallow copies can expose nested limits.
- * Receiver dispatch accounts for namespace exports, super delegation and explicit iteration receivers.
+ * Receiver dispatch accounts for namespace exports, super delegation and explicit array callback receivers.
  * Reading a scalar through a dynamic key preserves the proof. Dots inside a literal key stay part of that key.
  */
 export interface QueryReachedPerItemOptions {

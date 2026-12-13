@@ -5,6 +5,12 @@ impl ImportCollector {
     pub(in super::super::super) fn note_arrow_scope(&mut self) {
         if let Some(id) = self.current_function_id() {
             self.receiver_escapes.arrows.insert(id);
+            // Only arrows inherit the immediate enclosing function's receiver.
+            if let Some((parent, _)) = self.function_id_stack.iter().rev().nth(1) {
+                if let Some(receiver) = self.receiver_dispatch.callbacks.get(parent).cloned() {
+                    self.receiver_dispatch.callbacks.insert(id, receiver);
+                }
+            }
         }
     }
 

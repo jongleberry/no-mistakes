@@ -2,7 +2,7 @@ use super::{csharp, python, swift};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_metrics::FunctionComplexity;
+use no_mistakes_metrics::DeclarationSpan as RustDeclarationSpan;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -14,18 +14,18 @@ pub(super) struct DeclarationSpan {
     pub(super) end_line: usize,
 }
 
-pub(super) fn enclosing_declaration<'a>(
-    cache: &'a mut BTreeMap<String, Vec<DeclarationSpan>>,
+pub(super) fn for_file<'a>(
+    cache: &'a mut BTreeMap<String, Result<Vec<DeclarationSpan>, String>>,
     root: &Path,
     sources: &SourceStore,
     facts: &CheckFactMap,
     file: &str,
-    line: usize,
-) -> Option<&'a str> {
-    let declarations = cache
+) -> Result<&'a [DeclarationSpan], &'a str> {
+    cache
         .entry(file.to_owned())
-        .or_insert_with(|| collect_for_file(root, sources, facts, file));
-    select_enclosing(declarations, line)
+        .or_insert_with(|| collect_for_file(root, sources, facts, file))
+        .as_deref()
+        .map_err(String::as_str)
 }
 
 pub(super) fn select_enclosing(declarations: &[DeclarationSpan], line: usize) -> Option<&str> {
@@ -48,67 +48,89 @@ fn collect_for_file(
     sources: &SourceStore,
     facts: &CheckFactMap,
     file: &str,
-) -> Vec<DeclarationSpan> {
+) -> Result<Vec<DeclarationSpan>, String> {
     let path = normalize_path(&crate::config::resolve(root, Path::new(file)));
+    if is_declaration_only_ts(&path) {
+        return Ok(Vec::new());
+    }
     match path.extension().and_then(|ext| ext.to_str()) {
         Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs") => {
             collect_from_ts_facts(&path, facts)
         }
-        Some("rs") => read_source(root, &path, sources)
-            .and_then(|source| sources.rust_complexity(&path, &source, file).ok())
-            .map(|report| from_complexity(&report.functions))
-            .unwrap_or_default(),
-        Some("cs") => read_source(root, &path, sources)
-            .map(|source| csharp::collect(&source))
-            .unwrap_or_default(),
-        Some("swift") => read_source(root, &path, sources)
-            .map(|source| swift::collect(&source))
-            .unwrap_or_default(),
-        Some("py") => read_source(root, &path, sources)
-            .map(|source| python::collect(&source))
-            .unwrap_or_default(),
-        _ => Vec::new(),
+        Some("rs") => {
+            let source = read_source(root, &path, sources, "Rust")?;
+            let report = sources
+                .rust_complexity(&path, &source, file)
+                .map_err(|err| {
+                    format!("failed to parse Rust source for declaration scopes: {err}")
+                })?;
+            Ok(from_rust_declarations(&report.declarations))
+        }
+        Some("cs") => {
+            let source = read_source(root, &path, sources, "C#")?;
+            csharp::collect(&source)
+        }
+        Some("swift") => {
+            let source = read_source(root, &path, sources, "Swift")?;
+            swift::collect(&source)
+        }
+        Some("py") => {
+            let source = read_source(root, &path, sources, "Python")?;
+            python::collect(&source)
+        }
+        _ => Ok(Vec::new()),
     }
 }
 
-fn read_source(root: &Path, path: &Path, sources: &SourceStore) -> Option<std::sync::Arc<str>> {
-    let guarded = sources.guarded_regular_path(root, path)?;
-    sources.read_source_path(&guarded).ok()
+fn is_declaration_only_ts(path: &Path) -> bool {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts")
 }
 
-fn collect_from_ts_facts(path: &Path, facts: &CheckFactMap) -> Vec<DeclarationSpan> {
+fn read_source(
+    root: &Path,
+    path: &Path,
+    sources: &SourceStore,
+    language: &str,
+) -> Result<std::sync::Arc<str>, String> {
+    sources
+        .guarded_regular_path(root, path)
+        .and_then(|guarded| sources.read_source_path(&guarded).ok())
+        .ok_or_else(|| format!("failed to read {language} source for declaration scopes"))
+}
+
+fn collect_from_ts_facts(
+    path: &Path,
+    facts: &CheckFactMap,
+) -> Result<Vec<DeclarationSpan>, String> {
     let Some(file_facts) = facts.ts.get(path) else {
-        return Vec::new();
+        return Err("missing prepared declaration facts for TS/JS source".to_owned());
     };
     if file_facts.parse_error.is_some() {
-        return Vec::new();
+        return Err("failed to parse TS/JS source for declaration scopes".to_owned());
     }
-    file_facts
-        .complexity
-        .declarations
-        .as_deref()
-        .map(|declarations| {
-            declarations
-                .iter()
-                .map(|decl| DeclarationSpan {
-                    name: decl.name.clone(),
-                    start_line: decl.start_line,
-                    end_line: decl.end_line,
-                })
-                .collect()
+    let Some(declarations) = file_facts.complexity.declarations.as_deref() else {
+        return Err("missing prepared declaration scopes for TS/JS source".to_owned());
+    };
+    Ok(declarations
+        .iter()
+        .map(|decl| DeclarationSpan {
+            name: decl.name.clone(),
+            start_line: decl.start_line,
+            end_line: decl.end_line,
         })
-        .unwrap_or_default()
+        .collect())
 }
 
-pub(super) fn from_complexity(functions: &[FunctionComplexity]) -> Vec<DeclarationSpan> {
-    functions
+fn from_rust_declarations(declarations: &[RustDeclarationSpan]) -> Vec<DeclarationSpan> {
+    declarations
         .iter()
-        .filter_map(|func| {
-            let name = stable_declaration_name(&func.name)?;
+        .filter_map(|decl| {
+            let name = stable_declaration_name(&decl.name)?;
             Some(DeclarationSpan {
                 name: name.to_owned(),
-                start_line: func.start_line as usize,
-                end_line: func.end_line as usize,
+                start_line: decl.start_line as usize,
+                end_line: decl.end_line as usize,
             })
         })
         .collect()

@@ -1,9 +1,13 @@
 //! Per-function McCabe cyclomatic complexity walk over a `syn` Rust AST.
 
+mod report;
 mod visit;
 
+pub use report::{collect_rust_complexity_report, OpaqueMacroOwner, RustComplexityReport};
+
 use crate::model::{
-    callable_fingerprint, disambiguate_duplicate_names, AnonymousNamer, FunctionComplexity,
+    callable_fingerprint, disambiguate_duplicate_names, AnonymousNamer, DeclarationSpan,
+    FunctionComplexity,
 };
 use syn::visit::{self as syn_visit, Visit};
 use syn::{File, Pat, Type};
@@ -18,8 +22,8 @@ pub(super) struct Frame {
 }
 
 struct OpaqueMacro {
-    error: syn::Error,
-    owner: Option<(u32, u32)>,
+    pub(super) error: syn::Error,
+    pub(super) owner: Option<(u32, u32)>,
 }
 
 pub(super) struct RustComplexityCollector<'s> {
@@ -28,6 +32,7 @@ pub(super) struct RustComplexityCollector<'s> {
     pub(super) anon_namer: AnonymousNamer,
     pub(super) stack: Vec<Frame>,
     pub(super) finished: Vec<(FunctionComplexity, (bool, proc_macro2::Span))>,
+    declarations: Vec<DeclarationSpan>,
     opaque_macros: Vec<OpaqueMacro>,
 }
 
@@ -69,11 +74,17 @@ impl RustComplexityCollector<'_> {
         block: &syn::Block,
     ) {
         let name = self.scoped_name(&local);
+        let start_line = sig.fn_token.span.start().line as u32;
+        self.declarations.push(DeclarationSpan {
+            name: name.clone(),
+            start_line,
+            end_line: span.end().line as u32,
+        });
         self.scope_stack.push(local);
         self.with_isolated_frame(|this| syn_visit::visit_signature(this, sig));
         self.enter_span(name, span);
         if let Some(frame) = self.stack.last_mut() {
-            frame.start_line = sig.fn_token.span.start().line as u32;
+            frame.start_line = start_line;
         }
         syn_visit::visit_block(self, block);
         self.exit();
@@ -131,57 +142,28 @@ pub fn collect_rust_complexity_from_file(
     ast: &File,
     file: &str,
 ) -> syn::Result<Vec<FunctionComplexity>> {
-    let (functions, opaque_macros) = collect(ast, file);
+    let (functions, _, opaque_macros) = collect(ast, file);
     match opaque_macros.into_iter().next() {
         Some(diagnostic) => Err(diagnostic.error),
         None => Ok(functions),
     }
 }
 
-/// Complete function scores and the source locations of opaque macro invocations.
-#[derive(Clone)]
-pub struct RustComplexityReport {
-    pub functions: Vec<FunctionComplexity>,
-    pub opaque_macro_locations: Vec<(usize, usize)>,
-    /// Macro invocation lines and their enclosing callable spans, when known.
-    pub opaque_macro_owners: Vec<OpaqueMacroOwner>,
-}
-
-/// The invocation line and optional enclosing callable span.
-pub type OpaqueMacroOwner = (usize, Option<(u32, u32)>);
-
-pub fn collect_rust_complexity_report(
-    source: &str,
+fn collect(
+    ast: &File,
     file: &str,
-) -> syn::Result<RustComplexityReport> {
-    let (functions, errors) = collect(&syn::parse_file(source)?, file);
-    let opaque_macro_owners = errors
-        .iter()
-        .map(|diagnostic| (diagnostic.error.span().start().line, diagnostic.owner))
-        .collect();
-    let mut opaque_macro_locations = errors
-        .into_iter()
-        .map(|diagnostic| {
-            let start = diagnostic.error.span().start();
-            (start.line, start.column + 1)
-        })
-        .collect::<Vec<_>>();
-    opaque_macro_locations.sort_unstable();
-    opaque_macro_locations.dedup();
-    Ok(RustComplexityReport {
-        functions,
-        opaque_macro_locations,
-        opaque_macro_owners,
-    })
-}
-
-fn collect(ast: &File, file: &str) -> (Vec<FunctionComplexity>, Vec<OpaqueMacro>) {
+) -> (
+    Vec<FunctionComplexity>,
+    Vec<DeclarationSpan>,
+    Vec<OpaqueMacro>,
+) {
     let mut collector = RustComplexityCollector {
         file,
         scope_stack: Vec::new(),
         anon_namer: AnonymousNamer::default(),
         stack: Vec::new(),
         finished: Vec::new(),
+        declarations: Vec::new(),
         opaque_macros: Vec::new(),
     };
     collector.visit_file(ast);
@@ -196,5 +178,5 @@ fn collect(ast: &File, file: &str) -> (Vec<FunctionComplexity>, Vec<OpaqueMacro>
         .into_iter()
         .filter_map(|(function, (incomplete, _))| (!incomplete).then_some(function))
         .collect();
-    (complete, collector.opaque_macros)
+    (complete, collector.declarations, collector.opaque_macros)
 }

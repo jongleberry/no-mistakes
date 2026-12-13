@@ -40,7 +40,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     } = input;
     let pre_suppressed = suppression::take_pre_suppressed(&mut completed);
     let warnings::CollectedWarnings {
-        warnings,
+        mut warnings,
         analysis_warning_count,
     } = warnings::collect(root, facts, config, react_warning, &mut completed);
     let CompletedDomainChecks {
@@ -137,7 +137,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
             .baseline_ratchet
             .as_ref()
             .map_or_else(Default::default, |_| {
-                let sites = ratchet::sites(
+                let (sites, advisory_failures) = ratchet::sites(
                     root,
                     sources,
                     facts,
@@ -146,8 +146,9 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
                     &accounting.suppressed,
                     &mut advisory_sql,
                 );
-                let failures = (no_mistakes::codebase::postgres_analysis::hooks()
+                let mut failures = (no_mistakes::codebase::postgres_analysis::hooks()
                     .ratchet_input_failures)(facts);
+                ratchet::append_advisory_failures(&mut warnings, &mut failures, advisory_failures);
                 (sites, failures)
             });
     let suppressed = accounting.into_public(include_suppressed);

@@ -1,22 +1,22 @@
 use super::declarations::DeclarationSpan;
 use tree_sitter::{Node, Parser};
 
-pub(super) fn collect(source: &str) -> Vec<DeclarationSpan> {
+pub(super) fn collect(source: &str) -> Result<Vec<DeclarationSpan>, String> {
     let mut parser = Parser::new();
     let language = tree_sitter_c_sharp::LANGUAGE.into();
-    if parser.set_language(&language).is_err() {
-        return Vec::new();
-    }
+    parser
+        .set_language(&language)
+        .map_err(|_| "failed to configure C# parser for declaration scopes".to_owned())?;
     let Some(tree) = parser
         .parse(source, None)
         .filter(|tree| !tree.root_node().has_error())
     else {
-        return Vec::new();
+        return Err("failed to parse C# source for declaration scopes".to_owned());
     };
     let mut scope = Vec::new();
     let mut spans = Vec::new();
     walk_children(tree.root_node(), source, &mut scope, &mut spans);
-    spans
+    Ok(spans)
 }
 
 fn walk_children(

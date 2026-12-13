@@ -261,3 +261,135 @@ fn coverage_patch_distinguishes_typescript_getter_and_setter_accessors() {
     assert_eq!(counts(&swapped)["stale"], 1, "{swapped}");
     assert_eq!(counts(&swapped)["baselined"], 0, "{swapped}");
 }
+
+#[test]
+fn coverage_patch_preserves_rust_declarations_with_opaque_macros() {
+    let fixture = super::super::check_json_snapshot::rules_path(
+        "coverage-patch",
+        "fixture",
+        "advisory-declarations/rust-macro",
+    );
+    let repository =
+        super::super::cli_snapshot_coverage_patch::committed_base(&fixture.join("base"));
+    let root = repository.path();
+    let config = root.join("advisory.yml");
+    let config_path = config.to_str().unwrap();
+
+    fs::copy(
+        fixture.join("initial/src/service.rs"),
+        root.join("src/service.rs"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("initial/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, written) = check(root, &["--config", config_path, "--write-baseline"]);
+    assert_eq!(status, 0, "{written}");
+    assert_eq!(counts(&written)["baselined"], 1, "{written}");
+
+    // Adding a covered opaque macro invocation (e.g. tracing::info!(value = %value))
+    // inside `first` must preserve its declaration-scoped fingerprint.
+    fs::copy(
+        fixture.join("insert-macro/src/service.rs"),
+        root.join("src/service.rs"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("insert-macro/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, inserted) = check(root, &["--config", config_path]);
+    assert_eq!(status, 0, "{inserted}");
+    assert_eq!(counts(&inserted)["baselined"], 1, "{inserted}");
+    assert_eq!(counts(&inserted)["new"], 0, "{inserted}");
+    assert_eq!(counts(&inserted)["stale"], 0, "{inserted}");
+
+    // Swapping coverage to the identical miss inside `second` (also containing an opaque macro) must fail.
+    fs::copy(
+        fixture.join("swap-macro/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, swapped) = check(root, &["--config", config_path]);
+    assert_eq!(status, 1, "{swapped}");
+    assert_eq!(counts(&swapped)["new"], 1, "{swapped}");
+    assert_eq!(counts(&swapped)["stale"], 1, "{swapped}");
+    assert_eq!(counts(&swapped)["baselined"], 0, "{swapped}");
+}
+
+#[test]
+fn coverage_patch_reports_declaration_extraction_failures_without_false_debt() {
+    let fixture = super::super::check_json_snapshot::rules_path(
+        "coverage-patch",
+        "fixture",
+        "advisory-declarations/partial-parse",
+    );
+    let repository =
+        super::super::cli_snapshot_coverage_patch::committed_base(&fixture.join("base"));
+    let root = repository.path();
+    let config = root.join("advisory.yml");
+    let config_path = config.to_str().unwrap();
+
+    for file in [
+        "src/good.ts",
+        "src/broken.ts",
+        "src/broken.rs",
+        "coverage.lcov",
+    ] {
+        fs::copy(fixture.join("initial").join(file), root.join(file)).unwrap();
+    }
+    let (status, written) = check(root, &["--config", config_path, "--write-baseline"]);
+    assert_eq!(status, 0, "{written}");
+    assert_eq!(counts(&written)["baselined"], 3, "{written}");
+    let baseline_before = fs::read(root.join("baseline.json")).unwrap();
+
+    // Introduce syntax errors in broken.ts and broken.rs while good.ts remains valid.
+    for file in ["src/broken.ts", "src/broken.rs"] {
+        fs::copy(fixture.join("broken").join(file), root.join(file)).unwrap();
+    }
+    let (status, partial) = check(root, &["--config", config_path]);
+    assert_eq!(status, 1, "{partial}");
+    let incomplete_files: BTreeSet<&str> = partial["incomplete"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["consumer"] == "coverage-patch")
+        .map(|item| item["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        incomplete_files,
+        BTreeSet::from(["src/broken.rs", "src/broken.ts"]),
+        "{partial}"
+    );
+    let warnings = partial["warnings"].as_array().unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w.as_str().unwrap().contains("src/broken.ts"))
+            && warnings
+                .iter()
+                .any(|w| w.as_str().unwrap().contains("src/broken.rs")),
+        "{partial}"
+    );
+    // Healthy files still evaluate against the baseline; broken files produce no false new/stale debt.
+    assert_eq!(counts(&partial)["baselined"], 1, "{partial}");
+    assert_eq!(counts(&partial)["new"], 0, "{partial}");
+    assert_eq!(counts(&partial)["stale"], 0, "{partial}");
+    assert_eq!(
+        files_in(&partial["baselineRatchet"]["baselined"]),
+        BTreeSet::from(["src/good.ts".to_owned()])
+    );
+
+    // Refreshing the baseline during an extraction failure must be rejected and leave baseline.json intact.
+    let refresh = super::invoke(root, "json", &["--config", config_path, "--write-baseline"]);
+    assert!(!refresh.status.success());
+    assert!(String::from_utf8_lossy(&refresh.stderr)
+        .contains("cannot write the check baseline without enabled checks and a complete report"));
+    assert_eq!(
+        fs::read(root.join("baseline.json")).unwrap(),
+        baseline_before
+    );
+}

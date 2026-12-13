@@ -6,8 +6,10 @@ mod swift;
 use super::{
     fingerprint, line_at, site, BaselineSite, CheckFactMap, RuleFinding, SiteInput, SourceStore,
 };
+use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::rules::COVERAGE_PATCH;
-use std::{collections::BTreeMap, path::Path};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 pub(super) fn applies(finding: &RuleFinding) -> bool {
     finding.rule == COVERAGE_PATCH && !finding.uncovered_lines.is_empty()
@@ -20,11 +22,28 @@ pub(super) fn sites(
     sources: &SourceStore,
     facts: &CheckFactMap,
     advisories: &[RuleFinding],
-) -> Vec<BaselineSite> {
+) -> (Vec<BaselineSite>, Vec<CheckFailure>) {
     let mut files = BTreeMap::new();
     let mut decl_cache = BTreeMap::new();
+    let mut reported_failures = BTreeSet::new();
+    let mut failures = Vec::new();
     let mut sites = Vec::new();
     for finding in advisories.iter().filter(|finding| applies(finding)) {
+        let decls =
+            match declarations::for_file(&mut decl_cache, root, sources, facts, &finding.file) {
+                Ok(decls) => decls,
+                Err(message) => {
+                    if reported_failures.insert(finding.file.clone()) {
+                        failures.push(CheckFailure {
+                            consumer: COVERAGE_PATCH.to_owned(),
+                            file: Some(PathBuf::from(&finding.file)),
+                            property: Some("declaration-scopes".to_owned()),
+                            message: message.to_owned(),
+                        });
+                    }
+                    continue;
+                }
+            };
         let target = finding.target.as_deref();
         let import = finding.import.as_deref();
         for &line in &finding.uncovered_lines {
@@ -46,14 +65,7 @@ pub(super) fn sites(
                 sql: None,
             });
             let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-            let next = match declarations::enclosing_declaration(
-                &mut decl_cache,
-                root,
-                sources,
-                facts,
-                &finding.file,
-                line,
-            ) {
+            let next = match declarations::select_enclosing(decls, line) {
                 Some(decl) => fingerprint([
                     "line",
                     text.as_str(),
@@ -78,7 +90,7 @@ pub(super) fn sites(
             sites.push(item);
         }
     }
-    sites
+    (sites, failures)
 }
 
 #[cfg(test)]

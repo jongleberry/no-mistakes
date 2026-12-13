@@ -86,7 +86,7 @@ public class Service {
     }
 }
 "#;
-    let spans = csharp::collect(source);
+    let spans = csharp::collect(source).unwrap();
     assert_eq!(
         declarations::select_enclosing(&spans, 5),
         Some("App.Core::Service::First()")
@@ -121,7 +121,7 @@ public class Service {
     }
 }
 "#;
-    let extra_spans = csharp::collect(extra);
+    let extra_spans = csharp::collect(extra).unwrap();
     assert_eq!(
         declarations::select_enclosing(&extra_spans, 3),
         Some("Legacy::Pair::Pair(int)")
@@ -138,7 +138,7 @@ public class Service {
         declarations::select_enclosing(&extra_spans, 6),
         Some("Legacy::Pair::operator +(Pair,Pair)")
     );
-    assert!(csharp::collect("public class Broken {").is_empty());
+    assert!(csharp::collect("public class Broken {").is_err());
 }
 
 #[test]
@@ -187,7 +187,7 @@ fn swift_collects_scoped_functions_overloads_initializers_and_computed_propertie
     }
 }
 "#;
-    let spans = swift::collect(source);
+    let spans = swift::collect(source).unwrap();
     assert_eq!(
         declarations::select_enclosing(&spans, 3),
         Some("Service::first()")
@@ -232,7 +232,7 @@ fn swift_collects_scoped_functions_overloads_initializers_and_computed_propertie
         declarations::select_enclosing(&spans, 41),
         Some("Service::subscript(index:)")
     );
-    assert!(swift::collect("struct Broken {").is_empty());
+    assert!(swift::collect("struct Broken {").is_err());
 }
 
 #[test]
@@ -253,7 +253,7 @@ def top_level():
         return branch_fn()
     return None
 "#;
-    let spans = python::collect(source);
+    let spans = python::collect(source).unwrap();
     assert_eq!(
         declarations::select_enclosing(&spans, 3),
         Some("Service::first")
@@ -274,5 +274,42 @@ def top_level():
         declarations::select_enclosing(&spans, 15),
         Some("top_level")
     );
-    assert!(python::collect("def broken(:").is_empty());
+    assert!(python::collect("def broken(:").is_err());
+}
+
+#[test]
+fn rust_complexity_report_preserves_declaration_spans_with_opaque_macros() {
+    let source = r#"pub fn first(value: &str, flag: bool) -> Option<&'static str> {
+    tracing::info!(value = %value);
+    if flag {
+        return None;
+    }
+    Some("first")
+}
+
+pub fn second(value: &str, flag: bool) -> Option<&'static str> {
+    tracing::info!(value = %value);
+    if flag {
+        return None;
+    }
+    Some("second")
+}
+"#;
+    let report = no_mistakes_metrics::collect_rust_complexity_report(source, "src/service.rs")
+        .expect("valid Rust file with opaque macros must parse");
+    assert!(
+        report.functions.is_empty(),
+        "opaque macros omit complexity scores"
+    );
+    let spans: Vec<declarations::DeclarationSpan> = report
+        .declarations
+        .iter()
+        .map(|decl| declarations::DeclarationSpan {
+            name: decl.name.clone(),
+            start_line: decl.start_line as usize,
+            end_line: decl.end_line as usize,
+        })
+        .collect();
+    assert_eq!(declarations::select_enclosing(&spans, 4), Some("first"));
+    assert_eq!(declarations::select_enclosing(&spans, 12), Some("second"));
 }

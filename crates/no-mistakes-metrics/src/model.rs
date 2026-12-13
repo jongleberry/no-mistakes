@@ -13,6 +13,14 @@ pub struct FunctionComplexity {
     pub complexity: u32,
 }
 
+/// Named declaration span aligned with 1-based source lines, independent of body analysis.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct DeclarationSpan {
+    pub name: String,
+    pub start_line: u32,
+    pub end_line: u32,
+}
+
 /// Configuration knobs for complexity walks.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -4,10 +4,10 @@ use ruff_python_ast::{PySourceType, Stmt};
 use ruff_python_parser::parse_unchecked_source;
 use ruff_text_size::Ranged;
 
-pub(super) fn collect(source: &str) -> Vec<DeclarationSpan> {
+pub(super) fn collect(source: &str) -> Result<Vec<DeclarationSpan>, String> {
     let parsed = parse_unchecked_source(source, PySourceType::Python);
     if !parsed.errors().is_empty() {
-        return Vec::new();
+        return Err("failed to parse Python source for declaration scopes".to_owned());
     }
     let line_starts: Vec<usize> = std::iter::once(0)
         .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|idx| idx + 1))
@@ -18,7 +18,7 @@ pub(super) fn collect(source: &str) -> Vec<DeclarationSpan> {
         spans: Vec::new(),
     };
     collector.visit_body(parsed.suite());
-    collector.spans
+    Ok(collector.spans)
 }
 
 struct PythonCollector {

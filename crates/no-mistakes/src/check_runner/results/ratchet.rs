@@ -2,6 +2,7 @@ use super::{CheckResults, SuppressedFinding};
 use anyhow::Result;
 use no_mistakes::check_ratchet::{advisories, BaselineCoverage, BaselineRun, BaselineSite};
 use no_mistakes::codebase::check_facts::CheckFactMap;
+use no_mistakes::codebase::check_outcome::CheckFailure;
 use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::NoMistakesConfig;
 use std::path::Path;
@@ -14,8 +15,8 @@ pub(super) fn sites(
     findings: &[super::RuleFinding],
     suppressed: &[SuppressedFinding],
     advisory_sql: &mut advisories::SqlFingerprints,
-) -> Vec<BaselineSite> {
-    let mut sites = advisories::sites(
+) -> (Vec<BaselineSite>, Vec<CheckFailure>) {
+    let (mut sites, failures) = advisories::sites_with_failures(
         root,
         sources,
         facts,
@@ -44,7 +45,28 @@ pub(super) fn sites(
                 message: None,
             }),
     );
-    sites
+    (sites, failures)
+}
+
+pub(super) fn append_advisory_failures(
+    warnings: &mut Vec<String>,
+    incomplete: &mut Vec<CheckFailure>,
+    advisory_failures: Vec<CheckFailure>,
+) {
+    for failure in &advisory_failures {
+        let file = failure
+            .file
+            .as_ref()
+            .map(|file| {
+                format!(
+                    " `{}`",
+                    no_mistakes::invocation::RepoPath::slash_os_display(file)
+                )
+            })
+            .unwrap_or_default();
+        warnings.push(format!("{}{file}: {}", failure.consumer, failure.message));
+    }
+    incomplete.extend(advisory_failures);
 }
 
 impl CheckResults {

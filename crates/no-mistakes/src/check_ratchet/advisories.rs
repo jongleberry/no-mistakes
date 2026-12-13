@@ -1,5 +1,6 @@
 use super::{fingerprint, BaselineSite};
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::rules::test_no_duplicate_bodies::project_paths::ProjectPaths;
 use crate::codebase::rules::{RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -40,6 +41,18 @@ pub fn sites(
     suppressed: &[SuppressedFinding],
     sql: &mut SqlFingerprints,
 ) -> Vec<BaselineSite> {
+    sites_with_failures(root, sources, facts, config, advisories, suppressed, sql).0
+}
+
+pub fn sites_with_failures(
+    root: &Path,
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+    config: &NoMistakesConfig,
+    advisories: &[RuleFinding],
+    suppressed: &[SuppressedFinding],
+    sql: &mut SqlFingerprints,
+) -> (Vec<BaselineSite>, Vec<CheckFailure>) {
     let mut files = BTreeMap::new();
     let projects = ProjectPaths::new(root, config);
     let mut sites: Vec<_> = advisories
@@ -92,7 +105,8 @@ pub fn sites(
             site
         })
         .collect();
-    sites.extend(coverage::sites(root, sources, facts, advisories));
+    let (coverage_sites, failures) = coverage::sites(root, sources, facts, advisories);
+    sites.extend(coverage_sites);
     for finding in suppressed.iter().filter(|finding| {
         finding.native_advisory
             || finding.domain == "advisories"
@@ -164,5 +178,7 @@ pub fn sites(
             sql: sql_digest,
         }));
     }
-    native::expand_findings(facts, sql.expand_owners(merged::expand(root, facts, sites)))
+    let expanded =
+        native::expand_findings(facts, sql.expand_owners(merged::expand(root, facts, sites)));
+    (expanded, failures)
 }

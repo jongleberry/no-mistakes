@@ -110,8 +110,10 @@ older reader. For advisory `coverage-patch` findings, each uncovered changed
 line includes its innermost enclosing named declaration in its fingerprint when
 available (TypeScript/JavaScript, Rust, C#, Swift, and Python), falling back to
 the normalized line when outside a named declaration or in an unsupported
-extension; existing count-based line allowances remain readable and upgrade to
-declaration-scoped entries on the next `--write-baseline` refresh.
+extension; parse or read failures for supported languages report in `incomplete`
+with a warning instead of degrading the baseline. Existing count-based line
+allowances remain readable and upgrade to declaration-scoped entries on the next
+`--write-baseline` refresh.
 
 If you ever need to regenerate a tracked baseline from scratch instead of
 refreshing it in place, commit the removal of the tracked baseline first

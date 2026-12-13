@@ -15,6 +15,9 @@ pub(super) fn collect(
     out: &mut PreparedPostgresFacts,
 ) {
     let observer = crate::diagnostics::current();
+    if let Some(observer) = &observer {
+        observer.increment("postgres.prepared.embedded_batches", 1);
+    }
     for path in files {
         let typescript = crate::codebase::dependencies::extract::is_indexable(path);
         let extension = path.extension().and_then(|extension| extension.to_str());

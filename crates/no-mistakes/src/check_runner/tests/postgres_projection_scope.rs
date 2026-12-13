@@ -2,7 +2,13 @@ use super::run_all;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-fn check(config: &str) -> (serde_json::Value, u64, u64, u64) {
+type ProjectionReport = (serde_json::Value, u64, u64, u64);
+
+fn check(config: &str) -> ProjectionReport {
+    check_batches(config).0
+}
+
+fn check_batches(config: &str) -> (ProjectionReport, u64) {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/prepared-projection-scope");
     let fixture = crate::test_support::materialize_saved_fixture(&source);
@@ -13,12 +19,13 @@ fn check(config: &str) -> (serde_json::Value, u64, u64, u64) {
         run_all(root.clone(), Some(root.join(config)), None).unwrap()
     };
     let work = observer.snapshot().work;
-    (
+    let report = (
         crate::check_runner::json_value(&result),
         work["postgres.prepared.statement_projections"],
         work["postgres.prepared.fragment_projections"],
         work["postgres.prepared.statement_records"],
-    )
+    );
+    (report, work["postgres.prepared.embedded_batches"])
 }
 
 #[test]
@@ -108,9 +115,16 @@ fn embedded_projections_keep_reports_and_work_counts_across_worker_counts() {
             .num_threads(jobs)
             .build()
             .unwrap()
-            .install(|| check(".no-mistakes.broad.yml"))
+            .install(|| check_batches(".no-mistakes.broad.yml"))
     };
-    let serial = run(1);
+    let (serial, serial_batches) = run(1);
+    let (parallel, parallel_batches) = run(4);
+    assert_eq!(serial_batches, 1);
+    // Count actual collector calls, independent of which workers steal the tasks.
+    assert!(
+        parallel_batches > 1,
+        "four workers dispatched {parallel_batches} batch(es)"
+    );
     assert_eq!((serial.1, serial.2, serial.3), (8, 8, 4));
-    assert_eq!(run(4), serial);
+    assert_eq!(parallel, serial);
 }

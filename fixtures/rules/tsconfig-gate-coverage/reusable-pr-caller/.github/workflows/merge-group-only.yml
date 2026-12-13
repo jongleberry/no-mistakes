@@ -1,0 +1,7 @@
+name: Merge Group Only
+on:
+  merge_group:
+    types: [checks_requested]
+jobs:
+  checks:
+    uses: ./.github/workflows/merge-group-callee.yml

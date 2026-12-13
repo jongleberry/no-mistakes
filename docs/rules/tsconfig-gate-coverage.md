@@ -263,7 +263,12 @@ and therefore begins without repository secrets. `secrets: inherit` preserves
 that availability through nested calls, while an explicit secret mapping
 narrows it to the destination names supplied by that mapping. Required secrets
 must therefore be available at the immediate caller boundary rather than being
-inferred from an earlier ancestor.
+inferred from an earlier ancestor. Omitting a required secret binding on a
+non-`inherit` call invalidates the workflow, while a syntactically valid call
+whose required secret is unavailable on that activation (such as a sibling job
+in a `pull_request` workflow that passes `secrets: inherit` or an explicit
+`secrets.*` binding) leaves that call uncredited and indeterminate without
+invalidating independent sibling jobs in the same workflow.
 
 The rule evaluates the successful gate path: `success()`, `always()`, and
 `!cancelled()` are runnable there, while `failure()` and `cancelled()` are not.

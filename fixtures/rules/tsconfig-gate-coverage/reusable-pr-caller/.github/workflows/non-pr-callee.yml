@@ -1,0 +1,8 @@
+name: Non-PR Callee
+on:
+  workflow_call:
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - run: tsc --noEmit -p skipped-pr/tsconfig.json

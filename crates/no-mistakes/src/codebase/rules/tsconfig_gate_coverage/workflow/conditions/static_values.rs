@@ -1,4 +1,5 @@
 use super::{EnvironmentState, InputState, StaticValue};
+use serde_yaml::Value;
 
 pub(crate) fn complete_expression_static_string_value(
     value: &str,
@@ -14,7 +15,7 @@ pub(crate) fn complete_expression_static_value_with_environment(
 ) -> Option<StaticValue> {
     let expression = value.trim().strip_prefix("${{")?.strip_suffix("}}")?.trim();
     super::super::expressions::complete_literal_expression_value(value)
-        .map(super::static_yaml_value)
+        .map(static_yaml_value)
         .or_else(|| static_expression_value(expression, inputs, environment))
 }
 
@@ -125,7 +126,27 @@ fn static_from_json(
         serde_json::from_str::<serde_json::Value>(&encoded)
             .ok()
             .and_then(|value| serde_yaml::to_value(value).ok())
-            .map(super::static_yaml_value)
+            .map(static_yaml_value)
             .unwrap_or(StaticValue::Invalid),
     )
+}
+
+pub(super) fn static_value_string(value: Value) -> Option<String> {
+    match value {
+        Value::Bool(value) => Some(value.to_string()),
+        Value::Number(value) => Some(value.to_string()),
+        Value::String(value) => Some(value),
+        Value::Null => Some(String::new()),
+        Value::Sequence(_) | Value::Mapping(_) | Value::Tagged(_) => None,
+    }
+}
+
+fn static_yaml_value(value: Value) -> StaticValue {
+    match value {
+        Value::Bool(value) => StaticValue::Bool(value),
+        Value::Number(value) => StaticValue::Number(value.to_string()),
+        Value::String(value) => StaticValue::String(value),
+        Value::Null => StaticValue::Null,
+        Value::Sequence(_) | Value::Mapping(_) | Value::Tagged(_) => StaticValue::NonStringable,
+    }
 }

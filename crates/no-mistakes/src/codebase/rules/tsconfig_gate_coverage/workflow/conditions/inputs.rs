@@ -30,7 +30,7 @@ pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) use needs::inpu
 pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) use needs::{
     needs_output_value, needs_result_not_skipped, needs_result_value,
 };
-pub(crate) use secrets::{callee_secrets, SecretAvailability, SecretState};
+pub(crate) use secrets::{callee_secrets, CalleeSecrets, SecretAvailability, SecretState};
 use values::{default_value, nonboolean_binding_value};
 
 pub(super) const MATRIX_VALUE_PREFIX: &str = "\0matrix.";

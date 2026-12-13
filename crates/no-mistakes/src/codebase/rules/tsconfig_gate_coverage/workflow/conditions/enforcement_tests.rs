@@ -1,4 +1,5 @@
 use super::*;
+use serde_yaml::Value;
 
 #[test]
 fn job_enforcement_respects_static_continue_on_error_values() {

@@ -1,0 +1,8 @@
+name: Merge Group Callee
+on:
+  workflow_call:
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - run: tsc --noEmit -p merge-group-only/tsconfig.json

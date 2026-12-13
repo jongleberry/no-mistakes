@@ -1,0 +1,6 @@
+name: Middle Callee
+on:
+  workflow_call:
+jobs:
+  leaf:
+    uses: ./.github/workflows/leaf.yml

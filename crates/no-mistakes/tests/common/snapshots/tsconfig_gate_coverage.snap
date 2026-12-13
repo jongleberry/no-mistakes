@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
   "activity_conditions": {
@@ -540,6 +539,40 @@ assertion_line: 189
           "message": "schedule-default/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project schedule-default/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
           "rule": "tsconfig-gate-coverage",
           "sourceLine": "{\"include\": [\"index.ts\"]}"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reusable_pr_caller": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "merge-group-only/tsconfig.json",
+          "line": 1,
+          "message": "merge-group-only/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project merge-group-only/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}"
+        },
+        {
+          "file": "secret-gated/tsconfig.json",
+          "line": 1,
+          "message": "secret-gated/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project secret-gated/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}"
+        },
+        {
+          "file": "skipped-pr/tsconfig.json",
+          "line": 1,
+          "message": "skipped-pr/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project skipped-pr/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}"
         }
       ],
       "warnings": []

@@ -1,0 +1,26 @@
+version: 2
+checks:
+  commands:
+    - name: typecheck-app
+      command: [tsc, --noEmit, --project, app/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-nested
+      command: [tsc, --noEmit, --project, nested/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-secret-gated
+      command: [tsc, --noEmit, --project, secret-gated/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-skipped-pr
+      command: [tsc, --noEmit, --project, skipped-pr/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-merge-group-only
+      command: [tsc, --noEmit, --project, merge-group-only/tsconfig.json]
+      fileArgs: none
+      always: true
+rules:
+  - rule: tsconfig-gate-coverage
+    scope: repository

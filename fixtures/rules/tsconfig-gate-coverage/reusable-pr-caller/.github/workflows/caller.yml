@@ -1,0 +1,37 @@
+name: Pull Request Caller
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  merge_group:
+    types: [checks_requested]
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      trusted: ${{ steps.check.outputs.trusted }}
+    steps:
+      - id: check
+        run: echo trusted=true >> "$GITHUB_OUTPUT"
+  static-analysis:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/static-checks.yml
+  transitive:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/middle.yml
+  validate-with-secret:
+    needs: [detect]
+    if: needs.detect.outputs.trusted == 'true' && github.event_name == 'pull_request'
+    uses: ./.github/workflows/publish.yml
+    secrets:
+      DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+  publish-on-merge-group:
+    if: github.event_name == 'merge_group'
+    uses: ./.github/workflows/publish.yml
+    secrets:
+      DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+  never-pr:
+    if: github.event_name == 'merge_group'
+    uses: ./.github/workflows/non-pr-callee.yml
+  external:
+    if: github.event_name == 'pull_request'
+    uses: example-org/shared-ci/.github/workflows/typecheck.yml@v1

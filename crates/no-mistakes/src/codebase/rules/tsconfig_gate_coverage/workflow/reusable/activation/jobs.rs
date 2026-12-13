@@ -1,7 +1,7 @@
 use super::{reusable_call_target, scan_activation};
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::conditions::{
-    callee_inputs, callee_secrets, job_statically_enforcing, job_statically_not_enforcing,
-    InputState, StaticValue,
+    callee_inputs, callee_secrets, job_statically_disabled, job_statically_enforcing,
+    job_statically_not_enforcing, CalleeSecrets, InputState, StaticValue,
 };
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::reusable::model::ActivationScan;
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::reusable::validation::{
@@ -95,7 +95,11 @@ impl<'a, 'workflow> JobScanner<'a, 'workflow> {
                     instance_failed && strategy_fail_fast_enabled_for_inputs(job, inputs);
                 continue;
             }
-            let callee_secrets = callee_secrets(contract, job, &self.state.secrets, inputs)?;
+            let (callee_secrets, required_secrets_available) =
+                match callee_secrets(contract, job, &self.state.secrets, inputs)? {
+                    CalleeSecrets::Available(secrets) => (secrets, true),
+                    CalleeSecrets::UnavailableRequired(secrets) => (secrets, false),
+                };
             let callee_inputs = callee_inputs(Some(contract), job, inputs)?;
             let callee_state = self.state.callee(callee_inputs, callee_secrets);
             let callee_scan = scan_activation(
@@ -105,19 +109,23 @@ impl<'a, 'workflow> JobScanner<'a, 'workflow> {
                 &callee_state,
                 self.context,
                 self.memo,
-            );
-            let callee_scan = callee_scan?;
+            )?;
             if has_instances && !skipped {
-                merge_reusable_outputs(&mut outputs, &callee_scan);
-                if !job_statically_not_enforcing(job, inputs) {
-                    projects.extend(callee_scan.projects);
+                if required_secrets_available {
+                    merge_reusable_outputs(&mut outputs, &callee_scan);
+                    if !job_statically_not_enforcing(job, inputs) {
+                        projects.extend(callee_scan.projects);
+                    }
+                    let enforcing = job_statically_enforcing(job, inputs, failed_need);
+                    let instance_failed = callee_scan.failed && enforcing;
+                    failed |= instance_failed;
+                    indeterminate |= callee_scan.indeterminate && enforcing;
+                    cancel_remaining_instances =
+                        instance_failed && strategy_fail_fast_enabled_for_inputs(job, inputs);
+                } else {
+                    outputs = Some(BTreeMap::new());
+                    indeterminate |= !job_statically_disabled(job, inputs);
                 }
-                let enforcing = job_statically_enforcing(job, inputs, failed_need);
-                let instance_failed = callee_scan.failed && enforcing;
-                failed |= instance_failed;
-                indeterminate |= callee_scan.indeterminate && enforcing;
-                cancel_remaining_instances =
-                    instance_failed && strategy_fail_fast_enabled_for_inputs(job, inputs);
             }
         }
         Some(ActivationScan {

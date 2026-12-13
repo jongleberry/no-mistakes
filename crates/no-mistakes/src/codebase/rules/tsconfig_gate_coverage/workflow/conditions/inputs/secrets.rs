@@ -14,7 +14,7 @@ use super::super::{InputState, StaticValue};
 /// A directly triggered workflow has all repository secrets available. Explicit
 /// bindings supply only their destination names; `secrets: inherit` preserves
 /// the caller's availability state.
-#[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Debug, Clone, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) struct SecretState {
     values: BTreeMap<String, StaticValue>,
     all: bool,
@@ -58,12 +58,26 @@ impl SecretState {
     }
 }
 
+/// Outcome of checking a reusable-workflow call's `secrets:` bindings.
+///
+/// Missing explicit bindings for required secrets and malformed expressions are
+/// workflow-load schema errors (`None`). A syntactically valid call whose
+/// required secret is unavailable on this activation (such as a `pull_request`
+/// run that may originate from a fork, or an intermediate caller that narrowed
+/// secrets) returns [`CalleeSecrets::UnavailableRequired`] so the call itself
+/// earns no coverage without invalidating independent sibling jobs.
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub(crate) enum CalleeSecrets {
+    Available(SecretState),
+    UnavailableRequired(SecretState),
+}
+
 pub(crate) fn callee_secrets(
     contract: &WorkflowCallContract,
     call_job: &Value,
     parent: &SecretState,
     inputs: &InputState,
-) -> Option<SecretState> {
+) -> Option<CalleeSecrets> {
     if !workflow_call_contract_valid(contract) {
         return None;
     }
@@ -75,12 +89,17 @@ pub(crate) fn callee_secrets(
             false,
         )
     };
-    contract
+    let state = SecretState::reusable(values, all);
+    let required_available = contract
         .secrets
         .iter()
         .filter(|(_, declaration)| declaration.required)
-        .all(|(name, _)| all || values.contains_key(&normalized_name(name)))
-        .then(|| SecretState::reusable(values, all))
+        .all(|(name, _)| state.availability(name) == SecretAvailability::Available);
+    Some(if required_available {
+        CalleeSecrets::Available(state)
+    } else {
+        CalleeSecrets::UnavailableRequired(state)
+    })
 }
 
 fn explicit_secret_bindings(
@@ -100,6 +119,11 @@ fn explicit_secret_bindings(
         .map(|name| normalized_name(name))
         .collect::<std::collections::BTreeSet<_>>();
     if bindings.keys().any(|name| !declared_names.contains(name))
+        || contract
+            .secrets
+            .iter()
+            .filter(|(_, declaration)| declaration.required)
+            .any(|(name, _)| !bindings.contains_key(&normalized_name(name)))
         || bindings.values().any(|value| {
             !matches!(
                 *value,

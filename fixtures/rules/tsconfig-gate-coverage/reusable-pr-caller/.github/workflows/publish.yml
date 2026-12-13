@@ -1,0 +1,11 @@
+name: Secret Gated Publish
+on:
+  workflow_call:
+    secrets:
+      DEPLOY_TOKEN:
+        required: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: tsc --noEmit -p secret-gated/tsconfig.json

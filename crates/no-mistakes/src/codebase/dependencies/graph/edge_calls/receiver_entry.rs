@@ -1,13 +1,17 @@
+// Class -> base member -> instance members that delegate to it.
+type SuperDelegations = FxHashMap<CallableId, FxHashMap<String, FxHashSet<String>>>;
+
 impl CallableFileIndex {
     // Visibility belongs to the declared member. A private caller can still
     // dispatch through an overridable public or protected method.
     fn private_instance_method(&self, owner: &ClassBindingTarget, member: &str) -> bool {
         !self.private_instance_methods.is_empty()
-            && self.instance_member_id(owner, member)
+            && self
+                .instance_member_id(owner, member)
                 .is_some_and(|id| self.private_instance_methods.contains(&id))
     }
 
-    fn can_enter_base_method(
+    fn inherits_base_method(
         &self,
         owner: &ClassBindingTarget,
         child: &ClassBindingTarget,
@@ -17,8 +21,24 @@ impl CallableFileIndex {
         caller == "constructor"
             || self.private_instance_method(owner, caller)
             || self.instance_member_id(child, caller).is_none()
-            || self.super_delegations.get(&child.class_id)
-                .is_some_and(|methods| methods.contains(caller))
+    }
+
+    fn delegates_for(
+        &self,
+        child: &ClassBindingTarget,
+        member: &str,
+    ) -> Option<&FxHashSet<String>> {
+        self.super_delegations.get(&child.class_id)?.get(member)
+    }
+
+    fn can_enter_base_method(
+        &self,
+        owner: &ClassBindingTarget,
+        child: &ClassBindingTarget,
+        caller: &str,
+    ) -> bool {
+        self.inherits_base_method(owner, child, caller)
+            || self.delegates_for(child, caller).is_some()
     }
 
     // Any instance method on the receiver can enter a base method via super.
@@ -27,19 +47,22 @@ impl CallableFileIndex {
         if !self.has_receiver_targets() {
             return;
         }
-        for call in &file.function_calls {
+        // Reads and writes can invoke accessors without an explicit call.
+        for call in file.function_calls.iter().chain(&file.symbol_references) {
             let Some(method) = call.callee.strip_prefix("super.") else {
                 continue;
             };
-            let Some((class, false, _)) =
+            let Some((class, false, entry)) =
                 self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
             else {
                 continue;
             };
-            if call.invocation == InvocationKind::Call {
-                let id = class.class_id;
-                self.super_delegations.entry(id).or_default().insert(method.to_owned());
-            }
+            self.super_delegations
+                .entry(class.class_id)
+                .or_default()
+                .entry(method.to_owned())
+                .or_default()
+                .insert(entry.to_owned());
         }
     }
 

@@ -26,7 +26,7 @@ struct CallableFileIndex {
     class_bindings: ScopedNameMap<ClassBindingTarget>,
     iteration_receivers: FxHashMap<CallableId, IterationReceiver>,
     private_instance_methods: FxHashSet<CallableId>,
-    super_delegations: FxHashMap<CallableId, FxHashSet<String>>,
+    super_delegations: SuperDelegations,
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,
     scope_ids_by_display: FxHashMap<String, Vec<CallableId>>,
     stars: Vec<String>,

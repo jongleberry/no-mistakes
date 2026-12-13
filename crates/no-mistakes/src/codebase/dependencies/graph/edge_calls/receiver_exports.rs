@@ -47,9 +47,12 @@ impl CallableFileIndex {
         if root.exported || root.open_children.is_empty() {
             return root.exported;
         }
-        let mut pending = vec![owner];
+        let mut pending = vec![(owner, caller)];
         let mut visited = fx_set();
-        while let Some(base) = pending.pop() {
+        while let Some((base, entry)) = pending.pop() {
+            if !visited.insert((base.class_id, entry)) {
+                continue;
+            }
             let Some(receivers) = base.receiver.as_deref() else {
                 continue;
             };
@@ -60,9 +63,13 @@ impl CallableFileIndex {
                 let Some(child) = scoped_name(&self.class_bindings, 0, name) else {
                     return true;
                 };
-                if visited.insert(child.class_id) && self.can_enter_base_method(base, child, caller)
-                {
-                    pending.push(child);
+                if self.inherits_base_method(base, child, entry) {
+                    pending.push((child, entry));
+                }
+                // Each delegate can be inherited or replaced independently
+                // of the original method on the next descendant.
+                if let Some(delegates) = self.delegates_for(child, entry) {
+                    pending.extend(delegates.iter().map(|name| (child, name.as_str())));
                 }
             }
         }

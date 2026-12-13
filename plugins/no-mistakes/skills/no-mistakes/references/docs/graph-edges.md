@@ -41,7 +41,8 @@ own implementation even when only one local child is constructed. Exporting
 a subclass can expose inherited calls on a non-exported base unless a private
 constructor prevents further subclassing. A subclass that replaces a method
 without delegating to it hides that path. A sibling that inherits the method
-or calls it through `super` keeps its own path open. Anonymous default classes
+or delegates through `super` keeps its own path open. Delegating methods and
+accessors remain entry points until a descendant replaces them. Anonymous default classes
 use their default export binding. In open hierarchies the graph
 keeps the lexical target alongside known direct overrides. When another
 subclass could supply an override, the call site also records an unknown

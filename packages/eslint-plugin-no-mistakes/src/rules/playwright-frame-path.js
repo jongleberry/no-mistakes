@@ -34,15 +34,15 @@ function mergeScope(shorter, longer) {
 }
 
 function mergeFramePaths(left, right) {
-  if (left.length !== right.length) return null;
+  if (left.length !== right.length) return false;
   for (let i = 0; i < left.length - 1; i++) {
     const a = left[i];
     const b = right[i];
     const merged = a.length < b.length ? mergeScope(a, b) : mergeScope(b, a);
-    if (!merged) return null;
+    if (!merged) return false;
     left[i] = merged;
   }
-  return "locator";
+  return true;
 }
 
 module.exports = { mergeFramePaths, locatorStep };

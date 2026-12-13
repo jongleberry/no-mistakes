@@ -74,11 +74,12 @@ function directCall(node, page, context) {
   return callee ? { expression, callee } : null;
 }
 
-function subject(node, page, context, scopes = [[]]) {
+function subject(node, page, context, path = { scopes: [[]] }) {
   if (node?.type === "Identifier" && resolveVariable(node, context) === page) return "page";
   const callee = member(call(node)?.callee);
   if (!callee) return null;
-  const receiver = subject(callee.object, page, context, scopes);
+  const receiver = subject(callee.object, page, context, path);
+  const { scopes } = path;
   if (!receiver) return null;
   const method = callee.property.name;
   const scope = scopes.at(-1);
@@ -92,11 +93,13 @@ function subject(node, page, context, scopes = [[]]) {
     return "frame";
   }
   if (receiver === "locator" && ["and", "or"].includes(method)) {
-    const other = [[]];
-    const target = subject(node.arguments[0], page, context, other);
-    if (target !== "locator") return null;
+    const other = { scopes: [[]] };
+    if (subject(node.arguments[0], page, context, other) !== "locator") return null;
     scope.push(null);
-    return mergeFramePaths(scopes, other);
+    // Frame compatibility matters for destination assertions. A mismatch
+    // still leaves a recognizable locator for actions and reads.
+    path.mismatch ||= other.mismatch || !mergeFramePaths(scopes, other.scopes);
+    return "locator";
   }
   if (LOCATORS.has(method)) {
     scope.push(locatorStep(method, node.arguments));
@@ -114,12 +117,13 @@ function assertion(callee, page, context) {
   const object = member(callee.object);
   const expect = call(object?.property.name === "not" ? object.object : callee.object);
   if (!expect || !imported(expect.callee, "expect", context)) return null;
-  const target = subject(expect.arguments[0], page, context);
+  const path = { scopes: [[]] };
+  const target = subject(expect.arguments[0], page, context, path);
   const matcher = callee.property.name;
   return (
     // A possible match only exempts the pending navigation. Earlier deadlines
     // and the separate interaction requirement remain decidable.
-    (target === "page" || target === "locator") &&
+    (target === "page" || (target === "locator" && !path.mismatch)) &&
     (SHARED_MATCHERS.has(matcher) ||
       (target === "page" ? PAGE_MATCHERS.has(matcher) : LOCATOR_MATCHERS.has(matcher)))
   );

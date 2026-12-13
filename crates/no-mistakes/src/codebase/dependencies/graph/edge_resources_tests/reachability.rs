@@ -181,6 +181,7 @@ fn factory_constructor_unknown_calls_do_not_unlock_unconstructed_sibling_classes
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
     let consumer = RepoPath::resolve_os_path(&root, "factory-constructor-mixed.ts");
     let active_target = RepoPath::resolve_os_path(&root, "resources/eager-object.txt");
+    let helper_target = RepoPath::resolve_os_path(&root, "resources/eager-static-field.txt");
     let unused_target = RepoPath::resolve_os_path(&root, "resources/eager-deferred-method.txt");
     let facts = collect_ts_facts(
         std::slice::from_ref(&consumer),
@@ -197,21 +198,24 @@ fn factory_constructor_unknown_calls_do_not_unlock_unconstructed_sibling_classes
         &[
             consumer.clone(),
             active_target.clone(),
+            helper_target.clone(),
             unused_target.clone(),
         ],
         &crate::codebase::analysis_session::PathInterner::new(),
     );
 
-    assert!(edges.contains(&(
-        NodeId::file(consumer.clone()),
-        NodeId::file(active_target),
-        EdgeKind::Resource,
-    )));
+    for expected in [active_target, helper_target] {
+        assert!(edges.contains(&(
+            NodeId::file(consumer.clone()),
+            NodeId::file(expected),
+            EdgeKind::Resource,
+        )));
+    }
     assert!(!edges.contains(&(
         NodeId::file(consumer),
         NodeId::file(unused_target),
         EdgeKind::Resource,
     )));
-    assert_eq!(diagnostics.len(), 1);
-    assert_eq!(diagnostics[0].line, 6);
+    let diagnostic_lines: Vec<usize> = diagnostics.iter().map(|d| d.line).collect();
+    assert_eq!(diagnostic_lines, vec![5, 12]);
 }

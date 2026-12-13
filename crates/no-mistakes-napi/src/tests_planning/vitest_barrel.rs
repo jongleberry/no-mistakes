@@ -63,6 +63,11 @@ fn tests_plan_json_distinguishes_vitest_data_and_initialization() {
             ".no-mistakes.yml",
             json!(["tests/panel.test.ts"]),
         ),
+        (
+            "src/panel-helper.txt",
+            ".no-mistakes.yml",
+            json!(["tests/panel.test.ts"]),
+        ),
         ("src/installed.txt", ".no-mistakes.yml", display.clone()),
         (
             "src/palette.json",

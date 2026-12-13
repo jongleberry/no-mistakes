@@ -1,51 +1,19 @@
-use std::cmp::Ordering;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct VersionTag {
     core: Vec<u64>,
-    prerelease: Option<Vec<PreIdent>>,
+    stage: ReleaseStage,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum ReleaseStage {
+    Prerelease(Vec<PreIdent>),
+    Release,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum PreIdent {
     Numeric(u64),
     Text(String),
-}
-
-impl Ord for PreIdent {
-    fn cmp(&self, other: &Self) -> Ordering {
-        match (self, other) {
-            (Self::Numeric(left), Self::Numeric(right)) => left.cmp(right),
-            (Self::Numeric(_), Self::Text(_)) => Ordering::Less,
-            (Self::Text(_), Self::Numeric(_)) => Ordering::Greater,
-            (Self::Text(left), Self::Text(right)) => left.cmp(right),
-        }
-    }
-}
-
-impl PartialOrd for PreIdent {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for VersionTag {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.core
-            .cmp(&other.core)
-            .then_with(|| match (&self.prerelease, &other.prerelease) {
-                (None, None) => Ordering::Equal,
-                (None, Some(_)) => Ordering::Greater,
-                (Some(_), None) => Ordering::Less,
-                (Some(left), Some(right)) => left.cmp(right),
-            })
-    }
-}
-
-impl PartialOrd for VersionTag {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
 }
 
 /// Parses `owner/repo[/path]@<40-char-sha>` while excluding local `./` and `docker://` refs.
@@ -118,23 +86,17 @@ pub(super) fn parse_version_comment(comment: &str) -> Option<(VersionTag, String
         }
         core.push(segment.parse::<u64>().ok()?);
     }
-    if core.is_empty() {
-        return None;
-    }
     while core.len() > 1 && core.last() == Some(&0) {
         core.pop();
     }
-    let prerelease = match prerelease_raw {
-        Some(raw) => Some(parse_prerelease(raw)?),
-        None => None,
+    let stage = match prerelease_raw {
+        Some(raw) => ReleaseStage::Prerelease(parse_prerelease(raw)?),
+        None => ReleaseStage::Release,
     };
-    Some((VersionTag { core, prerelease }, format!("# {body}")))
+    Some((VersionTag { core, stage }, format!("# {body}")))
 }
 
 fn parse_prerelease(raw: &str) -> Option<Vec<PreIdent>> {
-    if raw.is_empty() {
-        return None;
-    }
     let mut parts = Vec::new();
     for segment in raw.split('.') {
         if segment.is_empty()

@@ -1,6 +1,5 @@
 use crate::pinned_hash::yaml_uses::collect_action_uses;
 use crate::yaml_document::Document;
-use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::unanalyzable_source;
 use serde::Deserialize;
@@ -9,6 +8,7 @@ use std::path::Path;
 mod evaluate;
 mod parse;
 
+pub use crate::pinned_hash::build_exclude_globset;
 pub use evaluate::evaluate_pins;
 pub use parse::parse_action_pin;
 
@@ -43,16 +43,6 @@ pub struct ParsedYamlInput<'a> {
     pub incomplete_line: Option<usize>,
     pub recovery: Option<&'a Document>,
     pub content: &'a str,
-}
-
-pub fn build_exclude_globset(patterns: &[String]) -> GlobSet {
-    let mut builder = GlobSetBuilder::new();
-    for pat in patterns {
-        if let Ok(glob) = Glob::new(pat) {
-            builder.add(glob);
-        }
-    }
-    builder.build().unwrap_or_else(|_| GlobSet::empty())
 }
 
 pub fn is_workflow_or_action_path(rel: &str, path: &Path) -> bool {
@@ -135,5 +125,7 @@ fn collect_slice(
     }
 }
 
+#[cfg(test)]
+mod edge_tests;
 #[cfg(test)]
 mod tests;

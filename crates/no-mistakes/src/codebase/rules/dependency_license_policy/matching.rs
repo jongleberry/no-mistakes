@@ -2,13 +2,12 @@ use super::options::CompiledOptions;
 
 pub(super) fn is_req_denied(req: &spdx::LicenseReq, opts: &CompiledOptions) -> bool {
     let keys = req_match_keys(req, opts, false);
-    keys.iter().any(|key| {
-        opts.denied_license_ids.contains(key)
-            || opts
-                .denied_license_prefixes
-                .iter()
-                .any(|prefix| key.starts_with(prefix))
-    })
+    // Prefixes apply to the parsed term, never to synthesized legacy spellings.
+    keys.iter().any(|key| opts.denied_license_ids.contains(key))
+        || opts
+            .denied_license_prefixes
+            .iter()
+            .any(|prefix| keys[0].starts_with(prefix))
 }
 
 pub(super) fn req_match_keys(

@@ -461,3 +461,23 @@ fn legacy_gnu_exceptions_do_not_waive_only_or_with_requirements() {
     assert_eq!(diagnostics.findings.len(), 1);
     assert_eq!(diagnostics.findings[0].target.as_deref(), Some("only"));
 }
+
+#[test]
+fn only_prefix_does_not_deny_later_versions_via_a_synthetic_spelling() {
+    let opts = compile(Options {
+        input_path: "licenses.json".to_owned(),
+        denied_license_prefixes: vec!["GPL-3.0-only".to_owned()],
+        allow_deprecated_license_ids: true,
+        ..Options::default()
+    })
+    .unwrap();
+    let packages = [
+        pkg("only", "GPL-3.0-only"),
+        pkg("later", "GPL-3.0-or-later"),
+        pkg("legacy", "GPL-3.0+"),
+    ];
+    let mut diagnostics = AnalysisDiagnostics::default();
+    evaluate_packages("licenses.json", &packages, &opts, &mut diagnostics);
+    assert_eq!(diagnostics.findings.len(), 1);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("only"));
+}

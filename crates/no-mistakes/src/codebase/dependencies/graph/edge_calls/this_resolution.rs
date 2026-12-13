@@ -166,7 +166,10 @@ impl CallableFileIndex {
         let static_id = class.static_member_ids.get(member);
         let mut found = None;
         for id in ids {
-            if static_id == Some(id) {
+            if static_id == Some(id)
+                || class.static_getter_ids.get(member) == Some(id)
+                || class.static_setter_ids.get(member) == Some(id)
+            {
                 continue;
             }
             if found.is_some() {

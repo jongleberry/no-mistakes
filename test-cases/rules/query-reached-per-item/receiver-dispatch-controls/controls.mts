@@ -59,3 +59,24 @@ class Forwarding extends Runner {
   run(ids: number[]) { super.run(ids) }
 }
 new Forwarding().run([1, 2])
+
+abstract class GetterBase {
+  read() { return write() }
+  run(ids: number[]) {
+    for (const id of ids) this.read()
+  }
+}
+class GetterChild extends GetterBase {
+  static get read() { return 0 }
+  run(ids: number[]) { super.run(ids) }
+}
+new GetterChild().run([1, 2])
+
+abstract class Quiet {
+  read() { return 0 }
+  run(ids: number[]) {
+    for (const id of ids) this.read()
+  }
+}
+export class Live extends Quiet { read() { return write() } }
+new Live().run([1, 2])

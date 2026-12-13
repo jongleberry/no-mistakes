@@ -1,13 +1,19 @@
-// Only narrow a local abstract class with a single direct, constructed leaf.
+#[derive(Clone)]
+struct ConstructedReceivers {
+    bindings: Vec<(usize, String)>,
+    exclusive: bool,
+}
+
 // An extends transition is synthetic and cannot itself prove instantiation.
+// Only a non-exported abstract class with one private leaf can be narrowed.
 fn constructed_receivers(
     file: &TsFileFacts,
     bindings: &ScopedNameMap<CallableId>,
-) -> FxHashMap<CallableId, (usize, String)> {
+) -> FxHashMap<CallableId, ConstructedReceivers> {
     if file.abstract_classes.is_empty() {
         return fx_map();
     }
-    let mut children = fx_map();
+    let mut children: FxHashMap<_, Vec<_>> = fx_map();
     let mut constructed = fx_map();
     let exported: FxHashSet<_> = file
         .exported_bindings
@@ -15,6 +21,7 @@ fn constructed_receivers(
         .filter(|binding| binding.specifier.is_none())
         .map(|binding| binding.local.as_str())
         .collect();
+    let mut open = fx_set();
     for call in &file.function_calls {
         if call.invocation != InvocationKind::Construct {
             continue;
@@ -22,26 +29,36 @@ fn constructed_receivers(
         let Some(scope) = call.callee_binding_scope else {
             continue;
         };
-        let Some(id) = scoped_name(bindings, scope, &call.callee) else {
+        let Some(&id) = scoped_name(bindings, scope, &call.callee) else {
             continue;
         };
+        if exported.contains(call.callee.as_str()) {
+            open.insert(id);
+        }
         if let Some((child, _)) = class_base_owner(call) {
-            // Keep ancestry even for exported classes. A public intermediate
-            // class cannot prove a closed hierarchy for its own parent.
-            children
-                .entry(*id)
-                .and_modify(|only| *only = None)
-                .or_insert_with(|| (!exported.contains(call.callee.as_str())).then_some(child));
-        } else if !call.is_callback && !exported.contains(call.callee.as_str()) {
-            constructed.insert(*id, (scope, call.callee.as_str()));
+            children.entry(id).or_default().push(child);
+        } else if !call.is_callback {
+            constructed.insert(id, (scope, call.callee.as_str()));
         }
     }
     file.abstract_classes
         .iter()
         .filter_map(|base| {
-            let child = children.get(base).copied().flatten()?;
-            let &(scope, name) = constructed.get(&child)?;
-            (!children.contains_key(&child)).then(|| (*base, (scope, name.to_owned())))
+            let direct = children.get(base)?;
+            let exclusive = matches!(direct.as_slice(), [child]
+            if !open.contains(base) && !open.contains(child) && !children.contains_key(child));
+            let bindings = direct
+                .iter()
+                .filter_map(|id| constructed.get(id))
+                .map(|&(scope, name)| (scope, name.to_owned()))
+                .collect::<Vec<_>>();
+            (!bindings.is_empty()).then_some((
+                *base,
+                ConstructedReceivers {
+                    bindings,
+                    exclusive,
+                },
+            ))
         })
         .collect()
 }
@@ -52,10 +69,65 @@ impl CallableFileIndex {
         owner: &ClassBindingTarget,
         member: &str,
     ) -> Option<&ClassBindingTarget> {
-        let (scope, name) = owner.receiver.as_deref()?;
+        let receivers = owner.receiver.as_deref().filter(|r| r.exclusive)?;
+        let (scope, name) = receivers.bindings.first()?;
         let child = scoped_name(&self.class_bindings, *scope, name)?;
         // A super call preserves the receiver even if the caller was overridden.
-        // Only an instance override can replace the lexical target.
         self.instance_member_id(child, member).map(|_| child)
+    }
+
+    // An open hierarchy keeps its lexical edge as well as known constructed
+    // overrides. Retain one physical call site for effect and initializer proofs.
+    fn add_receiver_targets(
+        &self,
+        site: &mut ResolvedCallSite,
+        edges: &mut Vec<Edge>,
+        interner: &PathInterner,
+    ) {
+        let Some(member) = site.source_callee.strip_prefix("this.") else {
+            return;
+        };
+        let ResolvedCallTarget::RepositoryFunction { file, scope } = &site.target else {
+            return;
+        };
+        let Some((owner, false)) =
+            self.enclosing_this_class(site.caller.as_deref(), site.caller_id)
+        else {
+            return;
+        };
+        let Some(receivers) = owner.receiver.as_deref().filter(|r| !r.exclusive) else {
+            return;
+        };
+        let mut known = Vec::new();
+        for (binding, name) in &receivers.bindings {
+            let Some(child) = scoped_name(&self.class_bindings, *binding, name) else {
+                continue;
+            };
+            let Some(id) = self.instance_member_id(child, member) else {
+                continue;
+            };
+            let scope = format!("{}/{}", child.scope, member);
+            let node = NodeId::callable_in(interner, file, scope.clone(), id);
+            edges.push((site.source_node(interner), node.clone(), EdgeKind::Call));
+            known.push(ResolvedCallCandidate {
+                target: KnownCallTarget::RepositoryFunction {
+                    file: file.clone(),
+                    scope,
+                },
+                node: Some(node),
+            });
+        }
+        if !known.is_empty() {
+            known.push(ResolvedCallCandidate {
+                target: KnownCallTarget::RepositoryFunction {
+                    file: file.clone(),
+                    scope: scope.clone(),
+                },
+                node: site.target_node.take(),
+            });
+            site.target = ResolvedCallTarget::Alternatives(
+                ResolvedCallAlternatives::new(known, false).into(),
+            );
+        }
     }
 }

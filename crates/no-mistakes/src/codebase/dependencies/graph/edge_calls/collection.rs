@@ -61,7 +61,10 @@ fn collect_call_edges_for_core(
                 }
                 value_flow::collect_constructors(&resolution, file, &mut output);
                 for call in file.function_calls.iter().filter(|call| is_traversable_call(&index, call)) {
-                    let (edge, site) = resolution.resolve(call);
+                    let (edge, mut site) = resolution.resolve(call);
+                    if !file.abstract_classes.is_empty() {
+                        index.add_receiver_targets(&mut site, &mut output.edges, &edge_inputs.interner);
+                    }
                     output.edges.extend(edge);
                     output.sites.push(site);
                 }

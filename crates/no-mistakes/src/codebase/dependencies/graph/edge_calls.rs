@@ -43,7 +43,7 @@ struct ClassBindingTarget {
     /// A simple local `extends Base` relationship. Imported, computed, and
     /// expression bases intentionally stay unresolved here.
     local_base: Option<String>,
-    receiver: Option<Box<(usize, String)>>,
+    receiver: Option<Box<ConstructedReceivers>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

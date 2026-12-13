@@ -29,19 +29,22 @@ impl<'a> Projector<'a, '_> {
             _ => return None,
         };
         let mut origins = Vec::new();
-        (!self.owned_statements(&body.statements, depth + 1, &mut origins)?)
-            .then(|| PathOrigin::alternatives(origins))
+        if self.owned_statements(&body.statements, depth + 1, call.span.start, &mut origins)? {
+            return None;
+        }
+        Some(PathOrigin::alternatives(origins))
     }
 
     fn owned_statements(
         &mut self,
         statements: &[Statement<'a>],
         depth: usize,
+        invocation: u32,
         origins: &mut Vec<PathOrigin>,
     ) -> Option<bool> {
         let mut falls_through = true;
         for statement in statements {
-            falls_through &= self.owned_statement(statement, depth + 1, origins)?;
+            falls_through &= self.owned_statement(statement, depth + 1, invocation, origins)?;
         }
         Some(falls_through)
     }
@@ -50,6 +53,7 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         statement: &Statement<'a>,
         depth: usize,
+        invocation: u32,
         origins: &mut Vec<PathOrigin>,
     ) -> Option<bool> {
         if depth >= 16 || !self.take() {
@@ -57,7 +61,7 @@ impl<'a> Projector<'a, '_> {
         }
         match statement {
             Statement::ReturnStatement(returned) => {
-                let origin = self.origin(returned.argument.as_ref()?, depth + 1);
+                let mut origin = self.origin(returned.argument.as_ref()?, depth + 1);
                 if !(origin.anchor == PathAnchor::Temp
                     && origin.root_tails.is_empty()
                     && !origin.dynamic
@@ -65,22 +69,32 @@ impl<'a> Projector<'a, '_> {
                 {
                     return None;
                 }
+                if origin.temp_offset.is_some_and(|offset| {
+                    returned.span.start <= offset && offset < returned.span.end
+                }) {
+                    // A directly returned factory allocates once per helper call.
+                    // Captured and locally populated roots retain their identity.
+                    origin.temp_offset = Some(invocation);
+                }
                 origins.push(origin);
                 Some(false)
             }
             Statement::BlockStatement(block) => {
-                self.owned_statements(&block.body, depth + 1, origins)
+                self.owned_statements(&block.body, depth + 1, invocation, origins)
             }
             Statement::IfStatement(branch) => {
-                let consequent = self.owned_statement(&branch.consequent, depth + 1, origins)?;
+                let consequent =
+                    self.owned_statement(&branch.consequent, depth + 1, invocation, origins)?;
                 let alternate = match &branch.alternate {
-                    Some(alternate) => self.owned_statement(alternate, depth + 1, origins)?,
+                    Some(alternate) => {
+                        self.owned_statement(alternate, depth + 1, invocation, origins)?
+                    }
                     None => true,
                 };
                 Some(consequent || alternate)
             }
             Statement::ForOfStatement(looped) => {
-                self.owned_statement(&looped.body, depth + 1, origins)?;
+                self.owned_statement(&looped.body, depth + 1, invocation, origins)?;
                 Some(true)
             }
             Statement::VariableDeclaration(_) | Statement::ExpressionStatement(_) => Some(true),

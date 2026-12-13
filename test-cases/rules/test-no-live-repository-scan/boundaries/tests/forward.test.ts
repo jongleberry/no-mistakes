@@ -45,3 +45,7 @@ import { tmpdir } from "node:os";
 const files = (pattern: string) => globSync(pattern);
 const inside = (base: string) => files(join(base, "*.json"));
 inside(mkdtempSync(join(tmpdir(), "input-")));
+const tempFiles = (pattern: string) => globSync(pattern);
+const throughTemp = (base: string) => tempFiles(join(base, "*.json"));
+tempFiles("fixtures/*.json");
+throughTemp(join(mkdtempSync(join(tmpdir(), "tree-")), "{../src,ok}"));

@@ -106,6 +106,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
+          "file": "tests/forward.test.ts",
+          "import": "globSync",
+          "line": 48,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forward.test.ts:51 passes `join(mkdtempSync(join(tmpdir(), \"tree-\")), \"{../src,ok}\")`, a value forwarded through another parameter. Fix: pass an owned root from the caller that supplies that parameter. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const tempFiles = (pattern: string) => globSync(pattern);",
+          "target": "unresolved root"
+        },
+        {
           "file": "tests/native.test.ts",
           "import": "readdirSync",
           "line": 19,

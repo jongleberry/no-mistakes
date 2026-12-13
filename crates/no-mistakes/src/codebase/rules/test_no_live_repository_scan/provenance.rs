@@ -114,6 +114,9 @@ pub(super) fn classify_path(origin: Option<&PathOrigin>, fixture_dirs: &[&str], 
         };
     }
     if origin.anchor == PathAnchor::Temp && origin.root_tails.is_empty() {
+        if glob && origin.unsafe_node_glob_segments {
+            return Verdict::Unresolved("the glob can escape the owned temporary directory");
+        }
         if origin.segments.iter().any(|segment| segment == "..") {
             return Verdict::Unresolved("the path climbs out of the owned temporary directory");
         }

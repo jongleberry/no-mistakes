@@ -15,6 +15,28 @@ pub(crate) struct Patterns {
 }
 
 impl Patterns {
+    pub(crate) fn opaque_spread(
+        span: oxc_span::Span,
+        source: &str,
+        path: &Path,
+        key: &str,
+    ) -> Self {
+        let line = source[..span.start as usize]
+            .bytes()
+            .filter(|b| *b == b'\n')
+            .count()
+            + 1;
+        Self {
+            warnings: vec![PatternWarning {
+                path: path.to_owned(),
+                line,
+                property: key.to_owned(),
+                expression: span.source_text(source).to_owned(),
+            }],
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn parse(
         expression: &Expression<'_>,
         source: &str,

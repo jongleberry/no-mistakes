@@ -18,6 +18,7 @@ export interface PlaywrightOptions {
   root?: string;
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
   config?: string;
+  /** Root spreads apply in order. Standalone reports reject an unresolved final project list. */
   playwrightConfig?: string[];
   project?: string;
   /**

@@ -200,7 +200,9 @@ the direct literal in effect.
 An opaque `use` factory can replace either setting, so graph discovery cannot
 assume the root URL or test ID attribute still applies. If no project can be
 evaluated, graph discovery uses the runner's root scope so direct imports still
-count. Standalone Playwright commands still reject unresolved lists.
+count. Standalone Playwright commands still reject unresolved lists. Root
+object spreads follow property order. A known object without `projects`
+preserves the previous list, while a later list replaces it.
 
 Static `testMatch` and `testIgnore` accept string globs, RegExp literals, and
 arrays mixing both at the config root or within `projects`. Regexes match the

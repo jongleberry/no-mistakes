@@ -82,7 +82,20 @@ fn parse_program_partial(
         ));
     };
     let root_options = parse_options(root_object, source, path, &bindings)?;
-    let mut project_objects = project_objects(root_object);
+    if graph
+        .and_then(|(_, selected)| selected)
+        .zip(root_options.name.as_deref())
+        .is_some_and(|(want, name)| want != name)
+    {
+        return Ok((
+            PlaywrightConfig {
+                name: root_options.name,
+                projects: Vec::new(),
+            },
+            Vec::new(),
+        ));
+    }
+    let mut project_objects = project_objects(root_object, &bindings, graph.is_some());
     use oxc_ast::ast::ObjectPropertyKind;
     if graph.is_some()
         && root_object
@@ -137,12 +150,9 @@ fn parse_program_partial(
             }
         }
     }
-    if let Some((graph, _)) = graph.filter(|(_, selected)| {
-        selected
-            .zip(root_options.name.as_deref())
-            .is_none_or(|(want, name)| want == name)
-            && failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>())
-    }) {
+    if let Some((graph, _)) =
+        graph.filter(|_| failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>()))
+    {
         let (recovered, complete) = graph.resolve(
             program,
             root_object,

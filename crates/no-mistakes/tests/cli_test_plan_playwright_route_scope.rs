@@ -496,3 +496,4 @@ fn run_all_uses_discovered_config_paths_for_globs() {
         assert_eq!(plan["warnings"], json!([]));
     }
 }
+include!("cli_test_plan_playwright_route_scope/root_order.rs");

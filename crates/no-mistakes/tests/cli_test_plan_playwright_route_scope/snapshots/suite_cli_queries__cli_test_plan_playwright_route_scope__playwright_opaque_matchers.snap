@@ -1,0 +1,44 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_route_scope/root_order.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "warnings": [
+    "playwright.config.ts:3: Playwright testIgnore cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode).",
+    "playwright.config.ts:3: Playwright testMatch cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode)."
+  ],
+  "summary": {
+    "totalRoutes": 1,
+    "coveredRoutes": 1,
+    "uncoveredRoutes": 0,
+    "totalSelectors": 0,
+    "coveredSelectors": 0,
+    "uncoveredSelectors": 0,
+    "duplicateSelectors": 0,
+    "totalFetchApis": 0,
+    "coveredFetchApis": 0,
+    "uncoveredFetchApis": 0
+  },
+  "routes": [
+    {
+      "route": "/orders",
+      "file": "app/orders/page.tsx",
+      "covered": true,
+      "tests": [
+        "desktop/orders.pw.ts"
+      ],
+      "testsDetail": [
+        {
+          "file": "desktop/orders.pw.ts",
+          "name": "orders"
+        }
+      ],
+      "urls": [
+        "/orders"
+      ]
+    }
+  ],
+  "selectors": [],
+  "duplicateSelectors": [],
+  "fetchApis": []
+}

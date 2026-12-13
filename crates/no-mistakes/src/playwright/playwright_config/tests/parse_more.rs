@@ -168,3 +168,33 @@ fn parser_handles_ast_edge_shapes() {
         Some("data-test")
     );
 }
+
+#[test]
+fn root_spreads_select_the_last_possible_project_list() {
+    let load = |name| {
+        let source = fixture_source(&["ast-snippets", "playwright_config", name]);
+        parse(&source, Path::new("/repo"))
+    };
+    for file in [
+        "root-spread-list.ts",
+        "root-spread-restored.ts",
+        "root-spread-retries.ts",
+    ] {
+        assert_eq!(load(file).unwrap().projects[0].test_dir, "desktop");
+    }
+    assert_eq!(
+        load("root-spread-absent.ts").unwrap().projects[0].test_dir,
+        "."
+    );
+    for file in [
+        "root-spread-opaque.ts",
+        "root-spread-missing.ts",
+        "root-spread-cycle.ts",
+        "root-alias-cycle.ts",
+    ] {
+        assert!(load(file)
+            .err()
+            .expect(file)
+            .is::<super::super::UnresolvedProjects>());
+    }
+}

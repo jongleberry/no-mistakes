@@ -1,0 +1,68 @@
+#[test]
+fn playwright_root_spread_replaces_stale_route_edges() {
+    let name = "playwright-root-order";
+    let edges = report_for(name, &["playwright", "edges"]);
+    let graph = report_for(name, &["dependents", "app/orders/page.tsx"]);
+    assert_eq!(edges["edges"], json!([]));
+    assert_eq!(graph["files"], json!([]));
+    let tests = report_for(name, &["playwright", "tests"]);
+    insta::assert_snapshot!(
+        "playwright_root_spread",
+        serde_json::to_string_pretty(&json!({
+            "tests": tests, "edges": edges, "graph": graph,
+        }))
+        .unwrap()
+    );
+}
+
+#[test]
+fn playwright_root_spread_preserves_indirect_project_options() {
+    let fixture_name = "playwright-root-project-options";
+    let selectors = report_for(fixture_name, &["dependents", "app/save.tsx"]);
+    assert_eq!(selectors["files"][0]["path"], "desktop/home.spec.ts");
+    assert_eq!(selectors["files"][0]["via"], json!(["selector"]));
+    let graph = report_for(fixture_name, &["dependents", "app/orders/page.tsx"]);
+    assert_eq!(graph["files"], json!([]));
+    let plan = report_for(
+        fixture_name,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "desktop/home.spec.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "desktop/home.spec.ts"
+    );
+}
+
+#[test]
+fn playwright_opaque_matchers_keep_custom_extension_candidates() {
+    let name = "playwright-root-opaque-pattern";
+    let report = report_for(name, &["playwright", "edges"]);
+    assert_eq!(
+        report["edges"][0]["testFile"], "desktop/orders.pw.ts",
+        "{report}"
+    );
+    let root = fixture(name);
+    let output = run(&[
+        "playwright",
+        "check",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    insta::assert_snapshot!(
+        "playwright_opaque_matchers",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+    assert!(
+        report["warnings"].to_string().contains("testMatch"),
+        "{report}"
+    );
+}

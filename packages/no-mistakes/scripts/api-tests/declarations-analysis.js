@@ -192,3 +192,8 @@ test("analyzeProject deprecates the related report request", () => {
     /\/\*\* @deprecated Use "dependents" instead\. \*\/\s+type: "related";\s+id\?: string;\s+} & BatchedTraverseOptions/,
   );
 });
+
+test("Playwright report configuration accepts ordered config paths", () => {
+  const types = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
+  assert.match(types, /export interface PlaywrightOptions \{[^}]*playwrightConfig\?: string\[\];/);
+});

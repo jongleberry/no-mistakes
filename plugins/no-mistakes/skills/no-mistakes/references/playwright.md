@@ -12,6 +12,10 @@ prevent errors for a dynamic project list.
 
 ## When to use
 
+Place an explicit `projects` array after opaque root spreads so the selected
+list is known. Standalone reports follow inline and local object spreads in
+order. A later spread can replace an earlier list.
+
 Use `playwright check` before finishing any Next.js App Router or Playwright
 work — it validates that configured routes and selectors are covered by tests.
 It is run by `no-mistakes check` only when Playwright is configured in the

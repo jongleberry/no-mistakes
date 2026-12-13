@@ -61,34 +61,27 @@ pub(super) fn merge_project(
     }
 }
 
-pub(super) fn parse_options(
-    object: &oxc_ast::ast::ObjectExpression<'_>,
+pub(super) fn parse_options<'a>(
+    object: &'a oxc_ast::ast::ObjectExpression<'a>,
     source: &str,
     path: &Path,
-    bindings: &std::collections::BTreeMap<String, &oxc_ast::ast::Expression<'_>>,
+    bindings: &std::collections::BTreeMap<String, &'a oxc_ast::ast::Expression<'a>>,
 ) -> anyhow::Result<ParsedOptions> {
-    use super::ast_nav::{expression_config_object, method_property, property_expression};
+    use super::ast_nav::{expression_config_object, lookup, Property};
     use super::literals::{optional_string, required_string};
 
-    use oxc_span::GetSpan;
-    let property_start = |name| {
-        object
-            .properties
-            .iter()
-            .find_map(|property| {
-                let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property else {
-                    return None;
-                };
-                (crate::ast::property_key_name(&property.key).as_deref() == Some(name))
-                    .then_some(property.span().start)
-            })
-            .unwrap_or(object.span().start)
-    };
+    let property_expression =
+        |object: &'a oxc_ast::ast::ObjectExpression<'a>, key: &str| match lookup(
+            object, bindings, key,
+        ) {
+            Property::Value(p, _) => Some(&p.value),
+            _ => None,
+        };
     let use_object = property_expression(object, "use").and_then(|value| {
         let mut seen = std::collections::BTreeSet::new();
         expression_config_object(value, bindings, &mut seen)
     });
-    if method_property(object, "testDir").is_some() {
+    if matches!(lookup(object, bindings, "testDir"), Property::Accessor) {
         let project =
             property_expression(object, "name").and_then(|value| optional_string(value, source));
         anyhow::bail!(
@@ -100,6 +93,19 @@ pub(super) fn parse_options(
         );
     }
 
+    let patterns = |key: &'static str| match lookup(object, bindings, key) {
+        Property::Value(p, _) => Some(crate::playwright::test_patterns::Patterns::parse(
+            &p.value,
+            source,
+            path,
+            key,
+            p.span.start,
+        )),
+        Property::Unknown(span) => Some(crate::playwright::test_patterns::Patterns::opaque_spread(
+            span, source, path, key,
+        )),
+        _ => None,
+    };
     Ok(ParsedOptions {
         name: property_expression(object, "name").and_then(|value| optional_string(value, source)),
         test_dir: property_expression(object, "testDir")
@@ -118,24 +124,8 @@ pub(super) fn parse_options(
                 })
             })
             .transpose()?,
-        test_match: property_expression(object, "testMatch").map(|value| {
-            crate::playwright::test_patterns::Patterns::parse(
-                value,
-                source,
-                path,
-                "testMatch",
-                property_start("testMatch"),
-            )
-        }),
-        test_ignore: property_expression(object, "testIgnore").map(|value| {
-            crate::playwright::test_patterns::Patterns::parse(
-                value,
-                source,
-                path,
-                "testIgnore",
-                property_start("testIgnore"),
-            )
-        }),
+        test_match: patterns("testMatch"),
+        test_ignore: patterns("testIgnore"),
         base_url: use_object
             .and_then(|value| property_expression(value, "baseURL"))
             .or_else(|| property_expression(object, "baseURL"))

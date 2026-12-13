@@ -187,3 +187,80 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         .expect("unknown imported spread");
     assert!(error.is::<super::UnresolvedProjects>());
 }
+
+use super::{load_selected, GraphProjects};
+use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+use crate::codebase::ts_source::VisiblePathSnapshot;
+use std::path::Path;
+
+#[test]
+fn playwright_inline_root_spread_recovers_project_directory() {
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-mixed-projects/fixture"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let config = load_selected(
+        &root,
+        &["inline-root.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(config.projects[0].test_dir, "desktop");
+    assert_eq!(
+        config.projects[0].test_id_attribute.as_deref(),
+        Some("data-pw")
+    );
+}
+
+#[test]
+fn playwright_inherited_getter_rejects_graph_scope() {
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-mixed-projects/fixture"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let error = load_selected(
+        &root,
+        &["inherited-getter.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .err()
+    .expect("unsupported inherited directory");
+    assert!(error.to_string().contains("accessor for testDir"));
+}
+
+#[test]
+fn playwright_effective_directories_ignore_stale_and_unselected_options() {
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-mixed-projects/fixture"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    for file in ["ordered-root.config.ts", "ordered-project.config.ts"] {
+        for resolver in [None, Some(&graph)] {
+            let parsed =
+                load_selected(&root, &[file.into()], None, Some(&graph.sources), resolver).unwrap();
+            assert_eq!(parsed.projects[0].test_dir, "desktop");
+        }
+    }
+    let selected = load_selected(
+        &root,
+        &["inherited-getter.config.ts".into(), "web.config.ts".into()],
+        Some("web"),
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(selected.projects.len(), 2);
+}

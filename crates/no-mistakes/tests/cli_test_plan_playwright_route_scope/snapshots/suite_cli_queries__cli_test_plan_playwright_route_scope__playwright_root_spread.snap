@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_route_scope/root_order.rs
+expression: "serde_json::to_string_pretty(&json!({\n    \"tests\": tests, \"edges\": edges, \"graph\": graph,\n})).unwrap()"
+---
+{
+  "tests": {
+    "tests": []
+  },
+  "edges": {
+    "edges": []
+  },
+  "graph": {
+    "roots": [
+      "app/orders/page.tsx"
+    ],
+    "files": [],
+    "diagnostics": [],
+    "tsconfig_provenance": [
+      {
+        "importer": "app/orders/page.tsx",
+        "config": null,
+        "forced": false
+      }
+    ]
+  }
+}

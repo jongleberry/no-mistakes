@@ -20,6 +20,13 @@ checking only the root directory. Inline arrays of project objects work even
 when wrapped in parentheses or a TypeScript `as const` assertion. Aggregate
 `check` records unresolved selection in `incomplete`.
 
+A root object spread can supply or replace the project list. For example,
+`{ projects: [{ testDir: "browser" }], ...{ projects: [{ testDir: "desktop" }] } }`
+selects only desktop tests. A later unknown spread could replace the list,
+so standalone reports reject that selection. A final explicit list restores it. A spread that could replace
+`testMatch` or `testIgnore` still makes file matching uncertain. The coverage
+report warns and keeps possible matches, including custom test extensions.
+
 Shared options: `--root`, `--config`, repeatable `--playwright-config`,
 `--project`, `--app`, `--json`, `--assert-conditional-tests`,
 `--allow-skipped-tests`, `--assert-unique-test-ids`,

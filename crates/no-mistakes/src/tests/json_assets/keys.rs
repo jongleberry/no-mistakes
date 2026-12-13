@@ -3,6 +3,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct ChangedKey {
+    pub(super) object_ids: Vec<String>,
     pub(super) name: String,
     pub(super) spellings: BTreeSet<String>,
     pub(super) added: bool,
@@ -49,7 +50,7 @@ fn compare(
                 )?;
             }
             if !path.is_empty() && previous_count == changed.len() {
-                push_key(path, before.is_none(), changed);
+                changed.push(object_key(path, before.is_none()));
             }
         }
         _ if record_array(before) || record_array(after) => {
@@ -60,27 +61,38 @@ fn compare(
                 if old.get(key) != new.get(key) {
                     let mut child = path.to_vec();
                     child.push(key);
-                    push_key(&child, !old.contains_key(key), changed);
+                    changed.push(path_key(&child, !old.contains_key(key)));
                 }
             }
         }
         _ if path.is_empty() => bail!("JSON root does not contain identifiable keys"),
-        _ => push_key(path, before.is_none(), changed),
+        _ => changed.push(object_key(path, before.is_none())),
     }
     Ok(())
 }
 
-fn push_key(path: &[&str], added: bool, changed: &mut Vec<ChangedKey>) {
+fn object_key(path: &[&str], added: bool) -> ChangedKey {
+    let mut key = path_key(path, added);
+    // The first and last properties are already spellings. Keep interior
+    // properties intact because a dot can be part of the ID itself.
+    if let [_, interior @ .., _] = path {
+        key.object_ids = interior.iter().map(|id| (*id).to_owned()).collect();
+    }
+    key
+}
+
+fn path_key(path: &[&str], added: bool) -> ChangedKey {
     let name = path.join(".");
     let spellings = (1..=path.len())
         .map(|depth| path[..depth].join("."))
         .chain(path.last().map(|key| (*key).to_string()))
         .collect();
-    changed.push(ChangedKey {
+    ChangedKey {
+        object_ids: Vec::new(),
         name,
         spellings,
         added,
-    });
+    }
 }
 
 fn record_array(value: Option<&Value>) -> bool {

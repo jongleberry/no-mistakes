@@ -476,6 +476,11 @@ If the loader maps IDs to aliases, set `keyJoin` to an ordered list of
 `{ file, recordKey, select }` steps. Each JSON array maps matching string
 fields to the next keys. See the [join example](docs/configuration/test-plan.md#json-assets).
 
+For wrapped objects, match the original property name, including any dots.
+If a `json-asset-key-fallback` warning reports an ambiguous object ID, check
+the first join table for competing keys on the same path, such as both
+`messages` and `a` for `{"messages":{"a":{"value":"Sky"}}}`.
+
 Opt in for each repository-relative JSON path whose consumers use keys
 independently. Object keys can be nested. Arrays of records use a unique
 string field to identify each record, with `id` as the default.

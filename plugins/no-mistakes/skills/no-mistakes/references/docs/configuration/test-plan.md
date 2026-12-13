@@ -342,6 +342,14 @@ the old and new selected values of changed rows and runs the remaining
 steps. Missing files, invalid arrays or missing string fields keep whole-file
 selection and produce a `json-asset-key-fallback` warning naming the step.
 
+For an object such as `{"messages":{"a.b":{"value":"Sky"}}}`, an edit to
+`value` can reach a join row keyed by `a.b`. Keeping the original property
+name avoids confusing a literal dot with a nesting boundary. If multiple
+keys match the same deeply nested object edit, the planner cannot tell
+which key identifies the record. It keeps whole-file selection and emits
+a `json-asset-key-fallback` warning. An unmapped array record still
+contributes no aliases.
+
 An opt-in `testPlan.jsonAssets` policy identifies JSON files whose consumers
 look up individual keys. Vitest, Playwright, Jest, and combined test plans use
 the change diff to follow those lookups into affected tests. A translation

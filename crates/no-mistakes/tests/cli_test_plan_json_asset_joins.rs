@@ -117,7 +117,7 @@ fn json_asset_joins_preserve_duplicate_alias_order_and_check_unmapped_readers() 
 
 #[test]
 fn json_asset_joins_match_nested_object_and_wrapped_record_spellings() {
-    for shape in ["nested", "wrapped"] {
+    for shape in ["nested", "wrapped", "wrapped-object"] {
         let fixture = gitignore_fixture::materialize_saved(FIXTURE);
         let root = fixture.path();
         std::fs::copy(
@@ -138,4 +138,34 @@ fn json_asset_joins_match_nested_object_and_wrapped_record_spellings() {
         );
         assert_eq!(result["warnings"], json!([]));
     }
+}
+
+#[test]
+fn json_asset_joins_preserve_dotted_object_ids_and_warn_on_wrapper_collisions() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    let copy = |from: &str, to: &str| std::fs::copy(root.join(from), root.join(to)).unwrap();
+    copy("wrapped-object-reader.txt", "reader.ts");
+    copy("wrapped-object.txt", "catalog/translations/en.json");
+    copy("colliding-copies.txt", "catalog/copies.json");
+    let ambiguous = plan(root, Some("vitest"), &["--diff", "wrapped-object.diff"]);
+    let disabled = plan(
+        root,
+        Some("vitest"),
+        &["--diff", "wrapped-object.diff", "--config", "disabled.yml"],
+    );
+    assert_eq!(selected(&ambiguous), selected(&disabled));
+    super::assert_fallback(
+        &ambiguous,
+        "catalog/translations/en.json",
+        "ambiguous JSON object ID",
+    );
+    insta::assert_snapshot!("ambiguous_object_join", ambiguous["warnings"].to_string());
+
+    copy("dotted-object.txt", "catalog/translations/en.json");
+    copy("dotted-copies.txt", "catalog/copies.json");
+    copy("dotted-aliases.txt", "catalog/aliases.json");
+    let dotted = plan(root, Some("vitest"), &["--diff", "dotted-object.diff"]);
+    assert_eq!(selected(&dotted), json!(["blue.test.ts", "sky.test.ts"]));
+    assert_eq!(dotted["warnings"], json!([]));
 }

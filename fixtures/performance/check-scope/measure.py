@@ -23,6 +23,7 @@ def materialize(root):
         destination = root / "src" / str(index)
         shutil.copytree(HELPERS / "src", destination)
         shutil.copyfile(REPLAY / "src/query.ts", destination / "replay.ts")
+    shutil.copy(HERE / "entry.mts", root / "src/1")
 
 
 def measure(binary, root, jobs, skip_insert):
@@ -37,6 +38,13 @@ def measure(binary, root, jobs, skip_insert):
     if result.returncode != 1:
         raise SystemExit(f"unexpected check exit {result.returncode}")
     report = json.loads(result.stdout)
+    dependencies = [
+        (finding["file"], finding["target"])
+        for finding in report["rules"]
+        if finding["rule"] == "forbidden-dependencies"
+    ]
+    if dependencies != [("src/1/entry.mts", "src/2/helpers.mts")]:
+        raise SystemExit(f"unexpected forbidden dependencies: {dependencies}")
     digest = hashlib.sha256(result.stdout).hexdigest()
     print(f"jobs={jobs} skip_insert={skip_insert} findings={len(report['rules'])} "
           f"advisories={len(report['advisories'])} sha256={digest}", flush=True)

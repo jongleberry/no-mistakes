@@ -2,7 +2,8 @@
 
 This workload separates worker scaling from the cost of adding a max-effort
 SQL consumer to low-effort checks. Each copy keeps helper imports local.
-The graph rule crosses the copy boundary. The insert rule reads a shared
+Each run verifies that `src/1/entry.mts` reaches the forbidden file
+`src/2/helpers.mts` through `src/2/query.mts`. The insert rule reads a shared
 schema with a statement trigger, so excluding the schema can hide a finding
 even when the file containing the insert stays in scope.
 

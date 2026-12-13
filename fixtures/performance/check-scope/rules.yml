@@ -29,7 +29,7 @@ rules:
   - rule: forbidden-dependencies
     scope: repository
     options:
-      roots: [src/1/query.mts]
+      roots: [src/1/entry.mts]
       forbiddenFiles: [src/2/helpers.mts]
   - rule: postgres-idempotent-insert
     scope: repository

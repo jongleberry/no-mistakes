@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {"columns": {
+      "event_id": {"nullable": true, "dataType": "integer", "ordinalPosition": 1},
+      "details": {"nullable": true, "dataType": "text", "ordinalPosition": 2},
+      "label": {"nullable": true, "dataType": "text", "ordinalPosition": 3}
+    }},
+    "owners": {"columns": {
+      "event_id": {"nullable": true, "dataType": "integer", "ordinalPosition": 1},
+      "label": {"nullable": true, "dataType": "text", "ordinalPosition": 2},
+      "details": {"nullable": true, "dataType": "text", "ordinalPosition": 3}
+    }}
+  },
+  "views": {
+    "event_rows": {"definition": "SELECT e.event_id, e.details FROM events e JOIN owners o USING (event_id) WHERE e.details IS NOT NULL"}
+  }
+}

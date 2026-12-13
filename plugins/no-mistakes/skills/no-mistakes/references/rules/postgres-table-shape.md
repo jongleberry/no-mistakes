@@ -549,7 +549,11 @@ the application’s repository or project file inventory. Use
   or qualify the table explicitly. For a joined `SELECT e.*`, keep the
   original table layout in the migration history. PostgreSQL exports the
   creation-time column list, so adding later columns to the saved definition
-  changes its reads. A literal `pg_catalog.text('on')` can appear in the
+  changes its reads. For a two-input `NATURAL JOIN`, include both original
+  column layouts. A bare non-key name in `WHERE` must belong to exactly one
+  input at creation. Keep the matching source qualifier in the exported
+  filter, even when the same column appears in the projection.
+  A literal `pg_catalog.text('on')` can appear in the
   export as `'on'::text`. Keep actual routine calls in the export.
   A possibly surviving view after a cascade remains an evidence gap until
   the catalog provides a compatible definition or establishes its absence.

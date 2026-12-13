@@ -43,6 +43,7 @@ pub(super) fn matching_reads(
 #[derive(Default, PartialEq, Eq)]
 struct Reads {
     expressions: BTreeSet<(RelationKey, Option<String>)>,
+    filters: BTreeSet<(RelationKey, Option<String>)>,
     using: BTreeSet<String>,
     sources: BTreeSet<RelationKey>,
 }
@@ -95,6 +96,9 @@ fn reads(
         reads: evidence,
         bare_rows: BTreeSet::new(),
         entered: false,
+        filter: select.selection.as_ref(),
+        inside_filter: false,
+        owners: authored.then_some(&bindings.filter_owners),
     };
     query
         .visit_erased(&mut visitor)
@@ -142,4 +146,17 @@ fn source(
     }
     let row = alias.is_none() && bindings.row_sources.contains(&key);
     Some((qualifier, key, row))
+}
+
+pub(super) fn filter_owners(
+    view: &super::SchemaView,
+    bindings: &Bindings<'_>,
+) -> BTreeMap<String, RelationKey> {
+    view.natural_filter_owners
+        .iter()
+        .map(|(name, source)| {
+            let owner = bindings.renames.get(source).unwrap_or(source);
+            (name.clone(), owner.clone())
+        })
+        .collect()
 }

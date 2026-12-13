@@ -216,3 +216,20 @@ fn creation_view_reads_check_json_snapshot() {
         ])
     );
 }
+
+#[test]
+fn natural_filter_reads_check_json_snapshot() {
+    use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path("postgres-table-shape", "fixture", "natural-filter-reads");
+    let report = assert_saved_fixture_report(
+        "postgres_natural_filter_reads",
+        &[("matching", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = report["matching"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2, "{report}");
+    assert_eq!(rules[0]["target"], "column:owners.label");
+    assert_eq!(rules[1]["target"], "column:events.label");
+}

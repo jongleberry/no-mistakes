@@ -41,6 +41,7 @@ export interface PostgresTableShapeOptions {
   schemaCatalogPath?: string;
   sqlInclude?: string[];
   reportUnreferencedObjects?: boolean;
+  /** Compare view filters against their creation-time column owners when checking writes. */
   reportWriteOnlyColumns?: boolean;
   reportDiscriminantTriggers?: boolean;
   reportDuplicateCountOwners?: boolean;

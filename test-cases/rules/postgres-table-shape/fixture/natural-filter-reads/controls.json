@@ -1,0 +1,8 @@
+{
+  "owner": "SELECT e.event_id, e.details FROM events e JOIN owners o USING (event_id) WHERE o.label IS NOT NULL",
+  "wrong_label": "SELECT e.event_id, e.details FROM events e JOIN owners o USING (event_id) WHERE e.label IS NOT NULL",
+  "wrong_details": "SELECT e.event_id, e.details FROM events e JOIN owners o USING (event_id) WHERE o.details IS NOT NULL",
+  "dropped": "SELECT e.event_id, e.details FROM events e JOIN owners o USING (event_id)",
+  "ambiguous": "SELECT e.event_id, e.details FROM events e JOIN owners o USING (event_id) WHERE details IS NOT NULL",
+  "missing": "SELECT e.event_id FROM events e JOIN owners o USING (event_id) WHERE e.unknown_value IS NOT NULL"
+}

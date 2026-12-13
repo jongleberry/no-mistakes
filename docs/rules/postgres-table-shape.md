@@ -52,6 +52,13 @@ such as `pg_jobs`, the original search path and a system inventory must also
 rule out an earlier system table. A real collision such as `pg_class` cannot
 be resolved to the application table on the strength of its columns alone.
 
+For a two-table `NATURAL JOIN`, PostgreSQL can export a bare filter such as
+`WHERE details IS NOT NULL` as `WHERE e.details IS NOT NULL`. If only
+`events e` had `details` when the view was created, the two filters read the
+same column. Adding `details` to `owners o` later cannot make an export
+that reads `o.details` match. This applies to both `SELECT e.*` and an
+explicit column list.
+
 For system-only views, PostgreSQL can store `pg_catalog.text('on')` as
 `'on'::text`. Both spellings represent the same literal conversion. A real
 routine call such as `pg_catalog.text(true)` still counts as a call.

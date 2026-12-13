@@ -5,14 +5,17 @@ use sqlparser::ast::{Expr, FunctionArguments, ObjectName, Query, Visitor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
-pub(super) struct ColumnReads {
+pub(super) struct ColumnReads<'a> {
+    pub(super) filter: Option<&'a Expr>,
+    pub(super) inside_filter: bool,
+    pub(super) owners: Option<&'a BTreeMap<String, RelationKey>>,
     pub(super) sources: BTreeMap<String, (RelationKey, bool)>,
     pub(super) reads: Reads,
     pub(super) bare_rows: BTreeSet<String>,
     pub(super) entered: bool,
 }
 
-impl ColumnReads {
+impl ColumnReads<'_> {
     fn row_argument(&self, name: &ObjectName) -> Option<RelationKey> {
         let (table, qualifier) = name.0.split_last()?;
         let (key, _) = self.sources.get(&ident_key(table.as_ident()?))?;
@@ -35,6 +38,15 @@ impl ColumnReads {
         match expr {
             Expr::Identifier(ident) => {
                 let name = ident_key(ident);
+                if self.inside_filter && self.sources.len() == 2 {
+                    if let Some(owner) = self.owners.and_then(|owners| owners.get(&name)) {
+                        return self
+                            .reads
+                            .sources
+                            .contains(owner)
+                            .then(|| (owner.clone(), Some(name)));
+                    }
+                }
                 if let Some((key, true)) = self.sources.get(&name) {
                     self.bare_rows.insert(name);
                     return Some((key.clone(), None));
@@ -59,7 +71,7 @@ impl ColumnReads {
     }
 }
 
-impl Visitor for ColumnReads {
+impl Visitor for ColumnReads<'_> {
     type Break = ();
 
     fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
@@ -70,7 +82,17 @@ impl Visitor for ColumnReads {
         ControlFlow::Continue(())
     }
 
+    fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if self.filter.is_some_and(|filter| std::ptr::eq(filter, expr)) {
+            self.inside_filter = false;
+        }
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if self.filter.is_some_and(|filter| std::ptr::eq(filter, expr)) {
+            self.inside_filter = true;
+        }
         match expr {
             // Parenthesized arguments expose the wildcard as a nested expression.
             Expr::QualifiedWildcard(name, _) => return self.record_row(name),
@@ -95,6 +117,10 @@ impl Visitor for ColumnReads {
                 return ControlFlow::Break(());
             };
             if !read.1.as_ref().is_some_and(|name| merged(self, name)) {
+                // Projection reads must not mask a dropped or changed filter.
+                if self.inside_filter {
+                    self.reads.filters.insert(read.clone());
+                }
                 self.reads.expressions.insert(read);
             }
         }

@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "matching": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:owners.label: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.owners (event_id integer, label text);",
+          "target": "column:owners.label"
+        },
+        {
+          "file": "zz-later.sql",
+          "line": 2,
+          "message": "zz-later.sql: column:events.label: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "ALTER TABLE public.events ADD COLUMN label text;",
+          "target": "column:events.label"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

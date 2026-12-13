@@ -98,7 +98,7 @@ pub(in crate::schema_state::replay) fn create(
         .first()
         .filter(|_| dependencies.len() == 1)
         .and_then(|key| columns::direct_columns(&create.query, &state.relations[key]));
-    let natural_join_columns = dependencies_complete
+    let natural_join = dependencies_complete
         .then(|| columns::natural_join_columns(&create.query, state, &dependencies))
         .flatten();
     let comment = previous.and_then(|old| old.comment.clone());
@@ -130,11 +130,7 @@ pub(in crate::schema_state::replay) fn create(
             possible_replacement_parents: Default::default(),
             schema,
             name: create.name.name.clone(),
-            kind: if create.materialized {
-                SchemaRelationKind::MaterializedView
-            } else {
-                SchemaRelationKind::View
-            },
+            kind: view_kind(create.materialized),
             temporary,
             foreign_server: None,
             partition_rename: None,
@@ -161,7 +157,8 @@ pub(in crate::schema_state::replay) fn create(
                     .and_then(|_| wildcard::recovery_layout(state, create, known_path)),
                 definition,
                 direct_columns,
-                natural_join_columns,
+                natural_join_columns: natural_join.as_ref().map(|join| join.keys.clone()),
+                natural_filter_owners: natural_join.map(|join| join.owners).unwrap_or_default(),
                 type_dependencies: types.named_types,
                 type_candidates: types.candidates,
                 type_candidate_search_path,

@@ -5,7 +5,7 @@ use crate::schema_state::call_arguments::named_argument_label_addresses;
 use sqlparser::ast::{Expr, FunctionArguments, Query, Visitor};
 use std::{collections::BTreeSet, ops::ControlFlow};
 
-pub(super) fn collect(query: &Query) -> Option<BTreeSet<String>> {
+pub(super) fn collect(query: &impl sqlparser::ast::Visit) -> Option<BTreeSet<String>> {
     let mut visitor = Columns::default();
     query
         .visit_erased(&mut visitor)

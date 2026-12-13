@@ -1,7 +1,6 @@
 use super::model::SchemaProvenance;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-
 mod conditional_rename;
 mod functions;
 pub(crate) mod view_calls;
@@ -33,6 +32,8 @@ pub struct SchemaView {
     pub(crate) conditional_renames: BTreeSet<ConditionalRename>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub natural_join_columns: Option<BTreeSet<String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub natural_filter_owners: BTreeMap<String, (String, String)>,
     // A possible expansion is evidence for catalog comparison only, never a binding.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) wildcard_layout: Option<(String, String, Vec<String>)>,

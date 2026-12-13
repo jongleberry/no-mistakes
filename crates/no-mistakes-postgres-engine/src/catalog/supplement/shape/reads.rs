@@ -98,6 +98,7 @@ struct Bindings<'a> {
     schemas: BTreeMap<&'a str, &'a str>,
     renames: BTreeMap<RelationKey, RelationKey>,
     row_sources: BTreeSet<RelationKey>,
+    filter_owners: BTreeMap<String, RelationKey>,
 }
 
 fn matching_relations<'a>(
@@ -144,6 +145,7 @@ fn matching_relations<'a>(
         // Qualified and unqualified references can identify the same relation.
         matched.insert(relation);
     }
+    bindings.filter_owners = renamed::filter_owners(view, &bindings);
     matched.into_iter().eq(observed.iter()).then_some(bindings)
 }
 

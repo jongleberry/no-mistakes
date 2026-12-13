@@ -258,6 +258,13 @@ fn playwright_directories_reject_only_effective_accessors() {
             matches!(file, "project.ts" | "spread.ts")
         );
     }
+    for file in ["reassigned.ts", "reassigned-root.ts"] {
+        assert!(parse(file)
+            .err()
+            .expect(file)
+            .to_string()
+            .contains("testDir"));
+    }
     let error = parse("dynamic.ts")
         .err()
         .expect("inherited dynamic testDir");

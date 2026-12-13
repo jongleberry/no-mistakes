@@ -1,4 +1,4 @@
-use super::{import_bindings, objects, shared, top_level_function_bodies, Ctx, Options};
+use super::{import_bindings, objects, top_level_function_bodies, Ctx, Options};
 use crate::codebase::ts_resolver::ImportResolution;
 use anyhow::Result;
 use oxc_ast::ast::{ObjectExpression, Program};
@@ -31,7 +31,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
     let mut ctx = Ctx {
         is_test_object: false,
         source,
-        bindings: shared::top_level_object_bindings(program),
+        bindings: super::stable_bindings(program, graph),
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver,
@@ -41,9 +41,6 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
         object_seen: &mut object_seen,
         reassigned: BTreeSet::new(),
     };
-    if graph {
-        crate::playwright::playwright_config::exclude_written(program, &mut ctx.bindings);
-    }
     let mut options = objects::project_object_options(object, &mut ctx)?;
     if graph {
         // An unreadable root directory only affects projects inheriting it.

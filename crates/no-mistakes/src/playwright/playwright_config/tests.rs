@@ -124,6 +124,11 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     ] {
         assert_eq!(load(file).unwrap().projects[0].test_dir, dir, "{file}");
     }
+    assert!(load("reassigned-directory.config.ts")
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("testDir"));
     assert!(load("override.config.ts")
         .err()
         .unwrap()

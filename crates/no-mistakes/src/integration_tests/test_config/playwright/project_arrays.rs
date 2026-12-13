@@ -28,6 +28,8 @@ mod calls {
         )
     }
 }
+mod bindings;
+use bindings::stable_bindings;
 mod exports;
 mod function_returns;
 mod imports;
@@ -70,7 +72,13 @@ fn project_options_inner(
     let mut ctx = Ctx {
         is_test_object: false,
         source,
-        bindings: shared::top_level_object_bindings(program),
+        bindings: stable_bindings(
+            program,
+            object
+                .properties
+                .iter()
+                .any(|p| matches!(p, oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_))),
+        ),
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver,
@@ -80,13 +88,6 @@ fn project_options_inner(
         object_seen: &mut object_seen,
         reassigned: BTreeSet::new(),
     };
-    if object
-        .properties
-        .iter()
-        .any(|p| matches!(p, oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_)))
-    {
-        crate::playwright::playwright_config::exclude_written(program, &mut ctx.bindings);
-    }
     root_spreads::project_options(object, &mut ctx)
 }
 

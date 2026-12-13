@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/**"]
+    options:
+      max: 4
+      fileMax: 3
+      thresholds:
+        - paths: ["src/override.rs"]
+          fileMax: 4
+      baselineFile: baseline.json

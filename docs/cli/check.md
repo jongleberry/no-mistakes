@@ -34,7 +34,7 @@ Use `github-actions-no-required-pr-path-filters` for workflows that supply requi
 Declare the workflow paths and keep path selection inside the workflow.
 See [the rule](../rules/github-actions-no-required-pr-path-filters.md).
 
-Enable [`complexity`](../rules/complexity.md) to enforce per-function McCabe
+Enable [`complexity`](../rules/complexity.md) to enforce per-function and optional per-file (`fileMax`) McCabe
 cyclomatic complexity caps across TS/JS (reusing the shared `oxc` parse) and
 Rust (`syn`), with per-folder `thresholds`, committed `baselineFile` and inline
 `exceptions` ratchets, and optional `countOptionalChaining`.

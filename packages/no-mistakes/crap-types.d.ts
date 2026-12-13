@@ -16,7 +16,12 @@ export type CrapScope =
 export type CrapUnknownCoverage = "unanalyzable" | "complexity";
 
 /** Options for the opt-in CRAP check rule. */
-export interface CrapRuleOptions extends Omit<ComplexityRuleOptions, "max"> {
+export interface CrapRuleOptions extends Omit<
+  ComplexityRuleOptions,
+  "max" | "fileMax" | "thresholds"
+> {
+  /** Folder overrides for the per-function score ceiling. */
+  thresholds?: { paths: string[]; max: number }[];
   /** Default score ceiling (30). */
   max?: number;
   /** Repository-relative LCOV report paths. */

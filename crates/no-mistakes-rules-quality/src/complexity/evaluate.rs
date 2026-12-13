@@ -1,4 +1,5 @@
 use super::options::{CompiledComplexityOptions, RULE_ID};
+use super::total::{check_total, FILE_SYMBOL};
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
@@ -36,6 +37,7 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
 
     for input in request.files {
         if input.unanalyzable.is_empty() {
+            check_total(&request, input, &mut diagnostics);
             analyzed_files.insert(input.file.as_str());
         }
         for mut unanalyzable in input.unanalyzable.iter().cloned() {
@@ -96,7 +98,10 @@ fn append_stale_baseline_findings(
 ) {
     for indexed in request.baseline.entries() {
         let entry = &indexed.entry;
-        if !analyzed_files.contains(entry.file.as_str()) || !(request.in_scope)(&entry.file) {
+        if entry.symbol == FILE_SYMBOL
+            || !analyzed_files.contains(entry.file.as_str())
+            || !(request.in_scope)(&entry.file)
+        {
             continue;
         }
         let threshold = request.options.threshold_for(&entry.file);

@@ -38,7 +38,8 @@ fn compile_options_validates_thresholds_and_exceptions() {
     assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
         thresholds: vec![FolderThreshold {
             paths: vec![],
-            max: 10,
+            max: Some(10),
+            file_max: None,
         }],
         ..Default::default()
     })
@@ -47,7 +48,8 @@ fn compile_options_validates_thresholds_and_exceptions() {
     assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
         thresholds: vec![FolderThreshold {
             paths: vec!["src/**".to_string()],
-            max: 0,
+            max: Some(0),
+            file_max: None,
         }],
         ..Default::default()
     })
@@ -56,7 +58,8 @@ fn compile_options_validates_thresholds_and_exceptions() {
     assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
         thresholds: vec![FolderThreshold {
             paths: vec!["   ".to_string()],
-            max: 10,
+            max: Some(10),
+            file_max: None,
         }],
         ..Default::default()
     })
@@ -65,7 +68,8 @@ fn compile_options_validates_thresholds_and_exceptions() {
     assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
         thresholds: vec![FolderThreshold {
             paths: vec!["[invalid".to_string()],
-            max: 10,
+            max: Some(10),
+            file_max: None,
         }],
         ..Default::default()
     })
@@ -108,11 +112,13 @@ fn folder_thresholds_apply_first_match_and_fallback_to_default() {
         thresholds: vec![
             FolderThreshold {
                 paths: vec!["src/parsers/**".to_string()],
-                max: 25,
+                max: Some(25),
+                file_max: None,
             },
             FolderThreshold {
                 paths: vec!["src/**".to_string()],
-                max: 8,
+                max: Some(8),
+                file_max: None,
             },
         ],
         ..Default::default()

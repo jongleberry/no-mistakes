@@ -5,14 +5,16 @@ export interface ComplexityFolderThreshold {
   /** Repository-relative glob patterns selecting files for this threshold. */
   paths: string[];
   /** Maximum allowed cyclomatic complexity for functions in matched files. */
-  max: number;
+  max?: number;
+  /** Maximum sum of all function scores. Supply max, fileMax, or both. */
+  fileMax?: number;
 }
 
-/** One grandfathered function ceiling in a complexity baseline or inline `exceptions` list. */
+/** One grandfathered function or file ceiling in a complexity baseline or inline `exceptions` list. */
 export interface ComplexityBaselineEntry {
   /** Normalized repository-relative slash path to the file. */
   file: string;
-  /** Function or method name as reported by `complexity`. */
+  /** Function or method name, or `<file>` for the total. */
   symbol: string;
   /** Maximum allowed cyclomatic complexity for this symbol. */
   max: number;
@@ -30,11 +32,13 @@ export interface ComplexityBaseline {
 export interface ComplexityRuleOptions {
   /** Default maximum cyclomatic complexity per function (default: `15`). */
   max?: number;
-  /** Ordered per-folder overrides; the first matching entry applies. */
+  /** Optional positive complexity ceiling per fully analyzed file. */
+  fileMax?: number;
+  /** First matching override for each limit wins independently. */
   thresholds?: ComplexityFolderThreshold[];
   /** Repository-relative path to a committed complexity baseline JSON file. */
   baselineFile?: string;
-  /** Inline per-function baseline exceptions. */
+  /** Inline function or file baseline exceptions. */
   exceptions?: ComplexityBaselineEntry[];
   /** Count TS/JS optional chaining (`?.`) as a decision point (default: `false`). */
   countOptionalChaining?: boolean;

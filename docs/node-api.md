@@ -15,7 +15,7 @@ other failing check channels.
 
 The opt-in [`complexity`](rules/complexity.md) rule runs through async `check()`
 and `analyzeProject()` check reports, sharing the CLI's single-parse TS/JS
-walk, Rust `syn` walk, per-folder `thresholds`, `baselineFile`/`exceptions`
+walk, Rust `syn` walk, optional `fileMax` total, per-folder `thresholds`, `baselineFile`/`exceptions`
 ratchet, and `countOptionalChaining` toggle. Call async `complexity(options)`
 (`complexityJson`) to retrieve raw per-function `ComplexityReport` metrics
 directly; `ComplexityRuleOptions`, `ComplexityFolderThreshold`,

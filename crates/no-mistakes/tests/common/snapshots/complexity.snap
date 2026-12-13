@@ -88,6 +88,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "file-total": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/over.ts",
+          "line": 1,
+          "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const magnitude = (x: number) => x < 0 ? -x : x; // no-mistakes-disable-line complexity",
+          "target": "complexity"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/grown.ts",
+          "line": 0,
+          "message": "file cyclomatic complexity 5 exceeds baseline limit 4. Top contributors: `clamp` (3), `magnitude` (2). Simplify branching or move independent responsibilities to another file",
+          "rule": "complexity",
+          "target": "<file>"
+        },
+        {
+          "file": "src/over.ts",
+          "line": 0,
+          "message": "file cyclomatic complexity 4 exceeds fileMax 3. Top contributors: `clamp` (2), `magnitude` (2). Simplify branching or move independent responsibilities to another file",
+          "rule": "complexity",
+          "target": "<file>"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "invalid-baseline": {
     "exitCode": 1,
     "report": {

@@ -2,6 +2,7 @@
 
 mod evaluate;
 mod options;
+mod total;
 
 pub use evaluate::{evaluate, EvaluateRequest, FileComplexityInput};
 pub use options::{

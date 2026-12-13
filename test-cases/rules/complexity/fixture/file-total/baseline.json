@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "src/unchanged.ts", "symbol": "<file>", "max": 4 },
+    { "file": "src/grown.ts", "symbol": "<file>", "max": 4 }
+  ]
+}

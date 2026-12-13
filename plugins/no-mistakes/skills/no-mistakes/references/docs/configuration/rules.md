@@ -104,8 +104,10 @@ project-relative components alongside export-kind selections. Use a top-level
 
 [`complexity`](../../rules/complexity.md#options-and-defaults) caps per-function McCabe
 cyclomatic complexity for TS/JS (from the shared `oxc` parse) and Rust (`syn`).
-Configure `options.max` (default `15`), ordered per-folder `options.thresholds`
-(`paths` and `max`), optional `options.baselineFile` and inline
+Configure `options.max` (default `15` per function) and optional `options.fileMax`
+(sum of all function scores). Ordered `options.thresholds` use `paths` and
+either or both positive limits. The first match for each limit wins.
+Use `symbol: "<file>"` for file totals in `options.baselineFile` and inline
 `options.exceptions` ratchets, and `options.countOptionalChaining` (default
 `false`).
 

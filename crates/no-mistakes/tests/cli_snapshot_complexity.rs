@@ -2,12 +2,14 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
 #[test]
 fn complexity_json_matches_snapshot() {
+    let total = rules_path("complexity", "fixture", "file-total");
     let mixed = rules_path("complexity", "fixture", "mixed");
     let baseline = rules_path("complexity", "fixture", "baseline");
     let unanalyzable = rules_path("complexity", "fixture", "unanalyzable");
     let result = assert_saved_fixture_report(
         "complexity",
         &[
+            ("file-total", total.clone(), total.join(".no-mistakes.yml")),
             ("mixed", mixed.clone(), mixed.join(".no-mistakes.yml")),
             ("default-off", mixed.clone(), mixed.join("default-off.yml")),
             (

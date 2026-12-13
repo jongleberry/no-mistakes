@@ -1,4 +1,4 @@
-use crate::idents::ident_key;
+use crate::idents::{ident_key, unwrap_expr};
 use crate::schema_state::{SchemaColumn, SchemaState, SqlQualifiedName, SqlSchemaConstraintDef};
 use sqlparser::ast::{
     DataType, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, ObjectName,
@@ -44,7 +44,7 @@ pub(in crate::schema_state::replay) fn check_calls_routine(
 
 fn safe_comparison(expr: &Expr, columns: &[SchemaColumn]) -> bool {
     use sqlparser::ast::{BinaryOperator as Op, Value};
-    let Expr::BinaryOp { left, op, right } = expr else {
+    let Expr::BinaryOp { left, op, right } = unwrap_expr(expr) else {
         return false;
     };
     if !matches!(
@@ -53,7 +53,7 @@ fn safe_comparison(expr: &Expr, columns: &[SchemaColumn]) -> bool {
     ) {
         return false;
     }
-    let (call, bound) = match (left.as_ref(), right.as_ref()) {
+    let (call, bound) = match (unwrap_expr(left), unwrap_expr(right)) {
         (Expr::Function(call), Expr::Value(bound)) | (Expr::Value(bound), Expr::Function(call)) => {
             (call, bound)
         }
@@ -88,12 +88,12 @@ fn safe_length(call: &Function, columns: &[SchemaColumn]) -> bool {
     }
     // Accept an identity cast only. A cast to text from another type may
     // execute a user routine before the built-in receives its argument.
-    let source = match arg {
+    let source = match unwrap_expr(arg) {
         Expr::Cast {
             expr,
             data_type: DataType::Custom(name, modifiers),
             ..
-        } if modifiers.is_empty() && catalog_name(name, "text") => expr.as_ref(),
+        } if modifiers.is_empty() && catalog_name(name, "text") => unwrap_expr(expr),
         other => other,
     };
     let Expr::Identifier(id) = source else {

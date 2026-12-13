@@ -80,7 +80,7 @@ CREATE TABLE public.changed_cast (id integer CHECK (id::item_id > 0));
 CREATE SCHEMA inline_text;
 SET search_path TO inline_text, public;
 ALTER TABLE public.retyped ADD COLUMN title text
-    CHECK (pg_catalog.length(title::pg_catalog.text) > 0);
+    CHECK (((pg_catalog.length(((title)::pg_catalog.text))) > (0)));
 CREATE TABLE public.inline_text_cast (id integer CHECK (id::item_id > 0));
 
 SET search_path TO custom, pg_catalog, public;

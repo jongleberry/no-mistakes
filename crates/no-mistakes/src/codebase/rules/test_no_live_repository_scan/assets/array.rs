@@ -57,7 +57,7 @@ impl AssetPaths<'_> {
                     return false;
                 }
                 !matches!(
-                    classify_scan(Some(pattern), site, fixture_dirs),
+                    classify_scan(Some(pattern), site, fixture_dirs, self.root),
                     Verdict::Live(_)
                 ) || !self.covers(pattern, site, facts, assets)
             })

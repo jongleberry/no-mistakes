@@ -91,6 +91,7 @@ impl<'a> Projector<'a, '_> {
                         !matches!(value.get_inner_expression(), Expression::ObjectExpression(object) if object.properties.is_empty())
                     })
                     .map(|_| PathDefault {
+                    defining_file: None,
                         value: Box::new(PathOrigin::unknown()),
                         nullish: false,
                     });

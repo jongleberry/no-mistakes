@@ -59,6 +59,7 @@ impl PathOrigin {
         match self.param_default.take() {
             Some(default) if default.nullish => {
                 self.param_default = Some(PathDefault {
+                    defining_file: default.defining_file,
                     value: Box::new(default.value.coalesced(right)),
                     nullish: true,
                 });
@@ -69,6 +70,7 @@ impl PathOrigin {
             }
             None => {
                 self.param_default = Some(PathDefault {
+                    defining_file: None,
                     value: Box::new(right),
                     nullish: true,
                 })

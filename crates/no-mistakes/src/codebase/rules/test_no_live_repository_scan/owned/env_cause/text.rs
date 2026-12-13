@@ -6,6 +6,9 @@ impl EnvCause {
     pub(in super::super::super) fn message(&self, root: &Path, callee: &str) -> String {
         let name = &self.hint.name;
         let place = format!("{}:{}", relative_slash_path(root, &self.file), self.line);
+        if let Some(dir) = &self.directory {
+            return format!("unresolved root: `{callee}` uses `process.env.{name}` from {place} as a pattern. Module directory `{dir}` contains glob syntax that can match siblings. Fix: {}.", super::super::super::provenance::GLOB_FIX);
+        }
         let fallback = self
             .hint
             .fallback

@@ -13,6 +13,7 @@ impl Owners<'_> {
         facts: &dyn TsFactLookup,
     ) -> (u8, EnvCause, Option<u32>) {
         let mut cause = EnvCause {
+            directory: None,
             hint,
             file: entry.file.clone(),
             line: entry.line,

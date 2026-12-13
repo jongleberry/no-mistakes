@@ -130,7 +130,7 @@ impl Owners<'_> {
         for atom in origin.atoms() {
             let mut atom = atom.clone();
             atom.require_scalar |= origin.require_scalar;
-            if classify_scan(Some(&atom), site, fixture_dirs) == Verdict::Allowed {
+            if classify_scan(Some(&atom), site, fixture_dirs, &self.root) == Verdict::Allowed {
                 continue;
             }
             let ownership = self.ownership(&atom, site, facts, fixture_dirs);

@@ -11,8 +11,14 @@ pub(super) fn forward_default(
     default: &PathDefault,
     index: usize,
     forwarded: &PathOrigin,
+    file: Option<&std::path::Path>,
 ) -> PathDefault {
-    fn remap(origin: &PathOrigin, index: usize, forwarded: &PathOrigin) -> PathOrigin {
+    fn remap(
+        origin: &PathOrigin,
+        index: usize,
+        forwarded: &PathOrigin,
+        file: Option<&std::path::Path>,
+    ) -> PathOrigin {
         let mut origin = origin.clone();
         if let Some(parameter) = origin.param {
             if parameter != index {
@@ -25,16 +31,20 @@ pub(super) fn forward_default(
         origin.alternatives = origin
             .alternatives
             .iter()
-            .map(|atom| remap(atom, index, forwarded))
+            .map(|atom| remap(atom, index, forwarded, file))
             .collect();
         origin.param_default = origin
             .param_default
             .as_ref()
-            .map(|default| forward_default(default, index, forwarded));
+            .map(|default| forward_default(default, index, forwarded, file));
         origin
     }
     PathDefault {
-        value: Box::new(remap(&default.value, index, forwarded)),
+        defining_file: default
+            .defining_file
+            .clone()
+            .or_else(|| file.map(ToOwned::to_owned)),
+        value: Box::new(remap(&default.value, index, forwarded, file)),
         nullish: default.nullish,
     }
 }
@@ -73,7 +83,7 @@ impl Owners<'_> {
                 self.caller_steps(caller, Parameter { index, glob: parameter.glob, member: atom.param_member.as_deref(), default: atom.param_default.as_ref(), relative: atom.relative, parents: 0, require_exact: parameter.require_exact, require_scalar: atom.require_scalar }, facts, fixture_dirs)
             } else {
                 vec![self.argument_step(&atom, caller, facts, fixture_dirs, text, parameter.glob.map(|site| {
-                    let file = caller.target_node.as_ref().and_then(NodeId::as_file).unwrap_or(&site.file);
+                    let file = default.defining_file.as_deref().or_else(|| caller.target_node.as_ref().and_then(NodeId::as_file)).unwrap_or(&site.file);
                     (site, file)
                 }))]
             }

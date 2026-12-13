@@ -28,6 +28,7 @@ pub(in super::super) struct Cause {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum CauseKind {
     LivePath,
+    ModulePattern,
     OmittedArgument,
     UnprovenVariable,
     ForwardedParameter,

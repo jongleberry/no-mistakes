@@ -116,40 +116,40 @@ pub(crate) fn check_with_graph(
                     Scan::Unresolved => {
                         Verdict::Unresolved("the receiver of this call is not resolved")
                     }
-                    Scan::Resolved => provenance::classify_scan(origin, site, &fixture_dirs),
+                    Scan::Resolved => provenance::classify_scan(origin, site, &fixture_dirs, &root),
                 };
                 let ownership = ((matches!(verdict, Verdict::Unresolved(_))
                     || origin.is_some_and(|origin| {
                         origin.anchor == PathAnchor::SharedTemp && origin.environment().is_some()
                     }))
                     && scan == Scan::Resolved
-                    && !provenance::unsafe_glob_pattern(origin, site))
-                    .then_some(origin)
-                    .flatten()
-                    .map(|origin| {
-                        owners
-                            .get_or_init(|| {
-                                trace("test-no-live-repository-scan.ownership-index", || {
-                                    owned::Owners::new(
-                                        graph,
-                                        &scope,
-                                        facts,
-                                        graph_files,
-                                        resolution,
-                                        setups.clone(),
-                                        owned::Environment {
-                                            root: &root,
-                                            config,
-                                            fixture_dirs: fixture_dirs
-                                                .iter()
-                                                .map(|dir| (*dir).to_owned())
-                                                .collect(),
-                                        },
-                                    )
-                                })
+                    && !provenance::unsafe_glob_pattern(origin, site, &root))
+                .then_some(origin)
+                .flatten()
+                .map(|origin| {
+                    owners
+                        .get_or_init(|| {
+                            trace("test-no-live-repository-scan.ownership-index", || {
+                                owned::Owners::new(
+                                    graph,
+                                    &scope,
+                                    facts,
+                                    graph_files,
+                                    resolution,
+                                    setups.clone(),
+                                    owned::Environment {
+                                        root: &root,
+                                        config,
+                                        fixture_dirs: fixture_dirs
+                                            .iter()
+                                            .map(|dir| (*dir).to_owned())
+                                            .collect(),
+                                    },
+                                )
                             })
-                            .ownership(origin, site, facts, &fixture_dirs)
-                    });
+                        })
+                        .ownership(origin, site, facts, &fixture_dirs)
+                });
                 let owned = matches!(ownership.as_ref(), Some(owned::Ownership::Yes));
                 match verdict {
                     Verdict::Allowed => {}
@@ -163,6 +163,7 @@ pub(crate) fn check_with_graph(
                                 application,
                                 site,
                                 why,
+                                origin,
                             ));
                         }
                     }

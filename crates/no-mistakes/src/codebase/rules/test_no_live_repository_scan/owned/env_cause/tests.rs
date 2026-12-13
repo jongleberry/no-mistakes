@@ -103,6 +103,7 @@ fn an_unknown_entry_does_not_name_a_production_location_as_the_test_culprit() {
 #[test]
 fn a_known_static_import_remains_a_concrete_location_without_a_call_offset() {
     let cause = EnvCause {
+        directory: None,
         hint: hint("ROOT"),
         file: "/repo/test.mts".into(),
         line: 4,

@@ -19,6 +19,7 @@ pub(super) struct Entry {
 }
 
 pub(in super::super) struct EnvCause {
+    pub(super) directory: Option<String>,
     pub(super) hint: EnvDiagnostic,
     pub(super) file: PathBuf,
     pub(super) line: u32,
@@ -36,11 +37,12 @@ impl Owners<'_> {
     ) -> Option<EnvCause> {
         let hint = self.environment_hint(origin, site, facts)?;
         if origin.glob_cwd_len.is_none() && super::super::enumerators::is_glob(site) {
-            if let Some((file, line)) = self.env.late_fixture(&hint.name, site) {
+            if let Some(write) = self.env.late_fixture(&hint.name, site) {
                 return Some(EnvCause {
                     hint,
-                    file: file.clone(),
-                    line: *line,
+                    directory: write.directory.clone(),
+                    file: write.file.clone(),
+                    line: write.line,
                     reason: "sets a glob whose traversal is not proven to stay inside the fixture directory",
                     concrete: true,
                     branch: None,

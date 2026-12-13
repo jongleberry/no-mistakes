@@ -74,6 +74,7 @@ impl<'a> Projector<'a, '_> {
         Some(PathOrigin {
             param: Some(index),
             param_default: default.map(|value| PathDefault {
+                defining_file: None,
                 value: Box::new(value),
                 nullish: false,
             }),

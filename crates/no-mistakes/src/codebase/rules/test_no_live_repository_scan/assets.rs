@@ -108,7 +108,7 @@ impl<'a> AssetPaths<'a> {
             return false;
         }
         let glob = is_glob(site);
-        if unsafe_glob_pattern(Some(origin), site) {
+        if unsafe_glob_pattern(Some(origin), site, self.root) {
             return false;
         }
         let node_glob = glob && uses_node_glob_syntax(site);

@@ -14,17 +14,17 @@ pub(super) fn live(
     application: &RuleDef,
     site: &ResolvedCallSite,
     why: &str,
+    origin: Option<&crate::codebase::ts_source::module_facts::arguments::PathOrigin>,
 ) -> RuleFinding {
-    build(
-        root,
-        application,
-        site,
+    let message = if let Some(dir) = super::provenance::scan_directory(origin, site, root) {
+        format!("live repository scan: `{}` interprets module directory `{dir}` as glob syntax and can match sibling directories. Fix: {}.", site.source_callee, super::provenance::GLOB_FIX)
+    } else {
         format!(
             "live repository scan: `{}` enumerates {why}, and a test root reaches it. Live trees change with unrelated files. Fix: {FIX}.",
             site.source_callee
-        ),
-        "live repository scan",
-    )
+        )
+    };
+    build(root, application, site, message, "live repository scan")
 }
 
 pub(super) fn parameter(

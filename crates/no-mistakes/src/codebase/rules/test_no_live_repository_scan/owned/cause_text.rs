@@ -8,6 +8,7 @@ pub(super) fn detail(cause: &Cause, root: &Path) -> String {
     let expr = cause.expression.as_str();
     let property = cause.property.as_deref();
     match cause.kind {
+        CauseKind::ModulePattern => format!("{place} uses module directory `{expr}` as glob syntax, which can match sibling directories"),
         CauseKind::LivePath => passed(&place, expr, "a live path", property),
         CauseKind::OmittedArgument => format!("{place} omits the root argument"),
         CauseKind::UnprovenVariable => passed(&place, expr, "an unproven variable", property),
@@ -50,6 +51,7 @@ pub(super) fn detail(cause: &Cause, root: &Path) -> String {
 
 pub(super) fn fix(kind: CauseKind) -> &'static str {
     match kind {
+        CauseKind::ModulePattern => super::super::super::provenance::GLOB_FIX,
         CauseKind::LivePath | CauseKind::OmittedArgument | CauseKind::UnprovenVariable => {
             "pass a const fixture path or an owned mkdtemp root from that caller"
         }

@@ -61,6 +61,7 @@ pub(super) fn path_provenance(facts: &TsFileFacts) -> Option<&PathProvenance> {
 }
 
 pub(super) struct Owners<'g> {
+    root: PathBuf,
     /// Reachable call sites by the callable they invoke.
     callers: FxHashMap<NodeId, Vec<&'g ResolvedCallSite>>,
     env: env::EnvWrites,
@@ -133,6 +134,7 @@ impl<'g> Owners<'g> {
             consumers::Consumed::new(graph, facts, graph_files, &consumer_files, resolution);
         let consumed = environment_consumed.narrowed(&caller_files);
         let mut owners = Self {
+            root: environment.root.to_owned(),
             callers,
             nodes,
             graph,

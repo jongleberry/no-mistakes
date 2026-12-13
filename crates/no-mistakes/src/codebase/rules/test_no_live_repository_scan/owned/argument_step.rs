@@ -29,14 +29,20 @@ impl Owners<'_> {
         if let Some(block) = arg_block(argument, fixture_dirs) {
             return Step::Block(caller_cause(caller, block, text));
         }
-        if glob.is_some_and(|(site, file)| {
+        if let Some(dir) = glob.and_then(|(site, file)| {
             super::super::provenance::module_pattern(
                 argument,
                 file,
                 super::super::enumerators::uses_node_glob_syntax(site),
+                &self.root,
             )
         }) {
-            return Step::Block(caller_cause(caller, ArgBlock::Live, text));
+            return Step::Block(super::cause::Cause::new(
+                super::cause::CauseKind::ModulePattern,
+                caller.file.clone(),
+                caller.line,
+                dir,
+            ));
         }
         match classify_path(Some(argument), fixture_dirs, glob.is_some()) {
             Verdict::Allowed => return Step::Seed,

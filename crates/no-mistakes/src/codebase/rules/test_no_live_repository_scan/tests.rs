@@ -114,8 +114,10 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
         "/../../test-cases/rules/test-no-live-repository-scan/unit-fixture/mixed-glob-targets.json"
     )))
     .unwrap();
-    let targets = fixture.targets.into_iter().map(|(specifier, export_path)| {
-        ResolvedCallCandidate {
+    let targets = fixture
+        .targets
+        .into_iter()
+        .map(|(specifier, export_path)| ResolvedCallCandidate {
             target: KnownCallTarget::ModuleExport {
                 specifier,
                 export_path,
@@ -123,8 +125,8 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
                 callable_id: None,
             },
             node: None,
-        }
-    }).collect();
+        })
+        .collect();
     let site = ResolvedCallSite {
         file: "scan.test.mjs".into(),
         caller: None,
@@ -133,7 +135,9 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
         offset: 0,
         invocation: InvocationKind::Call,
         source_callee: "inspect".into(),
-        target: ResolvedCallTarget::Alternatives(ResolvedCallAlternatives::new(targets, false).into()),
+        target: ResolvedCallTarget::Alternatives(
+            ResolvedCallAlternatives::new(targets, false).into(),
+        ),
         alternatives: Vec::new(),
         returned_from: Vec::new(),
         typed_from: Vec::new(),
@@ -147,7 +151,12 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
 
     assert!(super::enumerators::scan_of(&site, &[]).is_some());
     assert_eq!(
-        super::provenance::classify_scan(Some(&path), &site, DEFAULT_FIXTURE_DIRS),
+        super::provenance::classify_scan(
+            Some(&path),
+            &site,
+            DEFAULT_FIXTURE_DIRS,
+            std::path::Path::new("/")
+        ),
         Verdict::Allowed
     );
 }
@@ -197,19 +206,27 @@ fn runtime_assets_match_whole_segments_of_literal_paths_only() {
     // Near misses, the parent, and a climb out of the repository are not assets.
     assert!(!at(PathAnchor::Module, &["..", "db", "migrations-src"]));
     assert!(!at(PathAnchor::Module, &["..", "db"]));
-    assert!(!at(PathAnchor::Module, &["..", "..", "..", "db", "migrations"]));
+    assert!(!at(
+        PathAnchor::Module,
+        &["..", "..", "..", "db", "migrations"]
+    ));
     assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations"]));
-    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations", "sub"]));
+    assert!(at(
+        PathAnchor::Absolute,
+        &["repo", "db", "migrations", "sub"]
+    ));
     assert!(!at(PathAnchor::Absolute, &["repo", "db", "migrations-src"]));
-    assert!(!at(PathAnchor::Absolute, &["elsewhere", "db", "migrations"]));
+    assert!(!at(
+        PathAnchor::Absolute,
+        &["elsewhere", "db", "migrations"]
+    ));
     assert!(!at(PathAnchor::Absolute, &["db", "migrations"]));
     assert!(!at(PathAnchor::Temp, &["db", "migrations"]));
     assert!(declared(
         &origin(PathAnchor::Absolute, &["C:", "repo", "db", "migrations"]),
         Path::new(r"C:\repo"),
         file,
-    )
-    );
+    ));
     let mut dynamic = origin(PathAnchor::Absolute, &["repo", "db", "migrations"]);
     dynamic.dynamic = true;
     assert!(!declared(&dynamic, root, file));
@@ -228,8 +245,7 @@ fn runtime_assets_match_whole_segments_of_literal_paths_only() {
         &origin(PathAnchor::Module, &["db", "migrations"]),
         root,
         outside,
-    )
-    );
+    ));
 }
 
 #[test]

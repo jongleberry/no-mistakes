@@ -29,6 +29,9 @@ pub(super) fn select(
 
 fn selected(root: &std::path::Path, plan: &CheckFactPlan, path: &std::path::Path) -> bool {
     record_seed_check!();
+    if plan.legacy_ownerless_helper_paths.contains(path) {
+        return true;
+    }
     let relative = crate::codebase::ts_source::relative_slash_path(root, path);
     plan.embedded_sql_rule_ids
         .values()

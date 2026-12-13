@@ -9,6 +9,10 @@ pub mod advisories;
 mod coverage;
 pub use coverage::BaselineCoverage;
 pub(crate) use coverage::{annotation_head_profile_id, profile_id};
+#[doc(hidden)]
+pub use coverage::{
+    build_legacy_ownerless_graph, prepare_legacy_ownerless_plan, LegacyOwnerlessGraphInputs,
+};
 mod io;
 pub use io::BaselineRun;
 

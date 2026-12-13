@@ -239,3 +239,82 @@ fn prepared_commonjs_config_parse_is_reused_during_fact_collection() {
     assert_eq!(report.rules[0].rule, "vitest-project-policy");
     assert_eq!(counts.get(&config), Some(&1), "{counts:?}");
 }
+
+#[test]
+fn ownerless_recovery_reuses_prepared_facts_without_second_parse() {
+    let source = case_root("check-baseline/partial-coverage-preservation/legacy-ownerless-fixed");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let session =
+        no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(observer.clone()));
+
+    no_mistakes::ast::begin_parse_count(&root);
+    let report = run_all::run_all_with_session_options(
+        &session,
+        root.clone(),
+        None,
+        None,
+        false,
+        false,
+        run_all::AnalysisOptions::default(),
+    )
+    .unwrap();
+    let counts = no_mistakes::ast::finish_parse_count(&root);
+    let ratchet = report.baseline_ratchet.as_ref().expect("ratchet report");
+    assert_eq!(ratchet.stale.len(), 1, "{ratchet:?}");
+    for name in ["src/caller.ts", "lib/helper.ts"] {
+        let path = root.join(name);
+        assert_eq!(counts.get(&path), Some(&1), "{counts:?}");
+    }
+    let work = observer.snapshot().work;
+    assert_eq!(
+        work.get("parse.files"),
+        work.get("parse.files_after_extract"),
+        "ownerless recovery must not parse files after extract: {work:?}"
+    );
+}
+
+#[test]
+fn standalone_builder_preservation_reuses_prepared_facts_without_second_parse() {
+    let source = case_root("check-baseline/partial-coverage-preservation/standalone-builder");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    run_all::write_baseline(
+        root.clone(),
+        None,
+        None,
+        false,
+        false,
+        run_all::AnalysisOptions::default(),
+    )
+    .unwrap();
+
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let session =
+        no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(observer.clone()));
+    no_mistakes::ast::begin_parse_count(&root);
+    let report = run_all::run_all_with_session_options(
+        &session,
+        root.clone(),
+        Some(root.join("narrow.yml")),
+        None,
+        false,
+        false,
+        run_all::AnalysisOptions::default(),
+    )
+    .unwrap();
+    let counts = no_mistakes::ast::finish_parse_count(&root);
+    let ratchet = report.baseline_ratchet.as_ref().expect("ratchet report");
+    assert!(ratchet.stale.is_empty(), "{ratchet:?}");
+    for name in ["builder/builder.ts", "src/clean.ts"] {
+        let path = root.join(name);
+        assert_eq!(counts.get(&path), Some(&1), "{counts:?}");
+    }
+    let work = observer.snapshot().work;
+    assert_eq!(
+        work.get("parse.files"),
+        work.get("parse.files_after_extract"),
+        "standalone builder preservation must not parse files after extract: {work:?}"
+    );
+}

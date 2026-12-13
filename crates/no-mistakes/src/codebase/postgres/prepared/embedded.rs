@@ -38,6 +38,9 @@ pub(super) fn collect(
                 && !scans.iter().any(|scan| {
                     (typescript || scan.non_ts_application.is_some()) && scan.paths.includes(&rel)
                 })
+                && !plan
+                    .legacy_ownerless_helper_paths
+                    .contains(&crate::codebase::ts_resolver::normalize_path(path))
             {
                 continue;
             }

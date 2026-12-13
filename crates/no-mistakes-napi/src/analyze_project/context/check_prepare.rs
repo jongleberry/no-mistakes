@@ -46,10 +46,9 @@ impl SharedCheckContext {
         let enabled = ConfiguredChecks::from_config(config);
         let filesystem_rules_enabled = tasks::filesystem_rules_configured(config);
         let playwright_rules_enabled = no_mistakes::playwright::rules::configured(config);
-        let graph_plan = no_mistakes::codebase::rules::try_canonical_graph_plan(config)?;
-        let graph_requires_full_file_universe =
+        let mut graph_plan = no_mistakes::codebase::rules::try_canonical_graph_plan(config)?;
+        let mut graph_requires_full_file_universe =
             no_mistakes::codebase::rules::canonical_graph_requires_full_file_universe(config);
-        let graph_rules_enabled = graph_plan.is_some();
         let mut playwright_fact_plan = prepared
             .playwright
             .as_ref()
@@ -87,11 +86,9 @@ impl SharedCheckContext {
         plan.graph.imports |= !plan.production_import_paths.is_empty();
         configure_scopes((&session, &root), &prepared, config, &mut plan)?;
         (postgres.configure_plan)(&root, config, &mut plan)?;
-        no_mistakes::codebase::postgres::configure_catalog_supplement_plan(
-            config,
-            &mut plan,
-            options.live_catalog,
-        )?;
+        no_mistakes::codebase::postgres::configure_catalog_supplement_plan(config, &mut plan, options.live_catalog)?;
+        prepare_legacy_ownerless(&root, &prepared, &mut plan, &mut graph_plan, &mut graph_requires_full_file_universe)?;
+        let graph_rules_enabled = graph_plan.is_some();
         let prepare_runner_configs = if deadlines {
             no_mistakes::integration_tests::prepare_runner_configs_with_deadline_evidence
         } else {

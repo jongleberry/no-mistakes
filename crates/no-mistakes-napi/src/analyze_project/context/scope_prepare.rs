@@ -75,6 +75,7 @@ impl PreparedScopePlan {
                 )
             })
             .transpose()?;
+        merge_check_graph_plan(&mut traversal, check.as_ref());
         let ci_topology = prepare_ci_topology(options, &traversal, check.as_ref());
         traversal.set_workflow_inputs(ci_topology.clone());
         let mut report_plan = check_fact_plan(options, &traversal)?;

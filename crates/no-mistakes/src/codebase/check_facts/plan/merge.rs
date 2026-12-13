@@ -156,6 +156,8 @@ impl CheckFactPlan {
             Arc::make_mut(&mut self.postgres_native_ratchet_scopes)
                 .extend(other.postgres_native_ratchet_scopes.iter().cloned());
         }
+        self.legacy_ownerless_helper_paths
+            .extend(other.legacy_ownerless_helper_paths);
         self.graph.include(other.graph);
         self.graph_context.include(other.graph_context);
     }

@@ -2,8 +2,9 @@ use super::super::{enabled, finite_set_plan, graph_plan, prepared::PreparedCheck
 use crate::check_tasks;
 use anyhow::Result;
 use enabled::{fact_plan, integration_configured};
+use no_mistakes::check_ratchet::BaselineRun;
 use no_mistakes::codebase::check_facts::{CheckFactPlan, PlaywrightFactPlan};
-use no_mistakes::codebase::dependencies::graph::PreparedGraphConfig;
+use no_mistakes::codebase::dependencies::graph::{GraphBuildPlan, PreparedGraphConfig};
 use std::path::Path;
 
 pub(super) struct CheckPlan {
@@ -16,6 +17,7 @@ pub(super) struct CheckPlan {
     pub(super) integration_enabled: bool,
     pub(super) react_enabled: bool,
     pub(super) plan: CheckFactPlan,
+    pub(super) canonical_graph_plan: Option<GraphBuildPlan>,
     pub(super) prepared_graph: Option<PreparedGraphConfig>,
     pub(super) fact_demand: finite_set_plan::PreparedFactDemand,
 }
@@ -25,14 +27,15 @@ pub(super) fn build(
     root: &Path,
     prepared: &PreparedCheckInputs,
     (deadlines, live_catalog): (bool, bool),
+    baseline: Option<&BaselineRun>,
 ) -> Result<CheckPlan> {
     let config = &prepared.config;
     let queues_enabled = check_tasks::queues_configured(config);
     let unique_exports_enabled = check_tasks::unique_exports_configured(config);
     let enabled = enabled::ConfiguredChecks::from_config(config);
     let filesystem_rules_enabled = check_tasks::filesystem_rules_configured(config);
-    let canonical_graph_plan = no_mistakes::codebase::rules::try_canonical_graph_plan(config)?;
-    let graph_requires_full_file_universe =
+    let mut canonical_graph_plan = no_mistakes::codebase::rules::try_canonical_graph_plan(config)?;
+    let mut graph_requires_full_file_universe =
         no_mistakes::codebase::rules::canonical_graph_requires_full_file_universe(config);
     let playwright_built = if prepared.playwright_failure.is_some() {
         Ok(None)
@@ -123,6 +126,14 @@ pub(super) fn build(
         &mut plan,
         live_catalog,
     )?;
+    no_mistakes::check_ratchet::prepare_legacy_ownerless_plan(
+        root,
+        config,
+        baseline,
+        &mut plan,
+        &mut canonical_graph_plan,
+        &mut graph_requires_full_file_universe,
+    )?;
     if integration_enabled || dynamic_import_rules || deadlines {
         plan.integration_runner_configs = Some(std::sync::Arc::new((if deadlines {
             no_mistakes::integration_tests::prepare_runner_configs_with_deadline_evidence
@@ -170,6 +181,7 @@ pub(super) fn build(
         integration_enabled,
         react_enabled,
         plan,
+        canonical_graph_plan,
         prepared_graph,
         fact_demand,
     })

@@ -5,6 +5,7 @@ fn aggregate_check_injects_prepared_config_into_every_domain() {
     let runner = concat!(
         include_str!("../../check_runner.rs"),
         include_str!("../run_all.rs"),
+        include_str!("../run_all/execute.rs"),
     );
     // The independent Rayon branch lives beside this entrypoint. Count its calls too.
     let prepared = concat!(
@@ -87,6 +88,7 @@ fn aggregate_framework_root_inference_reuses_precomputed_visible_roots() {
     let runner = concat!(
         include_str!("../../check_runner.rs"),
         include_str!("../run_all.rs"),
+        include_str!("../run_all/execute.rs"),
     );
     let discovery = include_str!("../../check_discovery.rs");
     let rules = concat!(

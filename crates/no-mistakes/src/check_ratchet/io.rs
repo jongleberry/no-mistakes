@@ -15,6 +15,10 @@ pub struct BaselineRun {
 }
 
 impl BaselineRun {
+    pub(crate) fn document(&self) -> Option<&BaselineDocument> {
+        self.baseline.as_ref()
+    }
+
     pub fn load(
         root: &Path,
         sources: &SourceStore,

@@ -45,6 +45,9 @@ mod legacy_helpers;
 mod profile;
 mod runner_scope;
 mod sql_scopes;
+pub use legacy_helpers::{
+    build_legacy_ownerless_graph, prepare_legacy_ownerless_plan, LegacyOwnerlessGraphInputs,
+};
 pub(crate) use profile::{annotation_head_profile_id, profile_id};
 impl BaselineCoverage {
     pub fn planned(root: &Path, config: &NoMistakesConfig, plan: &CheckFactPlan) -> Result<Self> {

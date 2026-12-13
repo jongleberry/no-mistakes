@@ -200,3 +200,47 @@ fn write_check_baseline_supports_allow_growth_and_check_rejects_it() {
     assert_eq!(verified["baselineRatchet"]["new"], json!([]));
     assert_eq!(verified["baselineRatchet"]["stale"], json!([]));
 }
+
+#[test]
+fn check_legacy_ownerless_recovery_matches_standalone_and_batched_analyze_project() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-baseline/partial-coverage-preservation");
+    for (dir, config, tsconfig, expected_stale) in [
+        ("legacy-ownerless-fixed", None, None, 1),
+        (
+            "forced-tsconfig-alias",
+            Some("caller-excluded.yml"),
+            Some("tsconfig.ci.json"),
+            0,
+        ),
+    ] {
+        let root = base.join(dir);
+        let mut opts = json!({"root": root});
+        let mut batch = json!({"root": root, "reports": [{"type": "check"}]});
+        if let Some(cfg) = config {
+            opts["config"] = json!(cfg);
+            batch["config"] = json!(cfg);
+        }
+        if let Some(ts) = tsconfig {
+            opts["tsconfig"] = json!(ts);
+            batch["tsconfig"] = json!(ts);
+        }
+        let standalone: Value =
+            serde_json::from_str(&check_json_impl(test_json_arg(opts.to_string())).unwrap())
+                .unwrap();
+        let batched: Value = serde_json::from_str(
+            &crate::analyze_project::analyze_project_json_impl(test_json_arg(batch.to_string()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(batched["reports"][0]["result"], standalone, "{dir}");
+        assert_eq!(
+            standalone["baselineRatchet"]["stale"]
+                .as_array()
+                .unwrap()
+                .len(),
+            expected_stale,
+            "{dir}: {standalone}"
+        );
+    }
+}

@@ -157,6 +157,8 @@ pub struct CheckFactPlan {
     #[doc(hidden)]
     pub postgres_native_ratchet_scopes:
         Arc<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>>,
+    #[doc(hidden)]
+    pub legacy_ownerless_helper_paths: crate::fx::PathSet,
     pub graph: crate::codebase::ts_source::facts::TsFactPlan,
     pub graph_context: crate::codebase::ts_source::facts::TsFactContext,
 }

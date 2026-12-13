@@ -121,6 +121,11 @@ impl SharedCheckContext {
         let facts = isolated_facts.as_ref().or(scoped_facts.as_ref()).unwrap_or(facts);
         let baseline_facts = baseline.as_ref().map(|_| facts.with_fresh_baseline_evidence());
         let facts = baseline_facts.as_ref().unwrap_or(facts);
+        let owned_graph = dependency_graph
+            .is_none()
+            .then(|| build_check_legacy_graph_if_needed(self, facts, session.clone()))
+            .flatten();
+        let dependency_graph = dependency_graph.or(owned_graph.as_ref());
         let domain_checks = run_domain_checks_with_catalogs(DomainCheckInputs {
             session: session.clone(),
             root: &self.root,
@@ -181,7 +186,11 @@ impl SharedCheckContext {
                 config, &self.plan, &self.fs_files, &session, &self.disable_directives,
             )?;
             coverage.set_runner_directory_covered(session.runner_bare_required_covered());
-            coverage.set_live_catalog(catalog_options.connection_env.is_some());
+            let live_catalog = catalog_options.connection_env.is_some();
+            coverage.set_live_catalog(live_catalog);
+            coverage.resolve_legacy_ownerless(
+                config, facts, dependency_graph.map(std::sync::Arc::as_ref), Some(&baseline), &sources, live_catalog,
+            );
             results.finish_baseline(Some(baseline), coverage)?;
         }
         Ok(results)

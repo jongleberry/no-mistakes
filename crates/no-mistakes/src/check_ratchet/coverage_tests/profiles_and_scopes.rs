@@ -112,6 +112,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         file: "src/a.ts".to_string(),
         line: Some(1),
         fingerprint: "a".repeat(32),
+        legacy_fingerprints: Vec::new(),
         exemption: None,
         message: None,
         analysis_profiles: BTreeSet::from([profile_id(&full, true)]),

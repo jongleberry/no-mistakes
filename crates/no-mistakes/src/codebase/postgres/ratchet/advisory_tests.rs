@@ -96,6 +96,7 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         &verdict,
         (ts_path.clone(), (10, 40), None),
         "ignored-when-disabled".to_string(),
+        None,
     );
     facts.enable_baseline_sql_gaps();
     assert!(facts.baseline_advisory_owners(&verdict).is_empty());
@@ -122,11 +123,13 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         &verdict,
         (ts_path.clone(), (10, 40), Some(10)),
         "digest-a".to_string(),
+        Some("legacy-a".to_string()),
     );
     facts.record_baseline_advisory_owner(
         &verdict,
         (ts_path.clone(), (10, 40), Some(20)),
         "digest-b".to_string(),
+        Some("legacy-b".to_string()),
     );
     let owners = facts.baseline_advisory_owners(&verdict);
     assert_eq!(owners.len(), 2);

@@ -11,8 +11,8 @@ escapes.
 
 Set [`baselineRatchet`](../configuration/baseline-ratchet.md) to gate new
 unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.
-Run `no-mistakes check --write-baseline --format json` to create the baseline
-or prune stale entries. Read the `baselineRatchet` field in structured check
+Run `no-mistakes check --write-baseline --format json` to create the baseline,
+prune stale entries, or migrate legacy advisory fingerprints. Read the `baselineRatchet` field in structured check
 output for counts and sites. New or stale debt gives exit code 1.
 
 Configure `workflow-topology-policy.options.forbiddenActivityTypes` to ban

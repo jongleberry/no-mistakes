@@ -19,6 +19,7 @@ fn diagnostic_site_without_a_line_displays_the_file_path() {
         kind: "unanalyzable".into(),
         file: "queries.sql".into(),
         fingerprint: String::new(),
+        legacy_fingerprints: Vec::new(),
         analysis_profiles: Default::default(),
         line: None,
         exemption: None,

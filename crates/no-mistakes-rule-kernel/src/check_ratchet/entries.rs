@@ -20,30 +20,51 @@ impl EntryIndex {
     }
 
     pub(super) fn match_sites(&mut self, sites: &[BaselineSite]) -> Vec<Option<BTreeSet<String>>> {
-        let mut groups: BTreeMap<_, Vec<_>> = BTreeMap::new();
-        for (index, site) in sites
+        let mut matches = vec![None; sites.len()];
+        self.match_pass(sites, &mut matches, |site| Some(site.fingerprint.as_str()));
+        let max_legacy = sites
             .iter()
-            .enumerate()
-            .filter(|(_, site)| site.exemption.is_none())
-        {
+            .filter(|site| site.exemption.is_none())
+            .map(|site| site.legacy_fingerprints.len())
+            .max()
+            .unwrap_or(0);
+        for tier in 0..max_legacy {
+            self.match_pass(sites, &mut matches, |site| {
+                site.legacy_fingerprints
+                    .get(tier)
+                    .map(String::as_str)
+                    .filter(|&legacy| legacy != site.fingerprint.as_str())
+            });
+        }
+        matches
+    }
+
+    fn match_pass<'a>(
+        &mut self,
+        sites: &'a [BaselineSite],
+        matches: &mut [Option<BTreeSet<String>>],
+        fingerprint: impl Fn(&'a BaselineSite) -> Option<&'a str>,
+    ) {
+        let mut groups: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for (index, site) in sites.iter().enumerate() {
+            if site.exemption.is_some() || matches[index].is_some() {
+                continue;
+            }
+            let Some(fp) = fingerprint(site) else {
+                continue;
+            };
             groups
-                .entry((
-                    site.kind.clone(),
-                    site.file.clone(),
-                    site.fingerprint.clone(),
-                ))
+                .entry((site.kind.clone(), site.file.clone(), fp.to_owned()))
                 .or_default()
                 .push(index);
         }
-        let mut matches = vec![None; sites.len()];
         for (key, mut group) in groups {
             let Some(counts) = self.0.get_mut(&key) else {
                 continue;
             };
             group.sort_by_key(|&site| &sites[site].analysis_profiles);
-            match_group(counts, sites, &group, &mut matches);
+            match_group(counts, sites, &group, matches);
         }
-        matches
     }
 
     pub(super) fn record(&mut self, site: &BaselineSite) {

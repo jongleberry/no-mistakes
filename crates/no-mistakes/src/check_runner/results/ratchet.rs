@@ -39,6 +39,7 @@ pub(super) fn sites(
                 file: site.file,
                 line: Some(site.line),
                 fingerprint: site.fingerprint,
+                legacy_fingerprints: Vec::new(),
                 exemption: site.exemption,
                 message: None,
             }),

@@ -184,6 +184,9 @@ mod partial_coverage;
 #[path = "cli_check_baseline_ratchet/stable_identity.rs"]
 mod stable_identity;
 
+#[path = "cli_check_baseline_ratchet/legacy_upgrade.rs"]
+mod legacy_upgrade;
+
 include!("cli_check_baseline_ratchet/write_only_view.rs");
 
 #[test]

@@ -45,6 +45,9 @@ pub struct BaselineSite {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<usize>,
     pub fingerprint: String,
+    /// Pre-upgrade fingerprints accepted during matching and migrated on write.
+    #[serde(skip)]
+    pub legacy_fingerprints: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exemption: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

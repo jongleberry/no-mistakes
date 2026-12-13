@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:no-empty-or-comments-only-files",
+      "file": "src/placeholder.ts",
+      "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-explicit-columns",
+      "file": "db/queries.sql",
+      "fingerprint": "88b9432f927899a6620c2ad3d307bbc7",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-explicit-columns",
+      "file": "src/embedded.ts",
+      "fingerprint": "451df1706a108935de7a34dffe800fdc",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/queries.sql",
+      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "db/queries.sql",
+      "fingerprint": "8126595b86e1dd5f17ef5bacf025adf5",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/helper.ts",
+      "fingerprint": "ce3c4e8754aa55d16fe736a62645d7ab",
+      "count": 1
+    },
+    {
+      "kind": "advisory:unused-disable-directive",
+      "file": "src/unused.ts",
+      "fingerprint": "b297055545aefc6334f92ed61928099e",
+      "count": 1
+    }
+  ]
+}

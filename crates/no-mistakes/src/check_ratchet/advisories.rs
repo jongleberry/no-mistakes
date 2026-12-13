@@ -12,6 +12,7 @@ use std::{
 mod coverage;
 mod detail;
 mod duplicate;
+pub(super) mod legacy;
 mod merged;
 mod native;
 pub(super) mod offsets;
@@ -22,10 +23,12 @@ use duplicate::{directive_line_rule, duplicate_identity, duplicate_site, externa
 use source::{line_at, without_line_directive};
 type FindingKey = (String, String, usize, String);
 type FindingMeta = (Option<String>, Option<String>);
+type SqlDigest = (String, Vec<String>);
+type OwnerDigest = (Option<String>, String, Option<String>);
 #[derive(Default)]
 pub struct SqlFingerprints(
-    BTreeMap<FindingKey, VecDeque<Option<String>>>,
-    BTreeMap<FindingKey, Vec<(Option<String>, String)>>,
+    BTreeMap<FindingKey, VecDeque<Option<SqlDigest>>>,
+    BTreeMap<FindingKey, Vec<OwnerDigest>>,
     BTreeMap<FindingKey, VecDeque<FindingMeta>>,
 );
 
@@ -37,7 +40,7 @@ impl SqlFingerprints {
         (rule, file, line, message): (&str, &str, usize, &str),
         (target, import): (Option<&str>, Option<&str>),
         span: Option<(u32, u32)>,
-    ) -> Option<String> {
+    ) -> Option<SqlDigest> {
         if !rule.starts_with("postgres-") {
             return None;
         }
@@ -49,11 +52,18 @@ impl SqlFingerprints {
         let statement = locate(&resolve(root, Path::new(file)), facts, line, span)?;
         let target = detail::normalized_target(rule, target, import);
         let import = import.unwrap_or("");
-        if target.is_empty() && import.is_empty() {
-            Some(fingerprint([statement.as_str()]))
+        let current = if target.is_empty() && import.is_empty() {
+            fingerprint([statement.as_str()])
         } else {
-            Some(fingerprint([statement.as_str(), target.as_ref(), import]))
-        }
+            fingerprint([statement.as_str(), target.as_ref(), import])
+        };
+        let legacy = vec![legacy::statement_fingerprint(
+            &statement,
+            file,
+            Some(line),
+            message,
+        )];
+        Some((current, legacy))
     }
 }
 pub fn sites(

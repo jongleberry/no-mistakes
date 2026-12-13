@@ -119,6 +119,7 @@ fn github_annotations_escape_data_and_properties() {
         file: "e.sql".into(),
         line: Some(line),
         fingerprint: String::new(),
+        legacy_fingerprints: Vec::new(),
         exemption: None,
         message: message.map(str::to_owned),
         analysis_profiles: Default::default(),

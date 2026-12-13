@@ -49,7 +49,7 @@ pub(super) struct SiteInput<'a> {
     pub(super) target: Option<&'a str>,
     pub(super) import: Option<&'a str>,
     pub(super) exemption: Option<String>,
-    pub(super) sql: Option<String>,
+    pub(super) sql: Option<(String, Vec<String>)>,
 }
 
 pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
@@ -67,15 +67,27 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
     });
     let target = normalized_target(input.rule, target, input.import);
     let import = input.import.unwrap_or("");
+    let (fp, legacy_fingerprints) = match input.sql {
+        Some((fp, legacy)) => (fp, legacy),
+        None => (
+            fingerprint([scope, text.as_str(), target.as_ref(), import]),
+            vec![super::legacy::non_sql_fingerprint(
+                input.rule,
+                &input.file,
+                input.line,
+                &text,
+                input.message,
+            )],
+        ),
+    };
     BaselineSite {
         diagnostic_file: None,
         kind: format!("advisory:{}", input.rule),
         analysis_profiles: Default::default(),
         file: input.file,
         line: input.line,
-        fingerprint: input
-            .sql
-            .unwrap_or_else(|| fingerprint([scope, text.as_str(), target.as_ref(), import])),
+        fingerprint: fp,
+        legacy_fingerprints,
         exemption: input.exemption,
         message: Some(input.message.to_owned()),
     }

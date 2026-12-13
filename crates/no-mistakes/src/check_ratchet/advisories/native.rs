@@ -22,8 +22,12 @@ pub(super) fn expand_findings(facts: &CheckFactMap, sites: Vec<BaselineSite>) ->
             });
         match native {
             Some((statements, true)) => {
-                resolved.extend(statements.values().map(|statement| BaselineSite {
-                    fingerprint: fingerprint([statement.as_str()]),
+                let message = site.message.as_deref().unwrap_or_default();
+                resolved.extend(statements.values().map(|(current, raw)| BaselineSite {
+                    fingerprint: fingerprint([current.as_str()]),
+                    legacy_fingerprints: vec![super::legacy::statement_fingerprint(
+                        raw, &site.file, site.line, message,
+                    )],
                     ..site.clone()
                 }));
             }

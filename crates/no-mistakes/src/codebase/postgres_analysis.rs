@@ -106,13 +106,13 @@ pub(crate) type SqlAdvisoryKey = (
 );
 type DisplayFindingKey = (String, String, usize, String);
 type MergedFindingOwners = crate::fx::FxHashSet<(std::path::PathBuf, usize)>;
-type NativeStatementDigests = std::collections::BTreeMap<(u64, u64), String>;
+type NativeStatementDigests = std::collections::BTreeMap<(u64, u64), (String, String)>;
 type ConsumedDirectives = std::collections::BTreeSet<
     crate::codebase::rules::disable_directive_audit::ConsumedDisableDirective,
 >;
 
 pub type SqlAdvisoryOwner = (std::path::PathBuf, (u32, u32), Option<u32>);
-type AdvisoryOwners = std::collections::BTreeSet<(SqlAdvisoryOwner, String)>;
+type AdvisoryOwners = std::collections::BTreeSet<(SqlAdvisoryOwner, String, Option<String>)>;
 
 #[derive(Default)]
 pub(crate) struct BaselineSqlEvidence {

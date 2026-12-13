@@ -61,6 +61,7 @@ pub(super) fn duplicate_site(
         diagnostic_file,
         line: Some(line),
         fingerprint: identity.fingerprint,
+        legacy_fingerprints: Vec::new(),
         exemption,
         message: Some(message.into()),
         analysis_profiles: Default::default(),

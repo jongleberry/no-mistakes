@@ -1,4 +1,6 @@
-use super::{fingerprint, relative_slash_path, BaselineSite, RuleFinding, SqlFingerprints};
+use super::{
+    fingerprint, relative_slash_path, BaselineSite, RuleFinding, SqlDigest, SqlFingerprints,
+};
 use crate::check_ratchet::SQL_ADVISORY_OWNER_PROFILE;
 use std::path::{Path, PathBuf};
 
@@ -7,14 +9,19 @@ impl SqlFingerprints {
         &mut self,
         finding: &RuleFinding,
         parts: Option<impl IntoIterator<Item = impl AsRef<str>>>,
+        legacy_parts: Option<impl IntoIterator<Item = impl AsRef<str>>>,
     ) {
+        let legacy = legacy_parts
+            .map(|parts| fingerprint([fingerprint(parts)]))
+            .into_iter()
+            .collect();
         self.remember_digest(
             finding,
-            parts.map(|parts| fingerprint([fingerprint(parts)])),
+            parts.map(|parts| (fingerprint([fingerprint(parts)]), legacy)),
         );
     }
 
-    pub(super) fn remember_digest(&mut self, finding: &RuleFinding, digest: Option<String>) {
+    pub(super) fn remember_digest(&mut self, finding: &RuleFinding, digest: Option<SqlDigest>) {
         self.0
             .entry((
                 finding.rule.clone(),
@@ -61,10 +68,12 @@ impl SqlFingerprints {
         &mut self,
         root: &Path,
         finding: &RuleFinding,
-        owners: impl IntoIterator<Item = (PathBuf, String)>,
+        owners: impl IntoIterator<Item = (PathBuf, String, Option<String>)>,
         details: impl IntoIterator<Item = &'a str>,
+        legacy_details: impl IntoIterator<Item = &'a str>,
     ) {
         let details: Vec<_> = details.into_iter().collect();
+        let legacy_details: Vec<_> = legacy_details.into_iter().collect();
         self.1
             .entry((
                 finding.rule.clone(),
@@ -73,11 +82,17 @@ impl SqlFingerprints {
                 finding.message.clone(),
             ))
             .or_default()
-            .extend(owners.into_iter().map(|(path, statement)| {
-                let file = relative_slash_path(root, &path);
-                let owner = (file != finding.file).then_some(file);
-                (owner, owner_digest(&statement, &details))
-            }));
+            .extend(
+                owners
+                    .into_iter()
+                    .map(|(path, statement, legacy_statement)| {
+                        let file = relative_slash_path(root, &path);
+                        let owner = (file != finding.file).then_some(file);
+                        let legacy = legacy_statement
+                            .map(|statement| owner_digest(&statement, &legacy_details));
+                        (owner, owner_digest(&statement, &details), legacy)
+                    }),
+            );
     }
 
     pub(super) fn expand_owners(&mut self, sites: Vec<BaselineSite>) -> Vec<BaselineSite> {
@@ -95,9 +110,14 @@ impl SqlFingerprints {
                         .get_mut(&(rule.to_owned(), site.file.clone(), line, message.clone()))
                 });
             if let Some(owners) = owners {
-                expanded.extend(owners.drain(..).map(|(owner, fingerprint)| {
+                expanded.extend(owners.drain(..).map(|(owner, fingerprint, legacy)| {
+                    let legacy_fingerprints = match legacy {
+                        Some(fp) => vec![fp],
+                        None => site.legacy_fingerprints.clone(),
+                    };
                     let mut attributed = BaselineSite {
                         fingerprint,
+                        legacy_fingerprints,
                         ..site.clone()
                     };
                     if let Some(file) = owner {

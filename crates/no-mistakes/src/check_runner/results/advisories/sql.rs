@@ -48,6 +48,7 @@ pub(crate) fn merge_sql(
                 .iter()
                 .filter_map(|row| digest(root, facts, row))
                 .collect();
+            let reasons: BTreeSet<_> = rows.iter().flat_map(|row| &row.residual_reasons).collect();
             let checks: BTreeSet<_> = rows
                 .iter()
                 .map(|row| format!("{}:{:?}", row.subcheck, row.status))
@@ -58,15 +59,16 @@ pub(crate) fn merge_sql(
                 .collect();
             if owners.is_empty() {
                 let parts = (!statements.is_empty()).then(|| statements.iter().chain(&checks));
-                baselines.remember(&finding, parts);
+                let legacy = (!statements.is_empty())
+                    .then(|| statements.iter().chain(reasons).chain(&checks));
+                baselines.remember(&finding, parts, legacy);
             } else {
                 baselines.remember_owners(
                     root,
                     &finding,
-                    owners
-                        .into_iter()
-                        .map(|((path, _, _), digest)| (path, digest)),
+                    owners.into_iter().map(|((p, _, _), d, l)| (p, d, l)),
                     checks.iter().map(String::as_str),
+                    reasons.into_iter().chain(&checks).map(String::as_str),
                 );
             }
         }

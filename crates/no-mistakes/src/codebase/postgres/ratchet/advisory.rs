@@ -37,12 +37,13 @@ impl CheckFactMap {
         verdict: &SqlObligationVerdict,
         owner: SqlAdvisoryOwner,
         digest: String,
+        legacy_digest: Option<String>,
     ) {
         if let Some(sink) = &self.baseline_sql_gaps {
             sink.advisory_owners
                 .entry(advisory_key(verdict))
                 .or_default()
-                .insert((owner, digest));
+                .insert((owner, digest, legacy_digest));
         }
     }
 
@@ -50,7 +51,7 @@ impl CheckFactMap {
     pub fn baseline_advisory_owners(
         &self,
         verdict: &SqlObligationVerdict,
-    ) -> Vec<(SqlAdvisoryOwner, String)> {
+    ) -> Vec<(SqlAdvisoryOwner, String, Option<String>)> {
         self.baseline_sql_gaps
             .as_ref()
             .and_then(|sink| {
@@ -72,11 +73,12 @@ impl CheckFactMap {
         let Some((_, digest)) = self.native_statement_at(path, position) else {
             return;
         };
-        let digest = match finding.target.as_deref() {
+        let raw = digest.clone();
+        let current = match finding.target.as_deref() {
             Some(target) if !target.is_empty() => {
-                crate::check_ratchet::fingerprint([digest.as_str(), target])
+                crate::check_ratchet::fingerprint([raw.as_str(), target])
             }
-            _ => digest.clone(),
+            _ => raw.clone(),
         };
         sink.native_findings
             .entry((
@@ -87,7 +89,7 @@ impl CheckFactMap {
             ))
             .or_default()
             .entry((position.0 as u64, position.1 as u64))
-            .or_insert(digest);
+            .or_insert((current, raw));
     }
 }
 

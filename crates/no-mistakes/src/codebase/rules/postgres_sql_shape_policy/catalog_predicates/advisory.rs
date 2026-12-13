@@ -130,7 +130,7 @@ impl Checks<'_> {
             return;
         }
         let with_subject =
-            |digest: String| crate::check_ratchet::fingerprint([digest.as_str(), subject]);
+            |digest: &str| crate::check_ratchet::fingerprint([digest, subject]);
         let owner = self.root.join(owner_file);
         if let Some(position) = site.native_position.filter(|_| owner_file.ends_with(".sql")) {
             if let Some(digest) = facts.baseline_native_statement(&owner, position) {
@@ -138,7 +138,8 @@ impl Checks<'_> {
                 facts.record_baseline_advisory_owner(
                     advisory,
                     (owner, pos, None),
-                    with_subject(digest),
+                    with_subject(&digest),
+                    Some(digest),
                 );
             }
             return;
@@ -161,7 +162,8 @@ impl Checks<'_> {
                     facts.record_baseline_advisory_owner(
                         advisory,
                         (owner, span, offset),
-                        with_subject(digest),
+                        with_subject(&digest),
+                        Some(digest),
                     );
                 }
             }
@@ -176,7 +178,8 @@ impl Checks<'_> {
             facts.record_baseline_advisory_owner(
                 advisory,
                 (owner, span, Some(offset)),
-                with_subject(base),
+                with_subject(&base),
+                None,
             );
         }
     }

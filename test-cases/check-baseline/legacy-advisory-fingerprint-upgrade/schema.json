@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false }
+      }
+    }
+  }
+}

@@ -55,12 +55,12 @@ fn native_advisory_fingerprint_includes_every_statement_digest() {
     sink.native_findings
         .entry(key.clone())
         .or_default()
-        .insert((1, 1), "first".into());
+        .insert((1, 1), ("first".into(), "first-raw".into()));
     let with_one_statement = render(&findings);
     sink.native_findings
         .entry(key)
         .or_default()
-        .insert((1, 2), "second".into());
+        .insert((1, 2), ("second".into(), "second-raw".into()));
     let with_both_statements = render(&findings);
 
     assert_ne!(without_evidence, with_one_statement);
@@ -194,7 +194,7 @@ fn table_shape_view_gaps_and_same_owner_subjects_stay_distinct() {
         (1, 1),
         None,
     );
-    facts.record_baseline_advisory_owner(&verdict, owner.clone(), "subject-a".into());
-    facts.record_baseline_advisory_owner(&verdict, owner, "subject-b".into());
+    facts.record_baseline_advisory_owner(&verdict, owner.clone(), "subject-a".into(), None);
+    facts.record_baseline_advisory_owner(&verdict, owner, "subject-b".into(), None);
     assert_eq!(facts.baseline_advisory_owners(&verdict).len(), 2);
 }

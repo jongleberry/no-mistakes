@@ -25,6 +25,7 @@ fn site(fp: &str, analysis_profiles: &[&str]) -> BaselineSite {
         file: "src/db.ts".to_string(),
         line: Some(1),
         fingerprint: fp.to_string(),
+        legacy_fingerprints: Vec::new(),
         exemption: None,
         message: None,
         analysis_profiles: profiles(analysis_profiles),
@@ -267,4 +268,34 @@ fn initial_write_moves_current_sites_to_baselined() {
     assert!(!report.has_failures());
     assert_eq!(report.counts["unanalyzable"].baselined, 1);
     assert_eq!(report.baselined[0].fingerprint, fp);
+}
+
+#[test]
+fn legacy_fingerprints_match_after_exact_and_migrate_on_document() {
+    let coverage = TestCoverage { complete: true };
+    let mut exact = site("fp-new", &["a"]);
+    exact.legacy_fingerprints = vec!["fp-legacy".into()];
+    let mut migrated = site("fp-migrated", &["a"]);
+    migrated.line = Some(2);
+    migrated.legacy_fingerprints = vec!["fp-missing".into(), "fp-legacy".into()];
+    let mut added = site("fp-added", &["a"]);
+    added.line = Some(3);
+    added.legacy_fingerprints = vec!["fp-other".into()];
+
+    let (report, unchecked) = BaselineReport::compare(
+        "baseline.json".into(),
+        vec![entry("fp-new", 1, &["a"]), entry("fp-legacy", 1, &[])],
+        vec![exact, migrated, added],
+        &coverage,
+    );
+    assert_eq!(report.counts["sql"].baselined, 2);
+    assert_eq!(report.counts["sql"].new, 1);
+    assert_eq!(report.counts["sql"].stale, 0);
+    assert_eq!(report.new[0].fingerprint, "fp-added");
+
+    let document = report.document(false, unchecked);
+    assert_eq!(
+        document.entries,
+        vec![entry("fp-migrated", 1, &["a"]), entry("fp-new", 1, &["a"]),]
+    );
 }

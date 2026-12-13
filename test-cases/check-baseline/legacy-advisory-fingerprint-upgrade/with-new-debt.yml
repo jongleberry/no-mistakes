@@ -1,0 +1,44 @@
+baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: advise
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    severity: advisory
+    options:
+      extensions: ['.ts']
+  - rule: postgres-explicit-columns
+    scope: repository
+    severity: advisory
+    options:
+      schemaCatalogPath: schema.json
+      relations: ['orders']
+      sqlInclude: ['db/*.sql']
+      include: ['src/*.ts', 'db/*.sql']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      trustedSqlTags:
+        - module: '@example/db'
+          name: sql
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      sqlInclude: ['db/*.sql']
+      include: ['src/*.ts', 'db/*.sql']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      trustedSqlTags:
+        - module: '@example/db'
+          name: sql
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      include: ['src/*.ts', 'db/*.sql']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      trustedSqlTags:
+        - module: '@example/db'
+          name: sql
+      schemaCatalogPath: schema.json
+      bannedShapes: [vacuous-not-null-or]
+      sqlInclude: ['db/*.sql']

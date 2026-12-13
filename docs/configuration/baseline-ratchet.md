@@ -97,14 +97,23 @@ keep their allowances. For SQL advisories attributed to an imported SQL helper
 call consumes an allowance while the advisory remains grouped at the helper.
 Refresh records the executor's path in `analysisProfiles` and uses it to check
 whether that allowance was observed. Existing baselines without executor-owner
-profiles remain readable on newer versions and adopt the owner profile on the
-next `--write-baseline` while the advisory is still active. Because older CLI
-and Node readers emit imported SQL advisories without executor-owner profiles
-and cannot match refreshed entries that carry them, upgrade every reader sharing
-the baseline before committing a refresh that adds executor-owner profiles, and
-restore the pre-refresh baseline if rolling back to an older reader. For
-advisory findings about unused rule options, refresh uses the application that
-owned the allowance. Rule selectors preserve unverified disable-directive
+profiles or with pre-upgrade advisory fingerprints remain readable on newer
+versions: `no-mistakes check --write-baseline` migrates matched active entries
+to the current prose-free fingerprints and adopts executor-owner profiles while
+continuing to prune stale entries and reject new debt. Because older CLI and
+Node readers cannot match refreshed entries that use the newer fingerprints or
+carry executor-owner profiles, upgrade every reader sharing the baseline before
+committing a refresh, and restore the pre-refresh baseline if rolling back to an
+older reader.
+
+If you ever need to regenerate a tracked baseline from scratch instead of
+refreshing it in place, commit the removal of the tracked baseline first
+(`git rm <baseline>` and commit; deleting the file or only staging the deletion
+is rejected), then run `no-mistakes check --write-baseline` and commit the new
+file. Regenerating from scratch accepts all currently active debt, including any
+debt added since the previous baseline, so only run it on a clean `main` branch.
+For advisory findings about unused rule options, refresh uses the application
+that owned the allowance. Rule selectors preserve unverified disable-directive
 allowances during a partial check.
 
 An incomplete rule can also leave a directive unverified. To see why its

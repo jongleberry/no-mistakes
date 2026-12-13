@@ -83,4 +83,52 @@ fn query_reached_per_item_baseline_survives_forwarded_helper_line_moves() {
             .unwrap()
             .contains("pages.mts:12")));
     }
+
+    let legacy_entries: Vec<_> = sites(Some(5))
+        .into_iter()
+        .map(|site| super::super::BaselineEntry {
+            kind: site.kind,
+            file: site.file,
+            fingerprint: site.legacy_fingerprints[0].clone(),
+            count: 1,
+            analysis_profiles: Default::default(),
+        })
+        .collect();
+    let (migrated, unchecked) = BaselineReport::compare(
+        "baseline.json".into(),
+        legacy_entries,
+        sites(Some(12)),
+        &coverage,
+    );
+    assert!(!migrated.has_failures(), "{migrated:?}");
+    assert_eq!(migrated.baselined.len(), 5);
+    assert_eq!(
+        migrated
+            .document(false, unchecked)
+            .entries
+            .iter()
+            .map(|entry| entry.count)
+            .sum::<usize>(),
+        5
+    );
+}
+
+#[test]
+fn legacy_detail_and_helper_line_stripping_handle_file_scope_and_malformed_brackets() {
+    use super::super::advisories::legacy::{detail, without_helper_lines};
+
+    assert_eq!(detail("a.ts", None, "a.ts: empty"), "empty");
+    assert_eq!(detail("a.ts", Some(3), "a.ts:3: bad"), "bad");
+    assert_eq!(
+        without_helper_lines("bad; helper lines [2, 4] tail"),
+        "bad tail"
+    );
+    assert_eq!(
+        without_helper_lines("bad; helper lines [2"),
+        "bad; helper lines [2"
+    );
+    assert_eq!(
+        without_helper_lines("bad; helper lines [a]"),
+        "bad; helper lines [a]"
+    );
 }

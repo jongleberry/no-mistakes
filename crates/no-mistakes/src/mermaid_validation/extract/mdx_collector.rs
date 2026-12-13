@@ -23,6 +23,7 @@ impl MermaidFenceCollector<'_> {
         if self.html_fallback == HtmlFallbackMode::ClearMdxJsx
             && !self.mdx_scanning_enabled
             && self.list_item_depth == 0
+            && self.blockquote_depth == 0
             && mdx_esm_detect::looks_like_clear_mdx_esm(self.source, range.clone())
         {
             self.mdx_scanned_until = self.mdx_scanned_until.max(range.start);
@@ -65,7 +66,10 @@ impl MermaidFenceCollector<'_> {
         self.advance_mdx_expression_to(range.start);
         self.mdx_expression
             .resolve_deferred_esm_before_markdown(self.source, range.start);
-        if matches!(kind, CodeBlockKind::Indented) && self.mdx_expression.is_masking_markdown() {
+        if matches!(kind, CodeBlockKind::Indented)
+            && self.mdx_expression.is_masking_markdown()
+            && !self.mdx_expression.is_esm_line_complete()
+        {
             // Indented lines inside an open MDX expression or ESM statement are
             // still JavaScript until that region closes; any trailing indented
             // code lines in the same CommonMark block stay skipped.

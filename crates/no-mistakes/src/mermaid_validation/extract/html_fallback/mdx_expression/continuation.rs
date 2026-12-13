@@ -20,6 +20,12 @@ impl MdxExpressionScanner {
             if !self.is_masking_markdown() {
                 break;
             }
+            if self.esm_line_complete {
+                if line.iter().all(|byte| matches!(byte, b' ' | b'\t')) {
+                    continue;
+                }
+                break;
+            }
             self.observe_line_until_closed(line, true, true);
         }
     }

@@ -161,6 +161,7 @@ fn reports_final_diagram_after_indented_mdx_module_and_expression_templates() {
     for (fixture_name, expected_line) in [
         ("mdx-esm-indented-template.mdx", 37),
         ("mdx-esm-indented-siblings.mdx", 40),
+        ("mdx-esm-indented-glob.mdx", 20),
     ] {
         let content = fixture(fixture_name);
         for file in [Some(fixture_name), None] {
@@ -189,4 +190,10 @@ fn reports_final_diagram_after_indented_mdx_module_and_expression_templates() {
             );
         }
     }
+
+    let control = validate_markdown(&fixture("automatic-quoted-export-control.md"), None);
+    assert!(!control.valid);
+    assert_eq!(control.diagram_count, 1, "{:#?}", control.diagnostics);
+    assert_eq!(control.diagnostics.len(), 1, "{:#?}", control.diagnostics);
+    assert_eq!(control.diagnostics[0].fence_line, 8);
 }

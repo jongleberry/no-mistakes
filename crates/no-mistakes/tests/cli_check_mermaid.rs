@@ -73,7 +73,7 @@ fn reports_invalid_and_unclosed_fences() {
         .filter(|finding| finding["rule"] == "markdown-mermaid-validation")
         .collect::<Vec<_>>();
 
-    assert_eq!(findings.len(), 34, "{body}");
+    assert_eq!(findings.len(), 36, "{body}");
     for file in [
         "invalid-flowchart.md",
         "invalid-markdown.markdown",
@@ -163,6 +163,8 @@ fn reports_invalid_and_unclosed_fences() {
     for (file, line) in [
         ("mdx-esm-indented-template.mdx", 37),
         ("mdx-esm-indented-siblings.mdx", 40),
+        ("mdx-esm-indented-glob.mdx", 20),
+        ("automatic-quoted-export-control.md", 8),
     ] {
         let matched = findings
             .iter()

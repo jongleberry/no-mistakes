@@ -1,7 +1,19 @@
 use std::ops::Range;
 
 pub(super) fn looks_like_clear_mdx_esm(source: &str, range: Range<usize>) -> bool {
-    source[range].lines().any(line_looks_like_clear_mdx_esm)
+    let line_start = source[..range.start]
+        .rfind(['\n', '\r'])
+        .map_or(0, |index| index + 1);
+    if !source[line_start..range.start]
+        .bytes()
+        .all(|byte| byte == b' ')
+    {
+        return false;
+    }
+    source[line_start..range.end]
+        .lines()
+        .next()
+        .is_some_and(line_looks_like_clear_mdx_esm)
 }
 
 fn line_looks_like_clear_mdx_esm(line: &str) -> bool {
@@ -119,11 +131,14 @@ mod tests {
             "import-export notes",
             "    export const indented = 1",
             "\texport const tabbed = 1",
+            "Example prose:\nexport const afterProse = [",
         ] {
             assert!(
                 !looks_like_clear_mdx_esm(prose, 0..prose.len()),
                 "{prose:?}"
             );
         }
+        let quoted = "> export const quoted = [";
+        assert!(!looks_like_clear_mdx_esm(quoted, 2..quoted.len()));
     }
 }

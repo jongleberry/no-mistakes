@@ -35,13 +35,15 @@ pub fn normalize_nextjs_pattern(pattern: &str) -> String {
 }
 
 pub fn destination_contained_by_route(dest: &[&str], route: &[&str]) -> bool {
+    let has_optional = route.iter().any(|segment| is_optional(segment));
     let mut failed = rustc_hash::FxHashSet::default();
-    contained_from(dest, route, &mut failed)
+    contained_from(dest, route, has_optional, &mut failed)
 }
 
 fn contained_from(
     dest: &[&str],
     route: &[&str],
+    has_optional: bool,
     failed: &mut rustc_hash::FxHashSet<(usize, usize)>,
 ) -> bool {
     let state = (dest.len(), route.len());
@@ -52,17 +54,18 @@ fn contained_from(
         ([], []) => true,
         (_, [r]) if is_zero_or_more(r) => true,
         (dest, [r]) if is_one_or_more(r) => !dest.is_empty() && dest != ["**"],
-        (["*"], [r]) if r.starts_with(':') => true,
+        (["*"], [r]) if has_optional && r.starts_with(':') => true,
         (_, []) => false,
         (dest, [r, route_rest @ ..]) if is_optional(r) => {
-            contained_from(dest, route_rest, failed)
+            contained_from(dest, route_rest, has_optional, failed)
                 || dest.split_first().is_some_and(|(&d, dest_rest)| {
-                    segment_contained(d, r) && contained_from(dest_rest, route_rest, failed)
+                    segment_contained(d, r)
+                        && contained_from(dest_rest, route_rest, has_optional, failed)
                 })
         }
         ([], _) => false,
         ([d, dest_rest @ ..], [r, route_rest @ ..]) => {
-            segment_contained(d, r) && contained_from(dest_rest, route_rest, failed)
+            segment_contained(d, r) && contained_from(dest_rest, route_rest, has_optional, failed)
         }
     };
     if !matched {
@@ -114,7 +117,7 @@ pub fn expand_rewrites(rewrites: &[RewriteRule], real_routes: &[Route]) -> Vec<R
             if destination_contained_by_route(&dest_segs, &route_segs) {
                 virtual_routes.push(Route {
                     file: real.file.clone(),
-                    pattern: virtual_source_pattern(&norm_source, &dest_segs, &route_segs),
+                    pattern: norm_source.clone(),
                 });
             }
         }
@@ -123,18 +126,6 @@ pub fn expand_rewrites(rewrites: &[RewriteRule], real_routes: &[Route]) -> Vec<R
     virtual_routes.sort_by(|a, b| a.pattern.cmp(&b.pattern).then_with(|| a.file.cmp(&b.file)));
     virtual_routes.dedup_by(|a, b| a.pattern == b.pattern && a.file == b.file);
     virtual_routes
-}
-
-fn virtual_source_pattern(norm_source: &str, dest_segs: &[&str], route_segs: &[&str]) -> String {
-    let single_segment_target = route_segs
-        .last()
-        .is_some_and(|segment| segment.starts_with(':') && !segment.ends_with(['*', '+']));
-    if dest_segs.last() == Some(&"*") && single_segment_target {
-        if let Some(prefix) = norm_source.strip_suffix("/*") {
-            return format!("{prefix}/:param");
-        }
-    }
-    norm_source.to_string()
 }
 
 pub fn expand_rewrites_as_tuples(

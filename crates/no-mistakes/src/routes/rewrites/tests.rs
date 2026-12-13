@@ -408,11 +408,12 @@ fn contained_preserved_catchall_and_optional_server_patterns() {
 }
 
 #[test]
-fn expand_narrows_catchall_source_for_single_segment_target() {
+fn expand_keeps_catchall_source_for_optional_and_catchall_routes_without_matching_plain_param() {
     use crate::codebase::ts_routes::matcher;
 
     let single = PathBuf::from("/app/users/[id]/page.tsx");
     let catchall = PathBuf::from("/app/users/[...rest]/page.tsx");
+    let optional = PathBuf::from("/api/users-optional.ts");
     let routes = vec![
         Route {
             file: single.clone(),
@@ -422,12 +423,32 @@ fn expand_narrows_catchall_source_for_single_segment_target() {
             file: catchall.clone(),
             pattern: "/users/*".to_string(),
         },
+        Route {
+            file: optional.clone(),
+            pattern: "/users/:group?/:id?".to_string(),
+        },
     ];
-    let rewrites = vec![RewriteRule {
-        source: "/legacy/:rest+".to_string(),
-        destination: "/users/:rest+".to_string(),
-    }];
+    let rewrites = vec![
+        RewriteRule {
+            source: "/legacy/:rest+".to_string(),
+            destination: "/users/:rest+".to_string(),
+        },
+        RewriteRule {
+            source: "/alias/:id/:extra+".to_string(),
+            destination: "/users/:id+".to_string(),
+        },
+    ];
     let virtual_routes = expand_rewrites(&rewrites, &routes);
+    assert!(virtual_routes.iter().all(|route| route.file != single));
+    assert!(virtual_routes
+        .iter()
+        .any(|route| route.file == catchall && route.pattern == "/legacy/*"));
+    assert!(virtual_routes
+        .iter()
+        .any(|route| route.file == optional && route.pattern == "/legacy/*"));
+    assert!(virtual_routes
+        .iter()
+        .any(|route| route.file == optional && route.pattern == "/alias/:id/*"));
     let matched_files = |url: &str| -> Vec<PathBuf> {
         virtual_routes
             .iter()
@@ -435,8 +456,8 @@ fn expand_narrows_catchall_source_for_single_segment_target() {
             .map(|route| route.file.clone())
             .collect()
     };
-    assert!(matched_files("/legacy/42").contains(&single));
-    assert!(matched_files("/legacy/42").contains(&catchall));
     assert!(!matched_files("/legacy/42/orders").contains(&single));
     assert!(matched_files("/legacy/42/orders").contains(&catchall));
+    assert!(matched_files("/legacy/team/42").contains(&optional));
+    assert!(matched_files("/alias/42/a/b").contains(&optional));
 }

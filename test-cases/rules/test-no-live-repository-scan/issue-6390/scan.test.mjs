@@ -30,3 +30,20 @@ symlinkSync(join(internal, "data"), join(internal, "alias"), "dir");
 await fg("**/*.json", { cwd: internal });
 const done = () => {};
 glob("fixtures/*.json", done);
+
+globSync("checkout/*.json", { cwd: linked });
+function flat(root) {
+  return fg("*.json", { cwd: root });
+}
+await flat(linked);
+function makeRoot() {
+  return mkdtempSync(join(tmpdir(), "root-"));
+}
+const first = makeRoot();
+const second = makeRoot();
+symlinkSync(process.cwd(), join(first, "checkout"), "dir");
+await fg("**/*.json", { cwd: first });
+await fg("**/*.json", { cwd: second });
+glob([join(clean, "*.json")], done);
+glob(["fixtures/*.json"], done);
+glob(["fixtures/*.json", "src/*.json"], done);

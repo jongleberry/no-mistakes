@@ -77,9 +77,10 @@ impl Links {
             .get_ts_facts(&site.file)
             .and_then(|ts| call_argument_values(ts, site.offset));
         let options = args.and_then(|args| args.values.get(1));
-        if !super::enumerators::is_glob(site) || !follows_links(site, options) {
+        if !super::enumerators::is_glob(site) {
             return false;
         }
+        let follows = follows_links(site, options);
         let pattern = args.and_then(|args| args.path.as_ref());
         root.atoms().iter().any(|atom| {
             let Some(destinations) = atom.temp_offset.and_then(|id| links.get(&id)) else {
@@ -87,23 +88,30 @@ impl Links {
             };
             pattern.is_some_and(|pattern| {
                 pattern.atoms().iter().any(|scan| {
-                    let cwd = scan.glob_cwd_len.unwrap_or_default();
-                    let mut parts = Vec::new();
+                    let mut prefix = Vec::new();
                     if scan.anchor != PathAnchor::Temp {
-                        parts.extend_from_slice(&atom.segments);
+                        prefix.extend_from_slice(&atom.segments);
                     }
-                    parts.extend_from_slice(&scan.segments);
-                    let fixed = parts
+                    let cwd = scan
+                        .glob_cwd_len
+                        .unwrap_or_default()
+                        .min(scan.segments.len());
+                    prefix.extend_from_slice(&scan.segments[..cwd]);
+                    let pattern = &scan.segments[cwd..];
+                    let fixed = pattern
                         .iter()
                         .take_while(|part| !part.contains(['*', '?']))
                         .count();
-                    let recursive = scan.dynamic
-                        || scan.segments.iter().skip(cwd).any(|part| part == "**")
-                        || fixed + 1 < parts.len();
-                    recursive
-                        && destinations.iter().any(|dest| {
-                            dest.starts_with(&parts[..fixed]) || parts[..fixed].starts_with(dest)
-                        })
+                    prefix.extend_from_slice(&pattern[..fixed]);
+                    // A parameter cwd marks the combined path dynamic even for a flat glob.
+                    let descends = pattern.is_empty()
+                        || fixed + 1 < pattern.len()
+                        || pattern.last().is_some_and(|part| part == "**");
+                    destinations.iter().any(|dest| {
+                        // Opening a fixed directory follows it even when traversal skips links.
+                        prefix.starts_with(dest)
+                            || (follows && descends && dest.starts_with(&prefix))
+                    })
                 })
             })
         })

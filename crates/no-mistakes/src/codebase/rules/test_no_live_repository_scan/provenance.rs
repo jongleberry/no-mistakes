@@ -1,7 +1,7 @@
 //! Decide whether an enumeration root is bounded test input.
 use crate::codebase::dependencies::graph::ResolvedCallSite;
 use crate::codebase::ts_source::facts::TsFileFacts;
-use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin};
+use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin, PathValueKind};
 
 pub(super) fn scan_origin<'a>(
     facts: &'a TsFileFacts,
@@ -10,7 +10,11 @@ pub(super) fn scan_origin<'a>(
     let arguments = super::super::call_policy::call_argument_values(facts, site.offset)?;
     let origin = arguments.path.as_ref()?;
     if super::enumerators::node_callback_glob(site, facts) && arguments.spread_from.is_none() {
-        return raw_scan_origin(facts, site.offset);
+        let paths = super::owned::path_provenance(facts)?;
+        return paths
+            .callback_arrays
+            .get(&site.offset)
+            .or_else(|| raw_scan_origin(facts, site.offset));
     }
     // Dynamic scope poisoning also marks a spread at argument zero.
     if super::enumerators::is_import_meta_glob(site)
@@ -23,11 +27,8 @@ pub(super) fn scan_origin<'a>(
 }
 
 pub(super) fn raw_scan_origin(facts: &TsFileFacts, offset: u32) -> Option<&PathOrigin> {
-    let paths = facts
-        .module_bindings
-        .as_deref()?
-        .path_provenance
-        .as_deref()?;
+    let module = facts.module_bindings.as_deref()?;
+    let paths = module.path_provenance.as_deref()?;
     paths
         .arg_paths
         .get(&offset)
@@ -93,10 +94,7 @@ pub(super) fn classify_path(
             "the path argument was not recorded (spread argument or unparsed module)",
         );
     };
-    if origin.require_scalar
-        && origin.value_kind
-            != crate::codebase::ts_source::module_facts::arguments::PathValueKind::Scalar
-    {
+    if origin.require_scalar && origin.value_kind != PathValueKind::Scalar {
         return Verdict::Unresolved(
             "an escaped path value is not proven to be an immutable scalar",
         );

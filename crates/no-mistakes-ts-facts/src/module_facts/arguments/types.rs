@@ -119,6 +119,7 @@ pub struct ArgumentText {
 /// Facts that let a rule trace a path through callers, env vars, and mocks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PathProvenance {
+    pub callback_arrays: FxHashMap<u32, PathOrigin>,
     pub second_arg_callbacks: crate::fx::FxHashSet<u32>,
     pub literal_child_cwds: crate::fx::FxHashSet<u32>,
     pub arg_counts: FxHashMap<u32, Option<usize>>,

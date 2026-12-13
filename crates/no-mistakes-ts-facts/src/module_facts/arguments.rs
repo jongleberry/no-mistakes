@@ -133,7 +133,8 @@ pub(super) fn collect(
             spread_from,
             path: None,
         };
-        arguments.path = callee.and_then(|call| projector.call_path(call, &imported, &arguments));
+        arguments.path = callee
+            .and_then(|call| projector.call_path(call, &imported, &arguments, &mut provenance));
         result.insert(offset, arguments);
     }
     if dynamic_scope {

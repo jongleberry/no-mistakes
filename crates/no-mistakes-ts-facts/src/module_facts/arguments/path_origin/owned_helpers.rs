@@ -69,13 +69,7 @@ impl<'a> Projector<'a, '_> {
                 {
                     return None;
                 }
-                if origin.temp_offset.is_some_and(|offset| {
-                    returned.span.start <= offset && offset < returned.span.end
-                }) {
-                    // A directly returned factory allocates once per helper call.
-                    // Captured and locally populated roots retain their identity.
-                    origin.temp_offset = Some(invocation);
-                }
+                origin.remap_factory(returned.span, invocation);
                 origins.push(origin);
                 Some(false)
             }
@@ -99,6 +93,19 @@ impl<'a> Projector<'a, '_> {
             }
             Statement::VariableDeclaration(_) | Statement::ExpressionStatement(_) => Some(true),
             _ => None,
+        }
+    }
+}
+
+impl PathOrigin {
+    pub(super) fn remap_factory(&mut self, span: oxc_span::Span, invocation: u32) {
+        // Only factories inside the returned expression allocate on each call.
+        // Captured directories keep the allocation that the link write used.
+        if self
+            .temp_offset
+            .is_some_and(|id| span.start <= id && id < span.end)
+        {
+            self.temp_offset = Some(invocation);
         }
     }
 }

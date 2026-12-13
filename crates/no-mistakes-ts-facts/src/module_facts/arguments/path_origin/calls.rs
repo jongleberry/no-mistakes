@@ -34,6 +34,7 @@ impl<'a> Projector<'a, '_> {
         call: &CallExpression<'a>,
         imported: &FxHashSet<&str>,
         arguments: &ArgumentValues,
+        provenance: &mut super::super::PathProvenance,
     ) -> Option<PathOrigin> {
         let meta_glob = is_import_meta_glob(&call.callee);
         if !meta_glob && !self.imported_callee(&call.callee, imported, 0) {
@@ -49,7 +50,12 @@ impl<'a> Projector<'a, '_> {
             if array.elements.is_empty() || array.elements.len() > 16 {
                 return Some(PathOrigin::unknown());
             }
-            let cwd = self.glob_cwd(call, true);
+            let callback = provenance.second_arg_callbacks.contains(&call.span.start);
+            let cwd = if callback {
+                Ok(None)
+            } else {
+                self.glob_cwd(call, true)
+            };
             let elements = array
                 .elements
                 .iter()
@@ -57,7 +63,15 @@ impl<'a> Projector<'a, '_> {
                     self.project_glob_array_element(element.as_expression(), cwd.clone())
                 })
                 .collect();
-            return Some(PathOrigin::alternatives(elements));
+            let mut projected = PathOrigin::alternatives(elements);
+            if callback {
+                // Only the resolved Node callback overload can omit options.
+                provenance
+                    .callback_arrays
+                    .insert(call.span.start, projected.clone());
+                projected.mark_inexact();
+            }
+            return Some(projected);
         }
         let origin = self.argument_origin(call, 0)?;
         if origin.anchor != PathAnchor::Relative {

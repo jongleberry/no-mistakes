@@ -1,6 +1,7 @@
 //! Bindings and same-file getters that resolve to an owned or env-derived root.
 use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::{ast::*, AstKind};
+use oxc_span::GetSpan;
 #[path = "owned_helpers.rs"]
 mod owned_helpers;
 
@@ -91,10 +92,9 @@ impl<'a> Projector<'a, '_> {
         depth: usize,
     ) -> Option<PathOrigin> {
         if let Some((expression, has_parameters)) = self.getter_expression(call) {
-            return super::patterns::accept_parameterized(
-                has_parameters,
-                self.origin(expression, depth + 1),
-            );
+            let mut origin = self.origin(expression, depth + 1);
+            origin.remap_factory(expression.span(), call.span.start);
+            return super::patterns::accept_parameterized(has_parameters, origin);
         }
         self.owned_helper_origin(call, depth)
     }

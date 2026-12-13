@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington -->
 
 # Release stages
 
@@ -41,7 +41,9 @@ of each merge burst so regressions do not break the repositories that depend
 on `no-mistakes`, replacing local pre-release validation. The consumer
 repositories are listed in the
 `CONSUMER_REPOS` repository variable, a JSON array of public `owner/repo`
-strings, so no repository is named in the source. An empty or malformed
+strings, so the matrix list lives outside the workflow source; only
+repository-specific preparation (currently `vouchington/vouchington`) names a
+consumer in the workflow. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
@@ -64,6 +66,14 @@ run finishes, GitHub keeps only the newest pending run, and a burst of merges
 checks the latest `main` tip instead of building every intermediate commit.
 Manual dispatches use their own concurrency group so a dispatch never replaces a
 pending push run. See the workflow file for the job layout.
+
+The `check` job runs with Actions cache access disabled (`cache-mode: none`).
+For the `vouchington/vouchington` leg, the job starts a PostgreSQL service
+(other consumers receive an empty service image and run without a database),
+installs catalog dependencies with `pnpm install --frozen-lockfile --ignore-scripts`
+and `pnpm/setup` caching disabled, runs the backend PostgreSQL migrations, and
+generates the PostgreSQL schema catalog with `pnpm run db:no-mistakes-catalog`
+before invoking `no-mistakes check`.
 
 A second job per consumer, `ESLint plugin`, checks `eslint-plugin-no-mistakes`
 from the same commit. Setup resolves any requested source ref once so the CLI

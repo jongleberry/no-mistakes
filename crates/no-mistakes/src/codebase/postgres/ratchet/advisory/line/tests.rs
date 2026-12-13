@@ -75,6 +75,45 @@ fn native_offset_statement_cursor_visits_grow_linearly() {
     assert!(large <= 320, "large={large}");
     assert_eq!(medium - small, 60);
     assert_eq!(large - medium, 240);
+
+    let same_line = "SELECT id FROM orders OFFSET 1; SELECT id FROM shipments OFFSET 2;\n";
+    let path = PathBuf::from("/repo/db/same-line.sql");
+    let tokens = lex_native_with_prefix(same_line);
+    let mut prepared = crate::codebase::postgres::prepared::PreparedPostgresFacts::default();
+    prepared
+        .ratchet_native_files
+        .insert(path.clone(), native::prepare(same_line, &tokens, false));
+    let mut facts = CheckFactMap {
+        postgres_payload: crate::codebase::postgres::check_analysis::map::PostgresMapFacts {
+            prepared,
+            ..Default::default()
+        }
+        .into_payload(),
+        ..Default::default()
+    };
+    facts.enable_baseline_sql_gaps();
+    let whole_line = line_digest(&path, &facts, 1, None).unwrap();
+    let finding = crate::codebase::rules::RuleFinding {
+        rule: "postgres-no-offset".into(),
+        file: "db/same-line.sql".into(),
+        line: 1,
+        message: "offset".into(),
+        import: None,
+        target: Some("offset".into()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    };
+    let mut cursor = 0;
+    facts.record_baseline_native_offset(&finding, &path, (1, 23), &mut cursor);
+    let by_offset = facts
+        .baseline_sql_gaps
+        .as_ref()
+        .unwrap()
+        .offsets
+        .get(&("db/same-line.sql".into(), 1, "offset".into()))
+        .map(|set| crate::check_ratchet::fingerprint(set.iter()))
+        .unwrap();
+    assert_ne!(whole_line, by_offset);
 }
 
 #[test]

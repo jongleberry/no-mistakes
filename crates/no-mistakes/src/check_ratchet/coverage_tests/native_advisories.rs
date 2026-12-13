@@ -75,3 +75,61 @@ fn native_advisory_fingerprint_includes_every_statement_digest() {
     assert_eq!(&with_unrelated[..2], &with_both_statements);
     assert_eq!(with_unrelated.len(), 3);
 }
+
+#[test]
+fn required_predicate_fallback_fingerprint_uses_column_metadata_not_prose() {
+    let root = Path::new("/repo");
+    let sql_path = no_mistakes_invocation::RepoPath::resolve_os_path(root, "db/query.sql");
+    let sql = "SELECT * FROM orders;\n";
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let mut prepared = crate::codebase::postgres::prepared::PreparedPostgresFacts::default();
+    let tokens = no_mistakes_postgres_sql::parse::fingerprint_text::lex_native_with_prefix(sql);
+    prepared.ratchet_native_files.insert(
+        sql_path,
+        crate::codebase::postgres::ratchet::native::prepare(sql, &tokens, false),
+    );
+    let facts = crate::codebase::check_facts::CheckFactMap {
+        postgres_payload: crate::codebase::postgres::check_analysis::map::PostgresMapFacts {
+            prepared,
+            ..Default::default()
+        }
+        .into_payload(),
+        ..Default::default()
+    };
+    let req_a = RuleFinding {
+        rule: "postgres-required-predicates".to_string(),
+        file: "db/query.sql".to_string(),
+        line: 1,
+        message: "db/query.sql:1: SELECT on orders does not constrain required column tenant_id"
+            .to_string(),
+        import: Some("orders:tenant_id".to_string()),
+        target: Some("orders".to_string()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    };
+    let req_b = RuleFinding {
+        message: "db/query.sql:1: SELECT on orders does not constrain required column account_id"
+            .to_string(),
+        import: Some("orders:account_id".to_string()),
+        ..req_a.clone()
+    };
+    let req_a_reworded = RuleFinding {
+        message: "db/query.sql:1: reworded required predicate prose".to_string(),
+        ..req_a.clone()
+    };
+    let fp = |item: &RuleFinding| {
+        advisories::sites(
+            root,
+            &sources,
+            &facts,
+            &NoMistakesConfig::default(),
+            std::slice::from_ref(item),
+            &[],
+            &mut advisories::SqlFingerprints::default(),
+        )[0]
+        .fingerprint
+        .clone()
+    };
+    assert_eq!(fp(&req_a), fp(&req_a_reworded));
+    assert_ne!(fp(&req_a), fp(&req_b));
+}

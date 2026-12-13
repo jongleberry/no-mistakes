@@ -108,28 +108,7 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         .baseline_native_statement(&sql_path, (99, 1))
         .is_none());
 
-    let whole_line = line_digest(&sql_path, &facts, 2, None).unwrap();
-    let offset_finding = crate::codebase::rules::RuleFinding {
-        rule: "postgres-no-offset".into(),
-        file: "db/query.sql".into(),
-        line: 2,
-        message: "offset".into(),
-        import: None,
-        target: Some("offset".into()),
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-    };
-    let mut cursor = 0;
-    facts.record_baseline_native_offset(&offset_finding, &sql_path, (2, 23), &mut cursor);
-    let by_offset = facts
-        .baseline_sql_gaps
-        .as_ref()
-        .unwrap()
-        .offsets
-        .get(&("db/query.sql".into(), 2, "offset".into()))
-        .map(|set| crate::check_ratchet::fingerprint(set.iter()))
-        .unwrap();
-    assert_ne!(whole_line, by_offset);
+    assert!(line_digest(&sql_path, &facts, 2, None).is_some());
     assert!(line_digest(&ts_path, &facts, 2, Some((15, 25))).is_some());
     assert!(line_digest(&py_path, &facts, 2, Some((15, 25))).is_some());
     assert!(line_digest(&py_path, &facts, 2, Some((100, 120))).is_none());

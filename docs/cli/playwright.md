@@ -31,7 +31,8 @@ as unresolved because the initializer can describe obsolete projects.
 An unchanged config name still lets a named report skip that config.
 Adding a reporter leaves project selection intact. Writes to a parameter
 or local variable that shadows a config binding leave the outer binding
-intact too. Writes through an alias of the outer object still count.
+intact too. Writes through an alias of the outer object still count,
+including when a local helper changes a property on its argument.
 A project can supply its own
 `testDir` if a spread obscures the root directory. Accessors and opaque
 spreads affecting `testMatch` or `testIgnore` make file matching uncertain. The coverage

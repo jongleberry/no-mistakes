@@ -6,6 +6,7 @@ use std::path::Path;
 fn shadowed_writes_preserve_exported_spread_projects() {
     for file in [
         "shadow-parameter.ts",
+        "shadow-rebound.ts",
         "shadow-block.ts",
         "shadow-catch.ts",
         "shadow-for.ts",

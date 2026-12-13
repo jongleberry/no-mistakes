@@ -1,8 +1,10 @@
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, CallExpression, Expression, Program};
 use oxc_ast::ast::{BindingPattern, IdentifierReference, VariableDeclarator};
 use oxc_ast_visit::{walk, Visit};
-use oxc_semantic::{Scoping, SemanticBuilder, SymbolId};
+use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
 use std::collections::{BTreeMap, BTreeSet};
+
+mod calls;
 
 /// Filter spread sources and check whether the previously resolved export was lost.
 pub(super) fn filter_invalidates_export<'a>(
@@ -31,10 +33,14 @@ pub(super) fn filter_writes(
     if bindings.is_empty() {
         return;
     }
-    let semantic = SemanticBuilder::new().build(program).semantic;
+    let semantic = SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(program)
+        .semantic;
     let scope = semantic.scoping();
     let mut writes = Writes {
-        scope,
+        semantic: &semantic,
+        rebound: BTreeSet::new(),
         name_only,
         symbols: BTreeSet::new(),
         aliases: BTreeMap::new(),
@@ -50,6 +56,7 @@ pub(super) fn filter_writes(
             }
         }
     }
+    writes.symbols.extend(writes.rebound);
     for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
         if writes.symbols.contains(&symbol) {
             bindings.remove(scope.symbol_name(symbol));
@@ -57,8 +64,9 @@ pub(super) fn filter_writes(
     }
 }
 
-struct Writes<'s> {
-    scope: &'s Scoping,
+struct Writes<'s, 'a> {
+    semantic: &'s Semantic<'a>,
+    rebound: BTreeSet<SymbolId>,
     symbols: BTreeSet<SymbolId>,
     aliases: BTreeMap<SymbolId, Vec<SymbolId>>,
     name_only: bool,
@@ -90,9 +98,12 @@ fn affects_selection(object: &Expression<'_>, key: &str) -> bool {
     )
 }
 
-impl Writes<'_> {
+impl Writes<'_, '_> {
     fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
-        self.scope.get_reference(id.reference_id.get()?).symbol_id()
+        self.semantic
+            .scoping()
+            .get_reference(id.reference_id.get()?)
+            .symbol_id()
     }
 
     fn write(&mut self, id: &IdentifierReference<'_>) {
@@ -123,7 +134,7 @@ impl Writes<'_> {
     }
 }
 
-impl<'a> Visit<'a> for Writes<'_> {
+impl<'a> Visit<'a> for Writes<'_, '_> {
     fn visit_variable_declarator(&mut self, declaration: &VariableDeclarator<'a>) {
         if let (BindingPattern::BindingIdentifier(binding), Some(Expression::Identifier(alias))) = (
             &declaration.id,
@@ -142,7 +153,10 @@ impl<'a> Visit<'a> for Writes<'_> {
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         match &assignment.left {
             AssignmentTarget::AssignmentTargetIdentifier(id) => {
-                self.write(id);
+                // Rebinding a parameter leaves the object held by its caller intact.
+                if let Some(symbol) = self.symbol(id) {
+                    self.rebound.insert(symbol);
+                }
             }
             // Writes to unrelated settings leave selection intact.
             AssignmentTarget::StaticMemberExpression(member)
@@ -164,6 +178,7 @@ impl<'a> Visit<'a> for Writes<'_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.link_arguments(call);
         if let Some(member) = call.callee.as_member_expression() {
             match member.static_property_name().and_then(|key| key.as_str()) {
                 Some(

@@ -86,13 +86,14 @@ Conditional framework dispatch needs fixture coverage for every supported branch
 even when its cyclomatic complexity is below 30.
 
 Inspect changed lines in LCOV and cover error diagnostics with saved invalid
-fixtures before handoff. Wait for the patch check after the workflow coverage
-job passes.
+fixtures before handoff. Wait for the `Enforce patch coverage` step in the
+`Rust tests and coverage` job to pass.
 
 ### Local patch coverage
 
-CI's `Changed-line coverage` job runs after every test and coverage shard, so an
-uncovered changed line fails the pull request only after the full CI run. Run
+CI runs the `Enforce patch coverage` step inside the `Rust tests and coverage`
+job after every test and coverage shard, so an uncovered changed line fails the
+pull request only after the full CI run. Run
 the same gate locally before pushing: it is the repository's own
 [`coverage-patch`](docs/rules/coverage-patch.md) and [`crap`](docs/rules/crap.md)
 rules, configured in `.github/coverage-patch.yml`, which read the diff from
@@ -124,7 +125,8 @@ A changed file in the gate's scope with no LCOV record fails as unanalyzable,
 so a focused run that misses a changed file shows up here rather than in CI.
 CI's gate also merges Windows and macOS native LCOV; platform-only code is
 checked there. If your instructions forbid local coverage runs, run the focused
-tests and read the `Changed-line coverage` annotations in CI.
+tests and read the `Enforce patch coverage` step annotations in the
+`Rust tests and coverage` CI job.
 
 Rust lint levels live in `[workspace.lints]` in the root `Cargo.toml`; every
 workspace member inherits them with `[lints] workspace = true`. CI still rejects

@@ -286,7 +286,8 @@ dependency crates (preserving warm `coverage-workspace-v3` fingerprints), while
 setting `profile.dev.package.no-mistakes.codegen-units=64` and
 `profile.test.package.no-mistakes.codegen-units=64` in
 [`.github/scripts/rust-coverage-shards.mts`](../../.github/scripts/rust-coverage-shards.mts).
-PR coverage gates (`Changed-line coverage` and CRAP) consume line coverage
+PR coverage gates (`coverage-patch` in the `Enforce patch coverage` step of
+`Rust tests and coverage`, and CRAP) consume line coverage
 (`DA:` / `LF` / `LH`), which stayed invariant across CGUs in LCOV parity checks
 even though per-CGU generic instantiations can add function-coverage entries. Raising
 `no-mistakes` CGUs from 16 to 64 reduced warm `.rs`-change `Build instrumented
@@ -1925,9 +1926,12 @@ its first parent, which a depth-two checkout includes. The source policy job
 runs the coverage tooling tests in parallel with the instrumented build.
 Merge-queue Rust tests run without instrumentation.
 
-The Rust report job also checks changed lines. It reads local Rust LCOV when
-Rust runs, avoiding another upload, runner wait and checkout. JavaScript-only
-PRs use the same job without Rust setup or report generation. The job downloads
+The `Rust tests and coverage` job checks changed lines in its
+`Enforce patch coverage` step, which emits the CI annotations for uncovered
+lines. It reads local Rust LCOV when Rust runs, avoiding another upload, runner
+wait and checkout. JavaScript-only PRs run the same `Rust tests and coverage`
+job and `Enforce patch coverage` step without Rust setup or report generation.
+The job downloads
 JavaScript LCOV when JS shards run, scripts LCOV from `quality-source` and any required
 Windows and macOS LCOV exports from
 `native-rust-tests`, `native-rust-tests-macos`, `native-api-tests`, and

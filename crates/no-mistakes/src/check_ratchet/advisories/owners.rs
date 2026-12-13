@@ -64,16 +64,18 @@ impl SqlFingerprints {
             .unwrap_or((None, None))
     }
 
+    pub fn owner_digest<'a>(statement: &'a str, details: &[&'a str]) -> String {
+        owner_digest(statement, details)
+    }
+
     pub fn remember_owners<'a>(
         &mut self,
         root: &Path,
         finding: &RuleFinding,
-        owners: impl IntoIterator<Item = (PathBuf, String, Option<String>)>,
+        owners: impl IntoIterator<Item = (PathBuf, String, Option<Vec<String>>)>,
         details: impl IntoIterator<Item = &'a str>,
-        legacy_details: impl IntoIterator<Item = &'a str>,
     ) {
         let details: Vec<_> = details.into_iter().collect();
-        let legacy_details: Vec<_> = legacy_details.into_iter().collect();
         self.1
             .entry((
                 finding.rule.clone(),
@@ -82,17 +84,11 @@ impl SqlFingerprints {
                 finding.message.clone(),
             ))
             .or_default()
-            .extend(
-                owners
-                    .into_iter()
-                    .map(|(path, statement, legacy_statement)| {
-                        let file = relative_slash_path(root, &path);
-                        let owner = (file != finding.file).then_some(file);
-                        let legacy = legacy_statement
-                            .map(|statement| owner_digest(&statement, &legacy_details));
-                        (owner, owner_digest(&statement, &details), legacy)
-                    }),
-            );
+            .extend(owners.into_iter().map(|(path, statement, legacy)| {
+                let file = relative_slash_path(root, &path);
+                let owner = (file != finding.file).then_some(file);
+                (owner, owner_digest(&statement, &details), legacy)
+            }));
     }
 
     pub(super) fn expand_owners(&mut self, sites: Vec<BaselineSite>) -> Vec<BaselineSite> {
@@ -112,7 +108,7 @@ impl SqlFingerprints {
             if let Some(owners) = owners {
                 expanded.extend(owners.drain(..).map(|(owner, fingerprint, legacy)| {
                     let legacy_fingerprints = match legacy {
-                        Some(fp) => vec![fp],
+                        Some(fps) => fps,
                         None => site.legacy_fingerprints.clone(),
                     };
                     let mut attributed = BaselineSite {

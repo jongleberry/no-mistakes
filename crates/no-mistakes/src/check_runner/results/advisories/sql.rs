@@ -1,3 +1,5 @@
+mod baseline;
+
 use no_mistakes::check_ratchet::advisories::SqlFingerprints;
 use no_mistakes::codebase::check_facts::CheckFactMap;
 use no_mistakes::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
@@ -43,34 +45,7 @@ pub(crate) fn merge_sql(
     for rows in groups.into_values() {
         let finding = finding(root, sources, facts, &rows);
         if let Some(baselines) = baselines.as_deref_mut() {
-            let digest = no_mistakes::codebase::postgres_analysis::hooks().ratchet_sql_digest;
-            let statements: BTreeSet<_> = rows
-                .iter()
-                .filter_map(|row| digest(root, facts, row))
-                .collect();
-            let reasons: BTreeSet<_> = rows.iter().flat_map(|row| &row.residual_reasons).collect();
-            let checks: BTreeSet<_> = rows
-                .iter()
-                .map(|row| format!("{}:{:?}", row.subcheck, row.status))
-                .collect();
-            let owners: BTreeSet<_> = rows
-                .iter()
-                .flat_map(|row| facts.baseline_advisory_owners(row))
-                .collect();
-            if owners.is_empty() {
-                let parts = (!statements.is_empty()).then(|| statements.iter().chain(&checks));
-                let legacy = (!statements.is_empty())
-                    .then(|| statements.iter().chain(reasons).chain(&checks));
-                baselines.remember(&finding, parts, legacy);
-            } else {
-                baselines.remember_owners(
-                    root,
-                    &finding,
-                    owners.into_iter().map(|((p, _, _), d, l)| (p, d, l)),
-                    checks.iter().map(String::as_str),
-                    reasons.into_iter().chain(&checks).map(String::as_str),
-                );
-            }
+            baseline::record(root, facts, &rows, &finding, baselines);
         }
         advisories.push(finding);
     }

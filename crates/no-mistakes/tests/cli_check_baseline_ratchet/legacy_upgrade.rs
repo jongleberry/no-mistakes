@@ -109,3 +109,34 @@ fn legacy_advisory_current_baseline_migrates_byte_for_byte() {
     let expected = fixture("advisory-current").join(".no-mistakes-baseline.json");
     assert_eq!(fs::read(&target).unwrap(), fs::read(expected).unwrap());
 }
+
+#[test]
+fn legacy_same_line_sweeps_with_distinct_reasons_migrate_without_dropping_allowances() {
+    let source = fixture("legacy-advisory-fingerprint-upgrade/same-line-sweeps");
+    let work = super::super::saved_fixture::materialize_path(&source);
+    let baseline = work.path().join(".no-mistakes-baseline.json");
+    let before: Value = serde_json::from_slice(&fs::read(&baseline).unwrap()).unwrap();
+
+    let (status, report) = check(work.path(), &[]);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:postgres-sql-shape-policy"],
+        json!({"baselined": 2, "exempted": 0, "new": 0, "stale": 0}),
+        "{report}"
+    );
+
+    let (status, report) = check(work.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(report["baselineRatchet"]["baselineUpdated"], true);
+    let after: Value = serde_json::from_slice(&fs::read(&baseline).unwrap()).unwrap();
+    assert_eq!(after["entries"].as_array().unwrap().len(), 2);
+    assert_ne!(after["entries"], before["entries"]);
+
+    let (status, report) = check(work.path(), &[]);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:postgres-sql-shape-policy"],
+        json!({"baselined": 2, "exempted": 0, "new": 0, "stale": 0}),
+        "{report}"
+    );
+}

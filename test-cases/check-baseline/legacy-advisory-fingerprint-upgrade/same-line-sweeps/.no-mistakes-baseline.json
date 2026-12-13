@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "db/sweeps.sql",
+      "fingerprint": "579f44e39ebdc4db4ed442d321f7ec16",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "db/sweeps.sql",
+      "fingerprint": "f41db7ecf33841f8f7193f0da93443c5",
+      "count": 1
+    }
+  ]
+}

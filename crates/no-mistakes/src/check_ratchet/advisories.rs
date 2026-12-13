@@ -24,7 +24,7 @@ use source::{line_at, without_line_directive};
 type FindingKey = (String, String, usize, String);
 type FindingMeta = (Option<String>, Option<String>);
 type SqlDigest = (String, Vec<String>);
-type OwnerDigest = (Option<String>, String, Option<String>);
+type OwnerDigest = (Option<String>, String, Option<Vec<String>>);
 #[derive(Default)]
 pub struct SqlFingerprints(
     BTreeMap<FindingKey, VecDeque<Option<SqlDigest>>>,

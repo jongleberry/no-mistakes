@@ -84,7 +84,10 @@ group may still pick an omitted test. The group's `remaining` counts all
 unselected tests in the inventory, including unrelated tests.
 
 JSON warnings, explain output and Markdown identify each such group with
-`test-plan-group-truncated`. An exhausted plan budget can select zero of a
+`test-plan-group-truncated`. The warning's `file` identifies the framework
+and zero-based group, such as `dotnet.groups[0]`, so `impacted-checks`
+retains warnings from different frameworks even when their counts match.
+An exhausted plan budget can select zero of a
 nonempty group. An exact fit or an empty group omits the three fields and
 produces no truncation warning. Truncation alone leaves `fallback_triggered`
 unchanged, so CI can decide whether to run a wider suite.

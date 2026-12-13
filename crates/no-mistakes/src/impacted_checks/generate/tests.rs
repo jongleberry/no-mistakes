@@ -236,3 +236,24 @@ fn environment_and_skip_always_control_selection_and_whole_repo_checks() {
         Some("no-impacted-checks")
     );
 }
+
+#[test]
+fn equal_truncation_counts_keep_one_warning_per_framework() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let args = request(
+        repo.join("test-cases/impacted-checks/multi-framework"),
+        Some(repo.join("fixtures/impacted-checks/group-truncation.no-mistakes.yml")),
+        &["src/value.ts"],
+    );
+    let report = generate_impacted_checks(&args).unwrap();
+    let groups: Vec<_> = report
+        .warnings
+        .iter()
+        .filter(|warning| warning.r#type == "test-plan-group-truncated")
+        .map(|warning| warning.file.as_str())
+        .collect();
+    assert_eq!(groups, ["playwright.groups[0]", "vitest.groups[0]"]);
+}

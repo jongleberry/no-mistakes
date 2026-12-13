@@ -5,6 +5,11 @@ files: test commands derived from the [`tests plan`](tests-plan.md) engine plus
 generic checks (lint, typecheck, …) from the [`checks`](../configuration/checks.md)
 config block.
 
+When a test plan limit excludes eligible tests, each affected framework
+reports its own `test-plan-group-truncated` warning. The warning's `file`
+identifies the framework and zero-based group, such as `vitest.groups[0]`.
+Equal counts across frameworks remain separate.
+
 Generic checks are explicit: the command does not infer lint or formatting
 commands from `package.json`, linter configuration, or CI workflows. A selected
 test command does not imply that lint has been covered. Configure each local

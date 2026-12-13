@@ -225,7 +225,7 @@ export interface TestPlanWarning {
   /**
    * `test-config-fallback` can indicate incomplete Playwright project selection,
    * including when no known test matches.
-   * Includes `test-plan-group-truncated` when a limit cuts a group.
+   * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous

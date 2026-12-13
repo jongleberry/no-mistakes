@@ -39,9 +39,10 @@ mod vitest_setup_groups;
 use dep_triggers::dependency_triggers;
 pub(crate) use direct_test_owner::generate_direct_test_owner_plan_with_prepared;
 pub(crate) use discovery::{compile_globset, discover_framework_tests_from_prepared};
+pub(super) use environment::framework_name;
 use environment::{
-    configured_environment, configured_groups, effective_global_config_fallback, framework_name,
-    limit_count, override_limit,
+    configured_environment, configured_groups, effective_global_config_fallback, limit_count,
+    override_limit,
 };
 use fallback::{fallback_plan, FallbackRequest};
 use finalize::{

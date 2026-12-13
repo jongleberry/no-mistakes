@@ -1,16 +1,13 @@
 use no_mistakes_coverage::{
     merge_into, parse_lcov_bytes, CoverageReport, NormalizeOptions, ParseDiagnostic, ParseOptions,
 };
-use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod aggregate;
-mod context;
 mod options;
 use aggregate::evaluate_pool;
 pub use aggregate::FileCoverage;
-pub use context::PatchEvaluationContext;
 use options::describe_lines;
 pub use options::{Aggregate, CoveragePatchRuleOptions};
 
@@ -88,43 +85,6 @@ impl PatchCoverage {
             }
         }
         out
-    }
-
-    pub fn evaluate(
-        &self,
-        file: &str,
-        added: &BTreeSet<u32>,
-        min: u32,
-        baseline: &BaselineIndex,
-        message: Option<&str>,
-        excused: impl Fn(u32) -> bool,
-    ) -> Option<Vec<RuleFinding>> {
-        self.evaluate_with_reconciled(
-            PatchEvaluationContext {
-                file,
-                added,
-                min,
-                baseline,
-                message,
-                reconciled: &BTreeSet::new(),
-            },
-            excused,
-        )
-    }
-
-    pub fn evaluate_with_reconciled(
-        &self,
-        input: PatchEvaluationContext<'_>,
-        excused: impl Fn(u32) -> bool,
-    ) -> Option<Vec<RuleFinding>> {
-        let file = self.measure(
-            input.file,
-            input.added,
-            input.reconciled,
-            input.baseline,
-            excused,
-        )?;
-        Some(evaluate_pool(&[file], None, input.min, input.message))
     }
 }
 

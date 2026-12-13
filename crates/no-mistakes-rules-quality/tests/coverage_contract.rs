@@ -3,8 +3,7 @@ use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rules_quality::complexity::FileComplexityInput;
 use no_mistakes_rules_quality::coverage_patch::{
-    CoveragePatchRuleOptions, PatchCoverage, PatchEvaluationContext, RULE_ID as PATCH_RULE_ID,
-    TARGET,
+    CoveragePatchRuleOptions, PatchCoverage, RULE_ID as PATCH_RULE_ID, TARGET,
 };
 use no_mistakes_rules_quality::crap::{
     evaluate, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest, LineCoverage,
@@ -20,6 +19,13 @@ fn repo_file(relative: &str) -> Vec<u8> {
             .join(relative),
     )
     .unwrap()
+}
+
+fn patch_options(min: u32) -> CoveragePatchRuleOptions {
+    CoveragePatchRuleOptions {
+        min,
+        ..Default::default()
+    }
 }
 
 #[test]
@@ -42,18 +48,28 @@ fn patch_coverage_merges_saved_lcov_shards_and_reports_missed_lines() {
     let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
     let merged_lines = BTreeSet::from([1, 2, 3]);
     let merged = coverage
-        .evaluate("src/shared.ts", &merged_lines, 100, &baseline, None, |_| {
-            false
-        })
+        .measure(
+            "src/shared.ts",
+            &merged_lines,
+            &BTreeSet::new(),
+            &baseline,
+            |_| false,
+        )
         .unwrap();
-    assert!(merged.is_empty(), "{merged:#?}");
+    let passing = patch_options(100).evaluate(&[merged], None, None);
+    assert!(passing.is_empty(), "{passing:#?}");
 
     let partial_lines = BTreeSet::from([5, 6, 7, 8]);
-    let findings = coverage
-        .evaluate("src/foo.mts", &partial_lines, 80, &baseline, None, |_| {
-            false
-        })
+    let partial = coverage
+        .measure(
+            "src/foo.mts",
+            &partial_lines,
+            &BTreeSet::new(),
+            &baseline,
+            |_| false,
+        )
         .unwrap();
+    let findings = patch_options(80).evaluate(&[partial], None, None);
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].rule, PATCH_RULE_ID);
     assert_eq!(findings[0].file, "src/foo.mts");
@@ -71,9 +87,17 @@ fn patch_coverage_lists_every_uncovered_line_as_compact_ranges() {
         .is_empty());
     let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
     let changed = BTreeSet::from([1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
-    let findings = coverage
-        .evaluate("src/ranges.ts", &changed, 100, &baseline, None, |_| false)
+    let measured = coverage
+        .measure(
+            "src/ranges.ts",
+            &changed,
+            &BTreeSet::new(),
+            &baseline,
+            |_| false,
+        )
         .unwrap();
+    let files = [measured];
+    let findings = patch_options(100).evaluate(&files, None, None);
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].line, 1);
     assert_eq!(findings[0].uncovered_lines, [1, 2, 3, 5, 7, 8, 11]);
@@ -137,14 +161,20 @@ fn patch_coverage_excuses_only_uncovered_lines_and_keeps_covered_ones_counted() 
     let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
     let changed = BTreeSet::from([4, 5, 7, 8]);
     let excused = |line: u32| matches!(line, 4 | 5 | 7);
-    let findings = coverage
-        .evaluate("src/ranges.ts", &changed, 50, &baseline, None, excused)
+    let measured = coverage
+        .measure(
+            "src/ranges.ts",
+            &changed,
+            &BTreeSet::new(),
+            &baseline,
+            excused,
+        )
         .unwrap();
+    let files = [measured];
+    let findings = patch_options(50).evaluate(&files, None, None);
     let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
     assert_eq!(lines, [5, 7], "{findings:#?}");
-    let failing = coverage
-        .evaluate("src/ranges.ts", &changed, 51, &baseline, None, excused)
-        .unwrap();
+    let failing = patch_options(51).evaluate(&files, None, None);
     let lines: Vec<_> = failing.iter().map(|finding| finding.line).collect();
     assert_eq!(lines, [5, 7, 8], "{failing:#?}");
     assert_eq!(failing[2].uncovered_lines, [8]);
@@ -192,45 +222,28 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
     }
 
     let mut coverage = PatchCoverage::with_strip_prefixes("/repository", &valid.strip_prefixes);
-    let diagnostics = coverage.add_lcov(
-        b"SF:/home/runner/work/vouchington-clients/vouchington-clients/candidate-clients/dotnet-clients/src/Foo.cs\nDA:3,1\nend_of_record\nSF:/ci/custom-workspace/dotnet-clients/src/Bar.cs\nDA:3,0\nend_of_record\nSF:file:///ci/url-workspace/dotnet-clients/src/Url.cs\nDA:3,1\nend_of_record\n",
-    );
+    let diagnostics =
+        coverage.add_lcov(&repo_file("fixtures/coverage/patch_contract/prefixes.lcov"));
     assert!(diagnostics.is_empty(), "{diagnostics:#?}");
 
     let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
     let changed = BTreeSet::from([3]);
-    assert!(coverage
-        .evaluate(
-            "dotnet-clients/src/Foo.cs",
-            &changed,
-            80,
-            &baseline,
-            None,
-            |_| false
-        )
-        .unwrap()
-        .is_empty());
-    assert!(coverage
-        .evaluate(
-            "dotnet-clients/src/Url.cs",
-            &changed,
-            80,
-            &baseline,
-            None,
-            |_| false
-        )
-        .unwrap()
-        .is_empty());
-    let uncovered = coverage
-        .evaluate(
+    for file in ["dotnet-clients/src/Foo.cs", "dotnet-clients/src/Url.cs"] {
+        let measured = coverage
+            .measure(file, &changed, &BTreeSet::new(), &baseline, |_| false)
+            .unwrap();
+        assert!(valid.evaluate(&[measured], None, None).is_empty());
+    }
+    let missed = coverage
+        .measure(
             "dotnet-clients/src/Bar.cs",
             &changed,
-            80,
+            &BTreeSet::new(),
             &baseline,
-            None,
             |_| false,
         )
         .unwrap();
+    let uncovered = valid.evaluate(&[missed], None, None);
     assert_eq!(uncovered.len(), 1);
     assert_eq!(uncovered[0].target.as_deref(), Some(TARGET));
     assert_eq!(uncovered[0].uncovered_lines, [3]);
@@ -283,7 +296,9 @@ fn patch_coverage_retains_per_shard_omissions_and_reconciles_lines() {
     let single = BTreeSet::from([4, 5]);
     let mut one_shard = PatchCoverage::new("/repository");
     assert!(one_shard
-        .add_lcov(b"SF:src/page.mts\nDA:4,0\nDA:5,1\nend_of_record\n")
+        .add_lcov(&repo_file(
+            "fixtures/coverage/patch_contract/page_primary.lcov"
+        ))
         .is_empty());
     assert!(one_shard
         .shards_omitting_zero_lines("src/page.mts", &single)
@@ -291,10 +306,14 @@ fn patch_coverage_retains_per_shard_omissions_and_reconciles_lines() {
 
     let mut coverage = PatchCoverage::new("/repository");
     assert!(coverage
-        .add_lcov(b"SF:src/page.mts\nDA:5,2\nDA:6,0\nend_of_record\n")
+        .add_lcov(&repo_file(
+            "fixtures/coverage/patch_contract/page_omission.lcov"
+        ))
         .is_empty());
     assert!(coverage
-        .add_lcov(b"SF:src/page.mts\nDA:4,0\nDA:5,0\nDA:6,0\nend_of_record\n")
+        .add_lcov(&repo_file(
+            "fixtures/coverage/patch_contract/page_zero.lcov"
+        ))
         .is_empty());
 
     let added = BTreeSet::from([4, 5, 6]);
@@ -309,10 +328,14 @@ fn patch_coverage_retains_per_shard_omissions_and_reconciles_lines() {
 
     let mut inactive_omission = PatchCoverage::new("/repository");
     assert!(inactive_omission
-        .add_lcov(b"SF:src/page.mts\nDA:4,0\nDA:5,0\nend_of_record\n")
+        .add_lcov(&repo_file(
+            "fixtures/coverage/patch_contract/inactive_primary.lcov"
+        ))
         .is_empty());
     assert!(inactive_omission
-        .add_lcov(b"SF:src/page.mts\nDA:5,0\nend_of_record\n")
+        .add_lcov(&repo_file(
+            "fixtures/coverage/patch_contract/inactive_omission.lcov"
+        ))
         .is_empty());
     assert!(inactive_omission
         .shards_omitting_zero_lines("src/page.mts", &single)
@@ -322,22 +345,13 @@ fn patch_coverage_retains_per_shard_omissions_and_reconciles_lines() {
     let reconciled = BTreeSet::from([4]);
     let excused_called = std::cell::Cell::new(false);
     let added = BTreeSet::from([4, 5]);
-    let pass = coverage
-        .evaluate_with_reconciled(
-            PatchEvaluationContext {
-                file: "src/page.mts",
-                added: &added,
-                min: 95,
-                baseline: &baseline,
-                message: None,
-                reconciled: &reconciled,
-            },
-            |_| {
-                excused_called.set(true);
-                true
-            },
-        )
+    let page = coverage
+        .measure("src/page.mts", &added, &reconciled, &baseline, |_| {
+            excused_called.set(true);
+            true
+        })
         .unwrap();
+    let pass = patch_options(95).evaluate(&[page], None, None);
     assert!(pass.is_empty(), "{pass:#?}");
     assert!(!excused_called.get());
 }

@@ -1,0 +1,9 @@
+SF:/home/runner/work/sample-clients/sample-clients/candidate-clients/dotnet-clients/src/Foo.cs
+DA:3,1
+end_of_record
+SF:/ci/custom-workspace/dotnet-clients/src/Bar.cs
+DA:3,0
+end_of_record
+SF:file:///ci/url-workspace/dotnet-clients/src/Url.cs
+DA:3,1
+end_of_record

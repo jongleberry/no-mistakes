@@ -1,6 +1,6 @@
 use super::{fingerprint, BaselineSite};
 
-fn normalized_target<'a>(rule: &str, target: Option<&'a str>) -> &'a str {
+pub(super) fn normalized_target<'a>(rule: &str, target: Option<&'a str>) -> &'a str {
     let Some(target) = target else {
         return "";
     };

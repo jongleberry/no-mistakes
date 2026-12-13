@@ -1,5 +1,5 @@
 use super::locations::CatalogSite;
-use super::{Checks, PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts};
+use super::{Checks, PreparedSqlFragment, ShapeAdvice, SqlFactSite, SqlStatementFileFacts};
 use crate::codebase::postgres::{SqlVerdictStatus, TriggerColumnWrite};
 use crate::codebase::rules::postgres_sql_shape_policy::scan::finding;
 use crate::codebase::rules::postgres_sql_shape_policy::{RULE_ID, UPDATED_AT_SWEEP};
@@ -65,12 +65,15 @@ impl Checks<'_> {
                     file,
                     source,
                     &locations,
-                    UPDATED_AT_SWEEP,
-                    SqlVerdictStatus::Abstain,
-                    format!(
-                        "Could not map positional column aliases on {} to catalog columns.",
-                        sweep.table
-                    ),
+                    ShapeAdvice {
+                        subcheck: UPDATED_AT_SWEEP,
+                        status: SqlVerdictStatus::Abstain,
+                        subject: format!("relation:{}", sweep.table),
+                        message: format!(
+                            "Could not map positional column aliases on {} to catalog columns.",
+                            sweep.table
+                        ),
+                    },
                 );
                 continue;
             }
@@ -79,12 +82,15 @@ impl Checks<'_> {
                     file,
                     source,
                     &locations,
-                    UPDATED_AT_SWEEP,
-                    SqlVerdictStatus::Abstain,
-                    format!(
-                        "Could not resolve relation {} in the schema catalog.",
-                        sweep.table
-                    ),
+                    ShapeAdvice {
+                        subcheck: UPDATED_AT_SWEEP,
+                        status: SqlVerdictStatus::Abstain,
+                        subject: format!("relation:{}", sweep.table),
+                        message: format!(
+                            "Could not resolve relation {} in the schema catalog.",
+                            sweep.table
+                        ),
+                    },
                 );
                 continue;
             };
@@ -120,12 +126,15 @@ impl Checks<'_> {
                                 file,
                                 source,
                                 &locations,
-                                UPDATED_AT_SWEEP,
-                                SqlVerdictStatus::Abstain,
-                                format!(
-                                    "Could not verify schema qualifier for {} against bare catalog entry {}.",
-                                    sweep.table, table.name
-                                ),
+                                ShapeAdvice {
+                                    subcheck: UPDATED_AT_SWEEP,
+                                    status: SqlVerdictStatus::Abstain,
+                                    subject: format!("column:{}.{column}", table.name),
+                                    message: format!(
+                                        "Could not verify schema qualifier for {} against bare catalog entry {}.",
+                                        sweep.table, table.name
+                                    ),
+                                },
                             );
                         }
                         continue;
@@ -137,23 +146,29 @@ impl Checks<'_> {
                         file,
                         source,
                         &locations,
-                        UPDATED_AT_SWEEP,
-                        SqlVerdictStatus::Abstain,
-                        format!(
-                            "Could not analyze BEFORE UPDATE trigger `{trigger_name}` on {} (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `{column}`.",
-                            table.name
-                        ),
+                        ShapeAdvice {
+                            subcheck: UPDATED_AT_SWEEP,
+                            status: SqlVerdictStatus::Abstain,
+                            subject: format!("column:{}.{column}", table.name),
+                            message: format!(
+                                "Could not analyze BEFORE UPDATE trigger `{trigger_name}` on {} (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `{column}`.",
+                                table.name
+                            ),
+                        },
                     ),
                     TriggerColumnWrite::Maintained(trigger_name) if opaque_only => self.advise(
                         file,
                         source,
                         &locations,
-                        UPDATED_AT_SWEEP,
-                        SqlVerdictStatus::Abstain,
-                        format!(
-                            "Could not read how this sweep on {} uses `{column}` (wrapped in a function, cast, or arithmetic), and trigger `{trigger_name}` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`{column} > $1`) so the check can judge it.",
-                            table.name
-                        ),
+                        ShapeAdvice {
+                            subcheck: UPDATED_AT_SWEEP,
+                            status: SqlVerdictStatus::Abstain,
+                            subject: format!("column:{}.{column}", table.name),
+                            message: format!(
+                                "Could not read how this sweep on {} uses `{column}` (wrapped in a function, cast, or arithmetic), and trigger `{trigger_name}` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`{column} > $1`) so the check can judge it.",
+                                table.name
+                            ),
+                        },
                     ),
                     TriggerColumnWrite::Maintained(trigger_name) => findings.push((
                         site.clone(),

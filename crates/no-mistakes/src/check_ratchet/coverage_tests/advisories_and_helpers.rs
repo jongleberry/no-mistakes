@@ -188,4 +188,41 @@ fn sql_fingerprints_take_falls_back_to_line_digest_when_absent_from_queue() {
         &mut advisories::SqlFingerprints::default(),
     );
     assert_eq!(sites[0].fingerprint, reworded_sites[0].fingerprint);
+
+    let req_a = RuleFinding {
+        rule: "postgres-required-predicates".to_string(),
+        file: "db/query.sql".to_string(),
+        line: 1,
+        message: "db/query.sql:1: SELECT on orders does not constrain required column tenant_id"
+            .to_string(),
+        import: Some("orders:tenant_id".to_string()),
+        target: Some("orders".to_string()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    };
+    let req_b = RuleFinding {
+        message: "db/query.sql:1: SELECT on orders does not constrain required column account_id"
+            .to_string(),
+        import: Some("orders:account_id".to_string()),
+        ..req_a.clone()
+    };
+    let req_a_reworded = RuleFinding {
+        message: "db/query.sql:1: reworded required predicate prose".to_string(),
+        ..req_a.clone()
+    };
+    let fp = |item: &RuleFinding| {
+        advisories::sites(
+            root,
+            &sources,
+            &facts,
+            &NoMistakesConfig::default(),
+            std::slice::from_ref(item),
+            &[],
+            &mut advisories::SqlFingerprints::default(),
+        )[0]
+        .fingerprint
+        .clone()
+    };
+    assert_eq!(fp(&req_a), fp(&req_a_reworded));
+    assert_ne!(fp(&req_a), fp(&req_b));
 }

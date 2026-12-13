@@ -94,4 +94,36 @@ fn baseline_ratchet_preserves_shape_grouping_and_scopes_same_line_exemptions() {
         .collect();
     assert_eq!(offset_fps.len(), 2, "{baseline}");
     assert_ne!(offset_fps[0], offset_fps[1]);
+
+    // Catalog column subject distinguishes violations on the same unchanged SQL statement.
+    let (_, swap_a) = check(&root, &["--config", "column-swap.yml"]);
+    let (_, swap_b) = check(&root, &["--config", "column-swap-alt.yml"]);
+    let fp_a = swap_a["baselineRatchet"]["new"][0]["fingerprint"]
+        .as_str()
+        .unwrap();
+    let fp_b = swap_b["baselineRatchet"]["new"][0]["fingerprint"]
+        .as_str()
+        .unwrap();
+    assert_ne!(fp_a, fp_b, "{swap_a} vs {swap_b}");
+
+    // Same-line builder alternatives preserve public grouping while keeping both baseline sites.
+    let (_, builder_on) = check(
+        &root,
+        &["--config", "builder.yml", "--include-sql-verdicts"],
+    );
+    let (_, builder_off) = check(
+        &root,
+        &[
+            "--config",
+            "builder-no-baseline.yml",
+            "--include-sql-verdicts",
+        ],
+    );
+    assert_eq!(builder_on["advisories"], builder_off["advisories"]);
+    assert_eq!(builder_on["sqlVerdicts"], builder_off["sqlVerdicts"]);
+    assert_eq!(
+        builder_on["baselineRatchet"]["counts"]["advisory:postgres-sql-shape-policy"],
+        json!({"new": 2, "baselined": 0, "exempted": 0, "stale": 0}),
+        "{builder_on}"
+    );
 }

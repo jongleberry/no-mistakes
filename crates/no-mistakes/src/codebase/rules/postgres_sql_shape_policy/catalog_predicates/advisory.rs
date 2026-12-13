@@ -5,6 +5,13 @@ use crate::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::read_language_source;
 
+pub(super) struct ShapeAdvice<'a> {
+    pub(super) subcheck: &'a str,
+    pub(super) status: SqlVerdictStatus,
+    pub(super) subject: String,
+    pub(super) message: String,
+}
+
 impl Checks<'_> {
     pub(super) fn advise_not_null_or(
         &self,
@@ -15,17 +22,21 @@ impl Checks<'_> {
         columns: &[String],
     ) {
         for column in columns {
+            let subject = format!("column:{}.{column}", table.name);
             let Some(entry) = table.columns.iter().find(|entry| entry.name == *column) else {
                 self.advise(
                     file,
                     source,
                     location,
-                    VACUOUS_NOT_NULL_OR,
-                    SqlVerdictStatus::Abstain,
-                    format!(
-                        "Could not resolve column {}.{column} in the schema catalog.",
-                        table.name
-                    ),
+                    ShapeAdvice {
+                        subcheck: VACUOUS_NOT_NULL_OR,
+                        status: SqlVerdictStatus::Abstain,
+                        subject,
+                        message: format!(
+                            "Could not resolve column {}.{column} in the schema catalog.",
+                            table.name
+                        ),
+                    },
                 );
                 continue;
             };
@@ -46,7 +57,17 @@ impl Checks<'_> {
                     table.name, entry.data_type,
                 ))
             };
-            self.advise(file, source, location, VACUOUS_NOT_NULL_OR, status, message);
+            self.advise(
+                file,
+                source,
+                location,
+                ShapeAdvice {
+                    subcheck: VACUOUS_NOT_NULL_OR,
+                    status,
+                    subject,
+                    message,
+                },
+            );
         }
     }
 
@@ -55,9 +76,7 @@ impl Checks<'_> {
         file: &str,
         source: Option<&str>,
         location: &CatalogSite<'_>,
-        subcheck: &str,
-        status: SqlVerdictStatus,
-        message: String,
+        advice: ShapeAdvice<'_>,
     ) {
         let Some(source) = source else {
             return;
@@ -85,51 +104,85 @@ impl Checks<'_> {
             profile: self.opts.embedded.clone(),
             rule: RULE_ID.into(),
             application: None,
-            subcheck: subcheck.into(),
+            subcheck: advice.subcheck.into(),
             file: file.into(),
             span: (start as u32, end as u32),
-            status,
+            status: advice.status,
             advisory: true,
             evidence: None,
             known_prefix: None,
             helper_lines: Vec::new(),
-            residual_reasons: vec![message],
+            residual_reasons: vec![advice.message],
         };
-        self.record_advisory_origin(owner_file, location, &advisory);
+        self.record_advisory_origin(owner_file, source, location, &advisory, &advice.subject);
         self.facts.record_sql_advisory(advisory);
     }
 
     fn record_advisory_origin(
         &self,
         owner_file: &str,
+        source: &str,
         site: &CatalogSite<'_>,
         advisory: &SqlObligationVerdict,
+        subject: &str,
     ) {
         let facts = self.facts.prepared();
         if facts.baseline_sql_gaps.is_none() {
             return;
         }
+        let with_subject =
+            |digest: String| crate::check_ratchet::fingerprint([digest.as_str(), subject]);
         let owner = self.root.join(owner_file);
         if let Some(position) = site.native_position.filter(|_| owner_file.ends_with(".sql")) {
             if let Some(digest) = facts.baseline_native_statement(&owner, position) {
                 let pos = (position.0 as u32, position.1 as u32);
-                facts.record_baseline_advisory_owner(advisory, (owner, pos, None), digest);
+                facts.record_baseline_advisory_owner(
+                    advisory,
+                    (owner, pos, None),
+                    with_subject(digest),
+                );
             }
             return;
         }
-        let Some(index) = site.call_index else {
-            return;
-        };
-        let Ok(embedded) = self.facts.embedded_sql(&owner, &advisory.profile) else {
-            return;
-        };
-        if let Some((&span, call)) = embedded.call_spans.get(index).zip(embedded.calls.get(index)) {
-            if let Some(digest) = crate::codebase::postgres::ratchet::call_digest(
-                &owner, facts, span, Some((span, call)), None,
-            ) {
-                let offset = site.advisory_offset.map(|offset| offset as u32);
-                facts.record_baseline_advisory_owner(advisory, (owner, span, offset), digest);
+        if let Some(index) = site.call_index {
+            let Ok(embedded) = self.facts.embedded_sql(&owner, &advisory.profile) else {
+                return;
+            };
+            if let Some((&span, call)) = embedded.call_spans.get(index).zip(embedded.calls.get(index))
+            {
+                if let Some(digest) = crate::codebase::postgres::ratchet::call_digest(
+                    &owner,
+                    facts,
+                    span,
+                    Some((span, call)),
+                    None,
+                ) {
+                    let offset = site.advisory_offset.map(|offset| offset as u32);
+                    facts.record_baseline_advisory_owner(
+                        advisory,
+                        (owner, span, offset),
+                        with_subject(digest),
+                    );
+                }
             }
+            return;
         }
+        let Some(offset) = site.advisory_offset.map(|offset| offset as u32) else {
+            return;
+        };
+        let base = crate::codebase::postgres::ratchet::advisory_digest(self.root, facts, advisory)
+            .unwrap_or_else(|| {
+                let line = source
+                    .get(advisory.span.0 as usize..advisory.span.1 as usize)
+                    .unwrap_or_default();
+                let text = line.split_whitespace().collect::<Vec<_>>().join(" ");
+                crate::check_ratchet::fingerprint([text.as_str()])
+            });
+        let span = (offset, offset.saturating_add(1));
+        facts.record_baseline_advisory_owner(
+            advisory,
+            (owner, span, Some(offset)),
+            with_subject(base),
+        );
     }
 }

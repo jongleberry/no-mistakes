@@ -52,13 +52,13 @@
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "db/native-catalog.sql",
-      "fingerprint": "5e91f4d0a29f9ecd19f46bb1ce9b4bf4",
+      "fingerprint": "6e5766e759e889c5d17cd40ca9e6232f",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/cross.ts",
-      "fingerprint": "4b3ee31f12e29cff35a384cbac68db7f",
+      "fingerprint": "5ee34e809ef8fcd2795423fcf67a60d7",
       "count": 1
     },
     {
@@ -70,25 +70,25 @@
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
-      "fingerprint": "bcba8dc5430b87f5045b6db69b98519e",
+      "fingerprint": "ca50475698196e1db3d81ea5aedbba01",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
-      "fingerprint": "ee11edff14a362f30c355f74ae4d0bad",
+      "fingerprint": "d1500896f42949f0950aa9e9d2e09a05",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/same-line.ts",
-      "fingerprint": "bcba8dc5430b87f5045b6db69b98519e",
+      "fingerprint": "ca50475698196e1db3d81ea5aedbba01",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/same-line.ts",
-      "fingerprint": "ee11edff14a362f30c355f74ae4d0bad",
+      "fingerprint": "d1500896f42949f0950aa9e9d2e09a05",
       "count": 1
     },
     {

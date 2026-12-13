@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "hasDescendants": false,
+      "columns": {
+        "ordered_at": { "dataType": "timestamp with time zone", "nullable": false },
+        "status": { "dataType": "text", "nullable": true }
+      }
+    }
+  }
+}

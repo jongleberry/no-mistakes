@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 mod advisory;
+use advisory::ShapeAdvice;
 mod locations;
 mod scalar_types;
 mod updated_at_sweep;
@@ -108,9 +109,12 @@ impl<'a> Checks<'a> {
                                     file,
                                     source,
                                     &locations,
-                                    DISJOINT_TARGET_OR,
-                                    SqlVerdictStatus::Abstain,
-                                    "Could not verify that the repeated parameter casts preserve equality.".to_string(),
+                                    ShapeAdvice {
+                                        subcheck: DISJOINT_TARGET_OR,
+                                        status: SqlVerdictStatus::Abstain,
+                                        subject: format!("table:{}", predicate.table),
+                                        message: "Could not verify that the repeated parameter casts preserve equality.".to_string(),
+                                    },
                                 );
                             }
                         }
@@ -145,9 +149,12 @@ impl<'a> Checks<'a> {
                                 file,
                                 source,
                                 &locations,
-                                target,
-                                SqlVerdictStatus::Abstain,
-                                message.clone(),
+                                ShapeAdvice {
+                                    subcheck: target,
+                                    status: SqlVerdictStatus::Abstain,
+                                    subject: format!("relation:{}", predicate.table),
+                                    message: message.clone(),
+                                },
                             );
                         }
                     }

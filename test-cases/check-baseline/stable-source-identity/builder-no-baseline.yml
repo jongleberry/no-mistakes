@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      include: ['builder/builder.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      trustedSqlTags:
+        - module: '@example/db'
+          name: sql
+      schemaCatalogPath: schema.json
+      bannedShapes: [vacuous-not-null-or]

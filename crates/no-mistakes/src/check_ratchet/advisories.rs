@@ -34,6 +34,7 @@ impl SqlFingerprints {
         root: &Path,
         facts: &CheckFactMap,
         (rule, file, line, message): (&str, &str, usize, &str),
+        (target, import): (Option<&str>, Option<&str>),
         span: Option<(u32, u32)>,
     ) -> Option<String> {
         if !rule.starts_with("postgres-") {
@@ -45,7 +46,13 @@ impl SqlFingerprints {
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
         let statement = locate(&resolve(root, Path::new(file)), facts, line, span)?;
-        Some(fingerprint([statement.as_str()]))
+        let target = detail::normalized_target(rule, target);
+        let import = import.unwrap_or("");
+        if target.is_empty() && import.is_empty() {
+            Some(fingerprint([statement.as_str()]))
+        } else {
+            Some(fingerprint([statement.as_str(), target, import]))
+        }
     }
 }
 pub fn sites(
@@ -87,6 +94,7 @@ pub fn sites(
                 root,
                 facts,
                 (&finding.rule, &finding.file, finding.line, &finding.message),
+                (finding.target.as_deref(), finding.import.as_deref()),
                 span,
             );
             let mut site = site(SiteInput {
@@ -154,13 +162,14 @@ pub fn sites(
             {
                 source = without_line_directive(source);
             }
+            let meta = sql.take_metadata(&finding.rule, &finding.file, line, &finding.reason);
             let digest = sql.take(
                 root,
                 facts,
                 (&finding.rule, &finding.file, line, &finding.reason),
+                (meta.0.as_deref(), meta.1.as_deref()),
                 span,
             );
-            let meta = sql.take_metadata(&finding.rule, &finding.file, line, &finding.reason);
             (source, digest, meta)
         } else {
             ("", None, (None, None))

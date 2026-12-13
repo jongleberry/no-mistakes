@@ -95,11 +95,19 @@ impl Checks<'_> {
                 insert.line,
                 source,
             );
-            self.advise(file, source, &location, super::super::UPSERT_OVERWRITES_ALL,
-                SqlVerdictStatus::Violation, format!(
-                    "The upsert replaces every inserted non-key column on {}. Update only the columns this writer owns, or document why it owns the whole row.",
-                    table.name,
-                ),
+            self.advise(
+                file,
+                source,
+                &location,
+                super::ShapeAdvice {
+                    subcheck: super::super::UPSERT_OVERWRITES_ALL,
+                    status: SqlVerdictStatus::Violation,
+                    subject: format!("table:{}", table.name),
+                    message: format!(
+                        "The upsert replaces every inserted non-key column on {}. Update only the columns this writer owns, or document why it owns the whole row.",
+                        table.name,
+                    ),
+                },
             );
         }
     }

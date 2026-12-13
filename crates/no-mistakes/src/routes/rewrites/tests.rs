@@ -382,6 +382,18 @@ fn contained_preserved_catchall_and_optional_server_patterns() {
         &["api", "users", "*", "orders"]
     ));
     assert!(destination_contained_by_route(
+        &[":locale", "users", "*"],
+        &[":lang?", "users", ":id"]
+    ));
+    assert!(!destination_contained_by_route(
+        &[":locale", "users", "**"],
+        &[":lang?", "users", ":id"]
+    ));
+    assert!(!destination_contained_by_route(
+        &["users", "*"],
+        &["users", ":id", "orders"]
+    ));
+    assert!(destination_contained_by_route(
         &["api", "team", "profiles"],
         &["api", "team", ":version?", "profiles", ":id?"]
     ));

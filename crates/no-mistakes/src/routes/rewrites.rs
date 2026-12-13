@@ -52,7 +52,7 @@ fn contained_from(
         ([], []) => true,
         (_, [r]) if is_zero_or_more(r) => true,
         (dest, [r]) if is_one_or_more(r) => !dest.is_empty() && dest != ["**"],
-        (["*"], [r]) if is_optional(r) => true,
+        (["*"], [r]) if r.starts_with(':') => true,
         (_, []) => false,
         (dest, [r, route_rest @ ..]) if is_optional(r) => {
             contained_from(dest, route_rest, failed)

@@ -45,6 +45,9 @@ impl Writes<'_, '_> {
     pub(super) fn root(&self, expression: &Expression<'_>) -> Option<SymbolId> {
         let mut value = expression.get_inner_expression();
         while let Some(member) = value.get_member_expr() {
+            if member.static_property_name().and_then(|key| key.as_str()) == Some("reporter") {
+                return None;
+            }
             value = member.object().get_inner_expression();
         }
         let Expression::Identifier(id) = value else {

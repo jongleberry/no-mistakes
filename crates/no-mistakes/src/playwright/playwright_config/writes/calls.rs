@@ -57,7 +57,7 @@ impl<'a> Writes<'_, 'a> {
             return;
         }
         // The supported Playwright config wrapper returns its config input.
-        if matches!(callee, Expression::Identifier(id) if id.name == "defineConfig") {
+        if self.config_wrapper(callee) {
             return;
         }
         if let Some(member) = callee.as_member_expression() {
@@ -72,7 +72,7 @@ impl<'a> Writes<'_, 'a> {
                 return;
             }
             // An unknown method can mutate its receiver just like an array mutator.
-            if self.relevant(receiver, "length") {
+            if self.relevant(receiver, "length") && !self.array_read(receiver, key) {
                 self.record(receiver);
             }
         }

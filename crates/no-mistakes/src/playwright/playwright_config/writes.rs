@@ -7,6 +7,7 @@ use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod calls;
+mod known;
 mod targets;
 
 /// Filter spread sources and check whether the previously resolved export was lost.

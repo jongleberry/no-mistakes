@@ -3,9 +3,14 @@ use crate::playwright::test_support::fixture_source;
 use std::path::Path;
 
 #[test]
-fn shadowed_writes_preserve_exported_spread_projects() {
+fn shadowed_writes_and_reads_preserve_exported_projects() {
     for file in [
         "shadow-parameter.ts",
+        "read-import.ts",
+        "read-namespace.ts",
+        "read-reporters.ts",
+        "read-array.ts",
+        "read-list.ts",
         "shadow-rebound.ts",
         "shadow-block.ts",
         "shadow-catch.ts",

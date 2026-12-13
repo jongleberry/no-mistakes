@@ -110,9 +110,9 @@ pub(super) fn parse_options<'a>(
     };
     Ok(ParsedOptions {
         uncertain_config_line: None,
-        directory_accessor: method_property(object, "testDir").map(|_| path.to_owned()),
+        directory_accessor,
         name: property_expression(object, "name").and_then(|value| optional_string(value, source)),
-        test_dir: property_expression(object, "testDir")
+        test_dir: directory
             .map(|value| {
                 required_string(value, source, "testDir").map_err(|error| {
                     let project = property_expression(object, "name")

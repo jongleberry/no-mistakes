@@ -189,6 +189,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("imported-restored.config.ts", "restored"),
         ("spread-profile.config.ts", "restored"),
         ("namespace-profile.config.ts", "namespace"),
+        ("getter-replaced-projects.config.ts", "browser"),
         ("logical-workers.config.ts", "browser"),
         ("conditional-bracket.config.ts", "browser"),
         ("bound-wrapper.config.ts", "desktop"),

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/service.cs",
           "line": 7,
-          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.cs 5/10 (test lines 7, 19, 22, 37, 49), src/service.py 3/6 (test lines 9, 13, 24), src/service.rs 3/6 (test lines 10, 21, 31), src/service.swift 4/8 (test lines 6, 12, 18, 26), src/service.ts 4/8 (test lines 11, 23, 37, 52)",
+          "message": "coverage-patch entry 1: 23/46 instrumented changed lines are covered; at least 100% required. src/service.cs 5/10 (test lines 7, 19, 22, 37, 49), src/service.py 7/14 (test lines 9, 13, 24, 41-42, 50, 62), src/service.rs 3/6 (test lines 10, 21, 31), src/service.swift 4/8 (test lines 6, 12, 18, 26), src/service.ts 4/8 (test lines 11, 23, 37, 52)",
           "rule": "coverage-patch",
           "sourceLine": "Console.WriteLine(\"parse\");",
           "target": "uncovered-lines",
@@ -24,20 +24,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/service.py",
           "line": 9,
-          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.py 3/6 (test lines 9, 13, 24)",
+          "message": "coverage-patch entry 1: 23/46 instrumented changed lines are covered; at least 100% required. src/service.py 7/14 (test lines 9, 13, 24, 41-42, 50, 62)",
           "rule": "coverage-patch",
           "sourceLine": "print(\"value\")",
           "target": "uncovered-lines",
           "uncoveredLines": [
             13,
             24,
+            41,
+            42,
+            50,
+            62,
             9
           ]
         },
         {
           "file": "src/service.rs",
           "line": 10,
-          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.rs 3/6 (test lines 10, 21, 31)",
+          "message": "coverage-patch entry 1: 23/46 instrumented changed lines are covered; at least 100% required. src/service.rs 3/6 (test lines 10, 21, 31)",
           "rule": "coverage-patch",
           "sourceLine": "false",
           "target": "uncovered-lines",
@@ -50,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/service.swift",
           "line": 6,
-          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.swift 4/8 (test lines 6, 12, 18, 26)",
+          "message": "coverage-patch entry 1: 23/46 instrumented changed lines are covered; at least 100% required. src/service.swift 4/8 (test lines 6, 12, 18, 26)",
           "rule": "coverage-patch",
           "sourceLine": "print(\"load\")",
           "target": "uncovered-lines",
@@ -64,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/service.ts",
           "line": 11,
-          "message": "coverage-patch entry 1: 19/38 instrumented changed lines are covered; at least 100% required. src/service.ts 4/8 (test lines 11, 23, 37, 52)",
+          "message": "coverage-patch entry 1: 23/46 instrumented changed lines are covered; at least 100% required. src/service.ts 4/8 (test lines 11, 23, 37, 52)",
           "rule": "coverage-patch",
           "sourceLine": "return 1;",
           "target": "uncovered-lines",
@@ -84,8 +88,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "advisory:coverage-patch": {
             "baselined": 0,
             "exempted": 0,
-            "new": 19,
-            "stale": 19
+            "new": 23,
+            "stale": 23
           }
         },
         "exempted": [],
@@ -132,6 +136,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/service.py",
+            "fingerprint": "3cbbb329372b151fe6582e5d3f37aacd",
+            "kind": "advisory:coverage-patch",
+            "line": 62,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"choice\")"
+          },
+          {
+            "file": "src/service.py",
+            "fingerprint": "4bb3f83f6c1447e38eb235aa4b4790ca",
+            "kind": "advisory:coverage-patch",
+            "line": 50,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"run\")"
+          },
+          {
+            "file": "src/service.py",
             "fingerprint": "5c65624958f7687db841e06825f611c7",
             "kind": "advisory:coverage-patch",
             "line": 13,
@@ -145,6 +165,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "line": 24,
             "message": "uncovered changed line",
             "sourceLine": "print(\"current\")"
+          },
+          {
+            "file": "src/service.py",
+            "fingerprint": "a06bf629d6c50d95fc5171ad2c25e48b",
+            "kind": "advisory:coverage-patch",
+            "line": 42,
+            "message": "uncovered changed line",
+            "sourceLine": "return self.load()"
+          },
+          {
+            "file": "src/service.py",
+            "fingerprint": "ac02a0013c2fbcaee9ddb5b3fe2cb484",
+            "kind": "advisory:coverage-patch",
+            "line": 41,
+            "message": "uncovered changed line",
+            "sourceLine": "print(\"alternate\")"
           },
           {
             "file": "src/service.py",
@@ -284,6 +320,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "count": 1,
             "file": "src/service.py",
             "fingerprint": "789adcca54dd1bfed6f62db2b4433db9",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "7e4d5ec0db0450d296cdaff31d8fd48f",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "bc84c94e1998ebf8893bd4d295a493db",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "c56e0c33fbe65f84ed4612c998c47306",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "e23d59e9dba52b6f97ba736b2185df71",
             "kind": "advisory:coverage-patch"
           },
           {

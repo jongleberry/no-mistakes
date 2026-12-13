@@ -124,6 +124,8 @@ property roles, qualified Rust impl paths, and the surrounding if, conditional
 or switch branch of anonymous JS/TS classes now contribute to identity.
 Python getters retain the ordinary method name regardless of decorator
 aliases. Setter and deleter declarations have distinct identities.
+For Python declarations with duplicate qualified names, the check includes
+the enclosing `if`, `elif`, `else` or `match` arm and its guard when present.
 These sites can change fingerprints on upgrade. Confirm each miss is the
 same accepted debt before running `check --write-baseline`. Moving a miss
 between overloads or accessors requires a separate decision.

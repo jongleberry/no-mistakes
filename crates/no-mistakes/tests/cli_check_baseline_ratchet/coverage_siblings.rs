@@ -18,7 +18,7 @@ fn coverage_patch_sibling_declarations_check_json_snapshot() {
         &["--config", config.to_str().unwrap(), "--write-baseline"],
     );
     assert_eq!(status, 0, "{report}");
-    assert_eq!(counts(&report)["baselined"], 19);
+    assert_eq!(counts(&report)["baselined"], 23);
     fs::copy(siblings.join("swap.lcov"), root.join("coverage.lcov")).unwrap();
     let cases = [("swap", root.to_path_buf(), config)];
     let reports = super::super::super::check_json_snapshot::assert_saved_fixture_report(
@@ -30,7 +30,7 @@ fn coverage_patch_sibling_declarations_check_json_snapshot() {
     let swap = counts(&reports["swap"]["report"]);
     assert_eq!(
         (swap["new"].as_u64(), swap["stale"].as_u64()),
-        (Some(19), Some(19))
+        (Some(23), Some(23))
     );
 }
 

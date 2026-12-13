@@ -72,6 +72,9 @@ fn collect_call_edges_for_core(
                     if has_receivers {
                         index.add_receiver_targets(&mut site, &mut output.edges, &edge_inputs.interner);
                     }
+                    if let Some(read) = index.split_getter_read(&mut site) {
+                        output.sites.push(read);
+                    }
                     output.edges.extend(edge);
                     output.sites.push(site);
                 }

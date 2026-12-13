@@ -1,0 +1,11 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      traversal: transitive
+      invocations: [call, construct]
+      unknownCalls: ignore
+      roots: [{ function: { file: src/boot.mjs, symbol: boot } }]
+      targets:
+        - global: setTimeout
+        - function: { file: src/boot.mjs, symbol: Child/job }

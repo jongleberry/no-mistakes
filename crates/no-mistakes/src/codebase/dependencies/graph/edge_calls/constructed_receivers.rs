@@ -156,11 +156,13 @@ impl CallableFileIndex {
             if !self.can_enter_base_method(owner, child, caller) {
                 continue;
             }
-            if self.has_instance_accessor(child, member) {
+            let target = if self.has_instance_accessor(child, member) {
                 has_unknown = true;
-                continue;
-            }
-            let Some(id) = self.instance_member_id(child, member) else {
+                self.instance_getter_id(child, member)
+            } else {
+                self.instance_member_id(child, member)
+            };
+            let Some(id) = target else {
                 continue;
             };
             let scope = format!("{}/{}", child.scope, member);
@@ -191,3 +193,4 @@ impl CallableFileIndex {
 
 include!("receiver_entry.rs");
 include!("receiver_exports.rs");
+include!("receiver_getters.rs");

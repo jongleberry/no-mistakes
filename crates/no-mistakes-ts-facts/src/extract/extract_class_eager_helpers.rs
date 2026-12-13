@@ -41,7 +41,12 @@ fn walk_class_with_scoped_methods<'a>(
         if let ClassElement::MethodDefinition(method) = element {
             let method_id = class_method_callable_id(class, method);
             if !method.r#static && matches!(method.kind, MethodDefinitionKind::Get | MethodDefinitionKind::Set) {
-                collector.instance_accessors.push(method_id);
+                let kind = if method.kind == MethodDefinitionKind::Get {
+                    InvocationKind::Get
+                } else {
+                    InvocationKind::Set
+                };
+                collector.instance_accessors.push((method_id, kind));
             }
             if !method.r#static && method.accessibility == Some(oxc_ast::ast::TSAccessibility::Private) {
                 if method.kind == MethodDefinitionKind::Constructor {

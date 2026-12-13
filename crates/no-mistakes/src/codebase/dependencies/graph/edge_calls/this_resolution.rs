@@ -150,10 +150,11 @@ impl CallableFileIndex {
                 || self.instance_member_id(class, member).is_some())
                 .then_some(None);
         }
-        // Calling a getter result invokes the returned value. The accessor
-        // shadows inherited methods, but its body is not that call target.
+        // Keep the read edge even when the subsequent invocation is unknown.
+        // A setter alone still shadows the inherited property.
         if self.has_instance_accessor(class, member) {
-            return Some(None);
+            return Some(self.instance_getter_id(class, member)
+                .map(|id| self.this_member_callee(class, member, id)));
         }
         if let Some(id) = self.instance_member_id(class, member) {
             return Some(Some(self.this_member_callee(class, member, id)));

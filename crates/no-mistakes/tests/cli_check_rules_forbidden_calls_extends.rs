@@ -42,3 +42,16 @@ fn an_extends_clause_never_matches_a_forbidden_call_target() {
         "{body}"
     );
 }
+
+#[test]
+fn forbidden_calls_instance_getters_check_json_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+    let fixture = git_tracked_rule::materialize_rule("forbidden-calls", "instance-getters");
+    let root = fixture.path().to_path_buf();
+    assert_saved_fixture_report(
+        "forbidden_calls_instance_getters",
+        &[("transitive", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

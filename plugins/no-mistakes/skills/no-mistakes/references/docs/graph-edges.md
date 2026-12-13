@@ -51,8 +51,9 @@ subclass cannot override them. Public and protected methods can still dispatch
 to overrides, even when called from a private method.
 A `super.method()` call starts lookup at the declaring class’s local base.
 A getter and setter together still shadow one inherited property. When
-`super.job()` or `this.job()` calls a getter result, the getter body cannot
-identify which function the returned value invokes. The call stays unknown.
+`super.job()` or `this.job()` calls a getter result, the graph records the
+getter read separately. The returned function remains unknown, and known
+method overrides on other receivers remain possible call targets.
 
 Class-base and constructor analysis can demand package declaration facts through
 the request-owned source store. These facts add canonical `Extends` targets,

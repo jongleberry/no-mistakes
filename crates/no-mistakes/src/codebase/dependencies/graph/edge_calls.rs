@@ -24,7 +24,7 @@ struct CallableFileIndex {
     /// Class identity disambiguates repeated display scopes in sibling blocks.
     class_bindings: ScopedNameMap<ClassBindingTarget>,
     iteration_receivers: FxHashMap<CallableId, IterationReceiver>,
-    instance_accessors: FxHashSet<CallableId>,
+    instance_accessors: FxHashMap<CallableId, InvocationKind>,
     private_instance_methods: FxHashSet<CallableId>,
     super_delegations: SuperDelegations,
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,

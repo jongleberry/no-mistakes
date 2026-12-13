@@ -1,0 +1,64 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
+---
+{
+  "transitive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/boot.mjs",
+          "import": "setTimeout",
+          "line": 10,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "get pair() { setTimeout(() => {}, 3); return () => {} }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/boot.mjs",
+          "import": "setTimeout",
+          "line": 25,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "get send() { setTimeout(() => {}, 6); return () => {} }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/boot.mjs",
+          "import": "setTimeout",
+          "line": 3,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "get job() { setTimeout(() => {}, 1); return () => {} }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/boot.mjs",
+          "import": "setTimeout",
+          "line": 6,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "job() { setTimeout(() => {}, 2) }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/boot.mjs",
+          "import": "this.job",
+          "line": 2,
+          "message": "forbidden call (application #1): repository function `src/boot.mjs#Child/job`",
+          "rule": "forbidden-calls",
+          "sourceLine": "constructor() { this.job() }",
+          "target": "repository function `src/boot.mjs#Child/job`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

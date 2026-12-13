@@ -17,7 +17,7 @@ impl CallableFileIndex {
             && self
                 .scope_ids_by_display
                 .get(&format!("{}/{}", owner.scope, member))
-                .is_some_and(|ids| ids.iter().any(|id| self.instance_accessors.contains(id)))
+                .is_some_and(|ids| ids.iter().any(|id| self.instance_accessors.contains_key(id)))
     }
 
     fn inherits_base_method(

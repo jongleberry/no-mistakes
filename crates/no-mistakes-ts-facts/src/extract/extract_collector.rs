@@ -125,7 +125,7 @@ struct ImportCollector {
     abstract_classes: Vec<CallableId>,
     receiver_dispatch: ReceiverDispatch,
     private_instance_methods: Vec<CallableId>,
-    instance_accessors: Vec<CallableId>,
+    instance_accessors: Vec<(CallableId, InvocationKind)>,
     private_constructor_classes: Vec<CallableId>,
     class_declaration_lines: Vec<(CallableId, u32)>,
     erased_references: Vec<usize>,

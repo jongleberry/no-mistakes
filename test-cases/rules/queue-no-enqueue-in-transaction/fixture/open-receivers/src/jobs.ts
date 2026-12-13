@@ -26,5 +26,11 @@ abstract class Sender {
     return withTx(async () => this.items().push('receipt'))
   }
 }
-export class PublicSender extends Sender {}
+class InternalSender extends Sender {}
+export class PublicSender extends InternalSender {}
 new PublicSender().run()
+
+// Neither a private descendant nor a runtime type check opens Group.
+class Tiny extends Small {}
+const tiny = new Tiny()
+if (tiny instanceof Group) tiny.run()

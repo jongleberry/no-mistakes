@@ -15,9 +15,10 @@ fn constructed_receivers(
         return fx_map();
     }
     let mut children: FxHashMap<_, Vec<_>> = fx_map();
+    let mut parents = fx_map();
     let mut constructed = fx_map();
     // Exports name module bindings, including aliases never used with new.
-    let open: FxHashSet<_> = file
+    let mut open: FxHashSet<_> = file
         .exported_bindings
         .iter()
         .filter(|binding| binding.specifier.is_none())
@@ -35,9 +36,18 @@ fn constructed_receivers(
             continue;
         };
         if let Some((child, _)) = class_base_owner(call) {
+            parents.insert(child, id);
             children.entry(id).or_default().push(child);
         } else if !call.is_callback {
             constructed.insert(id, (scope, call.callee.as_str()));
+        }
+    }
+    // Exporting a descendant also exposes inherited methods on its bases.
+    // A private subclass or a runtime reference alone proves no such escape.
+    let mut pending: Vec<_> = open.iter().copied().collect();
+    while let Some(child) = pending.pop() {
+        if let Some(parent) = parents.get(&child).copied().filter(|id| open.insert(*id)) {
+            pending.push(parent);
         }
     }
     // A named extends clause records the heritage reference on the child
@@ -60,12 +70,9 @@ fn constructed_receivers(
         .iter()
         .filter_map(|base| {
             let direct = children.get(base).map_or(&[][..], Vec::as_slice);
-            // Multiple private leaves can still form a complete set. Each
-            // named extends contributes two references to its base.
-            let has_unknown = open.contains(base)
-                || references.get(base).copied().unwrap_or_default() != 2 * direct.len()
-                || direct.iter().any(|child| open.contains(child) || children.contains_key(child));
-            let exclusive = !has_unknown && direct.len() == 1;
+            let has_unknown = open.contains(base);
+            let exclusive = matches!(direct, [child]
+                if !has_unknown && references.get(base) == Some(&2) && !children.contains_key(child));
             let bindings = direct
                 .iter()
                 .filter_map(|id| constructed.get(id))

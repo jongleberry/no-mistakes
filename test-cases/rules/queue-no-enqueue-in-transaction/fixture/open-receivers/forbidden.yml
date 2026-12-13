@@ -2,6 +2,6 @@ rules:
   - rule: forbidden-calls
     scope: repository
     options:
-      roots: [{ file: src/private.ts }]
+      roots: [{ file: src/private.ts }, { file: src/native.mjs }]
       traversal: file
       targets: [{ global: setTimeout }]

@@ -466,9 +466,15 @@ fn queue_no_enqueue_in_transaction_open_receivers_check_json_snapshot() {
         &[],
     );
     let calls = reports["forbidden"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(calls.len(), 1);
-    assert_eq!(calls[0]["line"], 8);
-    assert_eq!(calls[0]["target"], "unknown call");
+    // Computed calls and ECMAScript #names already lack a resolved target.
+    // Only protected and public methods can gain an unknown alternative.
+    let mut dispatch: Vec<_> = calls
+        .iter()
+        .filter(|call| call["import"] == "this.helper")
+        .map(|call| call["line"].as_u64().unwrap())
+        .collect();
+    dispatch.sort_unstable();
+    assert_eq!(dispatch, [8, 35]);
     let findings = reports["open"]["report"]["rules"].as_array().unwrap();
     assert_eq!(findings.len(), 4);
     for line in [6, 26] {

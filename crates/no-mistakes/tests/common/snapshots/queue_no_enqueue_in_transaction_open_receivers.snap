@@ -13,6 +13,42 @@ assertion_line: 189
       "react": [],
       "rules": [
         {
+          "file": "src/native.mjs",
+          "import": "<unknown>",
+          "line": 3,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.#helper() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/private.ts",
+          "import": "<unknown>",
+          "line": 25,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this['helper']() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/private.ts",
+          "import": "<unknown>",
+          "line": 30,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.#helper() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/private.ts",
+          "import": "this.helper",
+          "line": 35,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.helper() }",
+          "target": "unknown call"
+        },
+        {
           "file": "src/private.ts",
           "import": "this.helper",
           "line": 8,

@@ -40,6 +40,9 @@ fn root_options_inner(
         object_seen: &mut object_seen,
     };
     let mut options = objects::project_object_options(object, &mut ctx)?;
+    if let Some(error) = options.directory_error.take() {
+        anyhow::bail!(error);
+    }
     let unproved_binding = !deadline_binding::direct_root(program, &ctx);
     if unproved_binding {
         crate::integration_tests::test_config::deadlines::unproved_case(

@@ -57,6 +57,7 @@ pub(crate) struct Options {
     pub(crate) browser_use: Option<(BrowserSetting, BrowserSetting)>,
     pub(crate) name: Option<String>,
     pub(crate) test_dir: Option<String>,
+    directory_error: Option<String>,
     pub(crate) test_match: Option<Patterns>,
     pub(crate) test_ignore: Option<Patterns>,
 }

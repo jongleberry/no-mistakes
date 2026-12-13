@@ -59,3 +59,12 @@ fn review_deadlines_playwright_alias_and_helper_projections_preserve_direct_over
         DeadlineValue::Known(30000.0)
     );
 }
+
+#[test]
+fn playwright_template_timeout_accessor_replaces_the_spread_value() {
+    let parsed = projects("playwright.template-timeout.ts");
+    assert_eq!(
+        parsed[0].declared_deadlines.case.as_ref().unwrap().value,
+        DeadlineValue::Unknown(DeadlineUnknownReason::Accessor)
+    );
+}

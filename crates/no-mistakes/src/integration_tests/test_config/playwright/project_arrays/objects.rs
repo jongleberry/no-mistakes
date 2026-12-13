@@ -66,7 +66,7 @@ pub(super) fn project_object_options(
             }
             ObjectPropertyKind::MethodProperty(property) => {
                 if property.kind != ObjectMethodKind::Method
-                    && shared::property_key_name(&property.key).as_deref() == Some("timeout")
+                    && crate::ast::property_key_name(&property.key).as_deref() == Some("timeout")
                 {
                     options.deadlines.case = Some(deadlines::unknown(
                         DeadlineUnknownReason::Accessor,
@@ -174,7 +174,8 @@ fn merge_options(base: &mut Options, next: Options) {
     if next.name.is_some() {
         base.name = next.name;
     }
-    if next.test_dir.is_some() {
+    if next.test_dir.is_some() || next.directory_error.is_some() {
+        base.directory_error = next.directory_error;
         base.test_dir = next.test_dir;
     }
     if next.test_match.is_some() {

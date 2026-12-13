@@ -251,6 +251,7 @@ fn playwright_effective_directories_ignore_stale_and_unselected_options() {
         "ordered-root.config.ts",
         "ordered-project.config.ts",
         "template-directory.config.ts",
+        "template-override.config.ts",
     ] {
         for resolver in [None, Some(&graph)] {
             let parsed =

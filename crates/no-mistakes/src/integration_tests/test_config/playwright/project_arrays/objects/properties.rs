@@ -65,7 +65,10 @@ pub(super) fn merge_property(
         }
         Some("name") => options.name = shared::optional_string(value, ctx.source),
         Some("testDir") => {
-            options.test_dir = Some(shared::required_string(value, ctx.source, "testDir")?);
+            // A later spread or declaration can replace an unreadable directory.
+            let directory = shared::required_string(value, ctx.source, "testDir");
+            options.directory_error = directory.as_ref().err().map(ToString::to_string);
+            options.test_dir = directory.ok();
         }
         Some("testMatch") => {
             options.test_match = Some(Patterns::parse(

@@ -1,0 +1,10 @@
+tests:
+  swift:
+    packages: ["dial"]
+testPlan:
+  swift:
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: dependencies

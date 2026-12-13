@@ -146,3 +146,31 @@ fn swift_root_and_custom_target_use_manifest_members() {
         assert_eq!(file["targets"][0]["project"], target);
     }
 }
+
+#[test]
+fn swift_manifest_membership_precedes_conventions_and_inferred_owners() {
+    let plan = |path: &str| member_plan("swift-membership", Some("swift"), &[path]);
+    let excluded = plan("dial/Tests/DialChecks/Fixtures/Example.swift");
+    assert_eq!(excluded["selected_tests"], serde_json::json!([]));
+    for (path, expected) in [
+        ("dial/Tests/DialChecks/Helper.swift", vec!["DialChecks"]),
+        ("dial/Checks/Beta.swift", vec!["BetaChecks"]),
+        (
+            "dial/Checks/Other.swift",
+            vec!["AlphaChecks", "OtherChecks"],
+        ),
+        ("dial/More/Regression.swift", vec!["MoreChecks"]),
+    ] {
+        let report = plan(path);
+        let selected = report["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 1, "{report}");
+        assert_eq!(selected[0]["test_file"], path);
+        let owners: Vec<_> = selected[0]["targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["project"].as_str().unwrap())
+            .collect();
+        assert_eq!(owners, expected, "{report}");
+    }
+}

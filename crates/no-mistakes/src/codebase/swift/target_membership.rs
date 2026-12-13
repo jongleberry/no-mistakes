@@ -2,48 +2,66 @@ use super::{check_timeout, HashMap, PathBuf, SwiftPackageFacts, SwiftTargetFacts
 use std::path::Path;
 
 impl SwiftTargetFacts {
-    fn contains_source(&self, relative: &Path) -> bool {
-        let matches = |path: &PathBuf| relative.starts_with(path);
-        !self.exclude.iter().any(matches)
-            && self
-                .sources
-                .as_ref()
-                .is_none_or(|paths| paths.iter().any(matches))
+    fn membership(&self, file: &Path) -> Option<(bool, usize)> {
+        self.roots
+            .iter()
+            .filter_map(|root| {
+                let relative = file.strip_prefix(root).ok()?;
+                let matches = |path: &PathBuf| relative.starts_with(path);
+                if self.exclude.iter().any(matches) {
+                    return None;
+                }
+                let depth = root.components().count();
+                match &self.sources {
+                    Some(paths) => paths
+                        .iter()
+                        .filter(|path| matches(path))
+                        .map(|path| (true, depth + path.components().count()))
+                        .max(),
+                    None => Some((false, depth)),
+                }
+            })
+            .max()
     }
 }
 
-// Record the same ownership used by parsing for discovery, including files
-// that later fail to parse and targets sharing a name across packages.
+// An explicit source match takes precedence over an inferred directory.
+// Discovery retains all equally plausible targets even though source analysis
+// needs one deterministic primary owner.
 pub(super) fn target_index(
     packages: &mut [SwiftPackageFacts],
     swift_files: &[PathBuf],
 ) -> HashMap<PathBuf, (String, bool)> {
     let mut index = HashMap::new();
     for file in swift_files.iter().take_while(|_| check_timeout().is_ok()) {
-        let mut best: Option<(&mut SwiftTargetFacts, usize)> = None;
+        let mut owners = Vec::new();
+        let mut best = None;
         for target in packages
             .iter_mut()
             .flat_map(|package| package.targets.values_mut())
         {
-            let depth = target
-                .roots
-                .iter()
-                .filter_map(|root| {
-                    let relative = file.strip_prefix(root).ok()?;
-                    target
-                        .contains_source(relative)
-                        .then(|| root.components().count())
-                })
-                .max();
-            if let Some(depth) = depth {
-                if best.as_ref().is_none_or(|(_, previous)| depth > *previous) {
-                    best = Some((target, depth));
-                }
+            let Some(rank) = target.membership(file) else {
+                continue;
+            };
+            if Some(rank) > best {
+                owners.clear();
+                best = Some(rank);
+            }
+            if Some(rank) == best {
+                owners.push(target);
             }
         }
-        if let Some((target, _)) = best {
-            target.members.push(file.clone());
-            index.insert(file.clone(), (target.name.clone(), target.is_test));
+        if let Some(primary) = owners.first() {
+            index.insert(
+                file.clone(),
+                (
+                    primary.name.clone(),
+                    owners.iter().any(|owner| owner.is_test),
+                ),
+            );
+            for owner in owners {
+                owner.members.push(file.clone());
+            }
         }
     }
     index

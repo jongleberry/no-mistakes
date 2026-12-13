@@ -67,6 +67,11 @@ fn discover_from_projects_from_files(
         let mut matched = Vec::new();
         for (index, (project, filter)) in compiled.iter().enumerate() {
             if !filter.includes(&rel) {
+                if request.runner == TestRunner::Swift
+                    && filters::swift_target_covers(project, &rel)
+                {
+                    project_scoped_paths.insert(path.clone());
+                }
                 continue;
             }
             project_scoped_paths.insert(path.clone());

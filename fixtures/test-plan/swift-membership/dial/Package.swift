@@ -1,0 +1,12 @@
+// swift-tools-version: 6.0
+import PackageDescription
+let alphaSources = ["Alpha.swift"]
+let otherSources = ["Other.swift"]
+let extraSources = ["Regression.swift"]
+let package = Package(name: "Dial", targets: [
+    .testTarget(name: "DialChecks", exclude: ["Fixtures"]),
+    .testTarget(name: "AlphaChecks", path: "Checks", sources: alphaSources),
+    .testTarget(name: "BetaChecks", path: "Checks", sources: ["Beta.swift"]),
+    .testTarget(name: "OtherChecks", path: "Checks", sources: otherSources),
+    .testTarget(name: "MoreChecks", path: "More", sources: ["Core.swift"] + extraSources)
+])

@@ -25,6 +25,16 @@ pub(crate) fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<
     Ok(filter)
 }
 
+// Unmatched files below a resolved test root are outside the manifest's
+// membership. Keep conventional fallback for unrelated or unresolved roots.
+pub(super) fn swift_target_covers(project: &ConfigProject, rel: &str) -> bool {
+    project.runner_project_arg.is_some()
+        && project
+            .scope
+            .as_deref()
+            .is_some_and(|scope| std::path::Path::new(rel).starts_with(scope))
+}
+
 pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
     match runner {
         TestRunner::Dotnet => {

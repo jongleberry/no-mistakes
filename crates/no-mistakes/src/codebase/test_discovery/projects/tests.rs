@@ -492,7 +492,7 @@ fn swift_projects_normalize_backslash_and_slash_package_paths_identically() {
         assert_eq!(projects[0].config.as_deref(), Some("swift-clients/core"));
         assert_eq!(
             projects[0].scope.as_deref(),
-            Some("swift-clients/core/Tests")
+            Some("swift-clients/core/Tests/ExampleCoreTests")
         );
         assert_eq!(projects[0].include.as_slice(), expected_include.as_slice());
     }

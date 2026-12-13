@@ -51,7 +51,10 @@ pub(super) fn swift_projects_from_facts(
                         runner_project_arg: Some(target.name.clone()),
                         // Membership is already resolved against the manifest,
                         // including root targets, source lists and exclusions.
-                        scope: Some(format!("{package_slash}/Tests")),
+                        scope: target
+                            .roots
+                            .first()
+                            .map(|dir| crate::codebase::ts_source::relative_slash_path(root, dir)),
                         include: target
                             .members
                             .iter()

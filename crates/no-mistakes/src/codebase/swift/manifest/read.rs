@@ -108,7 +108,19 @@ pub(crate) fn parse_local_package_bindings(
 // Only narrow membership for fully literal Swift arrays. A computed list
 // cannot establish that an otherwise eligible source is absent.
 fn source_paths(body: &str, label: &str) -> Option<Vec<std::path::PathBuf>> {
-    let array = labeled_array_body(body, label)?;
+    let (_, end, array) = super::labeled_array_range(body, label)?;
+    // An array followed by an operator or method call is only a prefix.
+    let tail = &body[end..];
+    let mut rest = Scanner::new(tail);
+    while let Some(index) = rest.next_code_index() {
+        let byte = tail.as_bytes()[index];
+        if byte == b',' {
+            break;
+        }
+        if !byte.is_ascii_whitespace() {
+            return None;
+        }
+    }
     let mut paths = Vec::new();
     let mut scanner = Scanner::new(array);
     while let Some(index) = scanner.next_code_index() {

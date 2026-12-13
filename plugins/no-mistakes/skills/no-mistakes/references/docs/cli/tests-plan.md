@@ -446,6 +446,10 @@ Both plain and framework-specific plans trace a direct native match to
 dependent files, such as the other half of a partial test class. Swift
 discovery uses the manifest target root, including the repository root,
 and honors literal `sources` and `exclude` lists.
+Excluded files under a test target stay excluded even under `Tests/`.
+When Swift computes a source list, discovery uses the target directory.
+Explicit source matches take precedence, and equally specific matches retain
+all candidate execution targets.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays

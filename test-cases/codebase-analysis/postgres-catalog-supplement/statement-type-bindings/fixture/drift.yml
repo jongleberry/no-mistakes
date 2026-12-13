@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [drift.sql]
+  conflicts: error
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json

@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "columns": {
+        "anchor_id": {"dataType": "\"region.key\"", "nullable": true, "ordinalPosition": 1},
+        "nearby_ids": {"dataType": "audit.\"region.key\"[]", "nullable": true, "ordinalPosition": 2},
+        "parent_id": {"dataType": "public.\"region.key\"", "nullable": true, "ordinalPosition": 3},
+        "label_id": {"dataType": "public.label_key", "nullable": true, "ordinalPosition": 4},
+        "archived_label_id": {"dataType": "other.label_key", "nullable": true, "ordinalPosition": 5},
+        "version": {"dataType": "integer", "nullable": true, "ordinalPosition": 6}
+      }
+    }
+  }
+}

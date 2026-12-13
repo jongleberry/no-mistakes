@@ -99,7 +99,7 @@ fn matches_proven_domain_type(
     }
 }
 
-fn compare_unresolved_type(
+pub(super) fn compare_unresolved_type(
     authored: &str,
     observed: &str,
     authored_search_path: Option<&[String]>,

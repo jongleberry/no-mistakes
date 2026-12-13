@@ -17,6 +17,18 @@ For migration-backed shape and naming rules, an unmatched migration scope
 produces a warning. A configured catalog can still supply the schema in that
 case.
 
+A single `CREATE TABLE` resolves repeated uses of an unqualified type name
+in the same search path, even when its declaration is outside the migration
+set. For example, `owner_id member_key` and `payer_id member_key` can both
+refer to `audit.member_key`. A catalog that assigns one to `public.member_key`
+and the other to `audit.member_key` contradicts the statement. Both columns
+receive a `dataType` conflict at their own source lines. Neither observation
+establishes which schema was intended.
+
+The same lookup binds a scalar and its array element type. A single observed
+role-schema type is still possible. A later `ALTER COLUMN ... TYPE` has its
+own lookup context, even if the spelling stays the same.
+
 Migration replay gives confirmed PostgreSQL built-in array aliases the same
 column type as their bracket spelling. For example, `pg_catalog._uuid`
 supplies `uuid[]` to array checks and catalog reconciliation. Table shapes

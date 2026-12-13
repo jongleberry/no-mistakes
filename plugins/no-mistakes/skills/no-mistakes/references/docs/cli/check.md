@@ -144,6 +144,11 @@ from the intended schema and investigate any remaining differences.
 PostgreSQL schema preparation starts from the configured migration SQL. Supply a
 live database when a check needs database-only facts.
 
+A catalog can contradict a table declaration even when the type definition
+is absent from the selected migrations. If repeated references to one
+unqualified type resolve to different schemas in the catalog, each affected
+column has a [type conflict](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
 Migration replay can use a schema created unconditionally in selected SQL to
 rule out earlier type names when binding a domain cast for a routine cascade.
 Conditional creation, rollback, and later unmodeled DDL can leave that binding

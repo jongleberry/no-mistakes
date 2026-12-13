@@ -1,0 +1,69 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "consistent_and_separate": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "contradictory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict column:public.members.owner_id (dataType), schema.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.members.payer_id (dataType), schema.sql:3: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict column:public.members.owner_id (dataType), schema.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.members.payer_id (dataType), schema.sql:3: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  },
+  "different_type_name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict column:public.members.payer_id (dataType), drift.sql:1: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict column:public.members.payer_id (dataType), drift.sql:1: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  },
+  "later_type_change": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

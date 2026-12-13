@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "single_member": {
+      "columns": {
+        "id": {"dataType": "audit.member_key", "nullable": true, "ordinalPosition": 1}
+      }
+    },
+    "consistent": {
+      "columns": {
+        "owner_id": {"dataType": "audit.member_key", "nullable": true, "ordinalPosition": 1},
+        "payer_id": {"dataType": "audit.member_key", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "qualified": {
+      "columns": {
+        "owner_id": {"dataType": "public.member_key", "nullable": true, "ordinalPosition": 1},
+        "payer_id": {"dataType": "audit.member_key", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "separate": {
+      "columns": {
+        "owner_id": {"dataType": "public.member_key", "nullable": true, "ordinalPosition": 1},
+        "payer_id": {"dataType": "audit.member_key", "nullable": true, "ordinalPosition": 2}
+      }
+    }
+  }
+}

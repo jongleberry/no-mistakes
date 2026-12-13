@@ -52,3 +52,22 @@ fn postgres_domain_identity_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn statement_type_bindings_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/statement-type-bindings/fixture");
+    assert_saved_fixture(
+        "postgres_statement_type_bindings",
+        &[
+            ("contradictory", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "consistent_and_separate",
+                root.clone(),
+                root.join("controls.yml"),
+            ),
+            ("later_type_change", root.clone(), root.join("later.yml")),
+            ("different_type_name", root.clone(), root.join("drift.yml")),
+        ],
+    );
+}

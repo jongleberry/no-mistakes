@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "members": {
+      "columns": {
+        "owner_id": {"dataType": "public.member_key", "nullable": true, "ordinalPosition": 1},
+        "payer_id": {"dataType": "audit.member_key", "nullable": true, "ordinalPosition": 2}
+      }
+    }
+  }
+}

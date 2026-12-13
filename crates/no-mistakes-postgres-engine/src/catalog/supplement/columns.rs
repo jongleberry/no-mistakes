@@ -1,3 +1,4 @@
+mod bindings;
 mod defaults;
 mod generated;
 mod type_owner;
@@ -28,6 +29,7 @@ pub(super) fn merge(
         .columns
         .as_mut()
         .expect("proven columns have a static inventory");
+    let contradictions = bindings::contradictions(&relation.columns, supplied_columns, scopes.0);
     for column in &relation.columns {
         let name = pg_quote_ident(&column.name);
         let name = Some(name.as_str());
@@ -50,7 +52,12 @@ pub(super) fn merge(
         let uncertainty = column.type_uncertainty.as_ref();
         let unresolved = uncertainty
             .is_some_and(|uncertainty| uncertainty.possible_schemas.shadowed_enum().is_none());
-        let comparison = reconcile_type(column, proven, supplied, scopes);
+        let contradictory = contradictions.get(column.name.as_str());
+        let comparison = if contradictory.is_some() {
+            TypeComparison::Different
+        } else {
+            reconcile_type(column, proven, supplied, scopes)
+        };
         let type_origin = uncertainty.map_or(provenance, |uncertainty| &uncertainty.origin);
         if comparison == TypeComparison::Different {
             // An unqualified spelling can name different domains in the two sources.
@@ -65,7 +72,7 @@ pub(super) fn merge(
                 type_origin,
                 "dataType",
                 migration_type,
-                &supplied.data_type,
+                contradictory.unwrap_or(&supplied.data_type),
             );
         }
         context.record(

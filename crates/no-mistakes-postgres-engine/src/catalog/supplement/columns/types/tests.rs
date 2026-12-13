@@ -1,4 +1,5 @@
 use super::{compare_unresolved_type, matches_proven_domain_type, TypeComparison::*};
+use crate::catalog::supplement::{tests::load_public_fixture, CatalogTreatment};
 
 #[test]
 fn proven_domain_comparison_uses_catalog_scope_and_array_shape() {
@@ -131,4 +132,44 @@ fn an_implicit_path_can_observe_a_role_schema_type() {
         compare_unresolved_type("account_id", "audit.account_id", Some(&[]), None),
         Different
     );
+}
+
+#[test]
+fn repeated_unresolved_names_share_a_binding_across_scalars_and_arrays() {
+    let supplement = load_public_fixture("shared-type-lookup.sql", "shared-type-lookup.json");
+    let conflicts: Vec<_> = supplement
+        .conflicts
+        .iter()
+        .map(|conflict| {
+            (
+                conflict.object.as_str(),
+                conflict.field,
+                conflict.migration.line,
+            )
+        })
+        .collect();
+    // The independently impossible other.label_key does not implicate label_id.
+    assert_eq!(
+        conflicts,
+        [
+            ("column:public.entries.anchor_id", "dataType", 3),
+            ("column:public.entries.nearby_ids", "dataType", 4),
+            ("column:public.entries.parent_id", "dataType", 5),
+            ("column:public.entries.archived_label_id", "dataType", 7),
+        ]
+    );
+    let sql = supplement.project(CatalogTreatment::Sql).unwrap();
+    let columns = &sql.table("entries").unwrap().columns;
+    assert!(columns[..3]
+        .iter()
+        .all(|column| column.type_uncertainty.is_some()));
+    let skipped = supplement.project(CatalogTreatment::Skip).unwrap();
+    let retained: Vec<_> = skipped
+        .table("entries")
+        .unwrap()
+        .columns
+        .iter()
+        .map(|column| column.name.as_str())
+        .collect();
+    assert_eq!(retained, ["label_id", "version"]);
 }

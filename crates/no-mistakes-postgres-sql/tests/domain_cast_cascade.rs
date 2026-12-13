@@ -88,6 +88,7 @@ fn domain_casts_use_only_proven_schema_type_inventories() {
         ("skipped_overload_query_cast", Some("public.item_id")),
         ("floor_overload_cast", None),
         ("unnest_overload_cast", None),
+        ("domain_check_unnest_cast", None),
         ("ceil_default_cast", None),
         ("substr_check_cast", None),
         ("not_valid_cast", Some("public.item_id")),

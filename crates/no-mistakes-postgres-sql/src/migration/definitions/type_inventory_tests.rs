@@ -67,7 +67,16 @@ fn type_inventory_calls_cover_specialized_overloadable_forms() {
             "SELECT * FROM unnest(ARRAY[1], ARRAY[2]) WITH ORDINALITY",
             false,
         ),
+        ("SELECT * FROM unnest(ARRAY['a'], ARRAY[NULL])", false),
+        ("SELECT * FROM unnest(ids1, ids2)", true),
+        ("SELECT * FROM unnest(ARRAY[$1], ARRAY[2])", true),
         ("SELECT * FROM unnest(ARRAY[setval(123)], ARRAY[2])", true),
+        (
+            "SELECT * FROM unnest(ARRAY[1::public.probe], ARRAY[2])",
+            true,
+        ),
+        ("SELECT * FROM unnest(ARRAY[item_id], ARRAY[2])", true),
+        ("SELECT * FROM unnest(ARRAY[\"item_id\"], ARRAY[2])", true),
         (
             "SELECT * FROM unnest(ARRAY[1], ARRAY[2]) AS u(a integer, b integer)",
             true,

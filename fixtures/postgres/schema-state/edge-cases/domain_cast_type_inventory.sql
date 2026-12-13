@@ -281,3 +281,11 @@ CREATE SCHEMA repeat_items;
 SET search_path TO repeat_items, public;
 ALTER TABLE public.review_rows VALIDATE CONSTRAINT review_check;
 CREATE TABLE public.repeat_review_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA domain_check_items;
+CREATE FUNCTION public.install_domain_check_type(integer) RETURNS boolean LANGUAGE sql
+AS 'CREATE DOMAIN domain_check_items.item_id AS integer; SELECT true';
+CREATE DOMAIN public.check_probe AS integer CHECK (public.install_domain_check_type(value));
+SET search_path TO domain_check_items, public;
+SELECT * FROM unnest(ARRAY[1::public.check_probe], ARRAY[2]);
+CREATE TABLE public.domain_check_unnest_cast (CHECK (NULL::item_id IS NULL));

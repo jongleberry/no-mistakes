@@ -1,4 +1,10 @@
 impl VisiblePathSnapshot {
+    /// Supplied subsets may share a full source store without covering it.
+    pub(crate) fn has_complete_request_inventory(&self) -> bool {
+        self.request_view.visible_paths.is_none()
+            && self.request_view.sources.inventory_is_complete()
+    }
+
     /// Build a request snapshot from candidates already discovered by the
     /// caller. Graph requests use this to share their canonical file set with
     /// specialized collectors instead of starting a second repository scan.

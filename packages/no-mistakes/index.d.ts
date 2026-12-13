@@ -136,6 +136,7 @@ export function flow(
 ): Promise<WithInvocationResult<FlowReport>>;
 /**
  * Run configured checks, including migration-backed PostgreSQL key type checks.
+ * A full check rejects missing in-scope literal includes for test-no-duplicate-bodies.
  * An unresolved partition primary index preserves local foreign-key findings throughout the subtree.
  * Key-type checks retain inherited leaf findings for columns no visible ancestor can check.
  * Migration-backed query checks recognize inherited foreign keys on direct leaf writes.

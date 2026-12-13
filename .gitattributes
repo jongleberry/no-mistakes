@@ -78,3 +78,5 @@ test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/unreadable/.gi
 
 test-cases/rules/github-actions-cache-setup-policy/fixture/unavailable/.github/workflows/invalid-utf8.yml -text -whitespace
 fixtures/coverage/** -text -whitespace
+test-cases/rules/test-no-duplicate-bodies/review/include-scope/spec/crlf.test.js -text whitespace=cr-at-eol
+test-cases/rules/test-no-duplicate-bodies/review/include-scope/spec/lf.test.js text eol=lf

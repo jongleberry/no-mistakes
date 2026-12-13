@@ -18,9 +18,9 @@ mod registrations;
 mod selection;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+pub(crate) use extract::{collect, TestBody};
 #[doc(hidden)]
 pub use selection::TestBodySelection;
-pub(crate) use extract::{collect, TestBody};
 
 pub const RULE_ID: &str = "test-no-duplicate-bodies";
 
@@ -44,7 +44,15 @@ pub fn check_with_files(
                 None,
                 Arc::clone(&sources),
             );
-            check_prepared(root, config, &selected_paths, Some(&facts), &sources, None, false)
+            check_prepared(
+                root,
+                config,
+                &selected_paths,
+                Some(&facts),
+                &sources,
+                None,
+                false,
+            )
         })
     })
 }
@@ -69,10 +77,12 @@ pub(super) fn check_prepared(
         let selected = if let Some(selected) = selection.and_then(|s| s.paths_for(rule)) {
             selected
         } else {
-            fallback = selection::selected(root, config, rule, files, sources)?;
+            fallback = selection::selected(root, config, rule, files, sources, false)?;
             &fallback
         };
-        let files = selected.iter().filter(|path| candidate_paths.contains(path));
+        let files = selected
+            .iter()
+            .filter(|path| candidate_paths.contains(path));
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
         let mut members = Vec::new();
         let mut incomplete = false;

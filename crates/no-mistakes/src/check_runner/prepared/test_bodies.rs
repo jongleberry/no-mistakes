@@ -21,5 +21,5 @@ pub fn prepare_test_body_selection(
         snapshot,
     );
     let sources = snapshot.source_store_for(root);
-    TestBodySelection::prepare(root, config, &views.filesystem, &sources)
+    TestBodySelection::prepare_for_snapshot(root, config, &views.filesystem, &sources, snapshot)
 }

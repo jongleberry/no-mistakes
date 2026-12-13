@@ -1,0 +1,11 @@
+version: 2
+filesystem:
+  skipDirectories: [skipped]
+projects:
+  checks:
+    root: spec
+rules:
+  - rule: test-no-duplicate-bodies
+    projects: [checks]
+    include: ["./crlf.test.js", "spec/lf.test.js", "omitted.js", "skipped/other.test.js", "empty/*.js"]
+    exclude: ["omitted.js"]

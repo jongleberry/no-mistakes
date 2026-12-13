@@ -665,6 +665,8 @@ arrays joined or spread from the same file or one named import).
 Use [`test-no-duplicate-bodies`](../../rules/test-no-duplicate-bodies.md) to find
 identical test bodies across selected files and strict statement prefixes
 within a suite.
+A missing literal include in the active scope fails configuration validation
+when the check has a complete file inventory.
 
 Enable [`vitest-default-excludes`](../../rules/vitest-default-excludes.md) to catch
 literal `test.exclude` arrays that drop Vitest's discovery exclusions in the

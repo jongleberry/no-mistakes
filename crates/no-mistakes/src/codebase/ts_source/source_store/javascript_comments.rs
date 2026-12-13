@@ -53,9 +53,7 @@ pub(super) fn project_parsed(
         }
     }
     let masked = String::from_utf8(masked).expect("comment projection preserves UTF-8");
-    crate::text::normalize_js_line_breaks(&masked)
-        .into_owned()
-        .into()
+    Arc::from(crate::text::normalize_js_line_breaks(&masked).as_ref())
 }
 
 fn project_header(source: &str) -> Arc<str> {

@@ -3,6 +3,13 @@
 Reports repeated JavaScript and TypeScript test bodies within the configured
 scope.
 
+A full check reports a configuration error when a literal include names a
+missing test in the active scope. For example, after a rename, an include
+of `spec/old.test.js` would silently lose coverage. A pattern such as
+`spec/*.test.js` can intentionally match no files. Excluded and skipped
+files remain outside the comparison. A partial file list cannot establish
+that a file is missing.
+
 ## Why and when
 
 Two different titles can give the impression that a suite covers two

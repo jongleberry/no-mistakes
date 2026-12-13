@@ -52,7 +52,11 @@ pub(crate) fn js_line_breaks(source: &str) -> impl Iterator<Item = (usize, usize
 }
 
 pub(crate) fn normalize_js_line_breaks(source: &str) -> std::borrow::Cow<'_, str> {
-    if !source.contains(['\r', '\u{2028}', '\u{2029}']) {
+    // str::lines and the header scanner already accept CRLF.
+    if !source
+        .match_indices(['\r', '\u{2028}', '\u{2029}'])
+        .any(|(at, ch)| ch != "\r" || source.as_bytes().get(at + 1) != Some(&b'\n'))
+    {
         return std::borrow::Cow::Borrowed(source);
     }
     let mut normalized = String::with_capacity(source.len());

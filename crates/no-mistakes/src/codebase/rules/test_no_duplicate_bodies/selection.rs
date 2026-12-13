@@ -39,6 +39,32 @@ impl TestBodySelection {
         files: &[PathBuf],
         sources: &SourceStore,
     ) -> Result<Arc<Self>> {
+        Self::build(root, config, files, sources, false)
+    }
+
+    pub fn prepare_for_snapshot(
+        root: &Path,
+        config: &NoMistakesConfig,
+        files: &[PathBuf],
+        sources: &SourceStore,
+        snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
+    ) -> Result<Arc<Self>> {
+        Self::build(
+            root,
+            config,
+            files,
+            sources,
+            snapshot.has_complete_request_inventory(),
+        )
+    }
+
+    fn build(
+        root: &Path,
+        config: &NoMistakesConfig,
+        files: &[PathBuf],
+        sources: &SourceStore,
+        complete: bool,
+    ) -> Result<Arc<Self>> {
         let applications = config
             .rule_applications(RULE_ID)
             .into_iter()
@@ -49,7 +75,7 @@ impl TestBodySelection {
                     projects: rule.projects.clone(),
                     tests: rule.tests.clone(),
                     scope: rule.scope.clone(),
-                    paths: selected(root, config, rule, files, sources)?,
+                    paths: selected(root, config, rule, files, sources, complete)?,
                 })
             })
             .collect::<Result<Vec<_>>>()?;
@@ -85,6 +111,7 @@ pub(super) fn selected(
     rule: &RuleDef,
     files: &[PathBuf],
     sources: &SourceStore,
+    complete: bool,
 ) -> Result<Vec<PathBuf>> {
     anyhow::ensure!(
         !rule.include.is_empty(),
@@ -93,12 +120,55 @@ pub(super) fn selected(
     if let Some(observer) = sources.observer() {
         observer.increment("test_no_duplicate_bodies.selections", 1);
     }
-    super::super::selected_rule_files_matching_with_sources(
+    super::super::selected_files::select_with_validation(
         root,
         config,
         rule,
         files,
         sources,
         super::super::complexity::is_ts_source,
+        |roots, in_scope, paths| {
+            if complete {
+                validate_literals(root, rule, roots, in_scope, paths)?;
+            }
+            Ok(())
+        },
     )
+    .map(|(files, _)| files)
+}
+
+fn validate_literals(
+    root: &Path,
+    rule: &RuleDef,
+    roots: &[PathBuf],
+    in_scope: &dyn Fn(&Path) -> bool,
+    paths: &[PathBuf],
+) -> Result<()> {
+    let mut selected = None;
+    for literal in rule
+        .include
+        .iter()
+        .filter(|s| super::super::allow_audit::is_literal_file(s))
+    {
+        // The same include can match relative to the request or any project.
+        // One match suffices, even when several projects share the rule.
+        let mut active = false;
+        let present = std::iter::once(root)
+            .chain(roots.iter().map(PathBuf::as_path))
+            .any(|base| {
+                let path = no_mistakes_invocation::RepoPath::resolve_os_path(base, literal);
+                if !in_scope(&path) {
+                    return false;
+                }
+                active = true;
+                selected
+                    .get_or_insert_with(|| super::PathMembership::new(paths))
+                    .contains(&path)
+            });
+        anyhow::ensure!(
+            !active || present,
+            "{RULE_ID} include {literal:?} matches no visible test file. Update or remove the path, or use a glob if an empty match is intentional."
+        );
+    }
+    Ok(())
 }

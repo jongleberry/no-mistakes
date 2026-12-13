@@ -1,0 +1,61 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "missing": {
+    "exitCode": 2,
+    "stderr": "error: test-no-duplicate-bodies include \"spec/missing.test.js\" matches no visible test file. Update or remove the path, or use a glob if an empty match is intentional.\n"
+  },
+  "project": {
+    "exitCode": 2,
+    "stderr": "error: test-no-duplicate-bodies include \"missing.test.js\" matches no visible test file. Update or remove the path, or use a glob if an empty match is intentional.\n"
+  },
+  "valid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "spec/crlf.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"first\" at spec/crlf.test.js:2, \"last\" at spec/crlf.test.js:5, \"first\" at spec/lf.test.js:2, \"last\" at spec/lf.test.js:5. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"first\", () => checkValue());"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 3
+          },
+          "domain": "filesystem",
+          "file": "spec/crlf.test.js",
+          "line": 4,
+          "reason": "Identical test bodies: \"hidden\" at spec/crlf.test.js:4, \"first\" at spec/crlf.test.js:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "spec/crlf.test.js",
+          "sourceLine": "test(\"hidden\", () => checkValue());"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 3
+          },
+          "domain": "filesystem",
+          "file": "spec/lf.test.js",
+          "line": 4,
+          "reason": "Identical test bodies: \"hidden\" at spec/lf.test.js:4, \"first\" at spec/crlf.test.js:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "spec/lf.test.js",
+          "sourceLine": "test(\"hidden\", () => checkValue());"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

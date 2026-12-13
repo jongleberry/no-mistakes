@@ -273,3 +273,47 @@ fn test_no_duplicate_bodies_preserves_suppressed_pair_baselines_for_tied_titles(
         &[],
     );
 }
+
+#[test]
+fn test_no_duplicate_bodies_requires_active_literals_only_in_full_inventories() {
+    use no_mistakes::check_runner::prepared::prepare_test_body_selection;
+    use no_mistakes::codebase::ts_source::VisiblePathSnapshot;
+
+    let fixture = "test-no-duplicate-bodies/review/include-scope";
+    let missing = c("missing", fixture, ".no-mistakes.yml");
+    let root = &missing.1;
+    let config = no_mistakes::config::v2::load_v2_config(root, None).unwrap();
+    let files = [root.join("spec/lf.test.js")];
+    for snapshot in [
+        VisiblePathSnapshot::from_paths(root, &files),
+        VisiblePathSnapshot::new(root).with_request_paths(root, &files),
+    ] {
+        let selection = prepare_test_body_selection(root, &config, &snapshot).unwrap();
+        assert!(selection.paths.is_empty());
+    }
+    let partial = no_mistakes::codebase::rules::test_no_duplicate_bodies::check_with_files(
+        root, &config, &files,
+    )
+    .unwrap();
+    assert!(partial.is_empty());
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_include_scope",
+        &[
+            missing,
+            c("project", fixture, "project.yml"),
+            c("valid", fixture, "valid.yml"),
+        ],
+        &[],
+        &["--include-suppressed"],
+    );
+    for case in ["missing", "project"] {
+        assert_eq!(reports[case]["exitCode"], 2);
+    }
+    assert_eq!(
+        reports["valid"]["report"]["suppressed"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+}

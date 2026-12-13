@@ -34,3 +34,19 @@ function flat(root: string) {
   return fast("*.txt", { cwd: root });
 }
 await flat(linked);
+
+function deep(root: string) {
+  return fast("*.txt", { cwd: root, baseNameMatch: true });
+}
+await deep(linked);
+await fast("*.txt", { cwd: linked, baseNameMatch: true, followSymbolicLinks: false });
+await globby("*.txt", { cwd: linked, baseNameMatch: true });
+await find("*.txt", { cwd: linked, matchBase: true, follow: true });
+await tiny("live", { cwd: linked, expandDirectories: false });
+await tiny("live", { cwd: linked, expandDirectories: true });
+disk.globSync("live", { cwd: linked });
+disk.globSync(".", { cwd: linked, followSymlinks: true });
+disk.globSync("live/sub/*.txt", { cwd: linked });
+disk.glob([join(linked, "**/*.txt")], done);
+disk.glob(join(linked, "**/*.txt"), () => {});
+disk.glob([join(linked, "live/*.txt")], done);

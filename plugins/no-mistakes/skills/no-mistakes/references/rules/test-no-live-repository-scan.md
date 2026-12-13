@@ -67,7 +67,11 @@ A temporary directory can still lead back to the checkout. For example,
 after `symlinkSync(process.cwd(), join(root, "checkout"), "dir")`, a recursive
 `fast-glob` scan of `root` can enumerate the repository. The rule tracks
 Node symlink writes to the same temporary allocation. A separate clean
-directory and a scan with `followSymbolicLinks: false` stay eligible.
+directory and a recursive wildcard scan with `followSymbolicLinks: false`
+stay eligible. A fixed prefix such as `checkout/*.json` opens the link
+directly. A Node lookup of `checkout` alone returns the entry without
+enumerating it. Basename matching can turn `*.json` into a recursive scan
+with `baseNameMatch` in fast-glob or `matchBase` in glob.
 
 Node's callback form `fs.glob("fixtures/*.json", callback)` has no options
 when the second argument is a known function. A callback does not make

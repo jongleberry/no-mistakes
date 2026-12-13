@@ -1,8 +1,8 @@
 //! A temporary directory can contain a link back into the live checkout.
+mod traversal;
 use super::{owned::path_provenance, reachable::Scope, site_source_node, DepGraph};
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite, TsFactLookup};
-use crate::codebase::rules::call_policy::call_argument_values;
-use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnchor, PathOrigin};
+use crate::codebase::ts_source::module_facts::arguments::PathOrigin;
 use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
 
@@ -73,47 +73,24 @@ impl Links {
         let Some(links) = self.0.get(file) else {
             return false;
         };
-        let args = facts
-            .get_ts_facts(&site.file)
-            .and_then(|ts| call_argument_values(ts, site.offset));
-        let options = args.and_then(|args| args.values.get(1));
         if !super::enumerators::is_glob(site) {
             return false;
         }
-        let follows = follows_links(site, options);
-        let pattern = args.and_then(|args| args.path.as_ref());
+        let Some(ts) = facts.get_ts_facts(&site.file) else {
+            return false;
+        };
+        let Some(pattern) = super::provenance::scan_origin(ts, site) else {
+            return false;
+        };
+        let traversal = traversal::Traversal::new(site, ts);
         root.atoms().iter().any(|atom| {
             let Some(destinations) = atom.temp_offset.and_then(|id| links.get(&id)) else {
                 return false;
             };
-            pattern.is_some_and(|pattern| {
-                pattern.atoms().iter().any(|scan| {
-                    let mut prefix = Vec::new();
-                    if scan.anchor != PathAnchor::Temp {
-                        prefix.extend_from_slice(&atom.segments);
-                    }
-                    let cwd = scan
-                        .glob_cwd_len
-                        .unwrap_or_default()
-                        .min(scan.segments.len());
-                    prefix.extend_from_slice(&scan.segments[..cwd]);
-                    let pattern = &scan.segments[cwd..];
-                    let fixed = pattern
-                        .iter()
-                        .take_while(|part| !part.contains(['*', '?']))
-                        .count();
-                    prefix.extend_from_slice(&pattern[..fixed]);
-                    // A parameter cwd marks the combined path dynamic even for a flat glob.
-                    let descends = pattern.is_empty()
-                        || fixed + 1 < pattern.len()
-                        || pattern.last().is_some_and(|part| part == "**");
-                    destinations.iter().any(|dest| {
-                        // Opening a fixed directory follows it even when traversal skips links.
-                        prefix.starts_with(dest)
-                            || (follows && descends && dest.starts_with(&prefix))
-                    })
-                })
-            })
+            pattern
+                .atoms()
+                .iter()
+                .any(|scan| traversal.reaches(atom, scan, destinations))
         })
     }
 }
@@ -142,27 +119,4 @@ impl Scope {
             super::Scan::Resolved => super::provenance::classify_scan(origin, site, dirs, root),
         }
     }
-}
-
-fn follows_links(site: &ResolvedCallSite, options: Option<&ArgumentValue>) -> bool {
-    site.targets().any(|candidate| {
-        let KnownCallTargetRef::ModuleExport { specifier, .. } = candidate.target else {
-            return false;
-        };
-        let (key, default) = match specifier {
-            "fast-glob" | "globby" | "tinyglobby" => ("followSymbolicLinks", true),
-            "glob" => ("follow", false),
-            "node:fs" | "fs" | "node:fs/promises" | "fs/promises" => ("followSymlinks", false),
-            _ => return false,
-        };
-        match options {
-            None => default,
-            Some(ArgumentValue::Object(map)) => match map.get(key) {
-                None => default,
-                Some(ArgumentValue::Scalar(serde_json::Value::Bool(value))) => *value,
-                Some(_) => true,
-            },
-            Some(_) => true,
-        }
-    })
 }

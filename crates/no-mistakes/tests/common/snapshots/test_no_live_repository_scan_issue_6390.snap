@@ -16,6 +16,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
+          "file": "aliases.test.ts",
+          "import": "fast",
+          "line": 39,
+          "message": "unresolved root: `fast` enumerates a directory whose root is a parameter, but aliases.test.ts:41 supplies a temporary directory whose symlink the glob can follow outside the tree. Fix: disable symlink following or supply a clean directory. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return fast(\"*.txt\", { cwd: root, baseNameMatch: true });",
+          "target": "unresolved root"
+        },
+        {
           "file": "scan.test.mjs",
           "import": "fg",
           "line": 16,
@@ -50,6 +59,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "aliases.test.ts",
+          "import": "disk.glob",
+          "line": 52,
+          "message": "live repository scan: `disk.glob` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "disk.glob([join(linked, \"live/*.txt\")], done);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "aliases.test.ts",
+          "import": "disk.globSync",
+          "line": 49,
+          "message": "live repository scan: `disk.globSync` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "disk.globSync(\"live/sub/*.txt\", { cwd: linked });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "aliases.test.ts",
           "import": "fast",
           "line": 15,
           "message": "live repository scan: `fast` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
@@ -77,6 +104,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "aliases.test.ts",
+          "import": "find",
+          "line": 44,
+          "message": "live repository scan: `find` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await find(\"*.txt\", { cwd: linked, matchBase: true, follow: true });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "aliases.test.ts",
           "import": "globby",
           "line": 17,
           "message": "live repository scan: `globby` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
@@ -86,11 +122,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "aliases.test.ts",
+          "import": "globby",
+          "line": 43,
+          "message": "live repository scan: `globby` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await globby(\"*.txt\", { cwd: linked, baseNameMatch: true });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "aliases.test.ts",
           "import": "tiny",
           "line": 19,
           "message": "live repository scan: `tiny` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await tiny(\"**/*.txt\", { cwd: linked });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "aliases.test.ts",
+          "import": "tiny",
+          "line": 46,
+          "message": "live repository scan: `tiny` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await tiny(\"live\", { cwd: linked, expandDirectories: true });",
           "target": "live repository scan"
         },
         {

@@ -8,3 +8,6 @@ disk.globSync("redirect/*.txt", { cwd: root });
 disk.globSync("*.txt", { cwd: root });
 list(["fixtures/*.txt"], () => {});
 list(["src/*.txt"], () => {});
+list([path.join(root, "**/*.txt")], () => {});
+disk.globSync("redirect", { cwd: root });
+disk.globSync(".", { cwd: root, followSymlinks: true });

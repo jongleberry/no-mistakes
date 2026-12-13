@@ -75,10 +75,20 @@ test("expect.poll counts as positive", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
 });
 
-test("page UI matchers count as positive", async ({ page }) => {
+test("toHaveTitle counts as positive", async ({ page }) => {
   await page.goto("/posts/1");
   await expect(page).toHaveTitle("Posts");
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});
+
+test("toHaveScreenshot counts as positive", async ({ page }) => {
+  await page.goto("/posts/1");
   await expect(page).toHaveScreenshot("posts.png");
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});
+
+test("toMatchAriaSnapshot counts as positive", async ({ page }) => {
+  await page.goto("/posts/1");
   await expect(page.getByRole("main")).toMatchAriaSnapshot("- main");
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
 });

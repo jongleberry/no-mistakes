@@ -130,13 +130,7 @@ fn exported_member_project_options<T: Profile>(
     member: &str,
 ) -> Result<Option<Option<T>>> {
     let mut bindings = shared::top_level_object_bindings(program);
-    let direct = bindings.contains_key(exported);
     crate::playwright::playwright_config::exclude_written_profiles(program, &mut bindings);
-    // Direct export declarations also expose their initializer through the AST.
-    // Do not recover it after the binding has been invalidated.
-    if direct && !bindings.contains_key(exported) {
-        return Ok(None);
-    }
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
             .or_else(|| named_export_object(program, exported, &bindings))

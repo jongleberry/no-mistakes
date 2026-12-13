@@ -91,9 +91,9 @@ pub(in crate::integration_tests::test_config) fn named_export_object<'a>(
                 continue;
             };
             if identifier.name == exported {
-                return declarator
-                    .init
-                    .as_ref()
+                // Respect writes filtered by the caller, just as for export aliases.
+                return bindings
+                    .get(identifier.name.as_str())
                     .and_then(|expression| expression_object(expression, bindings));
             }
         }

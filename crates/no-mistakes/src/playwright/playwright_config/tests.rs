@@ -139,6 +139,9 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "spread-profile.config.ts",
         "unrelated-profile.config.ts",
         "alias-profile.config.ts",
+        "public-local.config.ts",
+        "public-forward.config.ts",
+        "public-import.config.ts",
         "layered-profile.config.ts",
     ] {
         let profile = load(file).unwrap();

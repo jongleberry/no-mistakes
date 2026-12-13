@@ -13,6 +13,12 @@ fn shared_project_array_traversal_keeps_framework_projections_and_safe_fallbacks
         ),
         (
             "vitest",
+            "vitest.public-alias.mts",
+            "public-alias",
+            "public-alias/**/*.test.ts",
+        ),
+        (
+            "vitest",
             "vitest.named-member-projects.mts",
             "vitest-named-member-projects",
             "vitest-named-member-projects/**/*.test.ts",

@@ -1,6 +1,8 @@
 mod raw_advice;
 mod sites;
-use super::evaluate::{Columns, UNOBSERVED_EXPRESSION_INDEX};
+use super::evaluate::{
+    Columns, UNOBSERVED_EXPRESSION_INDEX, UNOBSERVED_RUNTIME_INDEX_INVENTORY,
+};
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::{
@@ -99,7 +101,7 @@ pub(super) fn scan(
                             statement,
                             SqlFactSite::TransformedColumn(index),
                             source.as_deref(),
-                            unknown(&rel, use_.line),
+                            unknown_for_reason(&rel, use_.line, reason),
                         );
                     }
                 }
@@ -170,6 +172,23 @@ fn row_constructor(expr: &sqlparser::ast::Expr) -> bool {
         }
         _ => false,
     }
+}
+pub(super) fn unknown_for_reason(file: &str, line: usize, reason: &str) -> RuleFinding {
+    if reason == UNOBSERVED_RUNTIME_INDEX_INVENTORY {
+        return RuleFinding {
+            causes: Vec::new(),
+            rule: RULE_ID.into(),
+            file: file.into(),
+            line,
+            message: format!(
+                "{file}:{line}: {UNOBSERVED_RUNTIME_INDEX_INVENTORY}: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore"
+            ),
+            import: None,
+            target: Some("unanalyzable".into()),
+            uncovered_lines: Vec::new(),
+        };
+    }
+    unknown(file, line)
 }
 pub(super) fn unknown(file: &str, line: usize) -> RuleFinding {
     RuleFinding { causes: Vec::new(), rule: RULE_ID.into(), file: file.into(), line,

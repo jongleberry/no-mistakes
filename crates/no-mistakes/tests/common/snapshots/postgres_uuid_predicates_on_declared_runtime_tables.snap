@@ -138,7 +138,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 2,
-          "message": "queries.sql:2: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "queries.sql:2: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1;",
           "target": "unanalyzable"
@@ -178,7 +178,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.sql",
           "line": 8,
-          "message": "queries.sql:8: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "queries.sql:8: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id = $1 AND p.id::text LIKE $2;",
           "target": "unanalyzable"
@@ -199,7 +199,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "join-queries.sql",
           "line": 3,
-          "message": "join-queries.sql:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "join-queries.sql:3: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT 1 FROM public.unindexed_labels AS l JOIN public.parcels_203002 AS p ON lower(l.label) = lower(p.label);",
           "target": "unanalyzable"
@@ -207,7 +207,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "join-queries.sql",
           "line": 4,
-          "message": "join-queries.sql:4: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "join-queries.sql:4: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT 1 FROM public.collated_labels AS l JOIN public.parcels_203002 AS p ON lower(l.label) = lower(p.label);",
           "target": "unanalyzable"
@@ -215,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "join-queries.sql",
           "line": 5,
-          "message": "join-queries.sql:5: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "join-queries.sql:5: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT 1 FROM public.pattern_labels AS l JOIN public.parcels_203002 AS p ON lower(l.label) < lower(p.label);",
           "target": "unanalyzable"
@@ -224,6 +224,160 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": [
         "postgres-no-transformed-uuid-predicates skipped comparisons that may use unobserved expression indexes; set schemaCatalogPath or supply --connection-env"
       ]
+    }
+  },
+  "strict-low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "embedded.ts",
+          "line": 12,
+          "message": "embedded.ts:12: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await query(buildLookup(), [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "embedded.ts",
+          "line": 8,
+          "message": "embedded.ts:8: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await query(\"SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: WHERE applies cast to UUID column parcels_203001.label; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_203001 WHERE label::text = $1;",
+          "target": "parcels_203001.label"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_other WHERE lower(label) = $1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: WHERE applies cast to UUID column public.parcels_203002.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text LIKE $1;",
+          "target": "public.parcels_203002.id"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: WHERE applies COALESCE to UUID columns public.parcels_203002.id, public.parcels_203002.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics; for a residual filter, first select rows by an indexed or primary-key equality on the same table, then apply COALESCE to those rows",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id IS DISTINCT FROM COALESCE(p.token, p.id);",
+          "target": "public.parcels_203002.id, public.parcels_203002.token"
+        },
+        {
+          "file": "queries.sql",
+          "line": 8,
+          "message": "queries.sql:8: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id = $1 AND p.id::text LIKE $2;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "strict-max-embedded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "embedded.ts",
+          "line": 4,
+          "message": "embedded.ts:4: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "return \"SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "embedded.ts",
+          "line": 8,
+          "message": "embedded.ts:8: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await query(\"SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text = $1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: WHERE applies cast to UUID column parcels_203001.label; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_203001 WHERE label::text = $1;",
+          "target": "parcels_203001.label"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.parcels_other WHERE lower(label) = $1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: WHERE applies cast to UUID column public.parcels_203002.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id::text LIKE $1;",
+          "target": "public.parcels_203002.id"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: WHERE applies COALESCE to UUID columns public.parcels_203002.id, public.parcels_203002.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics; for a residual filter, first select rows by an indexed or primary-key equality on the same table, then apply COALESCE to those rows",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id IS DISTINCT FROM COALESCE(p.token, p.id);",
+          "target": "public.parcels_203002.id, public.parcels_203002.token"
+        },
+        {
+          "file": "queries.sql",
+          "line": 8,
+          "message": "queries.sql:8: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM public.parcels_203002 AS p WHERE p.id = $1 AND p.id::text LIKE $2;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
     }
   }
 }

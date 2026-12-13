@@ -113,7 +113,9 @@ fn direct(
                         mark_reason(outcome, reason);
                         if options.fail_unanalyzable && reason != UNOBSERVED_EXPRESSION_INDEX {
                             let line = if *suppressed { call_line } else { use_.line };
-                            findings.push(super::super::scan::unknown(relative, line));
+                            findings.push(super::super::scan::unknown_for_reason(
+                                relative, line, reason,
+                            ));
                         }
                     }
                     _ => {}
@@ -156,5 +158,19 @@ fn add_unknown(
 ) {
     if options.fail_unanalyzable {
         findings.push(super::super::scan::unknown(relative, line));
+    }
+}
+
+fn add_unknown_for_reason(
+    relative: &str,
+    line: usize,
+    reason: &str,
+    options: &CompiledOptions,
+    findings: &mut Vec<RuleFinding>,
+) {
+    if options.fail_unanalyzable {
+        findings.push(super::super::scan::unknown_for_reason(
+            relative, line, reason,
+        ));
     }
 }

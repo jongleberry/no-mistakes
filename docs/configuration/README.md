@@ -224,7 +224,9 @@ template when migrations define the same table name in several schemas.
 A reference resolves through the template when it matches exactly one
 declaration and has no physical relation in the schema. Conflict treatment can
 exclude a relation or leave a template without a complete column inventory.
-References that cannot be resolved follow the rule's `unanalyzable` policy.
+References that cannot be resolved follow the rule's `unanalyzable` policy,
+which defaults to `report` (equivalent to `unanalyzableSql: fail`); `advise`
+and `ignore` are non-failing options.
 Declare only tables that share the template's columns.
 
 `postgres-explicit-columns` uses the declared column count.

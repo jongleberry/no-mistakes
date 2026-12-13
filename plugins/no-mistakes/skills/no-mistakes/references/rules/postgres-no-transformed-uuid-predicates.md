@@ -119,11 +119,20 @@ their UUID indexes.
 [Declare a runtime table](../postgres-source.md#runtime-generated-tables)
 to use its template's column types. When a transformed UUID predicate
 needs index evidence for a declared table, the rule abstains with
-`unobserved-runtime-index-inventory`. With `unanalyzableSql: fail`, this
-produces a finding. A matching migration expression index with unobserved
-state still gives the separate `unobserved-expression-index-state` warning.
-Supply the generated table's catalog
-evidence to check the predicate.
+`unobserved-runtime-index-inventory`. Under the default reporting policy
+(`unanalyzable: report`, equivalent to `unanalyzableSql: fail`), this produces
+a finding naming `unobserved-runtime-index-inventory` and suggesting keeping
+the UUID column bare or supplying `schemaCatalogPath` or `--connection-env`
+evidence for the generated table; `advise` and `ignore` are non-failing options.
+A matching migration expression index on the other side of a transformed join
+gives the separate `unobserved-expression-index-state` warning only when the
+index has no explicit collation and uses the default operator class or explicit
+`pg_catalog.text_ops` (as in `strict-join.yml` / `join-queries.sql` line 6).
+When the migration index uses an explicit collation such as `COLLATE "C"`
+(line 4) or an unproven operator class such as `text_pattern_ops` (line 5),
+it cannot settle the runtime join's comparison semantics, so those lines still
+report `unobserved-runtime-index-inventory` uncertainty. Supply the generated
+table's catalog or live database evidence to check the predicate.
 
 ### Matching expression indexes
 

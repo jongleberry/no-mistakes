@@ -6,7 +6,9 @@ mod ownership;
 pub(super) mod view_columns;
 use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment};
 use expression_indexes::IndexEvidence;
-pub(super) use expression_indexes::UNOBSERVED_EXPRESSION_INDEX;
+pub(super) use expression_indexes::{
+    UNOBSERVED_EXPRESSION_INDEX, UNOBSERVED_RUNTIME_INDEX_INVENTORY,
+};
 use ownership::ColumnOwner;
 use std::collections::BTreeMap;
 use view_columns::ColumnUuid;

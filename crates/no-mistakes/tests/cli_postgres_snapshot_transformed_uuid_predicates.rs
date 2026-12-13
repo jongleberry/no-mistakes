@@ -11,6 +11,8 @@ fn postgres_uuid_predicates_on_declared_runtime_tables_snapshot() {
         ("max", ".no-mistakes.yml"),
         ("low", "low.yml"),
         ("strict", "strict.yml"),
+        ("strict-low", "strict-low.yml"),
+        ("strict-max-embedded", "strict-max-embedded.yml"),
         ("strict-join", "strict-join.yml"),
     ]
     .map(|(mode, config)| (mode, root.clone(), root.join(config)));

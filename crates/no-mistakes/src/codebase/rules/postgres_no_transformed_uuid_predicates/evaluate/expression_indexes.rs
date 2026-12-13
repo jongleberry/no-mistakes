@@ -138,6 +138,8 @@ impl<'a> Columns<'a> {
 }
 
 pub(in super::super) const UNOBSERVED_EXPRESSION_INDEX: &str = "unobserved-expression-index-state";
+pub(in super::super) const UNOBSERVED_RUNTIME_INDEX_INVENTORY: &str =
+    "unobserved-runtime-index-inventory";
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum IndexEvidence {
@@ -158,7 +160,7 @@ impl IndexEvidence {
             Self::Unobserved | Self::UnobservedWithComparisonOptions => {
                 Err(UNOBSERVED_EXPRESSION_INDEX)
             }
-            Self::UnknownRuntimeInventory => Err("unobserved-runtime-index-inventory"),
+            Self::UnknownRuntimeInventory => Err(UNOBSERVED_RUNTIME_INDEX_INVENTORY),
             Self::Usable => Ok((table, false)),
             Self::UnresolvedOwner(reason) => Err(reason),
         }

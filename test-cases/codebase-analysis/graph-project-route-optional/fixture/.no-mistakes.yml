@@ -10,3 +10,5 @@ projects:
     rewrites:
       - source: /manual
         destination: /files/docs/start
+      - source: /u/:rest+
+        destination: /api/users/:rest+

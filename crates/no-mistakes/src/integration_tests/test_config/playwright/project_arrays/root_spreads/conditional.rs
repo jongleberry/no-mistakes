@@ -1,8 +1,9 @@
 use super::super::ExprMap;
 use super::{shared, unwrap_ts_wrappers, Ctx, Expression, ObjectPropertyKind};
 
+mod literals;
 mod source;
-use source::{safe_read, source, Scope};
+use source::{safe_read, Scope};
 
 // Only prove absence. An opaque branch or a computed key can still override
 // inherited selection options, so do not evaluate either branch or guess which one will run.
@@ -99,49 +100,13 @@ fn static_read(expression: &Expression<'_>, bindings: Option<Scope<'_, '_>>) -> 
             | Expression::FunctionExpression(_) => {}
             literal if literal.is_literal() => {}
             Expression::ArrayExpression(array) => {
-                for element in &array.elements {
-                    if let oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) = element {
-                        // Iterating an opaque value can run a custom iterator.
-                        if !bindings.is_some_and(|map| {
-                            matches!(
-                                source(&spread.argument, map),
-                                Some(Expression::ArrayExpression(_))
-                            )
-                        }) {
-                            return false;
-                        }
-                        pending.push(&spread.argument);
-                        continue;
-                    }
-                    let Some(item) = element.as_expression() else {
-                        return false;
-                    };
-                    pending.push(item);
+                if !literals::array_reads(array, bindings, &mut pending) {
+                    return false;
                 }
             }
             Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    let field = match property {
-                        ObjectPropertyKind::ObjectProperty(field) => field,
-                        ObjectPropertyKind::SpreadProperty(spread) => {
-                            // Copying a getter executes it even when its result is unused.
-                            if !bindings.is_some_and(|map| plain_object(&spread.argument, map)) {
-                                return false;
-                            }
-                            pending.push(&spread.argument);
-                            continue;
-                        }
-                        ObjectPropertyKind::MethodProperty(method)
-                            if bindings.is_some() && !method.key.is_computed() =>
-                        {
-                            continue
-                        }
-                        _ => return false,
-                    };
-                    if field.key.is_computed() {
-                        return false;
-                    }
-                    pending.push(&field.value);
+                if !literals::object_reads(object, bindings, &mut pending) {
+                    return false;
                 }
             }
             Expression::ConditionalExpression(choice) => {
@@ -174,14 +139,4 @@ fn static_read(expression: &Expression<'_>, bindings: Option<Scope<'_, '_>>) -> 
         }
     }
     true
-}
-
-fn plain_object(value: &Expression<'_>, bindings: Scope<'_, '_>) -> bool {
-    let Some(Expression::ObjectExpression(object)) = source(value, bindings) else {
-        return false;
-    };
-    object
-        .properties
-        .iter()
-        .all(|property| !matches!(property, ObjectPropertyKind::MethodProperty(method) if method.kind == oxc_ast::ast::ObjectMethodKind::Get))
 }

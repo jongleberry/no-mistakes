@@ -80,3 +80,22 @@ fn playwright_nested_matcher_uncertainty_keeps_runner_and_graph_candidates() {
     let graph = report_for(name, &["dependents", "app/orders/page.tsx"]);
     assert_eq!(graph["files"][0]["path"], file, "{graph}");
 }
+
+#[test]
+fn playwright_nested_fallback_keeps_confirmed_owner() {
+    let file = "tests/desktop/login.spec.ts";
+    let plan = report_for(
+        "playwright-nested-owners",
+        &["tests", "plan", "playwright", "--changed-file", file],
+    );
+    let targets = plan["execution_targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 2, "{plan}");
+    for config in ["general.config.ts", "desktop.config.ts"] {
+        assert!(
+            targets
+                .iter()
+                .any(|target| { target["config"] == config && target["test_files"][0] == file }),
+            "{plan}"
+        );
+    }
+}

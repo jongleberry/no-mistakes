@@ -311,6 +311,8 @@ default `warn` policy, downstream consumers that read `fallback_triggered`
 that fallback state. `--format explain` shows the same diagnostic in the plan.
 Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.
+When a nested config matches only through a fallback matcher, the plan keeps
+both its candidate command and the confirmed command from a broader config.
 
 A Playwright list such as `projects: [{ testDir: "browser" }, ...makeProjects("desktop")]`
 can reveal some tests while hiding others. The graph keeps the browser tests.

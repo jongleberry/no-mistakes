@@ -25,6 +25,8 @@ fn is_dominated(project: &ConfigProject, matched: &[(usize, &ConfigProject)]) ->
     };
     matched.iter().any(|(_, other)| {
         other.config != project.config
+            // A fallback glob cannot establish exclusive ownership over a known match.
+            && (other.matcher_warnings.is_empty() || !project.matcher_warnings.is_empty())
             && other
                 .scope
                 .as_deref()

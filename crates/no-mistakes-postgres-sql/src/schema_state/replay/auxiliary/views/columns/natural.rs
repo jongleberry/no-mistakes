@@ -1,4 +1,5 @@
-use super::{reads, BTreeMap, BTreeSet, Query, RelationKey, SchemaState, SetExpr, TableFactor};
+use super::{reads, BTreeSet, Query, RelationKey, SchemaState, SetExpr, TableFactor};
+use std::collections::BTreeMap;
 
 pub(in super::super) struct NaturalJoin {
     pub(in super::super) keys: BTreeSet<String>,

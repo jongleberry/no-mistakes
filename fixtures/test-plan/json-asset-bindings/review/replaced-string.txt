@@ -1,16 +1,17 @@
 import { expect, test, vi } from 'vitest';
-import { createRequire } from 'node:module';
 import { caption } from './captions';
 
 function load(require: typeof String) { return require('./captions'); }
 
-test('reads a banner through an injected loader', () => {
+test('reads a banner through an injected loader', async () => {
   expect(caption('glaze')).toBe('Glaze');
-  vi.stubGlobal('String', createRequire(import.meta.url));
+  vi.stubGlobal('String', (path: string) => vi.importActual(path));
+  let loaded;
   try {
-    const catalog = load(String) as unknown as typeof import('./captions');
-    expect(catalog.caption('kiln.banner')).toBe('Old banner');
+    loaded = load(String);
   } finally {
     vi.unstubAllGlobals();
   }
+  const catalog = await loaded as unknown as typeof import('./captions');
+  expect(catalog.caption('kiln.banner')).toBe('Old banner');
 });

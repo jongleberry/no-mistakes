@@ -38,6 +38,8 @@ fn extend_stars<'a>(
     pending: &mut Vec<&'a Path>,
 ) -> bool {
     let mut complete = true;
+    #[cfg(test)]
+    STAR_EDGES.set(STAR_EDGES.get() + sources.len());
     for source in sources {
         if let Some(target) = graph.resolved_import_file(file, source) {
             pending.push(target);
@@ -134,6 +136,7 @@ fn reaches_namespace<'a>(
 #[cfg(test)]
 thread_local! {
     static WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static STAR_EDGES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[cfg(test)]

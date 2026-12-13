@@ -252,6 +252,7 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
         ("hidden-reader", "hidden-star", "normalize", false),
         ("shadow-reader", "hidden-star", "normalize", true),
         ("replaced-string", "hidden-star", "normalize", true),
+        ("template-loader", "hidden-star", "normalize", true),
         ("dynamic-reader", "wide-star", "normalize", false),
         ("dynamic-reader", "split-star", "normalize", true),
         ("dynamic-reader", "external-star", "normalize", false),
@@ -325,6 +326,9 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
             json!(["display.test.ts", "reader.test.ts"])
         );
         if fallback {
+            if reader == "template-loader" {
+                insta::assert_snapshot!("template_loader", enabled["warnings"].to_string());
+            }
             if reader == "replaced-string" {
                 insta::assert_snapshot!(
                     "replaced_string_loader",

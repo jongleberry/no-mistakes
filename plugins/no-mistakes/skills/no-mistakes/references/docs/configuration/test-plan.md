@@ -381,7 +381,8 @@ an external `node:` builtin or repeated aliases of a known non-reader can
 still allow narrowing. Unresolved cycles and bare names that may be runtime
 aliases keep whole-file selection. A parameter called `require` can receive
 a loader even when callers pass `String`, because the runtime can replace
-that global. If the loaded module can expose a reader, the planner keeps
+that global. A quoted path and a template literal without substitutions
+identify the same module. If that module can expose a reader, the planner keeps
 whole-file selection even when the caller intended to pass a formatter.
 Quoted module paths and template literals without substitutions identify
 the same module. A loader may use a different spelling from an import

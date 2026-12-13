@@ -237,7 +237,8 @@ export interface TestPlanWarning {
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous
    * nested object IDs and potentially exposed catalog readers. A require
-   * parameter passed String can still load a reader through a replaced global.
+   * parameter passed String can still load a reader through a replaced global
+   * with a quoted path or a template literal without substitutions.
    */
   type: string;
   message: string;

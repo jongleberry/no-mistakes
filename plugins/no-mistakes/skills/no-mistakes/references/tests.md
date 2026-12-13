@@ -508,9 +508,10 @@ literal keys.
 For an `untraceable catalog namespace` warning, inspect visible value
 exports and unresolved cycles. A plain star omits defaults and respects
 explicit overrides. A namespace star can expose a default reader. Check
-for injected loaders and bare runtime aliases. A shadowing `require`
-parameter is safe to ignore when every direct call to the local function
-supplies global `String` and there is no default or reassignment.
+for injected loaders and bare runtime aliases. Trace a `require` parameter
+even when every caller passes `String`. A test can replace that global
+with a loader. Check both quoted paths and template literals without
+substitutions before dismissing a warning.
 
 If the loader maps IDs to aliases, set `keyJoin` to an ordered list of
 `{ file, recordKey, select }` steps. Each JSON array maps matching string

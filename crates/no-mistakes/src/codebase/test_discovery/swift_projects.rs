@@ -101,26 +101,29 @@ fn apply_configured_projects(
     projects: &mut Vec<ConfigProject>,
 ) {
     for (name, policy) in &config.tests.swift.projects {
-        if let Some(project) =
+        if let Some(mut project) =
             configured_swift_project(root, name, policy, &config.tests.swift.packages)
         {
             let normalized_name =
                 crate::config::v2::schema::SwiftConfig::normalize_package_key(name);
-            projects.retain(|candidate| retains_candidate(candidate, name, &normalized_name));
+            projects.retain(|candidate| {
+                if candidate.config == project.config
+                    && candidate.runner_project_arg.as_deref() == Some(name)
+                {
+                    // A policy changes file filters, not the SwiftPM selector.
+                    project.runner_project_arg = Some(name.clone());
+                    project.scope.clone_from(&candidate.scope);
+                    project.exclude.extend_from_slice(&candidate.exclude);
+                    return false;
+                }
+                // Only replace package fallback, never a separate YAML alias.
+                candidate.runner_project_arg.is_some()
+                    || candidate.scope.is_none()
+                    || candidate.policy_name.as_deref() != Some(&normalized_name)
+            });
             projects.push(project);
         }
     }
-}
-
-fn retains_candidate(candidate: &ConfigProject, name: &str, normalized_name: &str) -> bool {
-    if candidate.scope.is_none() && candidate.runner_project_arg.is_none() {
-        // Explicit YAML aliases are distinct keys even when their paths normalize alike.
-        return true;
-    }
-    if candidate.runner_project_arg.is_none() {
-        return candidate.policy_name.as_deref() != Some(normalized_name);
-    }
-    candidate.policy_name.as_deref() != Some(name)
 }
 
 fn configured_swift_project(
@@ -185,15 +188,10 @@ fn package_matches_policy(project_name: &str, policy: &TestProjectPolicy, packag
 }
 
 fn glob_matches_package(glob: &str, package: &str) -> bool {
-    // `""` and `"/"` both trim to empty. `strip_prefix("")` returns the whole
-    // glob, and `Tests/**` does not start with `/`, so the root package has to
-    // match before that check. A `*` inside the package segment still misses.
+    // Root packages also own unprefixed globs.
     if package.is_empty() {
         return true;
     }
-    match glob.strip_prefix(package) {
-        Some("") => true,
-        Some(rest) => rest.starts_with('/'),
-        None => false,
-    }
+    glob.strip_prefix(package)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }

@@ -452,8 +452,9 @@ Explicit source matches take precedence, and equally specific matches retain
 all candidate execution targets.
 When a test target path is computed, conventional test paths in that package
 remain eligible for fallback unless explicitly excluded.
-Resolved targets take precedence over guessed directories. Same-name YAML
-projects still replace manifest targets when a sibling path is computed.
+Resolved targets take precedence over guessed directories. A YAML override changes
+the file filters for the matching package and target. It keeps the SwiftPM
+selector and leaves same-named targets in other packages alone.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays

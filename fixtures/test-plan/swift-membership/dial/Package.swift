@@ -6,6 +6,7 @@ let extraSources = ["Regression.swift"]
 let regressionPath = "Smoke/Tests/Regression"
 let package = Package(name: "Dial", targets: [
     .testTarget(name: "DialChecks", exclude: ["Fixtures"]),
+    .testTarget(name: "ClockChecks", path: "Cases"),
     .testTarget(name: "Main", path: "Tests", exclude: ["DialChecks", "Unit"]),
     .testTarget(name: "Extras", path: "Custom/" + "Extras"),
     .testTarget(name: "Unit"),

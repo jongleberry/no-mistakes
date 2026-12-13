@@ -183,3 +183,18 @@ fn swift_manifest_membership_precedes_conventions_and_inferred_owners() {
         assert_eq!(owners, expected, "{report}");
     }
 }
+
+#[test]
+fn swift_override_keeps_package_and_target_identity() {
+    for (package, directory) in [("dial", "Cases"), ("echo", "Specs")] {
+        let path = format!("{package}/{directory}/Tick.swift");
+        let report = member_plan("swift-membership", Some("swift"), &[&path]);
+        let targets = report["selected_tests"][0]["targets"].as_array().unwrap();
+        assert_eq!(targets.len(), 1, "{report}");
+        assert_eq!(targets[0]["project"], "ClockChecks");
+        assert_eq!(
+            targets[0]["runner_args"],
+            serde_json::json!(["--package-path", package, "--filter", "ClockChecks"])
+        );
+    }
+}

@@ -1,7 +1,9 @@
 tests:
   swift:
-    packages: ["dial"]
+    packages: ["dial", "echo"]
     projects:
+      ClockChecks:
+        include: ["dial/Cases/**/*.swift"]
       Unit:
         include: ["dial/Tests/Unit/**/*.swift"]
         exclude: ["dial/Tests/Unit/Slow.swift"]

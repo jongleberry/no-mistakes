@@ -3,48 +3,6 @@
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 
-```sh
-no-mistakes tests plan vitest --base origin/main --format json
-no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json
-no-mistakes tests plan playwright --changed-file web/app/users/page.tsx --format paths
-no-mistakes tests plan dotnet --changed-file dotnet-clients/src/App/FeedService.cs --format paths
-no-mistakes tests plan vitest --changed-file web/app/users/users.test.ts --format commands
-no-mistakes tests plan swift --changed-file backend/api/feeds.mts --format paths
-no-mistakes tests plan python --changed-file app/users.py --format paths
-no-mistakes tests plan go --changed-file pkg/ping.go --format commands
-no-mistakes tests plan cargo --changed-file app/src/lib.rs --format commands
-no-mistakes tests plan rails --changed-file app/models/user.rb --format paths
-no-mistakes tests plan php --changed-file app/Http/Controllers/UserController.php --format commands
-no-mistakes tests plan java --changed-file src/main/java/com/example/User.java --format commands
-no-mistakes tests plan kotlin --changed-file src/main/kotlin/com/example/User.kt --format commands
-no-mistakes tests plan elixir --changed-file lib/my_app/user.ex --format commands
-no-mistakes tests plan dart --changed-file lib/user.dart --format commands
-no-mistakes tests plan jest --changed-file src/value.ts --format commands
-```
-
-Use this for agent test selection before running expensive suites. Inputs can
-come from `--base/--head`, `--from-git-diff`, `--changed-file`,
-`--changed-files`, `--diff`, `--diff-stdin`, `--diff-command`, or repeatable
-`--entrypoint`. An `--entrypoint` of `file#export` requires `--symbols`. A
-named framework plan does not build symbol edges from that flag. Use
-`tests impact --symbols` when the entrypoint itself must be a symbol node.
-
-`--from-git-diff <base...head>` is single-argument sugar over `--base`/`--head`
-(conflicts with both): it parses a three-dot refspec and runs the identical
-`git diff <base>...<head>` lookup. A bare base or a trailing `<base>...` both
-default head to `HEAD`. Two-dot refspecs (`<base>..<head>`) are rejected —
-`git diff` gives `..` and `...` different comparison bases, so accepting `..`
-here would silently desugar to a different diff than the equivalent
-`--base`/`--head` flags.
-
-`--base`/`--head` and `--from-git-diff` stream the full unified diff (not just
-file names) into the same parser `--diff-stdin` uses, so revision-backed plans
-carry identical hunks, rename/delete facts, and selector/route/queue/HTTP
-coverage hints (Playwright plans only) as an inline diff — memory is bounded
-regardless of patch size. If Git cannot resolve the request, the command
-exits nonzero with a stable diagnostic code in stderr rather than silently
-returning an empty plan:
-
 - `git-not-a-repository` — `--root` is not inside a Git repository.
 - `git-merge-base-unavailable` — `--base`/`--head` (or the equivalent
   refspec) does not resolve to a commit.
@@ -111,10 +69,6 @@ unchanged, so CI can decide whether to run a wider suite.
 
 ## Planner scope and inventory
 
-When `projects` are declared in `.no-mistakes.yml`, `tests plan` bounds its
-graph to those configured project scopes instead of parsing every tracked file in
-the repository. The planner seeds its graph from:
-
 - `projects.<name>.{root, include, exclude}` — non-skipped files matching each
   declared project. In a Playwright plan, a `type: server` project that declares
   `routes` instead contributes only the files matched by those route globs or by
@@ -163,9 +117,6 @@ own `package-dependency-untraceable` warning; Swift and .NET dependency changes
 emit `swift-dependency-untraceable` and `dotnet-dependency-untraceable`, and
 missing baselines are reported via `incomplete`.
 
-JSON plans include `inventory` (optional on saved legacy plans) so consumers can
-verify what the planner analyzed without inspecting `--verbose-timings`:
-
 - `scope`: `"projects"` or `"repository"`
 - `total_files`: total files included in the planner universe
 - `skipped_files`: discovered files excluded by `filesystem.skipDirectories`
@@ -176,18 +127,10 @@ verify what the planner analyzed without inspecting `--verbose-timings`:
   route-scoped server project, `sources.projects` counts only the route files
   used as graph seeds, while this row still describes the configured scope.
 
-`--format explain` renders the same `Inventory (<scope>): <N> file(s) (...)`
-summary line.
-
 Manual `--changed-file` and `--changed-files` entries must remain within
 `--root`, both lexically and after resolving an existing symlink. A symlink to
 an in-root target keeps its lexical path in `changed_files`, while dependency
 analysis follows the resolved target.
-
-Key options: `--root`, `--config`, `--tsconfig`, `--environment`
-(default `pre-push`), `--limit-percent`, `--limit-files`,
-`--global-config-fallback`, `--include-comment`, `--include-glob`,
-`--symbols`, `--format`, and `--json`. Omitted `--format` defaults to `json`.
 
 ## Dependency manifests and lockfiles
 
@@ -229,52 +172,6 @@ See the [saved pnpm comparisons](../../plugins/no-mistakes/skills/no-mistakes/re
 
 ### Dependency baselines
 
-Pass `--base <pre-change revision>` when the changed files include a package
-manifest or lockfile (`package.json`, `pnpm-lock.yaml`, `package-lock.json`,
-`yarn.lock`, `bun.lock`, and the other supported dependency inputs). Without
-that baseline, the classifiers do not invent the previous versions. They keep
-the existing `package-manifest-no-baseline`, `lockfile-no-baseline`,
-`dotnet-dependency-no-baseline`, `swift-manifest-no-baseline`, and
-`swift-resolved-no-baseline` warnings and add one structured marker.
-`.csproj`, `Directory.Packages.props`, NuGet lockfiles, `Package.swift`, and
-`Package.resolved` are different files with the same missing baseline, so they
-use `dependency-baseline-missing` rather than a second kind.
-`fallback_triggered: true` is not completeness: a scoped Vitest setup fallback
-can still select only its owning project. Diff-only mode, an explicit diff without `--head`, also needs `--head` before
-targeted comparison can read the new manifest, lockfile, or Swift or .NET
-dependency file. When `--base` (and `--head`, when comparing revisions) resolves
-to a valid commit, a newly added or deleted workspace `package.json` compares
-against an empty manifest `{}` rather than emitting
-`package-manifest-no-baseline`.
-
-```json
-"incomplete": [
-  {
-    "kind": "dependency-baseline-missing",
-    "files": ["package.json", "pnpm-lock.yaml", "tooling/package.json"]
-  }
-]
-```
-
-`--format explain` and markdown output print the same marker and the
-`--base` requirement. The Node `testsPlan()` field is `incomplete`
-(`TestPlanIncompleteness`); the name is already camelCase.
-
-Example: a pnpm workspace changes only the root manifest, `tooling/package.json`,
-and `pnpm-lock.yaml`, bumping the fake package `fixture-analyzer`. No source
-file changes. The `app` Vitest project has a dynamic `setupFiles` value. A
-separate `tooling` project has `tooling/direct.test.ts` importing
-`fixture-analyzer` directly and `tooling/indirect.test.ts` importing it
-through `tooling/helper.ts`.
-
-```sh
-no-mistakes tests plan vitest \
-  --changed-file package.json \
-  --changed-file tooling/package.json \
-  --changed-file pnpm-lock.yaml \
-  --format json
-```
-
 That plan reports `incomplete` for those three files, keeps the setup
 fallback (`selected owning project tests`, here `app/app.test.ts`), and does
 not select the tooling importers. The same arguments with
@@ -287,12 +184,6 @@ setup fallback can remain; it does not replace the baseline comparison.
 Do not infer a base from a branch name. A missing baseline does not select
 the full suite. Full-suite selection stays an explicit
 `--global-config-fallback` opt-in.
-
-`--format explain` renders a deterministic, human-readable plan: the normalized
-changed-file inventory (including files that selected no tests), selected test
-confidence, edge kinds, edge provenance when available, fallback state, and
-warnings. Self-selected tests are rendered as node provenance rather than a
-dangling edge. Use JSON when another program needs the same structured fields.
 
 ## Fallback from an unresolved runner config
 
@@ -329,11 +220,6 @@ Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
 change also triggers full-suite fallback. In a generic plan, `--include-glob`
 limits unresolved setup diagnostics to fallbacks that contribute a matching test.
 
-Set [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
-to `error` in CI for a non-zero exit and an empty stdout. Pass
-`--unresolved-config warn` or `--unresolved-config error` to override the
-config for a single command. The default is `warn`.
-
 ### Playwright root overrides
 
 A literal project list can be incomplete even when every entry is readable.
@@ -362,19 +248,6 @@ file. Those 1-hop importers consume the environment budget before the
 unit test that directly imports the changed source in favor of a longer
 markdown or resource path. Multi-hop imports and markdown/resource/route hops
 stay in `dependencies`.
-
-`--direct-test-owner` requires an explicit framework and performs a bounded
-owner query instead of configured planning. It selects changed tests owned by
-that framework plus only framework-owned tests connected by exactly one reverse
-canonical graph edge, then attaches their execution targets. It ignores the
-selected environment's groups, includes/excludes, limits, samples, and fallback
-policy; `--entrypoint`, `--limit-percent`, `--limit-files`, and
-`--global-config-fallback` conflict with it, as does `--unresolved-config`. Direct-owner selection
-is intentionally bounded to changed files and one reverse canonical graph edge;
-use `no-mistakes tests impact <FILE>` for explicit entrypoint
-traversal. Its result contains one `direct-test-owner` group and never reports
-a fallback. It still reports canonical graph warnings for dynamic resource calls
-in changed files, because they can make reverse owner selection incomplete.
 
 Configured `fullSuiteTriggers.projects` entries may use `{ paths, targets }` to
 select only the named Vitest or Playwright runner projects. These selections
@@ -411,29 +284,6 @@ cannot be traced, the plan falls back to the framework-scoped discovered tests
 and sets `fallback_triggered` with a `fallback_reason`. See the
 [unprovable-selection exception](../why.md#unprovable-selections).
 
-Example native workspace config:
-
-```yaml
-tests:
-  dotnet:
-    solutions:
-      - dotnet-clients/App.sln
-    projects:
-      app:
-        project: dotnet-clients/src/App/App.csproj
-      app-tests:
-        project: dotnet-clients/tests/App.Tests/App.Tests.csproj
-        test: true
-  swift:
-    packages:
-      - swift-clients/core
-      - swift-clients/ui
-    baseCommands:
-      swift-clients/ui:
-        - /opt/swift-6.3/usr/bin/swift
-        - test
-```
-
 `tests.swift.baseCommands` is an optional argv map keyed by a declared package.
 Unset packages still render `swift test`. The array is not a shell command:
 `tests plan` and `tests targets` append `--package-path` and `--filter` as
@@ -441,11 +291,6 @@ later argv elements and do not execute the runner.
 
 Keep these paths scoped to the native workspaces you want analyzed; no
 repository-wide `.csproj`, `.sln`, or `Package.swift` scan runs by default.
-
-`--format commands` prints the exact runner commands for selected execution
-targets, sorted by that rendered string. A `baseCommands` override can therefore
-print before `swift test`. JSON order is unchanged. Use it when an agent needs
-runnable commands instead of test paths or a structured plan.
 
 Node API: `testsPlan(options)`.
 
@@ -675,15 +520,6 @@ and a discovered Playwright project needs an
 These warnings leave the plan's exit status unchanged.
 
 ## Semantic change reports
-
-Use `--changes <file.json>` to consume a schemaVersion 1 report from
-[`changes diff`](changes-diff.md). Category names, test-source globs, literal ID
-match templates, fallback triggers and exclusions are declared in
-[changes configuration](../configuration/changes.md).
-
-```sh
-no-mistakes tests plan vitest --root after --changes changes.json --format json
-```
 
 Relative `--changes` paths resolve against `--root` (matching `--config`); pass
 a parent-relative path such as `../changes.json` or an absolute path if the

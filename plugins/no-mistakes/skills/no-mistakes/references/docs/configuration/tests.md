@@ -1,5 +1,3 @@
-<!-- Copied from docs/configuration/tests.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 <!-- cspell:ignore autolib autobins autotests -->
 
 # Tests And Selectors
@@ -445,7 +443,7 @@ imports, and shadowed local bindings do not create coverage.
 
 ## `tests.impact`
 
-Opt-in knobs for the `tests impact` query. Both lists
+Opt-in knobs for the [`tests impact`](../cli/tests-impact.md) query. Both lists
 default to empty, so without configuration `tests impact` is unchanged.
 
 ```yaml

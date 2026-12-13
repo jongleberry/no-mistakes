@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/registry-extension.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-mistakes registry-extension`
 
 Summarize the repeated "register an entry" shape used in a registry file so you

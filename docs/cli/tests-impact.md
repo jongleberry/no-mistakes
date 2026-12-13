@@ -2,22 +2,6 @@
 
 Find impacted tests from explicit changed files.
 
-```sh
-no-mistakes tests impact src/api.mts --format json
-```
-
-Use this when an agent already knows the changed files and wants a structured
-test set without parsing a git diff. Impact traversal is file-scoped by default.
-Pass `--symbols` to enable symbol traversal, then use `file#symbol` to start
-from that export and narrow the result. A `file#symbol` entrypoint without
-`--symbols` is an error.
-
-Key options: `--root`, `--config`, `--tsconfig`, `--symbols`, `--format`, and
-`--json`. Omitted `--format` defaults to `json`.
-Supported formats are `json`, `paths`, `commands`, `markdown`, and `md`.
-`explain` is reserved for `tests plan`, whose changed-file provenance gives
-that output its meaning.
-
 When the graph resolves only part of a Playwright project list,
 `tests impact` keeps known matches, sets `fallback_triggered` and reports a
 `test-config-fallback` warning. The missing projects may contain other tests
@@ -70,9 +54,6 @@ workspace/monorepo package (`dynamic(() => import('@app/foo'))`) are surfaced as
 still produce a hint.
 
 ## Stub tests and registry hints (opt-in)
-
-Two [`tests.impact`](../configuration/tests.md#testsimpact) config knobs tune the
-output:
 
 - `alwaysIncludeTests` surfaces stub/mock tests (e.g. `**/*.mock.test.*`) that a
   suite `exclude` would otherwise drop, so you can update the stub before

@@ -1,122 +1,10 @@
 [
   {
-    "doc": "docs/cli/check.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/dependents.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/diagnostics.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/flow.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/postgres-catalog.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/postgres-lock-inventory.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/postgres.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/queues-check.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/registry-extension.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/rsc-callers.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/tests-audit.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/cli/tests-plan.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/baseline-ratchet.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/changes.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/effects.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/integration-route-coverage.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/projects.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/rules.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/suppressions.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/test-plan.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/tests.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/workflow-topology-policy-activity-types.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/workflow-topology-policy-concurrency.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/workflow-topology-policy-forbidden-events.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/workflow-topology-policy-secrets-inherit.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/configuration/workflow-topology-policy.md",
-    "kind": "pure"
-  },
-  {
     "doc": "docs/development/heap-profiling.md",
     "kind": "pure"
   },
   {
     "doc": "docs/eslint-plugin.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/eslint-rules/async-call-disposition.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/eslint-rules/restricted-api-usage.md",
     "kind": "pure"
   },
   {
@@ -157,14 +45,6 @@
   },
   {
     "doc": "docs/postgres-sql-verdicts.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/github-actions-run-command-policy.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/query-reached-per-item.md",
     "kind": "pure"
   }
 ]

@@ -85,6 +85,8 @@ fn cli_commands_have_docs() {
     // group page. Follow only links rooted under docs/cli so an orphan page
     // cannot make itself appear reachable by containing its own filename.
     let linked_pages = reachable_cli_pages(&cli_dir);
+    let references = root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/cli");
+    let linked_references = reachable_cli_pages(&references);
     for entry in std::fs::read_dir(root.join("docs/cli")).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().and_then(|ext| ext.to_str()) != Some("md")
@@ -93,6 +95,16 @@ fn cli_commands_have_docs() {
             continue;
         }
         let file = path.file_name().unwrap().to_string_lossy();
+        let reference = references.join(file.as_ref());
+        assert!(
+            reference.is_file(),
+            "missing CLI skill reference {}",
+            reference.display()
+        );
+        assert!(
+            linked_references.contains(file.as_ref()),
+            "CLI skill reference {file} is unreachable from the bundled CLI index"
+        );
         assert!(
             linked_pages.contains(file.as_ref()),
             "CLI page {file} is not linked by a CLI index or command group"
@@ -158,4 +170,20 @@ fn assert_cli_group_has_one_leaf(
         linked_children, 0,
         "{group_file} has linked leaf pages; missing {prefix}-<command>.md must be fixed explicitly"
     );
+}
+
+#[test]
+fn check_baseline_ratchet_flag_is_documented_with_its_config_and_node_api() {
+    let root = repo_root();
+    for (path, contract) in [
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md", "--write-baseline"),
+        ("docs/configuration/README.md", "(baseline-ratchet.md)"),
+        ("plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/baseline-ratchet.md", "baselineRatchet:"),
+        ("docs/node-api.md", "`writeCheckBaselineJson`"),
+    ] {
+        assert!(
+            read(&root.join(path)).contains(contract),
+            "{path} omits {contract}"
+        );
+    }
 }

@@ -1,12 +1,5 @@
 # Performance diagnostics
 
-Every CLI leaf inherits opt-in diagnostics flags:
-
-```sh
-no-mistakes --timings dependencies src/app.ts --format json
-no-mistakes tests plan vitest --verbose-timings --changed-file src/app.ts
-```
-
 `--timings` emits phase durations. For `check`, it also reports rule wall times
 beneath each rule phase, slowest first; combined passes are labeled as such.
 `--verbose-timings` implies `--timings` and
@@ -32,13 +25,6 @@ that high-water mark during the phase. Utilization can exceed `1x` when Rayon
 workers use several CPUs. A zero RSS increase means the previous peak was not
 exceeded; it does not mean the phase allocated no memory. Peak RSS includes
 startup and earlier phases and is not live heap size or retained bytes.
-
-For example, a ten-millisecond phase using thirty milliseconds of CPU can emit:
-
-```text
-[cpu] parse: user=20.000ms sys=10.000ms util=3.000x
-[memory] parse: peak_rss_kib=600 delta_kib=200
-```
 
 `delta_kib` subtracts the process high-water mark sampled at phase start from
 the mark sampled at phase end. The invocation dispatch envelope is transparent
@@ -96,10 +82,6 @@ Verbose diagnostics also retain at most ten expensive file records for each of
 four passes (at most forty records total): `parse`, `value_flow.extract`,
 `value_flow.finalize`, and `postgres.annotation`.
 
-```text
-[hot] value_flow.extract: src/app.ts 12.411ms units=4096 (parallel; non-additive)
-```
-
 Each record identifies the pass, file path, elapsed milliseconds and work units.
 CLI paths escape control characters (including newlines and terminal escapes)
 and Unicode line separators so each record stays on one line. Ordinary filenames
@@ -134,29 +116,6 @@ for the same measured records; this does not make elapsed-time rankings
 reproducible. These summaries do not change analysis order, findings, or normal
 stdout.
 
-Use the [heap-profiling recipe](../development/heap-profiling.md) when phase RSS
-or an expensive file points to a memory problem that needs allocation stacks.
-
-For a command that may be killed before it returns, add `--progress`:
-
-```sh
-no-mistakes check --profile ci --progress --progress-interval 1000 --format json
-```
-
-`--progress` implies `--timings` and tracks fine-grained active spans without
-collecting verbose work ledgers. The interval is a positive integer in
-milliseconds and defaults to 1000; `--progress-interval` requires `--progress`.
-Each heartbeat attempts to flush one `[progress]` JSON line to stderr. A final
-snapshot is also attempted on normal completion or a returned error. Output is bounded
-and best-effort: a full or unread stderr pipe can drop diagnostics, but cannot
-hold cleanup, a command timeout, or signal termination indefinitely. On Unix,
-the existing child process-group signal forwarder, installed before lock
-waiting, attempts a snapshot before preserving the default SIGINT/SIGTERM
-exit behavior, including with `--timeout 0`. That signal snapshot uses the
-same writer as heartbeats and has one 250 ms budget to enter its queue and
-flush; ordinary progress output keeps its 25 ms wait. SIGKILL
-cannot be handled; previously flushed heartbeats remain available in job logs.
-
 Returned command errors stay authoritative and use the ordinary CLI stderr
 boundary, independently of the progress queue. They retain the same error text
 and exit status. As with a command without progress, reporting an ordinary error
@@ -174,16 +133,6 @@ status; their durations are non-additive when `parallel` is true. Progress only
 covers instrumented spans; `invocation.prepare` and `invocation.dispatch` also
 identify lock waiting and gaps between deeper phases.
 
-```text
-[timing] graph: 12.411ms
-[timing] analysis.rules: 7.034ms (parallel; non-additive)
-[timing] total: 21.882ms
-[work] discovery.roots: 1
-[work] workspace.builds: 1
-[work] parse.files: 42
-[work] source.reads: 42
-```
-
 PostgreSQL embedded-SQL checks can also emit
 `[work] postgres.unproven_member_query_sql: N`: SQL-looking `.query` calls
 whose receiver has no configured proof after relative-import resolution.
@@ -192,22 +141,6 @@ with `--verbose-timings`. The same count is printed by default as one stderr
 warning, including when timings are off. Enabling the
 [baseline ratchet](../configuration/baseline-ratchet.md) omits this warning
 and reports the gate findings under `baselineRatchet`.
-
-```text
-warning: N SQL-looking member .query calls lack executor proof (use --format json to list sites)
-```
-
-Use `check --format json` to inspect `unprovenMemberQuerySites`. Each entry
-has a root-relative `file`, the one-based `line` where the call starts, and the
-source text of its `receiver` expression. Entries are sorted by file, line, and
-receiver. The report includes the deduplicated count as `unprovenMemberQuerySql`
-and omits both fields at zero. `check()` and `checkJson` return the same fields.
-A line suppressed for every PostgreSQL rule on that executor profile is skipped,
-and spans are deduplicated per file across option sets. Zero stays silent on
-stderr. The `--verbose-timings` work counter matches the deduplicated count.
-The heuristic recognizes leading SQL statements in queries, transactions, and
-DDL. For executor configuration and rewrites, see the
-[explicit executor migration guide](../migrations/explicit-postgres-executors.md).
 
 Parallel phase durations can overlap their enclosing phase and siblings. Never
 add lines marked `parallel; non-additive` to estimate total time; use `total`
@@ -270,9 +203,6 @@ offset or legacy prefix-comparison arm. `postgres.annotation.completed_activitie
 counts these coarse spans, without per-binding activities or completed location
 timing history. Repeated registry initialization across roots remains visible.
 
-Detailed observation (`--verbose-timings` or `--progress`) also aggregates
-elapsed time under fixed labels, without file paths or offsets in timing history:
-
 <!-- postgres-annotation-phase-timings:start -->
 
 - `postgres.annotation.root`: one root's evaluator run, including module
@@ -311,25 +241,13 @@ measurements, not disjoint wall-clock shares; do not add them or subtract them
 from wall time to infer unmeasured costs. Location-bearing progress activities
 remain live-only. Disabled detailed observation reads no clocks for these labels.
 
-`--verbose-timings` counts roots started/completed, module initializations,
-prefix comparisons, visited nodes and container visits. `postgres.annotation.prefix_compare`,
-`prefix_walks` and `prefix_walks_completed` retain exact comparison counts, collected
-locally per arm and published on completion or unwinding. `postgres.annotation.prefix_observer_batches`
-counts nonempty publications. Verbose-only observation publishes no shared
-counters per binding or node.
-`postgres.annotation.prefix_after_empty_skips` counts replacement-value walks
-omitted after the incoming prefix map is found empty. These remain completed
-comparisons; node and container counters include only actual visits.
-
-Annotation scope and initialization diagnostics also include:
-
 | Work counter                                  | Meaning                                                                                                        |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `postgres.annotation.roots_before_scoping`    | Roots retained by the former all-executor seed policy.                                                         |
-| `postgres.annotation.roots_after_scoping`     | Roots actually selected by scoped executor seeds.                                                              |
+| `postgres.annotation.roots_before_scoping`    | Roots retained by the former all-executor seed policy. |
+| `postgres.annotation.roots_after_scoping`     | Roots actually selected by scoped executor seeds. |
 | `postgres.annotation.excluded_roots_retained` | Selected roots outside the annotation include/exclude scope; these can supply SQL arguments to scoped helpers. |
-| `postgres.annotation.excluded_roots_pruned`   | Former excluded roots removed by scoped seeds; pruned included importers are not counted here.                 |
-| `postgres.annotation.module_initializations`  | Actual initialization starts, including repeated initialization across roots and speculative restores.         |
+| `postgres.annotation.excluded_roots_pruned`   | Former excluded roots removed by scoped seeds; pruned included importers are not counted here. |
+| `postgres.annotation.module_initializations`  | Actual initialization starts, including repeated initialization across roots and speculative restores. |
 
 The before-scoping count uses a second reachability projection over the same
 prepared catalog only with `--verbose-timings`. Its duration is

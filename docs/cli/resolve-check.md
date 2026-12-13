@@ -2,17 +2,6 @@
 
 Check whether every import in one or more files resolves.
 
-```sh
-no-mistakes resolve-check src/new-feature.test.ts --format json
-no-mistakes resolve-check src/new-feature.test.ts src/changed-module.ts --format json
-```
-
-Use this right after writing or moving a file to confirm its imports point at real
-modules. It is fully local — it parses only the target file and resolves each
-specifier — so it is typically fast (well within the sub-5-second target).
-For multiple files it discovers the visible project once, collects the union of
-requested import facts once, and classifies files in parallel.
-
 A single file preserves the existing result object. Multiple files return
 `{ allResolve, unresolvedFiles, results }`; `results` and `unresolvedFiles` are
 sorted and duplicate input paths are checked once. `--format paths` prints the
@@ -44,24 +33,6 @@ additional policy to unknown first-party scopes. Package `#imports` mappings are
 also checked when recognized. Runtime imports cannot be satisfied by declaration
 files; type-only imports can. A configured alias takes precedence even when it
 matches a workspace package name, including when the alias target is missing.
-
-A configured tsconfig path alias whose target is missing counts as `unresolved`,
-not `external`. In a workspace, the omitted default selects the nearest
-tsconfig above the file, with no ownership check; pass `--tsconfig` only to
-force a particular config. A
-catch-all mapping (`"*": [...]`) matches every bare specifier, so under one a bare
-npm package whose fallback target is absent is reported `unresolved` rather than
-`external`. Conversely, with only `baseUrl` set (no `paths`), a missing
-`baseUrl`-relative import like `src/typo` is indistinguishable from a bare npm
-package and is reported `external` rather than `unresolved`. Emitted `.js`/`.mjs`/`.cjs` specifiers resolve to their `.ts`/`.mts`/`.cts`
-sources (NodeNext/ESM), and a type-only import resolves declaration (`.d.ts`)
-modules. TypeScript `import x = require()` declarations are not checked. If the
-file itself has a syntax error, the parser recovers and checks whatever imports
-it can still read, so a malformed file may report `allResolve: true` from a
-partial list.
-
-Key options: `--root`, `--tsconfig`, `--format`, and `--json`.
-Omitted `--format` is human when stdout is a terminal and JSON otherwise.
 
 Node API: `resolveCheck({ file, ... })` returns the single-file result;
 `resolveCheck({ files, ... })` always returns the batch result, including for a

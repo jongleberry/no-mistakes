@@ -2,23 +2,10 @@
 
 # Check baseline ratchet
 
-Use a check baseline to adopt failure-on-growth for existing PostgreSQL analysis
-gaps and advisory findings. Commit the baseline with the repository
-configuration. Upgrade CLI and Node config readers before committing
-`baselineRatchet`. Remove the key before downgrading to a version that lacks
-baseline support.
-
-```yaml
-baselineRatchet: .no-mistakes/.baseline.json
-```
+A baseline allows existing PostgreSQL analysis gaps and advisories while failing the check when new debt appears.
 
 The file path is relative to the repository root. The leading dot in
 `.baseline.json` keeps the artifact out of split configuration discovery.
-
-```sh
-no-mistakes check --write-baseline --format json
-no-mistakes check --format json
-```
 
 The first write captures active debt. Subsequent writes prune stale entries and
 preserve the ceilings for entries still present. New sites still fail. A
@@ -26,8 +13,6 @@ missing baseline fails ordinary checks. Baseline writes require enabled checks
 and a complete report. A run preserves SQL entries when the corresponding SQL
 profile does not cover that file. When an occurrence matches during refresh,
 its single slot retains profile memberships that the run did not check.
-Generate the baseline with the same
-configuration and analysis effort as CI.
 
 Each entry records a kind, a repository-relative file, a fingerprint, and an
 occurrence count. Entries can include opaque `analysisProfiles` identifiers so
@@ -51,18 +36,8 @@ applies to unknown UX-lock isolation, unresolved row or transaction proofs,
 and unknown or unparseable SQL in standalone builders that never reach an
 executor.
 
-Given a configured executor `execute`, this call is a new `unanalyzable` site
+A call to a configured `execute` function becomes a new `unanalyzable` site
 when its SQL argument remains opaque.
-
-```ts
-execute(buildOrderQuery(request));
-```
-
-Use a static statement and bind values to make the SQL analyzable.
-
-```ts
-execute("/* list-orders */ SELECT id FROM orders WHERE account_id = $1 LIMIT 50", [accountId]);
-```
 
 A SQL-looking member call such as `client.query("SELECT id FROM orders")`
 in a configured PostgreSQL scan belongs to `unproven-query` when check recovers
@@ -71,83 +46,16 @@ argument (such as `client.query({ text: ... })`, not an identifier-bound object
 variable) can supply a statically recoverable `text` property, including SQL
 from alternatives of a conditional expression. This also applies to low-effort
 scans. Edits to SQL recovered from a local constant change the fingerprint.
-Configure the executor's import, factory, or type so the relevant rules can
-check its SQL.
-
-For an intentional SQL analysis gap, put the reason on the call's line or on
-the preceding line. For a standalone SQL statement, use the same directive
-with a `--` comment. Use `//` in Rust and `#` in Python for configured executors
-in those languages. The directive applies to the SQL analysis gap and the
-unproven-receiver gate. Rules can still report violations they prove.
+An acknowledged analysis gap can still yield a violation if a rule proves one.
 Dynamic Rust and Python arguments such as a Rust `format!` invocation or a
 Python f-string use their source tokens to distinguish interpolation changes.
 
-```ts
-// no-mistakes-unanalyzable: The offline import supplies a tenant-specific statement.
-execute(loadImportStatement());
-```
-
 ## Advisory examples
 
-The CLI and batched Node checks use the same scope for queue and disable
-directive advisories. Deleting an in-scope file makes its advisory allowance
-stale, so a refresh prunes it. Files excluded by the producer configuration
-keep their allowances. For SQL advisories attributed to an imported SQL helper
-(including required-predicate and SQL shape-policy advisories), each executor
-call consumes an allowance while the advisory remains grouped at the helper.
-Refresh records the executor's path in `analysisProfiles` and uses it to check
-whether that allowance was observed. Existing baselines without executor-owner
-profiles or with pre-upgrade advisory fingerprints remain readable on newer
-versions: `no-mistakes check --write-baseline` migrates matched active entries
-to the current prose-free fingerprints and adopts executor-owner profiles while
-continuing to prune stale entries and reject new debt. Because older CLI and
-Node readers cannot match refreshed entries that use the newer fingerprints or
-carry executor-owner profiles, upgrade every reader sharing the baseline before
-committing a refresh, and restore the pre-refresh baseline if rolling back to an
-older reader.
-
-If you ever need to regenerate a tracked baseline from scratch instead of
-refreshing it in place, commit the removal of the tracked baseline first
-(`git rm <baseline>` and commit; deleting the file or only staging the deletion
-is rejected), then run `no-mistakes check --write-baseline` and commit the new
-file. Regenerating from scratch accepts all currently active debt, including any
-debt added since the previous baseline, so only run it on a clean `main` branch.
-For advisory findings about unused rule options, refresh uses the application
-that owned the allowance. Rule selectors preserve unverified disable-directive
-allowances during a partial check.
-
-An incomplete rule can also leave a directive unverified. To see why its
-allowance survives a refresh, use a copy of `fixtures/check/partial-vitest-parity`
-and run the commands from that copy. Use `baseline.yml` for the default
-`reportUnusedDisableDirectives: advise` policy.
-
-1. Save the original `vitest.config.ts`, then replace it with `known-config.txt`.
-   The root and project agree on `fileParallelism`, so the next-line directive
-   in `project.ts` suppresses nothing. Run
-   `no-mistakes check --config baseline.yml --write-baseline` to record one
-   `advisory:unused-disable-directive` allowance.
-2. Restore the original `vitest.config.ts` and run
-   `no-mistakes check --config baseline.yml --format json`. The root now reads
-   `process.env.PARALLEL`, so the rule cannot compare the two settings. The
-   root file directive hides the diagnostic. The audit defers judgment on
-   `project.ts`, leaving `baselineRatchet.stale` empty.
-3. Repeat the write command. It preserves the allowance and leaves
-   `baseline.json` byte-for-byte unchanged.
-
-A rule application with `severity: advisory` can produce a new gate failure
-through its ordinary advisory finding. Fix the finding as you would the same
-rule at error severity. For an intentional exception, give a reason in the
-existing rule-specific directive.
-
-```ts
-// no-mistakes-disable-file no-empty-or-comments-only-files: Generated adapters replace this placeholder.
-// Adapter placeholder.
-```
+Incomplete analysis can leave a directive unverified. An ordinary advisory can also fail the gate when it first appears.
 
 ## Report
 
 `baselineRatchet` in the structured check report contains the baseline path,
 whether the command wrote it, counts by kind, and the `new`, `baselined`,
 `exempted`, and `stale` entries. A new or stale entry fails the CLI check.
-Prune stale entries with `check --write-baseline` after making the SQL
-analyzable, proving the receiver, resolving the advisory, or removing the site.

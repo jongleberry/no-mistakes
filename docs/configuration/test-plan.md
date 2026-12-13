@@ -4,24 +4,8 @@
 uses [export-level barrel tracing](../cli/tests-plan.md#vitest-barrel-tracing)
 to keep unrelated barrel consumers out of the plan.
 
-```yaml
-testPlan:
-  vitest:
-    environments:
-      pre-push:
-        groups:
-          - type: direct
-          - type: dependencies
-        limit:
-          percent: 20
-          files: 30
-        globalConfigFallback: false
-```
-
 Environment names default to `pre-push`. `prePush` and `pre_push` are accepted
 where supported by the parser.
-
-Group types:
 
 - `direct` — changed tests (`via: self`) plus tests one reverse import-family
   or same-directory `TestOf` hop from a changed file. Import-family edges are
@@ -39,9 +23,6 @@ Global full-suite fallback is explicit opt-in through config or
 `--global-config-fallback true`.
 
 ## Planner scope
-
-`tests plan` bounds its dependency graph by configuration rather than indexing
-every git-tracked file:
 
 - `filesystem.skipDirectories` — excludes matching directory names and
   repository-relative paths (e.g. `backend/migrations`) from discovery, resource
@@ -72,16 +53,9 @@ group percentage limit accepts a number from 0 to 100 or a string such as
 
 Configuration loading rejects unrecognized framework names such as
 `testPlan.custom`. Move the settings under the supported framework key for
-the runner. Configure standalone validation commands under `checks.commands`.
+the runner.
 
 ## Unresolved runner config
-
-Set the repository-wide policy under `testPlan`.
-
-```yaml
-testPlan:
-  unresolvedConfig: error
-```
 
 When the changed files trigger an unresolved runner-config fallback, the default
 `warn` keeps the conservative plan, sets `fallback_triggered: true` and
@@ -122,26 +96,6 @@ projects that read it and avoid a wider fallback.
 
 ## Named triggers
 
-Prefer a list of named triggers when the matching paths are not owned by a
-real top-level `projects:` entry. Paths are repository-relative. Empty
-`targets` is a framework-wide fallback for those paths:
-
-```yaml
-testPlan:
-  vitest:
-    fullSuiteTriggers:
-      - name: postgres-resources
-        paths:
-          - db/schema.sql
-          - db/migrations/**
-        targets:
-          - backend
-      - name: root-config
-        paths:
-          - package.json
-          - vitest.config.ts
-```
-
 `vitest-ci-path-coverage` `projectFilters` keys off runner-project `targets`
 when a trigger has them, and off the trigger `name` only when `targets` is
 empty. Do not list both the alias and the runner project for the same paths.
@@ -158,39 +112,7 @@ is the behavior of v0.109.124. Move its paths to a named
 (`paths` and `targets`) with no matching top-level project is a configuration
 error.
 
-Named triggers with non-empty `targets` are structured triggers. When a
-matching changed file is itself a discovered test, the planner runs that test
-and its normal graph dependents without expanding the trigger targets. Opt in
-only the trigger that intentionally represents a changed-test policy suite:
-
-```yaml
-testPlan:
-  vitest:
-    fullSuiteTriggers:
-      - name: import-boundary-policy
-        paths: [src/**/*.test.ts]
-        targets: [policy]
-        includeChangedTests: true
-```
-
 ## Project-keyed triggers (deprecated)
-
-`fullSuiteTriggers.projects` accepts legacy broad triggers and target-scoped
-triggers. A negated path must include a pattern after `!`. A target-scoped
-trigger selects only tests owned by the named runner projects:
-
-```yaml
-testPlan:
-  vitest:
-    fullSuiteTriggers:
-      projects:
-        database-resources:
-          paths:
-            - migrations/**/*.sql
-            - "!migrations/archive/**"
-          targets:
-            - database
-```
 
 `targets` are Vitest or Playwright runner project names, not top-level
 `.no-mistakes.yml` project names. Every target must resolve to exactly one
@@ -203,25 +125,10 @@ applied after target expansion.
 
 Target-scoped triggers do not expand from a matching discovered changed test
 by default. The changed test and tests that depend on it remain eligible through
-the ordinary graph plan. Set `includeChangedTests: true` on an individual
-structured trigger to allow its configured runner targets to expand from such
-a change. That per-trigger opt-in overrides framework-level
+the ordinary graph plan. That per-trigger opt-in overrides framework-level
 `ignoreChangedTests` for the structured trigger. Legacy boolean, path-list, and
 named triggers without targets keep their existing `ignoreChangedTests` and
 full-suite fallback behavior.
-
-Legacy boolean and path-list forms remain broad full-suite fallbacks:
-
-```yaml
-testPlan:
-  vitest:
-    fullSuiteTriggers:
-      projects:
-        shared: true
-        generated:
-          - generated/**
-          - "!generated/fixtures/**"
-```
 
 Legacy path lists and target-scoped `paths` use ordered gitignore-style
 matching: a later `!` pattern excludes an earlier match, and a still-later
@@ -246,26 +153,6 @@ Dotnet test plans are configured under `tests.dotnet` and `testPlan.dotnet`.
 Projects are explicit; no `.csproj` or `.sln` is scanned unless it is configured.
 That explicit project or solution map is what `tests plan dotnet` uses for
 source-graph targeting.
-
-```yaml
-tests:
-  dotnet:
-    solutions:
-      - dotnet-clients/App.sln
-    projects:
-      app:
-        project: dotnet-clients/src/App/App.csproj
-      app-tests:
-        project: dotnet-clients/tests/App.Tests/App.Tests.csproj
-        test: true
-testPlan:
-  dotnet:
-    environments:
-      pre-push:
-        groups:
-          - type: direct
-          - type: dependencies
-```
 
 Dependency groups use the canonical graph, including C# namespace imports, type
 references, and `.csproj` `ProjectReference` edges. The `coverage` group is
@@ -294,34 +181,9 @@ Swift plans reject it with a framework-specific error.
 `tests.swift.packages` provides the explicit package roots used for
 source-graph targeting.
 
-```yaml
-test_plan:
-  swift:
-    fullSuiteTriggers:
-      - name: swift-clients
-        paths:
-          - core/Package.swift
-          - ui/Package.swift
-    environments:
-      pre-push:
-        groups:
-          - type: direct
-          - type: dependencies
-```
-
 Dependency groups use the canonical graph, including Swift imports, Swift symbol
 references, SwiftPM target dependencies, and HTTP edges from Swift endpoint
 literals to configured backend routes.
-Use `--include-glob` / Node `includeGlob` to plan one package or project slice.
-Configured Swift plans apply the filter before limits and fallback selection, so
-group counts and execution targets describe only the selected slice.
-Static dependency-only `Package.swift` changes and `Package.resolved` pin
-changes seed the owning package. Local package dependencies propagate that
-impact to downstream configured packages; target names are resolved within
-their owning package rather than globally.
-If the configured package graph cannot trace a native source/project change but
-native tests are discoverable, the plan falls back to the framework-scoped
-discovered tests and sets `fallback_triggered`/`fallback_reason`.
 
 Semantic reports can replace configured broad path triggers through
 [`changes.categories` and `supersededByChanges`](changes.md). Without a report,
@@ -344,18 +206,6 @@ This can select extra tests. In `{"messages":[{"id":"a"},{"id":"messages"}]}`,
 editing `a` can also select consumers of the unchanged record `messages`.
 The join table alone cannot distinguish that ID from a reader of the
 array, so the planner keeps both.
-
-```yaml
-testPlan:
-  jsonAssets:
-    catalog/translations/*.json:
-      recordKey: id
-      accessors: [t]
-      keyJoin:
-        - file: catalog/aliases.json
-          recordKey: copyId
-          select: alias
-```
 
 The source path accepts repository-relative globs. Each step reads one
 repository-relative JSON array and matches its string `recordKey` field

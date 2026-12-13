@@ -1,5 +1,3 @@
-<!-- Copied from docs/configuration/projects.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # Projects
 
 Projects scope rules, framework analysis, and `tests plan` graph construction.
@@ -144,7 +142,9 @@ shared `unanalyzable` policy (`report`, `advise`, `ignore`, or `error`) is confi
 the repository or rule-application level; it is separate from this legacy
 project setting.
 Set `options.unanalyzable: error` on a project-scoped rule to require complete
-evidence from opaque migrations for that rule. An explicit project `report` takes precedence over repository-level defaults for
+evidence from opaque migrations for that rule. See
+[PostgreSQL schema replay](README.md#postgresql-schema-replay).
+An explicit project `report` takes precedence over repository-level defaults for
 rules that use the inherited SQL policy.
 For [`postgres-grouping-not-aggregation`](../../rules/postgres-grouping-not-aggregation.md),
 project `report` and `fail` map to `advise`, matching shared `report` and rule-level

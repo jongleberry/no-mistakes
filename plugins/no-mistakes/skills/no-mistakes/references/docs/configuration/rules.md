@@ -1,5 +1,3 @@
-<!-- Copied from docs/configuration/rules.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # Rule Applications
 
 Configured rules are reusable applications, not a single ESLint-style map.
@@ -234,7 +232,8 @@ valid. Legacy PostgreSQL applications that historically ignored this
 For migration-backed PostgreSQL catalog rules, set `options.unanalyzable: error`
 to surface unresolved schema replay gaps as findings at the opaque SQL. The
 default `report` preserves available-evidence checks and reports skips or partial
-coverage in warnings. [`postgres-lock-inventory`](../../rules/postgres-lock-inventory.md#options-and-defaults) uses
+coverage in warnings. See [PostgreSQL schema replay](README.md#postgresql-schema-replay).
+[`postgres-lock-inventory`](../../rules/postgres-lock-inventory.md#options-and-defaults) uses
 one analysis mode and by default (`baselineUnanalyzed: false`) reports every
 incomplete SQL input; when `baselineUnanalyzed: true` is configured, it keys
 unresolved allowances by a stable fingerprint plus duplicate ordinal and reports
@@ -361,7 +360,7 @@ for one rule application. This rule has no low-effort analysis, so
 incomplete-analysis reporting is independent of the `effort` setting. See the
 [rule contract](../../rules/shellcheck-runner.md#what-it-catchesrequires).
 
-Rule applications share the effort option. When a rule's low
+Rule applications share the [effort option](README.md). When a rule's low
 mode requires a partner check that is absent or outside its configured scope,
 the check warns and falls back to `max` for that rule.
 
@@ -774,7 +773,7 @@ checks. Omitting `options.workflows`, passing an empty list, or passing a
 non-literal path fails configuration validation early with exit status 2.
 See [`github-actions-no-required-pr-path-filters`](../../rules/github-actions-no-required-pr-path-filters.md).
 
-For `github-actions-vitest-project-selection`,
+For [`github-actions-vitest-project-selection`](../../rules/github-actions-vitest-project-selection.md),
 `options.projects` defaults to none. Each entry names a Vitest `project`, the
 workflow or composite-action paths that may select it, and `nameFilters`
 (`allow` or `reject`, default `allow`). The rule stays off until a configuration

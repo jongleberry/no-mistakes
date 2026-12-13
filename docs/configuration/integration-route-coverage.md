@@ -5,27 +5,6 @@ cover a finite explicit set of Next.js page route identifiers alongside Playwrig
 The default is an empty list. This adds route coverage only: it does not credit
 selectors or frontend fetches, or assign integration files to a Playwright project.
 
-```yaml
-tests:
-  vitest:
-    configs: vitest.config.ts
-  playwright:
-    routeCoverageSources:
-      - framework: vitest
-        project: web-integration
-        include: [integration/web/**/*.mts]
-        routes: [/health, /legal/copyright]
-        helpers:
-          - module: integration/web/helpers/client.mts
-            export: WebIntegrationClient
-            method: request
-            urlArgument: 0
-          - module: integration/web/helpers/client.mts
-            export: WebIntegrationClient
-            method: loadPage
-            urlArgument: 0
-```
-
 An app binding at `tests.playwright.apps.<playwright-project>.routeCoverageSources`
 can replace the top-level list. Its routes belong to that bound frontend app.
 

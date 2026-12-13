@@ -5,9 +5,7 @@ relationships without guessing project conventions.
 Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends record no
 language-specific queue jobs. The shared Kafka scanner checks configured
 globs for supported literal shapes; language-specific shapes apply only to files with that language's extension. See
-[feature parity](../feature-parity.md). Use the top-level
-`queues.factories` entry for custom TypeScript queue wrappers, and put
-project-specific file scopes under `projects.<name>.queues`.
+[feature parity](../feature-parity.md).
 
 A list of names is the queue-factory form. Each name is a call whose first
 argument is the queue name. Wrappers that hide the queue object, the job name,
@@ -20,45 +18,6 @@ imported string constants. A queue object may be aliased
 or passed as a namespace member (`queues.email`). A producer whose job does
 not resolve abstains: [`queues check`](../cli/queues-check.md) does not report
 that queue's handlers as dead.
-
-```yaml
-queues:
-  factories:
-    queue:
-      - callee: createQueue
-        name: 0
-    enqueue:
-      - { callee: createEnqueueFunction, queue: 0, job: 1, options: 2 }
-      - { callee: createBulkEnqueueFunction, queue: 0, job: 1 }
-    worker:
-      - { callee: createWorker, name: 0, processor: 1 }
-    jobScheduler:
-      - { callee: scheduleOrders, template: 2 }
-    enqueueAndWait: [submitForResult]
-    enqueueAndWaitPatterns: ['^submit.*ForResult$']
-    forbidEnqueueAndWaitDeclarations: false
-```
-
-```yaml
-queues:
-  factories: [createQueue, getQueue]
-
-projects:
-  jobs:
-    type: server
-    root: services
-    queues:
-      enqueues: ["**/producers/**/*.ts", "**/tasks.py"]
-      workers: ["**/workers/**/*.ts", "**/tasks.py"]
-      waitScopes: ["**/routes/**/*.ts"]
-      cluster: orders
-
-tests:
-  python:
-    packages: [backend]
-  go:
-    modules: [services/worker]
-```
 
 `factories` names are matched against configured queue factory calls. A
 positional enqueue factory records a producer at the wrapper call. `options`
@@ -92,16 +51,12 @@ after their declarations; dynamic keys do not establish a wait.
 `factories.enqueueAndWaitPatterns` is an optional list of name patterns for
 wait wrappers, defaulting to `[]`. Patterns use Rust `regex` syntax, not
 JavaScript regular-expression literals: write `^submit.*ForResult$`, not
-`/^submit.*ForResult$/`. Use anchors for whole-name matching,
-such as `^submit.*ForResult$`; look-around and backreferences are unsupported.
+`/^submit.*ForResult$/`.
 Invalid patterns are configuration errors.
 
-`factories.forbidEnqueueAndWaitDeclarations` defaults to `false`. Enable it to
-report matching wait-wrapper declarations as `enqueue-and-wait-declaration`,
-so unused wrappers cannot introduce a blocking API later. It checks runtime
+`factories.forbidEnqueueAndWaitDeclarations` defaults to `false`. It checks runtime
 function declarations and variables initialized with arrows or function
-expressions; ambient `declare` signatures are not wrapper definitions. Replace the wrapper
-with enqueue-only behavior and let the caller return control. The fix hint is
+expressions; ambient `declare` signatures are not wrapper definitions. The fix hint is
 part of the finding's `message`, not a separate JSON field.
 
 `waitScopes` limits that project's wait call/reference and declaration
@@ -126,30 +81,7 @@ queue scan is enabled by default.
 Enqueue roles match named runtime imports, including import aliases. An
 enqueue role can select a numeric argument, or a direct property with
 `{ arg, property }`. `queueName` fixes the queue instead of selecting an
-argument. Declare exactly one of `queue` and `queueName`.
-
-```yaml
-queues:
-  factories:
-    enqueue:
-      - callee: makeObjectEnqueue
-        queue: { arg: 0, property: queueName }
-        job: { arg: 0, property: jobName }
-        defaults: { arg: 0, property: defaults }
-        optionsOnReturnedCall: 1
-      - callee: makeReturnedEnqueue
-        queue: 0
-        job: 1
-        optionsOnReturnedCall: 1
-      - callee: makeFixedEnqueue
-        queueName: background
-        job: { arg: 0, property: name }
-        optionsOnReturnedCall: 1
-      - callee: makeFixedBulkEnqueue
-        queueName: background
-        job: { arg: 0, property: name }
-        optionsOnReturnedCall: 1
-```
+argument.
 
 For `makeObjectEnqueue({ queueName: "background", jobName: "send", defaults })`,
 selectors read the named properties of argument zero. `defaults` and `options`
@@ -208,9 +140,7 @@ a `config` path to select a file.
 ## Required job options
 
 `queues.requiredJobOptions` is a list of job-option keys. It defaults to
-`[]`. An empty list does not add findings or diagnostics. Set it when every
-producer should pass the same keys, such as `attempts`, `backoff`,
-`removeOnComplete`, or `removeOnFail`. `queues.requiredJobOptionsByQueue`
+`[]`. An empty list does not add findings or diagnostics. `queues.requiredJobOptionsByQueue`
 replaces the global list for that queue name. A present key of `[]` exempts
 the queue. Producers are `add`, each `addBulk` element, `upsertJobScheduler`
 templates, flow roots and children, and configured enqueue factories.
@@ -227,14 +157,6 @@ catalog-aware queue API.
 Same-file constant options and spreads resolve from the binding at each use.
 See [`queues check`](../cli/queues-check.md#required-job-options).
 
-```yaml
-queues:
-  requiredJobOptions: [attempts, removeOnComplete, backoff]
-  requiredJobOptionsByQueue:
-    items: [priority]
-    orders: []
-```
-
 ## Test-file scope
 
 Every queue check (`unmatched-producer`, `unmatched-worker`,
@@ -247,31 +169,7 @@ exclusion derived from configured `tests.*` scopes (and discovered
 Vitest/Playwright configs). No hardcoded filename conventions (`*.test.*`,
 `__tests__`) are applied when no test scope is declared.
 
-Use `queues.includeTests` (default `false`) to explicitly bring configured test
-files back into the shared queue scope without removing them from `tests.*`:
-
-```yaml
-queues:
-  includeTests: ["tests/orders.test.ts"]
-```
-
-Set `queues.includeTests: true` to include all configured test files, or pass a
-list of relative glob patterns. JavaScript callers can name this configuration
-shape with the exported `QueueIncludeTestsConfig` type.
-
 ## Unbounded job retention
-
-`queues.unboundedJobRetention` is opt-in and disabled by default. Set it to
-`true` to require bounded `removeOnComplete` and `removeOnFail` on every
-resolved producer and queue `defaultJobOptions`, or pass an object to select
-keys and exempt file paths:
-
-```yaml
-queues:
-  unboundedJobRetention:
-    require: [removeOnComplete, removeOnFail]
-    allowPaths: ["scripts/**"]
-```
 
 - `require` selects which of `removeOnComplete` and `removeOnFail` are checked
   (defaults to both when enabled).
@@ -286,17 +184,6 @@ See [Unbounded job retention](../rules/unbounded-job-retention.md) and
 
 ## Queue job state as record of work
 
-`queues.jobStateAsRecord` is opt-in and disabled by default. Set it to `true`
-or pass `allowPaths` to emit advisory `job-state-as-record` findings when code
-uses queue job state or failed/completed job listings to drive retries or
-re-enqueues:
-
-```yaml
-queues:
-  jobStateAsRecord:
-    allowPaths: ["apps/admin/**"]
-```
-
 JavaScript callers can name this configuration shape with the exported
 `QueueJobStateAsRecordOptions`, `QueueJobStateAsRecordConfig`, and
 `QueueCheckSeverity` types.
@@ -307,5 +194,3 @@ Configured Celery, Asynq, Kafka, Active Job, Sidekiq, Laravel, and Symfony
 Messenger sites emit the canonical `queue-enqueue` and `queue-worker` edges.
 Kafka reads static topic literals from the enqueue and worker globs in
 TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and Dart.
-Use [`queues edges`](../cli/queues-edges.md), [`queues related`](../cli/queues-related.md),
-and [`queues check`](../cli/queues-check.md) to inspect or validate them.

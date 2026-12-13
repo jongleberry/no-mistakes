@@ -1,5 +1,3 @@
-<!-- Copied from docs/cli/tests-audit.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 <!-- cspell:ignore toplevel -->
 
 # `no-mistakes tests audit`

@@ -47,26 +47,6 @@ The most specific table entry wins, so
 `github.event.workflow_run.head_sha` is `sha`. A reference the table does not
 list, such as `github.actor`, is reported rather than guessed.
 
-```text
-concurrency intent missing: <id>
-concurrency intent stale: <id>
-concurrency pending mismatch: <id>: expected <declared>, got <actual>
-concurrency cancellation mismatch: <id>: expected <declared>, got <actual>
-concurrency scope mismatch: <id>: expected <a, b>, got <c, d>
-conditional cancel-in-progress expression invalid: <id>: <value>
-```
-
-Quote `group` and `cancel-in-progress` values that contain `{`, and quote job-id
-keys. With `cancellation: conditional` and `scope: [pull-request, sha]`
-declared for `.github/workflows/ci.yml`:
-
-```yaml
-concurrency:
-  group: "ci-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}"
-  cancel-in-progress: true
-# concurrency cancellation mismatch: .github/workflows/ci.yml: expected conditional, got cancel-running
-```
-
 ## `forbidConcurrencyGroupCollisions`
 
 `false` by default, which reports nothing. `true` reports every set of two or
@@ -86,85 +66,22 @@ such as `${{ github.workflow || 'x' }}` is not partitioned.
 that contains `${{ }}`, and joins only literal groups. This option treats
 identical expression text as one lock. The diagram does not change.
 
-```text
-concurrency group collision: <lowered group>: <id1>, <id2>
-```
-
-```yaml
-# .github/workflows/one.yml and .github/workflows/two.yml
-concurrency:
-  group: shared
-# concurrency group collision: shared: .github/workflows/one.yml, .github/workflows/two.yml
-```
-
 Give each owner its own group. Include `${{ github.workflow }}` or another
 value that differs per workflow, and use different text for a workflow lock
 and a job lock in the same file.
 
 ## `forbidReusableWorkflowConcurrency`
 
-`false` by default. Set it to `true` to report workflow-level `concurrency`
-in any workflow whose triggers include `workflow_call`. This applies to
+`false` by default. This applies to
 scalar and mapping locks, independent of the group expression or
 `cancel-in-progress` value. Other triggers on the same workflow do not exempt it.
 Job-level concurrency is allowed, as are workflow locks on ordinary callers.
-
-```yaml
-rules:
-  - rule: workflow-topology-policy
-    scope: repository
-    options:
-      forbidReusableWorkflowConcurrency: true
-```
-
-A reusable workflow holding its own workflow lock can wait on or cancel its
-caller when their group values coincide. This counterexample reports on the
-`concurrency` key:
-
-```yaml
-on: workflow_call
-concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: true
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo example
-```
-
-Move the lock to the caller, or use job-level concurrency instead. For example,
-this reusable workflow is accepted:
-
-```yaml
-on: workflow_call
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    concurrency:
-      group: "example-build-${{ github.ref }}"
-      cancel-in-progress: false
-    steps:
-      - run: echo example
-```
 
 The lock intent map cannot require absence of a workflow lock, and collision
 detection only compares group text. Neither replaces this trigger-based ban.
 The exported `WorkflowTopologyPolicyOptions` type describes the YAML options
 used by CLI `check`, async `check({ root, config })`, and `analyzeProject()`
 check reports; no extra invocation argument is needed.
-
-Use the standard custom `message` or suppress an intentional exception at the
-reported workflow-level key:
-
-```yaml
-on: workflow_call
-# no-mistakes-disable-next-line workflow-topology-policy -- isolated lock for this example
-concurrency: example-isolated
-```
-
-`no-mistakes-disable-line` on that key and `no-mistakes-disable-file` before the
-first code token also apply. Suppression does not require disabling job locks.
 
 ### Limits
 

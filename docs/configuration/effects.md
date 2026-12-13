@@ -5,24 +5,6 @@ The [`effects` query](../cli/effects.md) reports configured occurrences reachabl
 from an entry file; [`query-reached-per-item`](../rules/query-reached-per-item.md)
 uses the same families to detect repeated calls through helpers.
 
-```yaml
-effects:
-  postgres:
-    functions: [read, write]
-    categories:
-      query: [query]
-    targets:
-      - { module: "@vendor/database", export: "query", category: query }
-    returnedExecutors:
-      - { module: "@vendor/database", export: "beginTransaction", category: query }
-    typedExecutors:
-      - { module: "@vendor/database", export: "TransactionQuery", category: query }
-    returnedMembers:
-      - { module: "@vendor/database", export: "writePool.connect", member: "query", category: query }
-    transactionFunctions: [transaction.query]
-    batchFunctions: [readMany, pipeline]
-```
-
 All lists default to empty. `categories` maps category labels to sink spellings;
 `functions` declares uncategorized sinks. These lists match the exact source spelling
 or a member call's terminal name, following the existing effects query. Aliased
@@ -48,9 +30,7 @@ per-item rule selects whole families, including targets in every category. A
 family may contain only targets.
 
 String lists retain their existing behavior and take precedence when the same
-occurrence also matches a target. Use targets instead of broad lists such as
-`functions: [read, write, query]` when unrelated methods or local bindings share
-those names. Adding targets alongside those lists does not narrow the lists.
+occurrence also matches a target. Adding targets alongside those lists does not narrow the lists.
 
 Returned functions and destructured factory exports resolve through their visible
 factory bodies, including awaited initializers and explicit re-export chains.
@@ -74,18 +54,6 @@ For callable bodies and nested blocks, an initializer after a suffix that
 completion analysis proves unreachable does not establish a captured receiver.
 A conditional return keeps an initializer known when another path reaches it;
 if every branch returns, later initializers remain unresolved.
-
-
-`returnedExecutors` selects imported factories whose returned callable is an
-effect sink. It uses the same `{module, export, category?}` selectors as `targets`,
-and supports aliases, awaited results, and static wrappers without listing local
-executor names. Use it when the factory implementation is external or opaque:
-
-```ts
-import { beginTransaction as begin } from '@vendor/database';
-const arbitraryLocalName = await begin();
-await arbitraryLocalName('SELECT 1'); // selected returned executor
-```
 
 The factory call itself is not selected by `returnedExecutors`; add a normal
 `targets` entry if starting a transaction is also an effect. Returned executors
@@ -123,7 +91,7 @@ imported factory. Its selector has `{module, export, member, category?}`: `expor
 is the exact imported factory path, and `member` is the exact static member path
 on its returned receiver. For example, `writePool.connect` with `member: query`
 selects calls through the receiver returned by that factory, regardless of local
-variable names. Add one entry for each configured factory. This does not match
+variable names. This does not match
 an unrelated local object with a same-named method. The effects query reports
 the callee as the configured factory path followed by `().` and the member
 (for example, `writePool.connect().query`) with its configured category.
@@ -139,11 +107,6 @@ use an import target or returned-executor selector for binding-aware selection.
 builders for that family. These two fields configure the per-item rule; they do
 not change the existing effects query's output or category semantics.
 
-`typedExecutors` and `returnedMembers` are opt-in binding selectors shared by
-the effects query and the per-item rule. They default to empty and preserve
-category filtering in `no-mistakes effects --category`. Existing `targets` and
-`returnedExecutors` behavior is unchanged.
-
 ## Project scope
 
 `effects.postgres.project` names a project that has a
@@ -154,14 +117,6 @@ with no category. `functions`, `categories`, `targets`, `returnedMembers`,
 `transactionFunctions`, and `batchFunctions` stay as written. `query`, `read`,
 and `write` are not synthesized.
 
-```yaml
-effects:
-  postgres:
-    project: db
-    returnedMembers:
-      - { module: "@data-stores/psql", export: writePool.connect, member: query }
-```
-
 An unknown project name, a project without `postgres`, and a factory or type
 name that is already listed in `returnedExecutors` or `typedExecutors` are
 config errors. An empty `importSpecifier` with any factory or type name is a
@@ -170,8 +125,6 @@ effect matching is unchanged.
 
 The per-item rule is enabled separately and must select configured family names
 with `options.effects`. Nothing is scanned as a database effect by default.
-Use `options.allow` for a reviewed baseline of existing per-item callsites, and
-normal rule suppression directives for documented exceptions.
 
 For sequential paging, the rule option
 `options.exemptCappedCursorPageReads: true` exempts a proven page-read call in a

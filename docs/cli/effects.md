@@ -3,57 +3,9 @@
 Report every transitive call site of a configured set of effect functions or
 constructors that is reachable from an entry file through the import graph.
 
-```sh
-no-mistakes effects valkey --entry app/server.ts --root . --format json
-```
-
-Use this to map the side effects a server entry pulls in: cache clients,
-pub/sub factories, entity-cache getters, invalidators, rate limiters, queue
-clients, and so on. Reachability follows runtime import edges (static imports,
-dynamic imports, and `require`); type-only imports are ignored. Each reachable
-file is parsed once and matching calls — including `new Foo()` constructors and
-`obj.method()` calls — are reported with file path, line, category, the
-enclosing function (`caller`), and the import depth from the entry.
-
-The function names per `<kind>` are entirely config-driven; nothing is
-hardcoded. Configure them under `effects.<kind>` in `.no-mistakes.yml`:
-
-```yaml
-effects:
-  valkey:
-    categories:
-      cache: [ValkeyCache, getEntityCache]
-      pubsub: [createPublisher, createSubscriber]
-      invalidation: [invalidate]
-      queue: [GlideMQ]
-    targets:
-      - module: "@vendor/cache"
-        export: "ValkeyCache"
-        category: cache
-```
-
-Key options: `--entry` (required), `--category` (repeatable, restricts to those
-categories), `--depth` (default unlimited), `--tsconfig`, `--config`,
-`--format` (default `human`), and `--json`.
-
-Output shape:
-
-```json
-{
-  "kind": "valkey",
-  "entry": "app/server.ts",
-  "callSites": [
-    { "file": "lib/cache.ts", "line": 4, "callee": "ValkeyCache", "category": "cache", "caller": "makeCache", "depth": 1 }
-  ],
-  "byCategory": { "cache": 2, "pubsub": 1 }
-}
-```
-
 `functions` and `categories` retain spelling-based matching for ordinary
 singleton calls: an aliased import called under another name is not matched,
-and a same-named local binding can match. Use `targets` for binding-aware
-matching by exact import `module` and
-`export` path. These selectors follow named/default imports, namespace members,
+and a same-named local binding can match. These selectors follow named/default imports, namespace members,
 and statically resolvable lexical aliases, while excluding shadowed bindings.
 `category` is optional; selectors without one are uncategorized. A target-only
 family is valid. The report's `callee` is the configured export path.
@@ -71,8 +23,7 @@ An unknown `<kind>` or a missing entry file is an error.
 Node API: `effects(options)`.
 
 Binding-aware selectors retain visible factory returns and client parameter/default
-provenance. Configure `effects.<kind>.returnedExecutors` for opaque imported
-factories whose returned callable performs the effect. These selectors report
+provenance. These selectors report
 executor invocations, independent of local names, rather than factory creation.
 `effects.<kind>.typedExecutors` selects calls through parameters with an
 explicit callable type from the configured imported type export, including static
@@ -139,7 +90,6 @@ remains unresolved when a later execution could copy a replacement.
 Captured and suspended helpers remain conservative. Nested propagation without
 an exact assigned member history also retains the conservative default guard.
 
-
 A physical call with multiple known callable possibilities still occupies one
 `callSites` row. Only when multiple distinct configured `(callee, category)`
 matches remain, the row includes `alternatives: EffectCallAlternative[]`, sorted
@@ -157,18 +107,3 @@ export paths, including a plain imported name such as `read` after
 `receiver.get = read`. When a plain export also matches an explicit `targets`
 selector, that selector keeps its category; the configured name is a fallback.
 Ordinary singleton aliases retain their spelling-based matching policy.
-
-For example, one occurrence alternating between `primary.read` (read) and
-`replica.write` (write) produces one row with both alternatives and
-`byCategory: { read: 1, write: 1 }`. Each category counts that physical occurrence
-once, even if several alternatives match the category; category totals may sum
-to more than `callSites.length`. Human and Markdown output append the sorted
-alternatives to the same physical row.
-
-`--category read` (or `categories: ["read"]` in the async Node API) projects
-candidate evidence before choosing scalar fields and counts. That example then
-has scalar `primary.read`/read, one read count, no write evidence, and no
-`alternatives` because only one match remains. Category projection preserves
-physical source position and occurrence count for selected sites. Existing
-single-identity configuration ambiguity is unchanged; this does not infer new
-execution ordering or resolve unknown callees.

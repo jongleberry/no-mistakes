@@ -6,21 +6,6 @@ and same-run `actions/upload-artifact` / `actions/download-artifact`
 dataflow — with diagnostics for malformed, dangling, cyclic, or
 contract-violating definitions.
 
-```sh
-no-mistakes ci topology --format json
-no-mistakes ci topology --workflow ci.yml --format mermaid
-```
-
-## Options
-
-| Flag | Description |
-|------|-------------|
-| `--workflow` | Restrict output to this workflow (basename, e.g. `ci.yml`, or a path inside `.github/workflows`) plus its transitive local reusable-workflow callees. Repeatable. Defaults to every workflow. |
-| `--root` | Project root directory (default: current directory). |
-| `--config` | Path to config file. |
-| `--format` | Output format: `json` (default) or `mermaid`. |
-| `--json` | Shorthand for `--format json`. |
-
 ## Exit behavior
 
 If any diagnostic is an error, nothing is written to stdout — each
@@ -65,14 +50,6 @@ A YAML `<<` key whose source location cannot be determined produces
 
 ### Same-run artifact dataflow
 
-A step using `actions/upload-artifact@*` / `actions/download-artifact@*` is
-parsed into a `WorkflowStep.artifact` declaration; `download-artifact` steps
-with a `current-run` source (the default — no `github-token`/`repository`/
-`run-id` override) are resolved against every upload reachable within the
-same root workflow's run, following local (`./`) reusable-workflow calls
-into the caller's run rather than treating them as separate roots. Each
-resolution reports one of four match certainties:
-
 - `exact` / `pattern` / `all` — a single producer is guaranteed to run
   before the consumer (via `needs`, unconditionally, with a single matching
   matrix instance).
@@ -94,53 +71,6 @@ nor a diagnostic for that download — an answer that isn't true for every
 invocation isn't reported as true at all.
 
 ## Output (json)
-
-```json
-{
-  "schemaVersion": 1,
-  "workflows": [
-    {
-      "id": ".github/workflows/ci.yml",
-      "path": ".github/workflows/ci.yml",
-      "name": "CI",
-      "callable": false,
-      "triggers": [{ "event": "push" }],
-      "jobIds": [".github/workflows/ci.yml#build", ".github/workflows/ci.yml#test"]
-    }
-  ],
-  "jobs": [
-    {
-      "id": ".github/workflows/ci.yml#test",
-      "workflowId": ".github/workflows/ci.yml",
-      "key": "test",
-      "kind": "job",
-      "steps": [{ "index": 0, "kind": "run", "run": "npm test" }],
-      "timeoutMinutes": 30,
-      "runsOn": "ubuntu-latest",
-      "permissions": {
-        "source": "default",
-        "scopes": { "contents": "read", "metadata": "read", "packages": "read" },
-        "assumed_default": true
-      },
-      "env": { "NODE_ENV": "test" },
-      "secretReferences": ["PACKAGE_TOKEN"]
-    }
-  ],
-  "edges": [
-    { "kind": "needs", "from": ".github/workflows/ci.yml#build", "to": ".github/workflows/ci.yml#test" },
-    {
-      "kind": "artifact",
-      "from": ".github/workflows/ci.yml#build",
-      "to": ".github/workflows/ci.yml#test",
-      "name": "dist",
-      "producerStep": 2,
-      "consumerStep": 0,
-      "match": "exact"
-    }
-  ],
-  "diagnostics": []
-}
-```
 
 This is a stable, versioned schema (`schemaVersion: 1`): field names, field
 order, and array/diagnostic sort order are part of the contract. CLI

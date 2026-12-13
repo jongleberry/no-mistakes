@@ -5,11 +5,6 @@ Compare two local directory trees using configured categories and semantic IDs.
 The caller fetches or prepares the directories first. This command does not
 invoke version control, contact a server, or infer repository history.
 
-```sh
-no-mistakes changes diff --base-root before --head-root after --config changes.yml > changes.json
-no-mistakes tests plan vitest --root after --changes ../changes.json --format json
-```
-
 Redirect the first command's JSON to a report file outside the compared trees
 before running the second. Relative `--config` paths are relative to
 `--head-root`, and relative `--changes` paths in `tests plan` are relative to
@@ -25,20 +20,6 @@ locale files combine their IDs within a category; adding a new locale file whose
 keys already exist in other locales reports those keys as `changed` rather than
 `added`. Reordering keys or entries
 without changing their values does not produce a change.
-
-```json
-{
-  "schemaVersion": 1,
-  "fixtures": {
-    "changed": ["account.profile"],
-    "added": [],
-    "removed": [],
-    "attributePaths": { "account.profile": ["/avatar/size"] }
-  },
-  "unclassified": [],
-  "complete": true
-}
-```
 
 For changed path-derived IDs with comparable JSON objects on both sides in a
 category that sets `assertPureJsonLoader: true` (a user assertion that the

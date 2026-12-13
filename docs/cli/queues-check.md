@@ -2,11 +2,6 @@
 
 Check queue producers, workers, and the enqueue calls those workers make.
 
-```sh
-no-mistakes queues check --format json
-no-mistakes queues check --format json --include-diagnostics
-```
-
 JSON and YAML print a findings array by default. With
 `--include-diagnostics`, they return `{ "findings": [...], "diagnostics": [...] }`.
 Markdown adds a `## diagnostics` section when the flag is set and diagnostics
@@ -29,19 +24,6 @@ array literal, or a primitive/function literal) is ignored and never produces a
 configured enqueue wrappers whose queue does not resolve, and imported names
 (including an imported `Set`) still emit `dynamic or unresolved queue producer`.
 
-Use this before finishing queue edits so every configured enqueue/worker path is
-connected. `check` is empty when the graph is consistent. For explicitly configured enqueue wrappers, object-argument selectors,
-fixed-queue job definitions, and `optionsOnReturnedCall` feed these same
-checks. Returned-call options are judged at the call site: invalid `jobId`,
-mixed priorities, debounce TTL, and required job options are not lost at the
-factory declaration. Wrapper defaults are applied before per-call overrides.
-Unresolved properties, spread definitions, and mutable bindings do not invent
-producer names or worker edges. See
-[factory configuration](../configuration/queues.md#configured-enqueue-selectors-and-returned-callables).
-
-Findings use these
-`kind` values:
-
 | `kind` | Meaning |
 | --- | --- |
 | `unmatched-producer` | A production job is enqueued and no production worker handles it. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). |
@@ -50,12 +32,12 @@ Findings use these
 | `self-dedup-enqueue` | A processor enqueues its own job on its own queue with `deduplication.id` or `jobId` taken from the active job. The job binding is a parameter named `job`, or otherwise the processor's first parameter: `task.id` / `task.deduplicationId`, or a destructured `{ name, id }`. A nested callback is not that binding unless one of its parameters is named `job`. A local function or `const` callback passed by name is tied to its configured worker even when declared earlier. A copied `const id = task.id` or `const id = task.deduplicationId` remains a job token within its lexical scope, as does a destructured `const { id } = task` or `const { deduplicationId } = task`. A defaulted binding such as `const { deduplicationId: dedup = "fallback" } = task` is not a token. Unrelated values and shadowed parameters do not. A configured enqueue factory does the same check on its `options` argument. The queue drops that add while the job is active. Publish a new id, or enqueue a different job. The same job name on a different queue is not a finding. If the worker queue or the target queue does not resolve, the check abstains and emits a diagnostic. |
 | `enqueue-and-wait` | Waiting on a job result holds a worker or request slot. Return control instead of blocking on the result. The check covers calls to `addAndWait`, `waitUntilFinished`, and explicitly configured wrappers. |
 | `shared-queue-rate-limit` | A processor throws a queue package's `RateLimitError` (including renamed, namespace, or local barrel re-export imports and `Worker.RateLimitError()`) or calls `.rateLimit()` / `["rateLimit"]()` on its worker for a queue whose producers enqueue more than one job name. That limit stalls every job on the queue. Move that job kind to its own queue, or use per-group rate limits. One known job name is not a finding. A producer on that queue with no resolved job name, a worker queue that does not resolve, or a `RateLimitError` throw that cannot be traced to a queue package or a local non-queue declaration abstains with a diagnostic instead of a finding. A local processor shared by multiple worker instances is checked for each queue; a helper outside a worker processor or a `.rateLimit()` call on an unrelated receiver is not a finding. See [Shared queue rate limit](#shared-queue-rate-limit). |
-| `worker-rate-limit-per-process` | `.rateLimit(...)` (or `["rateLimit"](...)`) is called on a binding that resolves to a `Worker` / `TestWorker` from `bullmq` or `glide-mq`, a subclass of one, or a configured `queues.factories.worker` factory. A worker-level rate limit delays jobs inside one worker process only, so N processes run at N times the intended rate. Use the queue-level limiter or a provider-side wait instead. Unresolved receivers whose binding originates from a queue module or worker construction abstain with a diagnostic; unrelated receivers are not reported. On a multi-job queue, calling `worker.rateLimit()` inside a processor emits both `shared-queue-rate-limit` and `worker-rate-limit-per-process`. See [Per-process worker rate limit](#per-process-worker-rate-limit). |
-| `enqueue-and-wait-declaration` | An explicitly matched wait-wrapper declaration is forbidden by `queues.factories.forbidEnqueueAndWaitDeclarations`. Replace it with enqueue-only behavior; the fix hint is included in `message`. Disabled by default. |
-| `debounce-ttl` | `deduplication: { mode: "debounce", ttl }` sets a `ttl` that debounce mode ignores (only throttle mode reads `ttl`). Checked on `queue.add`, each `queue.addBulk` item's `opts`, `FlowProducer` root and child `opts`, queue `defaultJobOptions`, and configured enqueue factories/wrappers, following TypeScript wrappers, no-substitution template literals, inline spreads, and lexical same-file `const` bindings. A `const` used as `ttl` or `mode` is resolved in its visible scope (`undefined` is absent and a number is present); known-absent options (`undefined`, `null`, and `const` aliases to them) and `const` non-object deduplication literals stay clean. An unresolved name, a mutated options/deduplication/spread/child binding, a later unknown spread, an `addBulk` argument that is not a statically known array or exceeds the spread traversal budget, or a queue-options expression that is not a closed object abstains. A spread that invokes a getter can change the copied deduplication fields and makes them uncertain. A missing `defaultJobOptions` key stays clean, and a later explicit property overrides an earlier unknown spread. When `deduplication` has a dynamic mode alongside `ttl`, `mode: "debounce"` alongside an unknown spread, or an unresolved `deduplication` object expression, the check records the abstention in the diagnostics from `queues check --include-diagnostics`. Remove `ttl`, or use a mode that reads it. |
-| `invalid-job-id` | A custom `jobId` literal, or a static part of a template literal, contains `:`, `{`, `}`, or a control character. `:` is the BullMQ and glide-mq key separator, so an id containing it can collide with internal keys. `{` and `}` collide with Redis or Valkey cluster hash tags. Interpolations such as `${id}` are not judged, and neither is a fully dynamic id. Use `-` or `_` as the separator. The check resolves a `const` job ID or label from its lexical binding. If the label is dynamic, the finding omits the job name. The last explicit `jobId` supplies the ID. The check abstains if a later spread or computed property could override that ID. The check reads `jobId` on proven queue receivers and configured producers, including `add` options, each `addBulk` item's `opts`, flow-node `opts` (including children), `upsertJobScheduler` template `opts`, and a configured enqueue factory's options argument. |
-| `scheduler-template-option` | A job-scheduler template sets `delay`, `deduplication`, `parent`, or `jobId`. The scheduler's repeat settings control timing and identity, so the call does not do what that option reads as. Remove the option from the template. The check reads literal keys on the template and inside its `opts`, including a spread of a same-file `const` object literal. The last `opts` supplied by an explicit property or a known spread determines which options are checked. A module `const` is visible to functions declared earlier in the file. An unknown or cyclic spread, a non-literal key, or a binding that is not a `const` object literal makes that call abstain. Keys nested under `data` or any other object are not options. Built-in `upsertJobScheduler` and a literal computed `queue["upsertJobScheduler"]` read the third argument. `queues.factories.jobScheduler` reads the configured `template` argument on calls to the named import, including its local alias. |
-| `empty-glob` | A configured `enqueues` or `workers` glob matches no file. Fix the glob or remove it. An empty list still disables that side and is not a finding. |
+| `worker-rate-limit-per-process` | `.rateLimit(...)` (or `["rateLimit"](...)`) is called on a binding that resolves to a `Worker` / `TestWorker` from `bullmq` or `glide-mq`, a subclass of one, or a configured `queues.factories.worker` factory. A worker-level rate limit delays jobs inside one worker process only, so N processes run at N times the intended rate. Unresolved receivers whose binding originates from a queue module or worker construction abstain with a diagnostic; unrelated receivers are not reported. On a multi-job queue, calling `worker.rateLimit()` inside a processor emits both `shared-queue-rate-limit` and `worker-rate-limit-per-process`. See [Per-process worker rate limit](#per-process-worker-rate-limit). |
+| `enqueue-and-wait-declaration` | An explicitly matched wait-wrapper declaration is forbidden by `queues.factories.forbidEnqueueAndWaitDeclarations`. Disabled by default. |
+| `debounce-ttl` | `deduplication: { mode: "debounce", ttl }` sets a `ttl` that debounce mode ignores (only throttle mode reads `ttl`). Checked on `queue.add`, each `queue.addBulk` item's `opts`, `FlowProducer` root and child `opts`, queue `defaultJobOptions`, and configured enqueue factories/wrappers, following TypeScript wrappers, no-substitution template literals, inline spreads, and lexical same-file `const` bindings. A `const` used as `ttl` or `mode` is resolved in its visible scope (`undefined` is absent and a number is present); known-absent options (`undefined`, `null`, and `const` aliases to them) and `const` non-object deduplication literals stay clean. An unresolved name, a mutated options/deduplication/spread/child binding, a later unknown spread, an `addBulk` argument that is not a statically known array or exceeds the spread traversal budget, or a queue-options expression that is not a closed object abstains. A spread that invokes a getter can change the copied deduplication fields and makes them uncertain. A missing `defaultJobOptions` key stays clean, and a later explicit property overrides an earlier unknown spread. When `deduplication` has a dynamic mode alongside `ttl`, `mode: "debounce"` alongside an unknown spread, or an unresolved `deduplication` object expression, the check records the abstention in the diagnostics from `queues check --include-diagnostics`. |
+| `invalid-job-id` | A custom `jobId` literal, or a static part of a template literal, contains `:`, `{`, `}`, or a control character. `:` is the BullMQ and glide-mq key separator, so an id containing it can collide with internal keys. `{` and `}` collide with Redis or Valkey cluster hash tags. Interpolations such as `${id}` are not judged, and neither is a fully dynamic id. The check resolves a `const` job ID or label from its lexical binding. If the label is dynamic, the finding omits the job name. The last explicit `jobId` supplies the ID. The check abstains if a later spread or computed property could override that ID. The check reads `jobId` on proven queue receivers and configured producers, including `add` options, each `addBulk` item's `opts`, flow-node `opts` (including children), `upsertJobScheduler` template `opts`, and a configured enqueue factory's options argument. |
+| `scheduler-template-option` | A job-scheduler template sets `delay`, `deduplication`, `parent`, or `jobId`. The scheduler's repeat settings control timing and identity, so the call does not do what that option reads as. The check reads literal keys on the template and inside its `opts`, including a spread of a same-file `const` object literal. The last `opts` supplied by an explicit property or a known spread determines which options are checked. A module `const` is visible to functions declared earlier in the file. An unknown or cyclic spread, a non-literal key, or a binding that is not a `const` object literal makes that call abstain. Keys nested under `data` or any other object are not options. Built-in `upsertJobScheduler` and a literal computed `queue["upsertJobScheduler"]` read the third argument. `queues.factories.jobScheduler` reads the configured `template` argument on calls to the named import, including its local alias. |
+| `empty-glob` | A configured `enqueues` or `workers` glob matches no file. An empty list still disables that side and is not a finding. |
 | `queue-cycle` | A worker queue enqueues another queue that eventually enqueues it back. Only an enqueue inside that worker's processor counts. Two workers in one file do not share each other's enqueues. Review the loop before shipping; this check has no terminator allowlist. |
 | `mixed-priority` | Producers on one queue enqueue both priority 0 and a priority greater than 0. See [Mixed priority](#mixed-priority). |
 | `missing-job-option` | A producer omits one or more keys from [`queues.requiredJobOptions`](../configuration/queues.md#required-job-options). One finding lists every missing key in configuration order. `message` is `job options missing {keys}`. On `FlowProducer`, children after an unresolved spread or computed key, identifier-bound and TypeScript-wrapped children, and cyclic children with explicit `opts` are judged; mutated identifier children abstain and shared child objects are analyzed once within a bounded traversal budget. |
@@ -72,16 +54,6 @@ member, static computed member, import alias, immutable local alias, and
 direct callback-reference handling as the built-in methods. Local aliases
 must be `const` bindings with stable symbols, no writes, and uses after their
 declarations; dynamic keys do not establish a wait.
-
-Configure additional wrapper-name patterns with
-`queues.factories.enqueueAndWaitPatterns` (Rust `regex` syntax; default `[]`).
-Enable `queues.factories.forbidEnqueueAndWaitDeclarations` (default `false`)
-to reject matching wrapper declarations even without a call. Both kinds of
-wait finding respect [`projects.<name>.queues.waitScopes`](../configuration/queues.md).
-For example, replace a forbidden `submitForResult` wrapper with an enqueue-only
-`submit` function and return control to the caller. Fix guidance remains in
-`message`; these options add no JSON fields. With both new options off,
-existing output is preserved except for the expanded exact-wrapper recognition.
 
 Local processor functions declared before `createWorker("jobs", handler)` use
 the same job binding as inline callbacks. A local copy such as
@@ -104,9 +76,6 @@ queue processor index, which already visits the file to resolve named
 callbacks. It groups those declarations by name on the first binding lookup.
 
 ## Producer and worker matching
-
-`unmatched-producer`, `unmatched-worker`, `unmatched-worker-unresolved-producers`,
-and `queues edges` match producers and workers across the project:
 
 - **Configured test scopes exclude test files across every queue rule by default:** Files
   matched by declared `tests.*` scopes in `.no-mistakes.yml` (or a declared
@@ -193,10 +162,6 @@ priority greater than 0.
 
 ## Required job options
 
-Use `no-mistakes queues check --root <project> --config <path>` to select a
-configuration file. Relative paths are resolved from the project root.
-When `--config` is omitted, the project configuration is discovered as usual.
-
 `queues.requiredJobOptions` lists option keys every producer must set.
 The default is `[]`, and an empty list leaves this command's output unchanged.
 `queues.requiredJobOptionsByQueue` replaces that list for one queue name,
@@ -270,25 +235,6 @@ including immutable local aliases and cross-file exports or re-exports. Calling
 `worker.rateLimit(ms)` delays jobs inside one worker process only, so N
 processes run at N times the intended rate.
 
-Example (reported):
-
-```ts
-import { Worker } from "bullmq";
-
-const worker = new Worker("emails", processEmail);
-await worker.rateLimit(1000);
-```
-
-Counterexample (not reported):
-
-```ts
-import { Worker } from "bullmq";
-
-export const worker = new Worker("emails", processEmail, {
-  limiter: { max: 10, duration: 1000 },
-});
-```
-
 Calls on known non-worker receivers (such as a custom `new RateLimiter()`, a
 plain class with no `Worker` superclass, a static call on a class constructor,
 an object literal, or a queue instance) are not reported and emit no
@@ -314,20 +260,7 @@ limits), while `worker-rate-limit-per-process` warns that `worker.rateLimit()`
 only pauses one worker process (use a queue-level limiter or provider-side
 wait). Fixing only one leaves the other active.
 
-Fix: configure the queue-level limiter option on the worker/queue or use a
-provider-side wait instead of `worker.rateLimit(ms)`.
-
-Suppression (applies on aggregate `no-mistakes check`):
-
-```ts
-// no-mistakes-disable-next-line queues-check
-await worker.rateLimit(1000);
-```
-
 ## Unbounded job retention
-
-BullMQ and compatible libraries keep every completed and failed job in Redis or
-Valkey unless told otherwise. Opt into `queues.unboundedJobRetention` to report:
 
 - `removeOnComplete: false` or `removeOnFail: false` in a queue's
   `defaultJobOptions`, at a producer site (`add`, `addBulk`, flow nodes,
@@ -347,37 +280,7 @@ enabled, shared retention keys use the `unbounded-job-retention` finding
 kind. `missing-job-option` covers other required keys and takes back the
 shared keys on files exempted by retention `allowPaths`.
 
-```ts
-// reported: failed jobs are kept forever
-const widgets = new Queue("widgets", {
-  defaultJobOptions: { removeOnComplete: true, removeOnFail: false },
-});
-
-// reported: nothing bounds failed jobs, and the queue has no bounded default
-await bare.add("build", data, { removeOnComplete: { count: 100 } });
-
-// accepted: both bounded by count or age
-const bounded = new Queue("bounded", {
-  defaultJobOptions: {
-    removeOnComplete: true,
-    removeOnFail: { age: 86_400, count: 1_000 },
-  },
-});
-```
-
-Fix: set `removeOnComplete` and `removeOnFail` to `true`, a count, or an
-`{ age, count }` object in `defaultJobOptions` or at the producer call site,
-and store durable work records in the database. Exempt operator tooling or
-one-off scripts with `queues.unboundedJobRetention.allowPaths`, or suppress a
-single call with `// no-mistakes-disable-next-line queues-check`. See also
-[Unbounded job retention](../rules/unbounded-job-retention.md).
-
 ## Queue job state as record of work
-
-Queue job state is ephemeral: jobs disappear under retention limits, Redis or
-Valkey flushes, or failover. Opt into `queues.jobStateAsRecord` to emit an
-advisory, report-only `job-state-as-record` finding (`severity: "advisory"`)
-for two patterns on resolved queue bindings:
 
 - `getJob(...)` followed by `getState()`, `isFailed()`, or `isCompleted()`
   whose result guards `retry()`, `remove()`, or a queue `add` / `addBulk` in
@@ -397,53 +300,3 @@ not judged because the queue receiver did not resolve`) and non-queue action
 objects (such as `Set.add`) are ignored. Because the finding is advisory,
 `queues check` still exits `0` when only advisory findings are present, and
 aggregate `no-mistakes check` reports it under `advisories`.
-
-```ts
-// reported (advisory): the queue is the record of whether the work is done
-const job = await widgets.getJob(id);
-if ((await job?.getState()) === "failed") await job.retry();
-
-// reported (advisory): re-enqueue driven by the failed set
-for (const job of await widgets.getFailed(0, 100)) {
-  await widgets.add(job.name, job.data);
-}
-
-// accepted: the database decides what is pending
-for (const row of await pendingWidgets(db, 100)) {
-  await widgets.add("build", { id: row.id });
-}
-```
-
-Fix: query durable application state from the database to decide what to
-enqueue or retry. Exempt operator tooling and dashboards with
-`queues.jobStateAsRecord.allowPaths`, or suppress a single location with
-`// no-mistakes-disable-next-line queues-check`. See also
-[Job state as record](../rules/job-state-as-record.md).
-
-## Suppression
-
-`queues-check` directives apply to findings and the default queue check
-warnings in aggregate `no-mistakes check` and Node `check()`. Use
-`no-mistakes-disable-file queues-check` for a whole file,
-`no-mistakes-disable-line queues-check` for the current line, or
-`no-mistakes-disable-next-line queues-check` for the following line. The rule
-id is required. Aggregate `--include-suppressed` records each suppressed
-warning in the suppression ledger. Standalone `queues check` and Node
-`queueCheck()` return the raw analysis.
-
-```ts
-// no-mistakes-disable-file queues-check: unmatched topology is intentional
-// no-mistakes-disable-next-line queues-check
-```
-
-Node API: `queueCheck(options)`.
-
-For explicitly declared JSON payload schemas, configure
-[declared-payload-compatibility](../rules/declared-payload-compatibility.md) and
-run `no-mistakes check`. Declaration compatibility is a separate opt-in check.
-
-Queue producer and worker arrays are sorted by file and line in both standalone
-and aggregate programmatic reports, so repeated analyses retain identical order.
-
-Configured returned enqueue callables inside workers also preserve the
-`self-dedup-enqueue` check when they reuse the active job's id.

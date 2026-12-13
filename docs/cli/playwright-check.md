@@ -2,13 +2,6 @@
 
 Check Playwright route and selector coverage.
 
-```sh
-no-mistakes playwright check --root . --json
-```
-
-Use this when an agent changes pages, selectors, or tests and needs project-wide
-coverage validation.
-
 Configured selector wrappers satisfy coverage when their declared argument is
 a supported test-ID literal. Wrapper declarations live under
 `tests.playwright.selectors.wrappers` and identify the imported module, export,
@@ -22,7 +15,7 @@ Every interpolation must resolve to such a binding. Parameters, imports,
 `let`/`var`, non-string initializers, writes, and reads before initialization
 retain the unresolved template, preserving dynamic-route matching.
 
-Shared Playwright options are documented in [`playwright`](playwright.md).
+Related reports are listed in [`playwright`](playwright.md).
 
 Node API: `playwrightCheck(options)`.
 

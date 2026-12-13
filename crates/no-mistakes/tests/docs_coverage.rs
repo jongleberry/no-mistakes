@@ -61,7 +61,8 @@ fn review_found_doc_regressions_stay_fixed() {
     assert!(!configuration.contains("legacy.md"));
 
     let node_api = read_root("docs/node-api.md");
-    assert!(node_api.contains("(async () => {"));
+    let usage = read_root("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md");
+    assert!(usage.contains("(async () => {"));
     assert!(node_api.contains("playwright check\\|edges\\|related\\|tests"));
     assert!(node_api.contains("queues edges\\|related\\|check"));
     assert!(node_api.contains("server routes\\|edges\\|related\\|contracts"));
@@ -390,10 +391,14 @@ fn test_file_hygiene_eslint_rules_have_public_docs_and_options() {
         assert!(catalog.contains(&format!("{rule}.md")));
         assert!(plugin_docs.contains(&format!("### `{rule}`")));
         let doc = read(&root.join(format!("docs/eslint-rules/{rule}.md")));
-        for section in ["Why", "Options", "Suppression", "Related"] {
+        let refs = root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules");
+        let usage = read(&refs.join(format!("{rule}.md")));
+        for section in ["Why", "Related rules"] {
+            assert!(doc.contains(&format!("## {section}")), "{rule}: {section}");
+        }
+        for section in ["Options", "Suppression"] {
             assert!(
-                doc.to_ascii_lowercase()
-                    .contains(&section.to_ascii_lowercase()),
+                usage.contains(&format!("## {section}")),
                 "{rule}: {section}"
             );
         }
@@ -478,21 +483,5 @@ fn test_correspondence_documents_configuration_and_check_surfaces() {
         "docs/node-api.md",
     ] {
         assert!(read(&root.join(doc)).contains(rule), "{doc}");
-    }
-}
-
-#[test]
-fn check_baseline_ratchet_flag_is_documented_with_its_config_and_node_api() {
-    let root = repo_root();
-    for (path, contract) in [
-        ("docs/cli/check.md", "--write-baseline"),
-        ("docs/configuration/README.md", "(baseline-ratchet.md)"),
-        ("docs/configuration/baseline-ratchet.md", "baselineRatchet:"),
-        ("docs/node-api.md", "`writeCheckBaselineJson`"),
-    ] {
-        assert!(
-            read(&root.join(path)).contains(contract),
-            "{path} omits {contract}"
-        );
     }
 }

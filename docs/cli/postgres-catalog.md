@@ -8,39 +8,15 @@ both the catalog format and this generator: the catalog is the only input format
 that `schemaCatalogPath` reads, and no-mistakes never reads an application's own
 schema snapshot.
 
-```sh
-no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json
-```
-
 | Option                          | Meaning                                                                                                                           |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `--connection-env <NAME>`       | Environment variable that holds a PostgreSQL connection URL.                                                                      |
-| `--schema <NAME>`               | Exact schema name, including case. It is not an SQL expression. A missing schema is an error, not an empty catalog.               |
-| `--coverage complete\|ordering` | `complete` (the default) carries every schema fact. `ordering` carries table columns and key metadata.                 |
-| `--search-path-schema <NAME>`   | Include existence and complete relation-name evidence for this exact schema. Repeat for each schema that can precede `pg_temp`.   |
-| `--current-database <NAME>`     | Record this non-empty name as `currentDatabase` instead of the connected database's name. Use the deployed database's name.       |
-| `--format json\|markdown`     | `json` (the default) writes the catalog. `markdown` writes a schema reference page.                                              |
+| `--connection-env <NAME>`       | Environment variable that holds a PostgreSQL connection URL. |
+| `--schema <NAME>`               | Exact schema name, including case. It is not an SQL expression. A missing schema is an error, not an empty catalog. |
+| `--coverage complete\|ordering` | `complete` (the default) carries every schema fact. `ordering` carries table columns and key metadata. |
+| `--search-path-schema <NAME>`   | Include existence and complete relation-name evidence for this exact schema. Repeat for each schema that can precede `pg_temp`. |
+| `--current-database <NAME>`     | Record this non-empty name as `currentDatabase` instead of the connected database's name. |
+| `--format json\|markdown`     | `json` (the default) writes the catalog. `markdown` writes a schema reference page. |
 | `--output <PATH>`               | Where to write the output. The file is written to a temporary name and renamed, so a failure leaves the previous file untouched. |
-
-Set the named environment variable to a PostgreSQL connection URL. The connection
-is passed through the child environment, never an argument or diagnostic.
-Install `psql`; libpq authentication and TLS configuration apply. The generator
-uses a single repeatable-read, read-only transaction and does not execute DDL.
-Connections default to a 10-second timeout unless the URL specifies
-`connect_timeout`; metadata statements have a 30-second timeout. An invocation
-deadline can bound the whole operation further. The CLI replaces its output
-atomically after a successful write, preserving an existing catalog if generation
-or writing fails.
-
-Use the JSON output as optional `schemaCatalogPath` evidence. A complete catalog works
-with every catalog-backed rule. For a check without a saved file, pass
-`check --connection-env <NAME>` to generate the supplement in-process. Supplements
-fill unknown categories; conflicts with proven migration facts are reported under
-the check's conflict policy. See [schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-Regenerate it after applying schema changes to a fresh test
-database; the catalog describes observed state at generation time. Every
-catalog states its `coverage`, and a file that does not is a load error that
-tells you to run this command.
 
 Both coverages include `currentDatabase`, the exact database name returned by
 `current_database()` on this connection, or the name given by `--current-database`.
@@ -64,18 +40,7 @@ from the path because PostgreSQL searches it first. The bounded-statements rule 
 this evidence to identify the relation an unqualified name reaches. Generate it with the
 same role that executes the analyzed SQL.
 
-When using a saved complete catalog to restore write-only column analysis for
-views that read system relations, export it with
-`--search-path-schema pg_catalog`. PostgreSQL can omit the system schema from
-stored view definitions. The inventory lets the check identify those sources
-without treating them as application tables. Live supplements request the
-system relation inventory automatically.
-
 ### Markdown schema reference
-
-```sh
-no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --format markdown --output db/schema.md
-```
 
 The page uses GitHub Flavored Markdown tables and fenced SQL blocks. It includes
 tables with columns in their database order, comments, keys, constraints, indexes,
@@ -88,13 +53,9 @@ or `\r` and literal backslashes as `\\`. Column expressions and partition keys
 that span multiple lines use the same escaping and display an “Escaped SQL” label.
 
 In Node, pass `format: "markdown"` to receive the page as a string. An optional
-`output` writes the same text atomically. Use JSON for `schemaCatalogPath` and
-automated freshness checks.
+`output` writes the same text atomically.
 
 ### Complete coverage
-
-A complete catalog (`"coverage": "complete"`) holds, for each table and
-partitioned table in the schema:
 
 - the relation kind, the table comment, and the partition key
   (`pg_get_partkeydef`, such as `RANGE (created_at)`);
@@ -137,29 +98,11 @@ an extension belongs to the database, not to the selected schema, and it include
 `plpgsql`. A removed, added or upgraded extension changes the file, so a freshness
 check catches the drift. The objects an extension owns stay excluded, as below.
 
-It also holds the schema's functions and procedures (`pg_get_functiondef`
-text and `returnsSet` from `pg_proc.proretset`, keyed by name and identity arguments so every overload has its own stable
-key, such as `over(a integer)` and `over(a text)`), enums with their values in
-sort order, and views and materialized views. View entries include
-`pg_get_viewdef` text, a comment, the same `indexes` map as tables, and a
-`columns` map keyed by raw output name. Each column has a `dataType` and a
-one-based `ordinalPosition`. Regenerate older catalogs to recover column names
-and types for views defined with wildcards or computed expressions. Older catalog snapshots without a view's
-`indexes` key retain unknown metadata, distinct from an explicitly empty map.
-Regenerate them with `no-mistakes postgres catalog --coverage complete` before
-checking materialized-view index shape.
-Enums directly used by scalar columns or as array elements are also included when
-defined in another schema, under their qualified type names. Domains remain
-distinct types; their underlying enums are not included unless directly used.
-
 SQL analysis also recognizes PostgreSQL's built-in `pg_catalog.pg_class` and
 `pg_catalog.pg_inherits`. A bare name can use the built-in metadata when the
 configured catalog has no competing relation.
 
 ### What the catalog leaves out
-
-One selection policy applies to both coverages, so they can never disagree about
-which relations exist:
 
 - **Partition children** are omitted when PostgreSQL only cloned their parent’s
   constraints. Nested partitioned parents remain entries with their own key facts;
@@ -226,16 +169,6 @@ and `format_type`. Generate the committed catalog and the CI catalog with the sa
 PostgreSQL major version, or the regenerated file will show spurious differences.
 
 ### Ordering coverage
-
-`--coverage ordering` writes `"coverage": "ordering"` with only the table columns
-(including `collation`), primary (including its `definition`) and unique constraints
-and indexes (including `includedColumns`). It carries no `extensions` or foreign keys. It includes validity/readiness, key
-expressions, direction, NULL ordering and predicates. INCLUDE columns do not become
-ordering keys. Invalid, not-ready or non-live indexes remain visible and cannot
-prove order. Deferrable indexes cannot resolve conflict arbiters. Non-default operator
-classes or collations the canonical comparator cannot model have
-`orderingSupported: false` and fail closed; their observed metadata remains in the
-catalog.
 
 `postgres-conflict-ordering`, `postgres-lock-ordering`,
 `postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes`
@@ -331,10 +264,6 @@ table. It is `true` exactly when the sole direct child is DEFAULT, even if
 that child is itself partitioned. A table with both a range partition and a
 DEFAULT partition, or with no children, records `false`. For example, the
 mixed table's partition metadata looks like this.
-
-```json
-{ "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false, "defaultLeafOnly": false } }
-```
 
 The table-shape selector uses this fact. The partition-key predicate exemption
 uses `physicalPartition.defaultLeafOnly`, which requires a sole DEFAULT leaf.

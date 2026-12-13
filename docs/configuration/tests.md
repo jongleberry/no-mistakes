@@ -13,36 +13,6 @@ and `helpers` lists and valid include globs, including sources declared per app.
 For opt-in canonical route credit from registered Vitest integration tests, see
 [integration route coverage](integration-route-coverage.md).
 
-```yaml
-tests:
-  playwright:
-    configs: tests/playwright.config.ts
-    testIdAttribute: data-pw
-    selectors:
-      testIds: [data-testid, data-pw]
-      htmlIds: true
-      componentTestIds:
-        testId: data-testid
-    selectorRoots: ["web"]
-    selectorInclude: ["web/components/**/*.tsx"]
-    selectorExclude: ["web/generated/**"]
-  vitest:
-    configs: vitest.config.mts
-  jest:
-    configs: jest.config.js
-  swift:
-    packages:
-      - swift-clients/core
-      - swift-clients/ui
-    projects:
-      swift-core:
-        include:
-          - swift-clients/core/Tests/**/*.swift
-  rust:
-    packages:
-      - crates/tool
-```
-
 Selector settings feed Playwright coverage, route impact, and graph edges.
 
 `selectorRoots` picks the directories that are walked for selector sources.
@@ -54,41 +24,15 @@ removes files and wins over `selectorInclude`. Playwright coverage and route
 analysis also add default `*.test.*` and `*.spec.*` exclusions to it, which stay
 in effect when you add your own patterns. `data-pw` does not add them; it
 filters test files only by `testExclude`. `selectorInclude` never widens the search: a file outside
-`selectorRoots` is not read even if it matches. Add a new directory to
-`selectorRoots` first, then adjust `selectorInclude` if it would otherwise
-filter the new files out.
+`selectorRoots` is not read even if it matches.
 
 `tests.playwright.coverage.routes` and `tests.playwright.coverage.selectors`
-default to `true`. Set `routes: false` to skip uncovered-route *findings*
-while keeping `[route]` graph edges used by `tests plan`. `ignoreRoutes`
+default to `true`. `ignoreRoutes`
 remains for specific path exceptions. Test-file globs
 (`**/*.{test,spec}.{ts,tsx}`) are excluded from selector *declaration* scans
 by default; they still count as coverage evidence.
 
 Language frontends are explicit. Empty lists disable analysis. The [test correspondence profiles](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-correspondence.md#layouts) use these roots for ownership and resolved subject checks.
-
-```yaml
-tests:
-  python:
-    packages: [backend]
-  go:
-    modules: [services/worker]
-  rust:
-    packages: [crates/api]
-  rails:
-    apps: [apps/web]
-  php:
-    framework: laravel
-    apps: [services/api]
-  java:
-    packages: [services/api]
-  kotlin:
-    packages: [services/api]
-  elixir:
-    apps: [apps/web]
-  dart:
-    packages: [apps/mobile]
-```
 
 When `tests.playwright.configs` and `--playwright-config` are both omitted,
 `no-mistakes` automatically discovers Git-visible `playwright*.config.*` files
@@ -132,31 +76,11 @@ roots falls back to discovered tests in the owning package, module, or app.
 
 ## Unsupported Vitest keys
 
-Configuration loading rejects these keys. Use the supported fields below.
-
-| Unsupported key | Supported configuration |
-| --- | --- |
-| `tests.vitest.config` | Put the path or list of paths in `tests.vitest.configs`. |
-| `tests.vitest.suites` | Put each suite under `tests.vitest.projects.<name>` and use the suite name as the mapping key. |
-| `tests.vitest.projects.<name>.integrationSuites` | Use the field name `integration_suites` on that project. |
+Configuration loading rejects `tests.vitest.config`, `tests.vitest.suites` and
+`tests.vitest.projects.<name>.integrationSuites`. This prevents a misspelled
+setting from silently changing which tests the planner selects.
 
 ## Explicit Vitest projects
-
-`tests.vitest.projects` can declare project ownership directly when a Vitest
-config is too dynamic to parse statically:
-
-```yaml
-tests:
-  vitest:
-    configs: vitest.config.mts
-    projects:
-      backend:
-        include: [backend/**/*.test.ts]
-      web:
-        include: [web/**/*.test.ts]
-        exclude: [web/**/*.generated.test.ts]
-        setup_files: [web/test-helpers/vitest.setup.web.mts]
-```
 
 These policies are also used by `vitest-project-mapping` when that rule sets
 `explicitProjectsOnly: true`, and by [`forbidden-calls`](../rules/forbidden-calls.md)
@@ -244,15 +168,6 @@ globs. Static `testRegex` literals match visible files into the same include
 list. When neither matcher is present, the shared Vitest/Jest test globs
 apply. Jest does not copy Vitest `setupFiles` / `globalSetup` edges.
 
-```yaml
-tests:
-  jest:
-    configs: jest.config.js
-    projects:
-      unit:
-        include: [src/**/*.test.ts]
-```
-
 Recovered Vitest/Playwright/Jest config projects and explicit project policies are
 authoritative test universes. Generic filename fallback is used only when that
 runner has no recovered projects; it does not add tests outside configured
@@ -269,24 +184,7 @@ behavior.
 add the projects listed in a solution, but `no-mistakes` does not infer
 repository-wide `.csproj` or `.sln` scans.
 
-Use `tests.dotnet.projects` when a project needs named include/exclude policies
-or a stable mapping from source changes to test projects. When native tests are
-discoverable but the source/project change cannot be traced, `tests plan dotnet`
-falls back to framework-scoped discovered tests and sets
-`fallback_triggered`/`fallback_reason`.
-
 ## Multiple configs
-
-`configs` accepts a single path or a list. When several configs are listed,
-`tests plan` builds runner targets per config:
-
-```yaml
-tests:
-  playwright:
-    configs:
-      - playwright.config.mts
-      - playwright.credentialed.config.mts
-```
 
 Ownership is **config-scoped by `testDir`**. When two configs' `testDir`s
 overlap — for example a broad `./playwright` and a nested
@@ -317,49 +215,7 @@ at all — no frontend-app signal whatsoever — no app can be resolved, so none
 of the above applies. `frontendRoot` falls back to the bare `app` literal (or
 `<root>/app` when it exists), and `selectorRoots` falls back to matching
 `frontendRoot` exactly rather than the whole package — the same defaults
-`no-mistakes` used before per-app resolution existed. Configure a
-`type: nextjs` project (with an explicit `root:` if it can't be inferred) to
-get the wider, decoupled default described above.
-
-Bind via the rule's own `projects:` list — the default mechanism:
-
-```yaml
-projects:
-  control-web:
-    type: nextjs
-    root: services/web
-  agent-web:
-    type: nextjs
-    root: services/agent-web
-
-rules:
-  - rule: playwright-coverage
-    projects: [control-web]
-    tests:
-      playwright: [control]
-  - rule: playwright-coverage
-    projects: [agent-web]
-    tests:
-      playwright: [agent]
-```
-
-Or bind per Playwright project directly under `tests.playwright.apps`. A
-single unbound rule (`- rule: playwright-coverage` with no
-`tests.playwright` list) then applies once per `apps` entry:
-
-```yaml
-tests:
-  playwright:
-    apps:
-      control:
-        project: control-web
-      agent:
-        project: agent-web
-rules:
-  - rule: playwright-coverage
-```
-
-Each entry under `tests.playwright.apps.<name>` accepts:
+`no-mistakes` used before per-app resolution existed.
 
 | Field | Meaning |
 | --- | --- |
@@ -388,21 +244,6 @@ project, the latter answers which frontend app that project exercises.
 
 ## `testIdAttribute`
 
-The attribute that `page.getByTestId(...)` resolves to when matching selector
-coverage. Resolution order:
-
-1. `tests.playwright.testIdAttribute`, if set.
-2. The `use.testIdAttribute` read statically from the Playwright config.
-3. Otherwise, the configured `selectors.testIds`.
-
-Set this when your Playwright config's `testIdAttribute` is not statically
-readable — for example when the config object is built by a helper function:
-
-```ts
-// playwright.config.ts — testIdAttribute is hidden inside the helper body
-export default defineConfig(createPlaywrightConfig({ testDir: './e2e' }))
-```
-
 In that case `no-mistakes` cannot see the real attribute and would otherwise
 report every `getByTestId` selector as uncovered. Declaring
 `testIdAttribute: data-pw` (or relying on the `selectors.testIds` fallback) makes
@@ -410,19 +251,6 @@ coverage match `getByTestId('x')` against `data-pw="x"`. See
 [`playwright-coverage`](../rules/playwright-coverage.md).
 
 ## Selector wrappers
-
-Declare a statically imported helper when one of its arguments carries the same
-test ID as `getByTestId(...)`:
-
-```yaml
-tests:
-  playwright:
-    selectors:
-      wrappers:
-        - module: "@app/playwright-locators"
-          export: getAsideLocator
-          testIdArgument: 1 # zero-based: the second argument
-```
 
 With that configuration, an imported call such as
 `getAsideLocator(page, 'save')` covers the same selector as
@@ -447,16 +275,6 @@ imports, and shadowed local bindings do not create coverage.
 
 Opt-in knobs for the [`tests impact`](../cli/tests-impact.md) query. Both lists
 default to empty, so without configuration `tests impact` is unchanged.
-
-```yaml
-tests:
-  impact:
-    alwaysIncludeTests:
-      - "**/*.mock.test.*"
-    registries:
-      - "**/auth-gated-code-splitting.mts"
-      - "**/*-registry.mts"
-```
 
 - `alwaysIncludeTests` — glob patterns for stub/mock test files that `tests
   impact` must always surface when they transitively import a changed file, even
@@ -495,31 +313,6 @@ slash matches the same package). An omitted package, or an omitted
 `baseCommands` map, keeps `["swift", "test"]`. Generated `--package-path` and
 `--filter` arguments stay on `runnerArgs`.
 
-```yaml
-tests:
-  swift:
-    packages:
-      - clients/android
-      - clients/core
-    baseCommands:
-      clients/android:
-        - /opt/swift-6.3/usr/bin/swift
-        - test
-```
-
-Use `tests.swift.projects` when a package needs named include/exclude policies.
-Project aliases affect discovery, while runnable Swift filters remain SwiftPM
-test targets derived from the selected test file. A declared package matches
-when the project key equals that package, or when an include is that package
-or starts with its path followed by `/`. The longest match wins, so a key
-equal to a shorter package still yields a longer package that the include
-reaches. A key that equals a declared package keeps that package even when
-every include lives outside it, and does not fall back to the first package.
-A wildcard inside the package segment, such as `clients/core*/Tests/**`, does
-not match. The first package is the fallback only when the key is not a
-declared package and no include matches a package boundary. An empty or `/`
-package matches every include on the root boundary.
-
 When native tests are discoverable but the source/project change cannot be
 traced, `tests plan swift` falls back to framework-scoped discovered tests and
 sets `fallback_triggered`/`fallback_reason`.
@@ -540,25 +333,6 @@ Configured package scopes still apply to the declaring packages; external
 entries do not make neighboring helpers or other packages eligible.
 
 ## HTTP client helpers
-
-Configure imported clients whose calls use a static URL so page fetches can be
-connected to backend route handlers and their dependencies:
-
-```yaml
-tests:
-  playwright:
-    httpClientHelpers:
-      - module: "@/lib/api/client"
-        export: serverApi
-        method: get
-        urlArgument: 0
-```
-
-Use the exact import specifier for `module` and `export: default` for a default
-import. `method` is the JavaScript member name. Both `serverApi.get(...)` and
-`serverApi["get"](...)` use the same configuration. The uppercase form of
-`method` matches the HTTP verb. `urlArgument` is a zero-based argument index
-and defaults to 0.
 
 These declarations apply across Next.js apps. The dependency graph matches
 static, root-relative URLs — including template literals with a static

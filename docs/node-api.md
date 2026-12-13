@@ -1,7 +1,7 @@
 # Node/N-API Guide
 
 The `no-mistakes` npm package exposes async functions backed by the same Rust
-analysis as the CLI. Use it for repeated structured queries without subprocess overhead.
+analysis as the CLI.
 
 When [`baselineRatchet`](configuration/baseline-ratchet.md) is configured,
 `check()` and check reports from `analyzeProject()` include
@@ -16,19 +16,14 @@ other failing check channels.
 The opt-in [`complexity`](rules/complexity.md) rule runs through async `check()`
 and `analyzeProject()` check reports, sharing the CLI's single-parse TS/JS
 walk, Rust `syn` walk, optional `fileMax` total, per-folder `thresholds`, `baselineFile`/`exceptions`
-ratchet, and `countOptionalChaining` toggle. Call async `complexity(options)`
-(`complexityJson`) to retrieve raw per-function `ComplexityReport` metrics
-directly; `ComplexityRuleOptions`, `ComplexityFolderThreshold`,
-`ComplexityBaselineEntry`, `ComplexityBaseline`, `ComplexityOptions`,
-`ComplexityReport`, `FunctionComplexity`, and `ComplexityUnanalyzableFile` are
-exported from `no-mistakes`.
+ratchet, and `countOptionalChaining` toggle.
 
 The opt-in [`coverage-patch`](rules/coverage-patch.md) rule runs through async
 `check()` and `analyzeProject()` with the same diff and LCOV inputs as the CLI.
 The package exports `CoveragePatchRuleOptions` and `CoveragePatchAggregate`.
 By default, `aggregate: diff` checks the pool once. On failure each file with
 misses gets a finding and the first message includes all per-file counts.
-Use `aggregate: file` to check each file independently. In both modes, `RuleFinding.uncoveredLines` lists the missed
+The file aggregate checks each file independently. In both modes, `RuleFinding.uncoveredLines` lists the missed
 changed lines in the finding’s file, with the first in `line`. The CLI's
 `check --format github` is a rendering of this report, so the Node equivalent is
 the structured `rules` array rather than a separate option.
@@ -55,8 +50,7 @@ including when another statement in the block is available to the rule.
 
 The opt-in [`count-boolean-expression`](rules/postgres-sql-shape-policy.md) SQL
 shape reports catalog-proven boolean columns through `check()` and
-`analyzeProject()` check reports. Set `schemaCatalogPath` in the rule options
-to enable column resolution.
+`analyzeProject()` check reports.
 
 The opt-in [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
 rule uses the same YAML configuration and report fields in CLI `check`,
@@ -70,7 +64,7 @@ match produce an entry in `CheckReport.warnings`.
 
 [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) uses replayed
 migrations and the configured counts baseline file in async `check()` and `analyzeProject()` check reports.
-Use the exported `PostgresCatalogCountsOptions` type to author rule options.
+The package exports `PostgresCatalogCountsOptions`.
 
 The opt-in [`postgres-lock-reason`](rules/postgres-lock-reason.md) rule also
 runs through CLI `check`, Node `check()`, and `analyzeProject()` check reports
@@ -86,8 +80,7 @@ accepts optional `schemaCatalogPath` through `PostgresLockWrittenRowsOnlyOptions
 Async `check()` and `analyzeProject()` check reports use the same prepared catalog
 for DDL relationships and, with complete coverage, the same event-filtered trigger
 write effects as CLI `check`, including `UPDATE OF` columns and bounded transitive
-chains. Configure the catalog path in the rule's
-YAML options; the existing async `checkJson` binding and report shape are unchanged.
+chains.
 
 The `PostgresCatalogCountSqlShape` type names the SQL shape selectors
 available through configured `postgres-catalog-counts` checks.
@@ -98,8 +91,7 @@ Omitting `options.bannedStatements` uses the seven default statement kinds;
 an explicit empty array bans no statement kinds. `bannedSettings` and
 `bannedClauses` apply independently. `PostgresSqlStatementPolicyOptions` describes
 the YAML rule options, including the values of `PostgresSqlStatementPolicyClause`
-accepted by `bannedClauses`. Set these options in the configuration file selected
-by `config`. The same type exposes `singleStatementTransactions` and
+accepted by `bannedClauses`. The same type exposes `singleStatementTransactions` and
 `planEvidence` for standalone SQL files.
 
 `check()` and check reports in `analyzeProject()` share the CLI's
@@ -121,8 +113,7 @@ independently verified findings in `check()`.
 Configured `workflow-topology-policy.options.forbiddenActivityTypes` runs through
 async `check({ root, config })` and `analyzeProject()` check reports with the same
 exact matching, event filtering, `types` key locations, custom messages, and
-suppressions as CLI `check`. Configure it in the YAML selected by `config`;
-there is no additional runtime export or invocation option. The existing
+suppressions as CLI `check`. The existing
 `check` → `checkJson` binding carries this rule. See
 [activity type configuration](configuration/workflow-topology-policy-activity-types.md).
 
@@ -137,7 +128,7 @@ Configured `workflow-topology-policy.options.forbiddenEvents` and
 `forbidSecretsInherit` also run through async `check({ root, config })` and
 `analyzeProject()` check reports. Event bans use the same exact matching and
 `on` locations as CLI `check`. The secrets ban reports the same `secrets` key.
-Configure both in the YAML selected by `config`; there is no additional runtime
+Both share the repository configuration. There is no additional runtime
 export or invocation option. See
 [forbidden events](configuration/workflow-topology-policy-forbidden-events.md)
 and
@@ -145,9 +136,7 @@ and
 
 `check({ root, config })` and `{ type: "check", config }` reports in
 `analyzeProject()` honor the same `forbidden-dependencies` glob roots, root
-exclusions and per-root file exceptions as the CLI. Configure them in the YAML
-file selected by `config`; the exported `ForbiddenDependenciesOptions` and
-`ForbiddenDependencyException` types describe these rule options. Dependency
+exclusions and per-root file exceptions as the CLI. Dependency
 resolution and transitive paths use the shared canonical graph. See the
 [rule's glob and exception contract](../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-dependencies.md#glob-semantics).
 
@@ -161,9 +150,7 @@ with job permissions taking precedence over workflow defaults. Only checkout
 steps are judged, so a valid `pull_request_target` workflow without checkout
 stays clean.
 `pull_request_target` also checks PR-head refs independently of persistence;
-unresolved refs/repositories use the shared policy. Configure the optional
-`defaultBranch` convention in the YAML file selected by `config`, not as a
-`check()` argument. The Node/N-API signature and report types are unchanged. A checkout
+unresolved refs/repositories use the shared policy. The Node/N-API signature and report types are unchanged. A checkout
 can have separate credential and ref rows. See the
 [rule contract](../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-checkout-credentials.md#analysis).
 
@@ -263,16 +250,8 @@ targets match renamed re-exports even with `skip: ["query-reached-per-item"]`.
 
 `GithubActionsActionTimeoutPairOptions` describes the YAML options for
 [`github-actions-action-timeout-pair`](rules/github-actions-action-timeout-pair.md).
-Pass the YAML path in `config` for async `check()` (`checkJson`) or an
-`analyzeProject()` check report. Both use the CLI's `nestedBelowStepTimeout`
+Async `check()` (`checkJson`) and `analyzeProject()` use the CLI’s `nestedBelowStepTimeout`
 comparison and `unanalyzable` policy.
-
-```js
-const { analyzeProject } = require("no-mistakes");
-(async () => {
-  console.log(await analyzeProject({ root: process.cwd(), reports: [{ type: "check" }] }));
-})();
-```
 
 - [Getting started](node-api/getting-started.md)
 - [PostgreSQL executor extraction](node-api/postgres-extraction.md)
@@ -431,7 +410,7 @@ omitted when empty), with exported `CheckRuleGroup`, `CheckRuleRequirement`,
 The configured [`bash-empty-array-nounset`](rules/bash-empty-array-nounset.md)
 and [`zsh-readonly-parameter`](rules/zsh-readonly-parameter.md) rules return
 `RuleFinding` entries through async `check()` and `analyzeProject()` check reports.
-Use the same configuration and file globs as the CLI. The package exports
+The package exports
 `BashEmptyArrayNounsetOptions` and `ZshReadonlyParameterOptions` for typed
 configuration.
 
@@ -631,8 +610,7 @@ async `check()` → `checkJson` binding and `analyzeProject()` check reports.
 contract, including opt-in `shellSourceInclude`, `strictSequencing`, and
 `skipAnnotationScope`. The exported `GithubActionsDownloadIntegritySkipAnnotationScope`
 union is `"step" | "line"`; the default preserves whole-step / whole-selected-file
-scope. Set these fields in the rule application's YAML `options` selected by
-`config`. Both entrypoints share the CLI's assignment recovery, literal step env
+scope. Both entrypoints share the CLI's assignment recovery, literal step env
 handling and selected-shell policy; line mode keeps exceptions local to the
 annotated physical line or, for a standalone comment, the next line.
 
@@ -709,10 +687,10 @@ and `importers` stay TypeScript.
 | `infra resource-refs\|outputs\|test-for`   | `infraResourceRefs`, `infraOutputs`, `infraTestFor`                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `swift importers\|test-targets`            | `swiftImporters`, `swiftTestTargets`                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `changes diff`                             | `changesDiff({ baseRoot, headRoot, config })`                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `lockfile diff`                            | `lockfileDiff(options)`. Set `includeWarnings: true` for entries plus structured binary-lockfile warnings. `LockfileDiffEntry.manager` is `npm`, `pnpm`, `yarn`, `bun`, `poetry`, `uv`, `pipfile`, `go`, `cargo`, `gemfile`, or `composer`. With no `head` or explicit `lockfile`, files tracked at `base` and deleted from the worktree report package removals. A malformed poetry, uv, Pipfile, go.mod, Cargo, Gemfile, or composer lockfile rejects the call. |
+| `lockfile diff`                            | `lockfileDiff(options)`. `LockfileDiffEntry.manager` is `npm`, `pnpm`, `yarn`, `bun`, `poetry`, `uv`, `pipfile`, `go`, `cargo`, `gemfile`, or `composer`. With no `head` or explicit `lockfile`, files tracked at `base` and deleted from the worktree report package removals. A malformed poetry, uv, Pipfile, go.mod, Cargo, Gemfile, or composer lockfile rejects the call. |
 | `ci impact`                                | `ciImpact(options)`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ci env`                                   | `ciEnv(options)`                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `ci topology`                              | `ciTopology(options)`. Set `format: "mermaid"` for the same diagram text as the CLI.                                                                                                                                                                                                                                                                                                                                                                              |
+| `ci topology`                              | `ciTopology(options)`. |
 | `ci topology-impact`                       | `ciTopologyImpact(options)`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `impacted-checks`                          | `impactedChecks(options)`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `planning-impact` (npm package only)       | `writePlanningImpactArtifacts(options)`                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -723,34 +701,6 @@ globs for supported literal shapes; language-specific shapes apply only to files
 Async `queueEdges()`, `queueRelated()`, and `queueCheck()` use the same
 queue facts as the CLI. See [feature parity](feature-parity.md).
 
-`queueCheck()` reports `shared-queue-rate-limit` when a processor throws `RateLimitError` or calls `.rateLimit()` on a queue that carries more than one known job name, and abstains when that set is unknown.
-`queueCheck()` also reports `worker-rate-limit-per-process` when `.rateLimit()` is called on a binding that resolves to a `Worker`, a `Worker` subclass, or a configured worker factory, and abstains with a diagnostic on `QueueReport.diagnostics` only when an unresolved receiver's binding originates from a queue module or worker construction. On a multi-job queue, calling `worker.rateLimit()` inside a processor emits both `shared-queue-rate-limit` and `worker-rate-limit-per-process`.
-Pass `{ includeDiagnostics: true }` to `queueCheck()` (or `{ type: "queueCheck", includeDiagnostics: true }` in `analyzeProject()`, typed by `QueueCheckOptions` and `BatchedQueueCheckOptions`) to receive a `QueueCheckReport` (`{ findings, diagnostics }`) instead of the default bare `QueueCheckFinding[]` array. The diagnostics include `debounce-ttl` abstentions when deduplication options are dynamic.
-Aggregate `check()` also surfaces unresolved `worker-rate-limit-per-process` receiver diagnostics in `CheckReport.warnings` without turning a clean run into a failure.
-Source directives for `queues-check` suppress these warnings in aggregate `check()` and batched `check` queries. Set `includeSuppressed: true` to see matching warnings in the suppression ledger.
-Import the exported `QueueRateLimitFindingKind` type for the rate-limit-specific values `"shared-queue-rate-limit" | "worker-rate-limit-per-process"`.
-`queueCheck()` shares the [wait detection](cli/queues-check.md) for literal computed members, immutable local aliases, and direct callback references. Exact wrappers share that handling, including member calls and import aliases.
-Configure wrapper names with `queues.factories.enqueueAndWait`, Rust `regex`
-name patterns with `queues.factories.enqueueAndWaitPatterns` (default `[]`),
-and declaration checks with
-`queues.factories.forbidEnqueueAndWaitDeclarations` (default `false`) in the
-discovered configuration file. These are not inline `queueCheck()` options.
-Both wait finding kinds use the same project `waitScopes`.
-
-Import the exported `QueueWaitFindingKind` type for the wait-specific values
-`"enqueue-and-wait" | "enqueue-and-wait-declaration"`.
-`QueueCheckFinding.kind` remains `string` to preserve compatibility with
-other finding kinds. `queueCheck()` also reports
-[`scheduler-template-option`](cli/queues-check.md) when a job-scheduler
-template sets `delay`, `deduplication`, `parent`, or `jobId`.
-`mixed-priority` is one of those string kinds when one
-queue mixes priority 0 and a priority greater than 0. See
-[queues check](cli/queues-check.md).
-Declaration findings carry fix guidance in `message`;
-no separate JSON field is added.
-Call `queueCheck({ root, config })` to select a configuration file by absolute
-path or by path relative to `root`. In `analyzeProject()` set `config` on the
-request for all queue reports. Set `queues.requiredJobOptions` in that file.
 A `missing-job-option` finding lists the absent keys in `message`. Abstentions
 appear in the queue report diagnostics.
 `queues.unboundedJobRetention` is also configured in that file (selected by
@@ -768,6 +718,16 @@ describe its YAML shape.
 `queues.includeTests` explicitly opts configured test files back into the
 shared queue scope across every queue check; exported type
 `QueueIncludeTestsConfig` describes its YAML shape.
+
+`queueCheck()` reports `shared-queue-rate-limit` when a processor throws `RateLimitError` or calls `.rateLimit()` on a queue that carries more than one known job name, and abstains when that set is unknown.
+`queueCheck()` also reports `worker-rate-limit-per-process` when `.rateLimit()` is called on a binding that resolves to a `Worker`, a `Worker` subclass, or a configured worker factory, and abstains with a diagnostic on `QueueReport.diagnostics` only when an unresolved receiver's binding originates from a queue module or worker construction. On a multi-job queue, calling `worker.rateLimit()` inside a processor emits both `shared-queue-rate-limit` and `worker-rate-limit-per-process`.
+With diagnostics enabled, `queueCheck()` returns a `QueueCheckReport` containing findings and diagnostics. The default result is a `QueueCheckFinding[]`. Dynamic deduplication options can produce `debounce-ttl` abstentions.
+Aggregate `check()` also surfaces unresolved `worker-rate-limit-per-process` receiver diagnostics in `CheckReport.warnings` without turning a clean run into a failure.
+Source directives for `queues-check` suppress these warnings in aggregate `check()` and batched `check` queries.
+Import the exported `QueueRateLimitFindingKind` type for the rate-limit-specific values `"shared-queue-rate-limit" | "worker-rate-limit-per-process"`.
+`queueCheck()` shares the [wait detection](cli/queues-check.md) for literal computed members, immutable local aliases, and direct callback references. Exact wrappers share that handling, including member calls and import aliases.
+Wrapper detection follows the repository’s queue factory configuration.
+Both wait finding kinds use the same project `waitScopes`.
 
 ## Queue factory configuration types
 
@@ -892,10 +852,6 @@ See [PostgreSQL catalog generation](node-api/postgres-catalog.md).
 ## Invocation Lock And Timeouts
 
 See [Invocation Lock And Timeouts](node-api/invocation.md).
-
-## Agent Defaults
-
-See [Agent Defaults](node-api/agent-defaults.md).
 
 ### Selected TypeScript and JavaScript module facts
 
@@ -1163,16 +1119,6 @@ lists the qualified names of omitted relations and their available migration fil
 and line locations. This applies to both `check()` and `analyzeProject()` check
 reports.
 
-`collectDiagnostics(operation, ...args)` is the asynchronous equivalent of CLI
-`--verbose-timings`. Pass a public operation name and its normal arguments:
-
-```js
-const { collectDiagnostics } = require("no-mistakes");
-const { result, diagnostics } = await collectDiagnostics("check", {
-  root: process.cwd(),
-});
-```
-
 `result` is the operation's ordinary result, including existing JavaScript
 postprocessing. `diagnostics` is an exported `VerboseDiagnostics` report with
 `elapsedMs`, `timings` (`DiagnosticTiming[]`), `work`, `phases`
@@ -1206,7 +1152,7 @@ All file durations are elapsed milliseconds, including annotation roots. See [di
 units, ranking, RSS caveats and overlapping durations.
 
 CPU/RSS samples cover the whole Node process, including concurrent work in
-other requests. Use an otherwise idle process for phase attribution.
+other requests.
 
 The native analysis runs on libuv async tasks and collection writes no stderr.
 Each collector call owns its observer; ordinary calls remain uninstrumented
@@ -1228,21 +1174,12 @@ script-body lines, joining backslash continuations, in workflows and composite a
 
 `github-actions-cache-key-policy` is available through asynchronous `check()` and
 `analyzeProject()` using the same configuration and `RuleFinding` report as CLI `check`.
-Configure `caches` with a path, lockfile, and `keyParts`, and/or `forbiddenPaths` (with optional
-`forbiddenPathsMessage`) to forbid caching specific normalized paths. `rejectRestoreKeys` defaults
-to true and `allowHashFiles` defaults to false. Set `forbidBroadHashFiles: true` in the rule's
-configuration to flag broad literal patterns in `key` and `restore-keys`. The
-`allowedHashFilesPatterns` list exempts exact argument strings. See the
+The policy reports cache paths matched by `forbiddenPaths` and can reject restore keys. See the
 [rule documentation](rules/github-actions-cache-key-policy.md).
 
 `test-fixture-size-cap` is available through asynchronous `check()` and
 `analyzeProject()` using the same configuration and `RuleFinding` report as CLI `check`.
-Set `options.threshold` to cap literal `Array.from` lengths and single-argument `Array`
-and `new Array` lengths in `scopes.tests` and `scopes.helpers`. `eachCalls` defaults
-to `[]`. Use `eachTableMode: "all-elements"` to report a flat numeric array or
-an array of all-numeric row tuples once when it contains at least one numeric
-cell and every cell is a non-exempt integer greater than the threshold.
-Holes are skipped. The default is `"per-element"`. The package exports
+The cap covers literal array lengths in tests and helpers. The package exports
 `TestFixtureSizeCapOptions` and `TestFixtureSizeCapEachTableMode` for typing
 rule configurations. See the [rule documentation](rules/test-fixture-size-cap.md).
 
@@ -1256,15 +1193,6 @@ package name. Optional `ignorePackages` skips uncovered imports of those package
 [rule documentation](rules/vite-optimize-deps-nested-imports.md).
 
 ### Source-level merged configuration
-
-```ts
-import { resolveConfig, type DeclaredConfig, type DeclaredRule } from "no-mistakes";
-
-const config: DeclaredConfig = await resolveConfig({ root: ".", view: "declared" });
-const policy: DeclaredRule | undefined = config.rules?.find(
-  (entry) => entry.rule === "rust-max-lines-per-file" && entry.name === "source-policy",
-);
-```
 
 The declared view returns the source-level merged object directly, with canonical
 aliases and no defaults, path expansion, or inherited rule materialization.
@@ -1319,8 +1247,7 @@ See [the rule](rules/github-actions-no-required-pr-path-filters.md).
 [`github-actions-pinned-hash`](rules/github-actions-pinned-hash.md) reads
 `options.images` from the rule configuration selected by `config`. The async
 `check()` and `analyzeProject()` check paths use the same image findings and
-unanalyzable policy as CLI `check`. Use the exported
-`GithubActionsPinnedHashOptions` type when authoring the option object.
+unanalyzable policy as CLI `check`.
 
 The opt-in [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md)
 runs through async `check()` and `analyzeProject()` check reports with the same
@@ -1367,14 +1294,13 @@ in `CheckReport.rules`; required values written as `${{ }}` expressions appear i
 
 The opt-in [`dependabot-cooldown-policy`](rules/dependabot-cooldown-policy.md)
 runs through async `check()` and `analyzeProject()` check reports with the
-same outcome as CLI `check`. Configure it in the YAML selected by `config`.
+same outcome as CLI `check`.
 `DependabotCooldownPolicyOptions` is exported for typed configuration.
 Policy violations use `RuleFinding`, and unreadable or malformed input uses
 `CheckReport.incomplete` (`CheckFailure[]`).
 
 The opt-in [`terraform-iam-no-undocumented-wildcards`](rules/terraform-iam-no-undocumented-wildcards.md)
-runs through async `check()` and `analyzeProject()` check reports. Configure it
-in the YAML selected by `config`. Wildcard resources use `RuleFinding` and
+runs through async `check()` and `analyzeProject()` check reports. Wildcard resources use `RuleFinding` and
 unreadable or malformed files appear in `CheckReport.incomplete`.
 
 The opt-in [`no-cross-package-relative-imports`](rules/no-cross-package-relative-imports.md) runs in
@@ -1392,7 +1318,7 @@ rule runs through async `check()` and `analyzeProject()` check reports.
 `PnpmReleaseAgePolicyOptions` describes the rule options, including
 `PnpmReleaseAgePermanentPackage` entries with an exact `name` or
 package-name `pattern`, and `PnpmReleaseAgeTemporaryGroup` entries with
-exact version selectors. Configure the rule in the YAML selected by `config`.
+exact version selectors.
 
 The configured [`csp-allowed-origins`](rules/csp-allowed-origins.md) rule runs
 through async `check()` using the existing `checkJson` binding and through
@@ -1651,8 +1577,7 @@ runner-config fallback, `"warn"` returns the plan with `fallback_triggered: true
 no per-call override. When the changed files trigger an unresolved runner-config
 fallback, `"warn"` returns a report with `test-config-fallback` in `warnings`
 and `"error"` rejects with the diagnostic. Ordinary changes without that fallback
-return a report under either policy. Pass `genericOnly: true` to bypass
-test-framework planning and report only matching `checks.commands` entries.
+return a report under either policy.
 
 `testsPlan({ root, framework: "playwright", changedFiles })` can report
 `playwright-http-helper-skipped` in `warnings`. Each warning gives the file,

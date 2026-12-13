@@ -9,74 +9,9 @@ original values when parsed. YAML uses flow syntax when delimiters require
 escaping. Human and Markdown rule findings display the delimiters as visible
 escapes.
 
-Set [`baselineRatchet`](../configuration/baseline-ratchet.md) to gate new
-unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.
-Run `no-mistakes check --write-baseline --format json` to create the baseline,
-prune stale entries, or migrate legacy advisory fingerprints (upgrade every reader
-before committing a refresh; see [baseline ratchet](../configuration/baseline-ratchet.md)
-for rollout, rollback, and clean-`main` regeneration precautions). Read the `baselineRatchet` field in structured check
-output for counts and sites. New or stale debt gives exit code 1.
-
-Configure `workflow-topology-policy.options.forbiddenActivityTypes` to ban
-explicit trigger activity types, optionally limited to named events. Findings
-point to `on.<event>.types`; see the
-[configuration reference](../configuration/workflow-topology-policy-activity-types.md).
-
-Configure `workflow-topology-policy.options.forbiddenEvents` to ban named
-trigger events across scalar, sequence, and mapping `on` forms, and
-`forbidSecretsInherit` to ban `secrets: inherit` on reusable-workflow calls.
-Both default off. See
-[forbidden events](../configuration/workflow-topology-policy-forbidden-events.md)
-and
-[secrets inherit](../configuration/workflow-topology-policy-secrets-inherit.md).
-
-Use `github-actions-no-required-pr-path-filters` for workflows that supply required PR checks.
-Declare the workflow paths and keep path selection inside the workflow.
-See [the rule](../rules/github-actions-no-required-pr-path-filters.md).
-
-Enable [`complexity`](../rules/complexity.md) to enforce per-function and optional per-file (`fileMax`) McCabe
-cyclomatic complexity caps across TS/JS (reusing the shared `oxc` parse) and
-Rust (`syn`), with per-folder `thresholds`, committed `baselineFile` and inline
-`exceptions` ratchets, and optional `countOptionalChaining`.
-
-Enable [`coverage-patch`](../rules/coverage-patch.md) to enforce changed-line
-coverage against merged LCOV.
-
-Enable [`crap`](../rules/crap.md) to score functions using complexity and LCOV
-line coverage in project, file, or diff scope.
-
-Enable [`duplication`](../rules/duplication.md) to find repeated JavaScript or TypeScript code.
-
-Enable [`package-json-export-target-prefix`](../rules/package-json-export-target-prefix.md)
-to catch invalid Node export target prefixes in selected manifests before building packages.
-
 Enabled TS/JS checks share one source inventory and one parse per file for their
 combined fact demand. Resolution results, including unresolved imports, are
 memoized within the request. Analysis data is discarded when the request ends.
-
-Configure [`forbidden-dependencies`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-dependencies.md#glob-semantics)
-with glob `roots`, `excludeRoots`, and `forbiddenFiles` to keep production code
-from reaching tests transitively. Per-root `exceptions` allow specified file
-targets without pruning other reachable dependencies. The CLI uses the shared
-canonical graph and resolver for these checks.
-
-Configure [`queue-no-enqueue-in-transaction`](../rules/queue-no-enqueue-in-transaction.md)
-to report an independently durable queue publish in a configured transaction
-callback or while a scoped transaction handle is live.
-`check --format json` reports the publish location under `rules`.
-
-Configure [`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)
-to report a pool query, a pool checkout, an awaited external call, or a
-same-file or imported helper that does one of those, while a node-postgres
-client is still held. The hold follows branches, loops, and `try`/`finally`.
-`check --format json` reports each call site under `rules` with target
-`held-pool-query` or `external-call`.
-
-Configure [`postgres-explain-write-rollback`](../rules/postgres-explain-write-rollback.md)
-to flag write plans that can persist in explicitly selected standalone SQL scripts.
-Configure [`postgres-lock-reason`](../rules/postgres-lock-reason.md) to require
-`lock-reason:` comments (`prevents:` and `writer:`) on configured PostgreSQL
-row, table, advisory, and helper locks (advisory by default).
 
 The [`postgres-catalog-counts`](../rules/postgres-catalog-counts.md) rule compares
 configured table, column, trigger, and index counts with a checked-in baseline.
@@ -85,48 +20,24 @@ The JSON report identifies the shape and names additions or removals.
 The [catalog count ratchet](../rules/postgres-catalog-counts.md) can also
 count parsed standalone SQL shapes and direct trigger-body effects.
 
-Use `reportDuplicateColumnSets` on a
-[PostgreSQL table shape](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-table-shape.md#duplicate-column-sets)
-to flag matching tables with identical column names in a catalog.
-
-Set `reportUnverifiedColumnBounds` on
-[`postgres-bounded-statements`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#per-column-bounds)
-to review declarations that carry a reason alone.
-
 The `postgres-sql-statement-policy` rule can ban extension version pins and
 cascading drops through `options.bannedClauses`. The setting applies to matching
 SQL files and configured executor calls. See the
 [statement policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-statement-policy.md#options-and-defaults).
 
-For standalone SQL files, set `options.singleStatementTransactions: true` on
-an advisory statement-policy application to flag redundant transaction wrappers.
+The optional single-statement check flags redundant transaction wrappers in standalone SQL files.
 [Single-statement transactions](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-statement-policy.md#single-statement-transactions)
 
-Configure the statement policy's `planEvidence` option to require a readable
-JSON plan for selected query shapes in standalone SQL files. Commit the plans
-so the same check can find them in CI.
-[Plan scenario evidence](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-statement-policy.md#plan-scenario-evidence)
-
 The `postgres-require-query-annotation` rule traces straight-line SQL helpers and
-callback forwarding. Unknown leading SQL reports by default; use the rule option
-`unanalyzableSql: ignore` explicitly to skip opaque executor arguments. Findings
+callback forwarding. Unknown leading SQL reports by default. Findings
 point to the executor call. See [the rule](../rules/postgres-require-query-annotation.md).
 `nextjs-redirect-destinations` also supports `effort: low`: literal destination
 arrays and objects stay checked, and every other construction follows the shared
 unanalyzable policy. See [the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-redirect-destinations.md#effort).
 
-```sh
-no-mistakes check --root . --format json
-```
-
-Use this before finishing an agent edit when the repository has configured
-rules. `check` runs React, queue, integration, filesystem, Playwright, unique
-export, and codebase rules that are enabled in config.
-
 ## PostgreSQL schema supplements
 
-PostgreSQL schema preparation starts from the configured migration SQL. Supply a
-live database when a check needs database-only facts.
+PostgreSQL schema preparation starts from the configured migration SQL.
 
 Migration replay can use a schema created unconditionally in selected SQL to
 rule out earlier type names when binding a domain cast for a routine cascade.
@@ -142,25 +53,6 @@ type when it sees a later `NULL::item_id`. This affects the type binding
 used to decide whether dropping a routine also removes a CHECK constraint.
 See [domain cast resolution](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-column-check-constraints.md#domain-cast-resolution).
 
-```sh
-no-mistakes check --root . --connection-env DATABASE_URL --format json
-```
-
-`--connection-env <NAME>` names the environment variable containing the connection
-URL. Live checks require the PostgreSQL client `psql` on `PATH`. The check uses the
-generated catalog directly without writing a snapshot. A saved catalog configured with `schemaCatalogPath` supplies
-the same kind of evidence. Neither source silently overwrites a proven migration
-fact.
-
-`--catalog-conflicts <warn|error>` selects the conflict level and defaults to
-`warn`. Each conflict identifies the object, migration file and line, and supplied
-catalog value for structural fields. Free-form values such as definitions and
-comments are redacted. `error` makes conflicting evidence fail the check.
-`--catalog-conflict-treatment <skip|both|sql|database>` selects how rules judge a
-conflicted object. The default `sql` keeps judging proven migration facts.
-`skip` withholds disputed facts, `both` judges each source and tags its
-findings, and `database` uses the supplied database or catalog.
-
 When database-only evidence is unavailable, affected checks skip that work and
 warn once with the input that enables it. Regenerate an incompatible saved catalog with
 [`postgres catalog`](postgres-catalog.md). See
@@ -169,22 +61,7 @@ for coverage and conflict handling. Root `postgresCatalog` configuration supplie
 repository defaults and reasoned per-object allowances. Explicit invocation
 options override those defaults.
 
-## Other check options
-
-Key options: `--root`, `--config`, `--tsconfig`, `--format`
-(`json`, `yml`, `md`, `paths`, `human`, `github`; default `human`),
-`--json`, `--effort <low|max>`, `--only <selector>`, and `--skip <selector>`.
-The default effort is `max`, preserving current analysis.
-
 ### GitHub annotations
-
-`check --format github` prints one GitHub Actions workflow command per finding
-and nothing else on stdout, so a workflow step can show findings inline on the
-pull request diff:
-
-```text
-::error file=src/main.ts,line=3,title=coverage-patch::test line 3: 1/2 instrumented changed lines are covered; at least 100% required
-```
 
 Rule, queue, integration, codebase, and React findings are `::error`;
 advisories are `::warning`. The `title` is the rule (or queue kind). A React
@@ -199,30 +76,11 @@ repository root for annotations to land on the right file. The exit code is the 
 other format. `--format github` is a `check` format only; the structured
 equivalent for Node callers is the `check()` report.
 
-### Selecting rules with `--only` and `--skip`
+### Rule selection
 
-Pass repeatable `--only <selector>` and `--skip <selector>` flags to split `check`
-across runs (for example, static checks without a database followed by catalog checks
-after generating a PostgreSQL schema catalog):
-
-```sh
-no-mistakes check --root . --skip requires:schemaCatalogPath --format json
-no-mistakes check --root . --only requires:schemaCatalogPath --format json
-no-mistakes check --root . --skip group:postgres --format json
-```
-
-Each `<selector>` is one of:
-
-- a registered rule ID (for example `postgres-object-naming`)
-- a declared rule group (`group:<name>`, for example `group:postgres`, `group:github-actions`,
-  `group:typescript`, `group:rust`, `group:playwright`; see [Rule Groups](../rules/README.md#rule-groups))
-- a declared rule requirement (`requires:schemaCatalogPath`)
-
-`--skip` wins over `--only`. Combine groups, requirements, and rule IDs by repeating
-flags. When `--only` is given, only matching configured rules run; non-rule domains
-(`queues`, `integration`) are skipped. The React `assert-no-fetch` rule follows selectors. Passing an unknown rule ID, unknown
-group, or unknown requirement fails early with exit code 2 and empty stdout so a typo
-cannot silently select nothing.
+A check can cover a single rule, a [rule group](../rules/README.md#rule-groups)
+or rules with a shared requirement. This lets CI separate catalog-backed
+analysis from checks that only need source files.
 
 Requirement selectors match effective rule applications, including inherited catalog
 options and explicit catalog opt-ins. PostgreSQL shape and naming rules with a
@@ -287,20 +145,13 @@ and [playwright-coverage](../../plugins/no-mistakes/skills/no-mistakes/reference
 checked, and other ID expressions use the selected unanalyzable policy. This
 rule remains enabled when `tests.playwright.selectors.htmlIds` is `false`. See
 [the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-unique-html-ids.md#effort).
-Enable [playwright-test-flow](../rules/playwright-test-flow.md) to check navigation
+[playwright-test-flow](../rules/playwright-test-flow.md) checks navigation
 and interaction through shared fixtures and imported page objects in a configured
 Playwright project. If a selected spec fails to parse, its `incomplete` entry
 reports `file` relative to the check root for specs under that root and as a
 normalized absolute path for specs in an external `testDir`. In both cases,
 `message` includes the parser details.
 `check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph. [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../rules/playwright-consistent-component-attribute.md)
-
-Enable [`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
-Configure [`swift-no-unguarded-darwin-import`](../rules/swift-no-unguarded-darwin-import.md)
-to report unconditional Darwin imports in selected Swift test files.
-Configure [`queue-rate-limit-error-delay`](../rules/queue-rate-limit-error-delay.md)
-to require a positive delay duration when constructing or calling configured
-queue rate-limit errors.
 
 For `nextjs-no-caching`, `low` checks literal cache settings without constant
 propagation or configuration wrapper inference. Indirect settings follow the
@@ -318,9 +169,7 @@ assigned uppercase literals and partly literal URL values with a fixed host.
 `skipAnnotationScope: line` narrows integrity annotations to their own download
 line, or the next line for standalone comments; the default stays step-wide
 (file-wide for selected shell sources). Max effort also resolves literal step env
-URLs. Configure `shellSourceInclude` to opt into Git-tracked shell files and
-`strictSequencing: true` to require verification before each following payload
-transfer. Both options default off. The async Node check APIs use the same
+URLs. Both options default off. The async Node check APIs use the same
 configuration and findings.
 
 For `github-actions-download-integrity`, `low` skips assignment expansion for
@@ -343,8 +192,7 @@ and [`postgres-required-predicates`](../../plugins/no-mistakes/skills/no-mistake
 also support `low` with the bounded SQL helper subset. Unsupported shapes follow
 the shared unanalyzable policy; selected `.sql` files retain their existing
 analysis. See the [bounded helper contract](../postgres-facts/low-helper-recovery.md).
-Configure [SQLx executors](../configuration/rules.md#rust-sqlx-executors) for Rust
-or [Python executors](../configuration/rules.md#python-psycopg-executors) for Python.
+This includes [SQLx executors](../configuration/rules.md#rust-sqlx-executors) and [Python executors](../configuration/rules.md#python-psycopg-executors).
 The statement rules report findings at the Rust source line through the same
 `check --format json` output used for SQL files and TS/JS.
 
@@ -413,8 +261,7 @@ Kotlin, Elixir, Dart, Swift, and C# roots. The default stays TypeScript-only.
 `finite-set-consistency` supports `--effort low` for YAML sequences, YAML
 string selectors, and path-regex captures. Other extractor kinds follow the
 selected `unanalyzable` policy, and comparisons involving them are skipped;
-definite comparisons between supported sets still run. Use the default or
-`--effort max` to retain TypeScript, SQL-enum, and Markdown extraction. See
+definite comparisons between supported sets still run. See
 [finite-set-consistency](../../plugins/no-mistakes/skills/no-mistakes/references/rules/finite-set-consistency.md#effort).
 
 Opt-in [postgres-no-mutable-sql-registry](../rules/postgres-no-mutable-sql-registry.md)
@@ -435,8 +282,7 @@ assertion data or in production migrations outside those globs is not selected.
 
 The opt-in [postgres-json-relation-ids](../rules/postgres-json-relation-ids.md)
 rule reports JSON identifier keys without a same-row foreign key and unique
-fingerprint columns as non-failing advisories. Configure its patterns
-explicitly; with no options it reports nothing.
+fingerprint columns as non-failing advisories.
 
 Rules must be explicitly configured. See [no-mistakes rules](../rules/README.md)
 and [configuration](../configuration/README.md).
@@ -496,8 +342,7 @@ directive can hide some `incomplete` diagnostics, so even a report with no
 removing the directive. `invalid-disable-directive` identifies unknown
 or disabled rule names separately. Unreadable files in the audit scope produce
 an `unused-disable-directive` read-failure diagnostic at line 1 with
-`target: "unanalyzable"`. Set repository
-`reportUnusedDisableDirectives: report` to fail on these diagnostics. In
+`target: "unanalyzable"`. In
 `advise` mode, a new audit advisory also fails the check when an existing
 `baselineRatchet` has no matching entry. This includes duplicate-body
 suppressions recognized after JavaScript line terminators such as bare carriage
@@ -539,8 +384,6 @@ their independently declared fact demand.
 
 ## Declared runner config evidence
 
-Use `no-mistakes check --include-runner-config-deadlines --json` (or `--format yml`) to include `runnerConfigDeadlines`. This opt-in extends the existing prepared demand for explicit Vitest and Playwright config lists, including configs with no integration suites. It does not scan unrelated roots. Ordinary findings and failure behavior remain unchanged; the evidence does not affect the exit code by itself.
-
 Runner statuses distinguish `notRequested`, `prepared` (including an explicit empty config list), and `failed`. Config records contain projects or their retained failure diagnostic. Project case/hook/fixture slots distinguish `absent`, `known`, and `unknown`. Absence never supplies an SDK default; invalid numeric literals remain known, and opaque expressions retain their reason. Provenance contains declaration paths, optional half-open byte spans and ordered inheritance records. This is declared config evidence, not universal runtime timeout enforcement. See [prepared ownership](../architecture.md#public-declared-deadline-evidence).
 
 On Unix, `--verbose-timings` ends its diagnostics with
@@ -572,8 +415,7 @@ and a valid workflow without a checkout step is not a finding. See
 [checkout credential analysis](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-checkout-credentials.md#analysis).
 
 For `pull_request_target`, PR-head refs fail even with false persistence;
-unresolved refs/repositories use the shared policy. Configure `defaultBranch`
-in rule YAML for literal default-branch names. Separate credential and ref risks
+unresolved refs/repositories use the shared policy. Separate credential and ref risks
 can produce separate rows on one checkout.
 
 `container-image-policy` checks GitHub Actions workflows, composite actions, and configured Dockerfiles against `options.allowedRegistries` and optional `@sha256` digest pinning (`options.requireDigest`). See [container image policy](../rules/container-image-policy.md).
@@ -621,89 +463,6 @@ repository. An unconditional foreign root checkout invalidates all paths' readin
 Findings point to the local `uses:` line; see [the rule](../rules/github-actions-local-action-checkout.md)
 for sparse checkout coverage and suppression.
 
-Enable [`github-actions-run-command-policy`](../rules/github-actions-run-command-policy.md)
-with `options.commands` to require arguments or argument pairs and forbid
-argument patterns on configured commands inside workflow and composite-action
-`run` scripts and opt-in `shellFiles` standalone shell scripts. Unparsable
-commands (`eval`, dynamic command names, dynamic required flag values, or
-unterminated shell syntax) abstain with an advisory diagnostic by default.
-
-Enable [`github-actions-workflow-script-paths`](../rules/github-actions-workflow-script-paths.md)
-with `options.scriptDirs` to ensure repository scripts executed by a
-path-filtered workflow (directly or through a local composite action) fall
-inside that workflow's `paths` / `paths-ignore` filters. Unprovable triggers or
-dynamic script invocations abstain with an advisory diagnostic by default.
-
-Configure `options.actionCaps` (and optional `options.onlyConfiguredActions`) on
-[`github-actions-step-timeouts`](../rules/github-actions-step-timeouts.md) to
-enforce tighter per-action step timeout caps on setup actions.
-
-Enable [`dependabot-cooldown-policy`](../rules/dependabot-cooldown-policy.md)
-with `options.minimumDays` to require a cooldown on every applicable entry in
-`.github/dependabot.yml` and `.github/dependabot.yaml`; both files are checked
-when both exist. Configure PR limits, exclusion globs, and ecosystem exemptions
-as needed. Exempt ecosystems skip every check, including the PR limit.
-Unreadable or malformed input appears in the JSON `incomplete` list.
-
-Enable [`terraform-iam-no-undocumented-wildcards`](../rules/terraform-iam-no-undocumented-wildcards.md)
-to require narrower resources or a suppression in selected Terraform IAM Allow
-statements. Findings point to the opening line of the `resources` attribute.
-
-Enable [`no-cross-package-relative-imports`](../rules/no-cross-package-relative-imports.md)
-to report relative imports whose resolved targets cross declared workspace
-package boundaries. Select importing files with the rule's scope and path
-filters and allow specific package pairs with `options.allow`. Invalid allow
-entries exit 2. Computed imports and cross-package relative imports without a
-unique file target follow the shared `unanalyzable` policy (`advise` by default,
-`report`, or `ignore`); same-package relative paths are accepted from their
-normalized path.
-
-Enable [`bash-empty-array-nounset`](../rules/bash-empty-array-nounset.md) for
-scripts targeting Bash before 4.4 and
-[`zsh-readonly-parameter`](../rules/zsh-readonly-parameter.md) for zsh scripts.
-Both report shell source locations in `check` without invoking ShellCheck.
-
-Enable [`csp-allowed-origins`](../rules/csp-allowed-origins.md) to report
-third-party browser origins (`<script>`, `<img>`, `<link>`, `<iframe>`, media,
-`fetch`, `WebSocket`, `EventSource`, including protocol-relative `//host` and
-IPv6 literals) not allowed by the intersected CSP directives in
-`options.cspFiles` (with optional `options.selfOrigins` for `'self'`,
-`options.unanalyzable` for dynamic URLs, and module-level `const` string
-arrays joined or spread from the same file or one named import).
-
-Use [`test-no-duplicate-bodies`](../rules/test-no-duplicate-bodies.md) to find
-identical test bodies across selected files and strict statement prefixes
-within a suite.
-A missing literal include in the active scope fails configuration validation
-when the check has a complete file inventory.
-
-Enable [`vitest-default-excludes`](../rules/vitest-default-excludes.md) to catch
-literal `test.exclude` arrays that drop Vitest's discovery exclusions in the
-selected config (and its inline projects) or in `test`-shaped object literals
-inside config factory modules matched by `options.files`. Set `options.config`,
-`options.files`, or both, and optionally set `options.requiredGlobs` to replace
-the default required list.
-
-Enable [`vitest-project-policy`](../rules/vitest-project-policy.md) to check
-literal properties across declared Vitest projects. Its explicit `config` and
-`helpers` path/glob inputs bound source reads using the prepared visible-file
-inventory. Optional `requiredExcludeGlobs` requires those strings in each
-literal `test.exclude` array; an empty list and a missing `exclude` property
-leave that check silent. Optional `declared.forbiddenValues` and
-`declared.forbidLiteralKinds` check literal assignments in every object in
-those sources, including unimported helpers. Computed expressions remain
-allowed. Declared-only checks do not report dynamic projects as incomplete;
-unreadable or malformed selected sources and unresolved effective settings
-appear in the JSON `incomplete` list. Declaration sources honor each
-application's include/exclude filters and source suppressions. The rule never
-imports or executes Vitest configuration.
-
-Enable [`test-no-retries`](../rules/test-no-retries.md) and
-[`playwright-no-serial`](../rules/playwright-no-serial.md) to find retry and
-serial settings that can hide flaky tests. Run `no-mistakes check --root .
---format json` to see findings at the setting, call, or workflow step. Use the
-rule options to document exceptions and name shell test commands.
-
 PostgreSQL executor selection accepts `excludeExecutorNames` in rule options and
 `projects.<name>.postgres.executors`. Exclusions apply after replacement or
 default-plus-extra selection and suppress omitted-default warnings for those
@@ -711,9 +470,40 @@ names. `check` warns when an exclusion is not a default name or is never importe
 from the configured module and called in scoped files. See
 [executor selection](../configuration/rules.md#postgresql-executor-selection).
 
-Use [`lint-rule-enforcement`](../rules/lint-rule-enforcement.md) to verify
-error-level lint prerequisites for the selected JavaScript and TypeScript
-files. The JSON finding includes the lint rule in `target` and configuration
-path in `import`.
+## Related checks
 
-Configure [`test-correspondence`](../rules/test-correspondence.md) to check test location and the test's resolved subject within a package or crate.
+| Rule | Purpose |
+| --- | --- |
+| [`bash-empty-array-nounset`](../rules/bash-empty-array-nounset.md) | Guard expansions of potentially empty arrays in scripts targeting Bash before 4.4. |
+| [`complexity`](../rules/complexity.md) | Report functions and files over their complexity limits. Scores reflect `countOptionalChaining` and the exceptions recorded in `baselineFile`. |
+| [`coverage-patch`](../rules/coverage-patch.md) | Require LCOV coverage on changed lines. |
+| [`crap`](../rules/crap.md) | Flag high per-function change risk using complexity and LCOV line coverage. |
+| [`csp-allowed-origins`](../rules/csp-allowed-origins.md) | Identify origins missing from the Content Security Policy in `cspFiles`. |
+| [`dependabot-cooldown-policy`](../rules/dependabot-cooldown-policy.md) | Require a minimum cooldown on Dependabot update entries. |
+| [`duplication`](../rules/duplication.md) | Find repeated JavaScript and TypeScript code using prepared tokens. |
+| [`forbidden-dependencies`](../rules/forbidden-dependencies.md) | Prevent configured files/modules from depending on forbidden targets. |
+| [`github-actions-no-required-pr-path-filters`](../rules/github-actions-no-required-pr-path-filters.md) | Keep configured required PR workflows free of trigger-level path filters. |
+| [`github-actions-run-command-policy`](../rules/github-actions-run-command-policy.md) | Enforce configured required and forbidden arguments on commands in `run` scripts. |
+| [`github-actions-step-timeouts`](../rules/github-actions-step-timeouts.md) | Require bounded timeouts on executable workflow steps. |
+| [`github-actions-workflow-script-paths`](../rules/github-actions-workflow-script-paths.md) | Require repository scripts invoked by path-filtered workflows to fall inside their `paths` filters. |
+| [`lint-rule-enforcement`](../rules/lint-rule-enforcement.md) | Verify error-level lint prerequisites for each selected source file. |
+| [`no-cross-package-relative-imports`](../rules/no-cross-package-relative-imports.md) | Report relative imports that cross a declared workspace package boundary. |
+| [`package-json-export-target-prefix`](../rules/package-json-export-target-prefix.md) | Require the `./` prefix on selected Node package export targets. |
+| [`playwright-no-serial`](../rules/playwright-no-serial.md) | Report Playwright settings that force serial execution. |
+| [`postgres-explain-write-rollback`](../rules/postgres-explain-write-rollback.md) | Flag executing PostgreSQL write plans that can persist in standalone scripts. |
+| [`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md) | Report pool queries and external calls while a node-postgres client is held, including branches, loops, try/finally, and helpers. |
+| [`postgres-lock-reason`](../rules/postgres-lock-reason.md) | Require a `lock-reason:` comment naming `prevents:` and `writer:` on configured PostgreSQL locks. |
+| [`postgres-table-shape`](../rules/postgres-table-shape.md) | Require a configured column, key, and trigger shape for named tables. |
+| [`queue-no-enqueue-in-transaction`](../rules/queue-no-enqueue-in-transaction.md) | Report independently durable publishes before a configured transaction closes. |
+| [`queue-rate-limit-error-delay`](../rules/queue-rate-limit-error-delay.md) | Require a positive delay when constructing or calling a configured rate-limit error. |
+| [`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) | Keep native buttons and links as separate controls. |
+| [`swift-no-unguarded-darwin-import`](../rules/swift-no-unguarded-darwin-import.md) | Gate Apple-only imports in portable Swift test sources. |
+| [`terraform-iam-no-undocumented-wildcards`](../rules/terraform-iam-no-undocumented-wildcards.md) | Explain literal wildcard resource grants in Terraform IAM policy statements. |
+| [`test-correspondence`](../rules/test-correspondence.md) | Check test location and subject within a package or crate. |
+| [`test-no-duplicate-bodies`](../rules/test-no-duplicate-bodies.md) | Find repeated or strict-prefix test bodies in configured test files. |
+| [`test-no-retries`](../rules/test-no-retries.md) | Cap retries declared in test runners and supported GitHub Actions steps. |
+| [`vitest-default-excludes`](../rules/vitest-default-excludes.md) | Report missing default exclusions in root and inline project arrays in the config files selected by `options.files`. |
+| [`vitest-project-policy`](../rules/vitest-project-policy.md) | Report inconsistent project properties and missing exclusions from `requiredExcludeGlobs`. |
+| [`zsh-readonly-parameter`](../rules/zsh-readonly-parameter.md) | Reserve `status` for the zsh exit status. |
+| [`workflow-topology-policy`](../rules/workflow-topology-policy.md) | Report forbidden workflow events, activity types and secret inheritance. |
+| [`assert-no-fetch`](../rules/assert-no-fetch.md) | Report fetches in selected React components. |

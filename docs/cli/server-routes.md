@@ -7,16 +7,4 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
 
-```sh
-no-mistakes server routes --format json
-no-mistakes server routes /api/users --format human
-```
-
-Use this to confirm static route ownership without starting the server.
-The reported `route` and `rawPath` values keep their existing normalization
-for optional and repeating parameters. In `server edges` and `server contracts`,
-client matching uses the complete route pattern for optional and repeating
-parameters (`:name?`, `:name*`, `:name+`), while the reported `route` stays
-normalized.
-
 Node APIs: `serverRoutes(options)` and `serverRouteList(options)`.

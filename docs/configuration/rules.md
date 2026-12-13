@@ -2,29 +2,9 @@
 
 Configured rules are reusable applications, not a single ESLint-style map.
 
-```yaml
-rules:
-  - name: web-public-api
-    rule: unique-exports
-    projects: [web]
-    include: ["src/**/*.ts"]
-    exclude: ["src/generated/**"]
-    message: Keep exports unique so agents can trace symbols.
-```
-
 Common fields: `name`, `rule`, `message`, `enabled`, `projects`, `tests`,
 `scope`, `include`, `exclude`, `severity`, `reportUnusedAllowEntries`, and
 rule-specific `options`.
-
-Config loading rejects any other key on a rule entry, so a misspelled or
-unsupported key never passes by being ignored. The error names the rule, the
-key and the file line, and lists the supported keys:
-
-```text
-.no-mistakes.yml:4: rules[0] (rule `banned-paths`) has unknown key `level`.
-Supported keys: name, rule, message, enabled, projects, tests, scope, include,
-exclude, options, severity, reportUnusedAllowEntries. ...
-```
 
 YAML merge keys (`<<: *base`) are not supported on rule entries: `<<` is
 rejected as an unknown key, and the error adds a hint to write the shared keys
@@ -35,22 +15,13 @@ out on each entry instead.
 `severity: error | advisory` defaults to `error`, which fails `check` when the
 rule reports findings. At `advisory` the findings are still reported, in the
 `advisories` list and the `advisory` lines of human output. New advisories can
-fail the check when the [baseline ratchet](baseline-ratchet.md) is enabled. Use it to stage a rule on a repository that is not
-clean yet: enable it as `advisory`, burn the findings down, then remove the key
-or set `error`. Any other value is a config error listing `error` and
+fail the check when the [baseline ratchet](baseline-ratchet.md) is enabled. Any other value is a config error listing `error` and
 `advisory`.
 
 Advisory changes whether a finding fails the run, not whether it matters. An
 exit code of 0 does not mean the code is clean. A finding can point at a real
 bug, so read the flagged code, not only the rule's message, and fix or suppress
 what the `advisories` list reports in the code you are changing.
-
-```yaml
-rules:
-  - rule: unique-exports
-    scope: repository
-    severity: advisory
-```
 
 Severity applies to the findings the rule puts in the `rules` and `codebase`
 sections of the check report. Disable directives suppress an advisory rule's
@@ -96,27 +67,22 @@ documented defaults.
 
 Rule-specific `options.include` and `options.exclude` can have different
 selection semantics. For example, Storybook's `options.include` explicitly adds
-project-relative components alongside export-kind selections. Use a top-level
-`include` to restrict the entire Storybook application; see
-[`require-storybook-stories`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/require-storybook-stories.md#options-and-defaults).
+project-relative components alongside export-kind selections.
 
 [`complexity`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/complexity.md#options-and-defaults) caps per-function McCabe
 cyclomatic complexity for TS/JS (from the shared `oxc` parse) and Rust (`syn`).
-Configure `options.max` (default `15` per function) and optional `options.fileMax`
-(sum of all function scores). Ordered `options.thresholds` use `paths` and
-either or both positive limits. The first match for each limit wins.
+Separate limits apply to individual functions and file totals.
 The committed `options.baselineFile` stores `fileTotals` separately from
 function `entries`. Inline `options.exceptions` apply to functions only.
 `options.countOptionalChaining` defaults to `false`.
 
 [`coverage-patch`](../rules/coverage-patch.md) checks the instrumented changed
 lines using a Git base and merged LCOV inputs. By default, `aggregate: diff`
-checks `min` once across each rule entry’s files. Set `aggregate: file` under
-`options` to keep the previous per-file threshold.
+checks `min` once across each rule entry’s files.
 
 [`crap`](../rules/crap.md) combines complexity with the merged LCOV files in
 `options.lcovFiles`. Its score ceilings use `max`, first-match `thresholds`,
-`baselineFile`, and `exceptions`. Choose project, file, or diff scope.
+`baselineFile`, and `exceptions`.
 
 [`duplication`](../rules/duplication.md) supports per-folder line and similarity thresholds, baselines, and exceptions.
 
@@ -131,15 +97,6 @@ the import specifier recorded in the canonical graph. Explicit targets retain
 their existing matching rules. With neither explicit single targets nor a
 single-export pattern, the rule reports nothing.
 
-```yaml
-rules:
-  - rule: no-single-enqueue-in-loop
-    options:
-      singleExportPattern: "^enqueue[A-Z]"
-      bulkExportPattern: "^enqueueBulk"
-      moduleGlobs: ["./queue/**"]
-```
-
 [`queue-rate-limit-error-delay`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/queue-rate-limit-error-delay.md#options-and-defaults)
 requires a positive delay duration when constructing or calling configured
 rate-limit error exports (`options.targets` with `module`, `export`, and either
@@ -150,33 +107,16 @@ empty `targets` fail at configuration load (exit `2`). Spreads, non-closed
 objects, opaque escapes, and unresolved matching callees route through
 `options.unanalyzable` (`report` by default; `advise` emits advisories).
 
-```yaml
-rules:
-  - rule: queue-rate-limit-error-delay
-    scope: repository
-    options:
-      targets:
-        - module: glide-mq
-          export: Worker.RateLimitError
-          instanceDelayProperty: delayMs
-        - module: glide-mq
-          export: GroupRateLimitError
-```
-
 [`queue-no-enqueue-in-transaction`](../rules/queue-no-enqueue-in-transaction.md)
 uses `options.transactions` to select callback APIs by `module`, `export`, and
-zero-based `callbackArgument`. Use `options.beginTransactions` to select APIs
-that return scoped handles by `module` and `export`. Configure one or both
-transaction styles. `options.publishers` names independently durable queue
-publishes by `module` and `export`. Use repository scope and narrow it with
-`include` and `exclude`.
+zero-based `callbackArgument`. `options.publishers` names independently durable queue
+publishes by `module` and `export`.
 
 [`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)
 uses `options.transactionHelpers` (`module`, `export`, `callbackArgument`, and
 `poolArgument`) to identify transaction callbacks holding a node-postgres client,
 and optional `options.extraModules` for additional modules whose `Pool` export
-counts like `"pg"`. Use repository scope and narrow it with `include` and
-`exclude`.
+counts like `"pg"`.
 
 [`forbidden-dependencies`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-dependencies.md#glob-semantics)
 accepts file/directory/glob `options.roots` and `options.excludeRoots`, plus
@@ -255,8 +195,7 @@ PostgreSQL member calls whose imported receiver type comes from the configured
 executor module but is missing from `executorTypeNames` also use this shared
 policy: for failing rules `report` fails, while `advise` emits a non-failing
 advisory and `ignore` stays silent. The grouping rule keeps its advisory-only
-mapping described above. Add the named type to the executor list and use a supported explicitly
-typed parameter, for example `function run(client: PoolClient) { ... }`. Merely
+mapping described above. }`. Merely
 configuring a type does not prove a complex receiver. The policy does not promote
 unresolved calls into executed SQL.
 
@@ -264,8 +203,7 @@ unresolved calls into executed SQL.
 requires nonempty `options.testGlobs` and optionally accepts
 `options.helperRoots`. These globs explicitly select the test and helper files
 whose executed SQL is checked; there is no inferred test convention or
-`sqlInclude` path scan. Configure executor identities through the rule or
-inherit them from a selected project's `postgres` block. The rule uses the
+`sqlInclude` path scan. The rule uses the
 shared `unanalyzable` policy and accepts the legacy `unanalyzableSql` spelling.
 
 `postgres-bounded-statements` also accepts application-local `options.viewBounds`,
@@ -396,16 +334,9 @@ require a companion rule.
 also supports `low`: it checks literal HTML IDs and routes other ID expressions
 through the selected unanalyzable policy. This remains independent of
 `tests.playwright.selectors.htmlIds`, which controls coverage analysis.
-Use rule scope and path filters to select the type re-export statements or JSX callers to check. The shared graph supplies the target modules. Both rules default to `unanalyzable: advise`. [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../rules/playwright-consistent-component-attribute.md)
+The shared graph supplies the target modules. Both rules default to `unanalyzable: advise`. [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../rules/playwright-consistent-component-attribute.md)
 
-[`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
-
-Use the opt-in [`swift-no-unguarded-darwin-import`](../rules/swift-no-unguarded-darwin-import.md)
-rule on portable SwiftPM test targets. It defaults to `Darwin` and skips
-non-test targets and Xcode/XcodeGen app projects without `Package.swift`. A
-`platforms:` list only sets deployment floors, so Apple-only packages are
-still checked. Set `options.modules` to opt into wider Apple-only module
-lists (such as `[Darwin, Security, UIKit, AppKit]`).
+[`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) checks native control nesting in selected JSX and TSX files. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
 [`nextjs-no-caching`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-no-caching.md#effort) supports `low`:
 check literal fetch options, route segment exports, and directly exported
@@ -441,7 +372,7 @@ Every TypeScript, SQL-enum, and Markdown extractor kind is reported through the
 shared `options.unanalyzable` policy. Comparisons involving an unsupported set
 do not run, including when its residual is ignored or suppressed; `minSize` is
 not applied to an unsupported extraction. Supported-set mismatches remain
-findings. Use `effort: max` (the default) to preserve all extractor kinds.
+findings.
 
 For `unconstructed-error-class`, unresolved constructor targets and otherwise-unused
 classes with unresolved constructors or statically named unresolved bases produce
@@ -510,11 +441,6 @@ blocking under every policy. Rust syntax failures are reported only when
 `rust-no-inline-allows` sees the substring `allow`, or `rust-no-inline-tests`
 sees both substrings `cfg` and `test`; otherwise those AST checks skip parsing.
 
-Enable `no-mistakes-config` alongside the Rust source rules to check that
-their explicit `options.roots` paths exist in the tracked tree. A misspelled
-root can leave an application with no source files to check. Use literal
-paths for `roots` and the application's `include` field for glob filters.
-
 The workflow rules `github-actions-action-timeout-pair`,
 `github-actions-docker-host-ports`, `github-actions-download-integrity`,
 `github-actions-no-poll-wait-job`, `github-actions-pr-diff-range`, and
@@ -573,9 +499,7 @@ errors remain failures under every policy. See its
 [Effort section](../../plugins/no-mistakes/skills/no-mistakes/references/rules/declared-payload-compatibility.md#effort).
 
 For [`github-actions-job-permissions`](../rules/github-actions-job-permissions.md),
-`options.requireWorkflowPermissions` defaults to `false`. Enable it to
-require an explicit workflow-level permissions declaration, even when all
-jobs declare their own scopes. Optional `options.defaultCeiling` (default: unset)
+`options.requireWorkflowPermissions` defaults to `false`. Optional `options.defaultCeiling` (default: unset)
 and `options.ceilings` (default: `{}`) enforce a least-privilege permission
 ceiling (`none`, `read`, `write` per scope, with omitted scopes capped at
 `none`) per workflow or `workflow#job`, resolving `read-all` and `write-all`
@@ -592,31 +516,6 @@ For [`github-actions-consistent-action-pins`](../rules/github-actions-consistent
 `options.excludePaths` defaults to `[]` and skips matching workflow or
 composite action paths before comparing commit SHAs across files. Read and YAML
 parse failures follow `options.unanalyzable`.
-
-For [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md),
-`options.rejectJobAtOrAboveStepSum` defaults to `false`. Enable it to require a
-job timeout below the sum of at least two steps' supported literal timeout
-bounds; missing or unsupported step bounds make the sum unprovable and skip
-that check. This option is independent of caps and `allow` entries.
-The rule also supports [`effort: low`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-job-timeouts.md#effort).
-For example, configure an enabled step-timeouts partner over the same workflows
-with no step `allow` entries, then cap steps at five minutes and jobs at ten:
-
-```yaml
-rules:
-  - rule: github-actions-step-timeouts
-    scope: repository
-    options:
-      include: [".github/workflows/**/*.yml"]
-      maxMinutes: 5
-  - rule: github-actions-job-timeouts
-    scope: repository
-    options:
-      include: [".github/workflows/**/*.yml"]
-      effort: low
-      maxMinutes: 10
-      rejectStepExceedingJob: true
-```
 
 The step rule certifies a bound for executable steps. For jobs with a literal
 timeout at least that bound, the job rule can skip the redundant per-step
@@ -645,7 +544,7 @@ dynamic command names, dynamic `sh -c`, dynamic required flag values, or
 unterminated shell syntax) abstain
 with a diagnostic governed by `options.unanalyzable` (default `advise`). Invalid
 options fail early at config load with exit code 2. See
-the [run command policy](../rules/github-actions-run-command-policy.md#options-and-defaults).
+the [run command policy](../rules/github-actions-run-command-policy.md).
 
 For [`github-actions-workflow-script-paths`](../rules/github-actions-workflow-script-paths.md),
 `options.scriptDirs` defaults to `[]` (opt-in, reports nothing until configured)
@@ -679,10 +578,6 @@ defaults to workflow `.yml` and `.yaml` files and to
 `.github/actions/**/action.yml` and `.github/actions/**/action.yaml`. See the
 [action input policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-action-input-policy.md#options-and-defaults).
 
-Enable [`github-actions-cache-setup-policy`](../rules/github-actions-cache-setup-policy.md)
-with `caches` to require an ordered authored key template or `setup` to
-cap deadlines by action family.
-
 For [`github-actions-action-timeout-pair`](../rules/github-actions-action-timeout-pair.md),
 enable `options.nestedBelowStepTimeout` and name the action input with
 `options.nestedInput` to require the action's own deadline in seconds to be
@@ -697,43 +592,6 @@ which reports nothing. Workflow, job, step and composite `runs.steps` scopes are
 read. A required value written as `${{ }}` cannot be judged statically and
 follows `options.unanalyzable` (default `advise`). See the
 [env policy options](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-env-policy.md#options-and-defaults).
-
-Use [`container-image-policy`](../rules/container-image-policy.md) to enforce
-`options.allowedRegistries` and optional `options.requireDigest` across GitHub
-Actions workflows, composite actions, and `options.dockerfileGlobs` Dockerfiles.
-Configure `options.allowedExpressions` for approved `${{ ... }}` workflow
-expressions and `options.excludePaths` for excluded files; unresolved arguments
-or unlisted expressions follow `options.unanalyzable`.
-
-Use [`dependency-license-policy`](../rules/dependency-license-policy.md) to
-evaluate a local `pnpm licenses list --json` report at `options.inputPath`
-against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`,
-`options.licenseAliases`, and reasoned `options.exceptions`, with
-`options.reportStaleExceptions` (default `true`). Enable
-`options.rejectCustomLicenseReferences` (default `false`) to reject custom SPDX
-license or addition references even in an optional branch.
-`options.exactExceptionRequirements` preserves `+` and `WITH` when matching
-exceptions. `options.allowDeprecatedLicenseIds` accepts deprecated SPDX IDs
-and legacy GNU `+` syntax. Both default to `false`. Missing, unreadable, or
-malformed JSON input follows `options.unanalyzable`.
-
-Use [`docker-build-secrets`](../rules/docker-build-secrets.md) to report secrets
-matching `options.secretNames` or `${{ secrets.* }}` expressions (controlled by
-`options.reportSecretExpressions`) reaching Docker image layers via
-`with.build-args` on `options.buildPushActions`, CLI `--build-arg`, or
-Dockerfile `ARG`/`ENV` in `options.dockerfileGlobs` (excluding
-`options.excludePaths`). Unanalyzable inputs follow `options.unanalyzable`.
-
-Use [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reusable-workflow-permissions.md)
-to check the grants of jobs that call local reusable workflows. It follows the
-shared `options.unanalyzable` policy when it cannot compare grants.
-
-Use [`github-actions-runner-policy`](../rules/github-actions-runner-policy.md)
-to enforce `allowedLabels`, `requiredJobs`, per-workflow `exactLabelJobs`
-(`ci.yml:test`), and `restrictedLabels` (`disallowServices`,
-`disallowedActionPrefixes`) across `.github/workflows/` files. It resolves
-static `strategy.matrix` `runs-on` candidates, rejects `runs-on` arrays, and
-routes unresolved dynamic `runs-on` expressions through `unanalyzable`.
 
 For [`github-actions-checkout-credentials`](../rules/github-actions-checkout-credentials.md),
 `options.assumeWriteWhenUnspecified` defaults to `false`. Leave it off unless
@@ -757,22 +615,11 @@ lists it.
 
 For [`github-actions-pr-diff-range`](../rules/github-actions-pr-diff-range.md),
 listing the rule turns on the default pull-request diff-range and `merge_group`
-checks. Set `options.requireConsistentRevisionPairs: true` to enforce
-consistent base/merge and base/head revision pairs across `git diff` ranges
-(tracking `actions/checkout` `with.ref`, including `HEAD^1 HEAD` on
-`merge_group` checkouts), and configure `options.revisionPairs` with
-`{ baseEnv, headEnv }`, `{ baseInput, headInput }`, or `{ baseFlag, headFlag }`
-entries to check env vars, `with:` inputs, or CLI flags.
+checks.
 `options.unanalyzable: report | advise | ignore` defaults to `advise` when
 either option is enabled, covering unresolved checkout refs, dynamic revisions,
 non-mapping or YAML-merged `env:` / `with:` blocks for configured pairs, and
 invalid workflow YAML. The rule stays off until a configuration lists it.
-
-Set `options.workflows` to a required non-empty list of exact repository-relative
-paths directly under `.github/workflows` for workflows that supply required PR
-checks. Omitting `options.workflows`, passing an empty list, or passing a
-non-literal path fails configuration validation early with exit status 2.
-See [`github-actions-no-required-pr-path-filters`](../rules/github-actions-no-required-pr-path-filters.md).
 
 For [`github-actions-vitest-project-selection`](../rules/github-actions-vitest-project-selection.md),
 `options.projects` defaults to none. Each entry names a Vitest `project`, the
@@ -828,8 +675,7 @@ Configured types alone do not prove every receiver shape. Calls through class
 fields or constructor parameter properties (`this.db.query`), typed object
 parameters (`ctx.db.query`), and typed array elements (`clients[0].query`) remain
 unanalyzable when executor ownership is unresolved. They follow the selected
-`unanalyzable` policy, including at low effort. Use a supported explicitly typed
-parameter to make the receiver eligible for SQL analysis.
+`unanalyzable` policy, including at low effort.
 
 `postgres-no-unbounded-sql-identifier` also supports [low effort](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-unbounded-sql-identifier.md#effort). It checks direct SQL literals and templates, one lexical const, and bounded helpers that forward SQL, a configured executor, or executor options. Unsupported syntax follows the shared unanalyzable policy. No partner rule is required.
 
@@ -878,8 +724,7 @@ uses replayed column types and optional observed index evidence. It requires
 explicit executor selection (`importSpecifier` or `executorNames`). Use
 `executorNames: []` for SQL files only.
 It supports `effort: low` for literal SQL and the common `unanalyzable` policy.
-Set `options.checkTransformedJoins: true` to check comparisons whose operands
-wrap columns from different input relations. The option defaults to `false`.
+The optional transformed join check also covers comparisons whose operands wrap columns from different input relations.
 See [transformed joins](../rules/postgres-no-transformed-uuid-predicates.md).
 
 ### Coverage producer assertion ownership
@@ -899,14 +744,6 @@ For [`github-actions-max-inline-script-lines`](../rules/github-actions-max-inlin
 `maxLines` is a positive integer (default `10`). It counts non-blank body lines (joining backslash continuations),
 including folded YAML scalars, in workflow/composite `run` and github-script bodies.
 
-```yaml
-rules:
-  - rule: github-actions-max-inline-script-lines
-    scope: repository
-    options:
-      maxLines: 3
-```
-
 For [`github-actions-cache-key-policy`](../rules/github-actions-cache-key-policy.md),
 `caches` lists each portable cache `path`, the `lockfile` that must be digested, and the
 `keyParts` expression fragments (such as `runner.os`) that the key must contain.
@@ -918,7 +755,7 @@ be configured.
 `forbidBroadHashFiles: true` to report broad literal `hashFiles` patterns in `key` and
 `restore-keys` on configured `actions/cache` steps (`setup-*` `cache-dependency-path` and other
 actions are out of scope; a single `**/` before the basename of any configured cache's lockfile
-passes). Use `allowedHashFilesPatterns` to exempt specific argument strings.
+passes).
 A cache path outside `caches` and `forbiddenPaths` is silent. A cache step whose `with.path` is a
 YAML alias (`*alias`) resolving to a configured `caches` or `forbiddenPaths` path produces one
 line-1 alignment finding; an alias resolving outside `caches` and `forbiddenPaths` stays silent. `matrix.os` does not satisfy `runner.os`, and neither does a quoted
@@ -957,26 +794,6 @@ name is not an expansion, and a quoted piece of a redirect name stays part of th
 Mentioning that
 variable is not a write. A local `uses: ./...` composite action
 counts when its declared output reads a proven `run` step in that action.
-
-```yaml
-rules:
-  - rule: github-actions-cache-key-policy
-    scope: repository
-    options:
-      rejectRestoreKeys: true
-      allowHashFiles: true
-      forbidBroadHashFiles: true
-      allowedHashFilesPatterns: ["generated/**"]
-      forbiddenPaths:
-        - ~/.local/share/example-store
-      forbiddenPathsMessage: Do not cache the package store; delete this cache step.
-      caches:
-        - path: .cache/widgets
-          lockfile: widgets.lock
-          keyParts:
-            - runner.os
-            - runner.arch
-```
 
 ### Content-Security-Policy allowed origins
 
@@ -1018,8 +835,7 @@ It supports the shared `options.unanalyzable` policy (`report` by default, `advi
 ### Workspace package relative imports
 
 [`no-cross-package-relative-imports`](../rules/no-cross-package-relative-imports.md) uses declared workspace
-package ownership. Enable it with the normal rule scope and select the importing
-files with the shared `include` and `exclude` filters. To adopt it gradually,
+package ownership. To adopt it gradually,
 use `options.allow` entries with `importer` and `target` globs over
 declared package names, and `options.unanalyzable` (default `advise`, inheriting
 repository-level `unanalyzable`) to route computed or unresolved cross-package
@@ -1029,10 +845,7 @@ imports.
 
 [`dependabot-cooldown-policy`](../rules/dependabot-cooldown-policy.md) is opt-in
 and checks `.github/dependabot.yml` and `.github/dependabot.yaml`; if both
-exist, it checks both. Set the required nonnegative integer
-`minimumDays` floor. Use `requireOpenPullRequestsLimit` to require an explicit
-PR limit, `allowedCooldownExcludes` to restrict cooldown exclusions to whole-value
-globs, and `exemptEcosystems` to skip entries for exact ecosystem names.
+exist, it checks both.
 
 ### pnpm release-age exemptions
 
@@ -1043,7 +856,7 @@ active package names that start with `acme-cli-`. Both pnpm
 `minimumReleaseAgeExclude` and Dependabot npm `cooldown.exclude` accept
 the same patterns. Each exclusion glob must cover a registered permanent
 package and stay within the permanent registry for all matching lockfile
-packages. Use exact `package@version` selectors for temporary exemptions.
+packages.
 
 ### Vitest project properties
 
@@ -1066,10 +879,7 @@ values as incomplete. Config is never executed.
 ### Test retries and serial execution
 
 [`test-no-retries`](../rules/test-no-retries.md) caps literal retries in Vitest,
-Playwright, Jest, and supported GitHub Actions steps. Set `options.maxRetries`
-to set the cap, `options.testCommands` to identify test command prefixes in
-workflow scripts, and `options.files` to select Playwright config factory
-modules. [`playwright-no-serial`](../rules/playwright-no-serial.md)
+Playwright, Jest, and supported GitHub Actions steps. [`playwright-no-serial`](../rules/playwright-no-serial.md)
 checks literal Playwright settings that force serial execution. Each rule
 accepts `options.fixtures` entries (`{ module, export }`) naming repository
 exports treated as Playwright's `test` when a wrapper cannot be followed
@@ -1094,8 +904,7 @@ SQLx paths and unambiguous `sqlx::` paths such as `sqlx::query("SELECT id FROM a
 `sqlx::query!("SELECT id FROM accounts LIMIT 10")`. A file's explicit
 `use sqlx as db` and `use sqlx::query as run` imports work in that module,
 including grouped imports and `use sqlx::{self, …}`. Inline modules resolve
-their own imports. Configure the original function or macro name
-in `executorNames`. The inline `query_as!` variants read SQL after the
+their own imports. The inline `query_as!` variants read SQL after the
 output type. Other supported inline query macros read SQL first.
 
 The extractor skips relative names when an import or a same-name binding
@@ -1104,7 +913,7 @@ import can obscure all relative names in that scope. The extractor does not
 expand macros, follow re-exports across files, or read files named by the
 `query_file!` family.
 A confirmed call whose SQL argument cannot be recovered follows the rule's
-`unanalyzableSql` policy. Use an ordinary or raw Rust string literal. Inline
+`unanalyzableSql` policy. Inline
 SQLx macros also accept strings joined with `+`. Findings point to the
 source line of the contributing literal.
 Findings on raw multiline literals point to the Rust line with the SQL token.
@@ -1116,49 +925,11 @@ to PostgreSQL calls when the application also uses SQLx with another backend.
 
 <!-- cspell:ignore psycopg -->
 
-Configure `importSpecifier: psycopg`, `executorNames: [execute]`, and an
-`include` matching the Python sources. Use `effort: max` for the statement
-checks with a low-effort mode. The Python frontend follows explicit Psycopg 3
-imports, direct `connect` calls, simple and annotated assignments, and connection,
-cursor, or transaction context managers in the same straight-line scope. A
-transaction block retains unchanged bindings on exit. Unrelated augmented
-assignments and deletions preserve receiver proof. An assertion preserves
-unchanged bindings while its expressions are visited. The analyzer visits calls
-inside expressions, including comprehensions and Python 3.12 f-string
-interpolations. It visits statement headers, including conditions, iterables,
-context expressions, exception types, match guards, decorators, defaults, and
-annotations. Import the driver inside each function or method to analyze its
-body. Calls on arbitrary parameters, module-global imports used from a
-function, and receivers reassigned to an unknown value have no executor proof.
-
 The analyzer visits function and class definitions inside `if`, `try`, `with`,
 `for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
 body and derives proof from imports and assignments inside it.
 
-Pass a literal SQL string as the only argument or as `query=`. Adjacent
-string literals and triple-quoted plain strings retain physical line reporting.
-Dynamic SQL, multiline escape
-sequences without a direct source map, and calls with Psycopg bind arguments
-follow the rule's `unanalyzableSql` policy. The frontend does not translate
-Psycopg bind markers or infer driver types across function boundaries. Python
-files rejected by the parser appear under incomplete analysis alongside findings
-from the other files.
-
 ### PostgreSQL executor selection
-
-For every PostgreSQL rule accepting `executorNames`, that option **replaces**
-the default `[query, read, write]` list. For example,
-`executorNames: [readPool, writePool]` excludes `read`, `write`, and `query`.
-Use `extraExecutorNames` to extend the defaults instead:
-
-```yaml
-rules:
-  - rule: postgres-require-query-annotation
-    scope: repository
-    options:
-      importSpecifier: "@example/db"
-      extraExecutorNames: [readPool, writePool]
-```
 
 This selects `query`, `read`, `write`, `readPool`, and `writePool` from the
 configured module. Setting both `executorNames` and `extraExecutorNames`,
@@ -1192,11 +963,6 @@ Configured factory/type receivers still use their independent selection.
 The same options and mutual exclusion apply to
 [`projects.<name>.postgres.executors`](projects.md#postgresql-scope). Declare
 selection there when a rule inherits a project PostgreSQL scope.
-
-Use `postgres-sql-statement-policy.options.bannedClauses` to ban specific
-PostgreSQL clauses independently of whole statement kinds or setting names.
-The list defaults to `[]` and accepts `create-extension-version` and
-`drop-cascade`. See the [statement policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-statement-policy.md#options-and-defaults).
 
 [`postgres-lock-written-rows-only`](../rules/postgres-lock-written-rows-only.md)
 is opt-in and inherits the selected PostgreSQL executor scope. Its `checks`
@@ -1238,8 +1004,7 @@ callers cannot establish that proof either.
 [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 uses an optional `schemaCatalogPath`, explicit `columns` entries with `pattern`,
 integer `types`, and `require: non-negative`, plus reasoned `allow` column
-exceptions. Use application-level `severity: advisory` for adoption; the default
-error severity enforces failures.
+exceptions.
 
 These schema rules use migration SQL selected by root `postgresCatalog.sqlInclude`
 or project PostgreSQL `sqlInclude`. An optional `schemaCatalogPath` supplies a
@@ -1292,15 +1057,12 @@ dynamic read-only settings.
 [`postgres-grouping-not-aggregation`](../rules/postgres-grouping-not-aggregation.md)
 is opt-in and always advisory, even when severity is omitted. Explicit severity
 must be `advisory`. It uses migration-derived key constraints and optional
-observed unique indexes. Its advisory `target` identifies the shape. Use ordinary disable
-comments for source exceptions supported by a plan and benchmark.
+observed unique indexes. Its advisory `target` identifies the shape.
 
 [`postgres-no-duplicate-keyed-lookups`](../rules/postgres-no-duplicate-keyed-lookups.md)
 is opt-in and off by default. It flags repeated joins and correlated scalar
 subqueries that look up the same relation on the same normalized key within one
-SQL statement. Use standard PostgreSQL executor selection for embedded TS/JS
-queries and `sqlInclude` for standalone `.sql` files; unanalyzable SQL follows
-the shared `unanalyzable` policy (default `report`). It uses replayed view
+SQL statement. It uses replayed view
 definitions, an optional catalog supplement, or explicit `views.plain` and
 `views.materialized` lists to classify view reads.
 `views.namePattern` sends matching relations of unknown kind through `unanalyzable`.
@@ -1314,9 +1076,7 @@ clears an earlier `Array.from` length. `threshold` has no default: omitting it r
 scope lists default to `[]`. When `eachCalls` names a callee, numeric elements
 are cardinalities for scale or size tables. A cardinality equal to the threshold is allowed.
 An exact exemption is allowed even when it is larger. `eachTableMode` defaults
-to `per-element`. Use `all-elements` to report once for a flat numeric array
-or an array of all-numeric row tuples when it contains at least one numeric
-cell and every cell is a non-exempt integer greater than the threshold.
+to `per-element`.
 Holes are skipped.
 
 ## PostgreSQL lock inventory baseline
@@ -1346,18 +1106,29 @@ PostgreSQL lock-site projection (row locks, `LOCK TABLE`, `pg_advisory*` /
 `pg_try_advisory*`, and configured `helpers`) without repeating SQL extraction
 when paired with `postgres-lock-inventory`. It defaults to `severity: advisory`
 so missing or incomplete `lock-reason:` comments report without failing `check`
-until raised to `severity: error`. Use `options.marker` to choose the comment
-prefix and `options.maxUnmarked` to allow a bounded number of missing markers
-per application. `options.unanalyzable` (`report`, `advise`,
+until raised to `severity: error`. `options.unanalyzable` (`report`, `advise`,
 or `ignore`; default `advise`) controls unresolved SQL, parse errors, stored
 routine bodies, and unresolved executor receivers.
 
 ### Lint rule enforcement
 
 Opt in once per lint scope with
-[`lint-rule-enforcement`](../rules/lint-rule-enforcement.md). Set `linter` to
-`oxlint` or `eslint`, `configFile` to the repository-relative config path, and
-`requiredRules` to the rule IDs to verify. The application include and exclude
+[`lint-rule-enforcement`](../rules/lint-rule-enforcement.md). The application include and exclude
 filters select the files over which the guarantee is checked.
 
-Use separate [`test-correspondence`](../rules/test-correspondence.md) applications to select a language profile, scope, test naming patterns, and enabled checks. A `baselineFile` acknowledges exact existing findings during rollout.
+## Related checks
+
+| Rule | Purpose |
+| --- | --- |
+| [`container-image-policy`](../rules/container-image-policy.md) | Enforce allowed container registries and optional SHA-256 digests in workflows, composite actions, and Dockerfiles. |
+| [`dependency-license-policy`](../rules/dependency-license-policy.md) | Evaluate local `pnpm licenses list --json` output against denied SPDX licenses, aliases, and reasoned exceptions. |
+| [`docker-build-secrets`](../rules/docker-build-secrets.md) | Report secrets reaching Docker image layers through build args or `ARG`/`ENV`. |
+| [`github-actions-cache-setup-policy`](../rules/github-actions-cache-setup-policy.md) | Match authored cache-key templates and cap selected setup step deadlines. |
+| [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md) | Require literal job `timeout-minutes` and optional caps. |
+| [`github-actions-no-required-pr-path-filters`](../rules/github-actions-no-required-pr-path-filters.md) | Keep configured required PR workflows free of trigger-level path filters. |
+| [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reusable-workflow-permissions.md) | Check permission grants for local reusable workflow calls. |
+| [`github-actions-runner-policy`](../rules/github-actions-runner-policy.md) | Enforce allowed runner labels, required/exact job labels, and restricted runner policies. |
+| [`postgres-sql-statement-policy`](../rules/postgres-sql-statement-policy.md) | Ban configured SQL statement kinds in matching schema files. |
+| [`swift-no-unguarded-darwin-import`](../rules/swift-no-unguarded-darwin-import.md) | Gate Apple-only imports in portable Swift test sources. |
+| [`test-correspondence`](../rules/test-correspondence.md) | Check test location and subject within a package or crate. |
+| [`no-mistakes-config`](../rules/no-mistakes-config.md) | Check the repository's own analysis configuration. |

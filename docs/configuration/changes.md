@@ -5,46 +5,11 @@ Configuration loading validates category names, globs, and ID rules. Every
 nested rule and every category-level `id` needs at least one path. An explicit
 `match` needs an `{id}` or `<id>` placeholder.
 
-Declare opaque category names under `changes.categories`. The same configuration
-controls [`changes diff`](../cli/changes-diff.md) and
-[`tests plan --changes`](../cli/tests-plan.md#semantic-change-reports).
-
-```yaml
-changes:
-  categories:
-    fixtures:
-      exclude: ["fixtures/v1/responses/generated/**"]
-      rules:
-        - paths: ["fixtures/v1/responses/**/*.json"]
-          id:
-            fromPath: "fixtures/v1/responses/{id}.json"
-            separator: "."
-        - paths: ["fixtures/v1/manifest.json"]
-          id:
-            keysOf: { format: json, array: fixtures, idField: id }
-      tests: ["tests/**/*.test.ts"]
-      match: 'FixtureLoader.LoadResponse("{id}")'
-      fallback: fixture-tests
-    localization:
-      rules:
-        - paths: ["App/Resources/**/*.strings"]
-          id: { keysOf: strings }
-        - paths: ["Messages*.resx"]
-          id: { keysOf: resx }
-      tests: ["tests/**/*.test.ts"]
-      fallback: full-suite
-```
-
-Use `rules` alone when each path group needs its own ID rule; `paths` with `id`
-is shorthand for one rule. Without an ID rule, that rule reports paths. Do not
-add a path-only shorthand for the same localization files when only semantic
-keys should feed the category.
-
 Each `id` declares either `fromPath` or `keysOf`. `fromPath` contains one `{id}`
 capture and accepts an optional `separator` that replaces slashes in the
 capture, so `a/b/value.json` can become `a.b.value`. Omitting `separator` keeps
 the captured text, including existing dots and slashes. `keysOf` accepts a format
-name or an options object. Supply `array` and `idField` together for JSON.
+name or an options object.
 `array` is a dotted object path or JSON pointer.
 `idField` names a nonempty string ID in each entry. Any field change, including
 metadata, changes that entry. Duplicate IDs or unparseable data are incomplete.
@@ -100,18 +65,6 @@ import, renamed import, local re-binding, alias, passing as a value, re-export,
 dynamic `import()`, or `require()`) invalidates the file's proof and keeps
 every fixture test in that file selected. See
 [semantic change reports](../cli/tests-plan.md#semantic-change-reports).
-
-To replace a broad path trigger only when a valid semantic report is supplied:
-
-```yaml
-testPlan:
-  vitest:
-    fullSuiteTriggers:
-      triggers:
-        - name: fixture-tests
-          paths: ["fixtures/**"]
-          supersededByChanges: true
-```
 
 Without `--changes`, trigger behavior is unchanged. Missing, invalid,
 incomplete, unknown-category or unclassified input always selects the full

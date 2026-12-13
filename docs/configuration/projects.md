@@ -8,22 +8,6 @@ building a graph over every tracked file in the repository. A non-empty `include
 that matches no files emits a `project-include-empty` warning and keeps the
 graph bounded.
 
-```yaml
-projects:
-  api:
-    type: server
-    root: backend
-    routes: ["api/**/*.mts"]
-  web:
-    type: nextjs
-    root: web
-    include: ["app/**/*.tsx"]
-    exclude: ["app/generated/**"]
-    rewrites:
-      - source: /posts/:slug*
-        destination: /content/posts/:slug*
-```
-
 Supported project types include `server`, `nextjs`, `remix`, `vitejs`,
 `library`, `tests`, `rust`, and `cloudflare-workers`.
 
@@ -38,9 +22,6 @@ project root from `vite.config.*`; it does not build a Vite SPA analyzer.
 
 `type: cloudflare-workers` is a scoping label only: there is no wrangler, KV,
 or Durable Object domain analyzer.
-
-Prefer explicit `root`, `include`, `exclude`, `routes`, queue settings, and
-`trpc.routers` over repository conventions.
 
 For `type: server` projects, `include` and `exclude` also bound which changed
 backend files can trigger `playwright-backend-unreachable` in
@@ -71,15 +52,6 @@ hardcoded `src/trpc`. Request `--relationship trpc` to traverse
 `trpc-call` / `trpc-procedure` edges; they stay out of unfiltered
 `dependencies` and `--relationship all`.
 
-```yaml
-projects:
-  api:
-    type: server
-    root: backend
-    trpc:
-      routers: ["src/trpc/**/*.ts"]
-```
-
 ## Multiple `nextjs` projects
 
 A repository can register more than one `type: nextjs` project (for example
@@ -100,24 +72,6 @@ enabled `postgres-*` rule that lists that project, and for
 `exclude` already bound which files are scanned. `postgres` adds SQL locations
 and executor targets. It does not infer `backend/` or scan the repository by
 default.
-
-```yaml
-projects:
-  db:
-    root: backend
-    include: [services/**, data-stores/**]
-    exclude: ["**/*.test.*"]
-    postgres:
-      sqlInclude: [data-stores/psql/views/**/*.sql]
-      schemaCatalogPath: data-stores/psql/schema-snapshot/no-mistakes-catalog.json
-      unanalyzableSql: ignore
-      executors:
-        importSpecifier: "@data-stores/psql"
-        extraExecutorNames: [readPool, writePool]
-        factoryNames: [beginTransaction]
-        typeNames: [TransactionQuery]
-        trustedSqlTags: [{ module: "@data-stores/psql", name: sql }]
-```
 
 `schemaCatalogPath` is optional. When set, it supplies a saved schema supplement
 for facts that migration SQL leaves unknown. A live supplement can instead be
@@ -141,8 +95,7 @@ It checks policy names case-insensitively and ignores surrounding whitespace. Th
 shared `unanalyzable` policy (`report`, `advise`, `ignore`, or `error`) is configured at
 the repository or rule-application level; it is separate from this legacy
 project setting.
-Set `options.unanalyzable: error` on a project-scoped rule to require complete
-evidence from opaque migrations for that rule. See
+Strict project-scoped rules require complete evidence from opaque migrations. See
 [PostgreSQL schema replay](README.md#postgresql-schema-replay).
 An explicit project `report` takes precedence over repository-level defaults for
 rules that use the inherited SQL policy.
@@ -166,8 +119,7 @@ Every key is optional. Other embedded-SQL rules still need a non-empty
 every `.query` call. `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `factoryNames`, and `typeNames` are
 copied. A receiver type imported from the configured module but missing from
 `postgres.executors.typeNames` is diagnosed by the consuming rule's shared
-`unanalyzable` policy. Add the missing imported type name to that project list;
-the diagnostic does not automatically select or evaluate its calls.
+`unanalyzable` policy.
 `postgres.executors.executorNames` replaces the default `[query, read, write]`
 list. `postgres.executors.extraExecutorNames` extends that list; the example
 above selects all three defaults plus `readPool` and `writePool`.
@@ -188,9 +140,6 @@ not gain `functions` or `targets` from that default.
 and helper files. The project's scope still bounds those globs. This rule does
 not scan project `postgres.sqlInclude` files: only configured executor-reaching
 SQL in the selected TS/JS files is checked.
-
-On config load, each enabled `postgres-*` rule whose `projects` list references
-at least one project with a `postgres` block inherits that block:
 
 - Two referenced `postgres` blocks must agree on `importSpecifier`, factory
   names, executor names, extras, and exclusions, type names, trusted tags, `schemaCatalogPath`, `unanalyzableSql`, and

@@ -12,6 +12,12 @@ checks. Use `rg` after a graph query for exact call lines, comments, strings,
 or unsupported/dynamic forms. The mistakes this prevents are catalogued in
 [why.md](references/why.md).
 
+Find commands in the [CLI index](references/docs/cli/README.md) and settings in
+[configuration](references/docs/configuration/README.md). For options, fixes and
+suppressions, follow the [check rule index](references/rules/README.md) or
+[ESLint rule index](references/docs/eslint-rules/README.md). For in-process
+calls, see the [Node API](references/docs/node-api.md).
+
 ## When to activate
 
 Use `no-mistakes` when skipping the graph would miss callers, tests, or

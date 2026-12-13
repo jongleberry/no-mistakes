@@ -6,13 +6,6 @@ target root intentionally preserves them. Entries may be single directory names
 `backend/migrations`). `tests plan` excludes matching directories from
 discovery, resource candidates, and graph construction.
 
-```yaml
-filesystem:
-  skipDirectories:
-    - node_modules
-    - dist
-```
-
 Filesystem rules build one discovery snapshot and reuse its file inventories
 across enabled rules. Most rules use the general Git-visible inventory, which
 contains tracked files and visible untracked files. Repository-state rules such

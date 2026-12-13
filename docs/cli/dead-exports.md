@@ -3,11 +3,6 @@
 Check whether any files still import the given exports — a fast yes/no before
 deleting code.
 
-```sh
-no-mistakes dead-exports src/utils.mts --format json
-no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
-```
-
 With no names, every export of the file is checked. With names, only those are
 checked (the name need not still be an export, so this works before _and_ after a
 deletion). Each result reports `referenced` and an `importerCount`; the command
@@ -29,9 +24,6 @@ alias or `baseUrl` resolution takes precedence and can resolve a subpath even
 when the package's `exports` blocks it. A missing or blocked subpath creates no
 edge when workspace resolution handles it. Third-party packages are outside
 this query's project-wide reverse index.
-
-Key options: `--root`, `--tsconfig`, `--format`, and `--json`.
-Omitted `--format` is human when stdout is a terminal and JSON otherwise.
 
 Node API: `deadExports(options)`.
 

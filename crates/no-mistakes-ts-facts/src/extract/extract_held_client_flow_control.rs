@@ -1,7 +1,7 @@
 use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::{clone_at, extend, flush, reset_at, union_holds, Hold};
-use oxc_ast::ast::{Statement, SwitchStatement};
+use oxc_ast::ast::{Expression, Statement, SwitchStatement};
 use oxc_span::GetSpan;
 
 #[path = "extract_held_client_loop_head.rs"]
@@ -23,6 +23,11 @@ impl Flow<'_> {
                 self.cover_until(active, branch.test.span().end);
                 let mut then_holds = clone_at(active, branch.consequent.span().start);
                 let then_normal = self.one(&branch.consequent, &mut then_holds, exits);
+                // A live checkout is truthy. Its path cannot also reach the
+                // second connect after an if (client) break on replay.
+                if let Expression::Identifier(id) = &branch.test {
+                    active.retain(|hold| !hold.names.iter().any(|name| name == id.name.as_str()));
+                }
                 let else_normal = branch.alternate.as_ref().is_none_or(|alt| {
                     *active = clone_at(active, alt.span().start);
                     self.one(alt, active, exits)
@@ -93,7 +98,11 @@ impl Flow<'_> {
         let repeats = completed || continued || continued_label;
         if repeats {
             self.loop_update(stmt, &mut next, exits);
-            self.revisit_loop(stmt, body, active, &next);
+            self.revisit_loop(stmt, body, active, &next, &mut paths);
+            paths.take(Exit::Continue(None));
+            if let Some(name) = label {
+                paths.take(Exit::Continue(Some(name.to_owned())));
+            }
         }
         if let Statement::DoWhileStatement(stmt) = stmt {
             next = reset_at(next, stmt.test.span().start);
@@ -117,22 +126,23 @@ impl Flow<'_> {
         body: &Statement<'_>,
         entry: &[Hold],
         back_edge: &[Hold],
+        paths: &mut Exits,
     ) {
         if self.replaying_loop
             || !back_edge.iter().any(|hold| {
-                entry
-                    .iter()
-                    .all(|prior| prior.connect_call_start != hold.connect_call_start)
+                entry.iter().all(|prior| {
+                    prior.connect_call_start != hold.connect_call_start || prior.names != hold.names
+                })
             })
         {
             return;
         }
-        // Only check sites reached on another iteration. Do not replay loops
-        // recursively or carry those extra paths into the enclosing flow.
+        // A break on the next iteration can carry a newly acquired checkout.
+        // Collect its exits in the same scope, without recursively replaying loops.
         self.replaying_loop = true;
         let mut holds = clone_at(back_edge, body.span().start);
         self.iteration_target(stmt, &mut holds, body.span().start);
-        self.one(body, &mut holds, &mut Exits::default());
+        self.one(body, &mut holds, paths);
         self.replaying_loop = false;
     }
 

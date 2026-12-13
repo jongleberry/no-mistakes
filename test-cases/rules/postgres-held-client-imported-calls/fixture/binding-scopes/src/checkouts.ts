@@ -142,3 +142,25 @@ export async function testless() {
   }
   await pool.query("select 20");
 }
+
+export async function laterBreak() {
+  let client;
+  for (;;) {
+    if (client) break;
+    client = await pool.connect();
+  }
+  await pool.query("select 21");
+  client.release();
+  await pool.query("select 22");
+}
+
+export async function laterLabeledBreak() {
+  let client;
+  outer: for (;;) {
+    if (client) break outer;
+    client = await pool.connect();
+    continue outer;
+  }
+  await pool.query("select 23");
+  client.release();
+}

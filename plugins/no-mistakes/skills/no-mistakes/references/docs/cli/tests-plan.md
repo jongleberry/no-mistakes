@@ -246,8 +246,10 @@ when no tests match. The fallback reason is
 empty spread contributes no tests and causes no warning. A later root spread
 that sets `projects: []` replaces the earlier list with the default project.
 A conditional spread that only sets unrelated options such as retries leaves
-selection intact. Factories that mutate the list or return from different
-branches can hide tests and therefore produce a warning.
+selection intact, including `...(enabled && { workers: 1 })` and alternatives
+that spread nothing such as `undefined`, `false` or `null`. Factories returning
+a list or a spread config can hide tests through mutations or earlier return
+branches. Plans retain known projects and warn in either case.
 
 Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
 change also triggers full-suite fallback. In a generic plan, `--include-glob`

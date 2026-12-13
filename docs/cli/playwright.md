@@ -9,6 +9,10 @@ Analyze Playwright route, selector, fetch, and assertion coverage.
 | [`playwright related`](playwright-related.md) | Find tests related to route/component files. |
 | [`playwright tests`](playwright-tests.md) | Print assertions grouped by test. |
 
+Default exports wrapped in TypeScript `as` or `satisfies` now apply literal
+`testDir`, `testMatch` and `projects` settings. Unreadable project lists in
+these exports fail even without a strict plan option.
+
 These standalone commands fail without a report if the selected config has a
 `projects` list they cannot read, such as an imported array, a variable, a
 factory call, or a spread entry. Earlier versions could exit successfully after

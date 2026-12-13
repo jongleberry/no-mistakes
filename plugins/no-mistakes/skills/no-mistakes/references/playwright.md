@@ -6,6 +6,10 @@ Use imported helper ownership, exact routes, and the real runner project.
 Do not add synthetic browser navigation or classify integration tests as
 Playwright tests to satisfy the route gate.
 
+Keep `projects` as an inline array of objects in standalone reports. TypeScript
+`as` and `satisfies` wrappers preserve literal selection settings and do not
+prevent errors for a dynamic project list.
+
 ## When to use
 
 Use `playwright check` before finishing any Next.js App Router or Playwright

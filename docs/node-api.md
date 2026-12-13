@@ -1016,6 +1016,8 @@ its configuration. Its findings remain non-failing advisories in both APIs.
 `playwrightTests()` reject their promises when the selected config has an
 unresolved `projects` list. An inline array of project objects makes the scope
 explicit. Earlier releases could return a report for only the root directory.
+Default exports wrapped in `as` or `satisfies` apply literal `testDir`,
+`testMatch` and `projects` settings and reject unreadable project lists too.
 The aggregate `check()` report records this gap in `incomplete`.
 
 Playwright file selection uses the same static string/RegExp/mixed-array config

@@ -4,6 +4,7 @@ use super::{
 };
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
+use deadline_projection::spread_project_options;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -13,10 +14,7 @@ mod conditional;
 mod deadline_projection;
 mod exports;
 mod members;
-use deadline_projection::spread_project_options;
-pub(in crate::integration_tests::test_config::playwright::project_arrays) use exports::{
-    imported_reexport, named_export_object, sourced_reexport,
-};
+pub(super) use exports::{imported_reexport, named_export_object, sourced_reexport};
 
 pub(super) fn project_options(
     object: &ObjectExpression<'_>,
@@ -55,7 +53,9 @@ fn spread_project_options_inner(
 ) -> Result<Option<Vec<Options>>> {
     match unwrap_ts_wrappers(expression) {
         Expression::ObjectExpression(object) => project_options(object, ctx).map(Some),
-        Expression::ConditionalExpression(_) if conditional::preserves_selection(expression) => {
+        Expression::ConditionalExpression(_) | Expression::LogicalExpression(_)
+            if conditional::preserves_selection(expression, ctx) =>
+        {
             Ok(Some(super::entries::absent()))
         }
         Expression::Identifier(identifier) => {

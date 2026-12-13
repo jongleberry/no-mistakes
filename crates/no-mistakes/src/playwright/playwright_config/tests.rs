@@ -129,6 +129,9 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         .is::<super::UnresolvedProjects>());
     for (file, directory) in [
         ("empty-override.config.ts", "default"),
+        ("logical-workers.config.ts", "browser"),
+        ("logical-absent.config.ts", "browser"),
+        ("logical-disabled.config.ts", "browser"),
         ("conditional.config.ts", "browser"),
         ("conditional-options.config.ts", "."),
         ("type-only.config.ts", "desktop"),
@@ -147,6 +150,11 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "computed-direct.config.ts",
         "computed-method.config.ts",
         "mutated.config.ts",
+        "config-branch.config.ts",
+        "config-mutation.config.ts",
+        "logical-projects.config.ts",
+        "logical-directory.config.ts",
+        "logical-opaque.config.ts",
         "branch.config.ts",
     ] {
         assert!(load(file)

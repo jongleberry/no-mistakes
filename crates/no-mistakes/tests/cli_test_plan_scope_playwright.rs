@@ -280,3 +280,22 @@ fn playwright_winning_list_skips_invalid_template_keyed_defaults() {
     );
     assert_eq!(plan["fallback_triggered"], false);
 }
+
+#[test]
+fn playwright_check_rejects_unreadable_projects_in_wrapped_default_export() {
+    let root = common::fixture("playwright-wrapped-report");
+    let output = run(&[
+        "playwright",
+        "check",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "{error}");
+    assert!(output.stdout.is_empty());
+    assert!(
+        error.contains("cannot determine Playwright projects"),
+        "{error}"
+    );
+}

@@ -1,7 +1,7 @@
 use super::{import_bindings, objects, project_options, shared, Ctx, ImportBinding, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, FunctionBody, Statement};
+use oxc_ast::ast::{Expression, FunctionBody};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -99,14 +99,7 @@ fn body_return_project_options_without_locals(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<Options>>> {
-    for statement in &body.statements {
-        let Statement::ReturnStatement(return_statement) = statement else {
-            continue;
-        };
-        let Some(argument) = &return_statement.argument else {
-            continue;
-        };
-        return helper_project_options(argument, ctx);
-    }
-    Ok(None)
+    super::super::function_returns::returned_projects(body, |argument| {
+        helper_project_options(argument, ctx)
+    })
 }

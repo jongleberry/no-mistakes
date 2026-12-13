@@ -1,4 +1,4 @@
-use super::{expression_options, shared, Ctx, FunctionBody, Options, Statement};
+use super::{expression_options, shared, Ctx, Expression, FunctionBody, Options, Statement};
 use anyhow::Result;
 use std::collections::BTreeSet;
 
@@ -33,6 +33,16 @@ fn body_return_options_without_locals(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
+    Ok(
+        returned_projects(body, |argument| expression_options(argument, ctx).map(Some))?
+            .unwrap_or_default(),
+    )
+}
+
+pub(super) fn returned_projects(
+    body: &FunctionBody<'_>,
+    recover: impl FnOnce(&Expression<'_>) -> Result<Option<Vec<Options>>>,
+) -> Result<Option<Vec<Options>>> {
     let mut uncertain = false;
     for statement in &body.statements {
         let Statement::ReturnStatement(return_statement) = statement else {
@@ -50,14 +60,16 @@ fn body_return_options_without_locals(
         let Some(argument) = &return_statement.argument else {
             continue;
         };
-        let mut options = expression_options(argument, ctx)?;
+        let Some(mut options) = recover(argument)? else {
+            return Ok(None);
+        };
         if uncertain {
             options.push(Options {
                 list_entry: super::Entry::Unresolved,
                 ..Default::default()
             });
         }
-        return Ok(options);
+        return Ok(Some(options));
     }
-    Ok(Vec::new())
+    Ok(None)
 }

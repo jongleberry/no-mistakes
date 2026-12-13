@@ -1,11 +1,8 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 use git2::{IndexAddOption, Repository, Signature};
 
-#[test]
-fn coverage_patch_json_matches_snapshot() {
-    let base = rules_path("coverage-patch", "fixture", "base");
-    let patch = rules_path("coverage-patch", "fixture", "patch");
-    let repository = super::saved_fixture::materialize_path(&base);
+fn committed_base(base: &std::path::Path) -> tempfile::TempDir {
+    let repository = super::saved_fixture::materialize_path(base);
     let root = repository.path();
     let git = Repository::init(root).unwrap();
     let mut index = git.index().unwrap();
@@ -15,6 +12,15 @@ fn coverage_patch_json_matches_snapshot() {
     let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
     git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
         .unwrap();
+    repository
+}
+
+#[test]
+fn coverage_patch_json_matches_snapshot() {
+    let base = rules_path("coverage-patch", "fixture", "base");
+    let patch = rules_path("coverage-patch", "fixture", "patch");
+    let repository = committed_base(&base);
+    let root = repository.path();
     for file in ["src/main.ts", "src/no-report.ts", "src/deletion.ts"] {
         std::fs::copy(patch.join(file), root.join(file)).unwrap();
     }
@@ -122,6 +128,7 @@ fn coverage_patch_json_matches_snapshot() {
     assert!(malformed
         .iter()
         .any(|finding| finding["file"] == "malformed.lcov" && finding["target"] == "unanalyzable"));
+    let mut index = Repository::open(root).unwrap().index().unwrap();
     index
         .remove_path(std::path::Path::new("src/main.ts"))
         .unwrap();
@@ -415,16 +422,8 @@ fn assert_unanalyzable_fixture_snapshot(
 fn coverage_patch_line_suppression_excuses_only_its_own_line() {
     let base = rules_path("coverage-patch", "fixture", "line-suppression-base");
     let patch = rules_path("coverage-patch", "fixture", "line-suppression-patch");
-    let repository = super::saved_fixture::materialize_path(&base);
+    let repository = committed_base(&base);
     let root = repository.path();
-    let git = Repository::init(root).unwrap();
-    let mut index = git.index().unwrap();
-    index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
-    index.write().unwrap();
-    let tree = git.find_tree(index.write_tree().unwrap()).unwrap();
-    let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
-    git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
-        .unwrap();
     for file in ["src/partial.ts", "src/all.ts", "src/file.ts"] {
         std::fs::copy(patch.join(file), root.join(file)).unwrap();
     }
@@ -442,5 +441,46 @@ fn coverage_patch_line_suppression_excuses_only_its_own_line() {
             .as_array()
             .unwrap()
             .is_empty());
+    }
+}
+
+#[test]
+fn coverage_patch_aggregate_check_json_snapshot() {
+    let base = rules_path("coverage-patch", "fixture", "aggregate/base");
+    let patch = rules_path("coverage-patch", "fixture", "aggregate/patch");
+    let repository = committed_base(&base);
+    let root = repository.path();
+    for file in ["small.ts", "large.ts", "excused.mts"] {
+        std::fs::copy(patch.join(file), root.join(file)).unwrap();
+    }
+    let cases = [
+        "default",
+        "diff",
+        "file",
+        "fail",
+        "overlap",
+        "named",
+        "invalid",
+        "partial",
+        "independent",
+        "excused",
+    ]
+    .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
+    let results = assert_saved_fixture_report("coverage_patch_aggregate", &cases, &[], &[]);
+    for case in ["default", "diff", "overlap", "excused"] {
+        assert_eq!(results[case]["exitCode"], 0, "{case}");
+    }
+    for case in ["file", "fail", "independent"] {
+        assert_eq!(results[case]["exitCode"], 1, "{case}");
+        let findings = results[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0]["file"], "small.ts");
+        assert_eq!(findings[0]["uncoveredLines"], serde_json::json!([1]));
+    }
+    let message = results["fail"]["report"]["rules"][0]["message"]
+        .as_str()
+        .unwrap();
+    for detail in ["entry 1", "4/5", "large.ts 4/4", "small.ts 0/1"] {
+        assert!(message.contains(detail), "{message}");
     }
 }

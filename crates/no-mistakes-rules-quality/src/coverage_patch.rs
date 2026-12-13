@@ -5,11 +5,14 @@ use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod aggregate;
 mod context;
 mod options;
+use aggregate::evaluate_pool;
+pub use aggregate::FileCoverage;
 pub use context::PatchEvaluationContext;
 use options::describe_lines;
-pub use options::CoveragePatchRuleOptions;
+pub use options::{Aggregate, CoveragePatchRuleOptions};
 
 pub const RULE_ID: &str = "coverage-patch";
 pub const TARGET: &str = "uncovered-lines";
@@ -114,85 +117,30 @@ impl PatchCoverage {
         input: PatchEvaluationContext<'_>,
         excused: impl Fn(u32) -> bool,
     ) -> Option<Vec<RuleFinding>> {
-        let PatchEvaluationContext {
-            file,
-            added,
-            min,
-            baseline,
-            message,
-            reconciled,
-        } = input;
-        let record = self.report.files.get(file)?;
-        let tally = |skip: &dyn Fn(u32) -> bool| {
-            let (mut total, mut missed) = (0usize, Vec::new());
-            for &line in added {
-                let Some(&raw_hits) = record.lines.get(&line) else {
-                    continue;
-                };
-                let hits = if raw_hits == 0 && reconciled.contains(&line) {
-                    1
-                } else {
-                    raw_hits
-                };
-                // Only an uncovered line can be excused; a covered one still counts.
-                if hits == 0 && skip(line) {
-                    continue;
-                }
-                total += 1;
-                if hits == 0 {
-                    missed.push(line);
-                }
-            }
-            (total, missed)
-        };
-        let fails = |(total, missed): &(usize, Vec<u32>)| {
-            (total - missed.len()) as u128 * 100 < *total as u128 * u128::from(min)
-                && !baseline
-                    .get(file, TARGET)
-                    .is_some_and(|entry| missed.len() <= entry.entry.max as usize)
-        };
-        let all = tally(&|_| false);
-        if !fails(&all) {
-            return Some(Vec::new());
+        let file = self.measure(
+            input.file,
+            input.added,
+            input.reconciled,
+            input.baseline,
+            excused,
+        )?;
+        Some(evaluate_pool(&[file], None, input.min, input.message))
+    }
+}
+
+impl CoveragePatchRuleOptions {
+    pub fn evaluate(
+        &self,
+        files: &[FileCoverage<'_>],
+        entry: Option<&str>,
+        message: Option<&str>,
+    ) -> Vec<RuleFinding> {
+        match self.aggregate {
+            Aggregate::Diff => evaluate_pool(files, entry, self.min, message),
+            Aggregate::File => files
+                .chunks(1)
+                .flat_map(|file| evaluate_pool(file, None, self.min, message))
+                .collect(),
         }
-        let kept = tally(&excused);
-        let finding = |line: u32, message: String, lines: Vec<u32>| RuleFinding {
-            rule: RULE_ID.to_owned(),
-            file: file.to_owned(),
-            line: line as usize,
-            message,
-            import: None,
-            target: Some(TARGET.to_owned()),
-            causes: Vec::new(),
-            uncovered_lines: lines.iter().map(|&line| line as usize).collect(),
-        };
-        // Excused lines stay as findings so the disable-directive audit sees the directive consumed.
-        let mut findings: Vec<_> = all
-            .1
-            .iter()
-            .filter(|&&line| excused(line))
-            .map(|&line| {
-                finding(
-                    line,
-                    "uncovered line excused by a disable directive".to_owned(),
-                    vec![line],
-                )
-            })
-            .collect();
-        if fails(&kept) {
-            let (total, missed) = kept;
-            let covered = total - missed.len();
-            let message = message.map_or_else(
-                || {
-                    format!(
-                        "test {}: {covered}/{total} instrumented changed lines are covered; at least {min}% required",
-                        describe_lines(&missed)
-                    )
-                },
-                str::to_owned,
-            );
-            findings.push(finding(missed[0], message, missed));
-        }
-        Some(findings)
     }
 }

@@ -7,8 +7,18 @@ It catches untested edits even when overall repository coverage stays high.
 
 ## What it requires
 
-Check that the changed, instrumented lines in each scoped file meet a minimum
-covered percentage. The rule merges LCOV shards first, so a line covered in
+By default, `options.aggregate: diff` checks `min` once per rule entry. Add the
+covered line counts and divide by the total number of changed, instrumented
+lines across the entry’s files. A file with no instrumented changes adds
+nothing. The first matching entry owns each file.
+
+For example, with `min: 80`, a fully covered four-line change and an uncovered
+one-line change pass together (4/5). The same patch fails at `min: 81`.
+Test the missed line and regenerate LCOV to reach 5/5. Set
+`options.aggregate: file` to retain the previous behavior, where the
+one-line change fails even at 80%.
+
+The rule merges LCOV shards first, so a line covered in
 any shard counts as covered once.
 
 ```yaml
@@ -92,7 +102,12 @@ Counterexample: a new return statement has zero hits, leaving one of two changed
 instrumented lines covered. With `min: 90`, the finding points to that return
 statement. To fix it, add a test that exercises it, then regenerate the LCOV reports.
 
-A failing file produces one finding. Its `line` is the first uncovered changed
+A failing pool produces one finding on the first file with an uncovered line.
+For a multi-file pool the message identifies the entry by name or position,
+gives the pooled result and lists each contributing file’s counts and missed
+lines. The structured `uncoveredLines` refer to the anchor file.
+
+In file mode each failing file produces one finding. Its `line` is the first uncovered changed
 line, its `uncoveredLines` field lists every uncovered changed line in order,
 and the default message names them as compact ranges:
 
@@ -107,7 +122,8 @@ and the default message names them as compact ranges:
 }
 ```
 
-A custom `message` replaces the text only; `uncoveredLines` is always present.
+A custom `message` precedes the breakdown for a multi-file pool and replaces
+the default text for a single file. Both modes keep `uncoveredLines`.
 Use `check --format github` to turn each finding into a GitHub Actions
 annotation on its file and first uncovered line
 (docs).
@@ -135,13 +151,14 @@ exceptions default to no allowances.
   glob expansion, overlapping matches are deduplicated before merging, and
   missing literal reports or globs matching zero or only empty files fail the
   check. Malformed entries report as unanalyzable.
-- `min` is an integer percentage between 0 and 100 inclusive. It applies to
-  each scoped file. Use separate rule applications with different path filters
-  to set different thresholds for different folders.
+- `min` is an integer percentage between 0 and 100 inclusive.
+- `aggregate` defaults to `diff` (one pool per entry). Use `file` for a
+  separate threshold check on each file.
 - `baselineFile` and `exceptions` use the shared
   [baseline format](complexity.md). Each entry uses the symbol
   `uncovered-lines` and a `max` number of uncovered changed lines for its file.
-  Tighten the cap as tests are added.
+  When a file stays within its cap, its missed lines leave the pool and
+  covered lines still count. Tighten the cap as tests are added.
 - `stripPrefixes` is an optional list of path prefixes stripped from LCOV
   `SF:` records before matching changed files. Entries match in order:
   absolute prefixes strip before matching the repository root, and relative
@@ -155,9 +172,8 @@ Suppress a finding with `no-mistakes-disable-next-line coverage-patch`,
 `no-mistakes-disable-file coverage-patch` in the source language's comment syntax.
 Suppression is per line. A line directive excuses only its own uncovered line: that line leaves
 `uncoveredLines`, the message, and the `min` percentage (it counts as neither
-covered nor uncovered; a directive on a covered line changes nothing). The file still fails while any other uncovered changed
-line remains, and the finding's `line` moves to the first line that is not
-excused. Suppressing every uncovered line passes the file.
+covered nor uncovered; a directive on a covered line changes nothing). The rule checks the remaining
+lines against `min` and anchors a failure on the first remaining miss.
 `no-mistakes-disable-file` excuses all of the file's lines.
 
 Node callers can use async `check()` or the check report from

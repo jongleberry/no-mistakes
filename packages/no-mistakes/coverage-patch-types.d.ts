@@ -1,5 +1,7 @@
 import type { ComplexityBaselineEntry } from "./complexity-types";
 
+export type CoveragePatchAggregate = "diff" | "file";
+
 /** Options for the coverage-patch rule used by check() and analyzeProject(). */
 export interface CoveragePatchRuleOptions {
   /** Git revision whose merge base with head (or HEAD when omitted) defines the patch. */
@@ -10,7 +12,9 @@ export interface CoveragePatchRuleOptions {
   ignoreWhitespaceEol?: boolean;
   /** Repository-relative LCOV report paths or globs, merged before testing changed lines. */
   lcovFiles: string[];
-  /** Minimum covered percentage of instrumented changed lines per file (0–100). */
+  /** Pool instrumented changed lines per rule entry (default) or require each file to pass. */
+  aggregate?: CoveragePatchAggregate;
+  /** Minimum covered percentage of instrumented changed lines (0–100). */
   min: number;
   baselineFile?: string;
   /** Each uncovered-lines entry caps the number of missed lines for its file. */

@@ -42,6 +42,7 @@ rules:
     options:
       base: refs/no-mistakes/coverage-base
       lcovFiles: [.coverage-patch/merged.lcov]
+      # Use the default diff pool across all scoped languages.
       min: 90
   # Scores only functions the diff touches: PR coverage is partial because of test
   # selection, so an untouched function's missing LCOV must not fail the PR.

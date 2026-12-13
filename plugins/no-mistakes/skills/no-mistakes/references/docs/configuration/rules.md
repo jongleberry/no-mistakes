@@ -110,7 +110,9 @@ Configure `options.max` (default `15`), ordered per-folder `options.thresholds`
 `false`).
 
 [`coverage-patch`](../../rules/coverage-patch.md) checks the instrumented changed
-lines using a Git base, merged LCOV inputs, and a minimum percentage per file.
+lines using a Git base and merged LCOV inputs. By default, `aggregate: diff`
+checks `min` once across each rule entry’s files. Set `aggregate: file` under
+`options` to keep the previous per-file threshold.
 
 [`crap`](../../rules/crap.md) combines complexity with the merged LCOV files in
 `options.lcovFiles`. Its score ceilings use `max`, first-match `thresholds`,

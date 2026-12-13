@@ -6,11 +6,9 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_quality::coverage_patch::{
-    CoveragePatchRuleOptions, PatchCoverage, PatchEvaluationContext,
-};
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
+use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -48,14 +46,33 @@ pub fn diagnostics_prepared(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let root = normalize_path(root);
+    // Assign paths in configuration order before evaluating independent pools in parallel.
+    let mut remaining: Vec<_> = files.iter().collect();
+    let mut applications = Vec::new();
+    let rules = config.rule_applications(RULE_ID);
+    let multiple = rules.len() > 1;
+    for (index, rule) in rules.into_iter().enumerate() {
+        let filter = super::path_filter::RulePathFilter::new(&root, config, rule)?;
+        let (matched, rest): (Vec<_>, _) = remaining
+            .into_iter()
+            .partition(|path| filter.is_match(path));
+        remaining = rest;
+        applications.push((
+            rule.name
+                .clone()
+                .or_else(|| multiple.then(|| (index + 1).to_string())),
+            rule,
+            matched.into_iter().cloned().collect::<Vec<_>>(),
+        ));
+    }
     super::file_diagnostics::collect_prepared_applications(
         RULE_ID,
         &root,
-        config.rule_applications(RULE_ID),
+        applications,
         sources,
         session,
         defer_suppression,
-        |rule| run_application(&root, config, files, sources, session, rule),
+        |app| run_application(&root, config, sources, session, app),
     )
 }
 
@@ -72,22 +89,19 @@ pub(super) fn changed_lines_for_paths(
 fn run_application(
     root: &Path,
     config: &NoMistakesConfig,
-    files: &[PathBuf],
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
-    rule: &RuleDef,
+    (entry, rule, paths): (Option<String>, &RuleDef, Vec<PathBuf>),
 ) -> Result<AnalysisDiagnostics> {
     let options = rule
         .strict_rule_options::<CoveragePatchRuleOptions>()?
         .validate()?;
-    let paths = super::path_filter::filter_rule_files(root, config, rule, files)?;
     let spec = ChangedLinesSpec {
         base: &options.base,
         head: options.head.as_deref(),
         ignore_whitespace_eol: options.ignore_whitespace_eol,
     };
-    let changed =
-        super::changed_lines::changed_lines_cached(session, root, spec, &paths, RULE_ID)?;
+    let changed = super::changed_lines::changed_lines_cached(session, root, spec, &paths, RULE_ID)?;
     let mut output = AnalysisDiagnostics::default();
     if !changed.values().any(|lines| !lines.added.is_empty()) {
         return Ok(output);
@@ -104,7 +118,8 @@ fn run_application(
         &options.strip_prefixes,
     );
     let canonical_root = root.canonicalize()?;
-    let resolved_lcovs = lcov_files::resolve_lcov_files(root, &canonical_root, &options.lcov_files)?;
+    let resolved_lcovs =
+        lcov_files::resolve_lcov_files(root, &canonical_root, &options.lcov_files)?;
     let loaded_lcovs: Vec<Result<(&str, Arc<str>)>> = resolved_lcovs
         .par_iter()
         .map(|(file, path)| {
@@ -127,6 +142,7 @@ fn run_application(
             );
         }
     }
+    let mut measured = Vec::new();
     for (file, lines) in changed.iter() {
         let Some(&first) = lines.added.first() else {
             continue;
@@ -139,18 +155,8 @@ fn run_application(
         };
         let reconciled =
             v8_reconcile::reconciled_lines(root, file, &lines.added, &coverage, sources);
-        match coverage.evaluate_with_reconciled(
-            PatchEvaluationContext {
-                file,
-                added: &lines.added,
-                min: options.min,
-                baseline: &baseline,
-                message: rule.message.as_deref(),
-                reconciled: &reconciled,
-            },
-            excused,
-        ) {
-            Some(findings) => output.findings.extend(findings),
+        match coverage.measure(file, &lines.added, &reconciled, &baseline, excused) {
+            Some(counts) => measured.push(counts),
             None => {
                 if let Some(line) = executable::first_executable_changed_line(
                     root,
@@ -171,6 +177,9 @@ fn run_application(
             }
         }
     }
+    output
+        .findings
+        .extend(options.evaluate(&measured, entry.as_deref(), rule.message.as_deref()));
     Ok(output)
 }
 

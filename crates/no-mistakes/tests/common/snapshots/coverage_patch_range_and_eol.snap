@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/worktree.mts",
           "line": 3,
-          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 95% required",
+          "message": "coverage-patch entry 1: 3/4 instrumented changed lines are covered; at least 95% required. src/feature.mts 2/2, src/worktree.mts 1/2 (test line 3)",
           "rule": "coverage-patch",
           "sourceLine": "return extra;",
           "target": "uncovered-lines",

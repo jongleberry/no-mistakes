@@ -7,6 +7,14 @@ use serde::Deserialize;
 
 use super::RULE_ID;
 
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Aggregate {
+    #[default]
+    Diff,
+    File,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CoveragePatchRuleOptions {
@@ -17,6 +25,8 @@ pub struct CoveragePatchRuleOptions {
     pub ignore_whitespace_eol: bool,
     pub lcov_files: Vec<String>,
     pub min: u32,
+    #[serde(default)]
+    pub aggregate: Aggregate,
     #[serde(default)]
     pub baseline_file: Option<String>,
     #[serde(default)]

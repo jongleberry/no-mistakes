@@ -186,7 +186,7 @@ export interface RuleFinding {
   target?: string;
   /** Structured reasons a rule could not prove its result; omitted for ordinary findings. */
   causes?: FindingCause[];
-  /** Sorted line numbers of every uncovered changed line behind a `coverage-patch` finding; omitted for other rules. */
+  /** Sorted uncovered changed lines in the file anchoring a `coverage-patch` finding. Omitted for other rules. */
   uncoveredLines?: number[];
 }
 

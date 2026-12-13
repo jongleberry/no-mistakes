@@ -1,0 +1,177 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "diff": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "excused": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "small.ts",
+          "line": 1,
+          "message": "coverage-patch entry 1: 4/5 instrumented changed lines are covered; at least 81% required. large.ts 4/4, small.ts 0/1 (test line 1)",
+          "rule": "coverage-patch",
+          "sourceLine": "export const small = 1;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "small.ts",
+          "line": 1,
+          "message": "test line 1: 0/1 instrumented changed lines are covered; at least 80% required",
+          "rule": "coverage-patch",
+          "sourceLine": "export const small = 1;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "independent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "small.ts",
+          "line": 1,
+          "message": "coverage-patch entry 2: 0/1 instrumented changed lines are covered; at least 80% required. small.ts 0/1 (test line 1)",
+          "rule": "coverage-patch",
+          "sourceLine": "export const small = 1;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 2,
+    "stderr": "error: invalid.yml:9: invalid options for rule `coverage-patch` at options.aggregate: unknown variant `project`, expected `diff` or `file`\n"
+  },
+  "named": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "small.ts",
+          "line": 1,
+          "message": "Add tests. coverage-patch entry application: 4/5 instrumented changed lines are covered; at least 81% required. large.ts 4/4, small.ts 0/1 (test line 1)",
+          "rule": "coverage-patch",
+          "sourceLine": "export const small = 1;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "overlap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "large.ts",
+          "line": 3,
+          "message": "coverage-patch entry 1: 3/5 instrumented changed lines are covered; at least 81% required. large.ts 3/4 (test line 3), small.ts 0/1 (test line 1)",
+          "rule": "coverage-patch",
+          "sourceLine": "export const third = 3;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

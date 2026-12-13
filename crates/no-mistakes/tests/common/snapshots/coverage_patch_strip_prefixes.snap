@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "dotnet-clients/src/Uncovered.cs",
           "line": 3,
-          "message": "test line 3: 0/1 instrumented changed lines are covered; at least 80% required",
+          "message": "coverage-patch entry 1: 3/4 instrumented changed lines are covered; at least 80% required. dotnet-clients/src/AbsPrefixed.cs 1/1, dotnet-clients/src/Covered.cs 1/1, dotnet-clients/src/FileUrlPrefixed.cs 1/1, dotnet-clients/src/Uncovered.cs 0/1 (test line 3)",
           "rule": "coverage-patch",
           "sourceLine": "public static int Value() => 2;",
           "target": "uncovered-lines",

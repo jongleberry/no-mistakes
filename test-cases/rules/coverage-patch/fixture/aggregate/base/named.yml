@@ -1,0 +1,11 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    name: application
+    message: Add tests.
+    include: ['*.ts']
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 81
+      aggregate: diff

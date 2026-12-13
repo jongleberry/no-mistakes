@@ -87,6 +87,7 @@
   "ContainerImagePolicyOptions",
   "CoverageAssertionImport",
   "CoverageAssertionOwnership",
+  "CoveragePatchAggregate",
   "CoveragePatchRuleOptions",
   "CoverageProducerAssertionOwnerOptions",
   "CoverageProducerFunction",

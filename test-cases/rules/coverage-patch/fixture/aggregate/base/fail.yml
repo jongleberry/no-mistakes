@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['*.ts']
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 81
+      aggregate: diff

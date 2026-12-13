@@ -1972,7 +1972,7 @@ names the corrupt files. When the selection includes
 `no-mistakes`, the gate also requires the supplemental `tests-dir.lcov` export for
 `crates/no-mistakes/src/tests/` from the same profile and binary inventory. It feeds those
 reports into the rule and requires 90% coverage of changed, instrumented lines
-per scoped file. The
+across all scoped files together, using the default `aggregate: diff`. The
 [gate config](../../.github/coverage-patch.yml) selects Rust production sources
 (including `crates/no-mistakes/src/tests/`, while keeping nested `tests/`
 subdirectories and test-only files out of scope, plus Windows-only and macOS

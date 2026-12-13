@@ -25,9 +25,11 @@ exported from `no-mistakes`.
 
 The opt-in [`coverage-patch`](rules/coverage-patch.md) rule runs through async
 `check()` and `analyzeProject()` with the same diff and LCOV inputs as the CLI.
-The package exports `CoveragePatchRuleOptions`. Each failing finding is one
-per file and carries `RuleFinding.uncoveredLines`, the sorted line numbers of
-every uncovered changed line; `line` stays the first of them. The CLI's
+The package exports `CoveragePatchRuleOptions` and `CoveragePatchAggregate`.
+By default, `aggregate: diff` returns one finding per failing pool with the
+per-file counts in the message. Use `aggregate: file` for one finding per
+failing file. In both modes, `RuleFinding.uncoveredLines` lists the missed
+changed lines in the finding’s file, with the first in `line`. The CLI's
 `check --format github` is a rendering of this report, so the Node equivalent is
 the structured `rules` array rather than a separate option.
 

@@ -22,6 +22,37 @@ fn analyze_project_check_matches_standalone_partial_report() {
 }
 
 #[test]
+fn analyze_project_check_preserves_suppressions_on_incomplete_playwright_parse() {
+    let root = partial_fixture("partial-playwright-parse");
+    let result = analyze_project_check_result(&root);
+    assert_eq!(result, standalone_check_result(&root));
+    let incomplete = result["incomplete"].as_array().unwrap();
+    assert!(
+        incomplete.iter().any(|entry| {
+            entry["consumer"] == "playwright-coverage"
+                && entry["file"]
+                    .as_str()
+                    .is_some_and(|file| file.ends_with("playwright.config.ts"))
+                && entry["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("failed to parse"))
+        }),
+        "expected incomplete Playwright parse diagnostic: {result:#}"
+    );
+    let rules = result["rules"].as_array().unwrap();
+    assert!(
+        !rules.iter().any(|finding| {
+            finding["rule"] == "unused-disable-directive"
+                && finding["file"]
+                    .as_str()
+                    .is_some_and(|file| file.ends_with("page.tsx"))
+        }),
+        "incomplete Playwright parse must not flag web/app/page.tsx suppression as unused: {result:#}"
+    );
+    assert!(rules.is_empty(), "expected no rule findings: {result:#}");
+}
+
+#[test]
 fn independent_check_scopes_share_sources_without_sharing_failures() {
     let root = partial_fixture("partial-source");
     let output = analyze_project_json_impl(crate::options::test_json_arg(

@@ -112,3 +112,33 @@ fn json_asset_loader_expands_the_project_import_closure() {
         }
     }
 }
+
+#[test]
+fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
+    let fixture =
+        gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/injected-origin");
+    for runner in [Some("vitest"), None] {
+        for config in [".no-mistakes.yml", "disabled.no-mistakes.yml"] {
+            let changed = |file| {
+                plan(
+                    fixture.path(),
+                    runner,
+                    &["--config", config, "--changed-file", file],
+                )
+            };
+            let report = changed("reader/banner.cjs");
+            assert_eq!(
+                selected(&report),
+                json!([
+                    "cjs-bridge.test.ts",
+                    "cjs-direct.test.ts",
+                    "cjs-named.test.ts",
+                    "cjs-namespace.test.ts"
+                ]),
+                "{report:#}"
+            );
+            let decoy = changed("banner.cjs");
+            assert_eq!(selected(&decoy), json!([]), "{decoy:#}");
+        }
+    }
+}

@@ -22,7 +22,7 @@ pub(crate) fn injected_dependencies<'a>(
                 .entry((&call.callee, call.callee_binding_scope))
                 .or_insert_with(|| {
                     if call.target_identity == CallTargetIdentity::ModuleExport {
-                        loader_providers(&files, &module, path, &call.callee)
+                        loader_providers(&files, &module, path, &call.callee, LoaderRole::Helper)
                     } else if !facts.namespaces.injected_paths.is_empty() {
                         vec![(path, call.callee.as_str())]
                     } else {
@@ -40,7 +40,8 @@ pub(crate) fn injected_dependencies<'a>(
                         .iter()
                         .find(|(at, index, _)| *at == call.offset && index == position);
                     if let Some((_, _, binding)) = arg {
-                        let origins = loader_providers(&files, &module, path, binding);
+                        let origins =
+                            loader_providers(&files, &module, path, binding, LoaderRole::Callback);
                         if !origins.is_empty() {
                             paths.extend(origins.into_iter().map(|(origin, _)| (origin, source)));
                             continue;
@@ -76,6 +77,11 @@ fn loader_import<'a>(facts: &'a TsFileFacts, name: &'a str) -> Option<(&'a str, 
     Some((&binding.specifier, export))
 }
 
+enum LoaderRole {
+    Helper,
+    Callback,
+}
+
 // Explicit exports hide star exports. Keep all possible star providers and
 // visit a (module, export) pair only once, even through a barrel cycle.
 fn loader_providers<'a>(
@@ -83,6 +89,7 @@ fn loader_providers<'a>(
     module: &impl Fn(&Path, &str) -> Option<PathBuf>,
     path: &'a Path,
     name: &'a str,
+    role: LoaderRole,
 ) -> Vec<(&'a Path, &'a str)> {
     let Some((source, export)) = loader_import(files[path], name) else {
         return Vec::new();
@@ -90,6 +97,7 @@ fn loader_providers<'a>(
     let mut pending = vec![(path, source, export)];
     let mut seen = HashSet::new();
     let mut providers = Vec::new();
+    let mut opaque = Vec::new();
     while let Some((from, source, name)) = pending.pop() {
         let Some(target) = module(from, source) else {
             continue;
@@ -110,13 +118,23 @@ fn loader_providers<'a>(
             }
         } else if facts.exported_functions.iter().any(|n| n == name) {
             providers.push((file, name));
-        } else if name != "default" {
+        } else if name == "default" || facts.star_reexport_specifiers.is_empty() {
+            // CommonJS assignments have no ESM binding. The callback still
+            // resolves from this module, including behind an ESM barrel.
+            if matches!(role, LoaderRole::Callback) {
+                opaque.push((file, name));
+            }
+        } else {
             for source in &facts.star_reexport_specifiers {
                 pending.push((file, source, name));
             }
         }
     }
-    providers
+    if providers.is_empty() {
+        opaque
+    } else {
+        providers
+    }
 }
 
 fn project_injected_paths(

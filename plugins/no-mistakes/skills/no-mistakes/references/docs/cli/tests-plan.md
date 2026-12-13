@@ -766,7 +766,8 @@ binding shadows the parameter. When an exported helper receives a loader,
 an inline callback can load a module beside the calling test even if the
 helper has a different module with that same name beside it.
 A named or namespace callback imported through a re-export keeps its
-original module as the base. Project-scoped plans follow those paths
+original module as the base. For a CommonJS callback assigned to
+`module.exports`, the imported file supplies that base. Project-scoped plans follow those paths
 outside the project root when the files are visible to the repository.
 With `--symbols`, an exported accessor can still narrow the plan when its
 local binding reads the changed catalog and all reads are accounted for.

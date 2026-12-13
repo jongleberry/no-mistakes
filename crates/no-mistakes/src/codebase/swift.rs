@@ -36,6 +36,7 @@ pub(crate) struct SwiftTargetFacts {
     pub is_test: bool,
     pub dependencies: Vec<String>,
     pub product_packages: BTreeMap<String, String>,
+    pub guessed_root: bool,
     pub roots: Vec<PathBuf>,
     pub sources: Option<Vec<PathBuf>>,
     pub exclude: Vec<PathBuf>,

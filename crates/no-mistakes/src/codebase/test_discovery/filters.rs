@@ -25,14 +25,39 @@ pub(crate) fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<
     Ok(filter)
 }
 
+pub(super) fn swift_exclusions(
+    root: &std::path::Path,
+    target: &crate::codebase::swift::SwiftTargetFacts,
+) -> Vec<String> {
+    if target.guessed_root {
+        return Vec::new();
+    }
+    target
+        .roots
+        .iter()
+        .flat_map(|dir| {
+            target.exclude.iter().flat_map(move |path| {
+                let rel = crate::codebase::ts_source::relative_slash_path(root, &dir.join(path));
+                let literal = super::literal_path_glob(&rel);
+                [format!("{literal}/**"), literal]
+            })
+        })
+        .collect()
+}
+
 // Unmatched files below a resolved test root are outside the manifest's
 // membership. Keep conventional fallback for unrelated or unresolved roots.
-pub(super) fn swift_target_covers(project: &ConfigProject, rel: &str) -> bool {
+pub(super) fn swift_target_covers(
+    project: &ConfigProject,
+    filter: &ProjectTestFilter,
+    rel: &str,
+) -> bool {
     project.runner_project_arg.is_some()
-        && project
-            .scope
-            .as_deref()
-            .is_some_and(|scope| std::path::Path::new(rel).starts_with(scope))
+        && (filter.excludes(rel)
+            || project
+                .scope
+                .as_deref()
+                .is_some_and(|scope| std::path::Path::new(rel).starts_with(scope)))
 }
 
 pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {

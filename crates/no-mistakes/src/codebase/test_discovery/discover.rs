@@ -68,7 +68,7 @@ fn discover_from_projects_from_files(
         for (index, (project, filter)) in compiled.iter().enumerate() {
             if !filter.includes(&rel) {
                 if request.runner == TestRunner::Swift
-                    && filters::swift_target_covers(project, &rel)
+                    && filters::swift_target_covers(project, filter, &rel)
                 {
                     project_scoped_paths.insert(path.clone());
                 }

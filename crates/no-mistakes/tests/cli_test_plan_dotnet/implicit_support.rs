@@ -150,6 +150,12 @@ fn swift_root_and_custom_target_use_manifest_members() {
 #[test]
 fn swift_manifest_membership_precedes_conventions_and_inferred_owners() {
     let plan = |path: &str| member_plan("swift-membership", Some("swift"), &[path]);
+    let nested = plan("dial/Smoke/Tests/Regression/Regression.swift");
+    assert_eq!(
+        nested["selected_tests"][0]["targets"][0]["runner_args"],
+        serde_json::json!(["--filter", "Regression"]),
+        "{nested}"
+    );
     let excluded = plan("dial/Tests/DialChecks/Fixtures/Example.swift");
     assert_eq!(excluded["selected_tests"], serde_json::json!([]));
     for (path, expected) in [

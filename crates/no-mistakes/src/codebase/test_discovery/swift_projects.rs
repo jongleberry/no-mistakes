@@ -40,6 +40,7 @@ pub(super) fn swift_projects_from_facts(
                     == package_root
             })
             .map(|facts| {
+                let complete = !facts.targets.values().any(|t| t.is_test && t.guessed_root);
                 facts
                     .targets
                     .values()
@@ -49,11 +50,10 @@ pub(super) fn swift_projects_from_facts(
                         workspace: false,
                         policy_name: Some(target.name.clone()),
                         runner_project_arg: Some(target.name.clone()),
-                        // Membership is already resolved against the manifest,
-                        // including root targets, source lists and exclusions.
                         scope: target
                             .roots
                             .first()
+                            .filter(|_| complete)
                             .map(|dir| crate::codebase::ts_source::relative_slash_path(root, dir)),
                         include: target
                             .members
@@ -64,7 +64,7 @@ pub(super) fn swift_projects_from_facts(
                                 )
                             })
                             .collect(),
-                        exclude: Vec::new(),
+                        exclude: super::filters::swift_exclusions(root, target),
                         declared_deadlines: Default::default(),
                         matcher_warnings: Vec::new(),
                         vitest_concurrent: false,

@@ -450,6 +450,8 @@ Excluded files under a test target stay excluded even under `Tests/`.
 When Swift computes a source list, discovery uses the target directory.
 Explicit source matches take precedence, and equally specific matches retain
 all candidate execution targets.
+When a test target path is computed, conventional test paths in that package
+remain eligible for fallback unless explicitly excluded.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays

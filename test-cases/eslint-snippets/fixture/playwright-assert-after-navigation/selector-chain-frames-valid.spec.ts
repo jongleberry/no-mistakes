@@ -71,6 +71,16 @@ test("multi-step literal chain matches explicit locator chain", async ({ page })
   ).toBeVisible();
 });
 
+test("matching unchained non-css frame selectors stay quiet", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator("data-testid=frame-a")
+      .getByText("Ready")
+      .or(page.frameLocator("data-testid=frame-a").getByText("Open")),
+  ).toBeVisible();
+});
+
 test("ambiguous selector engines and malformed chains skip conservatively", async ({ page }) => {
   await page.goto("/a");
   await expect(

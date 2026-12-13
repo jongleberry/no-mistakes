@@ -171,3 +171,23 @@ test("unknown selector followed by first cannot match unindexed single frame", a
       .or(page.frameLocator(selector).first().getByText("Open")),
   ).toBeVisible();
 });
+
+test("unchained data-testid frame selectors with different values report", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator("data-testid=frame-a")
+      .getByText("Ready")
+      .or(page.frameLocator("data-testid=frame-b").getByText("Open")),
+  ).toBeVisible();
+});
+
+test("unchained xpath frame selectors with different values report", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator("xpath=//iframe[@id='a']")
+      .getByText("Ready")
+      .and(page.frameLocator("xpath=//iframe[@id='b']").getByRole("heading")),
+  ).toBeVisible();
+});

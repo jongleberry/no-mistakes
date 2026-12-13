@@ -1,6 +1,7 @@
 use no_mistakes::check_ratchet::advisories::SqlFingerprints;
 use no_mistakes::codebase::check_facts::CheckFactMap;
 use no_mistakes::codebase::postgres::SqlObligationVerdict;
+use no_mistakes::codebase::postgres_analysis::SqlAdvisoryOwner;
 use no_mistakes::codebase::rules::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -22,12 +23,17 @@ pub(super) fn record(
         .iter()
         .map(|row| format!("{}:{:?}", row.subcheck, row.status))
         .collect();
+    let line_span = rows[0].span;
+    let legacy_key = |owner: &SqlAdvisoryOwner| match owner.2 {
+        Some(offset) if (line_span.0..line_span.1).contains(&offset) => (None, (offset, offset)),
+        _ => (Some(owner.0.clone()), owner.1),
+    };
     let mut owners = BTreeSet::new();
-    let mut owner_details: BTreeMap<_, (BTreeSet<&str>, BTreeSet<String>)> = BTreeMap::new();
+    let mut legacy_details: BTreeMap<_, (BTreeSet<&str>, BTreeSet<String>)> = BTreeMap::new();
     for row in rows {
         let check = format!("{}:{:?}", row.subcheck, row.status);
         for (owner, current, legacy) in facts.baseline_advisory_owners(row) {
-            let entry = owner_details.entry(owner.clone()).or_default();
+            let entry = legacy_details.entry(legacy_key(&owner)).or_default();
             entry
                 .0
                 .extend(row.residual_reasons.iter().map(String::as_str));
@@ -42,25 +48,16 @@ pub(super) fn record(
         baselines.remember(finding, parts, legacy);
         return;
     }
-    let group_details: Vec<_> = reasons
-        .into_iter()
-        .chain(&checks)
-        .map(String::as_str)
-        .collect();
     let entries = owners.into_iter().map(|(owner, current, legacy)| {
+        let key = legacy_key(&owner);
         let legacy_fps = legacy.map(|statement| {
-            let (own_reasons, own_checks) = &owner_details[&owner];
-            let own_details: Vec<_> = own_reasons
+            let (group_reasons, group_checks) = &legacy_details[&key];
+            let details: Vec<_> = group_reasons
                 .iter()
                 .copied()
-                .chain(own_checks.iter().map(String::as_str))
+                .chain(group_checks.iter().map(String::as_str))
                 .collect();
-            let mut fps = vec![SqlFingerprints::owner_digest(&statement, &own_details)];
-            let group_fp = SqlFingerprints::owner_digest(&statement, &group_details);
-            if group_fp != fps[0] {
-                fps.push(group_fp);
-            }
-            fps
+            vec![SqlFingerprints::owner_digest(&statement, &details)]
         });
         (owner.0, current, legacy_fps)
     });

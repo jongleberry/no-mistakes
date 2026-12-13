@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "jobs": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "updated_at": { "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 2 },
+        "modified_at": { "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 3 }
+      },
+      "triggers": {
+        "jobs_touch": {
+          "definition": "CREATE TRIGGER jobs_touch BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.absent_jobs_fn()"
+        }
+      }
+    }
+  }
+}

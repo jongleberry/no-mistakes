@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/sweeps.ts",
+      "fingerprint": "a077dd6ec8bbcda2599d3cf0b4850b4b",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/sweeps.ts",
+      "fingerprint": "bbaae4811cc397fdd92e3470b4e60cdf",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/sweeps.ts",
+      "fingerprint": "f9b1b4cbc6e795ad6d02d0495e117f26",
+      "count": 1
+    }
+  ]
+}

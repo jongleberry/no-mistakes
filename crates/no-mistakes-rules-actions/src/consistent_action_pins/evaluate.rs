@@ -1,56 +1,58 @@
-use super::parse::{parse_version_comment, VersionTag};
+use super::candidates::{
+    build_candidates, format_pin_list, select_target, target_reason, ShaCandidate,
+};
 use super::{ActionPin, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-struct ShaCandidate<'a> {
-    sha: &'a str,
-    count: usize,
-    best_version: Option<(VersionTag, &'a str)>,
-    first_file: &'a str,
-    first_line: usize,
+pub fn evaluate_pins(pins: Vec<ActionPin>) -> Vec<RuleFinding> {
+    evaluate_pins_with_suppression(pins, false)
 }
 
-pub fn evaluate_pins(pins: Vec<ActionPin>) -> Vec<RuleFinding> {
+pub fn evaluate_pins_with_suppression(
+    pins: Vec<ActionPin>,
+    emit_suppressed_mismatches: bool,
+) -> Vec<RuleFinding> {
     let mut by_action: BTreeMap<String, Vec<ActionPin>> = BTreeMap::new();
     for pin in pins {
         by_action.entry(pin.action.clone()).or_default().push(pin);
     }
     let mut findings = Vec::new();
     for (action, mut action_pins) in by_action {
-        action_pins.sort_by(|left, right| {
-            left.file
-                .cmp(&right.file)
-                .then(left.line.cmp(&right.line))
-                .then(left.sha.cmp(&right.sha))
-                .then(left.version_comment.cmp(&right.version_comment))
-        });
-        let candidates = build_candidates(&action_pins);
-        if candidates.len() <= 1 {
+        sort_pins(&mut action_pins);
+        let (suppressed, unsuppressed): (Vec<ActionPin>, Vec<ActionPin>) =
+            action_pins.into_iter().partition(|pin| pin.suppressed);
+        if unsuppressed.is_empty() {
+            if emit_suppressed_mismatches {
+                emit_all_suppressed(&action, &suppressed, &mut findings);
+            }
             continue;
         }
+        let candidates = build_candidates(&unsuppressed);
         let target = select_target(&candidates);
-        let reason = target_reason(target, &candidates, action_pins.len());
-        let summary = format_pin_list(&action_pins);
-        let sha_count = candidates.len();
-        for pin in &action_pins {
-            if pin.sha == target.sha {
-                continue;
-            }
-            findings.push(RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: RULE_ID.to_string(),
-                file: pin.file.clone(),
-                line: pin.line,
-                message: format!(
-                    "`{action}` is pinned to {sha_count} different SHAs; standardize on `{}` ({reason}). Pins: {summary}",
+        if candidates.len() > 1 {
+            let reason = target_reason(target, &candidates, unsuppressed.len());
+            let summary = format_pin_list(&unsuppressed);
+            for pin in unsuppressed.iter().filter(|pin| pin.sha != target.sha) {
+                findings.push(mismatch_finding(
+                    &action,
+                    pin,
+                    candidates.len(),
                     target.sha,
-                ),
-                import: None,
-                target: None,
-            });
+                    &reason,
+                    &summary,
+                ));
+            }
+        }
+        if emit_suppressed_mismatches {
+            emit_suppressed_against_target(
+                &action,
+                &unsuppressed,
+                &suppressed,
+                &candidates,
+                target.sha,
+                &mut findings,
+            );
         }
     }
     findings.sort_by(|left, right| {
@@ -62,102 +64,78 @@ pub fn evaluate_pins(pins: Vec<ActionPin>) -> Vec<RuleFinding> {
     findings
 }
 
-fn build_candidates(pins: &[ActionPin]) -> Vec<ShaCandidate<'_>> {
-    let mut grouped: BTreeMap<&str, ShaCandidate<'_>> = BTreeMap::new();
-    for pin in pins {
-        let parsed = pin
-            .version_comment
-            .as_deref()
-            .and_then(|comment| parse_version_comment(comment).map(|(tag, _)| (tag, comment)));
-        grouped
-            .entry(pin.sha.as_str())
-            .and_modify(|candidate| {
-                candidate.count += 1;
-                if let Some((tag, label)) = &parsed {
-                    let replace = match &candidate.best_version {
-                        None => true,
-                        Some((current, current_label)) => match tag.cmp(current) {
-                            Ordering::Greater => true,
-                            Ordering::Less => false,
-                            Ordering::Equal => {
-                                (label.len(), *label) > (current_label.len(), *current_label)
-                            }
-                        },
-                    };
-                    if replace {
-                        candidate.best_version = Some((tag.clone(), *label));
-                    }
-                }
-            })
-            .or_insert_with(|| ShaCandidate {
-                sha: pin.sha.as_str(),
-                count: 1,
-                best_version: parsed,
-                first_file: pin.file.as_str(),
-                first_line: pin.line,
-            });
+fn sort_pins(pins: &mut [ActionPin]) {
+    pins.sort_by(|left, right| {
+        left.file
+            .cmp(&right.file)
+            .then(left.line.cmp(&right.line))
+            .then(left.sha.cmp(&right.sha))
+            .then(left.version_comment.cmp(&right.version_comment))
+    });
+}
+
+fn emit_all_suppressed(action: &str, suppressed: &[ActionPin], out: &mut Vec<RuleFinding>) {
+    let candidates = build_candidates(suppressed);
+    if candidates.len() <= 1 {
+        return;
     }
-    grouped.into_values().collect()
+    let target = select_target(&candidates);
+    let reason = target_reason(target, &candidates, suppressed.len());
+    let summary = format_pin_list(suppressed);
+    for pin in suppressed {
+        out.push(mismatch_finding(
+            action,
+            pin,
+            candidates.len(),
+            target.sha,
+            &reason,
+            &summary,
+        ));
+    }
 }
 
-fn select_target<'a>(candidates: &'a [ShaCandidate<'a>]) -> &'a ShaCandidate<'a> {
-    candidates
-        .iter()
-        .max_by(|left, right| compare_candidates(left, right))
-        .expect("consistent action pins requires at least two candidates")
-}
-
-fn compare_candidates(left: &ShaCandidate<'_>, right: &ShaCandidate<'_>) -> Ordering {
-    let left_ver = left.best_version.as_ref().map(|(tag, _)| tag);
-    let right_ver = right.best_version.as_ref().map(|(tag, _)| tag);
-    left_ver
-        .cmp(&right_ver)
-        .then(left.count.cmp(&right.count))
-        .then(right.first_file.cmp(left.first_file))
-        .then(right.first_line.cmp(&left.first_line))
-        .then(right.sha.cmp(left.sha))
-}
-
-fn target_reason(
-    target: &ShaCandidate<'_>,
+fn emit_suppressed_against_target(
+    action: &str,
+    unsuppressed: &[ActionPin],
+    suppressed: &[ActionPin],
     candidates: &[ShaCandidate<'_>],
-    total_pins: usize,
-) -> String {
-    let target_ver = target.best_version.as_ref().map(|(tag, _)| tag);
-    let tied_on_version: Vec<&ShaCandidate<'_>> = candidates
-        .iter()
-        .filter(|candidate| candidate.best_version.as_ref().map(|(tag, _)| tag) == target_ver)
-        .collect();
-    if let Some((_, label)) = &target.best_version {
-        if tied_on_version.len() == 1 {
-            return format!("highest version comment `{label}`");
-        }
-    }
-    let tied_on_count = tied_on_version
-        .iter()
-        .filter(|candidate| candidate.count == target.count)
-        .count();
-    if tied_on_count == 1 {
-        return format!("most frequent: {} of {total_pins} pins", target.count);
-    }
-    match &target.best_version {
-        Some((_, label)) => format!(
-            "tied on `{label}` and frequency; earliest pin at {}:{}",
-            target.first_file, target.first_line
-        ),
-        None => format!(
-            "tied on frequency; earliest pin at {}:{}",
-            target.first_file, target.first_line
-        ),
+    target_sha: &str,
+    out: &mut Vec<RuleFinding>,
+) {
+    for pin in suppressed.iter().filter(|pin| pin.sha != target_sha) {
+        let mut combined = unsuppressed.to_vec();
+        combined.push(pin.clone());
+        sort_pins(&mut combined);
+        let extra = usize::from(candidates.iter().all(|c| c.sha != pin.sha));
+        out.push(mismatch_finding(
+            action,
+            pin,
+            candidates.len() + extra,
+            target_sha,
+            "suppressed pin differs from unsuppressed target",
+            &format_pin_list(&combined),
+        ));
     }
 }
 
-fn format_pin_list(pins: &[ActionPin]) -> String {
-    pins.iter()
-        .map(|pin| match &pin.version_comment {
-            Some(comment) => format!("{}:{} (`{}`, {comment})", pin.file, pin.line, pin.sha),
-            None => format!("{}:{} (`{}`)", pin.file, pin.line, pin.sha),
-        })
-        .collect::<Vec<_>>()
-        .join("; ")
+fn mismatch_finding(
+    action: &str,
+    pin: &ActionPin,
+    sha_count: usize,
+    target_sha: &str,
+    reason: &str,
+    summary: &str,
+) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: pin.file.clone(),
+        line: pin.line,
+        message: format!(
+            "`{action}` is pinned to {sha_count} different SHAs; standardize on `{target_sha}` ({reason}). Pins: {summary}"
+        ),
+        import: None,
+        target: None,
+    }
 }

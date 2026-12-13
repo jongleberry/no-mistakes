@@ -1,0 +1,8 @@
+name: Higher Version Suppressed
+on: [workflow_dispatch]
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    steps:
+      # no-mistakes-disable-next-line github-actions-consistent-action-pins: canary trial on v5
+      - uses: actions/setup-node@5555555555555555555555555555555555555555 # v5

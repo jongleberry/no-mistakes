@@ -5,11 +5,12 @@ use no_mistakes_rule_kernel::source_access::unanalyzable_source;
 use serde::Deserialize;
 use std::path::Path;
 
+mod candidates;
 mod evaluate;
 mod parse;
 
 pub use crate::pinned_hash::build_exclude_globset;
-pub use evaluate::evaluate_pins;
+pub use evaluate::{evaluate_pins, evaluate_pins_with_suppression};
 pub use parse::parse_action_pin;
 
 pub const RULE_ID: &str = "github-actions-consistent-action-pins";
@@ -27,6 +28,7 @@ pub struct ActionPin {
     pub file: String,
     pub line: usize,
     pub version_comment: Option<String>,
+    pub suppressed: bool,
 }
 
 #[derive(Debug, Default)]
@@ -121,6 +123,7 @@ fn collect_slice(
             file: file.to_string(),
             line: item.line,
             version_comment,
+            suppressed: false,
         });
     }
 }

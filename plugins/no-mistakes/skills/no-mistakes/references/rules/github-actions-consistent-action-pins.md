@@ -19,11 +19,12 @@ Local action references (`./`, `../`), `docker://` references, and non-SHA refs
 (tags or branches) are excluded.
 
 When any `owner/repo[/path]` is pinned to more than one commit SHA across the
-selected files, the rule chooses the recommended target SHA—preferring the pin
-with the highest `# vN` version comment, then the most frequent SHA, then the
-earliest pin location—and reports every pin that differs from that target SHA.
-Each finding names the action, the recommended target SHA and why it was chosen,
-and every file, line, and SHA where the action appears.
+selected files, the rule excludes suppressed pins before choosing the
+recommended target SHA—preferring the unsuppressed pin with the highest `# vN`
+version comment, then the most frequent SHA, then the earliest pin location—and
+reports every unsuppressed pin that differs from that target SHA. Each finding
+names the action, the recommended target SHA and why it was chosen, and every
+file, line, and SHA where the action appears.
 
 ## Options and defaults
 

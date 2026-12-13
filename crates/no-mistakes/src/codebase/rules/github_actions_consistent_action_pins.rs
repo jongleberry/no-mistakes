@@ -4,13 +4,14 @@ use anyhow::Result;
 use globset::GlobSet;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 pub(crate) use no_mistakes_rules_actions::consistent_action_pins::{
     build_exclude_globset, Options,
 };
 pub use no_mistakes_rules_actions::consistent_action_pins::RULE_ID;
 use no_mistakes_rules_actions::consistent_action_pins::{
-    collect_parsed_yaml, evaluate_pins, is_workflow_or_action_path, malformed_yaml_finding,
-    FileCollection, ParsedYamlInput,
+    collect_parsed_yaml, evaluate_pins_with_suppression, is_workflow_or_action_path,
+    malformed_yaml_finding, FileCollection, ParsedYamlInput,
 };
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -35,7 +36,7 @@ pub fn diagnostics_with_files_and_sources(
         .map(|rule| {
             let opts: Options = rule.try_rule_options()?;
             let selected = super::selected_rule_files(root, config, rule, files)?;
-            let findings = scan(root, &opts, &selected, sources);
+            let findings = scan(root, &opts, &selected, sources, defer_suppression);
             super::file_diagnostics::application(
                 root,
                 sources,
@@ -59,6 +60,7 @@ fn scan(
     opts: &Options,
     files: &[PathBuf],
     sources: &SourceStore,
+    defer_suppression: bool,
 ) -> Vec<RuleFinding> {
     let exclude_set = build_exclude_globset(&opts.exclude_paths);
     let collected: Vec<FileCollection> = files
@@ -71,7 +73,7 @@ fn scan(
         all_pins.extend(item.pins);
         findings.extend(item.findings);
     }
-    findings.extend(evaluate_pins(all_pins));
+    findings.extend(evaluate_pins_with_suppression(all_pins, defer_suppression));
     findings
 }
 
@@ -97,7 +99,7 @@ fn collect_file_with_sources(
     match sources.parse_yaml_documents_path(path) {
         Ok(_) => {
             let positional = sources.positional_yaml(path, &content);
-            collect_parsed_yaml(ParsedYamlInput {
+            let mut collected = collect_parsed_yaml(ParsedYamlInput {
                 path,
                 root,
                 file: &rel,
@@ -105,7 +107,15 @@ fn collect_file_with_sources(
                 incomplete_line: positional.incomplete_line,
                 recovery: positional.recovery.as_ref(),
                 content: &content,
-            })
+            });
+            if let Some(index) = sources.suppressions_for_path(path) {
+                for pin in &mut collected.pins {
+                    pin.suppressed = index
+                        .matching(RULE_ID, pin.line.try_into().ok(), true)
+                        .is_some();
+                }
+            }
+            collected
         }
         Err(error) => FileCollection {
             pins: Vec::new(),

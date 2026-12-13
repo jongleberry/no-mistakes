@@ -53,6 +53,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "suppressed-higher-split": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/setup-env/action.yml",
+          "line": 5,
+          "message": "`actions/setup-node` is pinned to 2 different SHAs; standardize on `2222222222222222222222222222222222222222` (highest version comment `# v4`). Pins: .github/actions/setup-env/action.yml:5 (`1111111111111111111111111111111111111111`, # v3); .github/workflows/ci.yml:7 (`2222222222222222222222222222222222222222`, # v4)",
+          "rule": "github-actions-consistent-action-pins",
+          "sourceLine": "- uses: actions/setup-node@1111111111111111111111111111111111111111 # v3"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "suppression": {
     "exitCode": 0,
     "report": {

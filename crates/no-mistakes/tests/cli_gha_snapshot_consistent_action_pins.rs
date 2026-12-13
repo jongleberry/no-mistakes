@@ -7,6 +7,7 @@ fn github_actions_consistent_action_pins_json_matches_snapshot() {
     let fail = rules_path(RULE, "fixture", "fail");
     let pass = rules_path(RULE, "fixture", "pass");
     let suppression = rules_path(RULE, "fixture", "suppression");
+    let suppressed_higher_split = rules_path(RULE, "fixture", "suppressed-higher-split");
     let unresolved = rules_path(RULE, "fixture", "unresolved");
     let cases = [
         ("fail", fail.clone(), fail.join(".no-mistakes.yml")),
@@ -20,6 +21,11 @@ fn github_actions_consistent_action_pins_json_matches_snapshot() {
             "suppression",
             suppression.clone(),
             suppression.join(".no-mistakes.yml"),
+        ),
+        (
+            "suppressed-higher-split",
+            suppressed_higher_split.clone(),
+            suppressed_higher_split.join(".no-mistakes.yml"),
         ),
         (
             "unresolved-report",

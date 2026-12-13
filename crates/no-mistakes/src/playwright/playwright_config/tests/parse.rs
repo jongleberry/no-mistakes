@@ -197,6 +197,19 @@ fn parses_define_config_identifier_argument() {
 }
 
 #[test]
+fn commonjs_final_export_overrides_imported_defaults() {
+    let source = fixture_source(&["ast-snippets", "playwright_config", "commonjs-final.cjs"]);
+    let config = parse_from_path(
+        &source,
+        Path::new("playwright.config.cjs"),
+        Path::new("/repo"),
+    )
+    .unwrap();
+    assert_eq!(config.projects.len(), 1);
+    assert_eq!(config.projects[0].test_dir, "browser");
+}
+
+#[test]
 fn parses_commonjs_config_exports() {
     let source = fixture_source(&["ast-snippets", "playwright_config", "commonjs-object.cjs"]);
     let parsed = parse_from_path(

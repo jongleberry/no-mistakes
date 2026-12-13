@@ -13,10 +13,15 @@ pub fn default_export_object<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<(&'a ObjectExpression<'a>, bool)> {
-    let mut value = program.body.iter().find_map(|statement| match statement {
-        Statement::ExportDefaultDeclaration(export) => export.declaration.as_expression(),
-        _ => commonjs_config_expression(statement),
-    })?;
+    // Only the last top-level CommonJS assignment survives module initialization.
+    let mut value = program
+        .body
+        .iter()
+        .rev()
+        .find_map(|statement| match statement {
+            Statement::ExportDefaultDeclaration(export) => export.declaration.as_expression(),
+            _ => commonjs_config_expression(statement),
+        })?;
     let mut seen = BTreeSet::new();
     let mut merged = false;
     loop {

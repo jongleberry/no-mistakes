@@ -16,19 +16,31 @@ function locatorStep(method, args) {
     return negative ? -value : value;
   }
   const text = literalString(arg);
-  return text === null ? null : JSON.stringify([method, text]);
+  // A selector chain has no one-to-one mapping to locator calls.
+  if (text === null || (method === "locator" && text.includes(">>"))) return null;
+  return JSON.stringify([method, text]);
+}
+
+function mergeScope(shorter, longer) {
+  const aligned = shorter.length === longer.length;
+  for (let j = 0; j < shorter.length; j++) {
+    // One opaque selector can encode several steps. The remaining steps
+    // may no longer line up, so keep the expanded path.
+    if (!aligned && shorter[j] === null) return longer;
+    longer[j] ??= shorter[j];
+    if (shorter[j] !== null && shorter[j] !== longer[j]) return null;
+  }
+  return aligned ? longer : null;
 }
 
 function mergeFramePaths(left, right) {
   if (left.length !== right.length) return null;
-  // Keep the known constraints from either operand for the next composition.
-  // A dynamic step can still belong to a frame of known depth.
   for (let i = 0; i < left.length - 1; i++) {
-    if (left[i].length !== right[i].length) return null;
-    for (let j = 0; j < left[i].length; j++) {
-      left[i][j] ??= right[i][j];
-      if (right[i][j] !== null && left[i][j] !== right[i][j]) return null;
-    }
+    const a = left[i];
+    const b = right[i];
+    const merged = a.length < b.length ? mergeScope(a, b) : mergeScope(b, a);
+    if (!merged) return null;
+    left[i] = merged;
   }
   return "locator";
 }

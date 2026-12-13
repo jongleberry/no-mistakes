@@ -363,10 +363,12 @@ contributes no aliases.
 An escaped module namespace matters only when a reader is visible or
 cannot be ruled out. A plain `export *` omits the default and yields to
 explicit exports. An `export * as dictionary` exposes the nested namespace.
-Known external stars and repeated aliases of a resolved non-reader do not
-force whole-file selection. Unresolved re-export cycles still do. A
-parameter called `require` shadows the CommonJS loader, so calling that
-parameter alone gives no evidence of an opaque module read.
+Erased TypeScript declarations cannot hide runtime readers. A star from
+an external `node:` builtin or repeated aliases of a known non-reader can
+still allow narrowing. Unresolved cycles and bare names that may be runtime
+aliases keep whole-file selection. A parameter called `require` can receive
+a loader, so the planner only discounts it when all calls to its local
+function pass the global `String` formatter.
 
 An opt-in `testPlan.jsonAssets` policy identifies JSON files whose consumers
 look up individual keys. Vitest, Playwright, Jest, and combined test plans use

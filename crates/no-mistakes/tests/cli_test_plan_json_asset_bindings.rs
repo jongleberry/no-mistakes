@@ -254,6 +254,10 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
         ("dynamic-reader", "external-star", "normalize", false),
         ("dynamic-reader", "repeated-binding", "normalize", false),
         ("require-reader", "hidden-star", "normalize", true),
+        ("ambient-reader", "ambient-helper", "normalize", true),
+        ("runtime-reader", "runtime-helper", "normalize", true),
+        ("injected-reader", "hidden-star", "normalize", true),
+        ("default-loader", "hidden-star", "normalize", true),
         ("dynamic-reader", "namespace-helper", "normalize", true),
         ("dynamic-reader", "missing-helper", "normalize", true),
         ("dynamic-reader", "cyclic-helper", "cyclic-normalize", true),
@@ -261,6 +265,9 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
         let fixture =
             gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");
         let root = fixture.path();
+        if reader == "runtime-reader" {
+            std::fs::copy(root.join("runtime-config.txt"), root.join("vitest.config.ts")).unwrap();
+        }
         for (source, target) in [
             (reader, "reader.test.ts"),
             (helper, "helpers.ts"),

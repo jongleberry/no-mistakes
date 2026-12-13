@@ -41,7 +41,7 @@ fn extend_stars<'a>(
     for source in sources {
         if let Some(target) = graph.resolved_import_file(file, source) {
             pending.push(target);
-        } else if !graph.is_external_import(file, source) {
+        } else if !graph.is_external_node_builtin(file, source) {
             complete = false;
         }
     }

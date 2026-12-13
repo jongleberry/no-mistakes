@@ -11,6 +11,7 @@ use std::path::Path;
 mod calls;
 mod definitions;
 mod exports;
+mod loader;
 
 pub(super) fn collect<'a>(
     index: &JsonKeyUseIndex,
@@ -153,12 +154,8 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         let callee = call.callee.get_inner_expression();
-        // A parameter named require can be a formatter. Keep locally created
-        // loaders conservative, including createRequire bindings.
-        if matches!(callee, Expression::Identifier(id) if id.name == "require"
-        && !self.bindings.symbol(id).is_some_and(|symbol| matches!(
-            self.bindings.declaration(symbol), oxc_ast::AstKind::FormalParameter(_)
-        ))) {
+        if matches!(callee, Expression::Identifier(id) if id.name == "require" && !self.string_formatter(id))
+        {
             self.escape_module(
                 call.arguments
                     .first()

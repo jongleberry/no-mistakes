@@ -90,11 +90,13 @@ impl DepGraph {
     }
 
     #[doc(hidden)]
-    pub fn is_external_import(&self, importer: &Path, specifier: &str) -> bool {
-        matches!(
-            self.import_target(importer, specifier),
-            Some(ImportTarget::External)
-        )
+    pub fn is_external_node_builtin(&self, importer: &Path, specifier: &str) -> bool {
+        // An unmatched bare package may be a runtime-only project alias.
+        specifier.starts_with("node:")
+            && matches!(
+                self.import_target(importer, specifier),
+                Some(ImportTarget::External)
+            )
     }
 
     #[doc(hidden)]

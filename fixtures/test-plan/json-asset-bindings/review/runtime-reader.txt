@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+test('glaze', async () => {
+  const helpers = await import('./helpers');
+  expect(helpers.caption('kiln.banner')).toBe('Old banner');
+  expect(caption('glaze')).toBe('Glaze');
+});

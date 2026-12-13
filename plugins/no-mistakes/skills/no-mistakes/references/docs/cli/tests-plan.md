@@ -626,6 +626,9 @@ the direct-test-owner mode cannot be combined with `changes`.
 Configured JSON assets can use a unified diff to select tests for individual
 keys. A join can match an ID inside a wrapped object, including a property
 name containing dots. Ambiguous object IDs keep whole-file selection.
+A namespace that escapes static analysis keeps whole-file selection if it
+can expose a catalog reader. An explicit export can hide a reader from a
+plain star export, allowing unrelated tests to drop out of the plan.
 In a selected test's reason, the `asset` hop includes a
 `json-asset-key` detail listing the changed keys and leads to the file that
 uses them. When the planner cannot narrow an asset safely, the

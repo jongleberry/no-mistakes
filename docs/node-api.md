@@ -1667,6 +1667,10 @@ modules under `src/tests/` as sources by default.
 
 ### JSON asset key selection
 
+An escaped namespace produces a fallback warning when a catalog reader
+is visible or resolution remains uncertain. Hidden star exports and
+repeated imports of a known non-reader allow key selection to continue.
+
 The async `testsPlan(options)` API applies the same JSON asset policy as
 `tests plan`. It accepts a unified diff in `diff`. The `viaDetails` entry
 with type `json-asset-key` has the exported type

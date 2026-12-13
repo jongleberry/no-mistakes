@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_json_asset_bindings.rs
+expression: "enabled[\"selected_tests\"].to_string()"
+---
+[{"test_file":"display.test.ts","confidence":"low","reasons":[{"changed_file":"phrases.json","path":["phrases.json","display.test.ts"],"via":["asset"],"via_details":[{"type":"json-asset-key","keys":["kiln.banner"]}]}],"targets":[{"runner":"vitest","config":"vitest.config.ts","base_command":["vitest"],"runner_args":["--config","vitest.config.ts","display.test.ts"]}]}]

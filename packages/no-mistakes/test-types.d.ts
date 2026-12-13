@@ -220,7 +220,7 @@ export interface TestPlanWarning {
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous
-   * nested object IDs.
+   * nested object IDs and potentially exposed catalog readers.
    */
   type: string;
   message: string;

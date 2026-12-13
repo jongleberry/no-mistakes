@@ -1,0 +1,1 @@
+export { normalize, normalize as shortName } from './normalize';

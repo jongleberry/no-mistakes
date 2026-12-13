@@ -1,0 +1,4 @@
+import { expect, test } from 'vitest';
+import * as helpers from './helpers';
+const view = helpers;
+test('fixed', () => expect(view.caption()).toBe('fixed'));

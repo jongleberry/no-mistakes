@@ -153,7 +153,12 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         let callee = call.callee.get_inner_expression();
-        if matches!(callee, Expression::Identifier(id) if id.name == "require") {
+        // A parameter named require can be a formatter. Keep locally created
+        // loaders conservative, including createRequire bindings.
+        if matches!(callee, Expression::Identifier(id) if id.name == "require"
+        && !self.bindings.symbol(id).is_some_and(|symbol| matches!(
+            self.bindings.declaration(symbol), oxc_ast::AstKind::FormalParameter(_)
+        ))) {
             self.escape_module(
                 call.arguments
                     .first()

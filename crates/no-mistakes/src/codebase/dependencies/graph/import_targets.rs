@@ -90,6 +90,14 @@ impl DepGraph {
     }
 
     #[doc(hidden)]
+    pub fn is_external_import(&self, importer: &Path, specifier: &str) -> bool {
+        matches!(
+            self.import_target(importer, specifier),
+            Some(ImportTarget::External)
+        )
+    }
+
+    #[doc(hidden)]
     pub fn resolved_import_file(&self, importer: &Path, specifier: &str) -> Option<&Path> {
         match self.import_target(importer, specifier)? {
             ImportTarget::File(file) => Some(file),

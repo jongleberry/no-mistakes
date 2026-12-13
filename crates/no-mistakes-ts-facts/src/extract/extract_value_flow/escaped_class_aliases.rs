@@ -25,6 +25,7 @@ impl ImportCollector {
         let Some(value) = property.value.as_ref() else {
             return;
         };
+        self.initialized_fields.push((class_id, name.to_string()));
         let Expression::ArrowFunctionExpression(arrow) =
             crate::syntax_helpers::unwrap_ts_wrappers(value)
         else {

@@ -54,6 +54,9 @@ A getter and setter together still shadow one inherited property. When
 `super.job()` or `this.job()` calls a getter result, the graph records the
 getter read separately. The returned function remains unknown, and known
 method overrides on other receivers remain possible call targets.
+An initialized instance field shadows a prototype getter for `this`. A
+base constructor runs before derived fields are installed. A `super` read
+always starts at the base prototype.
 
 Class-base and constructor analysis can demand package declaration facts through
 the request-owned source store. These facts add canonical `Extends` targets,

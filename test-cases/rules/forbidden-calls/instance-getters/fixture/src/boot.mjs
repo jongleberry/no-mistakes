@@ -25,9 +25,46 @@ class Plain {
   get send() { setTimeout(() => {}, 6); return () => {} }
 }
 
+class Hidden {
+  get task() { setTimeout(() => {}, 7); return () => {} }
+}
+class Shadow extends Hidden {
+  task = () => {}
+  constructor() { super(); this.task() }
+}
+class InheritedField extends Shadow {
+  run() { this.task() }
+  constructor() { super(); this.run() }
+}
+class Early {
+  constructor() { this.task() }
+  get task() { setTimeout(() => {}, 8); return () => {} }
+}
+class EarlyChild extends Early {
+  task = () => {}
+}
+class ExplicitBase {
+  get task() { setTimeout(() => {}, 9); return () => {} }
+}
+class Explicit extends ExplicitBase {
+  ['task'] = function () {}
+  constructor() { super(); this.task(); super.task() }
+}
+
 export function boot() {
   new Base()
   new Child()
   new Direct()
   new Plain()
+  new Shadow()
+  new EarlyChild()
+  new Explicit()
+  new InheritedField()
+  {
+    class Twin extends Base { get job() { setTimeout(() => {}, 11); return () => {} } }
+  }
+  {
+    class Twin extends Base { job() { setTimeout(() => {}, 12) } }
+    new Twin()
+  }
 }

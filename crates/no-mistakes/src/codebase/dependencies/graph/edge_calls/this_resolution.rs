@@ -22,6 +22,9 @@ impl CallableFileIndex {
             return self.resolve_this_member_on_class(class, member, !bound.instance);
         }
         let (class, caller_is_static, method) = self.enclosing_this_class(caller, caller_id)?;
+        if receiver == "this" && !caller_is_static && self.initialized_field(class, member) {
+            return None;
+        }
         let start = if receiver == "super" {
             self.unique_class_binding_named(class.local_base.as_deref()?)?
         } else if !caller_is_static {
@@ -184,7 +187,8 @@ impl CallableFileIndex {
         let static_id = class.static_member_ids.get(member);
         let mut found = None;
         for id in ids {
-            if static_id == Some(id)
+            if self.instance_members.get(id).is_some_and(|(owner, _)| *owner != class.class_id)
+                || static_id == Some(id)
                 || class.static_getter_ids.get(member) == Some(id)
                 || class.static_setter_ids.get(member) == Some(id)
             {

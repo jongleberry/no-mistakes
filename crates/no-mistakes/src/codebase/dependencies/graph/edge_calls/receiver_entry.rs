@@ -13,11 +13,12 @@ impl CallableFileIndex {
 
     // A getter/setter pair has two IDs but defines one own property.
     fn has_instance_accessor(&self, owner: &ClassBindingTarget, member: &str) -> bool {
-        !self.instance_accessors.is_empty()
+        !self.instance_members.is_empty()
             && self
                 .scope_ids_by_display
                 .get(&format!("{}/{}", owner.scope, member))
-                .is_some_and(|ids| ids.iter().any(|id| self.instance_accessors.contains_key(id)))
+                .is_some_and(|ids| ids.iter().any(|id| matches!(self.instance_members.get(id),
+                    Some((class, InvocationKind::Get | InvocationKind::Set)) if *class == owner.class_id)))
     }
 
     fn inherits_base_method(

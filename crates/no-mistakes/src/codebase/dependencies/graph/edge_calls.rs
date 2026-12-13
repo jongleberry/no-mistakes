@@ -24,7 +24,8 @@ struct CallableFileIndex {
     /// Class identity disambiguates repeated display scopes in sibling blocks.
     class_bindings: ScopedNameMap<ClassBindingTarget>,
     iteration_receivers: FxHashMap<CallableId, IterationReceiver>,
-    instance_accessors: FxHashMap<CallableId, InvocationKind>,
+    instance_members: FxHashMap<CallableId, (CallableId, InvocationKind)>,
+    initialized_fields: FxHashMap<CallableId, FxHashSet<String>>,
     private_instance_methods: FxHashSet<CallableId>,
     super_delegations: SuperDelegations,
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,
@@ -56,7 +57,6 @@ mod value_flow;
 use value_flow::{refine_value_calls, FlowFileIndex};
 include!("edge_calls/scoped_names.rs");
 include!("edge_calls/namespace_table.rs");
-
 impl CallableFileIndex {
     fn from_facts(file: &crate::codebase::ts_source::facts::TsFileFacts) -> Self {
         let class_scopes: FxHashSet<String> = file.class_scopes.iter().cloned().collect();
@@ -82,7 +82,8 @@ impl CallableFileIndex {
         let (imported, type_imported) = index_import_bindings(file);
         let mut index = Self {
             iteration_receivers: file.receiver_dispatch.callbacks.clone(),
-            instance_accessors: file.instance_accessors.iter().copied().collect(),
+            instance_members: file.instance_members.iter().copied().collect(),
+            initialized_fields: index_initialized_fields(file),
             private_instance_methods: file.private_instance_methods.iter().copied().collect(),
             super_delegations: fx_map(),
             values: FlowFileIndex::new(
@@ -175,7 +176,6 @@ enum ExportedCallableResolution {
 }
 
 include!("edge_calls/resolution_indexes.rs");
-
 include!("edge_calls/call_site_resolution.rs");
 include!("edge_calls/collection.rs");
 include!("edge_calls/class_declarations.rs");

@@ -42,10 +42,37 @@ assertion_line: 189
         {
           "file": "src/boot.mjs",
           "import": "setTimeout",
+          "line": 41,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "get task() { setTimeout(() => {}, 8); return () => {} }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/boot.mjs",
+          "import": "setTimeout",
+          "line": 47,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "get task() { setTimeout(() => {}, 9); return () => {} }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/boot.mjs",
+          "import": "setTimeout",
           "line": 6,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "job() { setTimeout(() => {}, 2) }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/boot.mjs",
+          "import": "setTimeout",
+          "line": 67,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "class Twin extends Base { job() { setTimeout(() => {}, 12) } }",
           "target": "global `setTimeout`"
         },
         {

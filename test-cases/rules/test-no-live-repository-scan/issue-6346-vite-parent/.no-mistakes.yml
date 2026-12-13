@@ -1,0 +1,9 @@
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: nested/catalog.test.mjs
+      runtimeAssets:
+        - root: assets
+          reason: Shipped text catalog

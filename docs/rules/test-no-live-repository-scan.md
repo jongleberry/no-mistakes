@@ -78,13 +78,10 @@ The enumeration is the trigger, not the later `readFileSync`: a scan that is
 never read is still a scan, and every file it yields is covered by the finding
 on the enumeration. A `readFileSync` of a fixed literal path is not reported.
 
-For Vite, start the pattern with `./` or `../` even with an importer-relative
-`base`. For a module beside the declared `assets` directory,
-`import.meta.glob("./assets/*.txt", { base: "./" })` qualifies.
-The bare pattern `"assets/*.txt"` with the same base stays unresolved.
-`import.meta.glob("/fixtures/*.txt")` reports a live scan because the Vite
-project root can differ from the analysis root. Use
-`import.meta.glob("./fixtures/*.txt")` for fixtures beside the importer.
+The rule reports `import.meta.glob("/fixtures/*.txt")` as a live scan
+because Vite’s project root can differ from the analysis root. A bare
+pattern such as `"assets/*.txt"` remains unresolved even with an
+importer-relative `base`. See the [runtime asset guidance](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-live-repository-scan.md#runtime-assets).
 
 The rule recognizes `readdir` from `node:fs/promises` and `promises.readdir`
 from `node:fs`. The dedicated promises module has no nested `promises` export.

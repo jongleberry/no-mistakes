@@ -86,6 +86,7 @@ fn issue_6346_owned_roots_check_json_snapshot() {
         "issue-6346-final-review",
         "issue-6346-process-imports",
         "issue-6346-replaced-cwd",
+        "issue-6346-vite-parent",
     ]
     .map(|name| {
         let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");

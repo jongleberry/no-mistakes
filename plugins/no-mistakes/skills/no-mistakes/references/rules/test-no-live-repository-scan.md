@@ -1016,13 +1016,19 @@ For a module beside `assets`, a Node directory read can use
 Bare relative paths, `process.cwd()`, and `resolve("assets/migrations")`
 depend on where the runner starts and whether the process changes directory.
 
-For Vite, start the pattern with `./` or `../` even with an importer-relative
-`base`. For a module beside the declared `assets` directory,
-`import.meta.glob("./assets/*.txt", { base: "./" })` qualifies.
-The bare pattern `"assets/*.txt"` with the same base stays unresolved.
-`import.meta.glob("/fixtures/*.txt")` reports a live scan because the Vite
-project root can differ from the analysis root. Use
-`import.meta.glob("./fixtures/*.txt")` for fixtures beside the importer.
+For Vite runtime assets, start the pattern with `./`. Put parent steps in
+`base`, which the rule resolves relative to the importer before checking
+the pattern. A parent step in the pattern itself prevents the rule from
+proving that the scan stays inside the declared asset directory.
+
+For example, with `nested/catalog.test.mjs` and a declared `assets` directory
+beside `nested`, `import.meta.glob("../assets/*.txt")` reports a live scan.
+Use `import.meta.glob("./assets/*.txt", { base: "../" })` instead.
+For a module beside `assets`, use `import.meta.glob("./assets/*.txt")`.
+A bare pattern such as `"assets/*.txt"` stays unresolved even with `base`.
+For fixtures beside the importer, use `import.meta.glob("./fixtures/*.txt")`.
+A leading slash resolves from the Vite project root, which can differ from
+the analysis root.
 
 The rule recognizes `readdir` from `node:fs/promises` and `promises.readdir`
 from `node:fs`. The dedicated promises module has no nested `promises` export.

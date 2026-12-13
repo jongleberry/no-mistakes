@@ -43,7 +43,13 @@ impl<'a> Traversal<'a> {
             match specifier {
                 "fast-glob" | "globby" | "tinyglobby" => {
                     if specifier == "tinyglobby" {
-                        policy.tiny = Some(tiny::Crawl::new(pattern, options));
+                        let cwd = super::super::owned::path_provenance(ts)
+                            .and_then(|p| p.arg_member_paths.get(&site.offset))
+                            .and_then(|args| {
+                                args.iter().find(|(i, key, _)| *i == 1 && key == "cwd")
+                            })
+                            .map(|(_, _, path)| path);
+                        policy.tiny = Some(tiny::Crawl::new(pattern, options, cwd));
                     }
                     policy.follows |= enabled("followSymbolicLinks", true);
                     policy.basename |= specifier != "tinyglobby" && enabled("baseNameMatch", false);
@@ -77,10 +83,12 @@ impl<'a> Traversal<'a> {
         } else {
             prefix.extend_from_slice(&root.segments);
         }
-        let cwd = scan
-            .glob_cwd_len
-            .unwrap_or_default()
-            .min(scan.segments.len());
+        let offset = self
+            .tiny
+            .as_ref()
+            .and_then(|crawl| crawl.frame.offset(scan))
+            .or(scan.glob_cwd_len);
+        let cwd = offset.unwrap_or_default().min(scan.segments.len());
         prefix.extend_from_slice(&scan.segments[..cwd]);
         let pattern = &scan.segments[cwd..];
         let fixed = pattern
@@ -92,7 +100,14 @@ impl<'a> Traversal<'a> {
         let unknown = pattern.is_empty()
             && (scan.param.is_some() && scan.glob_cwd_len.is_none() || !scan.root_tails.is_empty());
         if let Some(crawl) = self.tiny.as_ref().filter(|_| !unknown) {
-            return crawl.reaches(&prefix, pattern, destinations, self.follows, self.expands);
+            return crawl.reaches(
+                &prefix,
+                pattern,
+                destinations,
+                self.follows,
+                self.expands,
+                offset.is_some(),
+            );
         }
         let basename = self.basename
             && pattern.len() == 1

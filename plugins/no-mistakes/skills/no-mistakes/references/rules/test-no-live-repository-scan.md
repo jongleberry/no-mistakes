@@ -77,6 +77,9 @@ directory even when `expandDirectories: false` prevents returning its
 children. Its crawl root can itself be a symlink. Array patterns share
 one crawl root. The depth limit applies from the working directory, and
 ignored or hidden child directories can be skipped before descent.
+An absolute temporary path needs a known working directory before a
+depth limit can rule out traversal. A wildcard exclusion does not prove
+that a hidden parent was skipped when dot matching is disabled.
 
 Node's callback form `fs.glob("fixtures/*.json", callback)` has no options
 when the second argument is a known function. A callback does not make

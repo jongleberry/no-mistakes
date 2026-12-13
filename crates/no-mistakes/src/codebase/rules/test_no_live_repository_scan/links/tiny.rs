@@ -1,53 +1,43 @@
 //! Tinyglobby starts one crawl at the common directory of the positive patterns.
 //! The crawler opens that root directly and filters discovered entries before descent.
 use super::{ArgumentValue, PathOrigin};
+#[path = "coordinate.rs"]
+mod coordinate;
 use globset::{GlobBuilder, GlobMatcher};
 use serde_json::Value;
 
 #[derive(Default)]
 pub(super) struct Crawl {
+    pub(super) frame: coordinate::Frame,
     root: Vec<String>,
+    no_globstar: bool,
     nocase: bool,
     dot: bool,
     deep: Option<usize>,
     ignores: Vec<GlobMatcher>,
 }
 
-fn base(scan: &PathOrigin) -> &[String] {
-    let parts = &scan.segments[scan
-        .glob_cwd_len
-        .unwrap_or_default()
-        .min(scan.segments.len())..];
-    let trailing = parts.last().is_some_and(|part| part == "**");
-    let limit = parts.len().saturating_sub(if trailing { 2 } else { 1 });
-    let fixed = parts[..limit]
-        .iter()
-        .take_while(|part| !part.contains(['*', '?']))
-        .count();
-    &parts[..fixed]
-}
-
 impl Crawl {
-    pub(super) fn new(pattern: &PathOrigin, options: Option<&ArgumentValue>) -> Self {
-        let mut crawl = Self::default();
-        let mut roots = pattern.atoms().iter().map(base);
-        if let Some(first) = roots.next() {
-            crawl.root = first.to_vec();
-            for other in roots {
-                let common = crawl
-                    .root
-                    .iter()
-                    .zip(other)
-                    .take_while(|(a, b)| a == b)
-                    .count();
-                crawl.root.truncate(common);
-            }
-        }
+    pub(super) fn new(
+        pattern: &PathOrigin,
+        options: Option<&ArgumentValue>,
+        cwd: Option<&PathOrigin>,
+    ) -> Self {
+        let frame = coordinate::Frame::new(cwd);
+        let mut crawl = Self {
+            root: frame.common(pattern),
+            frame,
+            ..Self::default()
+        };
         let Some(ArgumentValue::Object(map)) = options else {
             return crawl;
         };
         crawl.nocase = matches!(
             map.get("caseSensitiveMatch"),
+            Some(ArgumentValue::Scalar(Value::Bool(false)))
+        );
+        crawl.no_globstar = matches!(
+            map.get("globstar"),
             Some(ArgumentValue::Scalar(Value::Bool(false)))
         );
         crawl.dot = matches!(
@@ -61,6 +51,13 @@ impl Crawl {
             for value in values {
                 if let ArgumentValue::Scalar(Value::String(pattern)) = value {
                     let pattern = pattern.trim_start_matches("./");
+                    // Unsupported syntax cannot certify an exclusion. With globstar
+                    // disabled, a trailing pair of stars cannot match the parent.
+                    if !PathOrigin::is_simple_glob(pattern)
+                        || crawl.no_globstar && pattern.contains("**")
+                    {
+                        continue;
+                    }
                     let pattern = pattern.strip_suffix("/**").unwrap_or(pattern);
                     if let Some(matcher) = crawl.matcher(pattern) {
                         crawl.ignores.push(matcher);
@@ -87,8 +84,9 @@ impl Crawl {
         links: &[Vec<String>],
         follows: bool,
         expands: bool,
+        comparable: bool,
     ) -> bool {
-        let depth = self.deep.unwrap_or(usize::MAX);
+        let depth = self.deep.filter(|_| comparable).unwrap_or(usize::MAX);
         if self.root.len() > depth {
             return false;
         }
@@ -106,8 +104,30 @@ impl Crawl {
                 return false;
             }
             (1..=tail.len()).all(|n| {
-                let path = relative[..self.root.len() + n].join("/");
-                !self.ignores.iter().any(|ignore| ignore.is_match(&path))
+                let parts = &relative[..self.root.len() + n];
+                if !comparable || self.ignores.is_empty() {
+                    return true;
+                }
+                let path = parts.join("/");
+                !self.ignores.iter().any(|ignore| {
+                    let exact = ignore.glob().glob();
+                    if !self.dot
+                        && parts.iter().any(|part| part.starts_with('.'))
+                        && exact.contains("**")
+                    {
+                        return false;
+                    }
+                    if !self.dot
+                        && !exact.contains("**")
+                        && parts
+                            .iter()
+                            .zip(exact.split('/'))
+                            .any(|(part, glob)| part.starts_with('.') && !glob.starts_with('.'))
+                    {
+                        return false;
+                    }
+                    ignore.is_match(&path)
+                })
             })
         })
     }
@@ -122,7 +142,7 @@ impl Crawl {
             if !self.dot && name.starts_with('.') && !part.starts_with('.') {
                 return false;
             }
-            if part == "**" {
+            if part == "**" && !self.no_globstar {
                 return true;
             }
             if !self.matcher(part).is_some_and(|glob| glob.is_match(name)) {

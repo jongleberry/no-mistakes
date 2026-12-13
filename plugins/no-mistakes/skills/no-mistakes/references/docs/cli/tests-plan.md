@@ -455,6 +455,8 @@ remain eligible for fallback unless explicitly excluded.
 Resolved targets take precedence over guessed directories. A YAML override changes
 the file filters for the matching package and target. It keeps the SwiftPM
 selector and leaves same-named targets in other packages alone.
+Broad patterns apply only to that target’s members. When its root is computed,
+an explicit include can also identify unassigned files in the package.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays

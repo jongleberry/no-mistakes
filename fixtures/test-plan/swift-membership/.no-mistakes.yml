@@ -2,10 +2,14 @@ tests:
   swift:
     packages: ["dial", "echo"]
     projects:
+      Extra:
+        include: ["echo/Other/**/*.swift"]
+        exclude: ["**/Skipped.swift"]
       ClockChecks:
         include: ["dial/Cases/**/*.swift"]
+        exclude: ["**/Regression.swift"]
       Unit:
-        include: ["dial/Tests/Unit/**/*.swift"]
+        include: ["dial/Tests/**/*.swift"]
         exclude: ["dial/Tests/Unit/Slow.swift"]
 testPlan:
   swift:

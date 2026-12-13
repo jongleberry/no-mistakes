@@ -1,3 +1,4 @@
+mod override_files;
 use crate::config::v2::schema::{NoMistakesConfig, TestProjectPolicy};
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
@@ -39,36 +40,39 @@ pub(super) fn swift_projects_from_facts(
                 crate::codebase::ts_resolver::normalize_path(&candidate.package_root)
                     == package_root
             })
-            .map(|facts| {
-                let complete = !facts.targets.values().any(|t| t.is_test && t.guessed_root);
-                facts
-                    .targets
+            .map(|pkg| {
+                let complete = !pkg.targets.values().any(|t| t.is_test && t.guessed_root);
+                pkg.targets
                     .values()
                     .filter(|target| target.is_test)
-                    .map(|target| ConfigProject {
-                        config: Some(package_slash.to_string()),
-                        workspace: false,
-                        policy_name: Some(target.name.clone()),
-                        runner_project_arg: Some(target.name.clone()),
-                        scope: target
-                            .roots
-                            .first()
-                            .filter(|_| complete)
-                            .map(|dir| crate::codebase::ts_source::relative_slash_path(root, dir)),
-                        include: target
-                            .members
-                            .iter()
-                            .map(|file| {
-                                super::literal_path_glob(
-                                    &crate::codebase::ts_source::relative_slash_path(root, file),
-                                )
-                            })
-                            .collect(),
-                        exclude: super::filters::swift_exclusions(root, target),
-                        declared_deadlines: Default::default(),
-                        matcher_warnings: Vec::new(),
-                        vitest_concurrent: false,
-                        vitest_setup: Vec::new(),
+                    .map(|target| {
+                        let mut project = ConfigProject {
+                            config: Some(package_slash.to_string()),
+                            workspace: false,
+                            policy_name: Some(target.name.clone()),
+                            runner_project_arg: Some(target.name.clone()),
+                            scope: target.roots.first().filter(|_| complete).map(|dir| {
+                                crate::codebase::ts_source::relative_slash_path(root, dir)
+                            }),
+                            include: target
+                                .members
+                                .iter()
+                                .map(|file| {
+                                    super::literal_path_glob(
+                                        &crate::codebase::ts_source::relative_slash_path(
+                                            root, file,
+                                        ),
+                                    )
+                                })
+                                .collect(),
+                            exclude: super::filters::swift_exclusions(root, target),
+                            declared_deadlines: Default::default(),
+                            matcher_warnings: Vec::new(),
+                            vitest_concurrent: false,
+                            vitest_setup: Vec::new(),
+                        };
+                        override_files::configure(root, config, facts, pkg, target, &mut project);
+                        project
                     })
                     .collect::<Vec<_>>()
             })
@@ -101,21 +105,18 @@ fn apply_configured_projects(
     projects: &mut Vec<ConfigProject>,
 ) {
     for (name, policy) in &config.tests.swift.projects {
-        if let Some(mut project) =
+        if let Some(project) =
             configured_swift_project(root, name, policy, &config.tests.swift.packages)
         {
             let normalized_name =
                 crate::config::v2::schema::SwiftConfig::normalize_package_key(name);
-            projects.retain(|candidate| {
-                if candidate.config == project.config
+            if projects.iter().any(|candidate| {
+                candidate.config == project.config
                     && candidate.runner_project_arg.as_deref() == Some(name)
-                {
-                    // A policy changes file filters, not the SwiftPM selector.
-                    project.runner_project_arg = Some(name.clone());
-                    project.scope.clone_from(&candidate.scope);
-                    project.exclude.extend_from_slice(&candidate.exclude);
-                    return false;
-                }
+            }) {
+                continue;
+            }
+            projects.retain(|candidate| {
                 // Only replace package fallback, never a separate YAML alias.
                 candidate.runner_project_arg.is_some()
                     || candidate.scope.is_none()

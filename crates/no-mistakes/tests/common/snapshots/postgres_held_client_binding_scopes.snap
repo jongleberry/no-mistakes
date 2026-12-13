@@ -113,6 +113,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/checkouts.ts",
           "import": "pool.query",
+          "line": 233,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 30\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "pool.query",
+          "line": 242,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 31\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "pool.query",
           "line": 28,
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
           "rule": "postgres-held-client-imported-calls",

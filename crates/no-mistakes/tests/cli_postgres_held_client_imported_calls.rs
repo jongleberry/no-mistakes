@@ -312,5 +312,5 @@ fn postgres_held_client_binding_scopes_json_matches_snapshot() {
     let rules = reports["binding_scopes"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_eq!(rules.len(), 20);
+    assert_eq!(rules.len(), 22);
 }

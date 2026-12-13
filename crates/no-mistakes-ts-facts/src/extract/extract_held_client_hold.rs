@@ -95,3 +95,24 @@ fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout
         hold_end: hold.end,
     });
 }
+
+// A live client is truthy. Exclude its checkout only from the arm where
+// that binding must be falsy, including on the replay of a lazy checkout.
+pub(super) fn narrow_checkout(
+    test: &oxc_ast::ast::Expression<'_>,
+    consequent: &mut Vec<Hold>,
+    alternate: &mut Vec<Hold>,
+) {
+    use crate::syntax_helpers::unwrap_ts_wrappers;
+    use oxc_ast::ast::Expression;
+    use oxc_syntax::operator::UnaryOperator;
+    let (expr, falsy) = match unwrap_ts_wrappers(test) {
+        Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
+            (unwrap_ts_wrappers(&expr.argument), consequent)
+        }
+        expr => (expr, alternate),
+    };
+    if let Expression::Identifier(id) = expr {
+        falsy.retain(|hold| !hold.names.iter().any(|name| name == id.name.as_str()));
+    }
+}

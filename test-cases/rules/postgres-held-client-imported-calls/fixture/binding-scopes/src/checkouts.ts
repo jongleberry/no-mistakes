@@ -214,3 +214,39 @@ export async function patterns(rows) {
   }
   client.release();
 }
+
+export async function lazy(done) {
+  let client;
+  for (;;) {
+    if (!client) client = await pool.connect();
+    if (done()) break;
+  }
+  client.release();
+  await pool.query("select 29");
+}
+
+export async function declaredPattern(other) {
+  const client = await pool.connect();
+  var alias = client;
+  var { alias } = other;
+  alias.release();
+  await pool.query("select 30");
+  client.release();
+}
+
+export async function assignedPattern(others) {
+  const client = await pool.connect();
+  var alias = client;
+  [alias] = others;
+  alias.release();
+  await pool.query("select 31");
+  client.release();
+}
+
+export async function redeclared() {
+  const client = await pool.connect();
+  var alias = client;
+  var alias;
+  alias.release();
+  await pool.query("select 32");
+}

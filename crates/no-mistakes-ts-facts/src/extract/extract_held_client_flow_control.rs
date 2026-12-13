@@ -1,7 +1,8 @@
 use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::{Exit, Exits};
+use super::extract_held_client_hold::narrow_checkout;
 use super::extract_held_client_hold::{clone_at, extend, flush, reset_at, union_holds, Hold};
-use oxc_ast::ast::{Expression, Statement, SwitchStatement};
+use oxc_ast::ast::{Statement, SwitchStatement};
 use oxc_span::GetSpan;
 
 #[path = "extract_held_client_loop_head.rs"]
@@ -22,12 +23,8 @@ impl Flow<'_> {
             Statement::IfStatement(branch) => {
                 self.cover_until(active, branch.test.span().end);
                 let mut then_holds = clone_at(active, branch.consequent.span().start);
+                narrow_checkout(&branch.test, &mut then_holds, active);
                 let then_normal = self.one(&branch.consequent, &mut then_holds, exits);
-                // A live checkout is truthy. Its path cannot also reach the
-                // second connect after an if (client) break on replay.
-                if let Expression::Identifier(id) = &branch.test {
-                    active.retain(|hold| !hold.names.iter().any(|name| name == id.name.as_str()));
-                }
                 let else_normal = branch.alternate.as_ref().is_none_or(|alt| {
                     *active = clone_at(active, alt.span().start);
                     self.one(alt, active, exits)

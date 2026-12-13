@@ -1,6 +1,6 @@
 use super::{reset_at, Exit, Exits, Flow, Hold};
+use crate::extract::assignment_target_names;
 use crate::extract::extract_held_client_flow::lexical_names;
-use crate::extract::{assignment_target_names, extract_held_client_release::assignment_expression};
 use oxc_ast::ast::{
     Expression, ForStatementInit, ForStatementLeft, Statement, VariableDeclaration,
 };
@@ -88,13 +88,7 @@ impl Flow<'_> {
         }
         let end = expr.span().end;
         self.cover_until(active, end);
-        if let Some((name, value)) = assignment_expression(expr) {
-            self.bind(active, name, value, end);
-        } else if let Expression::AssignmentExpression(assign) = expr {
-            for name in assignment_target_names(&assign.left) {
-                self.bind(active, &name, None, end);
-            }
-        }
+        self.apply_assignment(active, expr, end);
     }
 
     // Iteration writes happen only after the iterable yielded a value.

@@ -52,7 +52,9 @@ pub(super) fn filter_writes(
         aliases: BTreeMap::new(),
     };
     writes.visit_program(program);
-    let invalid = writes.invalidated();
+    let exported =
+        super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
+    let invalid = writes.invalidated(exported);
     for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
         if invalid.contains(&symbol) {
             bindings.remove(scope.symbol_name(symbol));

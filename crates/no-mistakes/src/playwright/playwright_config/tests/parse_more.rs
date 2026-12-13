@@ -211,6 +211,8 @@ fn playwright_mutations_invalidate_spread_projects() {
         "mutation-decrement.ts",
         "mutation-increment.ts",
         "mutation-delete.ts",
+        "mutation-callback-destructure.ts",
+        "mutation-callback-reassigned.ts",
         "mutation-merged-wrapper.ts",
         "mutation-merged-literal.ts",
         "mutation-returned-project.ts",

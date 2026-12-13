@@ -49,6 +49,12 @@ impl Writes<'_, '_> {
                             nodes.ancestor_kinds(reference.node_id()).nth(1),
                             Some(
                                 AstKind::AssignmentExpression(_)
+                                    | AstKind::ArrayAssignmentTarget(_)
+                                    | AstKind::AssignmentTargetRest(_)
+                                    | AstKind::AssignmentTargetWithDefault(_)
+                                    | AstKind::AssignmentTargetPropertyProperty(_)
+                                    | AstKind::ForOfStatement(_)
+                                    | AstKind::ForInStatement(_)
                                     | AstKind::UpdateExpression(_)
                                     | AstKind::UnaryExpression(_)
                             )

@@ -9,7 +9,12 @@ impl<'a> Writes<'_, 'a> {
         let Expression::Identifier(id) = callee else {
             return None;
         };
-        match self.semantic.symbol_declaration(self.symbol(id)?).kind() {
+        let symbol = self.symbol(id)?;
+        let scope = self.semantic.scoping();
+        if scope.symbol_is_mutated(symbol) || !scope.symbol_redeclarations(symbol).is_empty() {
+            return None;
+        }
+        match self.semantic.symbol_declaration(symbol).kind() {
             AstKind::Function(function) => Some(&function.params),
             AstKind::VariableDeclarator(decl) => match decl.init.as_ref()?.get_inner_expression() {
                 Expression::ArrowFunctionExpression(arrow) => Some(&arrow.params),

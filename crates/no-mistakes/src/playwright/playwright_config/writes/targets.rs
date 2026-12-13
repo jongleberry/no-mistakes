@@ -10,15 +10,17 @@ pub(super) struct Target {
 }
 
 impl Target {
-    fn affects_selection(&self, name_only: bool) -> bool {
+    fn affects_selection(&self, name_only: bool, exported: bool) -> bool {
         let Some(Some(field)) = self.path.first() else {
             return true;
         };
         if name_only {
             return field == "name";
         }
-        // Keep unrecognized fields conservative: a binding may also be a map
-        // of project profiles. These runner settings never select a test.
+        // A field on a profile map can itself hold an entire config.
+        if !exported && self.path.len() > 1 {
+            return true;
+        }
         !matches!(
             field.as_str(),
             "reporter" | "retries" | "workers" | "metadata" | "outputDir"
@@ -27,15 +29,22 @@ impl Target {
 }
 
 impl Writes<'_, '_> {
-    pub(super) fn invalidated(mut self) -> BTreeSet<SymbolId> {
+    pub(super) fn invalidated(mut self, exported: Option<oxc_span::Span>) -> BTreeSet<SymbolId> {
         let mut seen = BTreeSet::new();
         while let Some(target) = self.pending.pop() {
             // Only the first property distinguishes the selection fields at
             // each alias boundary. Bound cycles without discarding sibling paths.
-            if !seen.insert((target.symbol, target.path.first().cloned())) {
+            if !seen.insert((
+                target.symbol,
+                target.path.first().cloned(),
+                target.path.len().min(2),
+            )) {
                 continue;
             }
-            if target.affects_selection(self.name_only) {
+            let direct = matches!(self.semantic.symbol_declaration(target.symbol).kind(),
+                oxc_ast::AstKind::VariableDeclarator(decl) if matches!(decl.init.as_ref().map(Expression::get_inner_expression),
+                    Some(Expression::ObjectExpression(object)) if Some(object.span) == exported));
+            if target.affects_selection(self.name_only, direct) {
                 self.rebound.insert(target.symbol);
             }
             if let Some(aliases) = self.aliases.get(&target.symbol) {

@@ -202,6 +202,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "logical-opaque.config.ts",
         "logical-mutation.config.ts",
         "written-directory.config.ts",
+        "written-profile-member.config.ts",
         "unknown-directory.config.ts",
         "unknown-empty.config.ts",
         "unknown-project-directory.config.ts",

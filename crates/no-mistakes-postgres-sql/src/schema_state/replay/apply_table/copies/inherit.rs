@@ -5,7 +5,6 @@ use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::replay::apply_constraints::checks;
 use crate::schema_state::SchemaState;
 use std::collections::{BTreeMap, BTreeSet};
-
 #[derive(Default)]
 pub(super) struct Inherited {
     columns: BTreeMap<String, usize>,
@@ -134,6 +133,7 @@ impl Inherited {
             column.inheritance_count = 1;
             column.identity = column.identity.filter(|_| partition);
             column.comment = None;
+            column.comment_uncertain = None;
             column.comment_provenance = None;
             column.comment_removed_at = None;
             destination.columns.push(column);
@@ -173,6 +173,7 @@ impl Inherited {
         if column.identity.is_some() {
             existing.identity = column.identity;
         }
+        existing.comment_uncertain = column.comment_uncertain;
         if column.comment.is_some() {
             existing.comment = column.comment;
             existing.comment_provenance = column.comment_provenance;

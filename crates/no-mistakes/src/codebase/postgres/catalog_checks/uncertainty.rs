@@ -151,15 +151,25 @@ pub(super) fn unresolved_in(
             {
                 let resolution = resolved(Some(target), category, None);
                 if resolution != Resolution::Full {
-                    gaps.insert((
-                        file.as_str(),
-                        *line,
-                        reason.as_str(),
-                        category,
-                        None,
-                        resolution == Resolution::OrderingPartial,
-                        false,
-                    ));
+                    let mut record = |source, line| {
+                        gaps.insert((
+                            source,
+                            line,
+                            reason.as_str(),
+                            category,
+                            None,
+                            resolution == Resolution::OrderingPartial,
+                            false,
+                        ));
+                    };
+                    record(file.as_str(), *line);
+                    if category == Category::ColumnComments {
+                        for column in &relation.columns {
+                            if let Some(at) = &column.comment_uncertain {
+                                record(at.file.as_str(), at.line);
+                            }
+                        }
+                    }
                 }
             }
         }

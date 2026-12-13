@@ -30,6 +30,32 @@ pub(in crate::schema_state::replay) fn shadowed_comment(
     if !bindings.may_survive_without_known_parent {
         return false;
     }
+    // A selected migration can refer to a relation created outside replay.
+    // A role schema can be any schema, but a temp shadow alone cannot widen
+    // the permanent search path.
+    if super::relation_key(state, table).is_none() {
+        let category = if target.is_some() {
+            SchemaCoverageCategory::ColumnComments
+        } else {
+            SchemaCoverageCategory::TableComments
+        };
+        if state.search_path.iter().any(|name| name == "$user") {
+            record_unbound(state, &[category], SHADOWED, provenance);
+        } else {
+            for schema in super::effective_search_path(state) {
+                if schema != "pg_temp" {
+                    super::gaps::record_gap(
+                        state,
+                        (schema, table.name.clone()),
+                        &[category],
+                        SHADOWED,
+                        provenance,
+                        false,
+                    );
+                }
+            }
+        }
+    }
     for key in bindings.keys {
         let Some(rel) = state.relations.get_mut(&key) else {
             continue;

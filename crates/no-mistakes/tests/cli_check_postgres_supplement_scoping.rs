@@ -453,10 +453,23 @@ fn comment_bindings_check_json_snapshot() {
         "temp",
         "temp-public",
         "temp-direct",
+        "copies",
+        "unseen",
+        "separate",
+        "temp-unseen",
+        "temp-away",
     ]
-    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    .map(|name| {
+        let dir = if name == "separate" {
+            root.with_file_name("comment-suppression")
+        } else {
+            root.clone()
+        };
+        let config = dir.join(format!("{name}.yml"));
+        (name, dir, config)
+    });
     let output = assert_saved_fixture_report("comment_bindings", &cases, &[], &[]);
-    for case in ["qualified", "later", "overwrite"] {
+    for case in ["qualified", "later", "overwrite", "temp-away"] {
         assert_eq!(output[case]["exitCode"], 0, "{case}: {}", output[case]);
     }
     // Direct procedural DDL has its own parse gap. Neither COMMENT adds another.
@@ -470,6 +483,24 @@ fn comment_bindings_check_json_snapshot() {
             findings.iter().any(|finding| finding["target"] == target),
             "{findings:?}"
         );
+    }
+    let copies = output["copies"]["report"]["rules"].as_array().unwrap();
+    for target in ["column:inherited.id", "column:excluded.id"] {
+        assert!(copies.iter().any(|finding| finding["target"] == target));
+    }
+    for line in [7, 8] {
+        assert!(copies.iter().any(|finding| finding["line"] == line));
+    }
+    for (case, lines) in [
+        ("separate", vec![5]),
+        ("unseen", vec![2, 3, 6, 7]),
+        ("temp-unseen", vec![8, 9]),
+    ] {
+        let findings = output[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), lines.len(), "{case}: {findings:?}");
+        for line in lines {
+            assert!(findings.iter().any(|finding| finding["line"] == line));
+        }
     }
     for case in ["role", "truncated", "other", "temp-public"] {
         let findings = output[case]["report"]["rules"].as_array().unwrap();

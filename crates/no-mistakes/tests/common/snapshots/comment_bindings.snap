@@ -2,6 +2,69 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "copies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "copies.sql",
+          "line": 11,
+          "message": "copies.sql: column:excluded.id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE tenant.excluded (LIKE public.template EXCLUDING COMMENTS) INHERITS (public.parent);",
+          "target": "column:excluded.id"
+        },
+        {
+          "file": "copies.sql",
+          "line": 11,
+          "message": "copies.sql: column:excluded.label: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE tenant.excluded (LIKE public.template EXCLUDING COMMENTS) INHERITS (public.parent);",
+          "target": "column:excluded.label"
+        },
+        {
+          "file": "copies.sql",
+          "line": 7,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN template.id IS NULL;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "copies.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN template.label IS 'description';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "copies.sql",
+          "line": 9,
+          "message": "copies.sql: column:inherited.id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE tenant.inherited () INHERITS (public.parent);",
+          "target": "column:inherited.id"
+        },
+        {
+          "file": "copies.sql",
+          "line": 9,
+          "message": "copies.sql: column:inherited.label: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE tenant.inherited () INHERITS (public.parent);",
+          "target": "column:inherited.label"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "later": {
     "exitCode": 0,
     "report": {
@@ -100,6 +163,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "separate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "separate.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.label IS 'description';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "temp": {
     "exitCode": 1,
     "report": {
@@ -126,6 +212,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:items"
         }
       ],
+      "warnings": []
+    }
+  },
+  "temp-away": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -183,6 +281,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "temp-unseen": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "temp.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS 'current inventory';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "temp.sql",
+          "line": 9,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "truncated": {
     "exitCode": 1,
     "report": {
@@ -222,6 +351,53 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "PostgreSQL schema replay could not verify postgres-required-comments: statement target depends on an unknown search_path. Use static DDL or supply a catalog with the missing schema evidence.",
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN \"éééééééééééééééééééééééééééééééé\".\"éééééééééééééééééééééééééééééééé\" IS 'identifier';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "unseen": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unseen.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS NULL;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unseen.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS NULL;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unseen.sql",
+          "line": 6,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE orders IS NULL;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unseen.sql",
+          "line": 7,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN orders.id IS NULL;",
           "target": "unanalyzable"
         }
       ],

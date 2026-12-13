@@ -1,0 +1,13 @@
+CREATE SCHEMA tenant;
+CREATE TABLE public.parent (id integer, label text);
+CREATE TABLE public.template (id integer, label text);
+COMMENT ON COLUMN public.template.id IS 'identifier';
+SET search_path TO "$user", public;
+COMMENT ON COLUMN parent.id IS 'identifier';
+COMMENT ON COLUMN template.id IS NULL;
+COMMENT ON COLUMN template.label IS 'description';
+CREATE TABLE tenant.inherited () INHERITS (public.parent);
+CREATE TABLE tenant.copied (LIKE public.template INCLUDING COMMENTS) INHERITS (public.parent);
+CREATE TABLE tenant.excluded (LIKE public.template EXCLUDING COMMENTS) INHERITS (public.parent);
+COMMENT ON COLUMN public.template.id IS 'identifier';
+COMMENT ON COLUMN public.template.label IS 'description';

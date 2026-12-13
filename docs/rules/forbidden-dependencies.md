@@ -12,6 +12,25 @@ that must not reach server-only modules through an indirect graph path.
 It traces the configured relationship families from each selected root and
 reports a path that reaches a forbidden file or module.
 
+## Resource reads during class definition
+
+When the boundary includes `resource`, a computed field key or field decorator
+expression can reach a forbidden file as soon as the module defines the class.
+In the [saved fixture](../../test-cases/rules/forbidden-dependencies/definition-time/fields.ts),
+the boundary forbids both files.
+
+```ts
+import { readFileSync } from 'node:fs'
+
+class Panel {
+  [readFileSync('key.json', 'utf8')] = readFileSync('value.json', 'utf8')
+}
+```
+
+The rule reports `key.json` because the class needs the field name immediately.
+It leaves `value.json` unreported because the module never constructs or exports
+`Panel`. An import-only boundary follows neither file read.
+
 ## Valid example
 
 The public-boundary import in the compliant example passes because its selected

@@ -2,6 +2,14 @@
 
 ## Checks that can start reporting
 
+- [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
+  can now report literal file reads in computed field keys and field decorator
+  expressions. The shared graph previously treated these reads on ordinary
+  instance fields as constructor work. In the
+  [saved example](../test-cases/rules/forbidden-dependencies/definition-time/fields.ts),
+  the unconstructed class used to produce no finding. It now adds a `resource`
+  edge to `key.json` and one finding. The initializer still adds no edge to
+  `value.json`.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

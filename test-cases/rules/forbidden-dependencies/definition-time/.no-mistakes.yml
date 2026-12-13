@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [fields.ts]
+      forbiddenFiles: [key.json, value.json]
+      relationships: [resource]

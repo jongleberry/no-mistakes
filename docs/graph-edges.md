@@ -324,6 +324,13 @@ import { readFileSync } from "node:fs";
 const schema = readFileSync("db/schema.sql", "utf8");
 ```
 
+A class evaluates computed field keys and field decorator expressions when
+the class is defined. A literal file read in either expression can therefore
+add a `resource` edge even if nothing constructs the class. In the
+[saved Panel example](../test-cases/rules/forbidden-dependencies/definition-time/fields.ts),
+the module reads `key.json` to name the field. Only constructing a panel would
+read `value.json` to initialize it, so the graph has just the edge to `key.json`.
+
 Computed paths, patterns, or cwd values intentionally produce no edge. Test
 planning reports a source-location warning (`dynamic-resource-path`,
 `dynamic-resource-pattern`, or `dynamic-resource-cwd`) when that call is on a

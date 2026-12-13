@@ -20,6 +20,10 @@ reports a path that reaches a forbidden file or module.
 `relationships` selects graph edge kinds. Omitted `relationships` follows all
 standard edge families; other lists default empty.
 
+With `resource` enabled, check computed field keys and field decorator expressions
+when a class has no callers. Their literal file reads run during class definition.
+Use `relationships: [import]` only for a boundary intended to cover imports alone.
+
 Directory roots select source files recursively from the request's discovered
 graph, within the rule's project, include, and exclude filters. File roots remain
 valid, missing roots are skipped, and overlapping roots select each source once.

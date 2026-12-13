@@ -230,6 +230,8 @@ The exported `QueueNoEnqueueInTransactionOptions`,
 `QueueNoEnqueueInTransactionBoundary`, `QueueNoEnqueueInTransactionBegin`, and
 `QueueNoEnqueueInTransactionPublisher` describe the YAML rule options, including
 optional `unanalyzable` (`report`, `advise`, `ignore`, or `error`).
+An array built-in can be recognized through a single-use immutable local.
+Escaped receivers and indexed elements still require separate evidence.
 
 Configured [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
 runs through asynchronous `check({ root, config })` and `analyzeProject()` check
@@ -247,6 +249,9 @@ check report; it defaults to empty, so TypeScript behavior is unchanged. There
 is no new binding. The exported `QueryReachedPerItemOptions` and
 `QueryReachedPerItemAllowEntry` describe that configuration; the async runtime
 entrypoints and report fields are unchanged.
+The shared call graph distinguishes static accessor pairs and explicit
+iteration callback receivers. It preserves inherited query paths through
+namespace exports and delegation via `super`.
 The report includes proven effect paths from conditional callback arguments,
 including conditionals assigned to a `const` before being passed to a per-item
 helper. When a factory arm can supply the callback and no sink is proven,

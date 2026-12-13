@@ -230,6 +230,100 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "followups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "callback.mts",
+          "import": "this.local",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `this.local` reaches `storage` via View/run/<anonymous:2> → View/local → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "ids.forEach(function(this: View) { this.local() }, new View())",
+          "target": "storage: View/run/<anonymous:2> → View/local → write"
+        },
+        {
+          "file": "callback.mts",
+          "import": "this.read",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `this.read` reaches `storage` via View/run/<anonymous:3> → View/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "ids.forEach(() => this.read(), new View())",
+          "target": "storage: View/run/<anonymous:3> → View/read → write"
+        },
+        {
+          "file": "delegation.mts",
+          "import": "write",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `write` reaches `storage` via Batches/rows → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "get rows() { for (const id of [1, 2]) write(); return [] }",
+          "target": "storage: Batches/rows → write"
+        },
+        {
+          "file": "delegation.mts",
+          "import": "write",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `write` reaches `storage` via Batches/entries → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "set entries(ids: number[]) { for (const id of ids) write() }",
+          "target": "storage: Batches/entries → write"
+        },
+        {
+          "file": "delegation.mts",
+          "import": "write",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `write` reaches `storage` via Batches/run → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) write() }",
+          "target": "storage: Batches/run → write"
+        },
+        {
+          "file": "module.mts",
+          "import": "this.read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Source/run → Source/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) this.read() }",
+          "target": "storage: Source/run → Source/read → write"
+        },
+        {
+          "file": "public.mts",
+          "import": "this.read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Source/run → Source/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) this.read() }",
+          "target": "storage: Source/run → Source/read → write"
+        },
+        {
+          "file": "static.mts",
+          "import": "this.read",
+          "line": 11,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `this.read` reaches `storage` via Panel/rows/<anonymous:1> → Panel/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "ids.forEach(() => this.read())",
+          "target": "storage: Panel/rows/<anonymous:1> → Panel/read → write"
+        },
+        {
+          "file": "static.mts",
+          "import": "this.read",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Panel/rows → Panel/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Panel/rows → Panel/read → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "paths": {
     "exitCode": 1,
     "report": {

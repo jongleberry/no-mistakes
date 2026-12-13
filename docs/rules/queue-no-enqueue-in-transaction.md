@@ -4,7 +4,8 @@ Reports a configured queue publish inside an inline transaction callback or
 while a scoped transaction handle is live.
 For a built-in call such as `this.items().slice(1)`, the receiver is local
 when every candidate method returns an array literal, including a literal with
-spread elements. This proof applies only to the direct result. A call on
+spread elements. The proof follows up to four single-use local `const`
+bindings. A write, escape or additional use leaves the alias uncertain. A call on
 `this.items()[0]` can still publish and needs its own receiver evidence.
 
 ## Why and when

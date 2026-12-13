@@ -80,14 +80,10 @@ pub(in super::super) fn project_defaults(
                     .entry(site.file.clone())
                     .or_default()
                     .defaults
-                    .insert((
-                        site.offset,
-                        site.invocation,
-                        site.source_callee.clone(),
-                        file.to_path_buf(),
-                        *owner,
-                        slot,
-                    ));
+                    .entry((site.offset, site.invocation)).or_default()
+                    .entry(site.source_callee.clone()).or_default()
+                    .entry(file.to_path_buf()).or_default()
+                    .insert((*owner, slot));
             }
         }
     }

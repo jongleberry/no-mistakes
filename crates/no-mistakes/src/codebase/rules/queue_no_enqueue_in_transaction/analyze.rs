@@ -99,6 +99,7 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         .iter()
         .flat_map(|handle| handle.method_calls.iter().copied())
         .collect();
+    let array_returns = super::receivers::array_returns(flow);
     let env = FileEnv {
         ctx,
         file,
@@ -106,7 +107,8 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         imports,
         calls_by_span,
         sites_by_key,
-        array_returns: super::receivers::array_returns(flow),
+        single_uses: super::receivers::single_uses(file_facts, &array_returns),
+        array_returns,
         builtin_construct_offsets,
         params: flow
             .parameters

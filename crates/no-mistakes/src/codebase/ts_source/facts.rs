@@ -121,6 +121,7 @@ pub struct TsFileFacts {
     #[doc(hidden)]
     pub ancestry: ancestry::AncestryFacts,
     pub abstract_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
+    pub receiver_dispatch: crate::codebase::dependencies::extract::ReceiverDispatch,
     /// One-based declaration line of each class with a static or dynamic base.
     pub class_declaration_lines: Vec<(crate::codebase::dependencies::extract::CallableId, u32)>,
     /// Namespace declarations, the uses of their names, and the classes that

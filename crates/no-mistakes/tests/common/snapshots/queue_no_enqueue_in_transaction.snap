@@ -119,6 +119,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/aliases.ts",
+          "import": "changed.slice",
+          "line": 13,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "changed.slice(1)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/aliases.ts",
+          "import": "escaped.slice",
+          "line": 16,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "escaped.slice(1)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/map-enqueue.ts",
           "import": "enqueue",
           "line": 10,

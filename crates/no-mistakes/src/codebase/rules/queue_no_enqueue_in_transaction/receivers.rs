@@ -14,6 +14,7 @@ mod local;
 #[path = "receivers_sets.rs"]
 mod sets;
 
+pub(super) use sets::single_uses;
 pub(super) use sets::{
     array_returns, invalidated_locals, nested_member_writes, structural_params, written_members,
 };
@@ -25,6 +26,7 @@ pub(super) struct FileEnv<'a> {
     pub(super) imports: FxHashMap<&'a str, &'a ImportedBinding>,
     pub(super) calls_by_span: FxHashMap<(u32, u32), &'a ValueCall>,
     pub(super) sites_by_key: FxHashMap<CallKey<'a>, Vec<&'a ResolvedCallSite>>,
+    pub(super) single_uses: FxHashSet<(usize, &'a str)>,
     pub(super) array_returns: FxHashSet<CallableId>,
     pub(super) builtin_construct_offsets: FxHashSet<u32>,
     pub(super) params: FxHashSet<(usize, &'a str)>,
@@ -45,10 +47,6 @@ impl FileEnv<'_> {
             .value_flow
             .tagged_templates
             .contains_key(&(call.offset, call.end))
-    }
-
-    pub(super) fn local_callable(&self, scope: usize, name: &str) -> Option<CallableId> {
-        self.local_callables.get(&(scope, name)).copied()
     }
 }
 

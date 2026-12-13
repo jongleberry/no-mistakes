@@ -16,6 +16,11 @@ impl CallableFileIndex {
         if member.is_empty() || member.contains('.') {
             return None;
         }
+        if let Some(bound) = caller_id.and_then(|id| self.iteration_receivers.get(&id)) {
+            let (scope, name) = bound.binding.as_ref()?;
+            let class = scoped_name(&self.class_bindings, *scope, name)?;
+            return self.resolve_this_member_on_class(class, member, !bound.instance);
+        }
         let (class, caller_is_static, method) = self.enclosing_this_class(caller, caller_id)?;
         let start = if receiver == "super" {
             self.unique_class_binding_named(class.local_base.as_deref()?)?
@@ -52,31 +57,31 @@ impl CallableFileIndex {
         caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
         nested: bool,
     ) -> Option<bool> {
-        let static_id = class
-            .static_member_ids
-            .get(caller_method)
-            .or_else(|| class.static_getter_ids.get(caller_method))
-            .or_else(|| class.static_setter_ids.get(caller_method))
-            .copied();
+        let static_ids = [
+            class.static_member_ids.get(caller_method),
+            class.static_getter_ids.get(caller_method),
+            class.static_setter_ids.get(caller_method),
+        ];
+        let is_static = |id: CallableId| static_ids.contains(&Some(&id));
         let display = format!("{}/{}", class.scope, caller_method);
         let ids = self.scope_ids_by_display.get(&display);
         if let Some(caller_id) = caller_id {
-            if static_id == Some(caller_id) {
+            if is_static(caller_id) {
                 return Some(true);
             }
             // A lexical callback has its own identity. Within one class,
             // namesake method bodies are disjoint and their parser IDs mark
             // their starts, so the last start before the callback owns it.
-            if nested && static_id.is_some() {
+            if nested && static_ids.iter().any(Option::is_some) {
                 let owner = ids?.iter().copied().filter(|id| *id < caller_id).max()?;
-                return Some(static_id == Some(owner));
+                return Some(is_static(owner));
             }
             if ids.is_some_and(|ids| ids.contains(&caller_id)) {
                 return Some(false);
             }
         }
         let ids = ids?;
-        (ids.len() == 1).then_some(static_id == Some(ids[0]))
+        (ids.len() == 1).then_some(is_static(ids[0]))
     }
 
     fn unique_class_binding(&self, display: &str) -> Option<&ClassBindingTarget> {

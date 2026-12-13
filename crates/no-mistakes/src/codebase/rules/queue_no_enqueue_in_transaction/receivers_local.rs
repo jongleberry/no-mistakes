@@ -127,6 +127,28 @@ pub(super) fn expr_is_import(
 
 // Shape proves the direct result only. A member or element can be a publisher.
 pub(super) fn direct_array_result(env: &FileEnv<'_>, receiver: &ValueExpression) -> bool {
+    if env.array_returns.is_empty() {
+        return false;
+    }
+    let mut receiver = receiver;
+    for _ in 0..4 {
+        let ValueExpression::Named {
+            name,
+            scope: Some(scope),
+            ..
+        } = receiver
+        else {
+            break;
+        };
+        let key = (*scope, name.as_str());
+        let Some(bound) = env.local_bindings.get(&key) else {
+            return false;
+        };
+        if !env.single_uses.contains(&key) || env.invalidated_locals.contains(&key) {
+            return false;
+        }
+        receiver = bound;
+    }
     let ValueExpression::Call(start, end) = receiver else {
         return false;
     };

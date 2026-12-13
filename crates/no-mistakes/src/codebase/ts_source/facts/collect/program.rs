@@ -166,6 +166,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         callable_scopes: import_facts.callable_scopes,
         class_scopes: import_facts.class_scopes,
         abstract_classes: import_facts.abstract_classes,
+        receiver_dispatch: import_facts.receiver_dispatch,
         class_declaration_lines: import_facts.class_declaration_lines,
         namespaces: import_facts.namespaces,
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,

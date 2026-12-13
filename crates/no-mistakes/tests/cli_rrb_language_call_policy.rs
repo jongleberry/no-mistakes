@@ -195,6 +195,11 @@ fn query_reached_per_item_receiver_dispatch() {
         "query_reached_per_item_receiver_dispatch",
         &[
             rule(
+                "followups",
+                "query-reached-per-item/receiver-followups",
+                ".no-mistakes.yml",
+            ),
+            rule(
                 "paths",
                 "query-reached-per-item/receiver-paths",
                 ".no-mistakes.yml",
@@ -218,11 +223,37 @@ fn query_reached_per_item_receiver_dispatch() {
         &[],
         &[],
     );
+    let followups = reports["followups"]["report"]["rules"].as_array().unwrap();
+    let mut hits: Vec<_> = followups
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    hits.sort_unstable();
+    assert_eq!(
+        hits,
+        [
+            ("callback.mts", 9),
+            ("callback.mts", 10),
+            ("delegation.mts", 4),
+            ("delegation.mts", 5),
+            ("delegation.mts", 6),
+            ("module.mts", 4),
+            ("public.mts", 4),
+            ("static.mts", 9),
+            ("static.mts", 11),
+        ]
+    );
     let paths = reports["paths"]["report"]["rules"].as_array().unwrap();
     assert_eq!(paths.len(), 2);
     assert!(paths.iter().all(|rule| rule["file"] == "paths.mts"));
     let controls = reports["controls"]["report"]["rules"].as_array().unwrap();
     assert!(!controls.iter().any(|rule| rule["file"] == "callback.mts"));
+    assert!(!controls.iter().any(|rule| rule["file"] == "reference.mts"));
     let mut entries = controls
         .iter()
         .filter(|rule| rule["file"] == "exclusive-entry.mts")

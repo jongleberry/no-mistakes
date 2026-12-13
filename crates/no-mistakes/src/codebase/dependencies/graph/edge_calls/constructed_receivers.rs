@@ -21,6 +21,7 @@ fn constructed_receivers(
         .iter()
         .filter(|binding| binding.specifier.is_none())
         .filter_map(|binding| scoped_name(bindings, 0, &binding.local).copied())
+        .chain(file.namespaces.members.iter().filter(|m| m.exported).map(|m| m.id))
         .collect();
     for call in &file.function_calls {
         if call.invocation != InvocationKind::Construct {
@@ -97,7 +98,10 @@ impl CallableFileIndex {
         if file.abstract_classes.is_empty() {
             return;
         }
-        for call in &file.function_calls {
+        // Reads and assignments can enter a base accessor without a call.
+        let calls = file.function_calls.iter().map(|call| (call, false));
+        let references = file.symbol_references.iter().map(|call| (call, true));
+        for (call, reference) in calls.chain(references) {
             let Some(method) = call.callee.strip_prefix("super.") else {
                 continue;
             };
@@ -106,6 +110,14 @@ impl CallableFileIndex {
             else {
                 continue;
             };
+            // Taking a method value alone does not enter the base loop.
+            if reference && !class.local_base.as_deref()
+                .and_then(|name| self.unique_class_binding_named(name))
+                .and_then(|base| file.receiver_dispatch.accessors.get(&base.class_id))
+                .is_some_and(|members| members.contains(method))
+            {
+                continue;
+            }
             if call.invocation == InvocationKind::Call {
                 let id = class.class_id;
                 self.super_delegations.entry(id).or_default().insert(method.to_owned());
@@ -128,6 +140,9 @@ impl CallableFileIndex {
         edges: &mut Vec<Edge>,
         interner: &PathInterner,
     ) {
+        if site.caller_id.is_some_and(|id| self.iteration_receivers.contains_key(&id)) {
+            return;
+        }
         let Some(member) = site.source_callee.strip_prefix("this.") else {
             return;
         };

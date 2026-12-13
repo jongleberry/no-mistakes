@@ -62,6 +62,7 @@ fn callable_alias_resolution_uses_the_callee_binding_scope() {
         invocation_offsets: fx_map(),
         class_bindings: fx_map(),
         super_delegations: fx_map(),
+        iteration_receivers: fx_map(),
         lexical_scope_parents: [(0, None), (1, Some(0))].into_iter().collect(),
         scope_ids_by_display: fx_map(),
         stars: Vec::new(),

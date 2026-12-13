@@ -148,6 +148,8 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
     assert_eq!(
         handle_unanalyzable,
         [
+            ("src/aliases.ts", 13),
+            ("src/aliases.ts", 16),
             ("src/receivers.ts", 18),
             ("src/receivers.ts", 30),
             ("src/shared-owner.ts", 9)

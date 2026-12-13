@@ -13,6 +13,21 @@ pub struct PerItemCall {
     pub bounded_batch: bool,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReceiverDispatch {
+    pub callbacks: Vec<IterationReceiver>,
+    pub accessors: FxHashMap<CallableId, FxHashSet<String>>,
+}
+
+// A function callback takes its receiver from the second argument. An
+// arrow instead keeps the lexical receiver, even when this argument exists.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IterationReceiver {
+    pub callback: CallableId,
+    pub binding: Option<(usize, String)>,
+    pub instance: bool,
+}
+
 struct PerItemRange {
     span: oxc_span::Span,
     construct: String,
@@ -81,6 +96,24 @@ impl ImportCollector {
         let callback = crate::syntax_helpers::unwrap_ts_wrappers(
             call.arguments.first().and_then(Argument::as_expression)?,
         );
+        if let Expression::FunctionExpression(function) = callback {
+            if let Some(arg) = call.arguments.get(1).and_then(Argument::as_expression).filter(|_| method != "reduce") {
+                let arg = crate::syntax_helpers::unwrap_ts_wrappers(arg);
+                if !matches!(arg, Expression::ThisExpression(_)) {
+                    let (target, instance) = match arg {
+                        Expression::NewExpression(new) => (&new.callee, true),
+                        other => (other, false),
+                    };
+                    let binding = simple_callee_name(target)
+                        .and_then(|name| Some((self.callee_binding_scope(&name)?, name)));
+                    self.receiver_dispatch.callbacks.push(IterationReceiver {
+                        callback: CallableId(function.span.start),
+                        binding,
+                        instance,
+                    });
+                }
+            }
+        }
         let bounded = self.closed_callback(call, callback);
         let construct = format!("{method} callback");
         match callback {

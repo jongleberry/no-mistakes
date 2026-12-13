@@ -48,12 +48,12 @@ fn has_dynamic_static_member_receiver(expr: &Expression<'_>) -> bool {
         _ => true,
     }
 }
-
 fn simple_computed_member_name(
     member: &oxc_ast::ast::ComputedMemberExpression<'_>,
 ) -> Option<String> {
     let object = match crate::syntax_helpers::unwrap_ts_wrappers(&member.object) {
         Expression::Identifier(object) => object.name.as_str(),
+        Expression::Super(_) => "super",
         Expression::ImportMeta(_) => "import.meta",
         _ => return None,
     };

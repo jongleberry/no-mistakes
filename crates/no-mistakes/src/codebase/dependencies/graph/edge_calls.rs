@@ -1,10 +1,8 @@
-use crate::codebase::dependencies::extract::InvocationKind;
-///
+use crate::codebase::dependencies::extract::{InvocationKind, IterationReceiver};
 /// This resolves same-file bindings, direct named and namespace imports, and
 /// explicit or unambiguous-star re-export chains. Dynamic calls and computed
 /// members deliberately remain absent: connecting those by terminal name would
 /// make call traversal unsound.
-///
 /// Aliases and callable bindings are indexed once per file by lexical
 /// `(binding scope, local name)`. `resolve_alias` is the cycle-safe resolver
 /// shared with import reachability for plain, dotted, class, import, and
@@ -27,6 +25,7 @@ struct CallableFileIndex {
     /// Class bindings resolve to their internal class scope and exact parser
     /// identity. A display scope can repeat in sibling blocks.
     class_bindings: ScopedNameMap<ClassBindingTarget>,
+    iteration_receivers: FxHashMap<CallableId, IterationReceiver>,
     super_delegations: FxHashMap<CallableId, FxHashSet<String>>,
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,
     scope_ids_by_display: FxHashMap<String, Vec<CallableId>>,
@@ -78,10 +77,10 @@ impl CallableFileIndex {
                 .map(|(scope, binding, id)| ((*scope, binding.clone()), *id)),
         );
         let receivers = constructed_receivers(file, &callable_bindings);
-        let invocation_offsets =
-            invocation_offsets_from_bindings(&callable_bindings, &file.function_calls);
+        let invocation_offsets = invocation_offsets_from_bindings(&callable_bindings, &file.function_calls);
         let (imported, type_imported) = index_import_bindings(file);
         let mut index = Self {
+            iteration_receivers: file.receiver_dispatch.callbacks.iter().map(|r| (r.callback, r.clone())).collect(),
             super_delegations: fx_map(),
             values: FlowFileIndex::new(
                 &file.value_flow,

@@ -20,8 +20,7 @@ struct ImportCollector {
     statement_mode: statement_mode::Mode,
     bare_callable_callee: Option<u32>,
     assignment_member: Option<AssignmentMember>,
-    /// 0-based byte offsets of each line start. Empty when line numbers are
-    /// unused so the collector does not retain a full source copy.
+    /// Zero-based line starts, omitted when no consumer needs line numbers.
     line_starts: Vec<u32>,
     imports: Vec<ExtractedImport>,
     instance_field_imports: Vec<usize>,
@@ -125,6 +124,7 @@ struct ImportCollector {
     static_setter_member_ids: FxHashMap<CallableId, FxHashMap<String, CallableId>>,
     class_local_bases: FxHashMap<CallableId, String>,
     abstract_classes: Vec<CallableId>,
+    receiver_dispatch: ReceiverDispatch,
     /// Declaration lines of classes with a base.
     class_declaration_lines: Vec<(CallableId, u32)>,
     erased_references: Vec<usize>,

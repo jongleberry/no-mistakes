@@ -17,7 +17,13 @@ calling `super.read()` still reaches both, including a query in the default.
 For exported classes, multiple subclasses or an extra use of the base
 such as passing it to a mixin, the check considers both the base implementation
 and known constructed overrides. A type annotation alone does not introduce
-another receiver. A static accessor cannot replace an instance method.
+another receiver. A class exported through a visible TypeScript namespace
+keeps the hierarchy open. A static accessor cannot replace an instance method.
+Both halves of a static accessor pair and their arrows use the class receiver.
+In `ids.forEach(function () { this.read() }, new Reader())`, the callback
+uses the supplied instance. An arrow keeps its enclosing receiver.
+A `super` getter read, setter assignment or literal bracket call can also
+enter an inherited loop.
 A subclass replacing the loop contributes its override when it delegates to
 the inherited loop. This also applies to a single constructed subclass and
 nested callbacks such as `forEach`. A replacement that calls `read()` once

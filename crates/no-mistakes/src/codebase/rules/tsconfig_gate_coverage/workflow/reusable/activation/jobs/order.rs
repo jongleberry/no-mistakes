@@ -127,7 +127,7 @@ impl JobOrderState {
         }
         if result.indeterminate
             || dependencies.blocks_indeterminately()
-            || (!dependencies.unsuccessful() && decision.condition_indeterminate)
+            || (!dependencies.continues && decision.condition_indeterminate)
         {
             self.indeterminate.insert(job_id.clone());
         }

@@ -1,0 +1,29 @@
+name: Recovery And Indeterminate Step
+on: push
+jobs:
+  failing-setup:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  recover:
+    needs: [failing-setup]
+    if: ${{ failure() || vars.RUN_RECOVERY == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: 'true'
+  after-recover:
+    needs: [recover]
+    if: ${{ always() && needs.recover.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: tsc --noEmit -p recovered/tsconfig.json
+  unmodeled-setup:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ready=true >> "$GITHUB_OUTPUT"
+  after-unmodeled-success:
+    needs: [unmodeled-setup]
+    if: ${{ always() && needs.unmodeled-setup.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: tsc --noEmit -p indeterminate-step/tsconfig.json

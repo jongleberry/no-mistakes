@@ -83,6 +83,10 @@ fn tsconfig_gate_coverage_json_matches_snapshot() {
         ("path_filter_positive", "path-filter-sources-positive"),
         ("reusable_workflow", "reusable-workflow"),
         ("reusable_pr_caller", "reusable-pr-caller"),
+        (
+            "reusable_indeterminate_needs",
+            "reusable-indeterminate-needs",
+        ),
         ("local_action_targets", "local-action-targets"),
         ("activity_conditions", "activity-conditions"),
         ("reusable_activation", "reusable-activation-state"),

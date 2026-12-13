@@ -127,3 +127,43 @@ fn successful_recovery_job_after_failed_need_publishes_success_when_guard_is_dyn
         tracked
     );
 }
+
+#[test]
+fn dynamically_guarded_job_after_skipped_need_keeps_callee_indeterminate() {
+    let workflows = ParsedWorkflowSet {
+        documents: vec![
+            document(
+                ".github/workflows/caller.yml",
+                "on: push\njobs:\n  call:\n    uses: ./.github/workflows/callee.yml\n  typecheck:\n    needs: [call]\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p blocked/tsconfig.json\n",
+            ),
+            document(
+                ".github/workflows/callee.yml",
+                "on: workflow_call\njobs:\n  skipped:\n    if: false\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo skipped\n  dynamic-after-skip:\n    needs: [skipped]\n    if: \"${{ always() && vars.RUN_CHECK == 'true' }}\"\n    runs-on: ubuntu-latest\n    steps:\n      - run: exit 1\n",
+            ),
+        ],
+    };
+    let tracked = BTreeSet::from(["blocked/tsconfig.json".to_string()]);
+
+    assert!(
+        collect_ci_projects_with_stats(&workflows, &tracked, &project_inputs(&tracked))
+            .0
+            .is_empty()
+    );
+}
+
+#[test]
+fn indeterminate_step_job_does_not_publish_success_to_needs_result() {
+    let workflows = ParsedWorkflowSet {
+        documents: vec![document(
+            ".github/workflows/indeterminate-step.yml",
+            "on: push\njobs:\n  setup:\n    runs-on: ubuntu-latest\n    steps:\n      - run: 'echo ready=true >> \"$GITHUB_OUTPUT\"'\n  after-success:\n    needs: [setup]\n    if: \"${{ always() && needs.setup.result == 'success' }}\"\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p gated/tsconfig.json\n",
+        )],
+    };
+    let tracked = BTreeSet::from(["gated/tsconfig.json".to_string()]);
+
+    assert!(
+        collect_ci_projects_with_stats(&workflows, &tracked, &project_inputs(&tracked))
+            .0
+            .is_empty()
+    );
+}

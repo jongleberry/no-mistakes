@@ -1,0 +1,10 @@
+name: Indeterminate Callee Caller
+on: push
+jobs:
+  call:
+    uses: ./.github/workflows/indeterminate-callee.yml
+  after-call:
+    needs: [call]
+    runs-on: ubuntu-latest
+    steps:
+      - run: tsc --noEmit -p blocked-by-callee/tsconfig.json

@@ -1,0 +1,15 @@
+name: Indeterminate Callee
+on:
+  workflow_call:
+jobs:
+  skipped:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo skipped
+  dynamic-after-skip:
+    needs: [skipped]
+    if: ${{ always() && vars.RUN_CHECK == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1

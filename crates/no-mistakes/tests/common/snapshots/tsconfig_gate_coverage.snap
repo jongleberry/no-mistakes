@@ -544,6 +544,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "reusable_indeterminate_needs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "blocked-by-callee/tsconfig.json",
+          "line": 1,
+          "message": "blocked-by-callee/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project blocked-by-callee/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}"
+        },
+        {
+          "file": "indeterminate-step/tsconfig.json",
+          "line": 1,
+          "message": "indeterminate-step/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project indeterminate-step/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"include\":[\"index.ts\"]}"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "reusable_pr_caller": {
     "exitCode": 1,
     "report": {

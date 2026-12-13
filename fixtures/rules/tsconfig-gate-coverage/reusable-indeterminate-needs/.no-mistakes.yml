@@ -1,0 +1,18 @@
+version: 2
+checks:
+  commands:
+    - name: typecheck-blocked-by-callee
+      command: [tsc, --noEmit, --project, blocked-by-callee/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-recovered
+      command: [tsc, --noEmit, --project, recovered/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-indeterminate-step
+      command: [tsc, --noEmit, --project, indeterminate-step/tsconfig.json]
+      fileArgs: none
+      always: true
+rules:
+  - rule: tsconfig-gate-coverage
+    scope: repository

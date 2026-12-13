@@ -10,21 +10,19 @@ struct ConstructedReceivers {
 fn constructed_receivers(
     file: &TsFileFacts,
     bindings: &ScopedNameMap<CallableId>,
+    classes: &FxHashMap<CallableId, String>,
+    aliases: &ScopedNameMap<IndexedAlias>,
 ) -> FxHashMap<CallableId, ConstructedReceivers> {
-    if file.abstract_classes.is_empty() {
+    if classes.is_empty() {
         return fx_map();
     }
     let mut children: FxHashMap<_, Vec<_>> = fx_map();
     let mut parents = fx_map();
     let mut constructed = fx_map();
-    // Exports name module bindings, including aliases never used with new.
-    let mut open: FxHashSet<_> = file
-        .exported_bindings
-        .iter()
-        .filter(|binding| binding.specifier.is_none())
-        .filter_map(|binding| scoped_name(bindings, 0, &binding.local).copied())
-        .chain(file.namespaces.members.iter().filter(|m| m.exported).map(|m| m.id))
-        .collect();
+    let mut open = exported_receiver_classes(file, bindings, classes, aliases);
+    if open.is_empty() && file.abstract_classes.is_empty() {
+        return fx_map();
+    }
     for call in &file.function_calls {
         if call.invocation != InvocationKind::Construct {
             continue;
@@ -66,8 +64,10 @@ fn constructed_receivers(
             *references.entry(*id).or_insert(0usize) += 1;
         }
     }
-    file.abstract_classes
-        .iter()
+    // Concrete bases can be instantiated directly. Only abstract bases
+    // can be narrowed to an exclusive child.
+    let abstract_bases: FxHashSet<_> = file.abstract_classes.iter().copied().collect();
+    abstract_bases.union(&open)
         .filter_map(|base| {
             let direct = children.get(base).map_or(&[][..], Vec::as_slice);
             let has_unknown = open.contains(base);
@@ -108,6 +108,25 @@ impl CallableFileIndex {
 
     // Any instance method on the receiver can enter a base method via super.
     // Use class identity so a sibling or a static method cannot lend evidence.
+    fn index_super_delegations(&mut self, file: &TsFileFacts) {
+        if !self.has_receiver_targets() {
+            return;
+        }
+        for call in &file.function_calls {
+            let Some(method) = call.callee.strip_prefix("super.") else {
+                continue;
+            };
+            let Some((class, false, _)) =
+                self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
+            else {
+                continue;
+            };
+            if call.invocation == InvocationKind::Call {
+                let id = class.class_id;
+                self.super_delegations.entry(id).or_default().insert(method.to_owned());
+            }
+        }
+    }
 
     // An open hierarchy keeps its lexical edge as well as known constructed
     // overrides. Retain one physical call site for effect and initializer proofs.
@@ -117,9 +136,6 @@ impl CallableFileIndex {
         edges: &mut Vec<Edge>,
         interner: &PathInterner,
     ) {
-        if site.caller_id.is_some_and(|id| self.iteration_receivers.contains_key(&id)) {
-            return;
-        }
         let Some(member) = site.source_callee.strip_prefix("this.") else {
             return;
         };
@@ -175,3 +191,4 @@ impl CallableFileIndex {
 }
 
 include!("receiver_entry.rs");
+include!("receiver_exports.rs");

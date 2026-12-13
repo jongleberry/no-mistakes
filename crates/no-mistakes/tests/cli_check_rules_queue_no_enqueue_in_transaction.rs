@@ -487,3 +487,14 @@ fn queue_no_enqueue_in_transaction_open_receivers_check_json_snapshot() {
         }
     }
 }
+
+#[test]
+fn queue_no_enqueue_in_transaction_concrete_receivers_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "concrete-receivers");
+    assert_saved_fixture_report(
+        "queue_no_enqueue_in_transaction_concrete_receivers",
+        &[("concrete", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

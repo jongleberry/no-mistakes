@@ -66,9 +66,10 @@ fn collect_call_edges_for_core(
                         output.call_execution.entry(path.clone()).or_default().replaced_callers = replaced;
                     }
                 }
+                let has_receivers = index.has_receiver_targets();
                 for call in file.function_calls.iter().filter(|call| is_traversable_call(&index, call)) {
                     let (edge, mut site) = resolution.resolve(call);
-                    if !file.abstract_classes.is_empty() {
+                    if has_receivers {
                         index.add_receiver_targets(&mut site, &mut output.edges, &edge_inputs.interner);
                     }
                     output.edges.extend(edge);

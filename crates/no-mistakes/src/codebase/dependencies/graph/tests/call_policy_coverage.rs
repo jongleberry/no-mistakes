@@ -307,9 +307,12 @@ fn callable_alias_resolution_is_indexed_once_per_file() {
         helpers.contains("fn index_callable_aliases("),
         "aliases must be grouped once by lexical binding identity",
     );
-    assert!(
-        source.contains("aliases: index_callable_aliases(&file.callable_aliases)"),
-        "from_facts must assemble the alias map in one pass",
+    assert_eq!(
+        source
+            .matches("index_callable_aliases(&file.callable_aliases)")
+            .count(),
+        1,
+        "from_facts must build the alias index once for receiver and call resolution",
     );
     assert!(
         reachability.contains("CallableFileIndex::from_facts(facts)"),

@@ -44,7 +44,7 @@ Line 30 also changed from clean to `unanalyzable`. Both implementations
 return arrays, but `this.items()[0].add("receipt")` calls a method on an
 element. The array proof says nothing about whether that element publishes.
 
-An exported abstract base or an exported subclass can have another
+An exported base or an exported subclass can have another
 implementation outside the file. In the [open-receivers fixture](../../test-cases/rules/queue-no-enqueue-in-transaction/fixture/open-receivers/src/jobs.ts),
 both `Batch.items()` and its local override return arrays. An external subclass
 could return a queue with the same `push` method. Previously the rule passed
@@ -54,6 +54,13 @@ return a queue that publishes on `push`. The same applies
 at line 26, where only the subclass is exported. The private hierarchy at
 line 15 still passes. To make the operation provably local, use a local
 array inside the transaction and publish any queued work after commit.
+
+The [concrete-receivers fixture](../../test-cases/rules/queue-no-enqueue-in-transaction/fixture/concrete-receivers/src/base.ts)
+shows why constructing a local subclass does not establish every receiver.
+An exported concrete class can be instantiated directly or extended elsewhere.
+Its inherited transaction can call an external override, including through a
+renamed export or an exported grandchild. A TypeScript private method keeps
+its declared target. A private constructor prevents external subclassing.
 
 ### Callback transactions
 

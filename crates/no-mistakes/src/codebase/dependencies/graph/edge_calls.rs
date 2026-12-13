@@ -22,8 +22,7 @@ struct CallableFileIndex {
     aliases: ScopedNameMap<IndexedAlias>,
     binding_declared_at: ScopedNameMap<u32>,
     invocation_offsets: FxHashMap<crate::codebase::dependencies::extract::CallableId, Vec<u32>>,
-    /// Class bindings resolve to their internal class scope and exact parser
-    /// identity. A display scope can repeat in sibling blocks.
+    /// Class identity disambiguates repeated display scopes in sibling blocks.
     class_bindings: ScopedNameMap<ClassBindingTarget>,
     iteration_receivers: FxHashMap<CallableId, IterationReceiver>,
     private_instance_methods: FxHashSet<CallableId>,
@@ -76,8 +75,10 @@ impl CallableFileIndex {
                 .iter()
                 .map(|(scope, binding, id)| ((*scope, binding.clone()), *id)),
         );
-        let receivers = constructed_receivers(file, &callable_bindings);
-        let invocation_offsets = invocation_offsets_from_bindings(&callable_bindings, &file.function_calls);
+        let aliases = index_callable_aliases(&file.callable_aliases);
+        let receivers = constructed_receivers(file, &callable_bindings, &class_scope_by_id, &aliases);
+        let invocation_offsets =
+            invocation_offsets_from_bindings(&callable_bindings, &file.function_calls);
         let (imported, type_imported) = index_import_bindings(file);
         let mut index = Self {
             iteration_receivers: file.receiver_dispatch.callbacks.clone(),
@@ -96,7 +97,7 @@ impl CallableFileIndex {
             imported,
             type_imported,
             exported: index_export_bindings(file),
-            aliases: index_callable_aliases(&file.callable_aliases),
+            aliases,
             binding_declared_at: index_binding_declared_at(&file.callable_binding_declared_at),
             invocation_offsets,
             class_bindings: index_scoped_names(file.callable_bindings.iter().filter_map(

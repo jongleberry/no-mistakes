@@ -1,0 +1,40 @@
+// Follow immutable module aliases as well as exported declarations and
+// renamed exports. Only a class from this file can own its receiver sites.
+fn exported_receiver_classes(
+    file: &TsFileFacts,
+    bindings: &ScopedNameMap<CallableId>,
+    classes: &FxHashMap<CallableId, String>,
+    aliases: &ScopedNameMap<IndexedAlias>,
+) -> FxHashSet<CallableId> {
+    let mut visited = fx_set();
+    let mut open = fx_set();
+    for export in file
+        .exported_bindings
+        .iter()
+        .filter(|binding| binding.specifier.is_none())
+    {
+        let mut name = export.local.as_str();
+        while visited.insert(name) {
+            if let Some(&id) = scoped_name(bindings, 0, name) {
+                if classes.contains_key(&id) && !file.private_constructor_classes.contains(&id) {
+                    open.insert(id);
+                    break;
+                }
+            }
+            let Some(alias) = scoped_name(aliases, 0, name).filter(|a| a.invalidated_at.is_none())
+            else {
+                break;
+            };
+            name = &alias.target;
+        }
+    }
+    open
+}
+
+impl CallableFileIndex {
+    fn has_receiver_targets(&self) -> bool {
+        self.class_bindings
+            .values()
+            .any(|scope| scope.values().any(|class| class.receiver.is_some()))
+    }
+}

@@ -36,14 +36,16 @@ a project root.
 
 Instance calls in inherited methods follow the constructed subclass when a
 non-exported abstract class has a single non-exported direct subclass with
-no descendants and an explicit construction. In open hierarchies the graph
+no descendants and an explicit construction. Concrete classes retain their
+own implementation even when only one local child is constructed. Exporting
+a subclass can expose inherited calls on a non-exported base unless a private
+constructor prevents further subclassing. In open hierarchies the graph
 keeps the lexical target alongside known direct overrides. When another
 subclass could supply an override, the call site also records an unknown
 target. TypeScript private methods keep their declared target because a
 subclass cannot override them. Public and protected methods can still dispatch
 to overrides, even when called from a private method.
-A `super.method()`
-call starts lookup at the declaring class’s local base.
+A `super.method()` call starts lookup at the declaring class’s local base.
 
 Class-base and constructor analysis can demand package declaration facts through
 the request-owned source store. These facts add canonical `Extends` targets,

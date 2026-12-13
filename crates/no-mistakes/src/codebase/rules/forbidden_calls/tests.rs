@@ -10,7 +10,7 @@ use std::path::PathBuf;
 mod support;
 pub(super) use support::{expand_roots, finding_for_site};
 
-fn options(yaml: &str) -> Options {
+pub(super) fn options(yaml: &str) -> Options {
     serde_yaml::from_str(yaml).unwrap()
 }
 
@@ -24,7 +24,7 @@ fn application(name: &str, yaml: &str) -> RuleDef {
     }
 }
 
-fn call_graph() -> (PathBuf, crate::codebase::dependencies::graph::DepGraph) {
+pub(super) fn call_graph() -> (PathBuf, crate::codebase::dependencies::graph::DepGraph) {
     let root = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis/call-traversal/fixture"),
@@ -54,7 +54,7 @@ fn coverage_root() -> PathBuf {
     )
 }
 
-fn forbidden_calls_case(name: &str) -> PathBuf {
+pub(super) fn forbidden_calls_case(name: &str) -> PathBuf {
     crate::test_support::rule_fixture_root("forbidden-calls").join(format!("cases/{name}.yml"))
 }
 
@@ -346,16 +346,9 @@ fn shared_expand_roots_supports_exclude_roots_and_rejects_invalid_roots() {
     assert!(format!("{err:#}").contains("invalid roots"));
 }
 
-mod explicit_playwright;
-mod explicit_vitest;
-mod external_chains;
 mod file_bounded;
 mod glob;
-mod parse_errors;
 mod path_memo;
-mod playwright;
 mod terminal;
 
-mod automock_initializers;
-mod mock_boundaries;
 mod mocked_owner;

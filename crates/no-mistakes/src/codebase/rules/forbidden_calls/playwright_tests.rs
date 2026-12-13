@@ -1,16 +1,21 @@
-use super::*;
+use super::tests::{call_graph, expand_roots, options};
+use crate::codebase::rules::run_check;
+use std::path::PathBuf;
 
 fn fixture_root() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/forbidden-calls/playwright-collection/fixture"),
+        &crate::test_support::rule_fixture_root(super::RULE_ID)
+            .with_file_name("playwright-collection")
+            .join("fixture"),
     )
 }
 
-fn fixture_findings(case: &str) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+fn fixture_findings(
+    case: &str,
+) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
     run_check(
         &fixture_root(),
-        Some(&super::forbidden_calls_case(case)),
+        Some(&super::tests::forbidden_calls_case(case)),
         None,
     )
 }

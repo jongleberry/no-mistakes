@@ -1,5 +1,5 @@
 fn findings(name: &str) -> Vec<no_mistakes_rule_kernel::finding::RuleFinding> {
-    let base = crate::test_support::rule_fixture_root("forbidden-calls");
+    let base = crate::test_support::rule_fixture_root(super::RULE_ID);
     let base = base.parent().unwrap();
     crate::codebase::rules::run_check(
         &base.join("mock-boundaries/fixture"),

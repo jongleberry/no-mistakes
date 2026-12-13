@@ -1,7 +1,7 @@
-use super::*;
+use crate::codebase::rules::run_check;
 
 fn run_external_chains(config: &str) -> Vec<no_mistakes_rule_kernel::finding::RuleFinding> {
-    let fixture = crate::test_support::rule_fixture_root("forbidden-calls");
+    let fixture = crate::test_support::rule_fixture_root(super::RULE_ID);
     let base = fixture.parent().unwrap();
     run_check(
         &base.join("external-chains/fixture"),
@@ -78,7 +78,7 @@ fn external_chains_keep_fallback_provenance_through_direct_aliases() {
 #[test]
 fn external_chain_provenance_does_not_leak_to_another_call_at_the_same_offset() {
     use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, ResolvedCallTarget};
-    let fixture = crate::test_support::rule_fixture_root("forbidden-calls");
+    let fixture = crate::test_support::rule_fixture_root(super::RULE_ID);
     let root = fixture.parent().unwrap().join("external-chains/fixture");
     let config = crate::codebase::ts_resolver::TsConfig {
         dir: root.clone(),
@@ -115,7 +115,7 @@ fn external_chain_provenance_does_not_leak_to_another_call_at_the_same_offset() 
 
 #[test]
 fn external_chain_unknown_policy_has_node_api_parity() {
-    let fixture = crate::test_support::rule_fixture_root("forbidden-calls");
+    let fixture = crate::test_support::rule_fixture_root(super::RULE_ID);
     let base = fixture.parent().unwrap();
     for (policy, expected) in [("unknown", 4), ("configured", 5), ("ignore", 4)] {
         let input = serde_json::json!({

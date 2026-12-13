@@ -1,10 +1,12 @@
-use super::*;
+use super::tests::options;
+use crate::codebase::rules::run_check;
 use std::path::PathBuf;
 
 fn malformed_root() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/forbidden-calls/malformed-roots/fixture"),
+        &crate::test_support::rule_fixture_root(super::RULE_ID)
+            .with_file_name("malformed-roots")
+            .join("fixture"),
     )
 }
 
@@ -31,7 +33,7 @@ fn malformed_graph() -> (PathBuf, crate::codebase::dependencies::graph::DepGraph
 fn findings(case: &str) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
     run_check(
         &malformed_root(),
-        Some(&super::forbidden_calls_case(case)),
+        Some(&super::tests::forbidden_calls_case(case)),
         None,
     )
 }
@@ -39,7 +41,7 @@ fn findings(case: &str) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::
 #[test]
 fn expand_fails_closed_for_a_malformed_file_root() {
     let (root, graph) = malformed_graph();
-    let error = super::expand_roots(
+    let error = super::tests::expand_roots(
         &root,
         &options("roots: [{ file: src/broken.mts }]\ntargets: [{ global: setTimeout }]"),
         &graph,
@@ -55,7 +57,7 @@ fn expand_fails_closed_for_a_malformed_file_root() {
 #[test]
 fn expand_accepts_a_valid_root_when_unrelated_files_are_malformed() {
     let (root, graph) = malformed_graph();
-    let nodes = super::expand_roots(
+    let nodes = super::tests::expand_roots(
         &root,
         &options("roots: [{ file: src/entry.mts }]\ntargets: [{ global: setTimeout }]"),
         &graph,

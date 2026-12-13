@@ -32,5 +32,21 @@ pub fn argument_facts_required(config: &crate::config::v2::NoMistakesConfig) -> 
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod argument_rule_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod automock_initializers_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod catalog_root_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod explicit_playwright_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod explicit_vitest_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod external_chains_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod mock_boundaries_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod mock_graph_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod parse_errors_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod playwright_tests;

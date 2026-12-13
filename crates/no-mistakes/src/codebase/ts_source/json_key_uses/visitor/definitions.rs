@@ -12,11 +12,12 @@ impl<'a> KeyVisitor<'a, '_> {
     ) {
         let outer = self.enclosing_accessor;
         let previous_initializer = self.accessor_initializer;
-        self.enclosing_accessor = self
-            .index
-            .accessors
-            .contains(id.name.as_str())
-            .then_some((id.name.as_str(), id.symbol_id()));
+        // Nested readers can escape through namespace members that callers
+        // cannot trace to a local export. Keep those catalog reads opaque.
+        let scope = self.bindings.semantic.scoping();
+        self.enclosing_accessor = (scope.symbol_scope_id(id.symbol_id()) == scope.root_scope_id()
+            && self.index.accessors.contains(id.name.as_str()))
+        .then_some((id.name.as_str(), id.symbol_id()));
         self.accessor_initializer = initializer;
         visit(self);
         self.enclosing_accessor = outer;

@@ -645,6 +645,8 @@ With `--symbols`, an exported accessor can still narrow the plan when its
 local binding reads the changed catalog and all reads are accounted for.
 A type query adds no runtime use. An exported arrow function can provide
 the same evidence as a function declaration.
+A reader nested in a TypeScript namespace keeps whole-file selection
+with or without symbol traversal.
 In a selected test's reason, the `asset` hop includes a
 `json-asset-key` detail listing the changed keys and leads to the file that
 uses them. When the planner cannot narrow an asset safely, the

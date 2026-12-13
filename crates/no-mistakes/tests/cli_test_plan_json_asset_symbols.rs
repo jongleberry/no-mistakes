@@ -79,3 +79,37 @@ fn json_asset_symbol_evidence_does_not_override_opaque_reads() {
         assert_fallback(&enabled, "labels/en.json", reason);
     }
 }
+
+#[test]
+fn json_asset_nested_reader_keeps_tests_even_when_a_direct_call_matches() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    for (source, target) in [
+        ("namespace-reader.txt", "src/labels.ts"),
+        ("namespace-caller.txt", "src/forest.ts"),
+    ] {
+        std::fs::copy(root.join(source), root.join(target)).unwrap();
+    }
+    for symbols in [false, true] {
+        let mut args = vec![
+            "--diff",
+            "edit.diff",
+            "--config",
+            "namespace.no-mistakes.yml",
+        ];
+        if symbols {
+            args.push("--symbols");
+        }
+        let result = plan(root, None, &args);
+        assert_eq!(
+            selected(&result),
+            json!([
+                "forest.spec.ts",
+                "forest.test.ts",
+                "harbor.spec.ts",
+                "harbor.test.ts"
+            ])
+        );
+        assert_fallback(&result, "labels/en.json", "untraceable catalog access");
+    }
+}

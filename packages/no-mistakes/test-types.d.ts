@@ -58,7 +58,7 @@ export interface TestsPlanOptionsBase {
   entrypoints?: Array<string | SymbolEntrypoint>;
   /**
    * Enables symbol fields in entrypoints and symbol-node traversal.
-   * JSON asset keys can narrow traced local reader exports.
+   * JSON asset keys can narrow traced module-level reader exports.
    */
   includeSymbols?: boolean;
   environment?: string;

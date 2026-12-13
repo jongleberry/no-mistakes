@@ -1684,7 +1684,7 @@ is visible or resolution remains uncertain. Hidden star exports and
 repeated imports of a known non-reader allow key selection to continue.
 
 With `includeSymbols: true`, an asset edge can use key evidence when
-the local binding behind the export reads that catalog and every read
+the module-level binding behind the export reads that catalog and every read
 is traced. Unknown ownership keeps whole-file selection.
 
 The async `testsPlan(options)` API applies the same JSON asset policy as

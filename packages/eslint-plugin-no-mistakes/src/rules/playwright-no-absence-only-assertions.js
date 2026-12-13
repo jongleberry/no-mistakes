@@ -3,37 +3,11 @@
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { resolveLocalFunction } = require("./playwright-absence-local");
+const { invokedCallbackArgs, resolveLocalFunction } = require("./playwright-absence-local");
 const { createAssertionClassifier } = require("./playwright-absence-matchers");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 
 const RULE_ID = "playwright-no-absence-only-assertions";
-
-const INVOKED_CALLBACK_METHODS = new Set([
-  "map",
-  "forEach",
-  "flatMap",
-  "filter",
-  "some",
-  "every",
-  "find",
-  "findIndex",
-  "findLast",
-  "findLastIndex",
-  "reduce",
-  "reduceRight",
-  "then",
-  "catch",
-  "finally",
-]);
-
-function invokedCallbackArgs(callNode, memberKey) {
-  const callee = unwrapExpression(callNode.callee);
-  if (callee.type !== "MemberExpression") return [];
-  const key = memberKey(callee);
-  if (!key || !INVOKED_CALLBACK_METHODS.has(key)) return [];
-  return key === "then" ? callNode.arguments.slice(0, 2) : callNode.arguments.slice(0, 1);
-}
 
 module.exports = rule(
   {
@@ -169,17 +143,55 @@ module.exports = rule(
       return { absences, hasPositive };
     }
 
+    const describeBodies = new Set();
+    const beforeEachCalls = [];
+    const tests = [];
+
     return {
       CallExpression(node) {
+        const describeFn = bindings.extractDescribeTarget(node);
+        if (describeFn?.body?.type === "BlockStatement") describeBodies.add(describeFn.body);
+        const hookFn = bindings.extractBeforeEachTarget(node);
+        if (hookFn) beforeEachCalls.push({ node, fn: hookFn });
         const target = bindings.extractCallTarget(node, { includeHooks: false });
-        if (target?.kind !== "fn" || suppressed(node)) return;
-        const { absences, hasPositive } = analyzeTest(target.fn);
-        if (absences.size === 0 || hasPositive) return;
-        context.report({
-          node,
-          messageId: "absenceOnlyAssertions",
-          data: { matchers: [...absences].sort().join(", ") },
-        });
+        if (target?.kind === "fn" && !suppressed(node)) tests.push({ node, fn: target.fn });
+      },
+      "Program:exit"(program) {
+        if (tests.length === 0) return;
+        const hooksByScope = new Map();
+        for (const { node, fn } of beforeEachCalls) {
+          const scope = node.parent?.type === "ExpressionStatement" ? node.parent.parent : null;
+          if (scope !== program && !describeBodies.has(scope)) continue;
+          const list = hooksByScope.get(scope);
+          if (list) list.push(fn);
+          else hooksByScope.set(scope, [fn]);
+        }
+        const scopePositive = new Map();
+        function scopeHasPositive(scope) {
+          if (!hooksByScope.has(scope)) return false;
+          if (!scopePositive.has(scope)) {
+            scopePositive.set(
+              scope,
+              hooksByScope.get(scope).some((hookFn) => analyzeTest(hookFn).hasPositive),
+            );
+          }
+          return scopePositive.get(scope);
+        }
+        function hasEnclosingPositiveHook(node) {
+          for (let cur = node.parent; cur; cur = cur.parent) {
+            if ((cur === program || describeBodies.has(cur)) && scopeHasPositive(cur)) return true;
+          }
+          return false;
+        }
+        for (const { node, fn } of tests) {
+          const { absences, hasPositive } = analyzeTest(fn);
+          if (absences.size === 0 || hasPositive || hasEnclosingPositiveHook(node)) continue;
+          context.report({
+            node,
+            messageId: "absenceOnlyAssertions",
+            data: { matchers: [...absences].sort().join(", ") },
+          });
+        }
       },
     };
   },

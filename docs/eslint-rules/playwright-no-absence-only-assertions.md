@@ -54,9 +54,9 @@ test("waits for spinner to hide before checking orders", async ({ page }) => {
 
 ## Fix
 
-Assert a positive UI state in the same test—such as the menu being open, the
-list rendering its items, or a sibling row being visible—alongside the absence
-assertion.
+Assert a positive UI state in the same test or an enclosing same-file
+`beforeEach` hook—such as the menu being open, the list rendering its items, or
+a sibling row being visible—alongside the absence assertion.
 
 ## Suppression
 

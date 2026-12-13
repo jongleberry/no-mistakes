@@ -82,4 +82,30 @@ function resolveLocalFunction(node, context, memberKey, propertyKey, seen = new 
   return null;
 }
 
-module.exports = { resolveLocalFunction };
+const INVOKED_CALLBACK_METHODS = new Set([
+  "map",
+  "forEach",
+  "flatMap",
+  "filter",
+  "some",
+  "every",
+  "find",
+  "findIndex",
+  "findLast",
+  "findLastIndex",
+  "reduce",
+  "reduceRight",
+  "then",
+  "catch",
+  "finally",
+]);
+
+function invokedCallbackArgs(callNode, memberKey) {
+  const callee = unwrapExpression(callNode.callee);
+  if (callee.type !== "MemberExpression") return [];
+  const key = memberKey(callee);
+  if (!key || !INVOKED_CALLBACK_METHODS.has(key)) return [];
+  return key === "then" ? callNode.arguments.slice(0, 2) : callNode.arguments.slice(0, 1);
+}
+
+module.exports = { invokedCallbackArgs, resolveLocalFunction };

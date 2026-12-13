@@ -38,6 +38,8 @@ it("snapshots absence-only Playwright assertion findings", async () => {
             spec("non-playwright.spec.ts"),
             spec("suppressed.spec.ts"),
             spec("suppressed-file.spec.ts"),
+            spec("before-each-top-level.spec.ts"),
+            spec("before-each-describe.spec.ts"),
             spec("positive-helper-option.spec.ts", {
               positiveAssertionHelpers: ["assertMenuOpen"],
             }),
@@ -45,6 +47,7 @@ it("snapshots absence-only Playwright assertion findings", async () => {
           ],
           invalid: [
             spec("absence-only.spec.ts"),
+            spec("before-each-sibling.spec.ts"),
             spec("cjs-absence-only.spec.js"),
             spec("custom-fixtures.spec.ts", { registrationPackages: ["./fixtures"] }),
             spec("positive-helper-option.spec.ts"),

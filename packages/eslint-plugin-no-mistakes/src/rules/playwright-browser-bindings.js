@@ -175,7 +175,30 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
     return target.kind === "fn" ? target.fn : identityCallback(call.arguments[1], context);
   }
 
-  return { extractCallTarget, extractStepTarget, memberKey, propertyKey };
+  function extractBeforeEachTarget(call) {
+    const api = resolveRegistrar(call.callee);
+    if (api?.kind !== "hook" || api.key !== "beforeEach" || call.arguments.length === 0) {
+      return null;
+    }
+    const target = resolveCallback(call.arguments[call.arguments.length - 1]);
+    return target.kind === "fn" ? target.fn : null;
+  }
+
+  function extractDescribeTarget(call) {
+    const api = resolveRegistrar(call.callee);
+    if (api?.kind !== "describe" || call.arguments.length === 0) return null;
+    const target = resolveCallback(call.arguments[call.arguments.length - 1]);
+    return target.kind === "fn" ? target.fn : null;
+  }
+
+  return {
+    extractBeforeEachTarget,
+    extractCallTarget,
+    extractDescribeTarget,
+    extractStepTarget,
+    memberKey,
+    propertyKey,
+  };
 }
 
 module.exports = { createBrowserBindings };

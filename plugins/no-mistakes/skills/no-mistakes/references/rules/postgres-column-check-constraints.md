@@ -67,7 +67,9 @@ include the migration that creates any earlier search-path schema unconditionall
 Replay can then prove the type binding while that schema's type inventory is known.
 For a text column, use `pg_catalog.length(label)` or
 `pg_catalog.length(label::pg_catalog.text)` to make the exact signature clear.
-Both immediate and deferred CHECK validation keep the evidence for these forms.
+Use a single comparison with an integer literal, such as `pg_catalog.length(label) > 0`.
+Keep `pg_catalog` implicit or first on the search path so that the comparison operator
+cannot be shadowed. Replay checks the final column type after an ALTER statement.
 Replay remains conservative for nested calls, overloads and user-defined conversions.
 When the earlier schema is outside the selection, its creation is conditional or
 rolled back, or later unmodeled DDL may add types, supply a catalog or live connection.

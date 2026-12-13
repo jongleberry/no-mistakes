@@ -6,6 +6,14 @@ use crate::schema_state::{
 };
 
 impl SchemaState {
+    // A schema explicitly placed before pg_catalog can override comparison operators.
+    pub(super) fn catalog_first(&self) -> bool {
+        self.search_path
+            .iter()
+            .position(|s| s == "pg_catalog")
+            .is_none_or(|i| i == 0)
+    }
+
     pub(super) fn record_created_schema(&mut self, name: &str) {
         self.fresh_type_schemas
             .insert(name.to_owned(), Default::default());
@@ -86,31 +94,33 @@ fn possible_destination(
     !explicit || path.is_empty() || path.iter().any(|entry| entry == "$user" || entry == schema)
 }
 
+pub(super) fn pending_alter(state: &SchemaState, kind: &Kind) -> bool {
+    !state.fresh_type_schemas.is_empty()
+        && !matches!(kind, Kind::AddColumn { table, column, .. }
+            if column_present(state, table, &column.name))
+}
+
 pub(super) fn alter_may_create_type(state: &SchemaState, kind: &Kind) -> bool {
-    if state.fresh_type_schemas.is_empty() {
-        return false;
-    }
-    let (table, column, constraints) = match kind {
+    match kind {
         Kind::AddConstraint {
             table, constraint, ..
-        } => return checks::executes(state, table, constraint),
+        } => checks::executes(state, table, constraint),
         Kind::AddColumn {
             table,
             column,
             constraints,
             ..
-        } => (table, column, constraints),
-        _ => return false,
-    };
-    // A column already present on the target cannot be added again.
-    (column
-        .default_expression
-        .as_deref()
-        .is_some_and(calls_routine)
-        || constraints
-            .iter()
-            .any(|check| checks::executes(state, table, check)))
-        && !column_present(state, table, &column.name)
+        } => {
+            column
+                .default_expression
+                .as_deref()
+                .is_some_and(calls_routine)
+                || constraints
+                    .iter()
+                    .any(|check| checks::executes(state, table, check))
+        }
+        _ => false,
+    }
 }
 
 fn column_present(

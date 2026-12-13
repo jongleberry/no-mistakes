@@ -155,6 +155,11 @@ fn check_calls_require_an_exact_builtin_and_safe_arguments() {
         ("converted_cast", None),
         ("overloaded_cast", None),
         ("sibling_cast", None),
+        ("sibling_domain_cast", None),
+        ("row_cast", None),
+        ("changed_cast", None),
+        ("inline_text_cast", Some("public.item_id")),
+        ("operator_cast", None),
     ] {
         let relation = state.relation("public", table).unwrap();
         let check = relation.check_constraints.values().next().unwrap();

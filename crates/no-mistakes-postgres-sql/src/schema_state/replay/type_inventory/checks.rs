@@ -20,7 +20,7 @@ pub(super) fn executes(
     };
     let columns = super::super::resolve::relation_key(state, table)
         .and_then(|key| state.relations.get(&key))
-        .filter(|relation| relation.coverage.columns.is_proven())
+        .filter(|relation| state.catalog_first() && relation.coverage.columns.is_proven())
         .map_or(&[][..], |relation| relation.columns.as_slice());
     check_calls_routine(expression, columns)
 }
@@ -29,14 +29,38 @@ pub(in crate::schema_state::replay) fn check_calls_routine(
     expr: &Expr,
     columns: &[SchemaColumn],
 ) -> bool {
-    // Keep walking siblings and arguments. A catalog spelling alone says
-    // nothing about overload selection or user-defined conversions.
+    // Prove the complete comparison. Even a sibling domain cast can execute
+    // routines that are absent from the CHECK expression itself.
+    if !columns.is_empty() && safe_comparison(expr, columns) {
+        return false;
+    }
     crate::erased_visit_fn::visit_expressions(expr, |node| match node {
-        Expr::Function(call) if !safe_length(call, columns) => ControlFlow::Break(()),
+        Expr::Function(_) => ControlFlow::Break(()),
         _ if crate::routine_syntax::overloadable_builtin_form(node) => ControlFlow::Break(()),
         _ => ControlFlow::Continue(()),
     })
     .is_break()
+}
+
+fn safe_comparison(expr: &Expr, columns: &[SchemaColumn]) -> bool {
+    use sqlparser::ast::{BinaryOperator as Op, Value};
+    let Expr::BinaryOp { left, op, right } = expr else {
+        return false;
+    };
+    if !matches!(
+        op,
+        Op::Gt | Op::GtEq | Op::Lt | Op::LtEq | Op::Eq | Op::NotEq
+    ) {
+        return false;
+    }
+    let (call, bound) = match (left.as_ref(), right.as_ref()) {
+        (Expr::Function(call), Expr::Value(bound)) | (Expr::Value(bound), Expr::Function(call)) => {
+            (call, bound)
+        }
+        _ => return false,
+    };
+    matches!(&bound.value, Value::Number(number, _) if number.parse::<i32>().is_ok())
+        && safe_length(call, columns)
 }
 
 fn catalog_name(name: &ObjectName, expected: &str) -> bool {
@@ -78,7 +102,7 @@ fn safe_length(call: &Function, columns: &[SchemaColumn]) -> bool {
     let name = ident_key(id);
     columns.iter().any(|column| {
         column.name == name
-            && matches!(column.data_type.as_str(), "text" | "pg_catalog.text")
+            && column.catalog_text
             && column.domain_type.is_none()
             && column.enum_type.is_none()
             && column.type_uncertainty.is_none()

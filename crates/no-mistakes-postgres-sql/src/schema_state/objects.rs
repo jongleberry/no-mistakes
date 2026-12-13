@@ -107,6 +107,9 @@ pub struct SchemaForeignKey {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaCheckConstraint {
+    /// Operators bind when the CHECK is declared, even for later validation.
+    #[serde(skip)]
+    pub(crate) catalog_first: bool,
     pub name: String,
     pub definition: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]

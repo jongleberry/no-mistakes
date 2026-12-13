@@ -54,6 +54,7 @@ impl Output {
             name: self.name,
             data_type: self.kind.data_type,
             catalog_array: self.kind.catalog_array,
+            catalog_text: false,
             enum_type: self.kind.enum_type,
             domain_type: self.kind.domain_type,
             generated_domain_casts: BTreeMap::new(),

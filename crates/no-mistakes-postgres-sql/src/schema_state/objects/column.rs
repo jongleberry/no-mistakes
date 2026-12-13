@@ -7,6 +7,9 @@ use std::collections::BTreeMap;
 pub struct SchemaColumn {
     pub name: String,
     pub data_type: String,
+    /// The display spelling alone cannot distinguish a row type named text.
+    #[serde(skip)]
+    pub(crate) catalog_text: bool,
     /// The bracket spelling of a confirmed pg_catalog array alias.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub catalog_array: Option<String>,

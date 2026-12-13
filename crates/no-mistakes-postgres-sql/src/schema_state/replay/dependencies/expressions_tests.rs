@@ -104,6 +104,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         name: "gen".into(),
         data_type: "bigint".into(),
         catalog_array: None,
+        catalog_text: false,
         nullable: true,
         local_not_null: false,
         not_null_no_inherit: false,
@@ -133,6 +134,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
     rel.check_constraints.insert(
         "c1".into(),
         SchemaCheckConstraint {
+            catalog_first: false,
             name: "c1".into(),
             definition: "CHECK (pg_table_size('seq_a') > 0)".into(),
             expression: parse_postgres_expression("pg_table_size('seq_a') > 0").map(Box::new),

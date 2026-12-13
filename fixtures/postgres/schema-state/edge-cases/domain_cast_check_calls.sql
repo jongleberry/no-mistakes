@@ -47,3 +47,46 @@ CREATE SCHEMA inherited;
 SET search_path TO inherited, public;
 ALTER TABLE public.parents VALIDATE CONSTRAINT inherited_length;
 CREATE TABLE public.inherited_cast (id integer CHECK (id::item_id > 0));
+
+CREATE DOMAIN public.checked AS text CHECK (public.normalize(VALUE) IS NOT NULL);
+CREATE SCHEMA cast_effect;
+SET search_path TO cast_effect, public;
+ALTER TABLE public.labels ADD CHECK (
+    pg_catalog.length(label) > 0 AND label::public.checked IS NOT NULL
+);
+CREATE TABLE public.sibling_domain_cast (id integer CHECK (id::item_id > 0));
+
+CREATE SCHEMA custom;
+CREATE TABLE custom.text (value integer);
+CREATE FUNCTION custom.render(custom.text) RETURNS pg_catalog.text LANGUAGE sql AS 'SELECT 1::pg_catalog.text';
+CREATE CAST (custom.text AS pg_catalog.text) WITH FUNCTION custom.render(custom.text);
+SET search_path TO custom, pg_catalog, public;
+CREATE TABLE public.tokens (label text);
+ALTER TABLE public.tokens ADD CONSTRAINT token_length
+    CHECK (pg_catalog.length(label::pg_catalog.text) > 0) NOT VALID;
+CREATE SCHEMA row_effect;
+SET search_path TO row_effect, public;
+ALTER TABLE public.tokens VALIDATE CONSTRAINT token_length;
+CREATE TABLE public.row_cast (id integer CHECK (id::item_id > 0));
+
+CREATE TABLE public.retyped (label text);
+CREATE SCHEMA changed;
+SET search_path TO changed, public;
+ALTER TABLE public.retyped
+    ADD CHECK (pg_catalog.length(label::pg_catalog.text) > 0),
+    ALTER COLUMN label TYPE public.token USING 'sample'::public.token;
+CREATE TABLE public.changed_cast (id integer CHECK (id::item_id > 0));
+
+CREATE SCHEMA inline_text;
+SET search_path TO inline_text, public;
+ALTER TABLE public.retyped ADD COLUMN title text
+    CHECK (pg_catalog.length(title::pg_catalog.text) > 0);
+CREATE TABLE public.inline_text_cast (id integer CHECK (id::item_id > 0));
+
+SET search_path TO custom, pg_catalog, public;
+ALTER TABLE public.labels ADD CONSTRAINT possible_operator
+    CHECK (pg_catalog.length(label) > 0) NOT VALID;
+CREATE SCHEMA operator_effect;
+SET search_path TO operator_effect, public;
+ALTER TABLE public.labels VALIDATE CONSTRAINT possible_operator;
+CREATE TABLE public.operator_cast (id integer CHECK (id::item_id > 0));

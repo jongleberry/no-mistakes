@@ -131,6 +131,7 @@ pub(super) fn apply_to_key(
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
             {
+                let catalog_first = !unknown_path && state.catalog_first();
                 let domain_casts =
                     super::columns::domain_casts(state, [expression.as_ref()], unknown_path);
                 let rel = state.relations.get_mut(key).expect("known table");
@@ -145,6 +146,7 @@ pub(super) fn apply_to_key(
                 insert_check(
                     rel,
                     SchemaCheckConstraint {
+                        catalog_first,
                         name: cname.clone(),
                         definition: check_definition(expression, *no_inherit),
                         expression: Some(expression.clone()),

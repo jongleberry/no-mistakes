@@ -47,7 +47,7 @@ fn validate_check(relation: &mut SchemaRelation, name: &str, inherited: bool) ->
     if inherited && check.inheritance_count == 0 {
         return false;
     }
-    let columns = if relation.coverage.columns.is_proven() {
+    let columns = if check.catalog_first && relation.coverage.columns.is_proven() {
         relation.columns.as_slice()
     } else {
         &[]

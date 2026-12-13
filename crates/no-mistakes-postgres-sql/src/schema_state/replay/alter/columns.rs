@@ -17,6 +17,7 @@ pub(super) fn set_type(
 ) {
     let binding = super::super::columns::bind_type(state, type_name);
     let domain_type = binding.domain_name(data_type);
+    let catalog_text = binding.catalog_text(state, data_type);
     let catalog_array = binding.catalog_array(catalog_array).map(str::to_owned);
     let uncertainty = binding.uncertainty(provenance);
     for target in targets {
@@ -24,6 +25,7 @@ pub(super) fn set_type(
         let columns = &mut relation.columns;
         if let Some(column) = columns.iter_mut().find(|column| column.name == name) {
             data_type.clone_into(&mut column.data_type);
+            column.catalog_text = catalog_text;
             column.catalog_array.clone_from(&catalog_array);
             column.enum_type.clone_from(&binding.enum_type);
             column.domain_type.clone_from(&domain_type);

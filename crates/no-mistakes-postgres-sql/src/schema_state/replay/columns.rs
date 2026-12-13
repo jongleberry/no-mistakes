@@ -63,6 +63,7 @@ pub(super) fn build_column(
         SchemaColumn {
             name: col.name.clone(),
             data_type: col.data_type.clone(),
+            catalog_text: binding.catalog_text(state, &col.data_type),
             catalog_array: catalog_array.map(str::to_owned),
             domain_type: binding.domain_name(&col.data_type),
             type_uncertainty: binding.uncertainty(&col_prov),

@@ -37,3 +37,17 @@ fn temp_type_may_exist(state: &SchemaState, name: &str) -> bool {
         || state.enums.contains_key(&key)
         || state.domains.contains_key(&key)
 }
+
+impl super::TypeBinding {
+    pub(in crate::schema_state::replay) fn catalog_text(
+        &self,
+        state: &SchemaState,
+        data_type: &str,
+    ) -> bool {
+        self.catalog_builtin
+            && (data_type == "pg_catalog.text"
+                || (data_type == "text"
+                    && state.catalog_first()
+                    && state.relation("pg_temp", "text").is_none()))
+    }
+}

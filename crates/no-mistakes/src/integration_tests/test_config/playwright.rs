@@ -185,6 +185,12 @@ pub(crate) fn graph_project_options(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<(Vec<Options>, bool)> {
-    project_arrays::resolve(program, object, source, path, resolver)
+    recover_root: bool,
+) -> Result<(Vec<Options>, bool, Option<Options>)> {
+    let (projects, complete) = project_arrays::resolve(program, object, source, path, resolver)?;
+    let root = recover_root
+        .then(|| project_arrays::root_options(program, object, source, path, resolver))
+        .transpose()?
+        .map(|(options, _)| options);
+    Ok((projects, complete, root))
 }

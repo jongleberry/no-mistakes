@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 mod calls;
-mod conditional;
+pub(super) mod conditional;
 mod deadline_projection;
 mod exports;
 mod members;

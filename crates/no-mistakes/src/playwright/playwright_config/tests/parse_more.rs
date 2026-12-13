@@ -208,6 +208,8 @@ fn playwright_spread_overrides_do_not_widen_the_directory_or_keep_stale_projects
         "written-spread.ts",
         "written-alias.ts",
         "written-list.ts",
+        "truncated-projects.ts",
+        "replaced-project.ts",
         "written-object.ts",
         "rebound-spread.ts",
         "obscured-empty.ts",

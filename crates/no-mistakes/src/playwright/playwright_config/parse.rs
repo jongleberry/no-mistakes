@@ -175,7 +175,7 @@ fn parse_program_partial(
             source,
             path,
             config_dir,
-            &root_options,
+            &mut root_options,
         )?;
         if complete && (!recovered.is_empty() || !root_options.directory_unknown) {
             failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());

@@ -121,6 +121,20 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         .err()
         .unwrap()
         .is::<super::UnresolvedProjects>());
+    let issues = Default::default();
+    let mut partial = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    partial.unresolved = Some(&issues);
+    let config = load_selected(
+        &root,
+        &["obscured-sibling.config.ts".into()],
+        None,
+        Some(&partial.sources),
+        Some(&partial),
+    )
+    .unwrap();
+    assert_eq!(config.projects.len(), 1);
+    assert_eq!(config.projects[0].test_dir, "desktop");
+    assert_eq!(issues.lock().unwrap().len(), 1);
     let recovered = load("imported-directory.config.ts").unwrap();
     let dirs: Vec<_> = recovered
         .projects
@@ -144,6 +158,8 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("logical-comparison.config.ts", "browser"),
         ("logical-absent.config.ts", "browser"),
         ("logical-disabled.config.ts", "browser"),
+        ("imported-retries.config.ts", "."),
+        ("nested-retries.config.ts", "desktop"),
         ("conditional.config.ts", "browser"),
         ("conditional-options.config.ts", "."),
         ("type-only.config.ts", "desktop"),

@@ -26,7 +26,19 @@ pub(crate) fn exclude_written(
 #[derive(Default)]
 struct Writes(BTreeSet<String>);
 
-fn selection_key(key: &str) -> bool {
+fn affects_selection(object: &Expression<'_>, key: &str) -> bool {
+    // Replacing an array element or truncating a list changes its membership.
+    if key == "length" || key.parse::<usize>().is_ok() {
+        return object
+            .get_inner_expression()
+            .as_member_expression()
+            .is_none_or(|member| {
+                member
+                    .static_property_name()
+                    .and_then(|name| name.as_str())
+                    .is_none_or(|name| matches!(name, "projects" | "testMatch" | "testIgnore"))
+            });
+    }
     matches!(
         key,
         "projects"
@@ -60,7 +72,7 @@ impl<'a> Visit<'a> for Writes {
             }
             // Writes to unrelated settings leave selection intact.
             AssignmentTarget::StaticMemberExpression(member)
-                if selection_key(member.property.name.as_str()) =>
+                if affects_selection(&member.object, member.property.name.as_str()) =>
             {
                 self.record(&member.object)
             }
@@ -68,7 +80,7 @@ impl<'a> Visit<'a> for Writes {
                 if member
                     .static_property_name()
                     .and_then(|key| key.as_str())
-                    .is_none_or(selection_key) =>
+                    .is_none_or(|key| affects_selection(&member.object, key)) =>
             {
                 self.record(&member.object)
             }

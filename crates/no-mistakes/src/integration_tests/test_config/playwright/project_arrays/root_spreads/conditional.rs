@@ -2,7 +2,10 @@ use super::{shared, unwrap_ts_wrappers, Ctx, Expression, ObjectPropertyKind};
 
 // Only prove absence. An opaque branch or a computed key can still override
 // inherited selection options, so do not evaluate either branch or guess which one will run.
-pub(super) fn preserves_selection(expression: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+pub(in crate::integration_tests::test_config::playwright::project_arrays) fn preserves_selection(
+    expression: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> bool {
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {

@@ -1,0 +1,21 @@
+tests:
+  dotnet:
+    projects:
+      core:
+        project: core/Core.csproj
+        test: false
+      service:
+        project: service/Service.csproj
+        test: false
+      unit:
+        project: unit/Unit.csproj
+        test: true
+      integration:
+        project: integration/Integration.csproj
+        test: true
+      first:
+        project: first/First.csproj
+        test: true
+      last:
+        project: last/Last.csproj
+        test: true

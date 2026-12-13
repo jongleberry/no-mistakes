@@ -389,3 +389,47 @@ fn mixed_framework_discovery_and_project_edges_share_attribute_lookup() {
         }
     }
 }
+
+#[test]
+fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/project-membership");
+    let plan = |path: &str, fallback: &str| {
+        let output = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+            "--changed-file",
+            path,
+            "--global-config-fallback",
+            fallback,
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
+    };
+    for fallback in ["true", "false"] {
+        let report = plan("core/Core.cs", fallback);
+        assert_eq!(report["fallback_triggered"], false);
+        let selected = report["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 2, "{report}");
+        for path in ["unit/Unit.cs", "integration/Integration.cs"] {
+            assert!(
+                selected.iter().any(|entry| entry["test_file"] == path),
+                "{report}"
+            );
+        }
+    }
+    let report = plan("first/Helper.cs", "false");
+    let selected = report["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{report}");
+    assert_eq!(selected[0]["test_file"], "first/Helper.cs");
+    assert_eq!(selected[0]["kind"], "support");
+}

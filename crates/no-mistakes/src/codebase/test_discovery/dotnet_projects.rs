@@ -130,7 +130,9 @@ fn project_includes(
         .filter_map(|path| facts.files.get(path));
     // Preserve the old project glob where discovery had no direct xUnit
     // marker. Learning a new alias must only add candidates.
-    let use_glob = !members.clone().any(|file| file.attributes.direct_xunit);
+    let use_glob = !members
+        .clone()
+        .any(|file| file.project.as_ref() == Some(project_path) && file.attributes.direct_xunit);
     let mut files = members
         .filter(|file| file.has_test_methods)
         .map(|file| {

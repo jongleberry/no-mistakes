@@ -48,8 +48,15 @@ fn collect_dotnet_project_edges(
                 );
             }
         }
-        for reference in &project.project_references {
-            if let Some(target_files) = facts.files_by_project.get(reference) {
+        if test_files.is_empty() {
+            continue;
+        }
+        // A source edit can reach a suite through intermediate projects
+        // without any symbol references. Exclude the suite itself on cycles.
+        let mut dependencies = dotnet_project_scope(facts, &project.project_path);
+        dependencies.remove(&project.project_path);
+        for reference in dependencies {
+            if let Some(target_files) = facts.files_by_project.get(&reference) {
                 for &source in &test_files {
                     push_dotnet_file_edges(
                         edges,

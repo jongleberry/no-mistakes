@@ -34,21 +34,18 @@ impl ImportCollector {
         };
         if !is_require_callee(call.callee.get_inner_expression()) {
             for (position, arg) in call.arguments.iter().enumerate() {
-                let Some(Expression::Identifier(id)) =
-                    arg.as_expression().map(Expression::get_inner_expression)
-                else {
+                let Some(name) = arg.as_expression().and_then(simple_callee_name) else {
                     continue;
                 };
-                let name = id.name.as_str();
-                if (self.imported_bindings.contains(name)
-                    || self.predeclared_imported_bindings.contains(name))
-                    && !self.callee_shadows_import(name)
+                let head = name.split('.').next().unwrap_or_default();
+                if (self.imported_bindings.contains(head)
+                    || self.predeclared_imported_bindings.contains(head))
+                    && !self.callee_shadows_import(head)
                 {
-                    self.namespace.facts.imported_arguments.push((
-                        call.span.start,
-                        position,
-                        name.to_owned(),
-                    ));
+                    self.namespace
+                        .facts
+                        .imported_arguments
+                        .push((call.span.start, position, name));
                 }
             }
             return;

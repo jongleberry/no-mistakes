@@ -240,7 +240,8 @@ export interface TestPlanWarning {
    * parameter passed String can still load a reader through a replaced global
    * with a quoted path or a template literal without substitutions, even
    * if the file has no other import of that module. A shared helper can
-   * receive a loader that resolves paths from the calling test.
+   * receive a loader that resolves paths from the calling test or from
+   * the module defining an imported callback, including through re-exports.
    */
   type: string;
   message: string;

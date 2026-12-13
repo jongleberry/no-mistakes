@@ -513,7 +513,9 @@ even when every caller passes `String`. A test can replace that global
 with a loader. Check both quoted paths and template literals without
 substitutions before dismissing a warning. A loader can be the only
 dependency on the catalog module. For a shared helper, check the directory
-of the loader callback when tracing a relative path.
+of the loader callback when tracing a relative path. Follow named and
+star re-exports to the declaring file. Check whether a local binding
+shadows the helper and whether the reader is visible to the repository.
 
 If the loader maps IDs to aliases, set `keyJoin` to an ordered list of
 `{ file, recordKey, select }` steps. Each JSON array maps matching string

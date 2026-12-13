@@ -1,0 +1,11 @@
+projects:
+  app:
+    root: app
+tests:
+  vitest:
+    configs: app/vitest.config.ts
+rules: []
+testPlan:
+  jsonAssets:
+    phrases.json:
+      accessors: [caption]

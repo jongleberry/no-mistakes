@@ -19,7 +19,10 @@ parameter named `require`. The nearest binding must be that parameter.
 For direct calls to an exported helper, a required loader parameter can
 receive a callback from another directory. The caller owns the dependency.
 An inline callback resolves relative paths beside the caller, while a
-directly imported callback resolves them beside its defining module.
+named or namespace callback resolves them beside its defining module.
+Test planning follows named and star re-exports of helpers and callbacks.
+Project-scoped plans use the same edges to include reachable files beyond
+a project root.
 
 Instance calls in inherited methods follow the constructed subclass when a
 non-exported abstract class has a single non-exported direct subclass with

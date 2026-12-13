@@ -384,7 +384,8 @@ a loader even when callers pass `String`, because the runtime can replace
 that global. A quoted path and a template literal without substitutions
 identify the same module even without another import. Both ordinary and
 key-filtered plans follow the injected dependency. An inline loader
-passed to an imported helper resolves paths from the caller. If the
+passed to an imported helper resolves paths from the caller. Named
+and namespace callbacks retain their defining module across re-exports. If the
 loaded module can expose a reader, the planner keeps whole-file selection
 even when the caller intended to pass a formatter.
 A loader may use a different spelling from an import of that module.

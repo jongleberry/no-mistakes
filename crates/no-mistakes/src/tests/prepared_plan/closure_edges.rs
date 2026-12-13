@@ -54,7 +54,48 @@ pub(super) fn advance_frontier<'a>(
             })
         })
         .collect();
-    for target in per_file.into_iter().flatten() {
+    admit_targets(per_file.into_iter().flatten(), scope, files, &mut next);
+    if next.is_empty() {
+        // Both sides of a call can arrive in different import waves. Project
+        // only after ordinary imports close, then admit new origins as usual.
+        let resolve = |path: &Path, source: &str| {
+            let import =
+                scope
+                    .resolver
+                    .classify_import(source, path, scope.workspace, scope.lookup);
+            import
+                .resolver_path()
+                .or_else(|| import.workspace_path())
+                .and_then(|target| scope.lookup.visible_path(target))
+                .map(Path::to_owned)
+        };
+        let injected = crate::codebase::dependencies::graph::injected_dependencies(
+            files
+                .paths
+                .iter()
+                .filter_map(|path| Some((path.as_path(), facts_for(path)?))),
+            resolve,
+            resolve,
+        );
+        admit_targets(
+            injected.into_iter().map(|(_, target)| target),
+            scope,
+            files,
+            &mut next,
+        );
+    }
+    crate::codebase::ts_source::sort_os_str_paths(&mut next);
+    next.dedup();
+    next
+}
+
+fn admit_targets(
+    targets: impl Iterator<Item = PathBuf>,
+    scope: &ClosureScope<'_>,
+    files: &mut ClosureFiles,
+    next: &mut Vec<PathBuf>,
+) {
+    for target in targets {
         if files.included.insert(target.clone()) {
             files.paths.push(target.clone());
             files.added_count += 1;
@@ -66,9 +107,6 @@ pub(super) fn advance_frontier<'a>(
             }
         }
     }
-    crate::codebase::ts_source::sort_os_str_paths(&mut next);
-    next.dedup();
-    next
 }
 
 pub(super) fn initial_frontier(

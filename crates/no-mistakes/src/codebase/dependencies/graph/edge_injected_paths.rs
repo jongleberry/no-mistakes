@@ -1,5 +1,124 @@
-// Resolve a helper's literal at its invocation site. In particular, a test
-// supplying path => import(path) owns the base directory for that import.
+// Both the project import closure and the final graph use the same projection.
+// Only paths supplied to an exported loader need cross-file binding resolution.
+pub(crate) fn injected_dependencies<'a>(
+    inputs: impl Iterator<Item = (&'a Path, &'a TsFileFacts)> + Clone,
+    module: impl Fn(&Path, &str) -> Option<PathBuf>,
+    resolve: impl Fn(&Path, &str) -> Option<PathBuf>,
+) -> Vec<(PathBuf, PathBuf)> {
+    use crate::codebase::dependencies::extract::CallTargetIdentity;
+    if !inputs
+        .clone()
+        .any(|(_, facts)| !facts.namespaces.injected_paths.is_empty())
+    {
+        return Vec::new();
+    }
+    let files: HashMap<_, _> = inputs.clone().collect();
+    let mut edges = Vec::new();
+    for (path, facts) in inputs {
+        let mut paths = std::collections::BTreeSet::new();
+        let mut calls = HashMap::new();
+        for call in facts.function_calls.iter().filter(|call| !call.is_callback) {
+            let providers = calls
+                .entry((&call.callee, call.callee_binding_scope))
+                .or_insert_with(|| {
+                    if call.target_identity == CallTargetIdentity::ModuleExport {
+                        loader_providers(&files, &module, path, &call.callee)
+                    } else if !facts.namespaces.injected_paths.is_empty() {
+                        vec![(path, call.callee.as_str())]
+                    } else {
+                        Vec::new()
+                    }
+                });
+            for &(helper, name) in providers.iter() {
+                for (owner, position, source) in &files[helper].namespaces.injected_paths {
+                    if owner != name {
+                        continue;
+                    }
+                    let arg = facts
+                        .namespaces
+                        .imported_arguments
+                        .iter()
+                        .find(|(at, index, _)| *at == call.offset && index == position);
+                    if let Some((_, _, binding)) = arg {
+                        let origins = loader_providers(&files, &module, path, binding);
+                        if !origins.is_empty() {
+                            paths.extend(origins.into_iter().map(|(origin, _)| (origin, source)));
+                            continue;
+                        }
+                    }
+                    paths.insert((path, source));
+                }
+            }
+        }
+        for (origin, source) in paths {
+            if let Some(target) = resolve(origin, source) {
+                edges.push((path.to_owned(), target));
+            }
+        }
+    }
+    edges
+}
+
+type LoaderFiles<'a> = HashMap<&'a Path, &'a TsFileFacts>;
+
+fn loader_import<'a>(facts: &'a TsFileFacts, name: &'a str) -> Option<(&'a str, &'a str)> {
+    use crate::codebase::dependencies::extract::ImportedBindingKind;
+    let (head, member) = name.split_once('.').unwrap_or((name, ""));
+    let binding = facts
+        .imported_bindings
+        .iter()
+        .find(|b| !b.is_type_only && b.local == head)?;
+    let export = match binding.kind {
+        ImportedBindingKind::Namespace => member,
+        _ if member.is_empty() => &binding.imported,
+        _ => return None,
+    };
+    Some((&binding.specifier, export))
+}
+
+// Explicit exports hide star exports. Keep all possible star providers and
+// visit a (module, export) pair only once, even through a barrel cycle.
+fn loader_providers<'a>(
+    files: &LoaderFiles<'a>,
+    module: &impl Fn(&Path, &str) -> Option<PathBuf>,
+    path: &'a Path,
+    name: &'a str,
+) -> Vec<(&'a Path, &'a str)> {
+    let Some((source, export)) = loader_import(files[path], name) else {
+        return Vec::new();
+    };
+    let mut pending = vec![(path, source, export)];
+    let mut seen = HashSet::new();
+    let mut providers = Vec::new();
+    while let Some((from, source, name)) = pending.pop() {
+        let Some(target) = module(from, source) else {
+            continue;
+        };
+        let Some((&file, &facts)) = files.get_key_value(target.as_path()) else {
+            continue;
+        };
+        if !seen.insert((file, name)) {
+            continue;
+        }
+        if let Some(item) = facts.exported_bindings.iter().find(|e| e.exported == name) {
+            if let Some(source) = &item.specifier {
+                pending.push((file, source, &item.local));
+            } else if let Some((source, imported)) = loader_import(facts, &item.local) {
+                pending.push((file, source, imported));
+            } else {
+                providers.push((file, item.local.as_str()));
+            }
+        } else if facts.exported_functions.iter().any(|n| n == name) {
+            providers.push((file, name));
+        } else if name != "default" {
+            for source in &facts.star_reexport_specifiers {
+                pending.push((file, source, name));
+            }
+        }
+    }
+    providers
+}
+
 fn project_injected_paths(
     pass: &mut ImportPass,
     parsed: &ParsedImports<'_>,
@@ -8,114 +127,29 @@ fn project_injected_paths(
     files: &GraphFiles,
     interner: &PathInterner,
 ) {
-    let helpers: HashMap<_, _> = parsed
-        .iter()
-        .filter(|(_, facts, _)| !facts.namespaces.injected_paths.is_empty())
-        .map(|(path, facts, _)| (path.as_path(), *facts))
-        .collect();
-    if helpers.is_empty() {
-        return;
-    }
-    for (path, facts, _) in parsed {
-        let mut paths = std::collections::BTreeSet::new();
-        let targets = pass.targets.get(*path);
-        if let Some(local) = helpers.get(path.as_path()) {
-            for (owner, position, source) in &local.namespaces.injected_paths {
-                for call in facts.function_calls.iter().filter(|c| &c.callee == owner) {
-                    let origin = loader_origin(path, facts, targets, call.offset, *position);
-                    paths.insert((origin.to_owned(), source));
-                }
-            }
-        }
-        if let Some(targets) = targets {
-            for binding in facts.imported_bindings.iter().filter(|b| !b.is_type_only) {
-                let Some(ImportTarget::File(target)) = targets.get(&binding.specifier) else {
-                    continue;
-                };
-                let Some(helper) = helpers.get(target.as_path()) else {
-                    continue;
-                };
-                for (owner, position, source) in &helper.namespaces.injected_paths {
-                    for call in &facts.function_calls {
-                        if calls_injected_helper(call, binding, helper, owner) {
-                            let origin =
-                                loader_origin(path, facts, Some(targets), call.offset, *position);
-                            paths.insert((origin.to_owned(), source));
-                        }
-                    }
-                }
-            }
-        }
-        for (origin, source) in paths {
-            let classification = resolver.classify_import(source, &origin, workspace, files);
-            let Some(target) = classification
+    let edges = injected_dependencies(
+        parsed
+            .iter()
+            .map(|(path, facts, _)| (path.as_path(), *facts)),
+        |path, source| match pass.targets.get(path)?.get(source)? {
+            ImportTarget::File(file) => Some(file.clone()),
+            _ => None,
+        },
+        |path, source| {
+            let classification = resolver.classify_import(source, path, workspace, files);
+            classification
                 .resolver_path()
                 .or_else(|| classification.workspace_path())
                 .and_then(|target| files.visible_path(target))
-            else {
-                continue;
-            };
-            pass.targets
-                .entry((*path).clone())
-                .or_default()
-                .injected
-                .push(target.to_path_buf());
-            pass.edges.push((
-                NodeId::file_in(interner, path),
-                NodeId::file_in(interner, target),
-                EdgeKind::Require,
-            ));
-        }
-    }
-}
-
-fn calls_injected_helper(
-    call: &FunctionCall,
-    binding: &crate::codebase::dependencies::extract::ImportedBinding,
-    helper: &TsFileFacts,
-    owner: &str,
-) -> bool {
-    use crate::codebase::dependencies::extract::ImportedBindingKind;
-    let exported = |name: &str| {
-        name == owner
-            || helper.exported_bindings.iter().any(|item| {
-                item.specifier.is_none() && item.local == owner && item.exported == name
-            })
-    };
-    if call.is_callback {
-        return false;
-    }
-    if binding.kind == ImportedBindingKind::Namespace {
-        call.callee
-            .strip_prefix(&binding.local)
-            .and_then(|tail| tail.strip_prefix('.'))
-            .is_some_and(exported)
-    } else {
-        call.callee == binding.local && exported(&binding.imported)
-    }
-}
-
-fn loader_origin<'a>(
-    caller: &'a Path,
-    facts: &TsFileFacts,
-    targets: Option<&'a FileImportTargets>,
-    offset: u32,
-    position: usize,
-) -> &'a Path {
-    let Some((_, _, name)) = facts
-        .namespaces
-        .imported_arguments
-        .iter()
-        .find(|(at, index, _)| *at == offset && *index == position)
-    else {
-        return caller;
-    };
-    let binding = facts
-        .imported_bindings
-        .iter()
-        .find(|b| !b.is_type_only && b.local == *name);
-    match binding.and_then(|b| targets?.get(&b.specifier)) {
-        Some(ImportTarget::File(file)) => file,
-        _ => caller,
+                .map(Path::to_owned)
+        },
+    );
+    for (path, target) in edges {
+        pass.edges.push((
+            NodeId::file_in(interner, &path),
+            NodeId::file_in(interner, &target),
+            EdgeKind::Require,
+        ));
+        pass.targets.entry(path).or_default().injected.push(target);
     }
 }

@@ -123,6 +123,7 @@ pub struct TsFileFacts {
     pub abstract_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
     pub receiver_dispatch: crate::codebase::dependencies::extract::ReceiverDispatch,
     pub private_instance_methods: Vec<crate::codebase::dependencies::extract::CallableId>,
+    pub instance_accessors: Vec<crate::codebase::dependencies::extract::CallableId>,
     pub private_constructor_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
     /// One-based declaration line of each class with a static or dynamic base.
     pub class_declaration_lines: Vec<(crate::codebase::dependencies::extract::CallableId, u32)>,

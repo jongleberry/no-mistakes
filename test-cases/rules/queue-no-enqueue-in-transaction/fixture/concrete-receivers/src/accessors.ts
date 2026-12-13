@@ -30,3 +30,23 @@ class ReplacedSetter {
   set job(value: string) { void withTx(async () => this.publish()) }
 }
 export class Ignores extends ReplacedSetter { set job(value: string) {} }
+
+class PairedBase {
+  publish() {}
+  get job() { return withTx(async () => this.publish()) }
+}
+class ReadBase extends PairedBase { get start() { return super.job } }
+export class ReplacesPair extends ReadBase {
+  get job() { return Promise.resolve() }
+  get start() { return Promise.resolve() }
+  set start(value: Promise<void>) {}
+}
+
+class PairOrigin {
+  publish() {}
+  get job() { return withTx(async () => this.publish()) }
+}
+export class DelegatingPair extends PairOrigin {
+  get job() { return super.job }
+  set job(value: Promise<void>) {}
+}

@@ -55,6 +55,7 @@ pub struct ImportFacts {
     pub abstract_classes: Vec<CallableId>,
     pub receiver_dispatch: ReceiverDispatch,
     pub private_instance_methods: Vec<CallableId>,
+    pub instance_accessors: Vec<CallableId>,
     pub private_constructor_classes: Vec<CallableId>,
     pub class_declaration_lines: Vec<(CallableId, u32)>,
     pub namespaces: NamespaceFacts,

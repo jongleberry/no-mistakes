@@ -11,6 +11,15 @@ impl CallableFileIndex {
                 .is_some_and(|id| self.private_instance_methods.contains(&id))
     }
 
+    // A getter/setter pair has two IDs but defines one own property.
+    fn has_instance_accessor(&self, owner: &ClassBindingTarget, member: &str) -> bool {
+        !self.instance_accessors.is_empty()
+            && self
+                .scope_ids_by_display
+                .get(&format!("{}/{}", owner.scope, member))
+                .is_some_and(|ids| ids.iter().any(|id| self.instance_accessors.contains(id)))
+    }
+
     fn inherits_base_method(
         &self,
         owner: &ClassBindingTarget,
@@ -20,7 +29,8 @@ impl CallableFileIndex {
         // Constructors are chained through super(), not overridden methods.
         caller == "constructor"
             || self.private_instance_method(owner, caller)
-            || self.instance_member_id(child, caller).is_none()
+            || (!self.has_instance_accessor(child, caller)
+                && self.instance_member_id(child, caller).is_none())
     }
 
     fn delegates_for(

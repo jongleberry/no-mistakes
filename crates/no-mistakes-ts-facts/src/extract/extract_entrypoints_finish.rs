@@ -136,6 +136,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         abstract_classes: collector.abstract_classes,
         receiver_dispatch: collector.receiver_dispatch,
         private_instance_methods: collector.private_instance_methods,
+        instance_accessors: collector.instance_accessors,
         private_constructor_classes: collector.private_constructor_classes,
         class_declaration_lines,
         namespaces,

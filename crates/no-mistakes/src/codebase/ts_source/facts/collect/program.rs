@@ -171,6 +171,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         abstract_classes: import_facts.abstract_classes,
         receiver_dispatch: import_facts.receiver_dispatch,
         private_instance_methods: import_facts.private_instance_methods,
+        instance_accessors: import_facts.instance_accessors,
         private_constructor_classes: import_facts.private_constructor_classes,
         class_declaration_lines: import_facts.class_declaration_lines,
         namespaces: import_facts.namespaces,

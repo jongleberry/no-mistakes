@@ -113,8 +113,7 @@ struct ImportCollector {
     /// source aggregate's members have been collected.
     aggregate_alias_candidates: Vec<AggregateAliasCandidate>,
     /// `const inner = later` candidates whose target is not yet proven callable
-    /// during the walk. Materialized after bindings exist so a nested closure
-    /// can alias a later direct function/arrow in the enclosing scope.
+    /// during the walk. Materialized after enclosing bindings exist.
     deferred_simple_aliases: Vec<AggregateAliasCandidate>,
     callable_binding_declared_at: Vec<FxHashMap<String, u32>>,
     lexical_binding_names: Vec<FxHashSet<String>>,
@@ -126,6 +125,7 @@ struct ImportCollector {
     abstract_classes: Vec<CallableId>,
     receiver_dispatch: ReceiverDispatch,
     private_instance_methods: Vec<CallableId>,
+    instance_accessors: Vec<CallableId>,
     private_constructor_classes: Vec<CallableId>,
     class_declaration_lines: Vec<(CallableId, u32)>,
     erased_references: Vec<usize>,

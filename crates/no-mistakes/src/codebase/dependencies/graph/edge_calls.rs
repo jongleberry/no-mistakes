@@ -1,8 +1,7 @@
 use crate::codebase::dependencies::extract::{InvocationKind, IterationReceiver};
-/// This resolves same-file bindings, direct named and namespace imports, and
-/// explicit or unambiguous-star re-export chains. Dynamic calls and computed
-/// members deliberately remain absent: connecting those by terminal name would
-/// make call traversal unsound.
+/// Resolve same-file bindings, imports and unambiguous re-exports.
+/// Dynamic calls cannot be connected by terminal name alone.
+///
 /// Aliases and callable bindings are indexed once per file by lexical
 /// `(binding scope, local name)`. `resolve_alias` is the cycle-safe resolver
 /// shared with import reachability for plain, dotted, class, import, and
@@ -25,6 +24,7 @@ struct CallableFileIndex {
     /// Class identity disambiguates repeated display scopes in sibling blocks.
     class_bindings: ScopedNameMap<ClassBindingTarget>,
     iteration_receivers: FxHashMap<CallableId, IterationReceiver>,
+    instance_accessors: FxHashSet<CallableId>,
     private_instance_methods: FxHashSet<CallableId>,
     super_delegations: SuperDelegations,
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,
@@ -82,6 +82,7 @@ impl CallableFileIndex {
         let (imported, type_imported) = index_import_bindings(file);
         let mut index = Self {
             iteration_receivers: file.receiver_dispatch.callbacks.clone(),
+            instance_accessors: file.instance_accessors.iter().copied().collect(),
             private_instance_methods: file.private_instance_methods.iter().copied().collect(),
             super_delegations: fx_map(),
             values: FlowFileIndex::new(

@@ -51,6 +51,15 @@ assertion_line: 189
         {
           "file": "src/accessors.ts",
           "import": "this.publish",
+          "line": 47,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "get job() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/accessors.ts",
+          "import": "this.publish",
           "line": 5,
           "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
           "rule": "queue-no-enqueue-in-transaction",
@@ -280,6 +289,60 @@ assertion_line: 189
           "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "run() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/results.ts",
+          "import": "super.job",
+          "line": 14,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "super['job']('receipt')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/results.ts",
+          "import": "super.job",
+          "line": 15,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "super.job('receipt')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/results.ts",
+          "import": "super.pair",
+          "line": 17,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "super.pair('receipt')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/results.ts",
+          "import": "this.job",
+          "line": 16,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.job('receipt')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/results.ts",
+          "import": "this.job",
+          "line": 28,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.job('receipt')) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/results.ts",
+          "import": "this.pair",
+          "line": 18,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.pair('receipt')",
           "target": "unanalyzable"
         },
         {

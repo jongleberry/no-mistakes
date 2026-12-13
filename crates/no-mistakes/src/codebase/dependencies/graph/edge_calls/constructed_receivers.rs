@@ -116,6 +116,9 @@ impl CallableFileIndex {
         {
             return None;
         }
+        if self.has_instance_accessor(child, member) {
+            return Some(child);
+        }
         self.instance_member_id(child, member).map(|_| child)
     }
 
@@ -145,11 +148,16 @@ impl CallableFileIndex {
             return;
         }
         let mut known = Vec::new();
+        let mut has_unknown = self.open_receiver_enters(owner, caller);
         for (binding, name) in &receivers.bindings {
             let Some(child) = scoped_name(&self.class_bindings, *binding, name) else {
                 continue;
             };
             if !self.can_enter_base_method(owner, child, caller) {
+                continue;
+            }
+            if self.has_instance_accessor(child, member) {
+                has_unknown = true;
                 continue;
             }
             let Some(id) = self.instance_member_id(child, member) else {
@@ -166,7 +174,6 @@ impl CallableFileIndex {
                 node: Some(node),
             });
         }
-        let has_unknown = self.open_receiver_enters(owner, caller);
         if has_unknown || !known.is_empty() {
             known.push(ResolvedCallCandidate {
                 target: KnownCallTarget::RepositoryFunction {

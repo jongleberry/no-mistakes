@@ -1,0 +1,10 @@
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    severity: advisory
+    include: ["a.test.js", "b.test.js"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    severity: advisory
+    include: ["a.test.js", "b.test.js", "c.test.js"]
+baselineRatchet: baseline.json

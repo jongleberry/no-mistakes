@@ -36,7 +36,7 @@ pub(super) fn remember(
     finding: &RuleFinding,
     kind: &str,
     anchor: &Member<'_>,
-    group: &[&Member<'_>],
+    group: &[Member<'_>],
 ) {
     let mut members: Vec<_> = group
         .iter()

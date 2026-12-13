@@ -74,7 +74,8 @@ pub(super) fn check_prepared(
     let selection = facts.and_then(|facts| facts.test_body_selection.as_deref());
     // Dispatch candidates and the source inventory can use different path orders.
     let candidate_paths = PathMembership::new(files);
-    super::run_rule_applications(config, RULE_ID, |rule| {
+    let mut report = groups::Report::new(defer_suppression, identities);
+    for rule in config.rule_applications(RULE_ID) {
         let fallback;
         let selected = if let Some(selected) = selection.and_then(|s| s.paths_for(rule)) {
             selected
@@ -140,11 +141,9 @@ pub(super) fn check_prepared(
                 session.record_check_file_analysis_gap(RULE_ID, path);
             }
         }
-        Ok(groups::findings(
-            &members,
-            rule.message.as_deref(),
-            defer_suppression,
-            identities,
-        ))
-    })
+        report.collect(&members, rule.message.as_deref());
+    }
+    let mut findings = report.finish();
+    super::sort_findings(&mut findings);
+    Ok(findings)
 }

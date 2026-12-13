@@ -319,3 +319,98 @@ fn test_no_duplicate_bodies_keeps_file_and_line_for_sibling_suppression_baseline
         "{invalid_annotation}"
     );
 }
+
+#[test]
+fn test_no_duplicate_bodies_disambiguates_groups_across_overlapping_applications() {
+    let (_, fixture, _) = super::c(
+        "overlapping scopes",
+        "test-no-duplicate-bodies/review/overlapping-scopes",
+        "exact.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let kind = "advisory:test-no-duplicate-bodies";
+
+    // Exact duplicate groups across overlapping scopes: alpha appears once (not twice)
+    // and consumes a single baseline count.
+    let exact_config = root.join("exact.yml");
+    let written = check(root, &exact_config, &["--write-baseline"], 0);
+    let advisories = written["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 3, "{written}");
+    let alpha_copies = advisories
+        .iter()
+        .filter(|entry| {
+            let msg = entry["message"].as_str().unwrap();
+            msg.contains("a.test.js:1:27") || !msg.contains("c.test.js") && !msg.contains(":95")
+        })
+        .count();
+    assert_eq!(alpha_copies, 1, "{written}");
+    assert_eq!(written["baselineRatchet"]["counts"][kind]["baselined"], 3);
+    let baseline: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join("baseline.json")).unwrap())
+            .unwrap();
+    let entries = baseline["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 3, "{baseline}");
+    assert!(
+        entries.iter().all(|entry| entry["count"] == 1),
+        "{baseline}"
+    );
+    let checked = check(root, &exact_config, &[], 0);
+    assert_eq!(
+        checked["baselineRatchet"]["counts"][kind],
+        serde_json::json!({"baselined": 3, "exempted": 0, "new": 0, "stale": 0}),
+        "{checked}"
+    );
+
+    // Strict-prefix groups across overlapping scopes: single group stays unqualified
+    // (no spurious :column from duplicate applications) and colliding same-line groups
+    // emit once each with :column.
+    let prefix = check(root, &root.join("prefix.yml"), &[], 1);
+    let prefix_rules = prefix["rules"].as_array().unwrap();
+    assert_eq!(prefix_rules.len(), 3, "{prefix}");
+    let single = prefix_rules
+        .iter()
+        .find(|entry| entry["file"] == "prefix-single.test.js")
+        .unwrap();
+    assert!(
+        single["message"]
+            .as_str()
+            .unwrap()
+            .contains("\"short\" at prefix-single.test.js:2, \"long\" at prefix-single.test.js:5."),
+        "{prefix}"
+    );
+    let colliding: Vec<_> = prefix_rules
+        .iter()
+        .filter(|entry| entry["file"] == "prefix-colliding.test.js")
+        .collect();
+    assert_eq!(colliding.len(), 2, "{prefix}");
+    assert!(
+        colliding.iter().all(|entry| entry["message"]
+            .as_str()
+            .unwrap()
+            .contains("prefix-colliding.test.js:1:")),
+        "{prefix}"
+    );
+
+    // Suppression-generated findings across overlapping scopes: suppressed alpha
+    // appears once with :column and consumes one exemption (not both qualified and unqualified).
+    std::fs::copy(root.join("empty-baseline.json"), root.join("baseline.json")).unwrap();
+    let suppressed = check(
+        root,
+        &root.join("suppressed.yml"),
+        &["--include-suppressed"],
+        1,
+    );
+    let exempted = suppressed["baselineRatchet"]["exempted"]
+        .as_array()
+        .unwrap();
+    let alpha_exempted = exempted
+        .iter()
+        .filter(|entry| {
+            let msg = entry["message"].as_str().unwrap();
+            !msg.contains("0-early.test.js") && !msg.contains("suppressed-a.test.js:2:105")
+        })
+        .count();
+    assert_eq!(alpha_exempted, 1, "{suppressed}");
+    assert_eq!(exempted.len(), 3, "{suppressed}");
+}

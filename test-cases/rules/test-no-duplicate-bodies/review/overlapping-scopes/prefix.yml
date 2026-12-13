@@ -1,0 +1,7 @@
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["prefix-single.test.js", "prefix-colliding.test.js"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["prefix-*.test.js"]

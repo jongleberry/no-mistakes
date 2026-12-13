@@ -93,6 +93,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         project_arrays::project_options(program, root_object, source, path, resolver)?;
     let mut projects = Vec::new();
     if project_options.is_empty() {
+        super::super::runner_config::record_plain_config(path, program);
         projects.push(to_project(config_dir, root, root_options, resolver));
         return Ok(projects);
     }

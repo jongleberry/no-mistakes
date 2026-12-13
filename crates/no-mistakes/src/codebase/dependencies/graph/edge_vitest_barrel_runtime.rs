@@ -116,3 +116,22 @@ impl DepGraph {
             .insert(FileNode::new(path.into()));
     }
 }
+
+impl DepGraph {
+    /// Under Vitest's standard loader, JSON provides a value but cannot
+    /// initialize the importer. Keep the eager edge so registration still runs.
+    pub(crate) fn classify_json_data(&mut self, changed: &[PathBuf], sources: &SourceStore) {
+        for path in changed
+            .iter()
+            .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        {
+            let file = FileNode::new(path.as_path().into());
+            let initialization = &mut self.selector_import_sites.vitest_initialization;
+            if initialization.effectful_files.contains(&file)
+                && sources.parse_json_path(path).is_ok()
+            {
+                initialization.effectful_files.remove(&file);
+            }
+        }
+    }
+}

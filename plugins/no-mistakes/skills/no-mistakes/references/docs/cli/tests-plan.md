@@ -594,7 +594,17 @@ A lazy loader selects callers of that loader. A field import runs on
 construction, so a module that constructs the class while loading can
 also initialize the package. An exported factory can construct a private
 class later. Tests of that factory keep dependencies loaded by fields
-and auto-accessors, including dynamic imports of JSON assets.
+and auto-accessors, including dynamic imports of JSON assets. A filesystem
+read in an instance auto-accessor also waits for construction. Static
+accessors, computed keys and decorators run when the class is defined.
+
+A valid JSON import used only inside an exported function does not select
+tests that import only a sibling export when the planner can establish
+Vitest's built-in JSON handling. For example, a theme change reaches tests
+of `getTheme()` but skips tests of an unrelated label. Registering that
+theme at module scope still selects both. The planner keeps the broader
+selection for custom plugins or configurations whose transforms it cannot
+determine.
 A callback passed to an executing call can run during initialization,
 including in an awaited promise chain. Returning a loader leaves its
 import deferred. Type-only consumers stay eligible for edits to the

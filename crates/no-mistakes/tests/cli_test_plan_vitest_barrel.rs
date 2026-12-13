@@ -1,6 +1,6 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common::{fixture, run, stdout};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 fn plan(changed: &str) -> Value {
     plan_fixture("vitest-barrel-by-export", changed)
@@ -110,7 +110,19 @@ fn vitest_traces_initialization_through_star_reexports() {
 #[test]
 fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
     let fixture = "vitest-barrel-initialization";
+    let display = &[
+        "tests/display.test.ts",
+        "tests/panel.test.ts",
+        "tests/theme.test.ts",
+    ][..];
     let cases: &[(&str, &[&str])] = &[
+        ("src/standby.txt", &[]),
+        ("src/panel.txt", &["tests/panel.test.ts"]),
+        ("src/installed.txt", display),
+        ("src/key.txt", display),
+        ("src/decorator.txt", display),
+        ("src/static.txt", display),
+        ("src/theme.json", &["tests/theme.test.ts"]),
         // TypeScript resolves the shim while Vitest loads the package entry.
         (
             "packages/lamp/boot.ts",
@@ -228,5 +240,40 @@ fn vitest_keeps_removed_initializers_and_narrows_literal_edits() {
     assert_eq!(
         plan("literal-edit.diff")["groups"][0]["selected"],
         json!(["tests/swatches.test.ts"])
+    );
+}
+
+#[test]
+fn vitest_keeps_json_initialization_with_a_transform() {
+    let root = fixture("vitest-barrel-initialization");
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        ".transformed.yml",
+        "--environment",
+        "pullRequest",
+        "--changed-file",
+        "src/theme.json",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(
+        plan["groups"][0]["selected"],
+        json!([
+            "tests/display.test.ts",
+            "tests/panel.test.ts",
+            "tests/theme.test.ts"
+        ])
     );
 }

@@ -61,6 +61,19 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         self.visit_property_definition_impl(property);
     }
 
+    fn visit_accessor_property(&mut self, property: &oxc_ast::ast::AccessorProperty<'a>) {
+        // Decorators and computed keys execute at class definition, even
+        // when no instance is constructed.
+        walk::walk_decorators(self, &property.decorators);
+        self.visit_property_key(&property.key);
+        if let Some(annotation) = &property.type_annotation {
+            self.visit_ts_type_annotation(annotation);
+        }
+        if let Some(value) = &property.value {
+            self.visit_field_value(property.r#static, value);
+        }
+    }
+
     fn visit_class(&mut self, class: &Class<'a>) {
         if let Some(id) = class
             .id

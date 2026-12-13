@@ -9,7 +9,11 @@ struct AnalysisCollector {
     analyses: BTreeMap<PathBuf, FileAnalysis>,
 }
 
+mod vitest_json;
+pub(in crate::integration_tests) use vitest_json::record_plain_config;
+
 struct RequestCache {
+    plain_configs: HashSet<PathBuf>,
     unresolved_projects: BTreeMap<PathBuf, u32>,
     programs: ParsedProgramCache,
     fact_plan: Option<RunnerConfigFactPlan>,
@@ -24,6 +28,7 @@ impl RequestCache {
         sources: Option<std::sync::Arc<crate::codebase::ts_source::SourceStore>>,
     ) -> Self {
         Self {
+            plain_configs: HashSet::new(),
             programs: crate::ast::current_request_parse_cache().unwrap_or_default(),
             unresolved_projects: BTreeMap::new(),
             fact_plan,

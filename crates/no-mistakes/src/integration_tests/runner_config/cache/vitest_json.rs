@@ -1,0 +1,74 @@
+use super::{PreparedIntegrationRunnerConfigs, REQUEST_CACHES};
+use crate::integration_tests::{project_config::resolve_config_path, types::ConfigProject};
+use oxc_ast::ast::{
+    Argument, ExportDefaultDeclarationKind, Expression, ImportDeclarationSpecifier,
+    ObjectExpression, ObjectPropertyKind, Program, Statement,
+};
+use std::path::Path;
+
+// Only a direct configuration with ordinary test globs proves the built-in
+// JSON loader. Plugins, workspace inheritance and opaque helpers stay unknown.
+pub(in crate::integration_tests) fn record_plain_config(path: &Path, program: &Program<'_>) {
+    if plain_config(program) {
+        REQUEST_CACHES.with(|caches| {
+            if let Some(cache) = caches.borrow_mut().last_mut() {
+                cache.plain_configs.insert(path.to_owned());
+            }
+        });
+    }
+}
+
+impl PreparedIntegrationRunnerConfigs {
+    pub(crate) fn plain_vitest_json(&self, projects: &[ConfigProject]) -> bool {
+        REQUEST_CACHES.with(|caches| {
+            let caches = caches.borrow();
+            let cache = caches
+                .last()
+                .expect("runner discovery owns a request cache");
+            !projects.is_empty()
+                && projects.iter().all(|project| {
+                    project.config.as_deref().is_some_and(|raw| {
+                        cache
+                            .plain_configs
+                            .contains(&resolve_config_path(&self.root, raw))
+                    })
+                })
+        })
+    }
+}
+
+fn plain_config(program: &Program<'_>) -> bool {
+    let root = match program.body.as_slice() {
+        [Statement::ExportDefaultDeclaration(export)] => export.declaration.as_expression(),
+        [Statement::ImportDeclaration(import), Statement::ExportDefaultDeclaration(export)]
+            if !import.import_kind.is_type()
+                && crate::ast::js_literal(&import.source) == "vitest/config" =>
+        {
+            let ExportDefaultDeclarationKind::CallExpression(call) = &export.declaration else {
+                return false;
+            };
+            let [Argument::ObjectExpression(root)] = call.arguments.as_slice() else {
+                return false;
+            };
+            return import.specifiers.iter().flatten().any(|specifier| {
+                matches!(specifier, ImportDeclarationSpecifier::ImportSpecifier(binding)
+                    if !binding.import_kind.is_type() && crate::ast::module_export_name(&binding.imported) == "defineConfig"
+                    && call.callee.is_specific_id(binding.local.name.as_str()))
+            }) && plain_options(root);
+        }
+        _ => None,
+    };
+    matches!(root, Some(Expression::ObjectExpression(object)) if plain_options(object))
+}
+
+fn plain_options(root: &ObjectExpression<'_>) -> bool {
+    root.properties.iter().all(|property| {
+        matches!(property, ObjectPropertyKind::ObjectProperty(test)
+            if !test.key.is_computed() && test.key.is_specific_static_name("test")
+            && matches!(&test.value, Expression::ObjectExpression(options)
+                if options.properties.iter().all(|option| matches!(option,
+                    ObjectPropertyKind::ObjectProperty(field)
+                        if !field.key.is_computed() && (field.key.is_specific_static_name("include")
+                            || field.key.is_specific_static_name("exclude"))))))
+    })
+}

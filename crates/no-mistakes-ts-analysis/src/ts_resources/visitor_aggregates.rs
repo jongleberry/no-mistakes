@@ -2,7 +2,7 @@ use super::ResourceVisitor;
 use oxc_ast::ast::{
     Class, Expression, MethodDefinition, ObjectMethodProperty, ObjectProperty, PropertyDefinition,
 };
-use oxc_ast_visit::walk;
+use oxc_ast_visit::{walk, Visit};
 
 impl<'a> ResourceVisitor<'a> {
     pub(super) fn visit_default_class(&mut self, scope: String, class: &Class<'a>) {
@@ -78,9 +78,9 @@ impl<'a> ResourceVisitor<'a> {
     pub(super) fn visit_property_definition_impl(&mut self, property: &PropertyDefinition<'a>) {
         let name = no_mistakes_ts_facts::syntax_helpers::static_property_key_name(&property.key)
             .map(std::borrow::Cow::into_owned);
+        self.walk_property_definition_prefix(property);
         match property.value.as_ref() {
             Some(Expression::FunctionExpression(function)) => {
-                self.walk_property_definition_prefix(property);
                 self.visit_scoped_function(
                     self.aggregate_member_scope(name),
                     function,
@@ -88,25 +88,25 @@ impl<'a> ResourceVisitor<'a> {
                 );
             }
             Some(Expression::ArrowFunctionExpression(arrow)) => {
-                self.walk_property_definition_prefix(property);
                 self.visit_scoped_arrow(self.aggregate_member_scope(name), arrow);
             }
-            _ if !property.r#static
-                && self.function_stack.is_empty()
-                && !self.aggregate_stack.is_empty() =>
-            {
-                let scope = self.aggregate_stack.join("/");
-                self.push_function(
-                    Some(scope),
-                    self.aggregate_owner_id()
-                        .unwrap_or(no_mistakes_ts_facts::extract::CallableId(
-                            property.span.start,
-                        )),
-                );
-                walk::walk_property_definition(self, property);
-                self.pop_function();
+            Some(value) => {
+                self.visit_field_value(property.r#static, value);
             }
-            _ => walk::walk_property_definition(self, property),
+            None => {}
+        }
+    }
+
+    pub(super) fn visit_field_value(&mut self, is_static: bool, value: &Expression<'a>) {
+        let constructor = self
+            .aggregate_owner_id()
+            .filter(|_| !is_static && self.function_stack.is_empty());
+        if let Some(id) = constructor {
+            self.push_function(Some(self.aggregate_stack.join("/")), id);
+        }
+        self.visit_expression(value);
+        if constructor.is_some() {
+            self.pop_function();
         }
     }
 

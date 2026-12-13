@@ -344,8 +344,8 @@ selection and produce a `json-asset-key-fallback` warning naming the step.
 
 For an object such as `{"messages":{"a.b":{"value":"Sky"}}}`, an edit to
 `value` can reach a join row keyed by `a.b`. Keeping the original property
-name avoids confusing a literal dot with a nesting boundary. If multiple
-keys match the same deeply nested object edit, the planner cannot tell
+name avoids confusing a literal dot with a nesting boundary. If several interior levels could
+contain the ID or multiple keys match a wrapped object edit, the planner cannot tell
 which key identifies the record. It keeps whole-file selection and emits
 a `json-asset-key-fallback` warning. An unmapped array record still
 contributes no aliases.

@@ -169,3 +169,30 @@ fn json_asset_joins_preserve_dotted_object_ids_and_warn_on_wrapper_collisions() 
     assert_eq!(selected(&dotted), json!(["blue.test.ts", "sky.test.ts"]));
     assert_eq!(dotted["warnings"], json!([]));
 }
+
+#[test]
+fn json_asset_joins_do_not_treat_a_nested_field_as_a_sibling_record_id() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    for (from, to) in [
+        ("deep-object.txt", "catalog/translations/en.json"),
+        ("deep-object-reader.txt", "reader.ts"),
+        ("deep-copies.txt", "catalog/copies.json"),
+        ("deep-aliases.txt", "catalog/aliases.json"),
+    ] {
+        std::fs::copy(root.join(from), root.join(to)).unwrap();
+    }
+    let result = plan(root, Some("vitest"), &["--diff", "deep-object.diff"]);
+    let disabled = plan(
+        root,
+        Some("vitest"),
+        &["--diff", "deep-object.diff", "--config", "disabled.yml"],
+    );
+    assert_eq!(selected(&result), selected(&disabled));
+    super::assert_fallback(
+        &result,
+        "catalog/translations/en.json",
+        "ambiguous JSON object ID",
+    );
+    insta::assert_snapshot!("deep_object_join", result["warnings"].to_string());
+}

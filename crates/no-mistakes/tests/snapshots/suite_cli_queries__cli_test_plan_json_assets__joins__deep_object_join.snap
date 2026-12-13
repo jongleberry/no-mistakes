@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_json_asset_joins.rs
+expression: "result[\"warnings\"].to_string()"
+---
+[{"type":"json-asset-key-fallback","message":"Using whole-file test selection for catalog/translations/en.json: ambiguous JSON object ID for \"messages.a.detail.text\" in keyJoin step 1 (catalog/copies.json).","file":"catalog/translations/en.json"}]

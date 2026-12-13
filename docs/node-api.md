@@ -1662,6 +1662,6 @@ with type `json-asset-key` has the exported type
 file in the reason path. For a configured `keyJoin`, these keys are the
 final literal aliases. The changed file remains the edited JSON path. A `json-asset-key-fallback` warning explains when
 selection used the same whole-file tests as the policy-disabled plan. Key
-selection can only narrow that plan. Multiple matches for a nested object ID
+selection can only narrow that plan. Multiple potential ID levels or competing matches
 produce the same warning and keep the ordinary tests. See
 [JSON asset configuration](configuration/test-plan.md#json-assets).

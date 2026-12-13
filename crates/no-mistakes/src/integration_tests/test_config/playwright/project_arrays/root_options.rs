@@ -50,9 +50,6 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
         options.directory_unknown |= options.directory_error.is_some();
         return Ok((options, false));
     }
-    if let Some(error) = options.directory_error.take() {
-        anyhow::bail!(error);
-    }
     let unproved_binding = !deadline_binding::direct_root(program, &ctx);
     if unproved_binding {
         crate::integration_tests::test_config::deadlines::unproved_case(

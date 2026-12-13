@@ -63,7 +63,12 @@ pub(super) fn project_object_options(
                 match crate::ast::property_key_name(&property.key).as_deref() {
                     Some("testMatch") => options.test_match = warning("testMatch"),
                     Some("testIgnore") => options.test_ignore = warning("testIgnore"),
-                    Some("testDir") => options.directory_unknown = true,
+                    Some("testDir") => {
+                        options.directory_unknown = false;
+                        options.test_dir = None;
+                        options.directory_error = None;
+                        options.directory_accessor = Some(ctx.path.to_owned());
+                    }
                     None if property.key.is_computed() => {
                         obscure_selection(&mut options, ctx, property.span())
                     }

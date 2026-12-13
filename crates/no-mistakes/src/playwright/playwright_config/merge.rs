@@ -83,18 +83,11 @@ pub(super) fn parse_options<'a>(
         let mut seen = std::collections::BTreeSet::new();
         expression_config_object(value, bindings, &mut seen)
     });
-    if matches!(lookup(object, bindings, "testDir"), Property::Accessor(_)) {
-        let project =
-            property_expression(object, "name").and_then(|value| optional_string(value, source));
-        anyhow::bail!(
-            "{}: unsupported method or accessor for testDir{}",
-            path.display(),
-            project
-                .map(|name| format!(" (project {name})"))
-                .unwrap_or_default()
-        );
-    }
-
+    let directory_accessor = matches!(lookup(object, bindings, "testDir"), Property::Accessor(_))
+        .then(|| path.to_owned());
+    let directory = property_expression(object, "testDir")
+        .map(|value| required_string(value, source, "testDir"))
+        .transpose();
     let patterns = |key: &'static str| match lookup(object, bindings, key) {
         Property::Value(p, _) => Some(crate::playwright::test_patterns::Patterns::parse(
             &p.value,
@@ -112,22 +105,11 @@ pub(super) fn parse_options<'a>(
         uncertain_config_line: None,
         directory_accessor,
         name: property_expression(object, "name").and_then(|value| optional_string(value, source)),
-        test_dir: directory
-            .map(|value| {
-                required_string(value, source, "testDir").map_err(|error| {
-                    let project = property_expression(object, "name")
-                        .and_then(|value| optional_string(value, source));
-                    anyhow::anyhow!(
-                        "{}: {}{}",
-                        path.display(),
-                        error,
-                        project
-                            .map(|name| format!(" (project {name})"))
-                            .unwrap_or_default()
-                    )
-                })
-            })
-            .transpose()?,
+        directory_error: directory
+            .as_ref()
+            .err()
+            .map(|e| format!("{}: {e}", path.display())),
+        test_dir: directory.ok().flatten(),
         directory_unknown: false,
         test_match: patterns("testMatch"),
         test_ignore: patterns("testIgnore"),

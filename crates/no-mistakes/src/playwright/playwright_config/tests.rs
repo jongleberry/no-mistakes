@@ -117,6 +117,12 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
             Some(&graph),
         )
     };
+    for (file, dir) in [
+        ("wrapped-directory.config.ts", "browser"),
+        ("helper-directory.config.ts", "mobile"),
+    ] {
+        assert_eq!(load(file).unwrap().projects[0].test_dir, dir, "{file}");
+    }
     assert!(load("override.config.ts")
         .err()
         .unwrap()

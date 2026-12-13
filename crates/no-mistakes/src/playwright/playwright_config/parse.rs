@@ -66,7 +66,7 @@ fn parse_program_partial(
         let mut config = empty();
         config
             .projects
-            .push(merge_project(config_dir, &ParsedOptions::default(), None));
+            .push(merge_project(config_dir, &ParsedOptions::default(), None)?);
         return Ok((config, Vec::new()));
     };
     let unresolved =
@@ -131,19 +131,7 @@ fn parse_program_partial(
         ));
     }
 
-    // A shared failure disables the config as a whole when every project inherits it.
-    if root_options.directory_error.is_some()
-        && project_objects.iter().all(|object| {
-            object.is_some_and(|object| {
-                matches!(
-                    super::ast_nav::effective(object, "testDir", &bindings),
-                    super::ast_nav::Effective::Missing
-                )
-            })
-        })
-    {
-        ParsedOptions::default().validate_directory(&root_options)?;
-    }
+    recovery::validate_shared(&root_options, &project_objects, &bindings)?;
     let mut projects = Vec::new();
     let mut failures = ProjectFailures::new();
     // A resolved list can still inherit an obscured directory, including
@@ -174,13 +162,15 @@ fn parse_program_partial(
             {
                 failures.push((options.name, unresolved(Cause::Directory).into()));
             }
-            Ok(options) => projects.push(merge_project(config_dir, &root_options, Some(options))),
-            Err(_) if opaque_name => failures.push((None, unresolved(Cause::Directory).into())),
-            Err(error) => {
-                let name = super::ast_nav::property_expression(project_object, "name")
-                    .and_then(|value| super::literals::optional_string(value, source));
-                failures.push((name, error));
+            Ok(options) => {
+                let name = options.name.clone();
+                match merge_project(config_dir, &root_options, Some(options)) {
+                    Ok(project) => projects.push(project),
+                    Err(_) if opaque_name => failures.push((None, unresolved(Cause::Directory).into())),
+                    Err(error) => failures.push((name, error)),
+                }
             }
+            Err(error) => failures.push((None, error)),
         }
     }
     if let Some((graph, _)) =
@@ -201,7 +191,7 @@ fn parse_program_partial(
             &mut failures,
             recovered,
             complete,
-        );
+        )?;
     }
     Ok((
         PlaywrightConfig {

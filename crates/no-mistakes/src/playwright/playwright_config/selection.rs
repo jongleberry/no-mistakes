@@ -120,6 +120,7 @@ impl<'a> GraphProjects<'a> {
             if root.directory_unknown {
                 root.directory_unknown = resolved.directory_unknown;
                 root.test_dir = resolved.test_dir;
+                root.directory_accessor = resolved.directory_accessor;
             }
             root.test_match = resolved.test_match;
             root.test_ignore = resolved.test_ignore;

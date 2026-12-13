@@ -18,5 +18,8 @@ rules:
           packages: [approved]
           reason: Approved later versions for this package
         - license: GPL-3.0+
-          packages: [legacy-approved, modern-approved]
-          reason: Approved this requirement under either SPDX spelling
+          packages: [legacy-approved]
+          reason: Approved the legacy postfix spelling
+        - license: GPL-3.0-or-later
+          packages: [modern-approved]
+          reason: Approved the modern SPDX spelling

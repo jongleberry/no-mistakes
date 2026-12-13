@@ -1,7 +1,8 @@
 use super::findings::{finding, format_package, stale_exception_finding};
 use super::input::PackageLicense;
 use super::matching::{
-    find_matching_exceptions, is_req_denied, mark_matching_exceptions, req_match_keys,
+    exact_requirement_key, find_matching_exceptions, is_req_denied, mark_matching_exceptions,
+    req_match_keys,
 };
 use super::options::CompiledOptions;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -127,11 +128,18 @@ fn evaluate_package(
 
     let mut matched_indices = BTreeSet::new();
     let mut denied_labels = BTreeSet::new();
+    // Both iterators visit every requirement in postfix order.
+    let mut terms = expr.requirements();
     let allowed = expr.evaluate(|req| {
+        let term = terms.next().expect("one span per evaluated requirement");
         if !is_req_denied(req, opts) {
             return true;
         }
-        let candidates = req_match_keys(req, opts, opts.exact_exception_requirements);
+        let candidates = if opts.exact_exception_requirements {
+            vec![exact_requirement_key(term, effective)]
+        } else {
+            req_match_keys(req, opts)
+        };
         let refs: Vec<&str> = candidates.iter().map(String::as_str).collect();
         let indices = find_matching_exceptions(&package.name, &refs, opts);
         if !indices.is_empty() {

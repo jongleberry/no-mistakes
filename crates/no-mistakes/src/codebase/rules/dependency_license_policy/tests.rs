@@ -445,6 +445,8 @@ fn legacy_gnu_exceptions_do_not_waive_only_or_with_requirements() {
         pkg("only", "MIT AND GPL-3.0-only"),
         pkg("with", "MIT AND GPL-3.0+ WITH Classpath-exception-2.0"),
         pkg("later", "MIT AND GPL-3.0+"),
+        pkg("modern", "MIT AND GPL-3.0-or-later"),
+        pkg("postfix", "GPL-3.0-only+"),
     ];
     let mut diagnostics = AnalysisDiagnostics::default();
     evaluate_packages("licenses.json", &packages, &opts, &mut diagnostics);
@@ -453,7 +455,7 @@ fn legacy_gnu_exceptions_do_not_waive_only_or_with_requirements() {
         .iter()
         .map(|f| f.target.as_deref().unwrap())
         .collect();
-    assert_eq!(targets, ["only", "with"]);
+    assert_eq!(targets, ["only", "with", "modern", "postfix"]);
 
     opts.exact_exception_requirements = false;
     let mut diagnostics = AnalysisDiagnostics::default();

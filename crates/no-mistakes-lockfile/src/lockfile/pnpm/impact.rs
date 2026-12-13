@@ -78,6 +78,17 @@ pub fn plan_impact(
         }
     }
 
+    // Both snapshots can survive unchanged. Only seed the workspace and
+    // import spelling that actually switched between the two locators.
+    for (left, right) in &fixed {
+        if let (Some(old), Some(new)) = (before.get(left), after.get(right)) {
+            for (path, alias) in old.iter().filter(|owner| new.contains(owner)) {
+                names.insert(alias.clone());
+                paths.entry(alias.clone()).or_default().insert(path.clone());
+            }
+        }
+    }
+
     let direct_importer_names = changes(Vec::new());
     let changed_importers = changed_importer_paths(&previous, &current);
     for importer in current.iter().chain(&previous) {

@@ -1,0 +1,25 @@
+lockfileVersion: '9.0'
+importers:
+  .: {}
+  app:
+    dependencies:
+      adapter: {specifier: 1.0.0, version: '1.0.0(types@1.0.0(runtime@2.0.0))'}
+  worker:
+    dependencies:
+      types: {specifier: 1.0.0, version: '1.0.0(runtime@2.0.0)'}
+  legacy:
+    dependencies:
+      legacy-adapter: {specifier: "npm:adapter@2.0.0", version: adapter@2.0.0}
+packages:
+  adapter@2.0.0: {}
+  adapter@1.0.0:
+    peerDependencies: {types: '*'}
+  types@1.0.0: {}
+  runtime@2.0.0: {}
+snapshots:
+  adapter@2.0.0: {}
+  adapter@1.0.0(types@1.0.0(runtime@2.0.0)):
+    dependencies: {types: '1.0.0(runtime@2.0.0)'}
+  types@1.0.0(runtime@2.0.0):
+    dependencies: {runtime: 2.0.0}
+  runtime@2.0.0: {}

@@ -162,3 +162,12 @@ fn ordinary_pin_does_not_mask_a_nested_change_to_a_peer_with_the_same_name() {
         "{impact:?}"
     );
 }
+
+#[test]
+fn a_fixed_pin_switch_between_retained_snapshots_only_seeds_the_changed_alias() {
+    let old = fixture_text("fixtures/test-plan/pnpm-impact/peer-fixed-retained-old.yaml");
+    let new = fixture_text("fixtures/test-plan/pnpm-impact/peer-fixed-retained-new.yaml");
+    let impact = plan_impact(&old, &new, []);
+    assert_eq!(impact.names, ["current"]);
+    assert_eq!(impact.importer_paths["current"], ["app"]);
+}

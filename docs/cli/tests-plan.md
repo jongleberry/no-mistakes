@@ -201,7 +201,8 @@ version of `types`, the plan follows imports of `types`. Tests that reach
 A suffix edit alone can disagree with the snapshot. If only one top-level
 peer version changes in the suffix and both snapshots still pin that peer
 to the same resolution, the plan keeps the carrying package's importers.
-The edit gives no reason to select independent users of the unchanged peer.
+The edit gives no reason to select independent users of the unchanged peer
+or aliases for other versions of the carrying package.
 
 If no workspace directly resolves either version, pnpm may have installed
 the peer automatically. A workspace pinned to `types@2` does not count.

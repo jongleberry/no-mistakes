@@ -115,11 +115,14 @@ fn add_changed_dependency_group(
                 {
                     let pair =
                         super::dependency_locator(before).zip(super::dependency_locator(after));
-                    if !pair.is_some_and(|pair| fixed.contains(&pair)) {
-                        impacted.extend(peers);
-                        if complete {
-                            continue;
-                        }
+                    // Fixed pins have their own scoped importer seeds. Expanding
+                    // the carrier name here also reaches unrelated aliases.
+                    if pair.is_some_and(|pair| fixed.contains(&pair)) {
+                        continue;
+                    }
+                    impacted.extend(peers);
+                    if complete {
+                        continue;
                     }
                 }
             }

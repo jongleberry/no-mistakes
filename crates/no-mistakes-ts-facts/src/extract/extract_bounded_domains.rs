@@ -111,7 +111,7 @@ impl ImportCollector {
                 })
                 .or_else(|| {
                     let ty = &declarator.type_annotation.as_ref()?.type_annotation;
-                    (self.collect_per_item_calls && self.closed_record(ty)).then_some(BoundedValue::Keys)
+                    self.record_key_bound(ty, declarator.init.as_ref())
                 });
             if let Some(value) = value {
                 self.bounded_domains.values.entry(self.current_lexical_scope_id())

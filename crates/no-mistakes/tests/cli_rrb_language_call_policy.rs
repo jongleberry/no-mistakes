@@ -291,6 +291,7 @@ fn query_reached_per_item_receiver_dispatch() {
         ("inline-arrays.mts", vec![3, 4, 6, 8]),
         ("updates.mts", vec![3, 4, 5]),
         ("tuple-calls.mts", vec![7, 8, 9, 11]),
+        ("runtime-keys.mts", vec![4, 5, 6, 7, 8]),
     ] {
         let mut lines = controls
             .iter()

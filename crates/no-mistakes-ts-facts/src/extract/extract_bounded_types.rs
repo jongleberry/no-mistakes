@@ -1,4 +1,19 @@
 impl ImportCollector {
+    fn record_key_bound(&self, ty: &oxc_ast::ast::TSType<'_>, init: Option<&Expression<'_>>) -> Option<BoundedValue> {
+        if !self.collect_per_item_calls || !self.closed_record(ty) {
+            return None;
+        }
+        // A structural Record annotation does not exclude additional keys
+        // copied at runtime, even when every required key is present.
+        if let Some(Expression::ObjectExpression(object)) = init.map(crate::syntax_helpers::unwrap_ts_wrappers) {
+            if object.properties.iter().any(|property| matches!(property, oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_))) {
+                return None;
+            }
+        }
+        Some(BoundedValue::Keys)
+    }
+
+
     fn record_bounded_array_parameter(&mut self, parameter: &oxc_ast::ast::FormalParameter<'_>) {
         let Some(name) = binding_identifier_name(&parameter.pattern) else {
             return;

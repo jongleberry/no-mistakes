@@ -286,6 +286,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "storage: <anonymous:1> → Store/read → write"
         },
         {
+          "file": "runtime-keys.mts",
+          "import": "write",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `write` reaches `storage` via store/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": ";(Object.keys(rows)).forEach(key => write(key))",
+          "target": "storage: store/<anonymous:1> → write"
+        },
+        {
+          "file": "runtime-keys.mts",
+          "import": "write",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `write` reaches `storage` via store/<anonymous:2> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": ";(Object.values(rows)).map(value => write(value))",
+          "target": "storage: store/<anonymous:2> → write"
+        },
+        {
+          "file": "runtime-keys.mts",
+          "import": "write",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `write` reaches `storage` via store/<anonymous:3> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": ";((Object.entries(rows))).forEach(pair => write(pair))",
+          "target": "storage: store/<anonymous:3> → write"
+        },
+        {
+          "file": "runtime-keys.mts",
+          "import": "write",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `write` reaches `storage` via store/<anonymous:4> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Object.keys(rows).forEach(key => write(key))",
+          "target": "storage: store/<anonymous:4> → write"
+        },
+        {
+          "file": "runtime-keys.mts",
+          "import": "write",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-in `write` reaches `storage` via store → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const key in rows) write(key)",
+          "target": "storage: store → write"
+        },
+        {
           "file": "static.js",
           "import": "this.read",
           "line": 12,

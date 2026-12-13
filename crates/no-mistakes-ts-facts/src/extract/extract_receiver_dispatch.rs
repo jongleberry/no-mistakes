@@ -52,5 +52,14 @@ fn iteration_object<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'
         Expression::ComputedMemberExpression(member) => &member.object,
         _ => return None,
     };
-    Some(object.without_parentheses())
+    // Only tuple proofs gain grouping support. Enumeration calls keep
+    // their original syntax so grouping cannot broaden record exemptions.
+    let inner = object.without_parentheses();
+    Some(
+        if matches!(inner, Expression::Identifier(_)) || literal_fixed_tuple(inner) {
+            inner
+        } else {
+            object
+        },
+    )
 }

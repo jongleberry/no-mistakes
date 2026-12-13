@@ -352,7 +352,8 @@ array remains per-item, including an array initialized with literals.
 `Object.entries()`, `Object.keys()`, and `Object.values()` iteration over a
 `const` binding annotated as `Record<Key, Value>` is finite when `Key` is a
 literal union, a visible enum, or `typeof KEYS[number]` for a literal `as const`
-tuple. `Record<string, Value>` and unresolved or shadowed key types remain
+tuple. An object initializer with a spread can add runtime keys beyond
+its annotation and remains per-item. `Record<string, Value>` and unresolved or shadowed key types remain
 per-item. Container mutation, aliasing, unknown helper, constructor, or
 tagged-template escapes, and callback parameters that expose the source array
 prevent the exemption.

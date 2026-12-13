@@ -100,3 +100,17 @@ fn aggregate_pruned_projections_preserve_low_offset_literal_fallback() {
         broad_records + broad_literals
     );
 }
+
+#[test]
+fn embedded_projections_keep_reports_and_work_counts_across_worker_counts() {
+    let run = |jobs| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(jobs)
+            .build()
+            .unwrap()
+            .install(|| check(".no-mistakes.broad.yml"))
+    };
+    let serial = run(1);
+    assert_eq!((serial.1, serial.2, serial.3), (8, 8, 4));
+    assert_eq!(run(4), serial);
+}

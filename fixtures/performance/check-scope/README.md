@@ -20,3 +20,11 @@ Their timing difference includes fact demand and report generation. It
 cannot isolate trigger replay. Compare the statement projection and trigger
 timeline counters alongside fact preparation and rule wall times. Parallel
 rule times overlap, and parse time is part of fact preparation.
+
+For a before/after comparison on a shared host, use the same materialized
+directory for both binaries and alternate their order. Compare
+`invocation.dispatch` alongside `facts.prepare` because `total` includes time
+waiting for the per-user invocation lock. Embedded SQL projection uses the
+request's Rayon workers. It should change elapsed preparation time without
+changing statement or fragment counts, parse failures, or the JSON hash.
+Use one worker as the serial control.

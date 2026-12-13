@@ -8,6 +8,7 @@ use std::{
     sync::Arc,
 };
 
+mod batches;
 mod embedded;
 mod explain_write_rollback;
 mod literal_sql;
@@ -77,7 +78,7 @@ pub(crate) fn prepare(
         || plan.postgres_variants
         || plan.baseline_ratchet
     {
-        embedded::collect(root, files, sources, plan, facts, demand, &mut out);
+        batches::collect(root, files, sources, plan, facts, demand, &mut out);
     }
     out
 }

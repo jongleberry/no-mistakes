@@ -120,7 +120,7 @@ impl MdxExpressionScanner {
             && !self.esm_export_prefix
             && !self.esm_value_pending
         {
-            if defer_esm_close && self.last_js_code_byte != Some(b';') {
+            if defer_esm_close {
                 self.esm_line_complete = true;
             } else {
                 self.close_esm();

@@ -34,10 +34,18 @@ impl MdxExpressionScanner {
         if !self.esm_line_complete {
             return;
         }
+        if self.last_js_code_byte == Some(b';')
+            && line.iter().all(|byte| matches!(byte, b' ' | b'\t'))
+        {
+            self.close_esm();
+            return;
+        }
         match leading_esm_continuation(line) {
-            LeadingContinuation::Continue => self.esm_line_complete = false,
+            LeadingContinuation::Continue if self.last_js_code_byte != Some(b';') => {
+                self.esm_line_complete = false;
+            }
             LeadingContinuation::Defer => {}
-            LeadingContinuation::End => self.close_esm(),
+            LeadingContinuation::Continue | LeadingContinuation::End => self.close_esm(),
         }
     }
 

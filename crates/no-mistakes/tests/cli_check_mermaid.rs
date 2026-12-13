@@ -163,7 +163,7 @@ fn reports_invalid_and_unclosed_fences() {
     for (file, line) in [
         ("mdx-esm-indented-template.mdx", 37),
         ("mdx-esm-indented-siblings.mdx", 40),
-        ("mdx-esm-indented-glob.mdx", 20),
+        ("mdx-esm-indented-glob.mdx", 24),
         ("automatic-quoted-export-control.md", 8),
     ] {
         let matched = findings

@@ -142,6 +142,8 @@ fn playwright_mixed_owners_require_a_proven_nested_match() {
     for (file, confirmed) in [
         ("tests/desktop/login.spec.ts", true),
         ("tests/desktop/logout.spec.ts", false),
+        ("tests/desktop/smoke/save.spec.ts", true),
+        ("tests/desktop/smoke/helpers/save.spec.ts", false),
         ("tests/tablet/login.spec.ts", false),
     ] {
         let plan = report_for(
@@ -224,4 +226,22 @@ fn playwright_candidate_text_labels_edges_and_unconfirmed_rows() {
         let text = stdout(&output);
         assert_eq!(text.matches(label).count(), 2, "{text}");
     }
+}
+
+#[test]
+fn playwright_candidate_selector_preserves_dependencies_and_explicit_selection() {
+    let name = "playwright-candidate-selector";
+    let file = "tests/smoke/helpers/save.spec.ts";
+    let graph = report_for(name, &["dependents", "app/save.tsx"]);
+    assert_eq!(graph["files"][0]["path"], file, "{graph}");
+    assert_eq!(graph["files"][0]["via"], json!(["selector"]));
+    let inferred = report_for(name, &["playwright", "edges"]);
+    assert_eq!(inferred["possibleEdges"][0]["testFile"], file, "{inferred}");
+    let config = fixture(name).join("explicit.yml");
+    let explicit = report_for(
+        name,
+        &["playwright", "edges", "--config", config.to_str().unwrap()],
+    );
+    assert_eq!(explicit["edges"][0]["testFile"], file, "{explicit}");
+    assert!(explicit.get("possibleEdges").is_none());
 }

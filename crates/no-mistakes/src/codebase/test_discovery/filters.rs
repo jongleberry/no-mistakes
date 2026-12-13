@@ -9,7 +9,20 @@ pub use crate::codebase::testing_analysis::project_filter::{
 mod tests;
 
 pub(crate) fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
-    ProjectTestFilter::from_patterns(&project.include, &project.exclude)
+    let filter = ProjectTestFilter::from_patterns(&project.include, &project.exclude)?;
+    if !project.matcher_warnings.is_empty()
+        && project
+            .matcher_warnings
+            .iter()
+            .all(|warning| warning.property == "testMatch")
+    {
+        // materialize_patterns reserves the first include for scoped fallback.
+        let known = project.include.get(1..).unwrap_or_default();
+        return Ok(filter.with_confirmed_include(
+            crate::codebase::playwright_facts::paths::proof_globs(known)?,
+        ));
+    }
+    Ok(filter)
 }
 
 pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {

@@ -74,13 +74,13 @@ pub(crate) fn selector_edges_from_analysis(
     analysis: &crate::playwright::analysis::types::Analysis,
     interner: &PathInterner,
 ) -> Vec<Edge> {
-    selector_edges_from_playwright_edges(root, all_files, &analysis.edges.edges, interner)
+    selector_edges_from_playwright_edges(root, all_files, analysis.edges.candidates(), interner)
 }
 
-fn selector_edges_from_playwright_edges(
+fn selector_edges_from_playwright_edges<'a>(
     root: &Path,
     all_files: &[PathBuf],
-    playwright_edges: &[crate::playwright::analysis::types::Edge],
+    playwright_edges: impl IntoIterator<Item = &'a crate::playwright::analysis::types::Edge>,
     interner: &PathInterner,
 ) -> Vec<Edge> {
     let file_set: std::collections::HashSet<&Path> =

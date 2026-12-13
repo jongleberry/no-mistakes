@@ -15,7 +15,11 @@ type TestBuckets = (
     BTreeSet<String>,
 );
 
-pub fn build_tests_report(edges: &[Edge], files: &[PathBuf], root: &Path) -> TestsReport {
+pub fn build_tests_report<'a>(
+    edges: impl IntoIterator<Item = &'a Edge>,
+    files: &[PathBuf],
+    root: &Path,
+) -> TestsReport {
     let filter_files: BTreeSet<String> = files.iter().map(|f| input_file(root, f)).collect();
 
     let mut by_test: BTreeMap<TestKey, TestBuckets> = BTreeMap::new();

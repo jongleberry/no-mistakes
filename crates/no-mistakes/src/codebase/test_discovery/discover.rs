@@ -71,12 +71,8 @@ fn discover_from_projects_from_files(
             }
             project_scoped_paths.insert(path.clone());
             if !filter.excludes(&rel) {
-                let confirmed = project.matcher_warnings.is_empty()
-                    || (project
-                        .matcher_warnings
-                        .iter()
-                        .all(|w| w.property == "testMatch")
-                        && filter.matches_after_fallback(&rel));
+                let confirmed =
+                    project.matcher_warnings.is_empty() || filter.matches_after_fallback(&rel);
                 matched.push((index, *project, confirmed));
             }
         }

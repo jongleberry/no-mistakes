@@ -159,4 +159,15 @@ fn playwright_candidate_edges_do_not_confirm_node_coverage() {
     }
     assert_eq!(edges["edges"], json!([]));
     assert_eq!(edges["possibleEdges"].as_array().unwrap().len(), 2);
+    let request = json!({
+        "root": fixture.path(),
+        "reports": [
+            { "type": "playwrightRelated", "files": ["app/orders/page.tsx"] },
+            { "type": "playwrightTests" }
+        ]
+    });
+    let batch = super::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+    let batch: serde_json::Value = serde_json::from_str(&batch).unwrap();
+    assert_eq!(batch["reports"][0]["result"]["tests"], json!(["desktop/orders.pw.ts"]));
+    assert_eq!(batch["reports"][1]["result"]["tests"][0]["file"], "desktop/orders.pw.ts");
 }

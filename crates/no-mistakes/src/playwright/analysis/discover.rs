@@ -33,7 +33,13 @@ pub(crate) fn discover_test_files_from_visible(
             if contexts.is_empty() {
                 contexts = all_contexts.clone();
             }
-            files.extend(group_selection(path, contexts));
+            // YAML selected the file. Matchers only supply project settings here.
+            for context in &mut contexts {
+                context.uncertain = false;
+            }
+            contexts.sort();
+            contexts.dedup();
+            files.push(DiscoveredTestFile { path, contexts });
         }
         return Ok(files);
     }
@@ -120,7 +126,11 @@ pub(crate) fn build_project_discovery(
             ),
             test_dir: project.test_dir(root),
             include: FileMatcher {
-                globs: build_globset(&project.test_match)?,
+                globs: if project.pattern_options.test_match.warnings.is_empty() {
+                    build_globset(&project.test_match)?
+                } else {
+                    crate::codebase::playwright_facts::paths::proof_globs(&project.test_match)?
+                },
                 regexes: project.pattern_options.test_match.regexes.clone(),
                 unknown: !project.pattern_options.test_match.warnings.is_empty(),
             },

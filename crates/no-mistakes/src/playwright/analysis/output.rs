@@ -124,7 +124,11 @@ pub fn print_edges_text(report: &EdgeReport) {
     }
 }
 
-pub fn build_related_report(root: &Path, edges: &[Edge], files: &[PathBuf]) -> RelatedReport {
+pub fn build_related_report<'a>(
+    root: &Path,
+    edges: impl IntoIterator<Item = &'a Edge>,
+    files: &[PathBuf],
+) -> RelatedReport {
     let related_files: BTreeSet<String> = files
         .iter()
         .map(|file| related_input_file(root, file))

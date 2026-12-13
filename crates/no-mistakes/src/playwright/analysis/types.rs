@@ -146,12 +146,8 @@ pub struct EdgeReport {
 }
 
 impl EdgeReport {
-    pub(crate) fn into_candidates(mut self) -> Vec<Edge> {
-        if !self.possible_edges.is_empty() {
-            self.edges.append(&mut self.possible_edges);
-            self.edges.sort();
-        }
-        self.edges
+    pub fn candidates(&self) -> impl Iterator<Item = &Edge> {
+        self.edges.iter().chain(&self.possible_edges)
     }
 }
 

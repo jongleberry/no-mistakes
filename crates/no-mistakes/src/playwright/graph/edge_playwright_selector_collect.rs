@@ -119,6 +119,10 @@ fn finish_selector_edges_for_settings(
         has_eligible_text_locator: finish.demand.text_locators,
         test_policy: finish.test_policy,
     })?;
+    // Test selection must retain every potential dependency, even without coverage proof.
+    test_analysis
+        .edges
+        .append(&mut test_analysis.possible_edges);
     test_analysis.edges.sort();
     test_analysis.edges.dedup();
     Ok(selector_edges_from_playwright_edges(

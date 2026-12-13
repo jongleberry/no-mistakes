@@ -316,6 +316,9 @@ both its candidate command and the confirmed command from a broader config.
 For `testMatch: ["**/login.spec.ts", getMatcher()]`, a matching login file
 belongs to the nested config alone if its exclusions are fully known.
 An unknown `testIgnore` keeps both commands even for a literal match.
+A single star in a mixed matcher proves a match only within one path segment.
+For example, `**/smoke/*.spec.ts` can confirm `smoke/save.spec.ts`, while
+`smoke/helpers/save.spec.ts` still needs fallback selection.
 
 A Playwright list such as `projects: [{ testDir: "browser" }, ...makeProjects("desktop")]`
 can reveal some tests while hiding others. The graph keeps the browser tests.

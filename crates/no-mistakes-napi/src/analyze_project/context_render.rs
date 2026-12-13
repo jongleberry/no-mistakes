@@ -78,14 +78,14 @@ fn render_playwright_report(
             Ok(json_raw(
                 &no_mistakes::playwright::analysis::output::build_related_report(
                     root,
-                    &analysis.edges.edges,
+                    analysis.edges.candidates(),
                     &files,
                 ),
             ))
         }
         "playwrightTests" => Ok(json_raw(
             &no_mistakes::playwright::analysis::tests_report::build_tests_report(
-                &analysis.edges.edges,
+                analysis.edges.candidates(),
                 &files,
                 root,
             ),

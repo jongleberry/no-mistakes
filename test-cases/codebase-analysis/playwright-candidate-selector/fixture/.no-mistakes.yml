@@ -1,0 +1,5 @@
+tests:
+  playwright:
+    frontendRoot: app
+    configs: playwright.config.ts
+    selectorRoots: [app]

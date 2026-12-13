@@ -11,6 +11,15 @@ pub(crate) fn build_globset(patterns: &[String]) -> Result<GlobSet> {
     Ok(builder.build()?)
 }
 
+/// Only a single path segment can match a single star in a Playwright pattern.
+pub(crate) fn proof_globs(patterns: &[String]) -> Result<GlobSet> {
+    let mut builder = GlobSetBuilder::new();
+    for pattern in patterns {
+        builder.add(GlobBuilder::new(pattern).literal_separator(true).build()?);
+    }
+    Ok(builder.build()?)
+}
+
 pub(crate) fn relative_string(root: &Path, path: &Path) -> String {
     no_mistakes_invocation::RepoPath::relative_os_display(root, path)
 }

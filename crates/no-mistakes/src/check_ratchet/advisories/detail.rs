@@ -88,7 +88,7 @@ fn table_shape_object_identity<'a>(file: &str, message: &'a str) -> Option<&'a s
     (!kind.is_empty()
         && kind
             .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
+            .all(|byte| byte.is_ascii_lowercase() || matches!(byte, b'_' | b'-'))
         && !name.is_empty())
     .then_some(object)
 }

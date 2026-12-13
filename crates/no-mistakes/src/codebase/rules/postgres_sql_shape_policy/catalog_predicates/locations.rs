@@ -7,6 +7,7 @@ pub(super) struct CatalogSite<'a> {
     advisory_line: usize,
     pub advisory_path: Option<&'a Path>,
     pub(super) advisory_offset: Option<usize>,
+    pub(super) fragment_sql: Option<&'a str>,
     pub(super) call_index: Option<usize>,
     pub(super) native_position: Option<(usize, usize)>,
     owner_line: Option<u32>,
@@ -15,7 +16,7 @@ pub(super) struct CatalogSite<'a> {
 impl<'a> CatalogSite<'a> {
     pub(super) fn new(
         statements: &'a SqlStatementFileFacts,
-        fragment: Option<&PreparedSqlFragment>,
+        fragment: Option<&'a PreparedSqlFragment>,
         site: &SqlFactSite,
         sql_line: usize,
         source: Option<&str>,
@@ -37,6 +38,7 @@ impl<'a> CatalogSite<'a> {
                 advisory_line,
                 advisory_path: None,
                 advisory_offset: offset.copied(),
+                fragment_sql: Some(fragment.sql.as_ref()),
                 call_index: None,
                 native_position: None,
                 owner_line: Some(fragment.original_line),
@@ -48,6 +50,7 @@ impl<'a> CatalogSite<'a> {
                 advisory_line: sql_line,
                 advisory_path: None,
                 advisory_offset: None,
+                fragment_sql: None,
                 call_index: None,
                 native_position: match site {
                     SqlFactSite::CatalogPredicate(select, predicate) => statements.selects.get(*select)
@@ -74,6 +77,7 @@ impl<'a> CatalogSite<'a> {
             advisory_line,
             advisory_path,
             advisory_offset: position.and_then(|position| position.source_offset),
+            fragment_sql: None,
             call_index: Some(locations.call_index),
             native_position: None,
             owner_line: Some(locations.original_call_line),

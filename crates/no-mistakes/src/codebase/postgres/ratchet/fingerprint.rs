@@ -174,7 +174,7 @@ fn canonical_js_token(
     inner.map_or_else(|| text.to_owned(), |inner| format!("{kind:?}:{inner}"))
 }
 
-pub(super) fn sql_fingerprint(sql: &str) -> String {
+pub(crate) fn sql_fingerprint(sql: &str) -> String {
     crate::check_ratchet::fingerprint(
         no_mistakes_postgres_sql::parse::fingerprint_text::from_source(sql, false),
     )

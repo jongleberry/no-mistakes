@@ -170,7 +170,12 @@ impl Checks<'_> {
         let Some(offset) = site.advisory_offset.map(|offset| offset as u32) else {
             return;
         };
-        let base = crate::codebase::postgres::ratchet::advisory_digest(self.root, facts, advisory)
+        let base = site
+            .fragment_sql
+            .map(crate::codebase::postgres::ratchet::sql_fingerprint)
+            .or_else(|| {
+                crate::codebase::postgres::ratchet::advisory_digest(self.root, facts, advisory)
+            })
             .unwrap_or_else(|| {
                 let line = source
                     .get(advisory.span.0 as usize..advisory.span.1 as usize)

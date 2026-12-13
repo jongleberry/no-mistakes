@@ -126,4 +126,12 @@ fn baseline_ratchet_preserves_shape_grouping_and_scopes_same_line_exemptions() {
         json!({"new": 2, "baselined": 0, "exempted": 0, "stale": 0}),
         "{builder_on}"
     );
+    let builder_fps: Vec<&str> = builder_on["baselineRatchet"]["new"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|site| site["fingerprint"].as_str().unwrap())
+        .collect();
+    assert_eq!(builder_fps.len(), 2, "{builder_on}");
+    assert_ne!(builder_fps[0], builder_fps[1], "{builder_on}");
 }

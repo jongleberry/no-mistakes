@@ -1,6 +1,6 @@
 use super::{Registration, Runner};
 use oxc_ast::{
-    ast::{Argument, BindingPattern, Expression},
+    ast::{Argument, BindingPattern, Expression, ObjectMethodKind, ObjectPropertyKind},
     AstKind,
 };
 use oxc_semantic::Semantic;
@@ -51,7 +51,7 @@ fn second_argument(semantic: &Semantic<'_>, runner: Runner, arg: &Argument<'_>) 
         return Some(Second::Options);
     }
     let Expression::Identifier(id) = value else {
-        return Some(classify(value));
+        return Some(member_callback(semantic, value).unwrap_or_else(|| classify(value)));
     };
     let scope = semantic.scoping();
     let Some(symbol) = scope.get_reference(id.reference_id.get()?).symbol_id() else {
@@ -73,6 +73,46 @@ fn second_argument(semantic: &Semantic<'_>, runner: Runner, arg: &Argument<'_>) 
             _ => Second::Unknown,
         },
     )
+}
+
+// Resolve only a static member of a direct object binding. Walk backwards
+// because a later key or spread can replace an earlier method.
+fn member_callback(semantic: &Semantic<'_>, value: &Expression<'_>) -> Option<Second> {
+    let member = value.get_member_expr()?;
+    let name = member.static_property_name()?.as_str()?;
+    let id = member
+        .object()
+        .get_inner_expression()
+        .get_identifier_reference()?;
+    let scope = semantic.scoping();
+    let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
+    let decl = semantic
+        .nodes()
+        .kind(scope.symbol_declaration(symbol))
+        .as_variable_declarator()?;
+    scope
+        .symbol_flags(symbol)
+        .is_const_variable()
+        .then_some(())?;
+    decl.id.get_binding_identifier()?;
+    if let Expression::ObjectExpression(object) = decl.init.as_ref()?.get_inner_expression() {
+        for property in object.properties.iter().rev() {
+            if property.key()?.static_name()? == name {
+                return match property {
+                    ObjectPropertyKind::MethodProperty(method)
+                        if method.kind == ObjectMethodKind::Method =>
+                    {
+                        Some(Second::Callback)
+                    }
+                    ObjectPropertyKind::ObjectProperty(prop) => {
+                        Some(classify(prop.value.get_inner_expression()))
+                    }
+                    _ => None,
+                };
+            }
+        }
+    }
+    None
 }
 
 fn classify(value: &Expression<'_>) -> Second {

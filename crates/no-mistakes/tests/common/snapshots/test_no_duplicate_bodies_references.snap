@@ -61,7 +61,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "suites.test.js",
           "line": 6,
-          "message": "Identical test bodies: \"one\" at suites.test.js:6, \"two\" at suites.test.js:7, \"three\" at suites.test.js:14. Merge these cases into one test or make each assert something different.",
+          "message": "Identical test bodies: \"one\" at suites.test.js:6, \"two\" at suites.test.js:7, \"three\" at suites.test.js:14, \"five\" at suites.test.js:36, \"six\" at suites.test.js:40, \"seven\" at suites.test.js:44. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "test(\"one\", () => count());"
         }

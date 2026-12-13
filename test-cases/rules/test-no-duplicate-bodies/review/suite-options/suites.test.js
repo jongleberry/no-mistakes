@@ -23,3 +23,23 @@ browser.describe("ignored", setup, () => {
   browser("reload", () => visit());
 });
 test("unknown", externalOptions, () => count());
+
+const registrars = { register() {}, setup: () => {}, options: {} };
+describe("method", registrars.register, () => {
+  test("ignored one", () => missed());
+  test("ignored two", () => missed());
+});
+browser.describe("property", registrars["setup"], () => {
+  browser("ignored open", () => visit());
+});
+describe("member options", registrars.options, () => {
+  test("five", () => count());
+});
+const details = { get options() { return {}; } };
+describe("getter", details.options, () => {
+  test("six", () => count());
+});
+const fromFactory = makeRegistrar();
+describe("unknown member", fromFactory.options, () => {
+  test("seven", () => count());
+});

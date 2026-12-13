@@ -29,7 +29,9 @@ in the second slot makes the runner ignore the third. For individual tests,
 the rule skips ambiguous values such as imported options and factory calls.
 For suites with those values, it still checks tests inside the inline third
 argument. It skips those nested tests when the second argument names a
-function declaration or a local `const` initialized with a function.
+function declaration or a local `const` initialized with a function. It also
+recognizes methods and inline function properties on a local `const` object
+when the property name is static. It does not track later property assignments.
 
 Playwright chains such as `test.fail.only` and `test.describe.parallel.only`
 are supported. The rule skips `test.skip.only` and tests nested inside

@@ -3,6 +3,31 @@ use crate::playwright::test_support::fixture_source;
 use std::path::Path;
 
 #[test]
+fn unresolved_projects_explain_which_setting_to_change() {
+    let mut messages = Vec::new();
+    for (file, advice) in [
+        ("obscured-dir.ts", "Set a literal testDir"),
+        ("obscured-empty.ts", "Set a literal testDir"),
+        ("written-root.ts", "remove later writes"),
+        ("mutation-other-call.ts", "A call may mutate"),
+        (
+            "mutation-merged-literal.ts",
+            "Combine them into one config object",
+        ),
+        (
+            "mutation-merged-wrapper.ts",
+            "Combine them into one config object",
+        ),
+    ] {
+        let source = fixture_source(&["ast-snippets", "playwright_config", file]);
+        let error = parse(&source, Path::new("/repo")).err().expect(file);
+        assert!(error.to_string().contains(advice), "{file}: {error}");
+        messages.push(format!("{file} — {error}"));
+    }
+    insta::assert_snapshot!("project_selection_advice", messages.join("\n"));
+}
+
+#[test]
 fn resolves_identifier_backed_use_object() {
     let source = fixture_source(&["ast-snippets", "playwright_config", "use-identifier.ts"]);
     let parsed = parse(&source, Path::new("/repo")).unwrap();

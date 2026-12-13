@@ -1,6 +1,6 @@
-use super::{Expression, IdentifierReference, SymbolId, Writes};
+use super::{Expression, IdentifierReference, Mutation, SymbolId, Writes};
 use oxc_ast::ast::{BindingPattern, MemberExpression};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// None within a path means a computed key that might name any property.
 #[derive(Clone)]
@@ -29,13 +29,17 @@ impl Target {
 }
 
 impl Writes<'_, '_> {
-    pub(super) fn invalidated(mut self, exported: Option<oxc_span::Span>) -> BTreeSet<SymbolId> {
+    pub(super) fn invalidated(
+        mut self,
+        exported: Option<oxc_span::Span>,
+    ) -> BTreeMap<SymbolId, Mutation> {
         let mut seen = BTreeSet::new();
-        while let Some(target) = self.pending.pop() {
+        while let Some((target, cause)) = self.pending.pop() {
             // Only the first property distinguishes the selection fields at
             // each alias boundary. Bound cycles without discarding sibling paths.
             if !seen.insert((
                 target.symbol,
+                cause,
                 target.path.first().cloned(),
                 target.path.len().min(2),
             )) {
@@ -45,17 +49,20 @@ impl Writes<'_, '_> {
                 oxc_ast::AstKind::VariableDeclarator(decl) if matches!(decl.init.as_ref().map(Expression::get_inner_expression),
                     Some(Expression::ObjectExpression(object)) if Some(object.span) == exported));
             if target.affects_selection(self.name_only, direct) {
-                self.rebound.insert(target.symbol);
+                self.invalid
+                    .entry(target.symbol)
+                    .and_modify(|prior| *prior = (*prior).min(cause))
+                    .or_insert(cause);
             }
             if let Some(aliases) = self.aliases.get(&target.symbol) {
                 for alias in aliases {
                     let mut next = alias.clone();
                     next.path.extend_from_slice(&target.path);
-                    self.pending.push(next);
+                    self.pending.push((next, cause));
                 }
             }
         }
-        self.rebound
+        self.invalid
     }
 
     pub(super) fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
@@ -140,7 +147,7 @@ impl Writes<'_, '_> {
 
     pub(super) fn record(&mut self, expression: &Expression<'_>) {
         if let Some(target) = self.root(expression) {
-            self.pending.push(target);
+            self.pending.push((target, Mutation::Call));
         }
     }
 
@@ -156,7 +163,7 @@ impl Writes<'_, '_> {
                     .and_then(|key| key.as_str())
                     .map(str::to_owned),
             );
-            self.pending.push(target);
+            self.pending.push((target, Mutation::Write));
         }
     }
 }

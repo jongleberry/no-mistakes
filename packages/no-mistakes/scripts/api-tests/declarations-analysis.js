@@ -193,7 +193,7 @@ test("analyzeProject deprecates the related report request", () => {
   );
 });
 
-test("Playwright report configuration accepts ordered config paths", () => {
+test("Playwright report configuration accepts an array of config paths", () => {
   const types = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
   assert.match(types, /export interface PlaywrightOptions \{[^}]*playwrightConfig\?: string\[\];/);
 });

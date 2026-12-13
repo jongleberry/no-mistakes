@@ -56,7 +56,7 @@ impl<'a> Writes<'_, 'a> {
                 if let Some(parameter) = param {
                     self.aliases.entry(parameter).or_default().push(argument);
                 } else {
-                    self.pending.push(argument);
+                    self.pending.push((argument, super::Mutation::Call));
                 }
             }
             return;

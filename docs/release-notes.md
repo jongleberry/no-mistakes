@@ -21,6 +21,9 @@
 - [Playwright plans](cli/tests-plan.md#playwright-root-overrides) now warn
   when a computed root key or conditional spread can override project
   selection. Strict plans fail instead of returning an incomplete selection.
+- [Playwright reports](cli/playwright.md) now warn when an opaque spread
+  or an accessor can change `testMatch` or `testIgnore`. Files that might
+  match remain candidates until the matcher is known.
 
 ## Migration notes
 

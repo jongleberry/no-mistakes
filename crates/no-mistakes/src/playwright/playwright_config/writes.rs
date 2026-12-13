@@ -4,7 +4,7 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 mod callbacks;
 mod calls;
@@ -12,14 +12,10 @@ mod known;
 mod targets;
 use targets::Target;
 
-/// Filter spread sources and check whether the previously resolved export was lost.
-pub(super) fn filter_invalidates_export<'a>(
-    program: &'a Program<'a>,
-    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
-) -> bool {
-    let count = bindings.len();
-    exclude_written(program, bindings);
-    bindings.len() != count && super::ast_nav::default_export_object(program, bindings).is_none()
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
+pub(super) enum Mutation {
+    Write,
+    Call,
 }
 
 // Initializers are not reliable spread sources once the binding or its
@@ -35,9 +31,9 @@ pub(super) fn filter_writes(
     program: &Program<'_>,
     bindings: &mut BTreeMap<String, &Expression<'_>>,
     name_only: bool,
-) {
+) -> Option<Mutation> {
     if bindings.is_empty() {
-        return;
+        return None;
     }
     let semantic = SemanticBuilder::new()
         .with_build_nodes(true)
@@ -46,7 +42,7 @@ pub(super) fn filter_writes(
     let scope = semantic.scoping();
     let mut writes = Writes {
         semantic: &semantic,
-        rebound: BTreeSet::new(),
+        invalid: BTreeMap::new(),
         name_only,
         pending: Vec::new(),
         aliases: BTreeMap::new(),
@@ -55,17 +51,31 @@ pub(super) fn filter_writes(
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
     let invalid = writes.invalidated(exported);
-    for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
-        if invalid.contains(&symbol) {
-            bindings.remove(scope.symbol_name(symbol));
+    // Remove writes before possible mutations so an unrelated call cannot
+    // take credit for invalidating the exported object.
+    let mut lost = None;
+    for cause in [Mutation::Write, Mutation::Call] {
+        let count = bindings.len();
+        for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
+            if invalid.get(&symbol) == Some(&cause) {
+                bindings.remove(scope.symbol_name(symbol));
+            }
+        }
+        if lost.is_none()
+            && bindings.len() != count
+            && exported.is_some()
+            && super::ast_nav::default_export_object(program, bindings).is_none()
+        {
+            lost = Some(cause);
         }
     }
+    lost
 }
 
 struct Writes<'s, 'a> {
     semantic: &'s Semantic<'a>,
-    rebound: BTreeSet<SymbolId>,
-    pending: Vec<Target>,
+    invalid: BTreeMap<SymbolId, Mutation>,
+    pending: Vec<(Target, Mutation)>,
     aliases: BTreeMap<SymbolId, Vec<Target>>,
     name_only: bool,
 }
@@ -93,7 +103,9 @@ impl<'a> Visit<'a> for Writes<'_, '_> {
         if let Some(reference) = id.reference_id.get() {
             let reference = self.semantic.scoping().get_reference(reference);
             if reference.is_write() {
-                self.rebound.extend(reference.symbol_id());
+                if let Some(symbol) = reference.symbol_id() {
+                    self.invalid.insert(symbol, Mutation::Write);
+                }
             }
         }
     }

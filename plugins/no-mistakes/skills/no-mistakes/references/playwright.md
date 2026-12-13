@@ -18,6 +18,18 @@ order. Keep spread sources immutable. Place literal `testDir` and `projects`
 after computed keys and opaque spreads. Use literal matchers in place of
 getters to avoid uncertain file selection.
 
+For standalone project selection errors, use the fix for the reported cause.
+
+- If a project already has an inline object but its directory is unknown,
+  set a literal `testDir` after the last spread or computed key on that
+  project, or on the root for projects that inherit it.
+- Move writes to the exported config or its aliases into the initializer.
+  Build the final `projects` array there instead of editing it later.
+- Keep the config and its project objects out of calls that may mutate
+  them. Compute the values first and use them in a fresh config object.
+- Combine multiple `defineConfig` arguments into one object. Set the final
+  `projects` and `testDir` explicitly so later arguments cannot replace them.
+
 Use `playwright check` before finishing any Next.js App Router or Playwright
 work — it validates that configured routes and selectors are covered by tests.
 It is run by `no-mistakes check` only when Playwright is configured in the

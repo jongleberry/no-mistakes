@@ -19,6 +19,9 @@ factory call, or a spread entry. Earlier versions could exit successfully after
 checking only the root directory. Inline arrays of project objects work even
 when wrapped in parentheses or a TypeScript `as const` assertion. Aggregate
 `check` records unresolved selection in `incomplete`.
+When an inline project inherits an unknown directory, the standalone error
+identifies `testDir`. Separate diagnostics explain when a write, a potentially
+mutating call or a later config argument can invalidate the initializer.
 
 A root object spread can supply or replace the project list. For example,
 `{ projects: [{ testDir: "browser" }], ...{ projects: [{ testDir: "desktop" }] } }`

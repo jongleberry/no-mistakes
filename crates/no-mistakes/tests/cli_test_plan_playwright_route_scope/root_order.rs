@@ -11,10 +11,8 @@ fn playwright_opaque_project_spread_rejects_unknown_directory() {
     let error = String::from_utf8_lossy(&output.stderr);
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
-    assert!(
-        error.contains("cannot determine Playwright projects"),
-        "{error}"
-    );
+    assert!(error.contains("Set a literal testDir"), "{error}");
+    assert!(!error.contains("inline array"), "{error}");
 }
 
 #[test]

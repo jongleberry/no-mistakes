@@ -8,20 +8,9 @@ use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::path::Path;
 
-#[derive(Debug)]
-pub(crate) struct UnresolvedProjects(std::path::PathBuf, pub(super) u32);
-
-impl std::fmt::Display for UnresolvedProjects {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{}: cannot determine Playwright projects. Use an inline array of project objects.",
-            self.0.display()
-        )
-    }
-}
-
-impl std::error::Error for UnresolvedProjects {}
+mod diagnostic;
+use diagnostic::Cause;
+pub(crate) use diagnostic::UnresolvedProjects;
 
 pub fn parse(source: &str, config_dir: &Path) -> Result<PlaywrightConfig> {
     parse_from_path(source, Path::new("playwright.config.ts"), config_dir)
@@ -85,12 +74,18 @@ fn parse_program_partial(
             .push(merge_project(config_dir, &ParsedOptions::default(), None));
         return Ok((config, Vec::new()));
     };
-    let unresolved = || UnresolvedProjects(path.to_owned(), projects_line(root_object, source));
-    if merged || super::writes::filter_invalidates_export(program, &mut bindings) {
+    let unresolved =
+        |cause| UnresolvedProjects(path.to_owned(), projects_line(root_object, source), cause);
+    let invalid = if merged {
+        Some(Cause::Merged)
+    } else {
+        super::writes::filter_writes(program, &mut bindings, false).map(Cause::Mutation)
+    };
+    if let Some(cause) = invalid {
         // Recovery from the initializer would reintroduce stale projects.
         let mut config = empty();
         config.name = super::partial_identity::stable_name(program, source);
-        return Ok((config, vec![(None, unresolved().into())]));
+        return Ok((config, vec![(None, unresolved(cause).into())]));
     }
     let mut root_options = parse_options(root_object, source, path, &bindings)?;
     if graph
@@ -119,7 +114,8 @@ fn parse_program_partial(
         )
     };
     let root_unknown = unknown_dir(root_object);
-    if project_objects.is_empty() && root_unknown {
+    let default_dir_unknown = project_objects.is_empty() && root_unknown;
+    if default_dir_unknown {
         project_objects.push(None);
     }
     if project_objects.is_empty() {
@@ -147,7 +143,12 @@ fn parse_program_partial(
                 .iter()
                 .any(|(_, error)| error.is::<UnresolvedProjects>())
             {
-                failures.push((None, unresolved().into()));
+                let cause = if default_dir_unknown {
+                    Cause::Directory
+                } else {
+                    Cause::List
+                };
+                failures.push((None, unresolved(cause).into()));
             }
             continue;
         };
@@ -155,7 +156,7 @@ fn parse_program_partial(
             Ok(options)
                 if options.test_dir.is_none() && (root_unknown || unknown_dir(project_object)) =>
             {
-                failures.push((options.name, unresolved().into()));
+                failures.push((options.name, unresolved(Cause::Directory).into()));
             }
             Ok(options) => projects.push(merge_project(config_dir, &root_options, Some(options))),
             Err(error) => {

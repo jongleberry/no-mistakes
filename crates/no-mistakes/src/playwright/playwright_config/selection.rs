@@ -97,16 +97,23 @@ impl<'a> GraphProjects<'a> {
                 legacy = ImportResolver::new(self.tsconfig).with_visible_lookup(self);
                 &legacy
             };
-        let (projects, complete) = crate::integration_tests::runner_config::with_request_sources(
-            Arc::clone(&self.sources),
-            || {
-                crate::integration_tests::graph_project_options(
-                    program, object, source, path, resolver,
-                )
-            },
-        )?;
+        let (projects, mut complete) =
+            crate::integration_tests::runner_config::with_request_sources(
+                Arc::clone(&self.sources),
+                || {
+                    crate::integration_tests::graph_project_options(
+                        program, object, source, path, resolver,
+                    )
+                },
+            )?;
         let projects = projects
             .into_iter()
+            .filter(|project| {
+                let known = !project.directory_unknown
+                    && (!root.directory_unknown || project.test_dir.is_some());
+                complete &= known;
+                known
+            })
             .map(|project| {
                 let (base_url, test_id_attribute) = project.browser_use.unwrap_or_default();
                 let options = super::types::ParsedOptions {

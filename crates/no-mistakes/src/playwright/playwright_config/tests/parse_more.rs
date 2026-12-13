@@ -176,6 +176,7 @@ fn root_spreads_select_the_last_possible_project_list() {
         parse(&source, Path::new("/repo"))
     };
     for file in [
+        "written-retries.ts",
         "computed-restored.ts",
         "root-spread-list.ts",
         "root-spread-restored.ts",

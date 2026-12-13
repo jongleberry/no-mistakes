@@ -121,6 +121,13 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         .err()
         .unwrap()
         .is::<super::UnresolvedProjects>());
+    let recovered = load("imported-directory.config.ts").unwrap();
+    let dirs: Vec<_> = recovered
+        .projects
+        .iter()
+        .map(|p| p.test_dir.as_str())
+        .collect();
+    assert_eq!(dirs, ["desktop", "browser"]);
     let overridden = load("getter-override.config.ts").unwrap();
     assert_eq!(overridden.projects.len(), 1);
     assert!(load("opaque.config.ts")
@@ -161,6 +168,9 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "logical-directory.config.ts",
         "logical-opaque.config.ts",
         "logical-mutation.config.ts",
+        "unknown-directory.config.ts",
+        "unknown-empty.config.ts",
+        "unknown-project-directory.config.ts",
         "bound-factory.config.ts",
         "bound-parameter.config.ts",
         "direct-wrapper.config.ts",

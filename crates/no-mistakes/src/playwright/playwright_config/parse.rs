@@ -82,7 +82,7 @@ fn parse_program_partial(
             Vec::new(),
         ));
     };
-    let root_options = parse_options(root_object, source, path, &bindings)?;
+    let mut root_options = parse_options(root_object, source, path, &bindings)?;
     if graph
         .and_then(|(_, selected)| selected)
         .zip(root_options.name.as_deref())
@@ -135,7 +135,13 @@ fn parse_program_partial(
     };
     let mut projects = Vec::new();
     let mut failures = ProjectFailures::new();
-    let mut missing_directory = false;
+    // A resolved list can still inherit an obscured directory, including
+    // when the list is empty and Playwright creates a default project.
+    root_options.directory_unknown = root_unknown
+        && matches!(
+            super::ast_nav::lookup(root_object, &bindings, "projects"),
+            super::ast_nav::Property::Value(..)
+        );
     for project_object in project_objects {
         let Some(project_object) = project_object else {
             if !failures
@@ -150,7 +156,6 @@ fn parse_program_partial(
             Ok(options)
                 if options.test_dir.is_none() && (root_unknown || unknown_dir(project_object)) =>
             {
-                missing_directory = true;
                 failures.push((options.name, unresolved().into()));
             }
             Ok(options) => projects.push(merge_project(config_dir, &root_options, Some(options))),
@@ -161,9 +166,9 @@ fn parse_program_partial(
             }
         }
     }
-    if let Some((graph, _)) = graph.filter(|_| {
-        !missing_directory && failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>())
-    }) {
+    if let Some((graph, _)) =
+        graph.filter(|_| failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>()))
+    {
         let (recovered, complete) = graph.resolve(
             program,
             root_object,
@@ -172,7 +177,7 @@ fn parse_program_partial(
             config_dir,
             &root_options,
         )?;
-        if complete {
+        if complete && (!recovered.is_empty() || !root_options.directory_unknown) {
             failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
         }
         // Runner resolution visits the whole list in source order, including
@@ -180,7 +185,7 @@ fn parse_program_partial(
         if complete || !recovered.is_empty() {
             projects = recovered;
         }
-        if projects.is_empty() {
+        if projects.is_empty() && !root_options.directory_unknown && complete {
             projects.push(merge_project(config_dir, &root_options, None));
         }
     }

@@ -124,6 +124,7 @@ pub(super) fn parse_options<'a>(
                 })
             })
             .transpose()?,
+        directory_unknown: false,
         test_match: patterns("testMatch"),
         test_ignore: patterns("testIgnore"),
         base_url: use_object

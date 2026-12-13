@@ -26,6 +26,7 @@ pub struct TestProject {
 pub(super) struct ParsedOptions {
     pub(super) name: Option<String>,
     pub(super) test_dir: Option<String>,
+    pub(super) directory_unknown: bool,
     pub(super) test_match: Option<crate::playwright::test_patterns::Patterns>,
     pub(super) test_ignore: Option<crate::playwright::test_patterns::Patterns>,
     pub(super) base_url: Option<String>,

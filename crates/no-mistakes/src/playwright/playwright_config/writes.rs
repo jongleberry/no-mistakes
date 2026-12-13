@@ -26,6 +26,20 @@ pub(crate) fn exclude_written(
 #[derive(Default)]
 struct Writes(BTreeSet<String>);
 
+fn selection_key(key: &str) -> bool {
+    matches!(
+        key,
+        "projects"
+            | "name"
+            | "testDir"
+            | "testMatch"
+            | "testIgnore"
+            | "baseURL"
+            | "testIdAttribute"
+            | "use"
+    )
+}
+
 impl Writes {
     fn record(&mut self, expression: &Expression<'_>) {
         let mut value = expression.get_inner_expression();
@@ -44,13 +58,20 @@ impl<'a> Visit<'a> for Writes {
             AssignmentTarget::AssignmentTargetIdentifier(id) => {
                 self.0.insert(id.name.to_string());
             }
-            // Deadline evidence already records timeout writes independently.
+            // Writes to unrelated settings leave selection intact.
             AssignmentTarget::StaticMemberExpression(member)
-                if member.property.name != "timeout" =>
+                if selection_key(member.property.name.as_str()) =>
             {
                 self.record(&member.object)
             }
-            AssignmentTarget::ComputedMemberExpression(member) => self.record(&member.object),
+            AssignmentTarget::ComputedMemberExpression(member)
+                if member
+                    .static_property_name()
+                    .and_then(|key| key.as_str())
+                    .is_none_or(selection_key) =>
+            {
+                self.record(&member.object)
+            }
             _ => {}
         }
         walk::walk_assignment_expression(self, assignment);

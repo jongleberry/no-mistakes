@@ -47,6 +47,7 @@ pub(super) fn project_object_options(
             ObjectPropertyKind::ObjectProperty(property) => {
                 let name = crate::ast::property_key_name(&property.key);
                 if property.key.is_computed() && name.is_none() {
+                    options.directory_unknown = true;
                     deadlines::obscure(
                         &mut options.deadlines,
                         ctx.path,
@@ -79,6 +80,7 @@ pub(super) fn project_object_options(
                 if let Some(imported) = spread_options(&spread.argument, ctx)? {
                     merge_options(&mut options, imported);
                 } else {
+                    options.directory_unknown = true;
                     deadlines::obscure(
                         &mut options.deadlines,
                         ctx.path,
@@ -174,7 +176,8 @@ fn merge_options(base: &mut Options, next: Options) {
     if next.name.is_some() {
         base.name = next.name;
     }
-    if next.test_dir.is_some() || next.directory_error.is_some() {
+    if next.test_dir.is_some() || next.directory_error.is_some() || next.directory_unknown {
+        base.directory_unknown = next.directory_unknown;
         base.directory_error = next.directory_error;
         base.test_dir = next.test_dir;
     }

@@ -58,6 +58,7 @@ pub(crate) struct Options {
     pub(crate) name: Option<String>,
     pub(crate) test_dir: Option<String>,
     directory_error: Option<String>,
+    pub(crate) directory_unknown: bool,
     pub(crate) test_match: Option<Patterns>,
     pub(crate) test_ignore: Option<Patterns>,
 }

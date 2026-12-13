@@ -310,3 +310,35 @@ fn non_test_aliases_do_not_narrow_discovery_to_helpers() {
         assert_eq!(selected["kind"].as_str(), support.then_some("support"));
     }
 }
+
+#[test]
+fn linked_test_and_implicit_attribute_lookup_stay_eligible() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/linked-attributes");
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "first/Shared.cs",
+        "--changed-file",
+        "first/Local.cs",
+        "--changed-file",
+        "last/Global.cs",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests = plan["selected_tests"].as_array().unwrap();
+    for path in ["first/Shared.cs", "first/Local.cs", "last/Global.cs"] {
+        let test = tests.iter().find(|test| test["test_file"] == path).unwrap();
+        assert!(test.get("kind").is_none(), "{test}");
+    }
+}

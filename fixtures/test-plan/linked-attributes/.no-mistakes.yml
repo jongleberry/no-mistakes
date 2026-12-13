@@ -1,0 +1,11 @@
+tests:
+  dotnet:
+    projects:
+      first:
+        project: first/First.csproj
+        test: true
+        include: ["first/*.cs"]
+      last:
+        project: last/Last.csproj
+        test: true
+        include: ["last/*.cs"]

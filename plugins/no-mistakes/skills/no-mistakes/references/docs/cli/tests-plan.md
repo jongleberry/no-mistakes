@@ -452,8 +452,10 @@ C# verbatim identifiers such as `[@Fact]` and `[@Test]` have the same meaning
 as their plain forms, including within qualified names and aliases.
 A method using `[Check]` with `using Check = NUnit.Framework.TestAttribute;` also stays
 eligible. Local aliases apply within their scope and `global using` aliases
-apply across the same project. An exact alias takes precedence over a
-built-in test name. Verbatim alias references require an exact match.
+apply across the same project. Verbatim alias references require an exact
+match. Ordinary names can also match a test attribute with the `Attribute`
+suffix. A linked file stays eligible if any compiling project recognizes
+a test method.
 These are syntax checks. A helper named `MockTests.swift` can be marked even if it
 mentions `@Test` in a string. Indirect base classes and custom attributes
 may need separate handling. Missing or incomplete parses leave the field

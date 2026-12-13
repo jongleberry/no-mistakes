@@ -70,8 +70,7 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
         let mut cursor = node.walk();
         stack.extend(node.named_children(&mut cursor));
     }
-    // The syntax walk visits attributes before their using directives. Match
-    // the innermost visible alias before considering project-wide imports.
+    // Prefer the innermost local binding over project-wide imports.
     for (offset, usage) in uses {
         let binding = local
             .iter()
@@ -79,7 +78,7 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
             .min_by_key(|(scope, alias, _)| (scope.len(), *alias != usage.name));
         if let Some((_, _, target)) = binding {
             has_xunit |= is_xunit_test_attribute(target);
-            is_support &= !(usage.method && is_test_method_attribute(target));
+            is_support &= !usage.could_be_test(target);
         } else {
             aliases.pending.push(usage);
         }
@@ -127,6 +126,16 @@ fn using_alias<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, String)>
 }
 
 impl SimpleAttribute {
+    // A non-attribute alias (e.g. Fact = System.String) cannot rule out
+    // the ordinary spelling's implicit FactAttribute lookup.
+    fn could_be_test(&self, target: &str) -> bool {
+        self.method
+            && (is_test_method_attribute(target)
+                || (!self.verbatim
+                    && !target.ends_with("Attribute")
+                    && is_test_method_attribute(&self.name)))
+    }
+
     // A verbatim attribute binds only its exact name, never the implicit suffix.
     fn matches(&self, alias: &str) -> bool {
         alias == self.name
@@ -135,20 +144,13 @@ impl SimpleAttribute {
 }
 
 fn is_xunit_test_attribute(name: &str) -> bool {
+    let simple = name
+        .strip_prefix("global::Xunit.")
+        .or_else(|| name.strip_prefix("Xunit."))
+        .unwrap_or(name);
     matches!(
-        name,
-        "Fact"
-            | "Theory"
-            | "FactAttribute"
-            | "TheoryAttribute"
-            | "Xunit.Fact"
-            | "Xunit.Theory"
-            | "Xunit.FactAttribute"
-            | "Xunit.TheoryAttribute"
-            | "global::Xunit.Fact"
-            | "global::Xunit.Theory"
-            | "global::Xunit.FactAttribute"
-            | "global::Xunit.TheoryAttribute"
+        simple,
+        "Fact" | "Theory" | "FactAttribute" | "TheoryAttribute"
     )
 }
 
@@ -168,18 +170,16 @@ fn is_test_method_attribute(raw: &str) -> bool {
 }
 
 pub(super) fn apply_global_aliases(facts: &mut super::DotnetFactMap) {
-    for (project, paths) in &facts.files_by_project {
+    // Linked sources can run in any compiling project. Keep pending names
+    // available for every membership and only ever clear the support flag.
+    for paths in facts.files_by_project.values() {
         let globals: Vec<_> = paths
             .iter()
             .filter_map(|path| facts.files.get(path))
             .flat_map(|file| file.aliases.globals.iter().cloned())
             .collect();
         for path in paths {
-            if let Some(file) = facts
-                .files
-                .get_mut(path)
-                .filter(|file| file.project.as_ref() == Some(project))
-            {
+            if let Some(file) = facts.files.get_mut(path) {
                 resolve_pending(file, &globals);
             }
         }
@@ -187,13 +187,13 @@ pub(super) fn apply_global_aliases(facts: &mut super::DotnetFactMap) {
 }
 
 pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[(String, String)]) {
-    for usage in std::mem::take(&mut file.aliases.pending) {
+    for usage in &file.aliases.pending {
         let name = globals
             .iter()
             .filter(|(alias, _)| usage.matches(alias))
             .min_by_key(|(alias, _)| *alias != usage.name)
             .map_or(&usage.name, |(_, target)| target);
         file.has_xunit_tests |= is_xunit_test_attribute(name);
-        file.is_support &= !(usage.method && is_test_method_attribute(name));
+        file.is_support &= !usage.could_be_test(name);
     }
 }

@@ -40,6 +40,79 @@ test("versioned test correspondence baseline rejects unsupported version or unkn
     /unsupported test correspondence baseline version/,
   );
   assert.throws(() => loadReworded("invalid-entry.json"), /known check id/);
+  assert.throws(() => loadReworded("positional-entry.json"), /must be an object/);
+  assert.throws(() => readEntries("42"), /must contain a versioned object or array/);
+  assert.throws(
+    () => readEntries(JSON.stringify({ version: 1, entries: [], extra: true })),
+    /unexpected test correspondence baseline field: extra/,
+  );
+  assert.throws(
+    () => readEntries(JSON.stringify({ version: 1, entries: "nope" })),
+    /entries must be an array/,
+  );
+  assert.throws(
+    () =>
+      readEntries(
+        JSON.stringify({
+          version: 1,
+          entries: [{ file: "a.test.ts", check: "test-location", extra: 1 }],
+        }),
+      ),
+    /unexpected test correspondence baseline entry field: extra/,
+  );
+  assert.throws(
+    () => readEntries(JSON.stringify([["a.test.ts", 42, null]])),
+    /must be \[file, message, target\]/,
+  );
+});
+
+test("legacy baseline entries map every known diagnostic kind to its versioned check id", () => {
+  const legacy = readEntries(
+    JSON.stringify([
+      ["a.rs", "a.rs: inline test module must use its parent module", null],
+      ["b.test.ts", "b.test.ts: test must use its corresponding source module", "b.ts"],
+      ["c.rs", "c.rs: source has no corresponding test", null],
+      [
+        "d/Cargo.toml",
+        "d/Cargo.toml: could not parse Cargo.toml, so its crate is not checked",
+        "unanalyzable",
+      ],
+      ["e.rs", "e.rs: could not parse Rust test correspondence source", "unanalyzable"],
+      ["f.test.ts", "f.test.ts: could not analyze test subject: syntax error", "unanalyzable"],
+      [
+        "g.test.ts",
+        "g.test.ts: test subject lives in another package; move the test to pkg",
+        "pkg/g.ts",
+      ],
+      ["h.test.ts", "unprefixed historical message", null],
+    ]),
+  );
+  const versioned = readEntries(
+    JSON.stringify({
+      version: 1,
+      entries: [
+        { file: "a.rs", check: "inline-subject" },
+        { file: "b.test.ts", check: "test-subject", target: "b.ts" },
+        { file: "c.rs", check: "source-location", target: null },
+        { file: "d/Cargo.toml", check: "manifest-parse-failure", target: "unanalyzable" },
+        { file: "e.rs", check: "source-parse-failure", target: "unanalyzable" },
+        { file: "f.test.ts", check: "subject-parse-failure", target: "unanalyzable" },
+        { file: "g.test.ts", check: "foreign-subject", target: "pkg/g.ts" },
+      ],
+    }),
+  );
+  assert.deepEqual(addedEntries(versioned, legacy), []);
+  assert.deepEqual(
+    addedEntries(
+      [{ file: "b.test.mts", check: "test-subject", target: "b.mts" }],
+      [{ file: "b.test.ts", check: "test-subject", target: "b.ts" }],
+      new Map([
+        ["b.test.ts", "b.test.mts"],
+        ["b.ts", "b.mts"],
+      ]),
+    ),
+    [],
+  );
 });
 
 test("test correspondence baseline rejects new and duplicated entries", () => {

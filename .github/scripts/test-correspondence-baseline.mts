@@ -13,6 +13,18 @@ const CHECKS = new Set([
   "manifest-parse-failure",
   "source-parse-failure",
 ]);
+const LEGACY_EXACT_CHECKS = new Map([
+  ["inline test module must use its parent module", "inline-subject"],
+  ["test must use its corresponding source module", "test-subject"],
+  ["test has no corresponding source in its expected location", "test-location"],
+  ["source has no corresponding test", "source-location"],
+]);
+const LEGACY_UNANALYZABLE_CHECKS = new Map([
+  ["could not parse Cargo.toml, so its crate is not checked", "manifest-parse-failure"],
+  ["could not parse Rust test correspondence source", "source-parse-failure"],
+]);
+const ALLOWED_DOCUMENT_KEYS = new Set(["version", "entries"]);
+const ALLOWED_ENTRY_KEYS = new Set(["file", "check", "target"]);
 
 type LegacyEntry = [string, string, string | null];
 type VersionedEntry = { file: string; check: string; target: string | null };
@@ -22,94 +34,83 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function assertAllowedKeys(obj: Record<string, unknown>, allowed: Set<string>, label: string) {
+  for (const key of Object.keys(obj)) {
+    if (!allowed.has(key)) throw new Error(`unexpected ${label} field: ${key}`);
+  }
+}
+
 function legacyMessageCheck(file: string, message: string, target: string | null): string | null {
   const prefix = `${file}: `;
   if (!message.startsWith(prefix)) return null;
   const body = message.slice(prefix.length);
-  switch (body) {
-    case "inline test module must use its parent module":
-      return "inline-subject";
-    case "test must use its corresponding source module":
-      return "test-subject";
-    case "test has no corresponding source in its expected location":
-      return "test-location";
-    case "source has no corresponding test":
-      return "source-location";
-    case "could not parse Cargo.toml, so its crate is not checked":
-      return target === "unanalyzable" ? "manifest-parse-failure" : null;
-    case "could not parse Rust test correspondence source":
-      return target === "unanalyzable" ? "source-parse-failure" : null;
-    default:
-      if (body.startsWith("test subject lives in another package; move the test to ")) {
-        return "foreign-subject";
-      }
-      if (body.startsWith("could not analyze test subject: ") && target === "unanalyzable") {
-        return "subject-parse-failure";
-      }
-      return null;
+  const exact = LEGACY_EXACT_CHECKS.get(body);
+  if (exact) return exact;
+  if (target === "unanalyzable") {
+    const unanalyzable = LEGACY_UNANALYZABLE_CHECKS.get(body);
+    if (unanalyzable) return unanalyzable;
+    if (body.startsWith("could not analyze test subject: ")) return "subject-parse-failure";
   }
+  if (body.startsWith("test subject lives in another package; move the test to ")) {
+    return "foreign-subject";
+  }
+  return null;
+}
+
+function readLegacyEntries(rows: unknown[]): LegacyEntry[] {
+  for (const row of rows) {
+    if (
+      !Array.isArray(row) ||
+      row.length !== 3 ||
+      typeof row[0] !== "string" ||
+      typeof row[1] !== "string" ||
+      (row[2] !== null && typeof row[2] !== "string")
+    ) {
+      throw new Error("each test correspondence baseline entry must be [file, message, target]");
+    }
+  }
+  return rows as LegacyEntry[];
+}
+
+function readVersionedEntry(row: unknown): VersionedEntry {
+  if (!isPlainObject(row)) {
+    throw new Error("each test correspondence baseline entry must be an object");
+  }
+  assertAllowedKeys(row, ALLOWED_ENTRY_KEYS, "test correspondence baseline entry");
+  const validTarget =
+    row.target === undefined || row.target === null || typeof row.target === "string";
+  if (
+    typeof row.file !== "string" ||
+    row.file.length === 0 ||
+    typeof row.check !== "string" ||
+    !CHECKS.has(row.check) ||
+    !validTarget
+  ) {
+    throw new Error(
+      "each test correspondence baseline entry must have { file, check, target? } with a known check id",
+    );
+  }
+  return { file: row.file, check: row.check, target: row.target ?? null };
+}
+
+function readVersionedEntries(doc: Record<string, unknown>): VersionedEntry[] {
+  assertAllowedKeys(doc, ALLOWED_DOCUMENT_KEYS, "test correspondence baseline");
+  if (doc.version !== BASELINE_VERSION) {
+    throw new Error(
+      `unsupported test correspondence baseline version: ${String(doc.version)} (expected ${BASELINE_VERSION})`,
+    );
+  }
+  if (!Array.isArray(doc.entries)) {
+    throw new Error("test correspondence baseline entries must be an array");
+  }
+  return doc.entries.map(readVersionedEntry);
 }
 
 function readEntries(text: string): BaselineEntry[] {
   const parsed: unknown = JSON.parse(text);
-  if (Array.isArray(parsed)) {
-    for (const row of parsed) {
-      if (
-        !Array.isArray(row) ||
-        row.length !== 3 ||
-        typeof row[0] !== "string" ||
-        typeof row[1] !== "string" ||
-        (row[2] !== null && typeof row[2] !== "string")
-      ) {
-        throw new Error("each test correspondence baseline entry must be [file, message, target]");
-      }
-    }
-    return parsed as LegacyEntry[];
-  }
-  if (!isPlainObject(parsed)) {
-    throw new Error("test correspondence baseline must contain a versioned object or array");
-  }
-  for (const key of Object.keys(parsed)) {
-    if (key !== "version" && key !== "entries") {
-      throw new Error(`unexpected test correspondence baseline field: ${key}`);
-    }
-  }
-  if (parsed.version !== BASELINE_VERSION) {
-    throw new Error(
-      `unsupported test correspondence baseline version: ${String(parsed.version)} (expected ${BASELINE_VERSION})`,
-    );
-  }
-  if (!Array.isArray(parsed.entries)) {
-    throw new Error("test correspondence baseline entries must be an array");
-  }
-  const entries: VersionedEntry[] = [];
-  for (const row of parsed.entries) {
-    if (!isPlainObject(row)) {
-      throw new Error("each test correspondence baseline entry must be an object");
-    }
-    for (const key of Object.keys(row)) {
-      if (key !== "file" && key !== "check" && key !== "target") {
-        throw new Error(`unexpected test correspondence baseline entry field: ${key}`);
-      }
-    }
-    if (
-      typeof row.file !== "string" ||
-      row.file.length === 0 ||
-      typeof row.check !== "string" ||
-      !CHECKS.has(row.check) ||
-      (row.target !== undefined && row.target !== null && typeof row.target !== "string")
-    ) {
-      throw new Error(
-        "each test correspondence baseline entry must have { file, check, target? } with a known check id",
-      );
-    }
-    entries.push({
-      file: row.file,
-      check: row.check,
-      target: row.target ?? null,
-    });
-  }
-  return entries;
+  if (Array.isArray(parsed)) return readLegacyEntries(parsed);
+  if (isPlainObject(parsed)) return readVersionedEntries(parsed);
+  throw new Error("test correspondence baseline must contain a versioned object or array");
 }
 
 function entryKey(entry: BaselineEntry, renames: Map<string, string>): string {

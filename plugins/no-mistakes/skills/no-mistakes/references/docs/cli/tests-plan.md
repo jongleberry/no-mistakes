@@ -336,7 +336,8 @@ branches. This includes a variable initializer such as
 the plan could show just the original projects without a warning. Now it
 keeps those projects and reports incomplete discovery. A simple read such
 as `const count = projects.length` leaves the selection complete. A copy
-of a known array or plain data object can also be complete. Spreading an
+of a known array or plain data object can also be complete, including
+`{ ...projects[0] }` when the element is a plain object. Spreading an
 unknown source, an object with a getter, or a custom iterable can execute
 code. Use plain data in the factory to keep discovery complete.
 

@@ -1,6 +1,9 @@
 use super::super::ExprMap;
 use super::{shared, unwrap_ts_wrappers, Ctx, Expression, ObjectPropertyKind};
 
+mod source;
+use source::source;
+
 // Only prove absence. An opaque branch or a computed key can still override
 // inherited selection options, so do not evaluate either branch or guess which one will run.
 pub(in crate::integration_tests::test_config::playwright::project_arrays) fn preserves_selection(
@@ -96,8 +99,8 @@ fn static_read(expression: &Expression<'_>, bindings: Option<&ExprMap<'_>>) -> b
                         // Iterating an opaque value can run a custom iterator.
                         if !bindings.is_some_and(|map| {
                             matches!(
-                                unwrap_ts_wrappers(shared::expression_value(&spread.argument, map)),
-                                Expression::ArrayExpression(_)
+                                source(&spread.argument, map),
+                                Some(Expression::ArrayExpression(_))
                             )
                         }) {
                             return false;
@@ -139,7 +142,11 @@ fn static_read(expression: &Expression<'_>, bindings: Option<&ExprMap<'_>>) -> b
                 if matches!(
                     unwrap_ts_wrappers(&member.expression),
                     Expression::StringLiteral(_)
-                ) =>
+                ) || (bindings.is_some()
+                    && matches!(
+                        unwrap_ts_wrappers(&member.expression),
+                        Expression::NumericLiteral(_)
+                    )) =>
             {
                 pending.push(&member.object)
             }
@@ -160,9 +167,7 @@ fn static_read(expression: &Expression<'_>, bindings: Option<&ExprMap<'_>>) -> b
 }
 
 fn plain_object(value: &Expression<'_>, bindings: &ExprMap<'_>) -> bool {
-    let Expression::ObjectExpression(object) =
-        unwrap_ts_wrappers(shared::expression_value(value, bindings))
-    else {
+    let Some(Expression::ObjectExpression(object)) = source(value, bindings) else {
         return false;
     };
     object

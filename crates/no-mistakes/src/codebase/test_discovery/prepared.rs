@@ -125,13 +125,11 @@ fn prepare_projects(
                     } else if runner == TestRunner::Cargo {
                         Ok(cargo_targets.as_ref().expect("requested Cargo projects are prepared").projects(root))
                     } else if runner == TestRunner::Swift {
-                        Ok(swift_projects::swift_projects_from_facts(
-                            root,
-                            config,
-                            prepared_swift
-                                .as_ref()
-                                .expect("requested Swift projects are prepared"),
-                        ))
+                        let facts = prepared_swift.as_ref().expect("requested Swift projects are prepared");
+                        Ok(match swift {
+                            SwiftOwnership::Manifest => swift_projects::traversal_projects(root, config, facts),
+                            SwiftOwnership::Plan => swift_projects::swift_projects_from_facts(root, config, facts),
+                        })
                     } else {
                         projects::runner_projects_from_visible_with_catalog(
                             root,

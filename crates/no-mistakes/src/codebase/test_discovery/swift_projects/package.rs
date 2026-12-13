@@ -1,0 +1,47 @@
+use super::TestProjectPolicy;
+
+pub(super) fn swift_package_for_policy(
+    project_name: &str,
+    policy: &TestProjectPolicy,
+    packages: &[String],
+) -> Option<String> {
+    let normalized_project =
+        crate::config::v2::schema::SwiftConfig::normalize_package_key(project_name);
+    let mut best: Option<String> = None;
+    for package in packages {
+        let package = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
+        if !package_matches_policy(&normalized_project, policy, &package) {
+            continue;
+        }
+        if best
+            .as_ref()
+            .is_none_or(|current| package.len() > current.len())
+        {
+            best = Some(package);
+        }
+    }
+    best.or_else(|| {
+        packages
+            .first()
+            .map(|package| crate::config::v2::schema::SwiftConfig::normalize_package_key(package))
+    })
+}
+
+/// `clients/core` must not own `clients/core-extra/...`. A longer declared
+/// package wins when several boundaries match.
+fn package_matches_policy(project_name: &str, policy: &TestProjectPolicy, package: &str) -> bool {
+    project_name == package
+        || policy
+            .include
+            .iter()
+            .any(|glob| glob_matches_package(glob, package))
+}
+
+fn glob_matches_package(glob: &str, package: &str) -> bool {
+    // Root packages also own unprefixed globs.
+    if package.is_empty() {
+        return true;
+    }
+    glob.strip_prefix(package)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}

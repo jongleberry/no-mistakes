@@ -279,3 +279,40 @@ fn swift_equal_prefixes_keep_all_owners_and_dependency_edges() {
         assert_eq!(targets[1]["project"], "UnitChecks");
     }
 }
+
+#[test]
+fn swift_dependents_use_policy_membership_for_test_filters() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/swift-membership");
+    let output = run(&[
+        "dependents",
+        "echo/Package.swift",
+        "--root",
+        root.to_str().unwrap(),
+        "--relationship",
+        "swift",
+        "--test",
+        "swift",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let paths: Vec<_> = report["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap())
+        .collect();
+    for path in [
+        "echo/Tests/Local/Remote.swift",
+        "echo/Tests/Remote/Local.swift",
+    ] {
+        assert!(paths.contains(&path), "{report}");
+    }
+    assert!(!paths.contains(&"echo/Other/Tests/Extra/Skipped.swift"));
+}

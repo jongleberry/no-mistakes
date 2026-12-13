@@ -76,36 +76,71 @@ pub(crate) fn collect_plan_facts(
         &config.tests.swift.packages,
         sources,
         |packages, files, owners| {
-            for idx in 0..packages.len() {
-                let package = &packages[idx];
-                let rules = policies(root, config, package);
-                if rules.is_empty() {
-                    continue;
-                }
-                let changes = files
-                    .iter()
-                    .filter(|file| belongs(file, package, packages))
-                    .filter_map(|file| {
-                        replacement(root, file, package, owners, &rules)
-                            .map(|name| (file.clone(), name))
-                    })
-                    .collect::<std::collections::BTreeMap<_, _>>();
-                for target in packages[idx].targets.values_mut() {
-                    target.members.retain(|file| !changes.contains_key(file));
-                }
-                for (file, names) in changes {
-                    // Keep a stable primary for source analysis and every
-                    // plausible member for discovery and package edges.
-                    owners.insert(file.clone(), (names[0].clone(), true));
-                    for name in names {
-                        if let Some(target) = packages[idx].targets.get_mut(&name) {
-                            target.members.push(file.clone());
-                        }
-                    }
-                }
-            }
+            project_owners(root, config, packages, files, owners);
         },
     )
+}
+
+// Traversal edges use the manifest. Result filters need the same project
+// membership as tests plan, without parsing any Swift file again.
+pub(crate) fn traversal_projects(
+    root: &Path,
+    config: &super::NoMistakesConfig,
+    facts: &SwiftFactMap,
+) -> Vec<ConfigProject> {
+    if config.tests.swift.projects.is_empty() {
+        return super::swift_projects_from_facts(root, config, facts);
+    }
+    let mut packages = facts.packages.clone();
+    let files: Vec<_> = facts
+        .files
+        .keys()
+        .chain(&facts.unread_files)
+        .cloned()
+        .collect();
+    let mut owners = facts
+        .files
+        .iter()
+        .filter_map(|(path, source)| Some((path.clone(), (source.target.clone()?, false))))
+        .collect();
+    project_owners(root, config, &mut packages, &files, &mut owners);
+    super::from_packages(root, config, facts, &packages)
+}
+
+fn project_owners(
+    root: &Path,
+    config: &super::NoMistakesConfig,
+    packages: &mut [SwiftPackageFacts],
+    files: &[PathBuf],
+    owners: &mut SwiftOwners,
+) {
+    for idx in 0..packages.len() {
+        let package = &packages[idx];
+        let rules = policies(root, config, package);
+        if rules.is_empty() {
+            continue;
+        }
+        let changes = files
+            .iter()
+            .filter(|file| belongs(file, package, packages))
+            .filter_map(|file| {
+                replacement(root, file, package, owners, &rules).map(|name| (file.clone(), name))
+            })
+            .collect::<std::collections::BTreeMap<_, _>>();
+        for target in packages[idx].targets.values_mut() {
+            target.members.retain(|file| !changes.contains_key(file));
+        }
+        for (file, names) in changes {
+            // Keep a stable primary for source analysis and every
+            // plausible member for discovery and package edges.
+            owners.insert(file.clone(), (names[0].clone(), true));
+            for name in names {
+                if let Some(target) = packages[idx].targets.get_mut(&name) {
+                    target.members.push(file.clone());
+                }
+            }
+        }
+    }
 }
 
 mod rules;

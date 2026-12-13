@@ -464,7 +464,8 @@ include prefix naming the guessed directory or a path beneath it can correct
 ownership. Direct selection and Swift package dependency tracing use the
 same corrected targets. Equally specific includes retain all plausible targets
 and their package dependencies. Codebase queries retain manifest ownership
-with or without a relationship filter.
+with or without a relationship filter. The `--test swift` result filter still
+uses configured test membership.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays

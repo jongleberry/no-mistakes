@@ -3,7 +3,7 @@ mod override_files;
 use crate::config::v2::schema::{NoMistakesConfig, TestProjectPolicy};
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
-pub(super) use override_files::collect_plan_facts;
+pub(super) use override_files::{collect_plan_facts, traversal_projects};
 use std::path::{Path, PathBuf};
 
 pub(super) fn swift_projects_from_visible(
@@ -28,14 +28,22 @@ pub(super) fn swift_projects_from_facts(
     config: &NoMistakesConfig,
     facts: &crate::codebase::swift::SwiftFactMap,
 ) -> Vec<ConfigProject> {
+    from_packages(root, config, facts, &facts.packages)
+}
+
+fn from_packages(
+    root: &Path,
+    config: &NoMistakesConfig,
+    facts: &crate::codebase::swift::SwiftFactMap,
+    packages: &[crate::codebase::swift::SwiftPackageFacts],
+) -> Vec<ConfigProject> {
     let mut projects = Vec::new();
     for package in &config.tests.swift.packages {
         let package_slash = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
         let package_root = crate::codebase::ts_resolver::normalize_path(
             &no_mistakes_invocation::RepoPath::resolve_os_path(root, &package_slash),
         );
-        let package_projects = facts
-            .packages
+        let package_projects = packages
             .iter()
             .find(|candidate| {
                 crate::codebase::ts_resolver::normalize_path(&candidate.package_root)
@@ -151,48 +159,5 @@ fn configured_swift_project(
     })
 }
 
-fn swift_package_for_policy(
-    project_name: &str,
-    policy: &TestProjectPolicy,
-    packages: &[String],
-) -> Option<String> {
-    let normalized_project =
-        crate::config::v2::schema::SwiftConfig::normalize_package_key(project_name);
-    let mut best: Option<String> = None;
-    for package in packages {
-        let package = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
-        if !package_matches_policy(&normalized_project, policy, &package) {
-            continue;
-        }
-        if best
-            .as_ref()
-            .is_none_or(|current| package.len() > current.len())
-        {
-            best = Some(package);
-        }
-    }
-    best.or_else(|| {
-        packages
-            .first()
-            .map(|package| crate::config::v2::schema::SwiftConfig::normalize_package_key(package))
-    })
-}
-
-/// `clients/core` must not own `clients/core-extra/...`. A longer declared
-/// package wins when several boundaries match.
-fn package_matches_policy(project_name: &str, policy: &TestProjectPolicy, package: &str) -> bool {
-    project_name == package
-        || policy
-            .include
-            .iter()
-            .any(|glob| glob_matches_package(glob, package))
-}
-
-fn glob_matches_package(glob: &str, package: &str) -> bool {
-    // Root packages also own unprefixed globs.
-    if package.is_empty() {
-        return true;
-    }
-    glob.strip_prefix(package)
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-}
+mod package;
+use package::swift_package_for_policy;

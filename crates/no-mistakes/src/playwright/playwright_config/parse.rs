@@ -130,6 +130,20 @@ fn parse_program_partial(
             Vec::new(),
         ));
     }
+
+    // A shared failure disables the config as a whole when every project inherits it.
+    if root_options.directory_error.is_some()
+        && project_objects.iter().all(|object| {
+            object.is_some_and(|object| {
+                matches!(
+                    super::ast_nav::effective(object, "testDir", &bindings),
+                    super::ast_nav::Effective::Missing
+                )
+            })
+        })
+    {
+        ParsedOptions::default().validate_directory(&root_options)?;
+    }
     let mut projects = Vec::new();
     let mut failures = ProjectFailures::new();
     // A resolved list can still inherit an obscured directory, including

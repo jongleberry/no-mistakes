@@ -139,6 +139,35 @@ fn parser_rejects_unsupported_required_values() {
 }
 
 #[test]
+fn playwright_spreads_validate_only_the_effective_directory() {
+    let load = |file| {
+        let source = fixture_source(&["ast-snippets", "playwright_config", file]);
+        parse(&source, Path::new("/repo"))
+    };
+    assert_eq!(
+        load("spread-unused-directory.ts").unwrap().projects[0].test_dir,
+        "mobile"
+    );
+    for (file, message) in [
+        (
+            "spread-required-directory.ts",
+            "expected string literal for testDir",
+        ),
+        (
+            "spread-accessor-directory.ts",
+            "unsupported method or accessor for testDir",
+        ),
+        (
+            "spread-call-directory.ts",
+            "cannot determine Playwright projects",
+        ),
+    ] {
+        let error = load(file).err().expect(file).to_string();
+        assert!(error.contains(message), "{file}: {error}");
+    }
+}
+
+#[test]
 fn root_options_ignore_project_values() {
     let source = fixture_source(&[
         "ast-snippets",

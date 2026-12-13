@@ -256,6 +256,14 @@ fn playwright_directories_reject_only_effective_accessors() {
             matches!(file, "project.ts" | "spread.ts")
         );
     }
+    let error = parse("dynamic.ts")
+        .err()
+        .expect("inherited dynamic testDir");
+    assert!(error.to_string().contains("testDir"), "{error}");
+    let overridden = parse("dynamic-overridden.ts")
+        .unwrap()
+        .into_projects(&root, "dynamic-overridden.ts");
+    assert_eq!(overridden[0].scope.as_deref(), Some("mobile"));
     let projects = parse("restored.ts")
         .unwrap()
         .into_projects(&root, "restored.ts");

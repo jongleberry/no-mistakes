@@ -98,6 +98,9 @@ impl super::Options {
 
     // Validate after applying spreads: a later data property can replace a getter.
     pub(super) fn validate_directory(&self) -> anyhow::Result<()> {
+        if let Some(error) = &self.directory_error {
+            anyhow::bail!("{error}");
+        }
         crate::playwright::playwright_config::validate_directory_accessor(
             self.directory_accessor.as_deref(),
             self.name.as_deref(),

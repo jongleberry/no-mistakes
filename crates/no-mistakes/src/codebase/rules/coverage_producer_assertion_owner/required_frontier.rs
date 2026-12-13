@@ -77,6 +77,10 @@ impl<'a> RequiredFrontier<'a> {
         None
     }
 
+    pub(in super::super) fn has_pending(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
     pub(in super::super) fn record(&mut self, outcome: &Outcome) {
         self.proofs.record(outcome);
     }

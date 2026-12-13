@@ -48,6 +48,7 @@ impl MemberProofs {
         proof.verdict = if outcome.assertion {
             Verdict::Proven
         } else if outcome.unresolved_members
+            || outcome.uncertain_from_memo
             || !outcome.causes.is_empty()
             || !outcome.source_failures.is_empty()
         {

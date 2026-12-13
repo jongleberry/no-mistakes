@@ -1,0 +1,37 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: shared-helper-chain.mts, symbol: sharedChainProducer }
+        - { file: shared-helper-chain.mts, symbol: distinctBoundCallbacksProducer }
+        - { file: shared-helper-chain.mts, symbol: cyclicOwnedSharedProducer }
+        - { file: shared-helper-chain.mts, symbol: cyclicUnownedSharedProducer }
+        - { file: shared-helper-chain.mts, symbol: nestedTableChainProducer }
+        - { file: shared-helper-chain.mts, symbol: cyclicNestedTableProducer }
+        - { file: shared-helper-chain.mts, symbol: uncertainSharedHelperProducer }
+        - { file: shared-helper-chain.mts, symbol: seenMemoHitProducer }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 20
+      producers:
+        - { file: shared-helper-chain.mts, symbol: sharedChainDepthLimited }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 40
+      producers:
+        - { file: shared-helper-chain.mts, symbol: sharedChainNodeLimited }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 5
+      producers:
+        - { file: shared-helper-chain.mts, symbol: shallowAndDeepDepthProducer }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

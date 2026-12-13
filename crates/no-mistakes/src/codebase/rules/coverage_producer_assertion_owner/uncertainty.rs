@@ -33,11 +33,20 @@ pub(super) struct Outcome {
     pub(super) assertion: bool,
     pub(super) missing_members: BTreeSet<NodeId>,
     pub(super) unresolved_members: bool,
+    pub(super) uncertain_from_memo: bool,
     pub(super) causes: BTreeSet<Cause>,
     pub(super) source_failures: BTreeMap<PathBuf, String>,
 }
 
 impl Outcome {
+    pub(super) fn merge_node(&mut self, other: Outcome) {
+        self.assertion |= other.assertion;
+        self.unresolved_members |= other.unresolved_members;
+        self.uncertain_from_memo |= other.uncertain_from_memo;
+        self.causes.extend(other.causes);
+        self.source_failures.extend(other.source_failures);
+    }
+
     pub(super) fn uncertain(&self) -> bool {
         self.missing_members.is_empty()
             && (self.unresolved_members || (!self.assertion && !self.causes.is_empty()))

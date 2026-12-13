@@ -1,7 +1,10 @@
 use super::*;
 #[path = "forwarded_traversal.rs"]
 mod forwarded;
-use forwarded::{Budget, Entry, Frontier, RequiredFrontier, Targets, Visit};
+#[path = "traversal_site.rs"]
+mod site;
+use forwarded::{Budget, Entry, Frontier, RequiredFrontier, Targets, Visit, WalkMemo, WalkTrace};
+use site::visit_site;
 pub(super) use uncertainty::Outcome;
 struct Context<'a, 'f> {
     sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
@@ -17,33 +20,43 @@ pub(super) fn analyze<'f>(
     options: &Options,
     graph: &DepGraph,
     facts: &'f dyn TsFactLookup,
-    site_inputs: (
-        &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
-        &builtins::CallIndex<'f>,
-    ),
-    (contracts, table_paths): (&[ownership::Contract], &table_paths::TablePaths),
+    site_inputs: (&FxHashMap<NodeId, Vec<&ResolvedCallSite>>, &builtins::CallIndex<'f>),
+    contracts_and_paths: (&[ownership::Contract], &table_paths::TablePaths),
 ) -> Outcome {
-    let (sites, calls) = site_inputs;
-    let cx = Context {
-        sites,
-        options,
-        graph,
-        facts,
-        calls,
-        contracts,
-        table_paths,
-    };
+    analyze_counted(root, options, graph, facts, site_inputs, contracts_and_paths, None)
+}
+pub(super) fn analyze_counted<'f>(
+    root: &NodeId,
+    options: &Options,
+    graph: &DepGraph,
+    facts: &'f dyn TsFactLookup,
+    (sites, calls): (&FxHashMap<NodeId, Vec<&ResolvedCallSite>>, &builtins::CallIndex<'f>),
+    (contracts, table_paths): (&[ownership::Contract], &table_paths::TablePaths),
+    mut visits: Option<&mut usize>,
+) -> Outcome {
+    let cx = Context { sites, options, graph, facts, calls, contracts, table_paths };
+    let max_nodes = options.max_nodes.unwrap_or(10000);
     let mut required = RequiredFrontier::default();
-    let root = Visit {
-        node: root.clone(),
-        depth: 0,
-        entry: Entry::default(),
-    };
+    let root = Visit { node: root.clone(), depth: 0, entry: Entry::default() };
     let mut budget = Budget::new(&root);
-    let mut out = walk(&cx, root, &mut budget, &mut required);
+    let mut memo = WalkMemo::default();
+    let (mut out, trace) = walk(&cx, root, &mut budget, &mut required, &memo, visits.as_deref_mut());
     required.record(&out);
+    if required.has_pending() {
+        memo.commit(trace, budget.is_full(max_nodes));
+    }
     while let Some(visit) = required.pop(options, &mut budget, &mut out) {
-        let proof = walk(&cx, visit, &mut budget, &mut required);
+        let proof = match memo.reuse_member(&visit, options, &mut required, &mut budget) {
+            Some(proof) => proof,
+            None => {
+                let (proof, trace) =
+                    walk(&cx, visit, &mut budget, &mut required, &memo, visits.as_deref_mut());
+                if required.has_pending() {
+                    memo.commit(trace, budget.is_full(max_nodes));
+                }
+                proof
+            }
+        };
         required.record(&proof);
         out.unresolved_members |= proof.unresolved_members;
         out.causes.extend(proof.causes);
@@ -57,23 +70,39 @@ fn walk<'a>(
     visit: Visit<'a>,
     budget: &mut Budget<'a>,
     required: &mut RequiredFrontier<'a>,
-) -> Outcome {
+    memo: &WalkMemo<'a>,
+    mut visits: Option<&mut usize>,
+) -> (Outcome, WalkTrace<'a>) {
     let mut out = Outcome::default();
+    let mut trace = WalkTrace::default();
     let mut frontier = Frontier::new(visit);
     while let Some(Visit { node, depth, entry }) = frontier.pop() {
+        if let Some(count) = visits.as_deref_mut() {
+            *count += 1;
+        }
+        let node_id = trace.begin_node((node.clone(), entry.key()), depth);
+        let mut node_out = Outcome::default();
         let file = node.as_file().expect("callable file");
         if unavailable(file, cx.facts) {
-            out.record_source_failure(file, cx.facts);
-            continue;
+            node_out.record_source_failure(file, cx.facts);
+        } else {
+            if generator(&node, cx.facts) {
+                node_out.causes.insert(uncertainty::Cause::Generator(node.clone()));
+            }
+            let node_sites = cx.sites.get(&node).map_or(&[][..], Vec::as_slice);
+            let targets = visit_node(cx, &node, node_sites, entry, &mut node_out);
+            frontier.enqueue(
+                cx,
+                (&node, depth, node_id),
+                targets,
+                (required, budget, memo, &mut trace),
+                (&mut node_out, &mut out),
+            );
         }
-        if generator(&node, cx.facts) {
-            out.causes.insert(uncertainty::Cause::Generator(node.clone()));
-        }
-        let node_sites = cx.sites.get(&node).map_or(&[][..], Vec::as_slice);
-        let targets = visit_node(cx, &node, node_sites, entry, &mut out);
-        frontier.enqueue(cx, (&node, depth), targets, (required, budget), &mut out);
+        trace.finish_node(node_id, &node_out);
+        out.merge_node(node_out);
     }
-    out
+    (out, trace)
 }
 fn visit_node<'a>(
     cx: &Context<'a, '_>,
@@ -85,11 +114,7 @@ fn visit_node<'a>(
     let mut targets = Targets::default();
     let mut live_fs = Vec::new();
     let projections = entry.index_projections();
-    for site in node_sites
-        .iter()
-        .copied()
-        .filter(|site| eligible(site, cx.facts))
-    {
+    for site in node_sites.iter().copied().filter(|site| eligible(site, cx.facts)) {
         let projection = entry.projection(cx, site, &projections, out);
         if let Some((projected, false)) = projection {
             for failed in &projected.failed_sources {
@@ -105,13 +130,7 @@ fn visit_node<'a>(
                 targets.require((cx, node), projected, members, out);
                 continue;
             }
-            visit_site(
-                cx,
-                scope,
-                (&projected.site, true),
-                (&mut targets, &mut live_fs),
-                out,
-            );
+            visit_site(cx, scope, (&projected.site, true), (&mut targets, &mut live_fs), out);
         } else {
             if projection.is_some() {
                 targets.retain_proven_targets(site);
@@ -127,72 +146,4 @@ fn visit_node<'a>(
         }
     }
     targets
-}
-fn visit_site<'a>(
-    cx: &Context<'a, '_>,
-    (node, node_sites, entry): (&NodeId, &[&'a ResolvedCallSite], &Entry<'a>),
-    (site, projected): (&'a ResolvedCallSite, bool),
-    (targets, live_fs): (&mut Targets<'a>, &mut Vec<&'a ResolvedCallSite>),
-    out: &mut Outcome,
-) {
-    for failed in cx.graph.failed_call_sources(site) {
-        out.record_source_failure(failed, cx.facts);
-    }
-    if site
-        .target_nodes()
-        .any(|target| generator(target, cx.facts))
-    {
-        out.dispatch(site, "generator body execution is not modeled");
-        for target in site.target_nodes().filter(|target| generator(target, cx.facts)) {
-            if matches!(target, NodeId::Symbol { file, callable_id: Some(id), .. }
-                if cx.facts.get_ts_facts(file).is_some_and(|f| f.value_flow.initializers.contains_key(id))) {
-                targets.add(target, entry.for_call(cx.graph, site));
-            }
-        }
-        return;
-    }
-    if cx.options.terminal_assertion(site, cx.facts) {
-        out.assertion = true;
-        return;
-    }
-    let modeled = forwarded::model_contracts(cx, node, site, out);
-    for contract in &modeled {
-        targets.add_scoped(&contract.to);
-    }
-    for target in site.target_nodes() {
-        if projected {
-            // This target has no incoming argument proof for its own parameters.
-            targets.add_scoped(target);
-        } else {
-            targets.add(target, entry.for_call(cx.graph, site));
-        }
-    }
-    // External calls remain opaque unless an ownership model or a built-in applies.
-    if let Some(callbacks) = builtins::classify(site, node_sites, cx.calls, cx.facts) {
-        for callback in callbacks.executed {
-            visit_site(
-                cx,
-                (node, node_sites, entry),
-                (callback, false),
-                (targets, live_fs),
-                out,
-            );
-        }
-        for callback in callbacks.unresolved {
-            out.dispatch(
-                site,
-                format!("built-in callback `{callback}` is not statically resolved"),
-            );
-        }
-    } else if site.has_unknown_target() {
-        out.dispatch(site, "callee target is unknown");
-    } else if modeled.is_empty() && external::unmodeled_external(site) {
-        out.dispatch(site, "external call has no ownership model");
-    }
-    if modeled.is_empty() && external::fs_effect(site) {
-        live_fs.push(site);
-        if external::callback_argument(site, cx.facts) {
-            out.dispatch(site, "callback argument execution is not modeled");
-        }
-    }
 }

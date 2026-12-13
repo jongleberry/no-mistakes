@@ -748,5 +748,98 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "shared-helper-chain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "dynamicDispatch",
+              "detail": "callee target is unknown",
+              "file": "shared-helper-chain.mts",
+              "kind": "unresolved-dispatch",
+              "line": 187,
+              "sourceLine": "function uncertainHelper() { dynamicDispatch(); }"
+            }
+          ],
+          "file": "shared-helper-chain.mts",
+          "line": 191,
+          "message": "unanalyzable coverage producer: unresolved dispatch at shared-helper-chain.mts:187 callee `dynamicDispatch` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: shared-helper-chain.mts#uncertainSharedHelperProducer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function uncertainSharedHelperProducer() {",
+          "target": "uncertainSharedHelperProducer"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxDepth=20; last module shared-helper-chain.mts#step18",
+              "file": "shared-helper-chain.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "shared-helper-chain.mts",
+          "line": 115,
+          "message": "unanalyzable coverage producer: traversal limit maxDepth=20; last module shared-helper-chain.mts#step18; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: shared-helper-chain.mts#sharedChainDepthLimited",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function sharedChainDepthLimited() {",
+          "target": "sharedChainDepthLimited"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxDepth=5; last module shared-helper-chain.mts#depthChain2",
+              "file": "shared-helper-chain.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "shared-helper-chain.mts",
+          "line": 131,
+          "message": "unanalyzable coverage producer: traversal limit maxDepth=5; last module shared-helper-chain.mts#depthChain2; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: shared-helper-chain.mts#shallowAndDeepDepthProducer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function shallowAndDeepDepthProducer() {",
+          "target": "shallowAndDeepDepthProducer"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=40; last module shared-helper-chain.mts#step06",
+              "file": "shared-helper-chain.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "shared-helper-chain.mts",
+          "line": 119,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=40; last module shared-helper-chain.mts#step06; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: shared-helper-chain.mts#sharedChainNodeLimited",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function sharedChainNodeLimited() {",
+          "target": "sharedChainNodeLimited"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared-helper-chain.mts",
+          "line": 139,
+          "message": "runner table members have no reachable assertion owner (shared-helper-chain.mts#invoke); call an assertion-bearing helper from each member: shared-helper-chain.mts#distinctBoundCallbacksProducer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function distinctBoundCallbacksProducer() {",
+          "target": "distinctBoundCallbacksProducer"
+        },
+        {
+          "file": "shared-helper-chain.mts",
+          "line": 158,
+          "message": "runner table members have no reachable assertion owner (shared-helper-chain.mts#emptyCycA, shared-helper-chain.mts#emptyCycB); call an assertion-bearing helper from each member: shared-helper-chain.mts#cyclicUnownedSharedProducer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function cyclicUnownedSharedProducer() {",
+          "target": "cyclicUnownedSharedProducer"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

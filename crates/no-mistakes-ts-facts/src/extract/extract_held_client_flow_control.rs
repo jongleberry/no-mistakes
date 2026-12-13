@@ -2,10 +2,10 @@ use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::{clone_at, extend, flush, reset_at, union_holds, Hold};
 use oxc_ast::ast::{Statement, SwitchStatement};
+use oxc_span::GetSpan;
 
 #[path = "extract_held_client_loop_head.rs"]
 mod loop_head;
-use oxc_span::GetSpan;
 
 impl Flow<'_> {
     pub(super) fn control(
@@ -75,8 +75,8 @@ impl Flow<'_> {
         };
         let end = stmt.span().end;
         let always_enters = matches!(stmt, Statement::DoWhileStatement(_));
-        self.initialize_loop(stmt, active);
-        self.cover_until(active, body.span().start);
+        let testless = matches!(stmt, Statement::ForStatement(stmt) if stmt.test.is_none());
+        self.initialize_loop(stmt, active, exits, body.span().start);
         let mut next = clone_at(active, body.span().start);
         let mut paths = Exits::default();
         self.iteration_target(stmt, &mut next, body.span().start);
@@ -92,19 +92,23 @@ impl Flow<'_> {
         });
         let repeats = completed || continued || continued_label;
         if repeats {
+            self.loop_update(stmt, &mut next, exits);
             self.revisit_loop(stmt, body, active, &next);
         }
         if let Statement::DoWhileStatement(stmt) = stmt {
             next = reset_at(next, stmt.test.span().start);
             self.cover_until(&mut next, stmt.test.span().end);
         }
-        if !always_enters {
+        if testless {
+            // Only a break reaches the next statement.
+            next.clear();
+        } else if !always_enters {
             next = union_holds(next, std::mem::take(active), end);
         }
         let broke = take_join(&mut next, &mut paths, Exit::Break(None), end);
         exits.append(paths, end);
         *active = reset_at(next, end);
-        !always_enters || repeats || broke
+        broke || (!testless && (!always_enters || repeats))
     }
 
     fn revisit_loop(

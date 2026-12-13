@@ -110,3 +110,35 @@ export async function assigned(others) {
   }
   client.release();
 }
+
+export async function updates(more) {
+  for (const client = await pool.connect(); more(); await pool.query("select 16")) {
+    await client.query("select 17");
+  }
+}
+
+export async function releasedUpdate(more) {
+  for (const client = await pool.connect(); more(); await pool.query("select 18")) {
+    client.release();
+    continue;
+  }
+}
+
+export async function testThrows(more) {
+  try {
+    for (const client = await pool.connect(); more();) {
+      client.release();
+      break;
+    }
+  } catch {
+    await pool.query("select 19");
+  }
+}
+
+export async function testless() {
+  for (const client = await pool.connect();;) {
+    client.release();
+    break;
+  }
+  await pool.query("select 20");
+}

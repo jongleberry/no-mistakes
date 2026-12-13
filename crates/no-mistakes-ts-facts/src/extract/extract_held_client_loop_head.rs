@@ -1,6 +1,7 @@
-use super::{Flow, Hold};
+use super::{reset_at, Exit, Exits, Flow, Hold};
 use crate::extract::extract_held_client_flow::lexical_names;
 use oxc_ast::ast::{ForStatementInit, ForStatementLeft, Statement, VariableDeclaration};
+use oxc_span::GetSpan;
 
 fn initializer<'a>(stmt: &'a Statement<'a>) -> Option<&'a VariableDeclaration<'a>> {
     let Statement::ForStatement(stmt) = stmt else {
@@ -29,9 +30,45 @@ pub(super) fn names<'a>(stmt: &'a Statement<'a>) -> Vec<&'a str> {
 }
 
 impl Flow<'_> {
-    pub(super) fn initialize_loop(&mut self, stmt: &Statement<'_>, active: &mut Vec<Hold>) {
+    pub(super) fn initialize_loop(
+        &mut self,
+        stmt: &Statement<'_>,
+        active: &mut Vec<Hold>,
+        exits: &mut Exits,
+        body_start: u32,
+    ) {
         if let Some(decl) = initializer(stmt) {
             self.declaration(active, decl);
+        }
+        let mut end = body_start;
+        if let Statement::ForStatement(stmt) = stmt {
+            if self.track_throws && stmt.test.is_some() {
+                exits.add(Exit::Throw, active, stmt.span.start);
+            }
+            if let Some(update) = &stmt.update {
+                end = update.span().start;
+            }
+        }
+        self.cover_until(active, end);
+    }
+
+    // The update is written before the body but runs only on fallthrough
+    // or continue, with the bindings and checkouts left by that iteration.
+    pub(super) fn loop_update(
+        &mut self,
+        stmt: &Statement<'_>,
+        next: &mut Vec<Hold>,
+        exits: &mut Exits,
+    ) {
+        let Statement::ForStatement(stmt) = stmt else {
+            return;
+        };
+        if self.track_throws && (stmt.test.is_some() || stmt.update.is_some()) {
+            exits.add(Exit::Throw, next, stmt.span.end);
+        }
+        if let Some(update) = &stmt.update {
+            *next = reset_at(std::mem::take(next), update.span().start);
+            self.cover_until(next, update.span().end);
         }
     }
 

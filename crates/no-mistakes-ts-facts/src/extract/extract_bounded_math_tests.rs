@@ -151,7 +151,10 @@ fn module_sql_tag_aliases_allow_post_init_and_reject_tdz_calls() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-tag-and-mapper/sql-tag-init.mts"
     );
-    assert_eq!(unbounded_read_lines(source), [45, 53, 65, 72, 80, 87, 102]);
+    assert_eq!(
+        unbounded_read_lines(source),
+        [45, 53, 65, 72, 81, 90, 97, 112, 119]
+    );
 }
 
 #[test]
@@ -161,7 +164,7 @@ fn chunk_mappers_preserve_normalized_reassignments_and_exclusive_branches() {
     );
     assert_eq!(
         unbounded_read_lines(source),
-        [37, 42, 49, 53, 58, 102, 108, 116, 133]
+        [37, 42, 46, 51, 60, 64, 69, 113, 119, 127, 134, 139, 154]
     );
 }
 

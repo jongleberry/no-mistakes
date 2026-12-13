@@ -101,6 +101,12 @@ fn statement_function_decl<'a>(statement: &'a Statement<'a>) -> Option<&'a Funct
             Declaration::FunctionDeclaration(func) => Some(func.as_ref()),
             _ => None,
         },
+        Statement::ExportDefaultDeclaration(export) => match &export.declaration {
+            oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
+                Some(func.as_ref())
+            }
+            _ => None,
+        },
         _ => None,
     }
 }

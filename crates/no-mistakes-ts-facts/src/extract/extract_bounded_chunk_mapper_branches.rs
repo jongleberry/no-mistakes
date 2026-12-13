@@ -22,6 +22,7 @@ impl MapperReads<'_, '_> {
         if let Some((root, true)) = chunk_assignment_root(&assignment.left) {
             let binding = binding_offset(self.spans, root.span.start);
             if self.state.parameters.contains(&binding)
+                || self.state.derived.contains(&binding)
                 || self.state.element_aliases.contains_key(&binding)
             {
                 self.state

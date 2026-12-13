@@ -73,6 +73,16 @@ for (let i = 0; i < topIds.length; i += CAP) {
 }
 
 void hoistedCalledBeforeInit(['a']);
+void hoistedDefaultBeforeInit(['a']);
+
+async function destructuringDefaultBeforeInit(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);
+  }
+}
+const [_startup = destructuringDefaultBeforeInit(['a'])] = [] as Promise<void>[];
+void _startup;
 
 export async function forwardChainedControl(ids: string[]) {
   for (let i = 0; i < ids.length; i += CAP) {
@@ -97,6 +107,13 @@ const chainedTag = tag;
 void calledAfterInit(['a']);
 
 async function hoistedCalledBeforeInit(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);
+  }
+}
+
+export default async function hoistedDefaultBeforeInit(ids: string[]) {
   for (let i = 0; i < ids.length; i += CAP) {
     const chunk = ids.slice(i, i + CAP);
     await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);

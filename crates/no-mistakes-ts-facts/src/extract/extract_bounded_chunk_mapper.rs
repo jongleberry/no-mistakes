@@ -132,6 +132,7 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
                 source
                     .filter(|binding| {
                         self.state.parameters.contains(binding)
+                            || self.state.derived.contains(binding)
                             || self.state.element_aliases.contains_key(binding)
                     })
                     .map(|binding| self.element_origin(binding)),
@@ -161,6 +162,23 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
         let nested = std::mem::replace(&mut self.nested, true);
         walk::walk_arrow_function_expression(self, function);
         self.nested = nested;
+    }
+
+    fn visit_logical_expression(&mut self, logical: &oxc_ast::ast::LogicalExpression<'a>) {
+        self.visit_expression(&logical.left);
+        let after_left = self.state.clone();
+        self.visit_expression(&logical.right);
+        self.state = join_provenance(&after_left, &self.state);
+    }
+
+    fn visit_conditional_expression(&mut self, branch: &oxc_ast::ast::ConditionalExpression<'a>) {
+        self.visit_expression(&branch.test);
+        let before = self.state.clone();
+        self.visit_expression(&branch.consequent);
+        let cons = self.state.clone();
+        self.state = before;
+        self.visit_expression(&branch.alternate);
+        self.state = join_provenance(&cons, &self.state);
     }
 
     fn visit_sequence_expression(&mut self, sequence: &oxc_ast::ast::SequenceExpression<'a>) {

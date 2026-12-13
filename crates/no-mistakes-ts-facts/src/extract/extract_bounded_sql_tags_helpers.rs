@@ -3,10 +3,10 @@ fn is_passive_top_level_statement(statement: &Statement<'_>) -> bool {
         return true;
     }
     if let Some(decl) = statement_var_decl(statement) {
-        return decl
-            .declarations
-            .iter()
-            .all(|d| d.init.as_ref().is_none_or(is_passive_module_init));
+        return decl.declarations.iter().all(|d| {
+            binding_identifier_name(&d.id).is_some()
+                && d.init.as_ref().is_none_or(is_passive_module_init)
+        });
     }
     matches!(
         statement,

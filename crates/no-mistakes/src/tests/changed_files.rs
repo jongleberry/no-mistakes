@@ -81,7 +81,7 @@ pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<Chan
         }
     }
 
-    let has_explicit_files = !args.changed_file.is_empty() || args.changed_files.is_some();
+    let has_explicit_files = !manual_files.is_empty();
 
     if let Some(ref base) = args.base {
         let head = args.head.as_deref().unwrap_or("HEAD");

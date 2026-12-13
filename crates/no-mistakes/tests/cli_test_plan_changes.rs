@@ -171,6 +171,43 @@ fn invalid_changes_input_runs_the_full_discovered_suite_despite_plan_limits() {
 }
 
 #[test]
+fn empty_changed_files_list_preserves_git_failure() {
+    let fixture = fixture();
+    let list = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/tests-plan-from-git-diff")
+        .join("stream-ambiguous-deletion/initial/a b/empty.txt");
+    for extra in [&[][..], &["--diff-stdin"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .env("GIT_CEILING_DIRECTORIES", fixture.path().parent().unwrap())
+            .args(["tests", "plan", "vitest", "--root"])
+            .arg(fixture.path())
+            .args(["--json", "--base", "missing", "--changed-files"])
+            .arg(&list)
+            .args(extra)
+            .output()
+            .unwrap();
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "{extra:?}: {error}");
+        assert!(error.contains("[git-not-a-repository]"), "{error}");
+        assert!(output.stdout.is_empty());
+    }
+}
+
+#[test]
+fn explicit_paths_still_select_tests_on_git_failure() {
+    let fixture = fixture();
+    let list = fixture.path().join("reports/changed-files.txt");
+    for [flag, path] in [
+        ["--changed-files", list.to_str().unwrap()],
+        ["--changed-file", "src/example.ts"],
+    ] {
+        let args = ["--base", "missing", flag, path];
+        let report = plan(fixture.path(), "1", &args);
+        assert_eq!(selected_files(&report), ["tests/example.test.ts"]);
+    }
+}
+
+#[test]
 fn changes_rejects_direct_test_owner_mode() {
     let fixture = fixture();
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))

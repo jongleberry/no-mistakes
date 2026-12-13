@@ -34,6 +34,7 @@ rules:
       maxDepth: 5
       producers:
         - { file: shared-helper-chain.mts, symbol: shallowAndDeepDepthProducer }
+        - { file: shared-helper-chain.mts, symbol: coveredTableFreePathsProducer }
       assertions: [{ module: 'node:assert/strict', export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository

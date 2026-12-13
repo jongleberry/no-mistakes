@@ -244,6 +244,10 @@ fn traversal_memo_preserves_depth_bindings_cycles_and_nested_tables() {
         run_producer(&graph, &facts, "shorterPathNestedTableProducer", Some(8), None);
     assert_eq!(nested_short.missing_members.len(), 1);
     assert!(!nested_short.uncertain());
+
+    let (cov_free, _) =
+        run_producer(&graph, &facts, "coveredTableFreePathsProducer", Some(5), None);
+    assert!(cov_free.assertion && cov_free.missing_members.is_empty() && !cov_free.uncertain());
 }
 
 #[test]
@@ -263,6 +267,7 @@ fn differential_memo_matches_unmemoized_across_depths_and_budgets() {
         ("shared-helper-chain.mts", "depthCutoffShorterPathOwned"),
         ("shared-helper-chain.mts", "depthCutoffShorterPathUnowned"),
         ("shared-helper-chain.mts", "shorterPathNestedTableProducer"),
+        ("shared-helper-chain.mts", "coveredTableFreePathsProducer"),
         ("review-table-proofs.mts", "equivalentMemberProofs"),
         ("review-table-proofs.mts", "shallowerMemberProof"),
         ("review-table-proofs.mts", "tooDeepMemberProof"),

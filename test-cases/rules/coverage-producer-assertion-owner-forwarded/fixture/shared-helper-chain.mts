@@ -305,3 +305,22 @@ export function shorterPathNestedTableProducer() {
   zShortNestedHelper();
   for (const runner of shortNestedTable["both"]) invoke(runner);
 }
+
+// Table-free covered descendants reached via seen, deeper-than-max-hops, and over-depth paths.
+function covFreeC() { equal(1, 1); }
+function covFreeB() { covFreeC(); }
+function covFreeA() { covFreeB(); }
+function covFreeSeen() { covFreeA(); }
+function covFreeMid2() { covFreeB(); covFreeC(); }
+function covFreeMid1() { covFreeMid2(); }
+function covFreeOver3() { covFreeC(); }
+function covFreeOver2() { covFreeOver3(); }
+function covFreeOver1() { covFreeOver2(); }
+function covFreeM1() { covFreeA(); }
+function covFreeM2() { covFreeA(); covFreeSeen(); covFreeMid1(); }
+function covFreeM3() { covFreeA(); covFreeOver1(); }
+function covFreeM4() { covFreeA(); }
+const covFreeTable = { all: [covFreeM1, covFreeM2, covFreeM3, covFreeM4] } as const;
+export function coveredTableFreePathsProducer() {
+  for (const runner of covFreeTable["all"]) invoke(runner);
+}

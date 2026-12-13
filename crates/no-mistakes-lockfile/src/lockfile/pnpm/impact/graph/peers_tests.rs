@@ -50,3 +50,26 @@ fn peer_references_keep_exact_workspace_and_nested_context() {
         assert!(impact.optional_names.is_empty(), "{case}");
     }
 }
+
+#[test]
+fn parent_changes_do_not_seed_an_unchanged_child_in_another_workspace() {
+    for case in ["upgrade", "first"] {
+        let load = |side| {
+            fixture_text(format!(
+                "fixtures/test-plan/pnpm-impact/peer-{case}-{side}.yaml"
+            ))
+        };
+        let old = load("old");
+        let new = load("new");
+        for (before, after) in [(&old, &new), (&new, &old)] {
+            let impact = plan_impact(before, after, []);
+            let expected = if case == "upgrade" {
+                vec!["adapter", "engine"]
+            } else {
+                vec!["engine"]
+            };
+            assert_eq!(impact.names, expected, "{case}");
+            assert!(impact.optional_names.is_empty(), "{case}: {impact:?}");
+        }
+    }
+}

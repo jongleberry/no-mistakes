@@ -38,7 +38,14 @@ pub(super) fn collect_changes(
     pairs: &super::pairs::Matches,
 ) {
     let reverse = &mut graph.reverse;
-    let mut roots = Vec::new();
+    // v9 package metadata belongs to the base locator, independently of
+    // whether the snapshot shares its key or carries a peer suffix.
+    let mut roots: BTreeSet<_> = graph
+        .metadata
+        .iter()
+        .filter(|(key, value)| other.metadata.get(*key) != Some(*value))
+        .map(|(key, _)| key)
+        .collect();
     for (key, records) in &graph.records {
         if other.records.get(key) == Some(records) {
             continue;
@@ -66,7 +73,7 @@ pub(super) fn collect_changes(
             }
         }
         if !matched {
-            roots.push(key);
+            roots.insert(key);
         }
     }
     changes.extend(roots.into_iter().map(|key| ChangedLocator {

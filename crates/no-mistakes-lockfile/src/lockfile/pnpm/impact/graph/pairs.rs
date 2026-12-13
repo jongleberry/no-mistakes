@@ -38,22 +38,25 @@ pub(super) fn references(
         }
     }
     let mut pairs = References::default();
+    let mut visited = BTreeSet::new();
     while let Some((left, right)) = pending.pop_front() {
-        if left.name != right.name
-            || left.version != right.version
-            || !pairs
+        if left.name != right.name || !visited.insert((left.clone(), right.clone())) {
+            continue;
+        }
+        // An upgraded parent remains a change root, but its dependency slots
+        // still pair children whose only difference is a peer binding.
+        if left.version == right.version {
+            pairs
                 .forward
                 .entry(left.clone())
                 .or_default()
-                .insert(right.clone())
-        {
-            continue;
+                .insert(right.clone());
+            pairs
+                .backward
+                .entry(right.clone())
+                .or_default()
+                .insert(left.clone());
         }
-        pairs
-            .backward
-            .entry(right.clone())
-            .or_default()
-            .insert(left.clone());
         let (Some(a), Some(b)) = (old.records.get(&left), new.records.get(&right)) else {
             continue;
         };

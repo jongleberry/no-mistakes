@@ -30,6 +30,7 @@ pub(super) fn changed_locator_closures(
 
 #[derive(Default)]
 struct LocatorGraph {
+    metadata: BTreeMap<PnpmLocator, serde_yaml::Value>,
     records: BTreeMap<PnpmLocator, Vec<serde_yaml::Value>>,
     reverse: BTreeMap<PnpmLocator, BTreeSet<PnpmLocator>>,
 }
@@ -50,11 +51,15 @@ fn locator_graph(content: &str) -> LocatorGraph {
             let Some(parent) = locator_from_key(&yaml_key_to_string(key)) else {
                 continue;
             };
-            graph
-                .records
-                .entry(parent.clone())
-                .or_default()
-                .push(value.clone());
+            if section == "packages" && root.get("snapshots").is_some() {
+                graph.metadata.insert(parent.clone(), value.clone());
+            } else {
+                graph
+                    .records
+                    .entry(parent.clone())
+                    .or_default()
+                    .push(value.clone());
+            }
             if section == "snapshots" {
                 add_snapshot_base_package_edge(&mut graph, &parent);
             }
@@ -64,10 +69,7 @@ fn locator_graph(content: &str) -> LocatorGraph {
     graph
 }
 
-/// pnpm v9 stores the resolved package record without peer context under
-/// `packages`, then stores each peer-specific resolution under `snapshots`.
-/// A base package change therefore affects every peer-context snapshot that
-/// resolves that base package.
+/// In v9 each peer-specific snapshot depends on its base package metadata.
 fn add_snapshot_base_package_edge(graph: &mut LocatorGraph, snapshot: &PnpmLocator) {
     if snapshot.peer_context.is_empty() {
         return;
@@ -129,8 +131,8 @@ fn locator_from_key(key: &str) -> Option<PnpmLocator> {
 }
 
 fn peer_context(key: &str, name: &str, version: &str) -> String {
-    if let Some((_, context)) = key.split_once('(') {
-        return format!("({context}");
+    if let Some(start) = key.find('(') {
+        return key[start..].to_string();
     }
     // pnpm v5/v6 encode peer contexts as `/name/version_peer@version`.
     key.strip_prefix('/')

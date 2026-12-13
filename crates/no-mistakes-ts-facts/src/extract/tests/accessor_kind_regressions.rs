@@ -323,6 +323,7 @@ fn static_spread_skips_proto_setter_and_marks_spread_getters_uncertain() {
          function spreadPairedAccessor() { ({ set value(_next: number) {}, ...{ get value() { return 1 }, set value(_next: number) {} } })['value'] = 1; }\n\
          function spreadSetterOnlyOverwrites() { ({ set value(_next: number) {}, ...{ set value(_next: number) {} } })['value'] = 1; }\n\
          function nestedSpreadGetter() { ({ get value() { return 0 }, ...{ ...{ get other() { return 1 } }, value: 0 } })['value']; }\n\
+         function dynamicKeySpreadOverwrites(key: string) { ({ set value(_next: number) {}, ...{ value: 0 } })[key] = 1; }\n\
          function spreadDataOverwrites() { ({ get value() { return 0 }, ...{ value: 0 } })['value']; }",
     );
     let callers: std::collections::BTreeSet<_> = facts

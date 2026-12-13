@@ -133,3 +133,28 @@ fn root_entry_remains_a_fallback_when_exports_has_no_root_target() {
         Some(PathBuf::from("/repo/packages/api/index.mts"))
     );
 }
+
+#[test]
+fn import_root_entry_preserves_the_package_entry_fallback() {
+    let package = WorkspacePackage {
+        name: "@x/api".to_string(),
+        dir: PathBuf::from("/repo/packages/api"),
+        entry: Some(PathBuf::from("/repo/packages/api/index.mts")),
+        exports: Some(serde_json::json!({
+            ".": {
+                "import": "./missing.mjs",
+                "require": "./missing.cjs"
+            }
+        })),
+        imports: None,
+    };
+
+    assert_eq!(
+        package.root_base_for_load(WorkspaceLoadKind::Import),
+        Some(PathBuf::from("/repo/packages/api/index.mts"))
+    );
+    assert_eq!(
+        package.root_base_for_load(WorkspaceLoadKind::Require),
+        Some(PathBuf::from("/repo/packages/api/missing.cjs"))
+    );
+}

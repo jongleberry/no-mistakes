@@ -640,10 +640,10 @@ Literal dynamic workspace imports retain `dynamic-import` or
 `conditional-dynamic-import` according to execution reachability, including
 wildcard package `exports` and package `#imports`. Their workspace target also
 has a `workspace` edge. Static, type-only, and dynamic `import()` operations
-select the `import` export condition, while literal `require()` and
-`require.resolve()` select the `require` condition before the shared fallback
-chain. Import-only forward walks and canonical reverse queries use the same
-prepared visible target; computed specifiers emit no edge.
+use the export-condition order `import` → `default` → `require` → `types`;
+literal `require()` and `require.resolve()` use `require` → `default` →
+`import` → `types`. Import-only forward walks and canonical reverse queries
+use the same prepared visible target; computed specifiers emit no edge.
 
 Synchronous inline arrows, function expressions, and returned helpers retain their enclosing
 invocation context when resolving supplied receiver arguments and defaults. A

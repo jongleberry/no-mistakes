@@ -53,7 +53,7 @@ fn unknown_search_path_blocks_unqualified_references_and_preserves_qualified_cha
             (16, None, &[Cat::Indexes]),
             (17, None, &[Cat::Indexes, Cat::Constraints]),
             (18, None, &[Cat::Constraints, Cat::Indexes]),
-            (19, None, &[Cat::Columns]),
+            (19, None, &[Cat::ColumnComments]),
             (20, None, &[Cat::Constraints]),
             (21, None, &[Cat::Rls]),
             (22, None, &[Cat::Rls]),

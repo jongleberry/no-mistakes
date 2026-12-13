@@ -5,6 +5,10 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 A table, column, view, or materialized view is reported when its schema
 comment is missing or shorter than `minLength`.
 
+For `objects: [table]`, a missing `LIKE` source alone leaves the destination
+table comment check usable. For `objects: [column]`, resolve missing columns
+and uncertain column comments. Ordering snapshots cannot prove comment text.
+
 The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
 `projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
 connection supplies facts only in categories that replay leaves unknown.

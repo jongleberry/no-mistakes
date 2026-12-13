@@ -65,6 +65,10 @@ fn copy_like(
     for (unknown, category) in [
         (missing(Cat::Columns), Cat::Columns),
         (
+            like.comments && missing(Cat::ColumnComments),
+            Cat::ColumnComments,
+        ),
+        (
             (like.constraints && missing(Cat::Constraints))
                 || (like.indexes && missing(Cat::Indexes)),
             Cat::Constraints,
@@ -98,6 +102,7 @@ fn copy_like(
             }
             column.generated_provenance = column.generated_provenance.filter(|_| like.generated);
             column.identity = column.identity.filter(|_| like.identity);
+            column.comment_uncertain &= like.comments;
             column.comment = column.comment.filter(|_| like.comments);
             column.comment_provenance = column.comment.as_ref().map(|_| provenance.clone());
             column.comment_removed_at = None;

@@ -7,6 +7,10 @@ foreign key, index, or cascade. A reviewed `allow` entry keeps the few arrays
 an external protocol defines. `uuid[]` is never allowlisted: each reference
 belongs in a child row.
 
+With `unanalyzable: error`, a conditional `COMMENT ON TABLE` or `COMMENT ON COLUMN`
+alone does not require a catalog. Supply type evidence if the column inventory
+or element type is unknown.
+
 The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
 `projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
 connection supplies facts only in categories that replay leaves unknown.

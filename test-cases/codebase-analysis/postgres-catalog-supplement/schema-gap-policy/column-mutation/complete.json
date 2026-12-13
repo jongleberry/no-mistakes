@@ -1,0 +1,16 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1, "comment": "identifier" },
+        "stable": { "dataType": "bigint", "nullable": true, "ordinalPosition": 2 },
+        "short_note": { "dataType": "bigint", "nullable": true, "ordinalPosition": 3, "comment": "x" },
+        "restored": { "dataType": "bigint", "nullable": true, "ordinalPosition": 4 }
+      }
+    }
+  }
+}

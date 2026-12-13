@@ -134,7 +134,10 @@ impl MigrationLocations {
                     );
                 }
             }
-            Category::Partitions | Category::Rls => {}
+            Category::Partitions
+            | Category::Rls
+            | Category::TableComments
+            | Category::ColumnComments => {}
         }
     }
 }

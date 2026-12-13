@@ -76,7 +76,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": [
         "PostgreSQL catalog conflict table:public.invoices (relationKind), lagging-02-uncatalogued.sql:1: migration value \"table\", catalog value null",
         "PostgreSQL catalog conflict table:public.opaque_notes (relationKind), lagging-03-opaque.sql:1: migration value \"table\", catalog value null",
-        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }

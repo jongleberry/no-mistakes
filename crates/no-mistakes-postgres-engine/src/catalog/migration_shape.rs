@@ -134,7 +134,7 @@ impl SchemaCatalog {
                     continue;
                 };
                 if !resolved.get(key).is_some_and(|set| set.contains(&category)) {
-                    if category == Category::Columns {
+                    if category == Category::ColumnComments {
                         locations.record_uncertain_comments(&table, relation);
                     }
                     locations

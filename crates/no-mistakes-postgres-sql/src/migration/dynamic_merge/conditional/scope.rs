@@ -80,9 +80,16 @@ pub(super) fn conditional_scope(
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
             OpaqueTablePresence::None,
         ),
-        Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } => {
-            (Some(table), vec![Cat::Columns], OpaqueTablePresence::None)
-        }
+        Kind::CommentTable { table, .. } => (
+            Some(table),
+            vec![Cat::TableComments],
+            OpaqueTablePresence::None,
+        ),
+        Kind::CommentColumn { table, .. } => (
+            Some(table),
+            vec![Cat::ColumnComments],
+            OpaqueTablePresence::None,
+        ),
         Kind::DropTable {
             table,
             cascade: false,

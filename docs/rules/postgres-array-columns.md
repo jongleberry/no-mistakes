@@ -6,6 +6,9 @@ Use this rule when migrations should avoid `text[]` tag lists or `uuid[]`
 reference lists. A child table or an enum keeps the values queryable. OAuth
 scopes and similar protocol fields stay, with a reason on the allow entry.
 
+A conditional table or column comment cannot change a column type. Strict replay
+can still check arrays when only comment text is uncertain.
+
 ## What it catches/requires
 
 The rule reads schema facts replayed from configured migration SQL; when migration evidence is absent or incomplete, a saved catalog or live connection can supply the missing facts.

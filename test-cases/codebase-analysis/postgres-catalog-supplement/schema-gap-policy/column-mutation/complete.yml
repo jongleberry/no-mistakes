@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: [01_tables.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]
+      schemaCatalogPath: complete.json
+unanalyzable: error

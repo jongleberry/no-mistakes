@@ -59,10 +59,10 @@ fn ordering_partial_gaps_survive_only_for_facet_dependent_rules() {
     let mut columns_rule = rule("postgres-required-comments");
     columns_rule.options = serde_yaml::from_str("objects: [table, column]").unwrap();
     assert!(finding(&columns_rule, &ordering_gap(Category::Columns)).is_some());
-    // Comment state is filed under the columns coverage bucket, so table-only
-    // applications still fail on unresolved column-category gaps, but not on
-    // gaps ordering evidence already covers.
-    assert!(finding(&rule("postgres-required-comments"), &gap(Category::Columns)).is_some());
+    let tables = rule("postgres-required-comments");
+    assert!(finding(&tables, &gap(Category::Columns)).is_none());
+    assert!(finding(&tables, &gap(Category::ColumnComments)).is_none());
+    assert!(finding(&tables, &gap(Category::TableComments)).is_some());
     assert!(finding(
         &rule("postgres-required-comments"),
         &ordering_gap(Category::Columns)

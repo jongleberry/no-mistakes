@@ -16,23 +16,7 @@ pub(crate) fn is_shape_rule(rule: &str) -> bool {
     )
 }
 
-/// Whether a postgres-required-comments application checks column comments.
-/// The default object selection is table-only, so only an explicit `column`
-/// entry makes the scan consume column evidence.
-pub(in crate::codebase::postgres::catalog_checks) fn checks_column_comments(
-    rule: &crate::config::v2::schema::RuleDef,
-) -> bool {
-    rule.rule == "postgres-required-comments"
-        && rule
-            .options
-            .get("objects")
-            .and_then(serde_yaml::Value::as_sequence)
-            .is_some_and(|objects| {
-                objects
-                    .iter()
-                    .any(|object| object.as_str() == Some("column"))
-            })
-}
+use super::comment_evidence::{categories, checks_column_comments};
 
 /// The coverage categories each shape rule's scan actually consumes. Strict
 /// replay gap selection and the incomplete-evidence warning share this mapping
@@ -49,12 +33,8 @@ pub(in crate::codebase::postgres::catalog_checks) fn consumed_categories(
         "postgres-key-column-types" => {
             &[Category::Columns, Category::Constraints, Category::Indexes]
         }
-        // Comment state is filed under the columns coverage bucket, so even a
-        // table-only application consumes column-category gaps: a conditional
-        // comment mutation must fail strict replay for it either way.
-        "postgres-status-with-lifecycle-timestamps" | "postgres-required-comments" => {
-            &[Category::Columns, Category::Partitions]
-        }
+        "postgres-required-comments" => categories(rule),
+        "postgres-status-with-lifecycle-timestamps" => &[Category::Columns, Category::Partitions],
         "postgres-object-naming" => &[
             Category::Columns,
             Category::Partitions,
@@ -140,17 +120,8 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
             rule.rule
         ));
     }
-    let unresolved_view_presence = catalog.has_unobserved_view_moves()
-        && rule.rule == "postgres-required-comments"
-        && rule
-            .options
-            .get("objects")
-            .and_then(serde_yaml::Value::as_sequence)
-            .is_some_and(|objects| {
-                objects
-                    .iter()
-                    .any(|object| matches!(object.as_str(), Some("view" | "materialized-view")))
-            });
+    let unresolved_view_presence =
+        catalog.has_unobserved_view_moves() && super::comment_evidence::checks_views(rule);
     // Ordering-coverage evidence resolves names and types but never comments
     // or enum definitions, so rules needing those facets stay incomplete.
     let ordering_partial = catalog.shape_has_ordering_columns()

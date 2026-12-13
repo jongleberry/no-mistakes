@@ -1,0 +1,113 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "column": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "column-supplied": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: column:items.restored: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint, stable bigint, short_note bigint, restored bigint);",
+          "target": "column:items.restored"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: column:items.stable: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint, stable bigint, short_note bigint, restored bigint);",
+          "target": "column:items.stable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "like": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "table-supplied": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "view": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_views.sql",
+          "line": 13,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional ALTER VIEW statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "ALTER VIEW IF EXISTS v2 SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_views.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional view statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "EXECUTE 'CREATE VIEW second.v2 AS SELECT 1 AS id';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

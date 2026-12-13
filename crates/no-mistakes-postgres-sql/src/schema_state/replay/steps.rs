@@ -45,9 +45,9 @@ fn direct_categories(kind: &Kind) -> &'static [Cat] {
         | Kind::AttachIndex(_)
         | Kind::OpaqueIndex { .. }
         | Kind::DropIndex { .. } => &[Cat::Indexes],
-        Kind::SetColumnDefault { .. } | Kind::CommentColumn { .. } | Kind::CommentTable { .. } => {
-            &[Cat::Columns]
-        }
+        Kind::SetColumnDefault { .. } => &[Cat::Columns],
+        Kind::CommentColumn { .. } => &[Cat::ColumnComments],
+        Kind::CommentTable { .. } => &[Cat::TableComments],
         Kind::AddColumn { .. }
         | Kind::AddConstraint { .. }
         | Kind::AddColumnIdentity { .. }

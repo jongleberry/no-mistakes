@@ -24,6 +24,16 @@ pub(super) fn fill(target: &mut SnapshotTable, observed: &SnapshotTable, categor
                 .physical_partition
                 .clone_from(&observed.physical_partition);
         }
+        Category::TableComments => target.comment.clone_from(&observed.comment),
+        Category::ColumnComments => {
+            if let (Some(columns), Some(rows)) = (&mut target.columns, &observed.columns) {
+                for (name, column) in columns {
+                    if let Some(row) = rows.get(name) {
+                        column.comment.clone_from(&row.comment);
+                    }
+                }
+            }
+        }
         Category::Rls => {}
     }
 }

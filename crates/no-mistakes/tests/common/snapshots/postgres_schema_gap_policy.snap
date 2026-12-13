@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
   "advise": {
@@ -1634,34 +1633,15 @@ assertion_line: 189
     }
   },
   "view-move-multi-candidate": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "01_views.sql",
-          "line": 13,
-          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional ALTER VIEW statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
-          "rule": "postgres-required-comments",
-          "sourceLine": "ALTER VIEW IF EXISTS v2 SET SCHEMA archive;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "01_views.sql",
-          "line": 8,
-          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional view statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
-          "rule": "postgres-required-comments",
-          "sourceLine": "EXECUTE 'CREATE VIEW second.v2 AS SELECT 1 AS id';",
-          "target": "unanalyzable"
-        }
-      ],
-      "warnings": [
-        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
-      ]
+      "rules": [],
+      "warnings": []
     }
   }
 }

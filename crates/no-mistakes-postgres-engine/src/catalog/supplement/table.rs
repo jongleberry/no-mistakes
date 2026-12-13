@@ -18,11 +18,8 @@ pub(super) fn merge(
     omitted_partition_leaf: bool,
     conflicts: &mut Vec<CatalogConflict>,
 ) -> BTreeSet<Category> {
-    let relation_name = format!(
-        "{}.{}",
-        pg_quote_ident(&relation.schema),
-        pg_quote_ident(&relation.name)
-    );
+    let schema = pg_quote_ident(&relation.schema);
+    let relation_name = format!("{schema}.{}", pg_quote_ident(&relation.name));
     let mut context = Comparison::new(relation_name, conflicts);
     let candidate_kind = candidate
         .map(|table| effective_kind(&table.relation_kind))
@@ -60,18 +57,19 @@ pub(super) fn merge(
         }
         return BTreeSet::new();
     };
-    let provenance = relation
-        .comment_provenance
-        .as_ref()
-        .unwrap_or(&relation.provenance);
-    context.record(
-        ("table", None),
-        None,
-        provenance,
-        "comment",
-        &baseline.comment,
-        &candidate.comment,
-    );
+    if relation.coverage.table_comments.is_proven() {
+        let origin = relation.comment_provenance.as_ref();
+        context.record(
+            ("table", None),
+            None,
+            origin.unwrap_or(&relation.provenance),
+            "comment",
+            &baseline.comment,
+            &candidate.comment,
+        );
+    } else {
+        baseline.comment.clone_from(&candidate.comment);
+    }
     columns::merge(relation, baseline, candidate, scopes, &mut context);
     constraints::merge(relation, baseline, candidate, &mut context);
     indexes::merge_table(relation, baseline, candidate, scopes.0, &mut context);
@@ -100,6 +98,9 @@ pub(super) fn merge(
     }
 
     let mut available = BTreeSet::from(Category::ALL);
+    if candidate.columns.is_none() && !relation.coverage.column_comments.is_proven() {
+        available.remove(&Category::ColumnComments);
+    }
     if baseline.columns.is_none() {
         available.remove(&Category::Columns);
     }

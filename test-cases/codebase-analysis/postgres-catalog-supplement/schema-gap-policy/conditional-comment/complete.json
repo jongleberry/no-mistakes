@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "comment": "updated inventory",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 }
+      }
+    }
+  }
+}

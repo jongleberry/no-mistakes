@@ -6,6 +6,16 @@ use serde::{Deserialize, Serialize};
 /// Per-category coverage for a single relation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RelationCoverage {
+    #[serde(
+        default = "proven_comments",
+        skip_serializing_if = "CategoryCoverage::is_proven"
+    )]
+    pub table_comments: CategoryCoverage,
+    #[serde(
+        default = "proven_comments",
+        skip_serializing_if = "CategoryCoverage::is_proven"
+    )]
+    pub column_comments: CategoryCoverage,
     pub columns: CategoryCoverage,
     pub constraints: CategoryCoverage,
     pub indexes: CategoryCoverage,
@@ -20,10 +30,16 @@ pub struct RelationCoverage {
     non_primary_constraints_preserved: bool,
 }
 
+fn proven_comments() -> CategoryCoverage {
+    CategoryCoverage::Proven
+}
+
 impl RelationCoverage {
     pub fn proven() -> Self {
         Self {
             columns: CategoryCoverage::Proven,
+            table_comments: CategoryCoverage::Proven,
+            column_comments: CategoryCoverage::Proven,
             constraints: CategoryCoverage::Proven,
             indexes: CategoryCoverage::Proven,
             triggers: CategoryCoverage::Proven,
@@ -38,6 +54,8 @@ impl RelationCoverage {
     pub fn category(&self, category: SchemaCoverageCategory) -> &CategoryCoverage {
         match category {
             SchemaCoverageCategory::Columns => &self.columns,
+            SchemaCoverageCategory::TableComments => &self.table_comments,
+            SchemaCoverageCategory::ColumnComments => &self.column_comments,
             SchemaCoverageCategory::Constraints => &self.constraints,
             SchemaCoverageCategory::Indexes => &self.indexes,
             SchemaCoverageCategory::Triggers => &self.triggers,
@@ -151,6 +169,8 @@ impl RelationCoverage {
     fn slot_mut(&mut self, category: SchemaCoverageCategory) -> &mut CategoryCoverage {
         match category {
             SchemaCoverageCategory::Columns => &mut self.columns,
+            SchemaCoverageCategory::TableComments => &mut self.table_comments,
+            SchemaCoverageCategory::ColumnComments => &mut self.column_comments,
             SchemaCoverageCategory::Constraints => &mut self.constraints,
             SchemaCoverageCategory::Indexes => &mut self.indexes,
             SchemaCoverageCategory::Triggers => &mut self.triggers,

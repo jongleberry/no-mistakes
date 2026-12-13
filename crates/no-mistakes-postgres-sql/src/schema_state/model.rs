@@ -17,16 +17,20 @@ pub enum SchemaCoverageCategory {
     Triggers,
     Partitions,
     Rls,
+    TableComments,
+    ColumnComments,
 }
 
 impl SchemaCoverageCategory {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Columns,
         Self::Constraints,
         Self::Indexes,
         Self::Triggers,
         Self::Partitions,
         Self::Rls,
+        Self::TableComments,
+        Self::ColumnComments,
     ];
 }
 

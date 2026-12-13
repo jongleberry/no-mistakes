@@ -66,6 +66,7 @@ pub(super) fn database(
     let mut complete = BTreeSet::from(Category::ALL);
     if observed.missing_columns {
         complete.remove(&Category::Columns);
+        complete.remove(&Category::ColumnComments);
     }
     if observed.missing_rls {
         complete.remove(&Category::Rls);
@@ -130,6 +131,7 @@ pub(super) fn observed_untargeted(
     for table in observed.tables.values() {
         if table.columns.is_none() {
             categories.remove(&Category::Columns);
+            categories.remove(&Category::ColumnComments);
         }
         if table.row_security.is_none() {
             categories.remove(&Category::Rls);

@@ -342,3 +342,54 @@ fn direct_temp_table_check_json_snapshot() {
     });
     assert_saved_fixture("direct_temp_table", &cases);
 }
+
+#[test]
+fn strict_comment_evidence_check_json_snapshot() {
+    let root = coverage_scoping_root().with_file_name("schema-gap-policy");
+    let arrays = root.join("index-only-gap/schema-gap-index-only-gap.yml");
+    let tables = root.join("conditional-comment/schema-gap-conditional-comment.yml");
+    let output = assert_saved_fixture_report(
+        "strict_comment_evidence",
+        &[
+            ("like", root.join("ordering-table-comments"), tables),
+            ("table", root.join("conditional-comment"), arrays.clone()),
+            ("column", root.join("column-mutation"), arrays),
+            (
+                "view",
+                root.join("view-move-multi-candidate"),
+                root.join("view-move-multi-candidate/views.yml"),
+            ),
+            (
+                "table-supplied",
+                root.join("conditional-comment"),
+                root.join("conditional-comment/complete.yml"),
+            ),
+            (
+                "column-supplied",
+                root.join("column-mutation"),
+                root.join("column-mutation/complete.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(output["view"]["exitCode"], 1);
+    assert_eq!(
+        output["view"]["report"]["rules"][0]["target"],
+        "unanalyzable"
+    );
+    let supplied = output["column-supplied"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(supplied.len(), 2, "{supplied:?}");
+    for target in ["column:items.stable", "column:items.restored"] {
+        assert!(
+            supplied.iter().any(|finding| finding["target"] == target),
+            "{supplied:?}"
+        );
+    }
+    for case in ["like", "table", "column", "table-supplied"] {
+        assert_eq!(output[case]["exitCode"], 0, "{case}: {}", output[case]);
+        assert_eq!(output[case]["report"]["warnings"], serde_json::json!([]));
+    }
+}

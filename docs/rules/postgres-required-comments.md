@@ -6,6 +6,11 @@ A schema comment is the documentation that travels with the database. It shows
 up in psql, in generated types, and in AI tooling. Without a check, new tables
 and views land with no `COMMENT ON`.
 
+A table comment is independent of its column definitions. An unresolved
+`LIKE` source can hide columns and their comments, but it cannot change a
+comment on the destination table. A conditional change to that table comment
+still leaves the table check uncertain.
+
 ## What it catches/requires
 
 The rule reads comments replayed from configured migration SQL; a saved catalog or live connection can supply facts that replay leaves unknown. A comment is missing when it

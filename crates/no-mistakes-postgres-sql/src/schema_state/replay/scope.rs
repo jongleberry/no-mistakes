@@ -113,7 +113,7 @@ pub(super) fn apply_comment(
                 resolve::apply_scoped_opaque(
                     state,
                     table,
-                    &[crate::schema_state::SchemaCoverageCategory::Columns],
+                    &[crate::schema_state::SchemaCoverageCategory::ColumnComments],
                     "conditional schema statement may execute",
                     &provenance,
                 );

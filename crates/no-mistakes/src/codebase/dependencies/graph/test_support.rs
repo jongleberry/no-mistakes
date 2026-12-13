@@ -8,7 +8,7 @@ pub(crate) fn merge_import_target(
     specifier: impl Into<String>,
     next: impl Into<ImportTargetRecord>,
 ) {
-    merge_import_target_for_kind(map, importer, specifier, ImportKind::Static, next);
+    merge_import_target_for_kind(map, importer, specifier, ImportKind::Static, next, true);
 }
 
 pub(super) fn test_interner() -> PathInterner {

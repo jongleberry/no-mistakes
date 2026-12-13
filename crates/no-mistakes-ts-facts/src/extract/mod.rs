@@ -5,16 +5,15 @@ use oxc_ast::ast::{
     BinaryExpression, BinaryOperator, BindingPattern, BlockStatement, CallExpression, CatchClause,
     Class, ClassElement, ComputedMemberExpression, Declaration, ExportAllDeclaration,
     ExportDeclaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
-    ExportFromDeclaration, ExportNamedDeclaration, ExportSpecifier, Expression, ForStatementLeft,
-    FormalParameters, Function, IdentifierReference, ImportDeclaration, ImportDeclarationSpecifier,
-    ImportExpression, JSXOpeningElement, MethodDefinition, MethodDefinitionKind, ModuleExportName,
-    NewExpression, ObjectExpression, ObjectMethodKind, ObjectMethodProperty, ObjectProperty,
-    ObjectPropertyKind, Program, PropertyDefinition, Statement, StaticBlock,
-    StaticMemberExpression, TSEnumDeclaration, TSImportType, TSInterfaceDeclaration, TSModuleBlock,
-    TSModuleReference, TSNamespaceDeclaration, TSNamespaceDeclarationBody, TSQualifiedName,
-    TSTypeAliasDeclaration, TSTypeName, TSTypeParameter, TSTypeParameterDeclaration,
-    TSTypeReference, TaggedTemplateExpression, VariableDeclaration, VariableDeclarationKind,
-    VariableDeclarator,
+    ExportFromDeclaration, ExportNamedDeclaration, Expression, ForStatementLeft, FormalParameters,
+    Function, IdentifierReference, ImportDeclaration, ImportDeclarationSpecifier, ImportExpression,
+    JSXOpeningElement, MethodDefinition, MethodDefinitionKind, ModuleExportName, NewExpression,
+    ObjectExpression, ObjectMethodKind, ObjectMethodProperty, ObjectProperty, ObjectPropertyKind,
+    Program, PropertyDefinition, Statement, StaticBlock, StaticMemberExpression, TSEnumDeclaration,
+    TSImportType, TSInterfaceDeclaration, TSModuleBlock, TSModuleReference, TSNamespaceDeclaration,
+    TSNamespaceDeclarationBody, TSQualifiedName, TSTypeAliasDeclaration, TSTypeName,
+    TSTypeParameter, TSTypeParameterDeclaration, TSTypeReference, TaggedTemplateExpression,
+    VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
@@ -97,6 +96,8 @@ include!("extract_visit.rs");
 include!("extract_visit_callables.rs");
 include!("extract_visit_modules.rs");
 include!("extract_visit_exports.rs");
+#[path = "extract_collector_resource_roots.rs"]
+mod extract_collector_resource_roots;
 include!("extract_collector_scopes.rs");
 include!("extract_anonymous_scope.rs");
 include!("extract_object_spread_helpers.rs");
@@ -142,6 +143,11 @@ include!("extract_visit_types.rs");
 include!("extract_binding_helpers.rs");
 include!("extract_commonjs_bindings.rs");
 include!("extract_syntax_helpers.rs");
+#[path = "extract_module_kind_helpers.rs"]
+mod extract_module_kind_helpers;
+use extract_module_kind_helpers::{
+    export_named_declaration_kind_and_mix, import_declaration_kind_and_mix,
+};
 include!("extract_created_require.rs");
 include!("extract_injected_require.rs");
 include!("extract_loader_exports.rs");

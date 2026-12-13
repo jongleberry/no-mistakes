@@ -87,10 +87,12 @@ impl ImportCollector {
                 });
             }
         }
+        let (kind, mixed_type_and_value) = export_named_declaration_kind_and_mix(export);
         self.push_reexport(
             crate::ast::js_literal(&export.source).as_ref(),
-            export_named_declaration_kind(export),
+            kind,
             export.span.start as usize,
+            mixed_type_and_value,
         );
         if !export.export_kind.is_type() {
             for specifier in &export.specifiers {

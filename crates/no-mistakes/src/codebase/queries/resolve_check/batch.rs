@@ -1,4 +1,7 @@
-use super::{classify, ImportRow, ResolveCheckArgs, ResolveCheckReport, Status};
+use super::{
+    classify, classify_resolution_operations, ImportRow, ResolveCheckArgs, ResolveCheckReport,
+    Status,
+};
 use crate::codebase::dependencies::extract::{is_indexable, ExtractedImport};
 use crate::codebase::queries::render::Report;
 use crate::codebase::ts_resolver::ImportResolver;
@@ -30,10 +33,13 @@ fn compute_target(
         Some(target.visible_files()),
         &target.session,
     );
-    let imports: Vec<ImportRow> = imports
-        .iter()
-        .map(|imp| classify(imp, target, &resolver, workspace))
-        .collect();
+    let mut rows = Vec::new();
+    for imp in imports {
+        rows.extend(classify_resolution_operations(imp, |operation| {
+            classify(operation, target, &resolver, workspace)
+        }));
+    }
+    let imports: Vec<ImportRow> = rows;
     let unresolved: Vec<String> = imports
         .iter()
         .filter(|row| row.status == Status::Unresolved)

@@ -18,12 +18,13 @@ impl ExternalStarProjection<'_> {
                     if export.name != "*" || imported != "*" {
                         return false;
                     }
+                    let kind = import_kind_for_type_only(export.is_type_only);
                     let classification = self.resolver.classify_import(
                         source,
                         path,
                         self.workspace,
                         self.input.graph_files,
-                        crate::codebase::dependencies::extract::ImportKind::Static,
+                        kind,
                     );
                     if classification.resolver_path().is_none()
                         && self.resolver.matches_paths_alias(source, path)
@@ -56,7 +57,13 @@ impl ExternalStarProjection<'_> {
 }
 
 impl ExternalStarProjection<'_> {
-    fn target(&self, from: &Path, source: &str, external: bool) -> Option<(PathBuf, bool)> {
+    fn target(
+        &self,
+        from: &Path,
+        source: &str,
+        external: bool,
+        type_only: bool,
+    ) -> Option<(PathBuf, bool)> {
         if external {
             if matches!(
                 from.extension().and_then(|extension| extension.to_str()),
@@ -88,15 +95,10 @@ impl ExternalStarProjection<'_> {
                 .resolve(source, from)
                 .map(|path| (path, true));
         }
+        let kind = import_kind_for_type_only(type_only);
         let classification =
             self.resolver
-                .classify_import(
-                    source,
-                    from,
-                    self.workspace,
-                    self.input.graph_files,
-                    crate::codebase::dependencies::extract::ImportKind::Static,
-                );
+                .classify_import(source, from, self.workspace, self.input.graph_files, kind);
         if classification.resolver_path().is_none()
             && self.resolver.matches_paths_alias(source, from)
         {
@@ -137,7 +139,7 @@ impl ExternalStarProjection<'_> {
         if imported == "*" {
             return None;
         }
-        let (target, external) = self.target(path, source, true)?;
+        let (target, external) = self.target(path, source, true, type_only)?;
         let nested = self.exports(&target, external, active)?;
         let mut origin = nested.get(imported)?.clone();
         if origin.blocked {

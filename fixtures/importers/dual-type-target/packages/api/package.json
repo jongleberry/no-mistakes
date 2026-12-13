@@ -1,0 +1,13 @@
+{
+  "name": "@fixture/dual-api",
+  "private": true,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./types.ts"
+      },
+      "default": "./runtime.ts",
+      "require": "./runtime.ts"
+    }
+  }
+}

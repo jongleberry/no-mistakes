@@ -1,4 +1,4 @@
-use super::super::{classify_prepared, ResolveCheckReport, Status};
+use super::super::{classify_prepared, classify_resolution_operations, ResolveCheckReport, Status};
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_resolver::{ImportResolver, VisiblePathLookup};
@@ -85,11 +85,13 @@ pub fn batch_report_from_prepared_facts(
                 resolver_cache,
                 session,
             );
-            let imports = file_facts
-                .imports
-                .iter()
-                .map(|imp| classify_prepared(imp, file, root, &resolver, workspace, visible))
-                .collect::<Vec<_>>();
+            let mut rows = Vec::new();
+            for imp in &file_facts.imports {
+                rows.extend(classify_resolution_operations(imp, |operation| {
+                    classify_prepared(operation, file, root, &resolver, workspace, visible)
+                }));
+            }
+            let imports = rows;
             let unresolved: Vec<String> = imports
                 .iter()
                 .filter(|row| row.status == Status::Unresolved)

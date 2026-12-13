@@ -65,6 +65,7 @@ pub fn prepared_resolve_check_fixture() -> PreparedResolveCheckFixture {
                         side_effect_only: false,
                         re_export: false,
                         runtime_reachable: true,
+                        mixed_type_and_value: false,
                         computed: false,
                     }],
                     ..TsFileFacts::default()

@@ -186,7 +186,7 @@ impl<'a> Modules<'a> {
         kind: ImportKind,
         seen: &mut FxHashSet<ExportKey<'a>>,
     ) -> Binding<'a> {
-        match target_for_operation(self, file, specifier, kind) {
+        match self.target(file, specifier, kind) {
             Some(ImportTarget::File(target)) => self.resolve(target, name, type_lookup, seen),
             Some(ImportTarget::External) => Binding::External,
             _ => Binding::Unknown,

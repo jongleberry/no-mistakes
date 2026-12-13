@@ -25,6 +25,7 @@ pub(super) fn import(specifier: &str, kind: ImportKind, computed: bool) -> Extra
         side_effect_only: false,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed,
     }
 }

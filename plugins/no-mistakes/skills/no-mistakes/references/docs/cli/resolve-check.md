@@ -55,7 +55,10 @@ npm package whose fallback target is absent is reported `unresolved` rather than
 `baseUrl`-relative import like `src/typo` is indistinguishable from a bare npm
 package and is reported `external` rather than `unresolved`. Emitted `.js`/`.mjs`/`.cjs` specifiers resolve to their `.ts`/`.mts`/`.cts`
 sources (NodeNext/ESM), and a type-only import resolves declaration (`.d.ts`)
-modules. TypeScript `import x = require()` declarations are not checked. If the
+modules. A mixed inline declaration such as `import { type Type, value }`
+produces separate static and type rows because those operations can resolve
+different conditional workspace `exports` targets. TypeScript
+`import x = require()` declarations are not checked. If the
 file itself has a syntax error, the parser recovers and checks whatever imports
 it can still read, so a malformed file may report `allResolve: true` from a
 partial list.

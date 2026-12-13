@@ -109,13 +109,12 @@ fn import_neighbors_from_facts(
     interner: &PathInterner,
 ) -> Vec<(NodeId, EdgeKind)> {
     let reachable = reachable_function_scopes(file_facts);
-    let mut neighbors: Vec<(NodeId, EdgeKind)> = file_facts
-        .imports
-        .iter()
-        .flat_map(|imp| {
+    let mut neighbors = Vec::new();
+    for extracted in &file_facts.imports {
+        for_each_import_operation(extracted, |imp| {
             let Some(kind) = graph_edge_kind_for_extracted_import(imp, file_facts, &reachable)
             else {
-                return vec![];
+                return;
             };
             let classification = resolver.classify_import(
                 &imp.specifier,
@@ -137,7 +136,6 @@ fn import_neighbors_from_facts(
                 .then(|| workspace_target.clone())
                 .flatten()
             });
-            let mut neighbors = vec![];
             if let Some(target) = target {
                 if is_indexable(&target) || kind == EdgeKind::RequireResolve {
                     neighbors.push((NodeId::file_in(interner, &target), kind));
@@ -147,7 +145,7 @@ fn import_neighbors_from_facts(
                     neighbors.push((module, kind));
                 }
             }
-            if !matches!(imp.kind, ImportKind::RequireResolve) {
+            if imp.kind != ImportKind::RequireResolve {
                 if let Some(target) = workspace_target {
                     let workspace_kind = if imp.kind == ImportKind::Type {
                         EdgeKind::WorkspaceTypeImport
@@ -157,10 +155,9 @@ fn import_neighbors_from_facts(
                     neighbors.push((NodeId::file_in(interner, &target), workspace_kind));
                 }
             }
-            neighbors
-        })
-        .filter(|(_, kind)| allowed.is_none_or(|a| a.contains(kind)))
-        .collect();
+        });
+    }
+    neighbors.retain(|(_, kind)| allowed.is_none_or(|a| a.contains(kind)));
     neighbors.sort_by_cached_key(|(node, kind)| (cached_node_sort_key(node), kind.sort_key()));
     neighbors
 }

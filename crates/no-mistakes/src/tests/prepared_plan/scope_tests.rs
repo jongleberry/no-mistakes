@@ -291,6 +291,7 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: true,
+                mixed_type_and_value: false,
                 computed: true,
             },
             ExtractedImport {
@@ -302,6 +303,7 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             },
             ExtractedImport {
@@ -313,6 +315,7 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             },
             ExtractedImport {
@@ -324,6 +327,7 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             },
         ],
@@ -448,6 +452,33 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         assert_eq!(
             crate::tests::unresolved_config::warning_type(kind),
             expected
+        );
+    }
+}
+
+#[test]
+fn mixed_type_import_closure_selects_tests_for_type_and_runtime_targets() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/importers/dual-type-target"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+
+    for changed in ["packages/api/types.ts", "packages/api/runtime.ts"] {
+        let mut args = framework_args(&root, TestFramework::Vitest);
+        args.changed_file = vec![root.join(changed)];
+        let prepared = PreparedTestPlanRequest::prepare(&args).unwrap();
+        let plan =
+            crate::tests::plan::generate_plan_with_prepared(prepared.args(), &prepared, None)
+                .unwrap();
+
+        assert!(!plan.fallback_triggered, "{changed} fell back: {plan:#?}");
+        assert!(
+            plan.selected_tests
+                .iter()
+                .any(|test| test.test_file == "tests/dual-label.test.ts"),
+            "{changed} did not select the mixed consumer test: {plan:#?}"
         );
     }
 }

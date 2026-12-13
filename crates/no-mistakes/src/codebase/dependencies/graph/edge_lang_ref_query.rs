@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 
 pub(crate) enum ReferenceFacts<'a> {
     Lang(&'a LangFactMap, EdgeKind, EdgeKind),

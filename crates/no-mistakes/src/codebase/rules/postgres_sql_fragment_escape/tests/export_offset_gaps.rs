@@ -218,6 +218,7 @@ fn computed_import_or_require_is_a_specifier_gap() {
             side_effect_only: false,
             re_export: false,
             runtime_reachable: false,
+            mixed_type_and_value: false,
             computed: true,
         });
         let report = scan_fact_miss("static-import.ts", consumer);

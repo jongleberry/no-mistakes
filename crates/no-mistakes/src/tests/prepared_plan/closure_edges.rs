@@ -135,9 +135,9 @@ pub(super) fn extract_resolved_targets(
     lookup: &GraphFiles,
 ) -> Vec<PathBuf> {
     let mut targets = Vec::new();
-    for imp in &facts.imports {
+    let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
         if imp.computed {
-            continue;
+            return;
         }
         let classification =
             resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
@@ -153,6 +153,12 @@ pub(super) fn extract_resolved_targets(
             {
                 targets.push(asset.to_path_buf());
             }
+        }
+    };
+    for extracted in &facts.imports {
+        resolve_import(extracted);
+        if let Some(type_import) = extracted.mixed_type_operation() {
+            resolve_import(&type_import);
         }
     }
     for call in vitest_import_calls(facts) {

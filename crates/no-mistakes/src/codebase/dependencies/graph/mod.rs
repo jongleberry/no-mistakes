@@ -10,7 +10,7 @@ use crate::config::v2::{load_v2_config, ConfigView};
 use anyhow::Result;
 use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
 use rayon::prelude::*;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -51,6 +51,8 @@ include!("selector_folded_dynamic_imports.rs");
 include!("vitest_setup_project.rs");
 include!("builder.rs");
 include!("import_targets.rs");
+#[path = "import_targets_lookup.rs"]
+mod import_targets_lookup;
 mod vitest_import_calls;
 pub(crate) use vitest_import_calls::{vitest_import_calls, VitestReceiver};
 include!("builder_class_ancestry.rs");
@@ -93,6 +95,9 @@ include!("bfs.rs");
 include!("sort.rs");
 include!("edge_import_reachability_scopes.rs");
 include!("edge_import_reachability.rs");
+#[path = "edge_import_operations.rs"]
+mod edge_import_operations;
+use edge_import_operations::{for_each_import_operation, import_kind_for_type_only};
 include!("edge_imports.rs");
 include!("edge_calls.rs");
 include!("root_mocks.rs");

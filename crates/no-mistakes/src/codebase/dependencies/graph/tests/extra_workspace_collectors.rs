@@ -50,6 +50,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         side_effect_only: false,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed: false,
     }];
     let imports_facts = crate::codebase::ts_source::facts::TsFileFacts {
@@ -75,6 +76,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         side_effect_only: false,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed: false,
     }];
     let hidden_workspace_facts = crate::codebase::ts_source::facts::TsFileFacts {
@@ -131,6 +133,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         side_effect_only: false,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed: false,
     }];
     let hidden_imports_facts = crate::codebase::ts_source::facts::TsFileFacts {
@@ -160,6 +163,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         side_effect_only: false,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed: false,
     }];
     let require_resolve_facts = crate::codebase::ts_source::facts::TsFileFacts {

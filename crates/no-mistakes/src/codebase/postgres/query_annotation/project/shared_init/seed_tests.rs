@@ -27,6 +27,7 @@ fn make_file<'a>(
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             })
             .collect(),

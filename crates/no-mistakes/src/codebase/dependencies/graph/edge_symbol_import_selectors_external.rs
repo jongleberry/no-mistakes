@@ -173,7 +173,7 @@ impl<'a> ExternalStarProjection<'a> {
             if export.name != "*" || imported != "*" {
                 continue;
             }
-            let (target, is_external) = self.target(path, source, external)?;
+            let (target, is_external) = self.target(path, source, external, export.is_type_only)?;
             let nested = self.exports(&target, is_external, active)?;
             for (name, origin) in nested.iter() {
                 let (name, mut origin) = (name.clone(), origin.clone());

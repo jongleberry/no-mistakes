@@ -1,0 +1,4 @@
+rules:
+  - rule: no-placeholder-never-type-reexports
+    scope: repository
+    include: [type-mixed-package-entry.ts]

@@ -358,6 +358,7 @@ fn symbol_import_target_helpers_cover_node_kinds() {
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             },
             ExtractedImport {
@@ -369,6 +370,7 @@ fn symbol_import_target_helpers_cover_node_kinds() {
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             },
             ExtractedImport {
@@ -380,6 +382,7 @@ fn symbol_import_target_helpers_cover_node_kinds() {
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             },
         ],

@@ -33,6 +33,7 @@ fn promote_reused_handles_foreign_env_and_static_dep_snapshots() {
             side_effect_only: false,
             re_export: false,
             runtime_reachable: false,
+            mixed_type_and_value: false,
             computed: false,
         };
     let target_ts = TsFileFacts {

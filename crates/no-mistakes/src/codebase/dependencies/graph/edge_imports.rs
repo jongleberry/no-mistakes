@@ -37,8 +37,15 @@ fn collect_import_edges(
     let mut pass = ImportPass::default();
     for (importer, edges, targets) in grouped {
         pass.edges.extend(edges);
-        for (specifier, kind, target) in targets {
-            merge_import_target_for_kind(&mut pass.targets, &importer, specifier, kind, target);
+        for (specifier, kind, include_in_aggregate, target) in targets {
+            merge_import_target_for_kind(
+                &mut pass.targets,
+                &importer,
+                specifier,
+                kind,
+                target,
+                include_in_aggregate,
+            );
         }
     }
     project_injected_paths(&mut pass, parsed_imports, resolver, workspace, graph_files, interner);
@@ -96,34 +103,38 @@ fn collect_workspace_edges(
     parsed_imports
         .par_iter()
         .flat_map_iter(|(path, facts, reachable)| {
-            facts
-                .imports
-                .iter()
-                .filter(|imp| graph_edge_kind_for_extracted_import(imp, facts, reachable).is_some())
-                .filter(|imp| !matches!(imp.kind, ImportKind::RequireResolve))
-                .filter_map(|imp| {
+            let mut edges = Vec::new();
+            for extracted in &facts.imports {
+                for_each_import_operation(extracted, |imp| {
+                    if graph_edge_kind_for_extracted_import(imp, facts, reachable).is_none()
+                        || imp.kind == ImportKind::RequireResolve
+                    {
+                        return;
+                    }
                     let spec = &imp.specifier;
                     if spec.starts_with('.') {
-                        return None;
+                        return;
                     }
-                    resolver
+                    let Some(entry) = resolver
                         .classify_import(spec, path, workspace, graph_files, imp.kind)
                         .workspace_path()
                         .and_then(|entry| graph_files.visible_path(entry))
-                        .map(|entry| {
-                            let kind = match imp.kind {
-                                ImportKind::Type => EdgeKind::WorkspaceTypeImport,
-                                ImportKind::RequireResolve => EdgeKind::RequireResolve,
-                                _ => EdgeKind::WorkspaceImport,
-                            };
-                            (
-                                NodeId::file_in(interner, *path),
-                                NodeId::file_in(interner, entry),
-                                kind,
-                            )
-                        })
-                })
-                .collect::<Vec<_>>()
+                    else {
+                        return;
+                    };
+                    let kind = if imp.kind == ImportKind::Type {
+                        EdgeKind::WorkspaceTypeImport
+                    } else {
+                        EdgeKind::WorkspaceImport
+                    };
+                    edges.push((
+                        NodeId::file_in(interner, *path),
+                        NodeId::file_in(interner, entry),
+                        kind,
+                    ));
+                });
+            }
+            edges
         })
         .collect()
 }

@@ -38,7 +38,9 @@ fn merge_vitest_barrel_runtime(
                     if call.computed || call.receiver != VitestReceiver::Direct {
                         return None;
                     }
-                    let ImportTarget::File(target) = targets.get_for_kind(call.specifier, ImportKind::Dynamic)? else {
+                    let ImportTarget::File(target) =
+                        targets.get_for_kind(call.specifier, ImportKind::Dynamic)?
+                    else {
                         return None;
                     };
                     let barrel = FileNode::new(inputs.interner.intern_path(target));
@@ -162,14 +164,14 @@ impl DepGraph {
                 let Some(module) = facts.get_ts_facts(path.as_ref()) else {
                     return false;
                 };
-                let targets_json = |specifier: &str| {
-                    matches!(self.import_target(path.as_ref(), specifier),
+                let targets_json = |specifier: &str, kind: ImportKind| {
+                    matches!(self.import_target_for_kind(path.as_ref(), specifier, kind),
                     Some(ImportTarget::File(target)) if target.as_path() == file.as_ref())
                 };
                 !module.imports.iter().any(|import| {
                     import.re_export
                         && import.kind != ImportKind::Type
-                        && targets_json(&import.specifier)
+                        && targets_json(&import.specifier, import.kind)
                 }) && !module.imported_bindings.iter().any(|binding| {
                     !binding.is_type_only
                         && !matches!(
@@ -177,7 +179,7 @@ impl DepGraph {
                             (ImportedBindingKind::Default, _)
                                 | (ImportedBindingKind::Named, "default")
                         )
-                        && targets_json(&binding.specifier)
+                        && targets_json(&binding.specifier, ImportKind::Static)
                 })
             })
     }

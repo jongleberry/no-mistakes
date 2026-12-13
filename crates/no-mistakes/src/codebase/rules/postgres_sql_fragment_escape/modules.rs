@@ -32,7 +32,13 @@ pub(super) fn module_lookup(
     if specifier.starts_with("node:") || is_bare_node_builtin(specifier) {
         return None;
     }
-    let target = match graph.and_then(|graph| graph.import_target(importer, specifier)) {
+    let target = match graph.and_then(|graph| {
+        graph.import_target_for_kind(
+            importer,
+            specifier,
+            crate::codebase::dependencies::extract::ImportKind::Static,
+        )
+    }) {
         Some(ImportTarget::File(path)) => return is_indexable(path).then(|| path.clone()),
         Some(ImportTarget::External) => NonFileTarget::External,
         Some(ImportTarget::Ambiguous) => NonFileTarget::Ambiguous,

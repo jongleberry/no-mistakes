@@ -214,3 +214,33 @@ fn mixed_type_reexports_use_their_declaration_operation_target() {
         }), "missing {target}: {findings:#?}");
     }
 }
+
+#[test]
+fn mixed_type_imports_and_reexports_use_workspace_type_targets() {
+    let root = fixture_root();
+    let findings = crate::codebase::rules::run_check(
+        &root,
+        Some(&root.join("../configs/mixed-package.yml")),
+        None,
+    )
+    .unwrap();
+
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    for (line, target) in [(2, "MixedPackageDraft"), (3, "MixedImportedPackageDraft")] {
+        assert!(
+            findings.iter().any(|finding| {
+                finding.file == "type-mixed-package-entry.ts"
+                    && finding.line == line
+                    && finding.target.as_deref() == Some(target)
+                    && finding.message.contains("exposes the `never` placeholder")
+            }),
+            "missing {target}: {findings:#?}"
+        );
+    }
+    assert!(
+        !findings
+            .iter()
+            .any(|finding| { finding.target.as_deref() == Some("MixedPackageClean") }),
+        "runtime target leaked into type resolution: {findings:#?}"
+    );
+}

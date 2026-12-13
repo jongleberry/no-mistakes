@@ -1,0 +1,83 @@
+use super::{DepGraph, ImportKind, ImportTarget};
+use std::path::Path;
+
+impl DepGraph {
+    pub(crate) fn injected_targets(&self, file: &Path) -> &[PathBuf] {
+        self.import_targets.get(file).map_or(&[], |targets| &targets.injected)
+    }
+
+    pub(crate) fn import_target(&self, importer: &Path, specifier: &str) -> Option<&ImportTarget> {
+        self.import_targets.get(importer)?.get(specifier)
+    }
+
+    pub(crate) fn import_target_for_kind(
+        &self,
+        importer: &Path,
+        specifier: &str,
+        kind: ImportKind,
+    ) -> Option<&ImportTarget> {
+        self.import_targets
+            .get(importer)?
+            .get_for_kind(specifier, kind)
+    }
+
+    #[doc(hidden)]
+    pub fn is_external_node_builtin(&self, importer: &Path, specifier: &str) -> bool {
+        // An unmatched bare package may be a runtime-only project alias.
+        specifier.starts_with("node:")
+            && matches!(
+                self.import_target(importer, specifier),
+                Some(ImportTarget::External)
+            )
+    }
+
+    #[doc(hidden)]
+    pub fn resolved_import_file(&self, importer: &Path, specifier: &str) -> Option<&Path> {
+        match self.import_target(importer, specifier)? {
+            ImportTarget::File(file) => Some(file),
+            _ => None,
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn resolved_import_file_for_kind(
+        &self,
+        importer: &Path,
+        specifier: &str,
+        kind: ImportKind,
+    ) -> Option<&Path> {
+        match self.import_target_for_kind(importer, specifier, kind)? {
+            ImportTarget::File(file) => Some(file),
+            _ => None,
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn local_import_resolutions(
+        &self,
+    ) -> impl Iterator<
+        Item = (
+            &Path,
+            impl Iterator<Item = (&str, Option<&Path>, ImportKind)>,
+        ),
+    > {
+        self.import_targets.iter().map(|(importer, targets)| {
+            let imports = targets.records.iter().flat_map(|(specifier, records)| {
+                records.by_kind.iter().filter_map(|(kind, record)| {
+                    let resolved = match &record.target {
+                        ImportTarget::File(path) if record.dependency_eligible => {
+                            Some(path.as_path())
+                        }
+                        ImportTarget::Unresolved if record.dependency_eligible => None,
+                        ImportTarget::File(_)
+                        | ImportTarget::Unresolved
+                        | ImportTarget::External
+                        | ImportTarget::Ambiguous => return None,
+                    };
+                    Some((specifier.as_str(), resolved, *kind))
+                })
+            });
+            (importer.as_path(), imports)
+        })
+    }
+}

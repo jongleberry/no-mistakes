@@ -84,6 +84,19 @@ fn classify_for_importer(
     }
 }
 
+/// Classify the static operation and, for a mixed inline declaration, its
+/// synthetic type operation in deterministic source order.
+pub(super) fn classify_resolution_operations(
+    imp: &ExtractedImport,
+    mut classify: impl FnMut(&ExtractedImport) -> ImportRow,
+) -> Vec<ImportRow> {
+    let mut rows = vec![classify(imp)];
+    if let Some(type_import) = imp.mixed_type_operation() {
+        rows.push(classify(&type_import));
+    }
+    rows
+}
+
 /// Classify imports from facts already collected by a prepared project
 /// analysis. The resolver matches the standalone resolve-check resolver for
 /// this importer, preserving local/alias precedence and workspace visibility.

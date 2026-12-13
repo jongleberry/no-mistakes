@@ -138,7 +138,8 @@ fn symbol_index_wide_fanout_query_preserves_each_distinct_source() {
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/queries/symbol-index-wide-fanout"),
     );
-    let tsconfig = crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
+    let tsconfig =
+        crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
     let index = SymbolIndex::build_from_root(&root, &tsconfig).unwrap();
     let importer = root.join("src/importer.mts");
 
@@ -164,7 +165,10 @@ fn symbol_index_wide_fanout_query_preserves_each_distinct_source() {
 fn symbol_index_bucket_initial_capacity_is_bounded_for_wide_fanout() {
     assert_eq!(source_bucket_initial_capacity(0), 0);
     assert_eq!(source_bucket_initial_capacity(8), 8);
-    assert_eq!(source_bucket_initial_capacity(2_048), MAX_SOURCE_BUCKET_INITIAL_CAPACITY);
+    assert_eq!(
+        source_bucket_initial_capacity(2_048),
+        MAX_SOURCE_BUCKET_INITIAL_CAPACITY
+    );
 }
 
 #[test]
@@ -214,4 +218,67 @@ fn symbol_index_internal_tables_use_fx_hash_for_interned_keys() {
     assert!(interner.contains("type SourceBuckets = FxHashMap"));
     assert!(interner.contains("paths: FxHashMap<Arc<Path>, ()>"));
     assert!(interner.contains("strings: FxHashMap<Arc<str>, ()>"));
+}
+
+#[test]
+fn mixed_type_imports_create_type_and_runtime_dependency_edges() {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/importers/dual-type-target");
+    let dir = crate::test_support::materialize_saved_fixture(&source);
+    crate::test_support::git_init(dir.path());
+    crate::test_support::git_add_all(dir.path());
+    let root = crate::codebase::ts_resolver::normalize_path(dir.path());
+    let tsconfig = TsConfig {
+        dir: root.clone(),
+        paths: vec![],
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let graph = DepGraph::build(&root, &tsconfig).unwrap();
+    let types = root.join("packages/api/types.ts");
+    let runtime = root.join("packages/api/runtime.ts");
+
+    for consumer in ["src/import-consumer.ts", "src/reexport-consumer.ts"] {
+        let importer = root.join(consumer);
+        assert_eq!(
+            graph.resolved_import_file_for_kind(&importer, "@fixture/dual-api", ImportKind::Type),
+            Some(types.as_path())
+        );
+        assert_eq!(
+            graph.resolved_import_file_for_kind(&importer, "@fixture/dual-api", ImportKind::Static),
+            Some(runtime.as_path())
+        );
+        let node = NodeId::file(importer);
+        let edges = graph.dependencies_of_node(&node).unwrap();
+        assert!(
+            edges.iter().any(|(target, kind)| {
+                target == &NodeId::file(types.clone()) && *kind == EdgeKind::WorkspaceTypeImport
+            }),
+            "missing type edge for {consumer}: {edges:#?}"
+        );
+        assert!(
+            edges.iter().any(|(target, kind)| {
+                target == &NodeId::file(runtime.clone()) && *kind == EdgeKind::WorkspaceImport
+            }),
+            "missing runtime edge for {consumer}: {edges:#?}"
+        );
+    }
+
+    let index = SymbolIndex::build_from_root(&root, &tsconfig).unwrap();
+    let type_importers = index.importers_of(&types, "Draft").unwrap();
+    for consumer in [
+        "src/import-consumer.ts",
+        "src/reexport-consumer.ts",
+        "src/type-import-consumer.ts",
+        "src/type-reexport-consumer.ts",
+    ] {
+        assert!(
+            type_importers
+                .iter()
+                .any(|(path, _, _)| { path.as_ref() == root.join(consumer).as_path() }),
+            "missing reverse type row for {consumer}: {type_importers:#?}"
+        );
+    }
+    let runtime_importers = index.importers_of(&runtime, "runtime").unwrap();
+    assert_eq!(runtime_importers.len(), 2, "{runtime_importers:#?}");
 }

@@ -152,7 +152,7 @@ include!("edge_calls/traversal_filter.rs");
 struct CallableResolutionIndexes {
     files: std::sync::Arc<dashmap::DashMap<std::path::PathBuf, std::sync::Arc<CallableFileIndex>>>,
     exports: dashmap::DashMap<(std::path::PathBuf, String), ExportedCallableResolution>,
-    export_prerequisites: dashmap::DashMap<(std::path::PathBuf, String), std::sync::Arc<std::collections::BTreeSet<std::path::PathBuf>>>,
+    export_prerequisites: dashmap::DashMap<(PathBuf, String), Arc<BTreeSet<PathBuf>>>,
     namespace_roots: std::sync::Arc<dashmap::DashMap<(std::path::PathBuf, String), RootLookup>>,
     value_imports: bool,
     external_namespaces: bool,
@@ -164,11 +164,7 @@ struct CallableResolutionIndexes {
 #[derive(Clone)]
 enum ExportedCallableResolution {
     Absent,
-    Callable(
-        std::path::PathBuf,
-        String,
-        Option<crate::codebase::dependencies::extract::CallableId>,
-    ),
+    Callable(std::path::PathBuf, String, Option<CallableId>),
     ExternalModuleExport(String, String),
     Value(std::path::PathBuf, String),
     Namespace(std::path::PathBuf),

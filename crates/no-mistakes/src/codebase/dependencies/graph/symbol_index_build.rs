@@ -38,7 +38,7 @@ impl SymbolIndex {
                                 path,
                                 workspace,
                                 graph_files,
-                                crate::codebase::dependencies::extract::ImportKind::Static,
+                                import_kind_for_type_only(ni.is_type_only),
                             )
                             .preferred_path()
                             .and_then(|target| graph_files.visible_path(target))
@@ -64,7 +64,7 @@ impl SymbolIndex {
                                     path,
                                     workspace,
                                     graph_files,
-                                    crate::codebase::dependencies::extract::ImportKind::Static,
+                                    import_kind_for_type_only(exp.is_type_only),
                                 )
                                 .preferred_path()
                                 .and_then(|target| graph_files.visible_path(target))

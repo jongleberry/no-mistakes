@@ -35,6 +35,7 @@ fn alternatives_do_not_clone_an_unchanged_prefix_capture_during_resolver_work() 
             side_effect_only: false,
             re_export: false,
             runtime_reachable: false,
+            mixed_type_and_value: false,
             computed: false,
         }],
         ..Default::default()

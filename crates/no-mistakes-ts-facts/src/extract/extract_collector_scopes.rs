@@ -1,26 +1,42 @@
 impl ImportCollector {
-    fn record_exported_resource_root(&mut self, name: &str) {
-        if self.collect_resource_roots {
-            self.exported_resource_roots.insert(name.to_string());
-        }
-    }
-
-    fn record_exported_resource_scope(&mut self, scope: String) {
-        if self.collect_resource_roots {
-            self.exported_resource_scopes.insert(scope);
-        }
-    }
-
     fn push(&mut self, specifier: &str, kind: ImportKind, byte_offset: usize) {
-        self.push_with_side_effect(specifier, kind, byte_offset, false, false, false);
+        self.push_with_side_effect(
+            specifier,
+            kind,
+            byte_offset,
+            ImportOperationFlags::default(),
+        );
     }
 
     fn push_computed(&mut self, specifier: &str, kind: ImportKind, byte_offset: usize) {
-        self.push_with_side_effect(specifier, kind, byte_offset, false, false, true);
+        self.push_with_side_effect(
+            specifier,
+            kind,
+            byte_offset,
+            ImportOperationFlags {
+                computed: true,
+                ..ImportOperationFlags::default()
+            },
+        );
     }
 
-    fn push_reexport(&mut self, specifier: &str, kind: ImportKind, byte_offset: usize) {
-        self.push_with_side_effect(specifier, kind, byte_offset, false, true, false);
+    fn push_reexport(
+        &mut self,
+        specifier: &str,
+        kind: ImportKind,
+        byte_offset: usize,
+        mixed_type_and_value: bool,
+    ) {
+        self.push_with_side_effect(
+            specifier,
+            kind,
+            byte_offset,
+            ImportOperationFlags {
+                re_export: true,
+                mixed_type_and_value,
+                ..ImportOperationFlags::default()
+            },
+        );
     }
 
     fn is_exported_top_level_name(&self, name: &str) -> bool {
@@ -36,9 +52,7 @@ impl ImportCollector {
         specifier: &str,
         kind: ImportKind,
         byte_offset: usize,
-        side_effect_only: bool,
-        re_export: bool,
-        computed: bool,
+        flags: ImportOperationFlags,
     ) {
         let runtime_import = matches!(
             kind,
@@ -48,7 +62,7 @@ impl ImportCollector {
             return;
         }
         if !specifier.is_empty() {
-            record_eager_require(self, specifier, kind, computed);
+            record_eager_require(self, specifier, kind, flags.computed);
             // Flag a runtime import in the callback directly forming an exported
             // value (e.g. `next/dynamic(() => import('./Foo'))`) so the edge
             // survives reachability analysis. Limit it to one function level below
@@ -67,10 +81,11 @@ impl ImportCollector {
                 line: import_line_at(&self.line_starts, byte_offset),
                 function_scope: self.function_stack.last().cloned(),
                 function_scope_id: self.current_function_id(),
-                side_effect_only,
-                re_export,
+                side_effect_only: flags.side_effect_only,
+                re_export: flags.re_export,
                 runtime_reachable,
-                computed,
+                mixed_type_and_value: flags.mixed_type_and_value,
+                computed: flags.computed,
             });
         }
     }

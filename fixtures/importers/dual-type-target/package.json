@@ -1,0 +1,5 @@
+{
+  "name": "dual-type-target-fixture",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

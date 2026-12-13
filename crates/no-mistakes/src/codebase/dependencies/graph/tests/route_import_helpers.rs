@@ -71,6 +71,7 @@ fn route_import_helpers_cover_missing_canonical_parents_and_visible_remap() {
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             }],
             ..TsFileFacts::default()
@@ -106,6 +107,7 @@ fn route_import_helpers_cover_missing_canonical_parents_and_visible_remap() {
                     side_effect_only: false,
                     re_export: false,
                     runtime_reachable: false,
+                    mixed_type_and_value: false,
                     computed: false,
                 }],
                 ..TsFileFacts::default()
@@ -153,6 +155,7 @@ fn route_import_helpers_cover_missing_canonical_parents_and_visible_remap() {
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: false,
+                mixed_type_and_value: false,
                 computed: false,
             }],
             ..TsFileFacts::default()
@@ -305,6 +308,7 @@ fn computed_route_import_is_not_resolved_as_a_literal_edge() {
                 side_effect_only: false,
                 re_export: false,
                 runtime_reachable: true,
+                mixed_type_and_value: false,
                 computed: true,
             }],
             ..TsFileFacts::default()

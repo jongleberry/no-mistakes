@@ -58,7 +58,7 @@ fn controlled_symbol_index_reentry_completes_with_known_dependencies() {
     assert_eq!(
         reports[1]["files"],
         json!([
-            {"path": "packages/core/src/index.ts", "depth": 1, "via": ["import"]},
+            {"path": "packages/core/src/index.ts", "depth": 1, "via": ["import", "type-import"]},
             {"path": "src/button.tsx", "depth": 1, "via": ["import", "react-render"]}
         ])
     );

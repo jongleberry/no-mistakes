@@ -48,6 +48,7 @@ fn import_fact_kinds_map_to_edge_kinds() {
         side_effect_only: false,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed: false,
     };
 
@@ -73,6 +74,7 @@ fn unproven_dynamic_import_is_a_conditional_edge() {
         side_effect_only: false,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed: false,
     };
     let facts = crate::codebase::ts_source::facts::TsFileFacts::default();
@@ -99,6 +101,7 @@ fn computed_import_is_not_a_graph_edge() {
         side_effect_only: false,
         re_export: false,
         runtime_reachable: true,
+        mixed_type_and_value: false,
         computed: true,
     };
     let facts = crate::codebase::ts_source::facts::TsFileFacts::default();
@@ -120,6 +123,7 @@ fn type_imports_in_exported_symbol_scopes_are_reachable() {
         side_effect_only: false,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed: false,
     };
     let facts = crate::codebase::ts_source::facts::TsFileFacts {

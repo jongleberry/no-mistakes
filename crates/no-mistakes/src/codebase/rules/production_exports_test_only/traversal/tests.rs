@@ -56,6 +56,7 @@ fn extracted(specifier: &str, line: u32) -> ExtractedImport {
         side_effect_only: true,
         re_export: false,
         runtime_reachable: false,
+        mixed_type_and_value: false,
         computed: false,
     }
 }

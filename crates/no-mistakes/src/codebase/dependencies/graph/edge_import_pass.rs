@@ -29,58 +29,58 @@ fn import_file_pass(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
     interner: &PathInterner,
-) -> (PathBuf, Vec<Edge>, Vec<(String, ImportKind, ImportTargetRecord)>) {
+) -> (PathBuf, Vec<Edge>, Vec<RecordedImportTarget>) {
     let mut edges = Vec::new();
     let mut targets = Vec::new();
     let mut callback_argument_scopes = None;
-    for imp in &facts.imports {
-        if imp.computed {
-            continue;
-        }
-        let kind = graph_edge_kind_for_extracted_import(imp, facts, reachable);
-        let edge_kind = kind.unwrap_or_else(|| edge_kind_for_import(imp));
-        let classification = resolver.classify_import(
-            &imp.specifier,
-            path,
-            workspace,
-            graph_files,
-            imp.kind,
-        );
-        let resolved = resolved_import_path(edge_kind, &classification, imp, graph_files);
-        let recorded = import_target_for(
-            resolved,
-            &classification,
-            resolver,
-            path,
-            &imp.specifier,
-            workspace,
-            graph_files,
-        );
-        targets.push((
-            imp.specifier.clone(),
-            imp.kind,
-            ImportTargetRecord {
-                target: recorded,
-                workspace_entry: classification
-                    .workspace_path()
-                    .and_then(|entry| graph_files.visible_path(entry))
-                    .filter(|entry| Some(*entry) != resolved && resolved.is_some())
-                    .map(|entry| FileNode::new(interner.intern_path(entry))),
-                dependency_eligible: kind.is_some()
-                    || imp.function_scope_id.is_some_and(|scope_id| {
-                        callback_argument_scopes
-                            .get_or_insert_with(|| {
-                                reachable_callback_argument_scopes(facts, reachable)
-                            })
-                            .contains(&scope_id)
-                    }),
-            },
-        ));
-        if let Some(kind) = kind {
-            if let Some(edge) = import_edge(interner, path, kind, imp, resolved, &classification) {
-                edges.push(edge);
+    for extracted in &facts.imports {
+        for_each_import_operation(extracted, |imp| {
+            if imp.computed {
+                return;
             }
-        }
+            let kind = graph_edge_kind_for_extracted_import(imp, facts, reachable);
+            let edge_kind = kind.unwrap_or_else(|| edge_kind_for_import(imp));
+            let classification =
+                resolver.classify_import(&imp.specifier, path, workspace, graph_files, imp.kind);
+            let resolved = resolved_import_path(edge_kind, &classification, imp, graph_files);
+            let recorded = import_target_for(
+                resolved,
+                &classification,
+                resolver,
+                path,
+                &imp.specifier,
+                workspace,
+                graph_files,
+            );
+            targets.push((
+                imp.specifier.clone(),
+                imp.kind,
+                !(imp.kind == ImportKind::Type && imp.mixed_type_and_value),
+                ImportTargetRecord {
+                    target: recorded,
+                    workspace_entry: classification
+                        .workspace_path()
+                        .and_then(|entry| graph_files.visible_path(entry))
+                        .filter(|entry| Some(*entry) != resolved && resolved.is_some())
+                        .map(|entry| FileNode::new(interner.intern_path(entry))),
+                    dependency_eligible: kind.is_some()
+                        || imp.function_scope_id.is_some_and(|scope_id| {
+                            callback_argument_scopes
+                                .get_or_insert_with(|| {
+                                    reachable_callback_argument_scopes(facts, reachable)
+                                })
+                                .contains(&scope_id)
+                        }),
+                },
+            ));
+            if let Some(kind) = kind {
+                if let Some(edge) =
+                    import_edge(interner, path, kind, imp, resolved, &classification)
+                {
+                    edges.push(edge);
+                }
+            }
+        });
     }
     for call in vitest_import_calls(facts) {
         if call.computed || call.receiver != VitestReceiver::Direct {
@@ -113,6 +113,7 @@ fn import_file_pass(
         targets.push((
             call.specifier.to_owned(),
             ImportKind::Dynamic,
+            true,
             ImportTargetRecord {
                 target: recorded,
                 workspace_entry: None,
@@ -127,3 +128,5 @@ fn import_file_pass(
     }
     (path.to_path_buf(), edges, targets)
 }
+
+type RecordedImportTarget = (String, ImportKind, bool, ImportTargetRecord);

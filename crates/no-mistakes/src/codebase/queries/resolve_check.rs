@@ -73,7 +73,7 @@ impl ResolveCheckReport {
 }
 
 mod classification;
-use classification::{classify, classify_prepared};
+use classification::{classify, classify_prepared, classify_resolution_operations};
 
 fn compute(args: &ResolveCheckArgs) -> Result<ResolveCheckReport> {
     let mut reports = compute_many(args)?;
@@ -144,5 +144,7 @@ mod computed_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod workspace_mixed_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod workspace_tests;

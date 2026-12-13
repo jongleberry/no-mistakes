@@ -100,41 +100,6 @@ fn ts_qualified_name_name(name: &TSQualifiedName<'_>) -> Option<String> {
     Some(format!("{}.{}", left, name.right.name.as_str()))
 }
 
-fn import_declaration_kind(import: &ImportDeclaration<'_>) -> ImportKind {
-    if import.import_kind.is_type()
-        || all_named_specifiers_are_type(import.specifiers.as_deref().map(|v| &**v))
-    {
-        ImportKind::Type
-    } else {
-        ImportKind::Static
-    }
-}
-
-fn export_named_declaration_kind(export: &ExportFromDeclaration<'_>) -> ImportKind {
-    if export.export_kind.is_type() || all_export_specifiers_are_type(&export.specifiers) {
-        ImportKind::Type
-    } else {
-        ImportKind::Static
-    }
-}
-
-fn all_named_specifiers_are_type(specifiers: Option<&[ImportDeclarationSpecifier<'_>]>) -> bool {
-    let Some(specifiers) = specifiers else {
-        return false;
-    };
-    !specifiers.is_empty()
-        && specifiers.iter().all(|spec| {
-            matches!(
-                spec,
-                ImportDeclarationSpecifier::ImportSpecifier(s) if s.import_kind.is_type()
-            )
-        })
-}
-
-fn all_export_specifiers_are_type(specifiers: &[ExportSpecifier<'_>]) -> bool {
-    !specifiers.is_empty() && specifiers.iter().all(|s| s.export_kind.is_type())
-}
-
 fn module_export_name_name<'a>(
     name: &'a ModuleExportName<'a>,
 ) -> Option<std::borrow::Cow<'a, str>> {

@@ -1,0 +1,13 @@
+{
+  "name": "@workspace/conditional",
+  "private": true,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./src/types.mts"
+      },
+      "default": "./src/runtime.mts",
+      "require": "./src/runtime.mts"
+    }
+  }
+}

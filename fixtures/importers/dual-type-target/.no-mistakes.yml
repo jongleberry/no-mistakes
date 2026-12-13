@@ -1,0 +1,13 @@
+projects:
+  app:
+    root: tests
+tests:
+  vitest:
+    configs: vitest.config.ts
+testPlan:
+  vitest:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

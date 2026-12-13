@@ -135,12 +135,16 @@ fn extracts_inline_type_only_import_as_type() {
 }
 
 #[test]
-fn mixed_inline_type_import_is_static() {
+fn mixed_inline_type_import_stays_static_and_marks_type_resolution() {
     let imports = ts_extractor()
         .extract("import { type X, Y } from './mixed.mts';")
         .unwrap();
     assert_eq!(specs(&imports), vec!["./mixed.mts"]);
     assert_eq!(kinds(&imports), vec![ImportKind::Static]);
+    assert!(imports[0].mixed_type_and_value);
+    let type_operation = imports[0].mixed_type_operation().unwrap();
+    assert_eq!(type_operation.kind, ImportKind::Type);
+    assert!(!type_operation.re_export);
 }
 
 #[test]
@@ -153,12 +157,16 @@ fn extracts_inline_type_only_reexport_as_type() {
 }
 
 #[test]
-fn mixed_inline_type_reexport_is_static() {
+fn mixed_inline_type_reexport_stays_static_and_marks_type_resolution() {
     let imports = ts_extractor()
         .extract("export { type X, Y } from './mixed.mts';")
         .unwrap();
     assert_eq!(specs(&imports), vec!["./mixed.mts"]);
     assert_eq!(kinds(&imports), vec![ImportKind::Static]);
+    assert!(imports[0].mixed_type_and_value);
+    let type_operation = imports[0].mixed_type_operation().unwrap();
+    assert_eq!(type_operation.kind, ImportKind::Type);
+    assert!(type_operation.re_export);
 }
 
 #[test]

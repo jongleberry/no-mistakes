@@ -154,6 +154,7 @@ fn lazy_import_neighbors_skip_invisible_targets_and_keep_external_modules() {
                     side_effect_only: false,
                     re_export: false,
                     runtime_reachable: true,
+                    mixed_type_and_value: false,
                     computed: false,
                 },
                 ExtractedImport {
@@ -165,6 +166,7 @@ fn lazy_import_neighbors_skip_invisible_targets_and_keep_external_modules() {
                     side_effect_only: false,
                     re_export: false,
                     runtime_reachable: true,
+                    mixed_type_and_value: false,
                     computed: false,
                 },
             ],
@@ -236,6 +238,7 @@ fn lazy_import_neighbors_collect_source_type_and_non_indexable_targets() {
                     side_effect_only: false,
                     re_export: false,
                     runtime_reachable: true,
+                    mixed_type_and_value: false,
                     computed: false,
                 },
                 ExtractedImport {
@@ -247,6 +250,7 @@ fn lazy_import_neighbors_collect_source_type_and_non_indexable_targets() {
                     side_effect_only: false,
                     re_export: false,
                     runtime_reachable: true,
+                    mixed_type_and_value: false,
                     computed: false,
                 },
             ],

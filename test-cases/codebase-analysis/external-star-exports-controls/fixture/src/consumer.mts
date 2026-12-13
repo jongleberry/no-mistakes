@@ -36,3 +36,5 @@ import { shared } from './diamond.mts';
 console.log(SingleCollision, NestedCollision, shared);
 import { Queue as BaseUrlOwned } from './baseurl-owned.mts';
 console.log(BaseUrlOwned);
+import type { Queue as WorkspaceQueue } from './workspace-type-star.mts';
+export type WorkspaceResult = WorkspaceQueue;

@@ -52,7 +52,7 @@ fn multi_report_shares_resolver_keys_without_losing_known_dependencies() {
     assert_eq!(
         reports[0]["files"],
         json!([
-            {"path": "packages/core/src/index.ts", "depth": 1, "via": ["import"]},
+            {"path": "packages/core/src/index.ts", "depth": 1, "via": ["import", "type-import"]},
             {"path": "src/button.tsx", "depth": 1, "via": ["import", "react-render"]}
         ])
     );

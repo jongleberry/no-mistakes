@@ -131,6 +131,7 @@ fn one_specifier_can_keep_distinct_import_and_require_targets() {
         "@widgets/orders",
         ImportKind::Dynamic,
         ImportTarget::File(esm.clone()),
+        true,
     );
     merge_import_target_for_kind(
         &mut targets,
@@ -138,6 +139,7 @@ fn one_specifier_can_keep_distinct_import_and_require_targets() {
         "@widgets/orders",
         ImportKind::Require,
         ImportTarget::File(cjs.clone()),
+        true,
     );
 
     let records = targets.get(&importer).expect("importer targets");
@@ -171,6 +173,7 @@ fn kind_specific_file_lookup_ignores_aggregate_ambiguity() {
         "@widgets/orders",
         ImportKind::Static,
         ImportTarget::File(runtime.clone()),
+        true,
     );
     merge_import_target_for_kind(
         &mut graph.import_targets,
@@ -178,6 +181,7 @@ fn kind_specific_file_lookup_ignores_aggregate_ambiguity() {
         "@widgets/orders",
         ImportKind::Type,
         ImportTarget::File(types.clone()),
+        true,
     );
     merge_import_target_for_kind(
         &mut graph.import_targets,
@@ -185,6 +189,7 @@ fn kind_specific_file_lookup_ignores_aggregate_ambiguity() {
         "@widgets/orders",
         ImportKind::Dynamic,
         ImportTarget::External,
+        true,
     );
 
     assert_eq!(
@@ -202,5 +207,42 @@ fn kind_specific_file_lookup_ignores_aggregate_ambiguity() {
     assert_eq!(
         graph.resolved_import_file_for_kind(&importer, "@widgets/orders", ImportKind::Dynamic),
         None
+    );
+}
+
+#[test]
+fn synthetic_mixed_type_operations_do_not_change_the_syntactic_aggregate() {
+    let importer = path("/repo/widgets/mixed.ts");
+    let runtime = path("/repo/orders/runtime.ts");
+    let types = path("/repo/orders/types.d.ts");
+    let mut graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
+        path("/repo"),
+        std::collections::HashMap::new(),
+        std::collections::HashMap::new(),
+    );
+    merge_import_target_for_kind(
+        &mut graph.import_targets,
+        &importer,
+        "@widgets/orders",
+        ImportKind::Static,
+        ImportTarget::File(runtime.clone()),
+        true,
+    );
+    merge_import_target_for_kind(
+        &mut graph.import_targets,
+        &importer,
+        "@widgets/orders",
+        ImportKind::Type,
+        ImportTarget::File(types.clone()),
+        false,
+    );
+
+    assert_eq!(
+        graph.resolved_import_file(&importer, "@widgets/orders"),
+        Some(runtime.as_path())
+    );
+    assert_eq!(
+        graph.resolved_import_file_for_kind(&importer, "@widgets/orders", ImportKind::Type),
+        Some(types.as_path())
     );
 }

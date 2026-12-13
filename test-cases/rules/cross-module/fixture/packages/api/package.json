@@ -8,6 +8,13 @@
       },
       "default": "./runtime.ts",
       "require": "./runtime.ts"
+    },
+    "./mixed": {
+      "import": {
+        "types": "./mixed-types.ts"
+      },
+      "default": "./mixed-runtime.ts",
+      "require": "./mixed-runtime.ts"
     }
   }
 }

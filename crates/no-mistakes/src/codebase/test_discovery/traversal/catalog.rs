@@ -71,7 +71,7 @@ fn prepare_tsconfig_catalog_with_framework_projects_and_cache(
         &config.filesystem.skip_directories,
         graph_files.all(),
     );
-    let mut projects = super::super::prepare_test_projects_from_visible_with_sources_and_plan(
+    let mut projects = super::super::prepare_projects(
         root,
         config,
         root_visible_paths,
@@ -88,6 +88,7 @@ fn prepare_tsconfig_catalog_with_framework_projects_and_cache(
             },
             preparation_plan: framework_plan,
         },
+        super::super::SwiftOwnership::Manifest,
     );
     candidate_roots.extend(projects.tsconfig_candidate_roots(root));
     let catalog = super::super::reuse_or_rebuild_prepared_catalog(

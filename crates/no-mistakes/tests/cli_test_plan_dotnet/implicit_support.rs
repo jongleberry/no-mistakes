@@ -222,3 +222,60 @@ fn swift_target_corrections_also_drive_package_dependencies() {
         }
     }
 }
+
+#[test]
+fn swift_queries_retain_manifest_edges_with_and_without_relationship_filter() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/swift-membership");
+    let flow = |args: &[&str]| {
+        let mut command = vec![
+            "flow",
+            "echo/Tests/Local/Remote.swift",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ];
+        command.extend_from_slice(args);
+        let output = run(&command);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        report["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|edge| edge["kind"] == "swift-package")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let edges = flow(&[]);
+    assert!(edges
+        .iter()
+        .any(|edge| edge["to"] == "echo/Sources/Base/Value.swift"));
+    assert_eq!(edges, flow(&["--relationship", "swift"]));
+}
+
+#[test]
+fn swift_equal_prefixes_keep_all_owners_and_dependency_edges() {
+    for changed in [
+        "bell/Checks/SmokeCheck.swift",
+        "bell/Sources/Morning/Value.swift",
+        "bell/Sources/Evening/Value.swift",
+    ] {
+        let plan = member_plan("swift-membership", Some("swift"), &[changed]);
+        let file = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|file| file["test_file"] == "bell/Checks/SmokeCheck.swift")
+            .unwrap_or_else(|| panic!("{plan}"));
+        let targets = file["targets"].as_array().unwrap();
+        assert_eq!(targets.len(), 2, "{plan}");
+        assert_eq!(targets[0]["project"], "Smoke");
+        assert_eq!(targets[1]["project"], "UnitChecks");
+    }
+}

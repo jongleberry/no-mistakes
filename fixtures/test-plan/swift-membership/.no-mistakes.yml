@@ -2,6 +2,10 @@ tests:
   swift:
     packages: ["dial", "echo", "bell"]
     projects:
+      Smoke:
+        include: ["bell/Checks/Smoke*.swift"]
+      UnitChecks:
+        include: ["bell/Checks/*.swift"]
       Day:
         include: ["bell/**/*.swift"]
       Local:

@@ -93,10 +93,14 @@ pub(crate) fn collect_plan_facts(
                 for target in packages[idx].targets.values_mut() {
                     target.members.retain(|file| !changes.contains_key(file));
                 }
-                for (file, name) in changes {
-                    if let Some(target) = packages[idx].targets.get_mut(&name) {
-                        target.members.push(file.clone());
-                        owners.insert(file, (name, true));
+                for (file, names) in changes {
+                    // Keep a stable primary for source analysis and every
+                    // plausible member for discovery and package edges.
+                    owners.insert(file.clone(), (names[0].clone(), true));
+                    for name in names {
+                        if let Some(target) = packages[idx].targets.get_mut(&name) {
+                            target.members.push(file.clone());
+                        }
                     }
                 }
             }
@@ -104,83 +108,5 @@ pub(crate) fn collect_plan_facts(
     )
 }
 
-struct Rule {
-    target: String,
-    filter: super::super::filters::ProjectTestFilter,
-    prefix: PathBuf,
-}
-
-fn policies(
-    root: &Path,
-    config: &super::NoMistakesConfig,
-    package: &SwiftPackageFacts,
-) -> Vec<Rule> {
-    let swift = &config.tests.swift;
-    let mut rules = Vec::new();
-    for target in package
-        .targets
-        .values()
-        .filter(|t| t.guessed_root && t.is_test)
-    {
-        let Some(policy) = swift.projects.get(&target.name).and_then(|policy| {
-            super::configured_swift_project(root, &target.name, policy, &swift.packages)
-        }) else {
-            continue;
-        };
-        if !policy.config.as_ref().is_some_and(|key| {
-            no_mistakes_invocation::RepoPath::resolve_os_path(root, key) == package.package_root
-        }) {
-            continue;
-        }
-        for pattern in &policy.include {
-            let Ok(filter) = super::super::filters::ProjectTestFilter::from_patterns(
-                std::slice::from_ref(pattern),
-                &policy.exclude,
-            ) else {
-                continue;
-            };
-            let literal = pattern
-                .split('/')
-                .take_while(|part| !part.contains(['*', '?', '[', '{']))
-                .collect::<Vec<_>>()
-                .join("/");
-            let prefix = no_mistakes_invocation::RepoPath::resolve_os_path(root, &literal);
-            rules.push(Rule {
-                target: target.name.clone(),
-                filter,
-                prefix,
-            });
-        }
-    }
-    rules
-}
-
-fn replacement(
-    root: &Path,
-    file: &Path,
-    package: &SwiftPackageFacts,
-    owners: &SwiftOwners,
-    rules: &[Rule],
-) -> Option<String> {
-    let owner = owners
-        .get(file)
-        .and_then(|(name, _)| package.targets.get(name));
-    if owner.is_some_and(|t| !t.guessed_root) {
-        return None;
-    }
-    let rel = relative_slash_path(root, file);
-    // Only a literal prefix at least as specific as the conventional root
-    // can displace a guess. A package-wide filter cannot establish ownership.
-    let rule = rules
-        .iter()
-        .filter(|rule| rule.filter.is_match(&rel))
-        .max_by_key(|rule| rule.prefix.components().count())?;
-    if let Some(target) = owner {
-        if target.name == rule.target
-            || !target.roots.iter().any(|dir| rule.prefix.starts_with(dir))
-        {
-            return None;
-        }
-    }
-    Some(rule.target.clone())
-}
+mod rules;
+use rules::{policies, replacement};

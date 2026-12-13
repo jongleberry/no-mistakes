@@ -42,6 +42,22 @@ pub fn prepare_test_projects_from_visible_with_sources_and_plan(
     tsconfig_catalog: std::sync::Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     request: PreparedTestProjectRequest<'_>,
 ) -> PreparedTestProjects {
+    prepare_projects(root, config, visible_paths, tsconfig_catalog, request, SwiftOwnership::Plan)
+}
+
+enum SwiftOwnership {
+    Manifest,
+    Plan,
+}
+
+fn prepare_projects(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible_paths: &[PathBuf],
+    tsconfig_catalog: std::sync::Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
+    request: PreparedTestProjectRequest<'_>,
+    swift: SwiftOwnership,
+) -> PreparedTestProjects {
     let PreparedTestProjectRequest {
         discovery_files,
         graph: (graph_indexable_files, mut graph_plan, graph_context),
@@ -65,13 +81,13 @@ pub fn prepare_test_projects_from_visible_with_sources_and_plan(
             (projects.map_err(|error| format!("{error:#}")), facts)
         });
     let prepared_swift = preparation_plan.contains(TestRunner::Swift)
-        .then(|| {
-            swift_projects::collect_plan_facts(
-                root,
-                &discovery_files,
-                config,
-                Some(&sources),
-            )
+        .then(|| match swift {
+            SwiftOwnership::Plan => swift_projects::collect_plan_facts(
+                root, &discovery_files, config, Some(&sources),
+            ),
+            SwiftOwnership::Manifest => crate::codebase::swift::collect_swift_facts_with_sources(
+                root, &discovery_files, &config.tests.swift.packages, Some(&sources),
+            ),
         });
     let cargo_targets = preparation_plan.contains(TestRunner::Cargo)
         .then(|| cargo_targets::CargoTargets::prepare(root, config, visible_paths, &sources));

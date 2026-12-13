@@ -462,7 +462,9 @@ outside the include list.
 A package-wide include cannot move a file from a guessed sibling. A literal
 include prefix naming the guessed directory or a path beneath it can correct
 ownership. Direct selection and Swift package dependency tracing use the
-same corrected targets. Codebase queries retain manifest ownership.
+same corrected targets. Equally specific includes retain all plausible targets
+and their package dependencies. Codebase queries retain manifest ownership
+with or without a relationship filter.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays

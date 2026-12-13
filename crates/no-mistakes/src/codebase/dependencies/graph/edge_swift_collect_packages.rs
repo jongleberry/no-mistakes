@@ -5,20 +5,32 @@ fn collect_swift_package_edges(
 ) {
     for package in &facts.packages {
         for target in package.targets.values() {
-            let source_files: Vec<_> = facts
-                .files
-                .values()
+            let source_files: Vec<_> = if target.members.is_empty() {
+                facts
+                    .files
+                    .values()
+                    .filter(|file| file.target.as_ref() == Some(&target.name))
+                    .collect()
+            } else {
+                target
+                    .members
+                    .iter()
+                    .filter_map(|path| facts.files.get(path))
+                    .collect()
+            };
+            let source_files: Vec<_> = source_files
+                .into_iter()
                 .filter(|file| {
                     swift_owning_package(facts, &file.path)
                         .is_some_and(|owner| owner.package_root == package.package_root)
-                        && file.target.as_deref() == Some(&target.name)
                 })
                 .collect();
             if source_files.is_empty() {
                 continue;
             }
             for dependency in &target.dependencies {
-                let dependency_targets = swift_dependency_targets(facts, package, target, dependency);
+                let dependency_targets =
+                    swift_dependency_targets(facts, package, target, dependency);
                 let dep_files: Vec<_> = facts
                     .files
                     .values()
@@ -26,7 +38,10 @@ fn collect_swift_package_edges(
                         dependency_targets.iter().any(|(root, names)| {
                             swift_owning_package(facts, &file.path)
                                 .is_some_and(|owner| owner.package_root == *root)
-                                && file.target.as_ref().is_some_and(|name| names.contains(name))
+                                && file
+                                    .target
+                                    .as_ref()
+                                    .is_some_and(|name| names.contains(name))
                         })
                     })
                     .collect();
@@ -102,7 +117,10 @@ fn swift_dependency_packages<'a>(
             let root = crate::codebase::ts_resolver::normalize_path(
                 &source_package.package_root.join(local),
             );
-            facts.packages.iter().find(|package| package.package_root == root)
+            facts
+                .packages
+                .iter()
+                .find(|package| package.package_root == root)
         })
         .filter(|package| {
             explicit_identity.is_some()

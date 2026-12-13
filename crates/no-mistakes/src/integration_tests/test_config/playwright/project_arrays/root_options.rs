@@ -14,15 +14,16 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options(
     path: &Path,
     resolver: &dyn ImportResolution,
 ) -> Result<(Options, bool)> {
-    root_options_inner(program, object, source, path, resolver)
+    root_options_inner(program, object, source, path, resolver, false)
 }
 
-fn root_options_inner(
+pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
     program: &Program<'_>,
     object: &ObjectExpression<'_>,
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
+    graph: bool,
 ) -> Result<(Options, bool)> {
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
@@ -39,7 +40,15 @@ fn root_options_inner(
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
     };
+    if graph {
+        crate::playwright::playwright_config::exclude_written(program, &mut ctx.bindings);
+    }
     let mut options = objects::project_object_options(object, &mut ctx)?;
+    if graph {
+        // An unreadable root directory only affects projects inheriting it.
+        options.directory_unknown |= options.directory_error.is_some();
+        return Ok((options, false));
+    }
     if let Some(error) = options.directory_error.take() {
         anyhow::bail!(error);
     }

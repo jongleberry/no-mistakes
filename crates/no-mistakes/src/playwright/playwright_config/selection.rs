@@ -97,6 +97,10 @@ impl<'a> GraphProjects<'a> {
                 legacy = ImportResolver::new(self.tsconfig).with_visible_lookup(self);
                 &legacy
             };
+        let uncertain_patterns = [&root.test_match, &root.test_ignore]
+            .into_iter()
+            .flatten()
+            .any(|patterns| !patterns.warnings.is_empty());
         let (projects, mut complete, recovered_root) =
             crate::integration_tests::runner_config::with_request_sources(
                 Arc::clone(&self.sources),
@@ -107,13 +111,21 @@ impl<'a> GraphProjects<'a> {
                         source,
                         path,
                         resolver,
-                        root.directory_unknown,
+                        root.directory_unknown || uncertain_patterns,
                     )
                 },
             )?;
         if let Some(resolved) = recovered_root {
-            root.directory_unknown = resolved.directory_unknown;
-            root.test_dir = resolved.test_dir;
+            if root.directory_unknown {
+                root.directory_unknown = resolved.directory_unknown;
+                root.test_dir = resolved.test_dir;
+            }
+            if !resolved.match_unknown {
+                root.test_match = resolved.test_match;
+            }
+            if !resolved.ignore_unknown {
+                root.test_ignore = resolved.test_ignore;
+            }
         }
         let projects = projects
             .into_iter()

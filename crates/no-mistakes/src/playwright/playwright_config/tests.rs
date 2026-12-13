@@ -135,6 +135,19 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     assert_eq!(config.projects.len(), 1);
     assert_eq!(config.projects[0].test_dir, "desktop");
     assert_eq!(issues.lock().unwrap().len(), 1);
+    let explicit = load("imported-filters-explicit.config.ts").unwrap();
+    assert_eq!(explicit.projects[0].test_dir, "browser");
+    assert!(explicit.projects[0].test_match.is_empty());
+    assert!(explicit.matcher_warnings(&root).is_empty());
+    let filtered = load("imported-filters.config.ts").unwrap();
+    assert_eq!(filtered.projects[0].test_dir, "desktop");
+    assert!(filtered.projects[0].test_match.is_empty());
+    assert_eq!(filtered.projects[0].test_ignore, ["**/skip/**"]);
+    assert!(filtered.matcher_warnings(&root).is_empty());
+    assert!(!load("opaque-filters.config.ts")
+        .unwrap()
+        .matcher_warnings(&root)
+        .is_empty());
     let recovered = load("imported-directory.config.ts").unwrap();
     let dirs: Vec<_> = recovered
         .projects
@@ -158,6 +171,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("logical-comparison.config.ts", "browser"),
         ("logical-absent.config.ts", "browser"),
         ("logical-disabled.config.ts", "browser"),
+        ("unused-directory.config.ts", "desktop"),
         ("imported-retries.config.ts", "."),
         ("nested-retries.config.ts", "desktop"),
         ("conditional.config.ts", "browser"),
@@ -184,6 +198,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "logical-directory.config.ts",
         "logical-opaque.config.ts",
         "logical-mutation.config.ts",
+        "written-directory.config.ts",
         "unknown-directory.config.ts",
         "unknown-empty.config.ts",
         "unknown-project-directory.config.ts",

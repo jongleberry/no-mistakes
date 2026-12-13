@@ -59,6 +59,8 @@ pub(crate) struct Options {
     pub(crate) test_dir: Option<String>,
     directory_error: Option<String>,
     pub(crate) directory_unknown: bool,
+    pub(crate) match_unknown: bool,
+    pub(crate) ignore_unknown: bool,
     pub(crate) test_match: Option<Patterns>,
     pub(crate) test_ignore: Option<Patterns>,
 }
@@ -189,7 +191,7 @@ pub(crate) fn graph_project_options(
 ) -> Result<(Vec<Options>, bool, Option<Options>)> {
     let (projects, complete) = project_arrays::resolve(program, object, source, path, resolver)?;
     let root = recover_root
-        .then(|| project_arrays::root_options(program, object, source, path, resolver))
+        .then(|| project_arrays::root_options_inner(program, object, source, path, resolver, true))
         .transpose()?
         .map(|(options, _)| options);
     Ok((projects, complete, root))

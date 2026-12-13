@@ -72,6 +72,7 @@ pub(super) fn merge_property(
             options.test_dir = directory.ok();
         }
         Some("testMatch") => {
+            options.match_unknown = false;
             options.test_match = Some(Patterns::parse(
                 value,
                 ctx.source,
@@ -81,6 +82,7 @@ pub(super) fn merge_property(
             ));
         }
         Some("testIgnore") => {
+            options.ignore_unknown = false;
             options.test_ignore = Some(Patterns::parse(
                 value,
                 ctx.source,
@@ -92,4 +94,42 @@ pub(super) fn merge_property(
         _ => {}
     }
     Ok(())
+}
+
+pub(super) fn obscure_selection(options: &mut Options) {
+    options.directory_error = None;
+    options.directory_unknown = true;
+    options.match_unknown = true;
+    options.ignore_unknown = true;
+}
+
+pub(super) fn merge_options(base: &mut Options, next: Options) {
+    base.deadlines.overlay(next.deadlines);
+    if next.base_url.is_some() {
+        base.base_url = next.base_url;
+    }
+    if next.test_id_attribute.is_some() {
+        base.test_id_attribute = next.test_id_attribute;
+    }
+    if next.browser_use.is_some() {
+        base.browser_use = next.browser_use;
+    }
+    if next.name.is_some() {
+        base.name = next.name;
+    }
+    if next.test_dir.is_some() || next.directory_error.is_some() || next.directory_unknown {
+        base.directory_unknown = next.directory_unknown;
+        base.directory_error = next.directory_error;
+        if !next.directory_unknown || next.test_dir.is_some() {
+            base.test_dir = next.test_dir;
+        }
+    }
+    if next.test_match.is_some() || next.match_unknown {
+        base.match_unknown = next.match_unknown;
+        base.test_match = next.test_match;
+    }
+    if next.test_ignore.is_some() || next.ignore_unknown {
+        base.ignore_unknown = next.ignore_unknown;
+        base.test_ignore = next.test_ignore;
+    }
 }

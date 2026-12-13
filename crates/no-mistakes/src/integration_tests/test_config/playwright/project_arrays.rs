@@ -39,7 +39,7 @@ mod root_spreads;
 use crate::integration_tests::test_config::shared_project_arrays::top_level_function_bodies;
 use function_returns::body_return_options;
 use imports::{import_bindings, ImportBinding};
-pub(super) use root_options::root_options;
+pub(super) use root_options::{root_options, root_options_inner};
 
 use crate::integration_tests::test_config::shared_project_arrays::{Context as Ctx, ExprMap};
 

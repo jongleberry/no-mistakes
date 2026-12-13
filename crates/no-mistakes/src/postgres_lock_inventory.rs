@@ -85,7 +85,7 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
             !existing || (report.added.is_empty() && report.unanalyzed_added.is_empty()),
             "lock inventory baseline may only go down; remove newly added lock sites or unanalyzed SQL, or record them in the baseline after review before rewriting it"
         );
-        let mut sites: Vec<_> = report
+        let sites = report
             .sites
             .iter()
             .map(|site| LockInventoryBaselineSite {
@@ -94,22 +94,13 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
                 category: site.category.clone(),
             })
             .collect();
-        sites.sort();
         let unanalyzed = if report.baseline_unanalyzed {
             report.unanalyzed_baseline_entries()
         } else {
             Vec::new()
         };
-        write::publish(
-            &root,
-            &report.baseline_file,
-            &LockInventoryBaseline {
-                version: 1,
-                sites,
-                unanalyzed,
-            },
-            existing,
-        )?;
+        let content = LockInventoryBaseline { sites, unanalyzed }.into_json_lines()?;
+        write::publish_bytes(&root, &report.baseline_file, &content, existing)?;
         report.added.clear();
         report.removed.clear();
         report.unanalyzed_added.clear();

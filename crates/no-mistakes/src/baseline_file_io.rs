@@ -12,13 +12,23 @@ pub(crate) fn publish(
     baseline: &impl Serialize,
     existing: bool,
 ) -> Result<()> {
+    let mut content = serde_json::to_vec_pretty(baseline)?;
+    content.push(b'\n');
+    publish_bytes(root, relative, &content, existing)
+}
+
+pub(crate) fn publish_bytes(
+    root: &Path,
+    relative: &str,
+    content: &[u8],
+    existing: bool,
+) -> Result<()> {
     let relative = Path::new(relative);
     ensure_outside_git_metadata(relative)?;
     let parent = crate::config::resolve(
         root,
         relative.parent().expect("baseline path was validated"),
     );
-    let content = serde_json::to_vec_pretty(baseline)?;
     crate::invocation::commit_timeout()?;
     let canonical_parent = prepare_parent(root, &parent)?;
     let output = canonical_parent.join(relative.file_name().expect("baseline path was validated"));
@@ -29,8 +39,7 @@ pub(crate) fn publish(
         ensure!(metadata.is_file(), "baselineFile must be a regular file");
     }
     let mut temporary = tempfile::NamedTempFile::new_in(&canonical_parent)?;
-    temporary.write_all(&content)?;
-    temporary.write_all(b"\n")?;
+    temporary.write_all(content)?;
     crate::invocation::commit_timeout()?;
     if existing {
         temporary.persist(&output)

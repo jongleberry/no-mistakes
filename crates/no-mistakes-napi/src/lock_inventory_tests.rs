@@ -14,6 +14,22 @@ fn parse_json(value: &str) -> Value {
 }
 
 #[test]
+fn lock_inventory_rejects_old_catalog_with_regeneration_advice() {
+    let error = super::postgres_lock_inventory_json_impl(json!({
+        "root": fixture("invalid-baseline"),
+        "config": ".no-mistakes.yml"
+    }))
+    .unwrap_err();
+    assert!(error.reason.contains("baseline.json"), "{error}");
+    assert!(
+        error
+            .reason
+            .contains("postgres lock-inventory --write-baseline"),
+        "{error}"
+    );
+}
+
+#[test]
 fn lock_inventory_napi_and_check_reports_match_library_results() {
     for name in [
         "added",

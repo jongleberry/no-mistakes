@@ -1,16 +1,13 @@
 use super::{LockInventoryBaseline, RULE_ID};
 use crate::codebase::postgres::normalize_schema_catalog_path;
-use crate::codebase::ts_source::{is_portably_absolute_path, JsonLoadError, SourceStore};
+use crate::codebase::ts_source::{is_portably_absolute_path, SourceStore};
 use anyhow::{anyhow, ensure, Context, Result};
-use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-pub(super) use no_mistakes_postgres_engine::lock_inventory::compare_baseline as compare;
 use no_mistakes_postgres_engine::lock_inventory::baseline_site_identity;
-
-const VERSION: u32 = 1;
+pub(super) use no_mistakes_postgres_engine::lock_inventory::compare_baseline as compare;
 
 #[derive(Debug)]
 pub(super) struct InvalidBaseline;
@@ -68,14 +65,8 @@ pub(super) fn read_baseline(
         path.symlink_metadata().with_context(context)?.is_file(),
         "{RULE_ID} baseline {file} must be a regular file"
     );
-    let json = match sources.parse_json_path(&path) {
-        Ok(json) => json,
-        Err(error @ JsonLoadError::Syntax(_)) => {
-            return Err(error).context(InvalidBaseline).with_context(context);
-        }
-        Err(error) => return Err(error).with_context(context),
-    };
-    let baseline = LockInventoryBaseline::deserialize(json.as_ref())
+    let source = sources.read_path(&path).with_context(context)?;
+    let baseline = LockInventoryBaseline::from_json_lines(&source)
         .context(InvalidBaseline)
         .with_context(context)?;
     validate(&baseline)
@@ -85,11 +76,6 @@ pub(super) fn read_baseline(
 }
 
 fn validate(baseline: &LockInventoryBaseline) -> Result<()> {
-    ensure!(
-        baseline.version == VERSION,
-        "unsupported version {}",
-        baseline.version
-    );
     let mut keys = BTreeSet::new();
     for site in &baseline.sites {
         ensure!(

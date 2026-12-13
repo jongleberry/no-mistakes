@@ -77,3 +77,12 @@ The `accounts` site is reported as added. A nearby line suppression does not
 remove it from the inventory or make the baseline comparison pass.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-inventory.md).
+
+## Catalog format
+
+The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
+existing configurations still find it. It uses JSON Lines despite the suffix.
+The first line is `{"version":2}`. Each following line holds one resolved
+site or unresolved allowance. The writer sorts both together by key and ends
+the file with a newline. Independent edits can merge without changing commas
+on neighboring records. Edits at the same insertion point can still conflict.

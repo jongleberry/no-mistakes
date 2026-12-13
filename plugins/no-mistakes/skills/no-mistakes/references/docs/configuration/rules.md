@@ -1329,9 +1329,8 @@ when set to `true`, the baseline keys unresolved allowances by a stable
 fingerprint plus duplicate ordinal, keeping line numbers for diagnostics only.
 Line-only edits preserve keys; new or grown unresolved inputs fail, and unused
 allowances fail as `stale-baseline` once no unresolved growth or scan failure
-remains. Legacy baselines keyed by line number or per-file total remain
-readable until `--write-baseline` converts them to fingerprinted keys.
-Upgrade all readers before rewriting a shared baseline with fingerprinted keys.
+remains. The file uses version 2 JSON Lines, with one record per site or
+allowance after the header. Regenerate version 1 files before use.
 `--write-baseline` can initialize and prune removed sites and unused
 unresolved allowances while SQL is unresolved.
 Resolved locks keep stable site keys. Added and stale resolved sites report.

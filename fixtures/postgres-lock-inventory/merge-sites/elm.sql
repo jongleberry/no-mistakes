@@ -1,0 +1,1 @@
+SELECT id FROM racks FOR UPDATE;

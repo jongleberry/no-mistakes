@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "sites": [
+    {
+      "key": "a#1",
+      "file": "tiles.sql",
+      "category": "for-update"
+    }
+  ]
+}

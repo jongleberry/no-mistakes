@@ -411,9 +411,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "baseline.json",
           "line": 1,
-          "message": "read postgres-lock-inventory baseline baseline.json: invalid baseline contents: unsupported version 2. Repair the baseline before comparing PostgreSQL lock sites",
+          "message": "read postgres-lock-inventory baseline baseline.json: invalid baseline contents: expected a version 2 JSON Lines header. For an old catalog, set baselineFile to a fresh path, run `no-mistakes postgres lock-inventory --write-baseline`, review the result, then replace the original file and restore baselineFile: EOF while parsing an object at line 1 column 1. Repair the baseline before comparing PostgreSQL lock sites",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "{\"version\": 2, \"sites\": []}",
+          "sourceLine": "{",
           "target": "invalid-baseline"
         },
         {
@@ -531,7 +531,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale PostgreSQL lock baseline contains 1 removed site(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "{",
+          "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
         }
       ],

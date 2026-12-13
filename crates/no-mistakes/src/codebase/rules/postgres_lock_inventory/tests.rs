@@ -36,7 +36,6 @@ fn report_with_prepared_facts(
 
 fn baseline(report: &LockInventoryReport) -> LockInventoryBaseline {
     LockInventoryBaseline {
-        version: 1,
         sites: report
             .sites
             .iter()
@@ -268,7 +267,6 @@ fn baseline_path_with_a_regular_file_parent_propagates_the_filesystem_error() {
 
 #[test]
 fn cached_baseline_read_failure_keeps_its_io_cause() {
-    use crate::codebase::ts_source::JsonLoadError;
     let saved = crate::test_support::materialize_saved_fixture(&fixture("invalid-baselines"));
     let root = saved.path();
     let baseline_path = root.join("empty.json");
@@ -281,7 +279,7 @@ fn cached_baseline_read_failure_keeps_its_io_cause() {
 
     let error = baseline::read_baseline(root, "empty.json", &sources).unwrap_err();
     assert!(error.downcast_ref::<baseline::InvalidBaseline>().is_none());
-    let Some(JsonLoadError::Io(cause)) = error.downcast_ref::<JsonLoadError>() else {
+    let Some(cause) = error.downcast_ref::<std::sync::Arc<std::io::Error>>() else {
         panic!("expected the cached I/O error: {error:#}");
     };
     assert!(std::sync::Arc::ptr_eq(cause, &io));
@@ -293,7 +291,6 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
     initial.baseline_unanalyzed = true;
     initial.added.clear();
     let saved = LockInventoryBaseline {
-        version: 1,
         sites: initial
             .sites
             .iter()
@@ -312,7 +309,6 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
     let mut default_clean = report("before", &["locks.sql"]);
     default_clean.added.clear();
     let stale_default = LockInventoryBaseline {
-        version: 1,
         sites: default_clean
             .sites
             .iter()
@@ -348,5 +344,7 @@ fn invalid_baseline_rejects_zero_source_lines() {
     let findings = check_with_files(&root, &config, &[root.join("locks.sql")]).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].target.as_deref(), Some("invalid-baseline"));
-    assert!(findings[0].message.contains("baseline unanalyzed line must be positive"));
+    assert!(findings[0]
+        .message
+        .contains("baseline unanalyzed line must be positive"));
 }

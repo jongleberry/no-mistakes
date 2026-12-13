@@ -20,7 +20,7 @@ their source files. Existing single-file duplicate validation remains in
 force. Unknown section directories, unsupported extensions, and config files
 directly inside `.no-mistakes/` are errors. Dotfiles and Markdown files in
 section directories are ignored. Discovery reserves
-`.no-mistakes/postgres-locks.json` for the default
+`.no-mistakes/postgres-locks.json` for the default version 2 JSON Lines
 [PostgreSQL lock inventory baseline](../rules/postgres-lock-inventory.md).
 Fragment paths resolve from the repository root.
 

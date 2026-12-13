@@ -1,5 +1,7 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 use no_mistakes::config::v2::{load_v2_config, Effort};
+#[path = "cli_postgres_lock_inventory_catalog.rs"]
+mod catalog;
 #[path = "common/git_tracked_rule.rs"]
 mod git_tracked_rule;
 

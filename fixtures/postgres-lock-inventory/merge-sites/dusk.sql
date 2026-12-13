@@ -1,0 +1,1 @@
+SELECT id FROM kilns FOR UPDATE;

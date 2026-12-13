@@ -17,7 +17,7 @@ fn options(root: &Path, config: &str) -> PostgresLockInventoryOptions {
 fn rejects_invalid_baseline_contents_and_paths() {
     for (scenario, config, expected) in [
         ("invalid", "syntax.yml", "expected ident"),
-        ("invalid", "version.yml", "unsupported version 2"),
+        ("invalid", "version.yml", "unsupported version 3"),
         ("invalid", "path.yml", "repository-relative path"),
         ("invalid", "absolute.yml", "repository-relative path"),
         ("invalid", "duplicate.yml", "duplicate baseline site"),
@@ -100,9 +100,9 @@ fn normalizes_root_and_bootstraps_the_default_baseline_directory() {
     let site = &report.sites[0];
     assert_eq!(site.file, "queries.sql");
     let bytes = std::fs::read(root.join(&report.baseline_file)).unwrap();
-    let written: LockInventoryBaseline = serde_json::from_slice(&bytes).unwrap();
+    let written =
+        LockInventoryBaseline::from_json_lines(std::str::from_utf8(&bytes).unwrap()).unwrap();
     let mut expected = LockInventoryBaseline::default();
-    assert_eq!(expected.version, 1);
     expected.sites.push(LockInventoryBaselineSite {
         key: site.key.clone(),
         file: site.file.clone(),
@@ -263,16 +263,14 @@ fn git(root: &Path, args: &[&str]) {
 fn publish_and_staged_deletion_enforce_parent_and_file_invariants() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let baseline = LockInventoryBaseline {
-        version: 1,
-        sites: Vec::new(),
-        unanalyzed: Vec::new(),
-    };
-    super::write::publish(root, "nested/sub/baseline.json", &baseline, false).unwrap();
-    assert!(super::write::publish(root, "nested/sub/baseline.json", &baseline, false).is_err());
-    super::write::publish(root, "nested/sub/baseline.json", &baseline, true).unwrap();
-    assert!(super::write::publish(root, "nested/sub", &baseline, true).is_err());
-    assert!(super::write::publish(root, "missing.json", &baseline, true).is_err());
+    let baseline = LockInventoryBaseline::default().into_json_lines().unwrap();
+    super::write::publish_bytes(root, "nested/sub/baseline.json", &baseline, false).unwrap();
+    assert!(
+        super::write::publish_bytes(root, "nested/sub/baseline.json", &baseline, false).is_err()
+    );
+    super::write::publish_bytes(root, "nested/sub/baseline.json", &baseline, true).unwrap();
+    assert!(super::write::publish_bytes(root, "nested/sub", &baseline, true).is_err());
+    assert!(super::write::publish_bytes(root, "missing.json", &baseline, true).is_err());
     assert!(super::write::staged_deletion(root, "baseline.json").is_err());
 
     let dir_err = run(&PostgresLockInventoryOptions {

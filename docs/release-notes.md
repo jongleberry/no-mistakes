@@ -1,5 +1,43 @@
 # Unreleased changes
 
+## Breaking
+
+The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
+existing configurations still find it. It uses JSON Lines despite the suffix.
+The first line is `{"version":2}`. Each following line holds one resolved
+site or unresolved allowance. The writer sorts both together by key and ends
+the file with a newline. Independent edits can merge without changing commas
+on neighboring records. Edits at the same insertion point can still conflict.
+
+Before
+
+```json
+{
+  "version": 1,
+  "sites": [
+    {
+      "key": "63db9981eeef83b4650c5f3b142fc1dc#1",
+      "file": "locks.sql",
+      "category": "for-update"
+    }
+  ]
+}
+```
+
+After
+
+```jsonl
+{"version":2}
+{"key":"63db9981eeef83b4650c5f3b142fc1dc#1","file":"locks.sql","category":"for-update"}
+```
+
+Version 1 documents are rejected even on write. To regenerate from a clean,
+reviewed revision, temporarily set `baselineFile` to an unused path such as
+`locks.next.jsonl`. Run `no-mistakes postgres lock-inventory --write-baseline`,
+review all sites and allowances against the old catalog, replace the original
+with the new file and restore the setting. Commit the replacement and the
+tool upgrade together.
+
 ## Checks that can start reporting
 
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)

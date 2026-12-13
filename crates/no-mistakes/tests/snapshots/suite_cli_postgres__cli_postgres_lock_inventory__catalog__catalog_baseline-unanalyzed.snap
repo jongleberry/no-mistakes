@@ -1,0 +1,11 @@
+---
+source: crates/no-mistakes/tests/cli_postgres_lock_inventory_catalog.rs
+expression: text
+---
+{"version":2}
+{"file":"src/orders/repo.ts","key":"11664485a3fd8000dc11fee4d1aef164#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"migrations/broken.sql","key":"22a7f463ea22401f63253656021dc846#1","reason":"SQL could not be parsed completely","count":1}
+{"key":"a0a24b607c1a723810f319a5a7e0f3ae#1","file":"src/orders/repo.ts","category":"for-update"}
+{"key":"c5e9a0e40c75ec6fc52fc3a705bf4f77#1","file":"src/billing/worker.ts","category":"helper"}
+{"file":"src/billing/worker.ts","key":"ef8e412aba913f62724c254877bf9eba#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"src/orders/repo.ts","key":"fb667b114dd66018932bdbccc053409d#1","reason":"executor SQL could not be resolved","count":1}

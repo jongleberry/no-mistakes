@@ -1,11 +1,2 @@
-{
-  "version": 1,
-  "sites": [],
-  "unanalyzed": [
-    {
-      "file": "locks.sql",
-      "reason": "stored routine body could not be resolved",
-      "count": 1
-    }
-  ]
-}
+{"version":2}
+{"file":"locks.sql","reason":"stored routine body could not be resolved","count":1}

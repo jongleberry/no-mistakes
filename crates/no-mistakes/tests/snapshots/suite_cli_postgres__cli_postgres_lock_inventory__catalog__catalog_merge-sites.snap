@@ -1,0 +1,10 @@
+---
+source: crates/no-mistakes/tests/cli_postgres_lock_inventory_catalog.rs
+expression: text
+---
+{"version":2}
+{"key":"02c1bb35656557e16d9f64e4304c366d#1","file":"dusk.sql","category":"for-update"}
+{"key":"0c1bc9e6d99d7eadfba5f2df09cc6176#1","file":"elm.sql","category":"for-update"}
+{"key":"365c6165d742f46fa53f97a6c530c464#1","file":"blue.sql","category":"for-update"}
+{"key":"829887cd829e4bca377e6534e51599f1#1","file":"coral.sql","category":"for-update"}
+{"key":"a6dcdb641300d5397d9d5dbef0a51aed#1","file":"amber.sql","category":"for-share"}

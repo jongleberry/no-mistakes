@@ -1566,8 +1566,9 @@ be resolved. When `baselineUnanalyzed: true` is configured, the baseline also
 tracks unresolved allowances keyed by a stable fingerprint plus duplicate
 ordinal, with reasons for reference and line numbers kept for diagnostics only.
 Line-only edits pass, while unused allowances are reported in
-`unanalyzedRemoved`. Legacy baselines keyed by line number or per-file total
-remain readable and are converted to fingerprint-keyed entries on write. Both
+`unanalyzedRemoved`. `LockInventoryBaseline` describes the parsed JSON Lines
+records, one `LockInventoryBaselineHeader` followed by zero or more
+`LockInventoryBaselineRow` values. Version 1 documents fail validation. Both
 `--write-baseline` and
 `writeBaseline: true` can initialize and prune downward while unresolved inputs
 exist, still refusing new resolved sites or unresolved growth. A failed scan

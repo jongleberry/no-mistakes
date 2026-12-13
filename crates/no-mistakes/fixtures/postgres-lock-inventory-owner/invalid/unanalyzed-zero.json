@@ -1,11 +1,2 @@
-{
-  "version": 1,
-  "sites": [],
-  "unanalyzed": [
-    {
-      "file": "src/orders/repo.ts",
-      "reason": "executor SQL could not be resolved",
-      "count": 0
-    }
-  ]
-}
+{"version":2}
+{"file":"src/orders/repo.ts","reason":"executor SQL could not be resolved","count":0}

@@ -28,17 +28,14 @@ baseline. Commit it. Restore a deleted tracked baseline before rewriting;
 deletion cannot reset the ratchet. Subsequent writes may only prune removed
 sites (and, with `baselineUnanalyzed: true`, unused unresolved allowances). To
 accept an intentional addition, copy its `file`, `category`, and `key` from
-`added` into the baseline's `sites` array for review. When unresolved executor
+`added` as a compact JSON line in key order for review. When unresolved executor
 SQL prevents strict baseline creation, either narrow `include`/`exclude`/`sqlInclude`
 or opt into `baselineUnanalyzed: true` to ratchet resolved sites and
 fingerprint-keyed unresolved allowances. Line-only edits preserve keys; new or
 grown unresolved inputs fail, and unused allowances are reported in
 `unanalyzedRemoved` and fail `check` with `stale-baseline` once no unresolved
-growth or scan failure remains. Legacy line-keyed and per-file entries remain
-readable until rewritten. Opt-in reports list growth in `unanalyzedAdded` and
-unused allowances in `unanalyzedRemoved`. Upgrade all readers before rewriting
-a shared baseline with fingerprinted keys (rewriting is a one-way format
-upgrade for older readers). Stored routine bodies remain unresolved.
+growth or scan failure remains. Opt-in reports list growth in `unanalyzedAdded` and
+unused allowances in `unanalyzedRemoved`. Stored routine bodies remain unresolved.
 Executable statements alongside them still count. Omit per-rule `effort` and
 uncertainty options.
 
@@ -100,7 +97,7 @@ names for calls into stored routines.
 
 ## Options and defaults
 
-`baselineFile` selects the JSON baseline and defaults to
+`baselineFile` selects the JSON Lines baseline and defaults to
 `.no-mistakes/postgres-locks.json`; `baseline` is its alias. Automatic
 configuration discovery reserves that default path for the baseline. Place a
 custom baseline outside the `.no-mistakes/` fragment directory.
@@ -132,9 +129,7 @@ resolved sites and new or grown unresolved inputs fail. Unused unresolved
 allowances are reported as stale (`stale-baseline`) once no unresolved growth
 or scan failure remains, so a resolved call's allowance cannot be silently
 reused by a new unresolved call. Reasons remain available in the baseline and
-the inventory report. Legacy baselines keyed by line number or per-file total
-remain readable and are converted to fingerprint-keyed entries on the next
-`--write-baseline`. Whole-file scan failures prevent a baseline rewrite. A
+the inventory report. Whole-file scan failures prevent a baseline rewrite. A
 native or embedded SQL parse error also blocks a rewrite when a reviewed lock
 from that file disappears. Fix the parse error and rerun to verify which
 reviewed locks remain.
@@ -244,3 +239,19 @@ comment on every lock site,
 [`postgres-lock-written-rows-only`](postgres-lock-written-rows-only.md) to review
 row-lock targets and transaction ownership, and
 [`postgres-lock-ordering`](postgres-lock-ordering.md) to check acquisition order.
+
+## Catalog format
+
+The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
+existing configurations still find it. It uses JSON Lines despite the suffix.
+The first line is `{"version":2}`. Each following line holds one resolved
+site or unresolved allowance. The writer sorts both together by key and ends
+the file with a newline. Independent edits can merge without changing commas
+on neighboring records. Edits at the same insertion point can still conflict.
+
+Version 1 documents are rejected even on write. To regenerate from a clean,
+reviewed revision, temporarily set `baselineFile` to an unused path such as
+`locks.next.jsonl`. Run `no-mistakes postgres lock-inventory --write-baseline`,
+review all sites and allowances against the old catalog, replace the original
+with the new file and restore the setting. Commit the replacement and the
+tool upgrade together.

@@ -80,12 +80,18 @@ export interface LockInventoryUnanalyzedDelta {
   currentCount: number;
 }
 
-/** Versioned PostgreSQL lock inventory baseline. */
-export interface LockInventoryBaseline {
-  version: number;
-  sites: LockInventoryBaselineSite[];
-  unanalyzed?: LockInventoryBaselineUnanalyzed[];
+/** First record of a PostgreSQL lock inventory JSON Lines file. */
+export interface LockInventoryBaselineHeader {
+  version: 2;
 }
+
+export type LockInventoryBaselineRow = LockInventoryBaselineSite | LockInventoryBaselineUnanalyzed;
+
+/** Parsed lines in file order. The on-disk file has no enclosing array. */
+export type LockInventoryBaseline = [
+  header: LockInventoryBaselineHeader,
+  ...rows: LockInventoryBaselineRow[],
+];
 
 /** Structured result from `postgresLockInventory()`. */
 export interface LockInventoryReport {

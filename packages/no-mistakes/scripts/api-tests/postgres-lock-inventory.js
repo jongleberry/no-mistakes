@@ -19,7 +19,7 @@ test("PostgreSQL lock inventory DTOs and async facade are public", () => {
     "LockInventoryBaselineSite",
     "LockInventoryBaselineUnanalyzed",
     "LockInventoryUnanalyzedDelta",
-    "LockInventoryBaseline",
+    "LockInventoryBaselineHeader",
     "LockInventoryReport",
   ]) {
     assert.match(declarations, new RegExp(`export interface ${name} \\{`));
@@ -44,7 +44,11 @@ test("PostgreSQL lock inventory DTOs and async facade are public", () => {
     "unmarked?: LockInventorySite[];",
     "unanalyzedAdded: LockInventoryUnanalyzedDelta[];",
     "unanalyzedRemoved: LockInventoryUnanalyzedDelta[];",
-    "unanalyzed?: LockInventoryBaselineUnanalyzed[];",
+    "version: 2;",
+    "export type LockInventoryBaselineRow =",
+    "export type LockInventoryBaseline = [",
+    "header: LockInventoryBaselineHeader,",
+    "...rows: LockInventoryBaselineRow[],",
     "baselineCount: number;",
     "currentCount: number;",
     "baselineUpdated: boolean;",

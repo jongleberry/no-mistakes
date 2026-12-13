@@ -60,23 +60,10 @@ pub struct LockInventoryUnanalyzedDelta {
     pub growth_lines: BTreeSet<usize>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LockInventoryBaseline {
-    pub version: u32,
     pub sites: Vec<LockInventoryBaselineSite>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unanalyzed: Vec<LockInventoryBaselineUnanalyzed>,
-}
-
-impl Default for LockInventoryBaseline {
-    fn default() -> Self {
-        Self {
-            version: 1,
-            sites: Vec::new(),
-            unanalyzed: Vec::new(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]

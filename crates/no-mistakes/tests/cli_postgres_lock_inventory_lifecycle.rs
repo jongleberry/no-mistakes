@@ -4,6 +4,11 @@ use serde_json::Value;
 use std::path::Path;
 use std::process::Command;
 
+fn read_catalog(root: &Path) -> no_mistakes::postgres_lock_inventory::LockInventoryBaseline {
+    let raw = std::fs::read_to_string(root.join("baseline.json")).unwrap();
+    no_mistakes::postgres_lock_inventory::LockInventoryBaseline::from_json_lines(&raw).unwrap()
+}
+
 fn inventory(root: &Path, write: bool) -> std::process::Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
     command
@@ -108,15 +113,13 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
     assert_eq!(wrote["baselineUpdated"], true);
     assert_eq!(wrote["added"], serde_json::json!([]));
     assert_eq!(wrote["unanalyzedAdded"], serde_json::json!([]));
-    let baseline_v1: Value =
-        serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
-    assert_eq!(baseline_v1["version"], 1);
-    assert_eq!(baseline_v1["sites"].as_array().unwrap().len(), 2);
-    let unanalyzed_entries = baseline_v1["unanalyzed"].as_array().unwrap();
-    assert_eq!(unanalyzed_entries.len(), 4);
-    assert!(unanalyzed_entries
+    let baseline = read_catalog(root);
+    assert_eq!(baseline.sites.len(), 2);
+    assert_eq!(baseline.unanalyzed.len(), 4);
+    assert!(baseline
+        .unanalyzed
         .iter()
-        .all(|entry| entry["key"].is_string() && entry.get("line").is_none()));
+        .all(|row| row.key.is_some() && row.line.is_none()));
 
     let clean = inventory(root, false);
     assert!(clean.status.success());
@@ -166,10 +169,9 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
     std::fs::remove_file(root.join("migrations/broken.sql")).unwrap();
     assert_eq!(inventory(root, false).status.code(), Some(1));
     assert!(inventory(root, true).status.success());
-    let pruned: Value =
-        serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
-    assert_eq!(pruned["sites"].as_array().unwrap().len(), 1);
-    assert_eq!(pruned["unanalyzed"].as_array().unwrap().len(), 2);
+    let pruned = read_catalog(root);
+    assert_eq!(pruned.sites.len(), 1);
+    assert_eq!(pruned.unanalyzed.len(), 2);
     assert!(inventory(root, false).status.success());
 }
 
@@ -462,13 +464,11 @@ fn inventory_fingerprint_unanalyzed_survives_line_moves_and_reports_stale_allowa
     .unwrap();
     assert!(inventory(root, false).status.success());
     assert!(inventory(root, true).status.success());
-    let keyed: Value =
-        serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
-    let entries = keyed["unanalyzed"].as_array().unwrap();
+    let entries = read_catalog(root).unanalyzed;
     assert_eq!(entries.len(), 2);
     assert!(entries
         .iter()
-        .all(|entry| entry["key"].is_string() && entry.get("line").is_none()));
+        .all(|row| row.key.is_some() && row.line.is_none()));
 
     // 1. Adding a blank line above both calls passes with no baseline change.
     std::fs::copy(variants.join("moved.ts"), &repo).unwrap();

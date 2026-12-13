@@ -1,3 +1,4 @@
+mod catalog;
 mod compare;
 mod embedded;
 mod helpers;

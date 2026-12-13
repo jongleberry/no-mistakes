@@ -165,7 +165,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "{",
+          "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
         }
       ],
@@ -353,7 +353,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale PostgreSQL lock baseline contains 1 removed site(s) and 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "{",
+          "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
         }
       ],
@@ -374,7 +374,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "{",
+          "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
         }
       ],
@@ -395,7 +395,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "{",
+          "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
         }
       ],

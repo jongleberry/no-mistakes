@@ -1,11 +1,2 @@
-{
-  "version": 1,
-  "sites": [],
-  "unanalyzed": [
-    {
-      "file": "src/orders/repo.ts",
-      "reason": "executor SQL alternatives are incomplete",
-      "count": 1
-    }
-  ]
-}
+{"version":2}
+{"file":"src/orders/repo.ts","reason":"executor SQL alternatives are incomplete","count":1}

@@ -25,9 +25,7 @@ edits preserve unresolved keys and pass. The report tracks unresolved growth in
 `unanalyzedAdded` and unused allowances in `unanalyzedRemoved`. The exit status
 is 0 when resolved sites and unresolved allowances match, or after
 `--write-baseline` succeeds. Added or removed resolved sites, unresolved
-growth, and unused (stale) unresolved allowances produce exit status 1. Legacy
-baselines keyed by line number or per-file total remain readable until the next
-`--write-baseline`, which converts them to fingerprint-keyed entries. A failed
+growth, and unused (stale) unresolved allowances produce exit status 1. A failed
 whole-file scan still fails the check and prevents a baseline rewrite. A native
 or embedded SQL parse error also blocks a rewrite when a reviewed lock from
 that file disappears. Restore source analysis before retrying. The report lists
@@ -61,7 +59,7 @@ when `baselineUnanalyzed: true`, lowered unresolved counts), but refuses to
 accept new sites, unresolved growth, or (when `baselineUnanalyzed: false`)
 proceed while SQL remains unresolved. To accept an intentional addition, copy
 its `file`, `category`, and `key` from the report's `added` array into the
-baseline's `sites` array. Commit that entry alongside the change that
+catalog as one compact JSON line in key order. Commit that entry alongside the change that
 introduces the lock. Run the writer after reviewing any stale entries you want
 to prune.
 
@@ -96,3 +94,19 @@ const report = await noMistakes.postgresLockInventory({
 `writeBaseline` defaults to `false`. The API returns the same structured
 inventory report as the CLI. `analyzeProject({ reports: [{ type: "check" }] })`
 uses the same check behavior and suppression accounting as `check()`.
+
+## Catalog format
+
+The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
+existing configurations still find it. It uses JSON Lines despite the suffix.
+The first line is `{"version":2}`. Each following line holds one resolved
+site or unresolved allowance. The writer sorts both together by key and ends
+the file with a newline. Independent edits can merge without changing commas
+on neighboring records. Edits at the same insertion point can still conflict.
+
+Version 1 documents are rejected even on write. To regenerate from a clean,
+reviewed revision, temporarily set `baselineFile` to an unused path such as
+`locks.next.jsonl`. Run `no-mistakes postgres lock-inventory --write-baseline`,
+review all sites and allowances against the old catalog, replace the original
+with the new file and restore the setting. Commit the replacement and the
+tool upgrade together.

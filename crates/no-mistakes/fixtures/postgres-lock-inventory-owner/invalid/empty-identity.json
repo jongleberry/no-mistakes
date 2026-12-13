@@ -1,1 +1,2 @@
-{"version": 1, "sites": [{"key": "", "file": "locks.sql", "category": "for-update"}]}
+{"version":2}
+{"key":"","file":"locks.sql","category":"for-update"}

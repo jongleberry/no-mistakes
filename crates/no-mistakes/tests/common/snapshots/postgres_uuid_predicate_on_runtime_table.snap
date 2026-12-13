@@ -151,7 +151,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "non-indexable.sql",
           "line": 2,
-          "message": "non-indexable.sql:2: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "non-indexable.sql:2: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT reading_id FROM public.sensor_readings_202601 WHERE reading_id::text = $1;",
           "target": "unanalyzable"
@@ -183,7 +183,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "non-indexable.sql",
           "line": 4,
-          "message": "non-indexable.sql:4: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "message": "non-indexable.sql:4: unobserved-runtime-index-inventory: cannot verify index evidence for a declared runtime-generated table; keep the UUID column bare, supply schemaCatalogPath or --connection-env evidence for the generated table, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "WHERE sensor_number = $1 AND num_nonnulls(reading_id) > sensor_number;",
           "target": "unanalyzable"

@@ -218,6 +218,7 @@ jobs:
           retention-days: 1
 
   check:
+    cache-mode: none
     name: Consumer (${{ matrix.repo }})
     needs: [setup, build]
     runs-on: ubuntu-latest
@@ -232,7 +233,7 @@ jobs:
         image: ${{ matrix.repo == 'vouchington/vouchington' && 'ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782' || '' }}
         env:
           POSTGRES_USER: postgres
-          POSTGRES_DB: voucha_tmp_consumer
+          POSTGRES_DB: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log'
         ports:
@@ -295,7 +296,7 @@ jobs:
         env:
           NODE_ENV: test
           ENVIRONMENT: staging
-          DATABASE_URL: postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/voucha_tmp_consumer
+          DATABASE_URL: postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres
         run: node data-stores/psql/migrate.mts
       - name: Generate Vouchington PostgreSQL catalog
         if: ${{ matrix.repo == 'vouchington/vouchington' }}
@@ -303,7 +304,7 @@ jobs:
         working-directory: consumer
         env:
           NODE_ENV: test
-          DATABASE_URL: postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/voucha_tmp_consumer
+          DATABASE_URL: postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres
         run: pnpm run db:no-mistakes-catalog
       - name: Run no-mistakes check
         timeout-minutes: 15

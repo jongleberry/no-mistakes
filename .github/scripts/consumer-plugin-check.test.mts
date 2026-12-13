@@ -258,6 +258,7 @@ test("CLI exits 2 with usage on unknown subcommand", () => {
 
 test("only Vouchington migrates PostgreSQL and generates the catalog before check", () => {
   const { services, steps } = workflow.jobs.check;
+  assert.equal(workflow.jobs.check["cache-mode"], "none");
   const condition = "${{ matrix.repo == 'vouchington/vouchington' }}";
   assert.match(
     services.postgres.image,

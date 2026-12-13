@@ -2,6 +2,10 @@
 
 Check Playwright route and selector coverage.
 
+A route, selector or fetch reached only by possible test files has
+`covered: false` and lists those files in `possibleTests`. The summary counts
+that row as uncovered. Confirmed files stay in `tests` and `testsDetail`.
+
 ```sh
 no-mistakes playwright check --root . --json
 ```

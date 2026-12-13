@@ -26,10 +26,14 @@ pub(super) fn coverage(
                 rule: PLAYWRIGHT_COVERAGE.to_string(),
                 file: route.file.clone(),
                 line: 1,
-                message: format!(
-                    "Next.js route `{}` is not covered by a Playwright navigation assertion",
-                    route.route
-                ),
+                message: if route.possible_tests.is_empty() {
+                    format!(
+                        "Next.js route `{}` is not covered by a Playwright navigation assertion",
+                        route.route
+                    )
+                } else {
+                    uncertain_coverage(format!("route `{}`", route.route), &route.possible_tests)
+                },
                 import: None,
                 target: Some(route.route.clone()),
             });
@@ -57,9 +61,22 @@ pub(super) fn coverage(
     findings
 }
 
+fn uncertain_coverage(target: String, files: &[String]) -> String {
+    format!(
+        "Playwright coverage for {target} is uncertain because test selection could not be confirmed for {}",
+        files.join(", ")
+    )
+}
+
 fn uncovered_selector_message(
     selector: &crate::playwright::analysis::types::CoverageSelector,
 ) -> String {
+    if !selector.possible_tests.is_empty() {
+        return uncertain_coverage(
+            format!("selector [{}=\"{}\"]", selector.attribute, selector.value),
+            &selector.possible_tests,
+        );
+    }
     let mut message = format!(
         "selector [{}=\"{}\"] is not covered by a Playwright locator",
         selector.attribute, selector.value

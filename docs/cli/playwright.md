@@ -52,6 +52,9 @@ A project can supply its own
 `testDir` if a spread obscures the root directory. Accessors and opaque
 spreads affecting `testMatch` or `testIgnore` make file matching uncertain. The coverage
 report warns and keeps possible matches, including custom test extensions.
+Only confirmed selections count toward coverage. A navigation in a file
+selected solely by an unknown matcher appears in `possibleEdges` and the
+route's `possibleTests`. A confirmed visit from a sibling project still counts.
 
 Shared options: `--root`, `--config`, repeatable `--playwright-config`,
 `--project`, `--app`, `--json`, `--assert-conditional-tests`,

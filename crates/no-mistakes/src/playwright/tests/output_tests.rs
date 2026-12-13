@@ -98,6 +98,7 @@ fn text_printers_cover_routes_and_selectors() {
             uncovered_fetch_apis: 0,
         },
         routes: vec![CoverageRoute {
+            possible_tests: Vec::new(),
             route: "/missing".to_string(),
             file: "web/app/missing/page.tsx".to_string(),
             covered: false,
@@ -106,6 +107,7 @@ fn text_printers_cover_routes_and_selectors() {
             urls: vec![],
         }],
         selectors: vec![CoverageSelector {
+            possible_tests: Vec::new(),
             attribute: "data-testid".to_string(),
             value: "missing".to_string(),
             file: "web/app/page.tsx".to_string(),
@@ -133,6 +135,7 @@ fn text_printers_cover_routes_and_selectors() {
     print_coverage_text(&coverage);
 
     let edges = EdgeReport {
+        possible_edges: Vec::new(),
         edges: vec![
             Edge::Route {
                 test_file: std::sync::Arc::new("tests/e2e/app.spec.ts".to_string()),
@@ -180,6 +183,7 @@ fn text_printers_cover_routes_and_selectors() {
 #[test]
 fn text_printer_covers_fetch_edges() {
     let edges = EdgeReport {
+        possible_edges: Vec::new(),
         edges: vec![Edge::Fetch {
             test_file: std::sync::Arc::new("tests/e2e/app.spec.ts".to_string()),
             test_name: Some(std::sync::Arc::new("visits home".to_string())),
@@ -290,6 +294,7 @@ fn print_tests_text_with_describe_path_and_unnamed_entry() {
 #[test]
 fn edge_report_json_schema_is_stable_with_arc_fields() {
     let report = EdgeReport {
+        possible_edges: Vec::new(),
         edges: vec![
             Edge::Route {
                 test_file: std::sync::Arc::new("tests/e2e/app.spec.ts".to_string()),

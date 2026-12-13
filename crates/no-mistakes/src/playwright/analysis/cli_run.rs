@@ -71,7 +71,7 @@ fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::Related { files } => {
-            let related = build_related_report(&root, &analysis.edges.edges, &files);
+            let related = build_related_report(&root, &analysis.edges.into_candidates(), &files);
             if cli.json {
                 crate::cli::print_json(&related);
             } else {
@@ -80,7 +80,7 @@ fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::Tests { files } => {
-            let report = build_tests_report(&analysis.edges.edges, &files, &root);
+            let report = build_tests_report(&analysis.edges.into_candidates(), &files, &root);
             if cli.json {
                 crate::cli::print_json(&report);
             } else {

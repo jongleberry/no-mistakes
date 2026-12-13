@@ -197,3 +197,15 @@ test("Playwright report configuration accepts ordered config paths", () => {
   const types = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
   assert.match(types, /export interface PlaywrightOptions \{[^}]*playwrightConfig\?: string\[\];/);
 });
+
+test("Playwright reports separate possible matches from confirmed coverage", () => {
+  const types = readFileSync(join(packageRoot, "playwright-report-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export interface PlaywrightEdgesReport [^}]*possibleEdges\?: PlaywrightEdge\[\]/,
+  );
+  for (const kind of ["Route", "Selector", "Fetch"]) {
+    const body = types.split("export interface PlaywrightCoverage" + kind + " {")[1].split("}")[0];
+    assert.match(body, /possibleTests\?: string\[\]/);
+  }
+});

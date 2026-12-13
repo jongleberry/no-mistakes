@@ -37,8 +37,7 @@ pub(crate) struct FileMatcher {
 
 impl FileMatcher {
     pub(crate) fn matches(&self, relative_root: &str, relative_test: &str, absolute: &str) -> bool {
-        self.unknown
-            || self.globs.is_match(relative_root)
+        self.globs.is_match(relative_root)
             || self.globs.is_match(relative_test)
             || self.globs.is_match(absolute)
             || self.regexes.iter().any(|regex| regex.is_match(absolute))
@@ -84,6 +83,7 @@ pub(crate) fn test_project_context(
     configured_test_ids: &[String],
 ) -> TestProjectContext {
     TestProjectContext {
+        uncertain: false,
         base_url: project.base_url.clone(),
         test_id_attributes: resolve_test_id_attributes(
             project.test_id_attribute.as_deref(),

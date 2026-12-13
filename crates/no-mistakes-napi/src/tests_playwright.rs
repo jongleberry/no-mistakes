@@ -140,3 +140,23 @@ fn playwright_wrapper_check_parses_each_requested_source_once() {
     );
     assert!(counts.values().all(|count| *count == 1), "{counts:?}");
 }
+
+#[test]
+fn playwright_candidate_edges_do_not_confirm_node_coverage() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-root-opaque-pattern/fixture"),
+    );
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    let options = || crate::options::test_json_arg(json!({ "root": fixture.path() }).to_string());
+    let check: serde_json::Value = serde_json::from_str(&playwright_check_json_impl(options()).unwrap()).unwrap();
+    let edges: serde_json::Value = serde_json::from_str(&playwright_edges_json_impl(options()).unwrap()).unwrap();
+    for key in ["routes", "selectors"] {
+        let row = &check[key][0];
+        assert_eq!(row["covered"], false, "{check}");
+        assert_eq!(row["tests"], json!([]));
+        assert_eq!(row["possibleTests"], json!(["desktop/orders.pw.ts"]));
+    }
+    assert_eq!(edges["edges"], json!([]));
+    assert_eq!(edges["possibleEdges"].as_array().unwrap().len(), 2);
+}

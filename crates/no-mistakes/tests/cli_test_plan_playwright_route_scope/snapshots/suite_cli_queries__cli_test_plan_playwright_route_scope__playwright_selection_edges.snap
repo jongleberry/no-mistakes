@@ -1,0 +1,71 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_route_scope/root_order.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "edges": [
+    {
+      "kind": "route",
+      "testFile": "tests/orders.spec.ts",
+      "testName": "orders",
+      "routeFile": "app/orders/page.tsx",
+      "route": "/orders",
+      "url": "/orders",
+      "hook": false,
+      "line": 2
+    },
+    {
+      "kind": "selector",
+      "testFile": "tests/orders.spec.ts",
+      "testName": "orders",
+      "appFile": "app/orders/page.tsx",
+      "attribute": "data-testid",
+      "value": "orders",
+      "selector": "getByTestId(orders)",
+      "line": 3
+    }
+  ],
+  "possibleEdges": [
+    {
+      "kind": "fetch",
+      "testFile": "tests/returns.spec.ts",
+      "testName": "returns",
+      "routeFile": "app/returns/page.tsx",
+      "route": "/returns",
+      "method": "GET",
+      "path": "/api/returns",
+      "side": "server",
+      "cached": false
+    },
+    {
+      "kind": "route",
+      "testFile": "tests/returns.spec.ts",
+      "testName": "returns",
+      "routeFile": "app/returns/page.tsx",
+      "route": "/returns",
+      "url": "/returns",
+      "hook": false,
+      "line": 2
+    },
+    {
+      "kind": "selector",
+      "testFile": "tests/orders.spec.ts",
+      "testName": "orders",
+      "appFile": "app/orders/page.tsx",
+      "attribute": "data-qa",
+      "value": "orders",
+      "selector": "getByTestId(orders)",
+      "line": 3
+    },
+    {
+      "kind": "selector",
+      "testFile": "tests/returns.spec.ts",
+      "testName": "returns",
+      "appFile": "app/returns/page.tsx",
+      "attribute": "data-testid",
+      "value": "returns",
+      "selector": "getByTestId(returns)",
+      "line": 3
+    }
+  ]
+}

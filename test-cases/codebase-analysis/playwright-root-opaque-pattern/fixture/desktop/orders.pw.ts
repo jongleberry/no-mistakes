@@ -1,1 +1,4 @@
-test("orders", async ({ page }) => { await page.goto("/orders"); });
+test("orders", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByTestId("orders").click();
+});

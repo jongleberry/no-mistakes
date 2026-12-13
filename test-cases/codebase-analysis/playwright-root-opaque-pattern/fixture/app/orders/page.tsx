@@ -1,1 +1,1 @@
-export default function Orders() { return <main>Orders</main>; }
+export default function Orders() { return <main data-testid="orders">Orders</main>; }

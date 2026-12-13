@@ -224,6 +224,9 @@ Its JSON `warnings` name the config file and property line. Unknown includes
 retain candidates only within that project's `testDir`; unknown excludes cannot
 remove candidates. Supported array entries and other projects still run. Treat
 coverage as uncertain until the matcher is rewritten using supported literals.
+A matching supported entry in a mixed include array proves inclusion for
+that file. Known exclusions still remove files, and an unresolved exclusion
+keeps the remaining matches provisional.
 Runner-only forbidden-call roots retain the same warnings and skip uncertain
 projects instead of reporting calls from files that may not be tests.
 Integration-suite checks skip projects with uncertain matchers and report their

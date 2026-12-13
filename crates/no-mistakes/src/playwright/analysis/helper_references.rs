@@ -13,6 +13,7 @@ pub(crate) struct SelectorHelperReference {
 #[derive(Default)]
 pub(crate) struct TestFileAnalysis {
     pub(crate) edges: Vec<Edge>,
+    pub(crate) possible_edges: Vec<Edge>,
     pub(crate) helper_references: Vec<SelectorHelperReferenceWithValue>,
 }
 

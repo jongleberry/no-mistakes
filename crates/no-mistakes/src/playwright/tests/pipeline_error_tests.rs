@@ -15,6 +15,7 @@ fn analyze_test_file_returns_error_for_missing_file() {
     let test_file = DiscoveredTestFile {
         path: PathBuf::from("/nonexistent/test.spec.ts"),
         contexts: vec![TestProjectContext {
+            uncertain: false,
             base_url: None,
             test_id_attributes: vec!["data-testid".to_string()],
         }],
@@ -41,6 +42,7 @@ fn analyze_test_file_returns_error_for_parse_failure() {
     let test_file = DiscoveredTestFile {
         path: root.join("app/components/Broken.tsx"),
         contexts: vec![TestProjectContext {
+            uncertain: false,
             base_url: None,
             test_id_attributes: vec!["data-testid".to_string()],
         }],

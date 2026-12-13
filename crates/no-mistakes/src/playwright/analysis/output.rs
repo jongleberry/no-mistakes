@@ -39,6 +39,7 @@ pub fn print_coverage_text(report: &CoverageReport) {
         println!("Uncovered routes:");
         for route in report.routes.iter().filter(|route| !route.covered) {
             println!("  {}  {}", route.route, route.file);
+            print_candidates(&route.possible_tests);
         }
     }
 
@@ -50,6 +51,7 @@ pub fn print_coverage_text(report: &CoverageReport) {
                 "  [{}=\"{}\"]  {}",
                 selector.attribute, selector.value, selector.file
             );
+            print_candidates(&selector.possible_tests);
             if let Some(reference) = selector.helper_references.first() {
                 println!(
                     "    Found '{}' in {}:{} {}, but selector coverage only counts literal getByTestId('{}') calls. Inline the getByTestId call or add explicit wrapper support.",
@@ -71,8 +73,22 @@ pub fn print_coverage_text(report: &CoverageReport) {
     }
 }
 
+fn print_candidates(tests: &[String]) {
+    if !tests.is_empty() {
+        println!("    Selection uncertain for {}", tests.join(", "));
+    }
+}
+
 pub fn print_edges_text(report: &EdgeReport) {
-    for edge in &report.edges {
+    for (index, edge) in report
+        .edges
+        .iter()
+        .chain(&report.possible_edges)
+        .enumerate()
+    {
+        if index >= report.edges.len() {
+            print!("Possible match: ");
+        }
         match edge {
             Edge::Route {
                 test_file,

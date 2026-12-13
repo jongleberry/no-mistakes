@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 #[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
 pub(crate) struct TestProjectContext {
+    pub(crate) uncertain: bool,
     pub(crate) base_url: Option<String>,
     /// The attribute(s) that `getByTestId(...)` resolves to for this project's
     /// tests. Usually one, but the `selectors.testIds` fallback (used when the

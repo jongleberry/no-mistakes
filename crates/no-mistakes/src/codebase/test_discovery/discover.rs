@@ -71,12 +71,18 @@ fn discover_from_projects_from_files(
             }
             project_scoped_paths.insert(path.clone());
             if !filter.excludes(&rel) {
-                matched.push((index, *project));
+                let confirmed = project.matcher_warnings.is_empty()
+                    || (project
+                        .matcher_warnings
+                        .iter()
+                        .all(|w| w.property == "testMatch")
+                        && filter.matches_after_fallback(&rel));
+                matched.push((index, *project, confirmed));
             }
         }
         let mut matched_targets = BTreeSet::new();
-        for (index, project) in owning_projects(&matched) {
-            if !project.matcher_warnings.is_empty() {
+        for (index, project, confirmed) in owning_projects(&matched) {
+            if !confirmed {
                 matcher_fallback_projects_by_path
                     .entry(path.clone())
                     .or_default()
@@ -156,13 +162,7 @@ fn discover_with_fallback(
             targets_by_path
                 .entry(path.clone())
                 .or_default()
-                .insert(targets::target_for(
-                    request.runner,
-                    None,
-                    false,
-                    None,
-                    &rel,
-                ));
+                .insert(targets::target_for(request.runner, None, false, None, &rel));
         }
     }
     to_discovered(targets_by_path, used_fallback)

@@ -126,7 +126,9 @@ Shared `effort` and `unanalyzable` options apply as described below.
 Playwright `testMatch` and `testIgnore` support static string/RegExp matchers.
 Unsupported matcher values produce config-file and property-line warnings while
 other checks continue; see [file matchers](../docs/configuration/tests.md#playwright-file-matchers).
-Coverage remains uncertain until those warnings are resolved.
+When a finding names a possible test, check its project and exclusion patterns.
+Use a literal match and fully known exclusions to confirm that the test runs.
+A confirmed sibling can cover the same target even while another project warns.
 
 ### Effort
 

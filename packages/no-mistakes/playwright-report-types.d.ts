@@ -30,6 +30,8 @@ export interface PlaywrightCoverageRoute {
   route: string;
   file: string;
   covered: boolean;
+  /** Candidates whose Playwright selection is uncertain. Excluded from confirmed tests. */
+  possibleTests?: string[];
   tests: string[];
   testsDetail: PlaywrightTestReference[];
   urls: string[];
@@ -46,6 +48,8 @@ export interface PlaywrightCoverageSelector {
   value: string;
   file: string;
   covered: boolean;
+  /** Candidates whose Playwright selection is uncertain. Excluded from confirmed tests. */
+  possibleTests?: string[];
   unsupportedDynamic: boolean;
   tests: string[];
   testsDetail: PlaywrightTestReference[];
@@ -57,6 +61,8 @@ export interface PlaywrightCoverageFetch {
   method: string;
   path: string;
   covered: boolean;
+  /** Candidates whose Playwright selection is uncertain. Excluded from confirmed tests. */
+  possibleTests?: string[];
   tests: string[];
   testsDetail: PlaywrightTestReference[];
   routeFiles: string[];
@@ -129,6 +135,8 @@ export type PlaywrightEdge =
 
 export interface PlaywrightEdgesReport {
   edges: PlaywrightEdge[];
+  /** Candidate edges that cannot establish coverage. */
+  possibleEdges?: PlaywrightEdge[];
 }
 
 export interface PlaywrightRelatedReport {

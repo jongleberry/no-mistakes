@@ -25,6 +25,7 @@ fn low_coverage_skips_recovered_uncovered_selectors() {
         routes: vec![],
         selectors: vec![
             CoverageSelector {
+                possible_tests: Vec::new(),
                 attribute: "data-testid".to_string(),
                 value: "save".to_string(),
                 file: "web/app/page.tsx".to_string(),
@@ -38,6 +39,7 @@ fn low_coverage_skips_recovered_uncovered_selectors() {
                 literal_exact: true,
             },
             CoverageSelector {
+                possible_tests: Vec::new(),
                 attribute: "data-testid".to_string(),
                 value: "from-const".to_string(),
                 file: "web/app/page.tsx".to_string(),
@@ -100,6 +102,7 @@ fn low_coverage_skips_unanalyzable_when_selector_coverage_is_disabled() {
         },
         routes: vec![],
         selectors: vec![CoverageSelector {
+            possible_tests: Vec::new(),
             attribute: "data-testid".to_string(),
             value: "{id}".to_string(),
             file: "web/app/page.tsx".to_string(),

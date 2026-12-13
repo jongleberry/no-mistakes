@@ -1039,6 +1039,10 @@ matcher uncertainty in their existing `warnings` field; see
 `playwrightCheck()` includes an optional `warnings` array for the same uncertainty;
 the field is omitted when all configured matchers can be analyzed. Import
 `PlaywrightCoverageReport` to name the warning-bearing result.
+Route, selector and fetch rows expose optional `possibleTests: string[]` for
+files with uncertain selection. These files contribute no confirmed coverage.
+`playwrightEdges()` returns `PlaywrightEdgesReport` with optional
+`possibleEdges: PlaywrightEdge[]` alongside confirmed `edges`.
 
 With `relationships: ["assertion-owner"]`, dependency queries include direct
 callback invocations in parameter defaults selected by omission or explicit

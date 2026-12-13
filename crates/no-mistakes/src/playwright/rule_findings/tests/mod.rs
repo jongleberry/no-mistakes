@@ -72,6 +72,7 @@ fn findings_from_report_maps_routes_selectors_and_duplicates() {
             uncovered_fetch_apis: 1,
         },
         routes: vec![CoverageRoute {
+            possible_tests: Vec::new(),
             route: "/missing".to_string(),
             file: "web/app/missing/page.tsx".to_string(),
             covered: false,
@@ -80,6 +81,7 @@ fn findings_from_report_maps_routes_selectors_and_duplicates() {
             urls: vec![],
         }],
         selectors: vec![CoverageSelector {
+            possible_tests: Vec::new(),
             attribute: "data-testid".to_string(),
             value: "missing".to_string(),
             file: "web/app/page.tsx".to_string(),
@@ -107,6 +109,7 @@ fn findings_from_report_maps_routes_selectors_and_duplicates() {
             },
         ],
         fetch_apis: vec![CoverageFetch {
+            possible_tests: Vec::new(),
             method: "GET".to_string(),
             path: "/api/missing".to_string(),
             covered: false,
@@ -150,6 +153,7 @@ fn coverage_findings_omit_selectors_when_selector_coverage_is_disabled() {
             uncovered_fetch_apis: 0,
         },
         routes: vec![CoverageRoute {
+            possible_tests: Vec::new(),
             route: "/missing".to_string(),
             file: "web/app/missing/page.tsx".to_string(),
             covered: false,
@@ -158,6 +162,7 @@ fn coverage_findings_omit_selectors_when_selector_coverage_is_disabled() {
             urls: vec![],
         }],
         selectors: vec![CoverageSelector {
+            possible_tests: Vec::new(),
             attribute: "data-testid".to_string(),
             value: "missing".to_string(),
             file: "web/app/page.tsx".to_string(),
@@ -250,6 +255,7 @@ fn findings_from_report_skips_unsupported_dynamic_selectors() {
         routes: vec![],
         selectors: vec![
             CoverageSelector {
+                possible_tests: Vec::new(),
                 attribute: "data-pw".to_string(),
                 value: "~dynamic~".to_string(),
                 file: "web/app/page.tsx".to_string(),
@@ -263,6 +269,7 @@ fn findings_from_report_skips_unsupported_dynamic_selectors() {
                 literal_exact: false,
             },
             CoverageSelector {
+                possible_tests: Vec::new(),
                 attribute: "data-pw".to_string(),
                 value: "static-btn".to_string(),
                 file: "web/app/page.tsx".to_string(),
@@ -445,7 +452,10 @@ fn analysis(report: CoverageReport, edges: Vec<Edge>) -> Analysis {
         .collect();
     Analysis {
         coverage: report,
-        edges: EdgeReport { edges },
+        edges: EdgeReport {
+            edges,
+            possible_edges: Vec::new(),
+        },
         unanalyzable_html_ids,
     }
 }

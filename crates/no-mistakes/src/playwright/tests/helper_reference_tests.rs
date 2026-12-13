@@ -62,6 +62,7 @@ fn helper_reference_hints_are_scoped_to_test_id_attributes() {
     }];
 
     let report = build_coverage_report(CoverageInputs {
+        possible_edges: &[],
         root,
         routes: &[],
         app_selectors: &app_selectors,

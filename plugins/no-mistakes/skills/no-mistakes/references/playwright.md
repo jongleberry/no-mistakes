@@ -218,6 +218,10 @@ Playwright `testMatch` / `testIgnore` accept static string globs, RegExp literal
 and mixed arrays. Regexes match absolute paths within `testDir`. Inspect aggregate
 `check` warnings for unsupported matchers: they name the config and property line,
 and coverage remains uncertain until those matchers use supported literals.
+Inspect `possibleEdges` in `playwright edges --json` and `possibleTests` on
+route, selector and fetch rows in `playwright check --json`. Confirm selection
+with a matching literal and fully known exclusions before relying on a row.
+Related-test queries and plans retain possible candidates.
 
 Configure static client calls with [HTTP client helpers](docs/configuration/tests.md#http-client-helpers) so Playwright impact can follow backend route dependencies.
 When a plan reports `playwright-http-helper-skipped`, check the call's file and line for its URL extraction reason.

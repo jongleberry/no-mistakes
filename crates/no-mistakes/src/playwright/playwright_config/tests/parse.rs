@@ -113,9 +113,13 @@ fn unsupported_project_lists_never_fall_back_to_the_root() {
 }
 
 #[test]
-fn property_key_name_handles_all_cases() {
+fn trailing_computed_key_leaves_playwright_projects_uncertain() {
     let source = fixture_source(&["ast-snippets", "playwright_config", "computed-last.ts"]);
-    assert!(parse(&source, Path::new("/repo")).is_err());
+    let error = parse(&source, Path::new("/repo"))
+        .err()
+        .expect("unresolved project selection");
+    assert!(error.is::<super::super::UnresolvedProjects>());
+    assert_eq!(error.to_string(), "playwright.config.ts: cannot determine Playwright projects. Use an inline array of project objects.");
 }
 
 #[test]
@@ -275,4 +279,12 @@ fn unresolved_projects_do_not_select_the_root_smoke_directory() {
             .contains("cannot determine Playwright projects"),
         "{error}"
     );
+}
+
+#[test]
+fn quoted_selection_keys_preserve_the_test_directory_and_matcher() {
+    let source = fixture_source(&["ast-snippets", "playwright_config", "quoted-selection.ts"]);
+    let parsed = parse(&source, Path::new("/repo")).unwrap();
+    assert_eq!(parsed.projects[0].test_dir, "browser");
+    assert_eq!(parsed.projects[0].test_match, ["**/*.pw.ts"]);
 }

@@ -116,3 +116,31 @@ fn runner_only_playwright_policies_keep_scoped_warnings_and_other_rules() {
         }
     }
 }
+
+#[test]
+fn playwright_candidate_coverage_check_json_snapshot() {
+    let cases = [
+        "playwright-root-opaque-pattern",
+        "playwright-sibling-certainty",
+    ]
+    .map(|name| {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis")
+            .join(name)
+            .join("fixture");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "playwright_candidate_coverage",
+        &cases,
+        &[],
+        &[],
+    );
+    let rules = report["playwright-root-opaque-pattern"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(rules.len(), 2, "{report}");
+    assert!(rules
+        .iter()
+        .all(|r| r["message"].as_str().unwrap().contains("uncertain")));
+}

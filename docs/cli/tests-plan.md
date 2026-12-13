@@ -311,6 +311,9 @@ Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.
 When a nested config matches only through a fallback matcher, the plan keeps
 both its candidate command and the confirmed command from a broader config.
+For `testMatch: ["**/login.spec.ts", getMatcher()]`, a matching login file
+belongs to the nested config alone if its exclusions are fully known.
+An unknown `testIgnore` keeps both commands even for a literal match.
 
 A Playwright list such as `projects: [{ testDir: "browser" }, ...makeProjects("desktop")]`
 can reveal some tests while hiding others. The graph keeps the browser tests.

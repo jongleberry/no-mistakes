@@ -51,7 +51,15 @@ pub(crate) fn finish_analysis(
     edges.extend(expand_fetch_edges(&edges, &fetch_idx));
     edges.sort();
     edges.dedup();
-    let edge_report = EdgeReport { edges };
+    let mut possible_edges = test_analysis.possible_edges;
+    possible_edges.extend(expand_fetch_edges(&possible_edges, &fetch_idx));
+    possible_edges.sort();
+    possible_edges.dedup();
+    possible_edges.retain(|edge| edges.binary_search(edge).is_err());
+    let edge_report = EdgeReport {
+        edges,
+        possible_edges,
+    };
     let coverage = crate::perf_trace::trace("playwright.build_coverage", || {
         build_coverage(CoverageInputs {
             root,
@@ -59,6 +67,7 @@ pub(crate) fn finish_analysis(
             app_selectors: &setup.app_selectors,
             app_selector_occurrences: setup.app_selector_occurrences.as_slice(),
             edges: &edge_report.edges,
+            possible_edges: &edge_report.possible_edges,
             helper_references: &test_analysis.helper_references,
             settings,
             unique_selector_policy,

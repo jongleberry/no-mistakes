@@ -1,0 +1,3 @@
+tests:
+  playwright:
+    configs: [general.config.ts, desktop.config.ts, tablet.config.ts]

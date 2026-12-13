@@ -27,6 +27,11 @@ impl ProjectTestFilter {
         self.include.is_match(rel_path)
     }
 
+    /// Playwright reserves the first glob for scoped fallback when testMatch is opaque.
+    pub(crate) fn matches_after_fallback(&self, path: &str) -> bool {
+        self.include.matches(path).iter().any(|&index| index > 0)
+    }
+
     pub fn excludes(&self, rel_path: &str) -> bool {
         self.exclude
             .as_ref()

@@ -38,6 +38,7 @@ fn build_coverage(
     fetch_index: &FetchIndex,
 ) -> crate::playwright::analysis::types::CoverageReport {
     build_coverage_report(CoverageInputs {
+        possible_edges: &[],
         root,
         routes,
         app_selectors,
@@ -481,6 +482,7 @@ fn coverage_text_covers_fetch_apis() {
         selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![CoverageFetch {
+            possible_tests: Vec::new(),
             method: "GET".to_string(),
             path: "/api/missing".to_string(),
             covered: false,

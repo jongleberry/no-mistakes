@@ -1,3 +1,4 @@
 tests:
   playwright:
     configs: playwright.config.ts
+    frontendRoot: app

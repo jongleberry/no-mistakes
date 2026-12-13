@@ -24,6 +24,8 @@ pub struct CoverageRoute {
     pub route: String,
     pub file: String,
     pub covered: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub possible_tests: Vec<String>,
     pub tests: Vec<String>,
     pub tests_detail: Vec<TestRef>,
     pub urls: Vec<String>,
@@ -36,6 +38,8 @@ pub struct CoverageSelector {
     pub value: String,
     pub file: String,
     pub covered: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub possible_tests: Vec<String>,
     pub unsupported_dynamic: bool,
     pub tests: Vec<String>,
     pub tests_detail: Vec<TestRef>,
@@ -54,6 +58,8 @@ pub struct CoverageFetch {
     pub method: String,
     pub path: String,
     pub covered: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub possible_tests: Vec<String>,
     pub tests: Vec<String>,
     pub tests_detail: Vec<TestRef>,
     pub route_files: Vec<String>,
@@ -132,8 +138,21 @@ pub enum Edge {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct EdgeReport {
     pub edges: Vec<Edge>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub possible_edges: Vec<Edge>,
+}
+
+impl EdgeReport {
+    pub(crate) fn into_candidates(mut self) -> Vec<Edge> {
+        if !self.possible_edges.is_empty() {
+            self.edges.append(&mut self.possible_edges);
+            self.edges.sort();
+        }
+        self.edges
+    }
 }
 
 #[derive(Serialize)]
@@ -158,6 +177,7 @@ pub struct CoverageInputs<'a> {
     pub app_selectors: &'a [selectors::AppSelector],
     pub app_selector_occurrences: &'a [selectors::AppSelector],
     pub edges: &'a [Edge],
+    pub possible_edges: &'a [Edge],
     pub(crate) helper_references: &'a [SelectorHelperReferenceWithValue],
     pub settings: &'a Settings,
     pub unique_selector_policy: UniqueSelectorPolicy,

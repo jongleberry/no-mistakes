@@ -70,6 +70,7 @@ fn assert_missing_variant_is_an_error(facts: &CheckFactMap, path: &std::path::Pa
         &[DiscoveredTestFile {
             path: path.to_path_buf(),
             contexts: vec![TestProjectContext {
+                uncertain: false,
                 base_url: None,
                 test_id_attributes: vec!["data-missing".to_string()],
             }],
@@ -132,6 +133,7 @@ fn prepare(
         &[DiscoveredTestFile {
             path: path.to_path_buf(),
             contexts: vec![TestProjectContext {
+                uncertain: false,
                 base_url: None,
                 test_id_attributes: vec![attribute.to_string()],
             }],

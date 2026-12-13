@@ -2,6 +2,10 @@
 
 Runs Playwright route and selector coverage from `no-mistakes check`.
 
+A spec visiting `/orders` through an unresolved `testMatch` alone leaves
+coverage uncertain. The finding identifies the candidate file. If a sibling
+project definitely selects that spec, the same navigation covers the route.
+
 Registered integration tests can cover an explicitly configured finite set of
 routes through [route coverage sources](../configuration/integration-route-coverage.md).
 The feature does not contribute selector or frontend-fetch coverage.

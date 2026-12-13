@@ -11,22 +11,22 @@ mod tests;
 /// and never dominated; equal or sibling scopes are kept (distinct configs may
 /// legitimately share a spec).
 pub(super) fn owning_projects<'a>(
-    matched: &'a [(usize, &'a ConfigProject)],
-) -> impl Iterator<Item = (usize, &'a ConfigProject)> + 'a {
+    matched: &'a [(usize, &'a ConfigProject, bool)],
+) -> impl Iterator<Item = (usize, &'a ConfigProject, bool)> + 'a {
     matched
         .iter()
         .copied()
-        .filter(|(_, project)| !is_dominated(project, matched))
+        .filter(|(_, project, _)| !is_dominated(project, matched))
 }
 
-fn is_dominated(project: &ConfigProject, matched: &[(usize, &ConfigProject)]) -> bool {
+fn is_dominated(project: &ConfigProject, matched: &[(usize, &ConfigProject, bool)]) -> bool {
     let Some(scope) = project.scope.as_deref() else {
         return false;
     };
-    matched.iter().any(|(_, other)| {
+    matched.iter().any(|(_, other, confirmed)| {
         other.config != project.config
             // A fallback glob cannot establish exclusive ownership over a known match.
-            && (other.matcher_warnings.is_empty() || !project.matcher_warnings.is_empty())
+            && *confirmed
             && other
                 .scope
                 .as_deref()

@@ -2,6 +2,10 @@
 
 Print Playwright test-to-route and test-to-selector edges.
 
+The JSON report separates confirmed `edges` from optional `possibleEdges`.
+The latter remain available for test selection when a matcher is dynamic.
+A confirmed copy of the same edge takes precedence.
+
 ```sh
 no-mistakes playwright edges --json
 ```

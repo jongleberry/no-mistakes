@@ -13,6 +13,7 @@ fn selector_report() -> CoverageReport {
     .into_iter()
     .map(
         |(attribute, value, line, literal_exact, unsupported_dynamic)| CoverageSelector {
+            possible_tests: Vec::new(),
             attribute: attribute.to_string(),
             value: value.to_string(),
             file: "web/app/page.tsx".to_string(),

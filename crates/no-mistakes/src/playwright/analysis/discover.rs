@@ -33,7 +33,7 @@ pub(crate) fn discover_test_files_from_visible(
             if contexts.is_empty() {
                 contexts = all_contexts.clone();
             }
-            files.push(DiscoveredTestFile { contexts, path });
+            files.extend(group_selection(path, contexts));
         }
         return Ok(files);
     }
@@ -62,12 +62,8 @@ pub(crate) fn discover_test_files_from_visible(
             let abs = slash_path(&path);
             let mut contexts_to_add = Vec::new();
             for project_discovery in &projects {
-                let included = project_discovery
-                    .include
-                    .matches(&rel_root, &rel_test, &abs);
-                let ignored = project_discovery.ignore.matches(&rel_root, &rel_test, &abs);
-                if included && !ignored {
-                    contexts_to_add.push(project_discovery.context.clone());
+                if let Some(context) = project_discovery.selected(&rel_root, &rel_test, &abs) {
+                    contexts_to_add.push(context);
                 }
             }
             if !contexts_to_add.is_empty() {
@@ -78,11 +74,34 @@ pub(crate) fn discover_test_files_from_visible(
 
     Ok(files
         .into_iter()
-        .map(|(path, contexts)| DiscoveredTestFile {
-            path,
-            contexts: contexts.into_iter().collect(),
-        })
+        .flat_map(|(path, contexts)| group_selection(path, contexts.into_iter().collect()))
         .collect())
+}
+
+// Keep base URLs and test-id attributes from uncertain projects out of proven edges.
+fn group_selection(path: PathBuf, contexts: Vec<TestProjectContext>) -> Vec<DiscoveredTestFile> {
+    let (possible, confirmed): (Vec<_>, Vec<_>) =
+        contexts.into_iter().partition(|context| context.uncertain);
+    [confirmed, possible]
+        .into_iter()
+        .filter(|group| !group.is_empty())
+        .map(|contexts| DiscoveredTestFile {
+            path: path.clone(),
+            contexts,
+        })
+        .collect()
+}
+
+impl TestProjectDiscovery {
+    fn selected(&self, root: &str, test: &str, absolute: &str) -> Option<TestProjectContext> {
+        let matched = self.include.matches(root, test, absolute);
+        if (!matched && !self.include.unknown) || self.ignore.matches(root, test, absolute) {
+            return None;
+        }
+        let mut context = self.context.clone();
+        context.uncertain = !matched || self.ignore.unknown;
+        Some(context)
+    }
 }
 
 pub(crate) fn build_project_discovery(
@@ -108,7 +127,7 @@ pub(crate) fn build_project_discovery(
             ignore: FileMatcher {
                 globs: build_globset(&project.test_ignore)?,
                 regexes: project.pattern_options.test_ignore.regexes.clone(),
-                unknown: false,
+                unknown: !project.pattern_options.test_ignore.warnings.is_empty(),
             },
         });
     }
@@ -139,10 +158,8 @@ pub(crate) fn matching_project_contexts(
 
         let rel_test = relative_string(&project.test_dir, path);
         let abs = slash_path(path);
-        let included = project.include.matches(&rel_root, &rel_test, &abs);
-        let ignored = project.ignore.matches(&rel_root, &rel_test, &abs);
-        if included && !ignored {
-            contexts.insert(project.context.clone());
+        if let Some(context) = project.selected(&rel_root, &rel_test, &abs) {
+            contexts.insert(context);
         }
     }
     contexts.into_iter().collect()

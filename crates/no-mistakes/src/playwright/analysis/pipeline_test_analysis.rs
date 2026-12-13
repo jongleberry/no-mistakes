@@ -104,9 +104,19 @@ pub(crate) fn finish_test_file_analysis(
                     pending.occurrences.text_locators(),
                 );
             }
+            if pending
+                .test_file
+                .contexts
+                .iter()
+                .any(|context| context.uncertain)
+            {
+                pending.analysis.possible_edges = std::mem::take(&mut pending.analysis.edges);
+                pending.analysis.helper_references.clear();
+            }
             pending.analysis
         })
         .reduce(TestFileAnalysis::default, |mut left, mut right| {
+            left.possible_edges.append(&mut right.possible_edges);
             left.edges.append(&mut right.edges);
             left.helper_references.append(&mut right.helper_references);
             left

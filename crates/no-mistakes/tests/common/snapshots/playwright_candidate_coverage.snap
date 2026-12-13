@@ -1,0 +1,78 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "playwright-root-opaque-pattern": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/orders/page.tsx",
+          "line": 1,
+          "message": "Playwright coverage for route `/orders` is uncertain because test selection could not be confirmed for desktop/orders.pw.ts",
+          "rule": "playwright-coverage",
+          "sourceLine": "export default function Orders() { return <main data-testid=\"orders\">Orders</main>; }",
+          "target": "/orders"
+        },
+        {
+          "file": "app/orders/page.tsx",
+          "line": 1,
+          "message": "Playwright coverage for selector [data-testid=\"orders\"] is uncertain because test selection could not be confirmed for desktop/orders.pw.ts",
+          "rule": "playwright-coverage",
+          "sourceLine": "export default function Orders() { return <main data-testid=\"orders\">Orders</main>; }",
+          "target": "data-testid=orders"
+        }
+      ],
+      "warnings": [
+        "playwright.config.ts:6: Playwright testIgnore cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode).",
+        "playwright.config.ts:6: Playwright testMatch cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode)."
+      ]
+    }
+  },
+  "playwright-sibling-certainty": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/orders/page.tsx",
+          "line": 1,
+          "message": "Playwright coverage for selector [data-qa=\"orders\"] is uncertain because test selection could not be confirmed for tests/orders.spec.ts",
+          "rule": "playwright-coverage",
+          "sourceLine": "export default function Orders() { return <main data-testid=\"orders\" data-qa=\"orders\">Orders</main>; }",
+          "target": "data-qa=orders"
+        },
+        {
+          "file": "app/returns/page.tsx",
+          "line": 1,
+          "message": "Playwright coverage for route `/returns` is uncertain because test selection could not be confirmed for tests/returns.spec.ts",
+          "rule": "playwright-coverage",
+          "sourceLine": "export default async function Returns() {",
+          "target": "/returns"
+        },
+        {
+          "file": "app/returns/page.tsx",
+          "line": 1,
+          "message": "Playwright coverage for selector [data-testid=\"returns\"] is uncertain because test selection could not be confirmed for tests/returns.spec.ts",
+          "rule": "playwright-coverage",
+          "sourceLine": "export default async function Returns() {",
+          "target": "data-testid=returns"
+        }
+      ],
+      "warnings": [
+        "playwright.config.ts:4: Playwright testMatch cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode).",
+        "playwright.config.ts:5: Playwright testMatch cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode).",
+        "playwright.config.ts:6: Playwright testIgnore cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode)."
+      ]
+    }
+  }
+}

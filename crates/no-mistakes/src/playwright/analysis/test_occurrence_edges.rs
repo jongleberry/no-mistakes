@@ -56,6 +56,7 @@ pub(crate) fn analyze_direct_test_occurrences(
         .collect();
     TestFileAnalysis {
         edges,
+        possible_edges: Vec::new(),
         helper_references,
     }
 }

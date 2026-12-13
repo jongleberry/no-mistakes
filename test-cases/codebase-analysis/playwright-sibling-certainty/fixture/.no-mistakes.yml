@@ -1,0 +1,10 @@
+tests:
+  playwright:
+    frontendRoot: app
+    configs: playwright.config.ts
+    selectorRoots: [app]
+    selectors:
+      testIds: [data-testid, data-qa]
+rules:
+  - rule: playwright-coverage
+    scope: repository

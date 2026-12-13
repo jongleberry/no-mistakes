@@ -22,6 +22,7 @@ fn low_effort_emits_unanalyzable_for_non_literal_exact_selectors() {
         routes: vec![],
         selectors: vec![
             CoverageSelector {
+                possible_tests: Vec::new(),
                 attribute: "data-testid".to_string(),
                 value: "save".to_string(),
                 file: "web/app/page.tsx".to_string(),
@@ -35,6 +36,7 @@ fn low_effort_emits_unanalyzable_for_non_literal_exact_selectors() {
                 literal_exact: true,
             },
             CoverageSelector {
+                possible_tests: Vec::new(),
                 attribute: "data-testid".to_string(),
                 value: "{ID}".to_string(),
                 file: "web/app/page.tsx".to_string(),
@@ -90,6 +92,7 @@ fn low_effort_skips_html_ids_when_the_html_rule_is_enabled() {
         },
         routes: vec![],
         selectors: vec![CoverageSelector {
+            possible_tests: Vec::new(),
             attribute: HTML_ID_ATTRIBUTE.to_string(),
             value: "{id}".to_string(),
             file: "web/app/page.tsx".to_string(),

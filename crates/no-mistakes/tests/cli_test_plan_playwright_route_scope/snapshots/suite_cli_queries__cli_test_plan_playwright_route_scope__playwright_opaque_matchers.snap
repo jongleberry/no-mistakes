@@ -4,16 +4,16 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
 ---
 {
   "warnings": [
-    "playwright.config.ts:3: Playwright testIgnore cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode).",
-    "playwright.config.ts:3: Playwright testMatch cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode)."
+    "playwright.config.ts:6: Playwright testIgnore cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode).",
+    "playwright.config.ts:6: Playwright testMatch cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode)."
   ],
   "summary": {
     "totalRoutes": 1,
-    "coveredRoutes": 1,
-    "uncoveredRoutes": 0,
-    "totalSelectors": 0,
+    "coveredRoutes": 0,
+    "uncoveredRoutes": 1,
+    "totalSelectors": 1,
     "coveredSelectors": 0,
-    "uncoveredSelectors": 0,
+    "uncoveredSelectors": 1,
     "duplicateSelectors": 0,
     "totalFetchApis": 0,
     "coveredFetchApis": 0,
@@ -23,22 +23,30 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     {
       "route": "/orders",
       "file": "app/orders/page.tsx",
-      "covered": true,
-      "tests": [
+      "covered": false,
+      "possibleTests": [
         "desktop/orders.pw.ts"
       ],
-      "testsDetail": [
-        {
-          "file": "desktop/orders.pw.ts",
-          "name": "orders"
-        }
-      ],
-      "urls": [
-        "/orders"
-      ]
+      "tests": [],
+      "testsDetail": [],
+      "urls": []
     }
   ],
-  "selectors": [],
+  "selectors": [
+    {
+      "attribute": "data-testid",
+      "value": "orders",
+      "file": "app/orders/page.tsx",
+      "covered": false,
+      "possibleTests": [
+        "desktop/orders.pw.ts"
+      ],
+      "unsupportedDynamic": false,
+      "tests": [],
+      "testsDetail": [],
+      "selectors": []
+    }
+  ],
   "duplicateSelectors": [],
   "fetchApis": []
 }

@@ -9,11 +9,11 @@ pub(super) fn materialize_patterns(
     visible: &crate::fx::PathSet,
     include: bool,
 ) -> Vec<String> {
-    let globs = if include && !patterns.warnings.is_empty() {
-        vec!["**/*".to_string()]
-    } else {
-        patterns.globs.clone()
-    };
+    let mut globs = patterns.globs.clone();
+    if include && !patterns.warnings.is_empty() {
+        // Reserve index zero for discovery only. Later matches prove inclusion.
+        globs.insert(0, "**/*".to_string());
+    }
     let mut result = prefix_globs(root, test_dir, &globs);
     if patterns.regexes.is_empty() {
         return result;

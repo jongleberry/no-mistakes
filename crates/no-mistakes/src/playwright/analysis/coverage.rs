@@ -39,6 +39,22 @@ pub(crate) fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
 
     seed_coverage_from_edges(edges, &mut by_route, &mut by_selector, &mut by_fetch);
 
+    let mut possible_routes = BTreeMap::new();
+    let mut possible_selectors = BTreeMap::new();
+    let mut possible_fetches = BTreeMap::new();
+    seed_coverage_from_edges(
+        inputs.possible_edges,
+        &mut possible_routes,
+        &mut possible_selectors,
+        &mut possible_fetches,
+    );
+    let candidates = |files: &BTreeSet<Arc<String>>, confirmed: &BTreeSet<Arc<String>>| {
+        files
+            .difference(confirmed)
+            .map(|file| file.to_string())
+            .collect()
+    };
+
     let mut coverage_routes: Vec<CoverageRoute> = Vec::new();
     for route in routes {
         let (tests, urls, tests_detail) = by_route
@@ -47,6 +63,10 @@ pub(crate) fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
             .unwrap_or_default();
         let covered = !tests.is_empty() || is_ignored(&route.pattern, &ignored);
         coverage_routes.push(CoverageRoute {
+            possible_tests: possible_routes
+                .get(route.pattern.as_str())
+                .map(|entry| candidates(&entry.0, &tests))
+                .unwrap_or_default(),
             route: route.pattern.clone(),
             file: relative_string(root, &route.file),
             covered,
@@ -86,6 +106,10 @@ pub(crate) fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
                 .unwrap_or_default()
         };
         coverage_selectors.push(CoverageSelector {
+            possible_tests: possible_selectors
+                .get(&key)
+                .map(|entry| candidates(&entry.0 .0, &tests))
+                .unwrap_or_default(),
             attribute,
             value,
             file: app_file.to_string(),
@@ -113,6 +137,10 @@ pub(crate) fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
         .into_iter()
         .map(
             |((method, path), (tests, tests_detail, route_files))| CoverageFetch {
+                possible_tests: possible_fetches
+                    .get(&(method.clone(), path.clone()))
+                    .map(|entry| candidates(&entry.0, &tests))
+                    .unwrap_or_default(),
                 covered: !tests.is_empty(),
                 tests: tests.into_iter().map(|test| test.to_string()).collect(),
                 tests_detail: tests_detail.into_iter().collect(),

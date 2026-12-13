@@ -100,7 +100,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/service.cs",
-            "fingerprint": "91f6cfb65179830a7bebdaad92107dfa",
+            "fingerprint": "59a4b15078047182a49a57f2455d0f93",
             "kind": "advisory:coverage-patch",
             "line": 37,
             "message": "uncovered changed line",
@@ -188,19 +188,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/service.swift",
-            "fingerprint": "dcb92e154866322150e2b82a8089eb78",
+            "fingerprint": "49330627798faa301a6b0aac077e2783",
             "kind": "advisory:coverage-patch",
             "line": 26,
             "message": "uncovered changed line",
             "sourceLine": "print(\"extension\")"
-          },
-          {
-            "file": "src/service.swift",
-            "fingerprint": "ebfee56727b71d90fbd0f2c22393c2ca",
-            "kind": "advisory:coverage-patch",
-            "line": 18,
-            "message": "uncovered changed line",
-            "sourceLine": "return 0"
           },
           {
             "file": "src/service.swift",
@@ -211,12 +203,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "print(\"load\")"
           },
           {
-            "file": "src/service.ts",
-            "fingerprint": "086ad8424c4bb2e95ba18e6cf4e00145",
+            "file": "src/service.swift",
+            "fingerprint": "fadbf95d42b45f59db0f172c953a25ba",
             "kind": "advisory:coverage-patch",
-            "line": 23,
+            "line": 18,
             "message": "uncovered changed line",
-            "sourceLine": "return 2;"
+            "sourceLine": "return 0"
           },
           {
             "file": "src/service.ts",
@@ -228,7 +220,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/service.ts",
-            "fingerprint": "4d3e5905319e9bac264ccac15a2b97ad",
+            "fingerprint": "7bb96cc411ab1974a4831969532f48f8",
             "kind": "advisory:coverage-patch",
             "line": 37,
             "message": "uncovered changed line",
@@ -236,20 +228,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/service.ts",
-            "fingerprint": "cbea37f3f38c49c64282d6e9b2a100e5",
+            "fingerprint": "8e1c4e1e45b462b9aa9022fc1b13166e",
             "kind": "advisory:coverage-patch",
             "line": 52,
             "message": "uncovered changed line",
             "sourceLine": "return 5;"
+          },
+          {
+            "file": "src/service.ts",
+            "fingerprint": "c86fc3097ef9ee7354eb33908277ccfe",
+            "kind": "advisory:coverage-patch",
+            "line": 23,
+            "message": "uncovered changed line",
+            "sourceLine": "return 2;"
           }
         ],
         "stale": [
-          {
-            "count": 1,
-            "file": "src/service.cs",
-            "fingerprint": "10883a7965c6a1012e5a14389ca54bcf",
-            "kind": "advisory:coverage-patch"
-          },
           {
             "count": 1,
             "file": "src/service.cs",
@@ -271,6 +265,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/service.cs",
+            "fingerprint": "b331aa39b81c428c7d4fb0b15eb1408c",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.cs",
             "fingerprint": "f55f1b67573b951311e8e1e5c2cdd686",
             "kind": "advisory:coverage-patch"
           },
@@ -283,13 +283,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/service.py",
-            "fingerprint": "b7d74c8ea87614d18cb8e9f1fbfc3a86",
+            "fingerprint": "a43af0f81ec1bd524c473d12961fc8cf",
             "kind": "advisory:coverage-patch"
           },
           {
             "count": 1,
             "file": "src/service.py",
-            "fingerprint": "f60745f1131644dd574eec44c9ac4504",
+            "fingerprint": "b7d74c8ea87614d18cb8e9f1fbfc3a86",
             "kind": "advisory:coverage-patch"
           },
           {
@@ -319,43 +319,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/service.swift",
+            "fingerprint": "16f971aa6004d42a622e01284f5399db",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.swift",
             "fingerprint": "17bd9a0d0b36bbaf9248dd3f6f7f4233",
             "kind": "advisory:coverage-patch"
           },
           {
             "count": 1,
             "file": "src/service.swift",
-            "fingerprint": "4f2fededd1eb6101d008c6713b548c97",
-            "kind": "advisory:coverage-patch"
-          },
-          {
-            "count": 1,
-            "file": "src/service.swift",
-            "fingerprint": "b0e54db4f0f460f0c906f52e39d824e9",
+            "fingerprint": "89405e4ccfd95990c3fc3c7d11c08464",
             "kind": "advisory:coverage-patch"
           },
           {
             "count": 1,
             "file": "src/service.ts",
-            "fingerprint": "0d894b44aea2355dbd5b15c91119dde5",
+            "fingerprint": "00eeccc1134c92489027c3fd17696ff6",
             "kind": "advisory:coverage-patch"
           },
           {
             "count": 1,
             "file": "src/service.ts",
-            "fingerprint": "761fd447ffc809187b09e518b5cc93b3",
+            "fingerprint": "0880afeb80a0ffac6bab00554cef68be",
             "kind": "advisory:coverage-patch"
           },
           {
             "count": 1,
             "file": "src/service.ts",
-            "fingerprint": "9042a86860947ffa3dca205145fbb35d",
+            "fingerprint": "2a500e6823908f3e6aadd2f4b1b2ebb3",
             "kind": "advisory:coverage-patch"
           },
           {
             "count": 1,
             "file": "src/service.ts",
-            "fingerprint": "fd95fbec40bd86b695529c5128281eef",
+            "fingerprint": "416693ae59c38b8e930a30d29e6e9314",
             "kind": "advisory:coverage-patch"
           }
         ]

@@ -10,27 +10,29 @@ use oxc_ast::ast::{ConditionalExpression, IfStatement, SwitchCase, SwitchStateme
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 
-impl Collector<'_> {
+impl Collector<'_, '_> {
     // Only unnamed classes use the enclosing branches. Inserting other classes or
     // changing a method body must not renumber a baseline declaration.
     fn anonymous_class_name(&self) -> String {
         let mut name = String::from("<class>");
-        for (kind, span) in &self.branches {
-            let condition = span.source_text(self.source).trim();
+        for (kind, test) in &self.branches {
+            let condition = test
+                .map(|expr| super::condition::key(expr, self.source, self.comments))
+                .unwrap_or_default();
             name.push_str(&format!("@{kind}({condition})"));
         }
         name
     }
 }
 
-impl<'a> Visit<'a> for Collector<'_> {
+impl<'a> Visit<'a> for Collector<'_, 'a> {
     fn visit_if_statement(&mut self, it: &IfStatement<'a>) {
         self.visit_expression(&it.test);
-        self.branches.push(("if", it.test.span()));
+        self.branches.push(("if", Some(self.alloc(&it.test))));
         self.visit_statement(&it.consequent);
         self.branches.pop();
         if let Some(other) = &it.alternate {
-            self.branches.push(("else", it.test.span()));
+            self.branches.push(("else", Some(self.alloc(&it.test))));
             self.visit_statement(other);
             self.branches.pop();
         }
@@ -38,17 +40,19 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_conditional_expression(&mut self, it: &ConditionalExpression<'a>) {
         self.visit_expression(&it.test);
-        self.branches.push(("then", it.test.span()));
+        self.branches.push(("then", Some(self.alloc(&it.test))));
         self.visit_expression(&it.consequent);
         self.branches.pop();
-        self.branches.push(("otherwise", it.test.span()));
+        self.branches
+            .push(("otherwise", Some(self.alloc(&it.test))));
         self.visit_expression(&it.alternate);
         self.branches.pop();
     }
 
     fn visit_switch_statement(&mut self, it: &SwitchStatement<'a>) {
         self.visit_expression(&it.discriminant);
-        self.branches.push(("switch", it.discriminant.span()));
+        self.branches
+            .push(("switch", Some(self.alloc(&it.discriminant))));
         self.visit_switch_cases(&it.cases);
         self.branches.pop();
     }
@@ -56,9 +60,9 @@ impl<'a> Visit<'a> for Collector<'_> {
     fn visit_switch_case(&mut self, it: &SwitchCase<'a>) {
         if let Some(test) = &it.test {
             self.visit_expression(test);
-            self.branches.push(("case", test.span()));
+            self.branches.push(("case", Some(self.alloc(test))));
         } else {
-            self.branches.push(("default", oxc_span::Span::default()));
+            self.branches.push(("default", None));
         }
         self.visit_statements(&it.consequent);
         self.branches.pop();

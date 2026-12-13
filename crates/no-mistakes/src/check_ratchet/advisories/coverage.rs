@@ -119,3 +119,17 @@ fn record_failure(
 
 #[cfg(test)]
 mod tests;
+
+// Tree-sitter exposes whitespace as gaps and comments as extras. Use leaves
+// so formatting inside a nested type cannot affect the declaration key.
+fn type_tokens(node: tree_sitter::Node<'_>, source: &str) -> String {
+    if node.child_count() == 0 {
+        return source[node.byte_range()].to_owned();
+    }
+    let mut cursor = node.walk();
+    node.children(&mut cursor)
+        .filter(|child| !child.is_extra())
+        .map(|child| type_tokens(child, source))
+        .collect::<Vec<_>>()
+        .join(" ")
+}

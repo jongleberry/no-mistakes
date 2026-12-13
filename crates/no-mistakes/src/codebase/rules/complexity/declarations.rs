@@ -1,5 +1,7 @@
 //! Body-independent enclosing declaration spans collected during the shared `oxc` pass.
 
+#[path = "declarations_condition.rs"]
+mod condition;
 #[path = "declarations_naming.rs"]
 mod naming;
 
@@ -26,6 +28,7 @@ pub(crate) fn collect_ts_declarations(
         line_starts,
         scope: Vec::new(),
         branches: Vec::new(),
+        comments: &program.comments,
         pending_name: None,
         spans: Vec::new(),
     };
@@ -33,16 +36,17 @@ pub(crate) fn collect_ts_declarations(
     collector.spans
 }
 
-struct Collector<'s> {
+struct Collector<'s, 'a> {
     source: &'s str,
     line_starts: Vec<usize>,
     scope: Vec<String>,
-    branches: Vec<(&'static str, oxc_span::Span)>,
+    branches: Vec<(&'static str, Option<&'a Expression<'a>>)>,
+    comments: &'s [oxc_ast::ast::Comment],
     pending_name: Option<String>,
     spans: Vec<TsDeclarationSpan>,
 }
 
-impl Collector<'_> {
+impl<'a> Collector<'_, 'a> {
     fn line_of(&self, offset: u32) -> usize {
         self.line_starts
             .partition_point(|&start| start <= (offset as usize).min(self.source.len()))
@@ -73,7 +77,7 @@ impl Collector<'_> {
         }
     }
 
-    fn walk_named<'a>(&mut self, name: Option<String>, expr: &Expression<'a>) {
+    fn walk_named(&mut self, name: Option<String>, expr: &Expression<'a>) {
         if is_anonymous_callable_or_class(expr) {
             self.pending_name = name;
             walk::walk_expression(self, expr);
@@ -83,7 +87,7 @@ impl Collector<'_> {
         }
     }
 
-    fn member<'a>(
+    fn member(
         &mut self,
         kind: Option<&str>,
         key: &PropertyKey<'a>,

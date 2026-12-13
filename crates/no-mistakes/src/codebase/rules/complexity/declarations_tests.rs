@@ -114,4 +114,12 @@ fn anonymous_class_branches_survive_unrelated_insertions_and_body_edits() {
     assert_eq!(before.len(), 2);
     assert_ne!(before[0], before[1]);
     assert_eq!(before, names("inserted.js"));
+    let guards = names("literal-guards.js");
+    assert_eq!(
+        guards
+            .into_iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        6
+    );
 }

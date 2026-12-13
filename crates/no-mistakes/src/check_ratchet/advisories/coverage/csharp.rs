@@ -129,7 +129,11 @@ fn scoped_name(scope: &[String], local: &str) -> String {
 
 fn field_text(node: Node<'_>, field: &str, source: &str) -> Option<String> {
     let child = node.child_by_field_name(field)?;
-    let text = collapse_ws(&source[child.byte_range()]);
+    let text = if field == "type" {
+        super::type_tokens(child, source)
+    } else {
+        collapse_ws(&source[child.byte_range()])
+    };
     (!text.is_empty()).then_some(text)
 }
 
@@ -139,7 +143,7 @@ fn declaration_name(node: Node<'_>, source: &str) -> Option<String> {
     for child in node.named_children(&mut cursor) {
         match child.kind() {
             "explicit_interface_specifier" => {
-                name.insert_str(0, &collapse_ws(&source[child.byte_range()]))
+                name.insert_str(0, &super::type_tokens(child, source))
             }
             "type_parameter_list" => {
                 let mut params = child.walk();

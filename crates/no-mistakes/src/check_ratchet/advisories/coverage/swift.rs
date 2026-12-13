@@ -123,7 +123,7 @@ fn parameter_signature(node: Node<'_>, source: &str) -> String {
             .skip_while(|part| part.kind() != ":")
             .skip(1)
             .filter(|part| !part.is_extra())
-            .map(|part| child_text(part, source))
+            .map(|part| super::type_tokens(part, source))
             .collect::<Vec<_>>()
             .join(" ");
         labels.push(format!("{label}:{ty}"));

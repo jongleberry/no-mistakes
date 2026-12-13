@@ -289,7 +289,11 @@ fn project_route_defs_preserve_optional_and_catchall_patterns() {
         Some(&facts),
         Some(&options),
     );
-    for client in ["src/users-client.ts", "src/files-client.ts"] {
+    for client in [
+        "src/users-client.ts",
+        "src/files-client.ts",
+        "src/manual-client.ts",
+    ] {
         let client_path = root.join(client);
         assert!(
             edges.iter().any(|(from, to, kind)| {

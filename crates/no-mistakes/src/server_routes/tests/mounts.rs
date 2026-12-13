@@ -222,31 +222,10 @@ fn mount_resolver_covers_single_export_none_and_cycle_guards() {
     assert!(mounts.iter().any(|mount| mount.child == "actual"));
 
     let cycle = [
-        super::mounts::ResolvedMount {
-            parent_file: parent.clone(),
-            parent: "api".to_string(),
-            child_file: child.clone(),
-            child: "actual".to_string(),
-            prefix: String::new(),
-        },
-        super::mounts::ResolvedMount {
-            parent_file: child.clone(),
-            parent: "actual".to_string(),
-            child_file: parent.clone(),
-            child: "api".to_string(),
-            prefix: String::new(),
-        },
+        resolved_mount(&parent, "api", &child, "actual", ""),
+        resolved_mount(&child, "actual", &parent, "api", ""),
     ];
-    let site = RouteSite {
-        file: child,
-        line: 1,
-        binding: "actual".to_string(),
-        method: "get".to_string(),
-        raw_path: "/leaf".to_string(),
-        path: "/leaf".to_string(),
-        query_params: Vec::new(),
-        framework: Framework::Express,
-    };
+    let site = leaf_site(child, "actual");
     let prefixes = super::mounts::prefixes_for(&site, &facts, &cycle);
     assert!(prefixes.iter().any(|prefix| prefix.reported == "/"));
     assert!(prefixes.iter().any(|prefix| prefix.reported == "/root"));
@@ -360,31 +339,10 @@ fn mount_resolver_stops_optional_prefix_cycles_and_keeps_shared_ancestors() {
         (child.clone(), FileFacts::default()),
     ]);
     let optional_cycle = [
-        super::mounts::ResolvedMount {
-            parent_file: parent.clone(),
-            parent: "api".to_string(),
-            child_file: child.clone(),
-            child: "actual".to_string(),
-            prefix: "/:id?".to_string(),
-        },
-        super::mounts::ResolvedMount {
-            parent_file: child.clone(),
-            parent: "actual".to_string(),
-            child_file: parent,
-            child: "api".to_string(),
-            prefix: String::new(),
-        },
+        resolved_mount(&parent, "api", &child, "actual", "/:id?"),
+        resolved_mount(&child, "actual", &parent, "api", ""),
     ];
-    let site = RouteSite {
-        file: child.clone(),
-        line: 1,
-        binding: "actual".to_string(),
-        method: "get".to_string(),
-        raw_path: "/leaf".to_string(),
-        path: "/leaf".to_string(),
-        query_params: Vec::new(),
-        framework: Framework::Express,
-    };
+    let site = leaf_site(child.clone(), "actual");
     let prefixes = super::mounts::prefixes_for(&site, &facts, &optional_cycle);
     assert_eq!(prefixes.len(), 2);
     assert!(prefixes.iter().any(|prefix| {
@@ -418,7 +376,13 @@ fn mount_resolver_memoizes_deep_diamond_acyclic_mounts() {
     let layer_file = |layer: usize, side: &str| PathBuf::from(format!("/repo/l{layer}_{side}.ts"));
     let leaf = PathBuf::from("/repo/leaf.ts");
     for side in ["a", "b"] {
-        mounts.push(resolved_mount(&layer_file(0, side), "r", &leaf, "leaf", ""));
+        mounts.push(resolved_mount(
+            &layer_file(0, side),
+            "r",
+            &leaf,
+            "leaf",
+            "/",
+        ));
     }
     for layer in 0..24 {
         for parent_side in ["a", "b"] {
@@ -428,14 +392,37 @@ fn mount_resolver_memoizes_deep_diamond_acyclic_mounts() {
                     "r",
                     &layer_file(layer, child_side),
                     "r",
-                    "",
+                    "/",
                 ));
             }
         }
     }
-    let prefixes = super::mounts::prefixes_for(&leaf_site(leaf, "leaf"), &HashMap::new(), &mounts);
+    let prefixes =
+        super::mounts::prefixes_for(&leaf_site(leaf.clone(), "leaf"), &HashMap::new(), &mounts);
     assert_eq!(prefixes.len(), 1);
     assert_eq!(prefixes[0].reported, "/");
+
+    let (cycle_a, cycle_b) = (PathBuf::from("/repo/c1.ts"), PathBuf::from("/repo/c2.ts"));
+    for side in ["a", "b"] {
+        mounts.push(resolved_mount(
+            &cycle_a,
+            "c1",
+            &layer_file(24, side),
+            "r",
+            "/",
+        ));
+    }
+    mounts.push(resolved_mount(&cycle_b, "c2", &cycle_a, "c1", "/"));
+    mounts.push(resolved_mount(&cycle_a, "c1", &cycle_b, "c2", "/"));
+    let raw = super::mounts::mount_prefixes(&leaf, "leaf", &HashMap::new(), &mounts);
+    assert!(
+        raw.len() < 200,
+        "diamond above cycle must stay linear: {}",
+        raw.len()
+    );
+    let cyclic = super::mounts::prefixes_for(&leaf_site(leaf, "leaf"), &HashMap::new(), &mounts);
+    assert_eq!(cyclic.len(), 1);
+    assert_eq!(cyclic[0].reported, "/");
 }
 
 #[test]

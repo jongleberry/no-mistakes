@@ -326,3 +326,63 @@ fn expand_single_param_rewrite() {
     assert_eq!(virtual_routes.len(), 1);
     assert_eq!(virtual_routes[0].pattern, "/documentation/:section");
 }
+
+#[test]
+fn contained_preserved_catchall_and_optional_server_patterns() {
+    assert!(destination_contained_by_route(
+        &["files"],
+        &["files", ":path*"]
+    ));
+    assert!(destination_contained_by_route(
+        &["files", "docs", "start"],
+        &["files", ":path*"]
+    ));
+    assert!(destination_contained_by_route(
+        &["files", "**"],
+        &["files", ":path*"]
+    ));
+    assert!(!destination_contained_by_route(
+        &["files"],
+        &["files", ":path+"]
+    ));
+    assert!(destination_contained_by_route(
+        &["files", "docs", "start"],
+        &["files", ":path+"]
+    ));
+    assert!(destination_contained_by_route(
+        &["files", "*"],
+        &["files", ":path+"]
+    ));
+    assert!(!destination_contained_by_route(
+        &["files", "**"],
+        &["files", ":path+"]
+    ));
+    assert!(destination_contained_by_route(
+        &["api", "users"],
+        &["api", "users", ":id?"]
+    ));
+    assert!(destination_contained_by_route(
+        &["api", "users", "42"],
+        &["api", "users", ":id?"]
+    ));
+    assert!(!destination_contained_by_route(
+        &["api", "users", "42", "extra"],
+        &["api", "users", ":id?"]
+    ));
+    assert!(!destination_contained_by_route(
+        &["api", "users", "*"],
+        &["api", "users", ":id?"]
+    ));
+    assert!(destination_contained_by_route(
+        &["api", "team", "profiles"],
+        &["api", "team", ":version?", "profiles", ":id?"]
+    ));
+    assert!(destination_contained_by_route(
+        &["api", "team", "v1", "profiles", "42"],
+        &["api", "team", ":version?", "profiles", ":id?"]
+    ));
+    assert!(!destination_contained_by_route(
+        &["api", "team", "v1", "other", "42"],
+        &["api", "team", ":version?", "profiles", ":id?"]
+    ));
+}

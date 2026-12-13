@@ -35,55 +35,58 @@ pub fn normalize_nextjs_pattern(pattern: &str) -> String {
 }
 
 pub fn destination_contained_by_route(dest: &[&str], route: &[&str]) -> bool {
-    let mut di = 0;
-    let mut ri = 0;
+    let mut failed = rustc_hash::FxHashSet::default();
+    contained_from(dest, route, &mut failed)
+}
 
-    while ri < route.len() {
-        let r = route[ri];
-        let is_last_route = ri + 1 == route.len();
-
-        if r == "**" && is_last_route {
-            return true;
-        }
-        if r == "*" && is_last_route {
-            if di >= dest.len() {
-                return false;
-            }
-            return dest[di..] != ["**"];
-        }
-
-        let Some(&d) = dest.get(di) else {
-            return false;
-        };
-
-        let d_is_wildcard = d == "**" || d == "*";
-        let d_is_param = d.starts_with(':');
-        let r_is_param = r.starts_with(':');
-
-        if d_is_wildcard {
-            let is_last_dest = di + 1 == dest.len();
-            if !is_last_dest {
-                return false;
-            }
-            if d == "**" {
-                return r == "**" && is_last_route;
-            }
-            return (r == "*" || r == "**") && is_last_route;
-        }
-
-        if d_is_param {
-            if !r_is_param && r != "*" && r != "**" {
-                return false;
-            }
-        } else if !r_is_param && d != r {
-            return false;
-        }
-
-        di += 1;
-        ri += 1;
+fn contained_from(
+    dest: &[&str],
+    route: &[&str],
+    failed: &mut rustc_hash::FxHashSet<(usize, usize)>,
+) -> bool {
+    let state = (dest.len(), route.len());
+    if failed.contains(&state) {
+        return false;
     }
+    let matched = match (dest, route) {
+        ([], []) => true,
+        (_, [r]) if is_zero_or_more(r) => true,
+        (dest, [r]) if is_one_or_more(r) => !dest.is_empty() && dest != ["**"],
+        (_, []) => false,
+        (dest, [r, route_rest @ ..]) if is_optional(r) => {
+            contained_from(dest, route_rest, failed)
+                || dest.split_first().is_some_and(|(&d, dest_rest)| {
+                    segment_contained(d, r) && contained_from(dest_rest, route_rest, failed)
+                })
+        }
+        ([], _) => false,
+        ([d, dest_rest @ ..], [r, route_rest @ ..]) => {
+            segment_contained(d, r) && contained_from(dest_rest, route_rest, failed)
+        }
+    };
+    if !matched {
+        failed.insert(state);
+    }
+    matched
+}
 
-    di == dest.len()
+fn is_zero_or_more(segment: &str) -> bool {
+    segment == "**" || (segment.starts_with(':') && segment.ends_with('*'))
+}
+
+fn is_one_or_more(segment: &str) -> bool {
+    segment == "*" || (segment.starts_with(':') && segment.ends_with('+'))
+}
+
+fn is_optional(segment: &str) -> bool {
+    segment.starts_with(':') && segment.ends_with('?')
+}
+
+fn segment_contained(dest: &str, route: &str) -> bool {
+    if dest == "**" || dest == "*" {
+        return false;
+    }
+    route.starts_with(':') || route == "*" || route == "**" || dest == route
 }
 
 pub fn expand_rewrites(rewrites: &[RewriteRule], real_routes: &[Route]) -> Vec<Route> {

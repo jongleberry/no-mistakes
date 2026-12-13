@@ -88,7 +88,7 @@ function parseSegment(tokens, text, chained) {
       return JSON.stringify(["nth", body]);
     }
     if (engine === "css") return body ? JSON.stringify(["locator", body]) : undefined;
-    return undefined;
+    return chained ? undefined : JSON.stringify(["locator", text.slice(segStart, segEnd)]);
   }
   const raw = text.slice(segStart, segEnd);
   if (

@@ -12,7 +12,6 @@ enum BoundedValue {
     Keys,
     Enum,
 }
-
 #[derive(Default)]
 struct BoundedDomains {
     values: FxHashMap<usize, FxHashMap<String, BoundedValue>>,
@@ -94,10 +93,10 @@ impl ImportCollector {
                 .init
                 .as_ref()
                 .and_then(|init| {
-                    self.record_bounded_sql_tag_alias(name, init, declarator.span.start);
-                    self.bounded_number(init)
-                        .map(BoundedValue::Number)
-                        .or_else(|| self.clamp_cap(init, true).map(BoundedValue::Clamped))
+                    if self.collect_per_item_calls {
+                        self.record_bounded_sql_tag_alias(name, init, declarator.span.start);
+                    }
+                    self.bounded_numeric_initializer(init)
                         .or_else(|| {
                             if literal_const_tuple(init) {
                                 Some(BoundedValue::Tuple)
@@ -112,7 +111,7 @@ impl ImportCollector {
                 })
                 .or_else(|| {
                     let ty = &declarator.type_annotation.as_ref()?.type_annotation;
-                    self.closed_record(ty).then_some(BoundedValue::Keys)
+                    (self.collect_per_item_calls && self.closed_record(ty)).then_some(BoundedValue::Keys)
                 });
             if let Some(value) = value {
                 self.bounded_domains.values.entry(self.current_lexical_scope_id())

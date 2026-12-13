@@ -71,9 +71,9 @@ impl ImportCollector {
         }
     }
 
-    fn record_iteration_callback(&mut self, call: &CallExpression<'_>) -> Option<(u32, String)> {
+    fn record_iteration_callback(&mut self, call: &CallExpression<'_>, array: bool) -> Option<(u32, String)> {
         let callee = simple_callee_name(&call.callee)?;
-        let (receiver, method) = callee.rsplit_once('.')?;
+        let (_, method) = callee.rsplit_once('.')?;
         if !matches!(
             method,
             "map" | "flatMap" | "forEach" | "filter" | "some" | "every" | "reduce" | "find"
@@ -92,7 +92,7 @@ impl ImportCollector {
                         other => (other, false),
                     };
                     let binding = simple_callee_name(target)
-                        .filter(|_| self.known_array(receiver))
+                        .filter(|_| array)
                         .and_then(|name| Some((self.callee_binding_scope(&name)?, name)));
                     self.receiver_dispatch.callbacks.insert(
                         CallableId(function.span.start), IterationReceiver { binding, instance },
@@ -164,8 +164,10 @@ impl ImportCollector {
 fn visit_call_expression_per_item<'a>(collector: &mut ImportCollector, call: &CallExpression<'a>) {
     collector.note_array_receiver(call);
     collector.record_value_call(call);
+    // A callback may mutate its source, but the method was already selected.
+    let array = collector.has_array_receiver(call);
     collector.invalidate_bounded_call(call);
-    let iteration = collector.record_iteration_callback(call);
+    let iteration = collector.record_iteration_callback(call, array);
     let before = collector.function_calls.len();
     with_conditional_execution(collector, call_has_execution_guard(call), |collector| {
         visit_call_expression_with_imports(collector, call);

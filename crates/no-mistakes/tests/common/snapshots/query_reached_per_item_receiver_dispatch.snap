@@ -2,6 +2,55 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "alone": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reader.ts",
+          "import": "copy.map",
+          "line": 8,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
+          "target": "unknown call"
+        },
+        {
+          "file": "reader.ts",
+          "import": "rows.forEach",
+          "line": 4,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
+          "target": "unknown call"
+        },
+        {
+          "file": "reader.ts",
+          "import": "this.load",
+          "line": 4,
+          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`",
+          "rule": "forbidden-calls",
+          "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
+          "target": "repository function `reader.ts#Reader/load`"
+        },
+        {
+          "file": "reader.ts",
+          "import": "this.load",
+          "line": 8,
+          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`",
+          "rule": "forbidden-calls",
+          "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
+          "target": "repository function `reader.ts#Reader/load`"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "controls": {
     "exitCode": 1,
     "report": {
@@ -165,6 +214,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "storage: Source/run → Source/read → write"
         },
         {
+          "file": "inline-arrays.mts",
+          "import": "this.load",
+          "line": 3,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `this.load` reaches `storage` via <anonymous:1> → Reader/load → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": ";[1, 2].forEach(function(this: Reader) { this.load() }, new Reader())",
+          "target": "storage: <anonymous:1> → Reader/load → write"
+        },
+        {
+          "file": "inline-arrays.mts",
+          "import": "this.load",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `this.load` reaches `storage` via <anonymous:2> → Reader/load → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": ";([1, 2] as number[])['map'](function(this: Reader) { this.load() }, new Reader())",
+          "target": "storage: <anonymous:2> → Reader/load → write"
+        },
+        {
+          "file": "inline-arrays.mts",
+          "import": "this.load",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `this.load` reaches `storage` via <anonymous:3> → Reader/load → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "rows.forEach(function(this: Reader, value, index, items) { this.load() }, new Reader())",
+          "target": "storage: <anonymous:3> → Reader/load → write"
+        },
+        {
+          "file": "inline-arrays.mts",
+          "import": "this.load",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: some callback `this.load` reaches `storage` via <anonymous:4> → Reader/load → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "values.some(function(this: Reader, ...args) { return this.load() }, new Reader())",
+          "target": "storage: <anonymous:4> → Reader/load → write"
+        },
+        {
           "file": "iteration-alias.mts",
           "import": "this.load",
           "line": 8,
@@ -208,6 +293,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) this.read()",
           "target": "storage: Inherited/run → Source/read → write"
+        },
+        {
+          "file": "updates.mts",
+          "import": "write",
+          "line": 3,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `write` reaches `storage` via Counter/count → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "set count(value: number) { for (const id of [1, 2]) write() }",
+          "target": "storage: Counter/count → write"
+        },
+        {
+          "file": "updates.mts",
+          "import": "write",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `write` reaches `storage` via Counter/level → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "set level(value: number) { for (const id of [1, 2]) write() }",
+          "target": "storage: Counter/level → write"
+        },
+        {
+          "file": "updates.mts",
+          "import": "write",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `write` reaches `storage` via Counter/total → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "set total(value: number) { for (const id of [1, 2]) write() }",
+          "target": "storage: Counter/total → write"
         }
       ],
       "warnings": []
@@ -404,6 +516,73 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "run(ids: number[]) { for (const id of ids) this.read() }",
           "target": "storage: Quiet/run → Live/read → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "together": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reader.ts",
+          "import": "copy.map",
+          "line": 8,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
+          "target": "unknown call"
+        },
+        {
+          "file": "reader.ts",
+          "import": "rows.forEach",
+          "line": 4,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
+          "target": "unknown call"
+        },
+        {
+          "file": "reader.ts",
+          "import": "this.load",
+          "line": 4,
+          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`",
+          "rule": "forbidden-calls",
+          "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
+          "target": "repository function `reader.ts#Reader/load`"
+        },
+        {
+          "file": "reader.ts",
+          "import": "this.load",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `this.load` reaches `storage` via <anonymous:1> → Reader/load → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "rows.forEach(function(this: Reader) { this.load() }, new Reader())",
+          "target": "storage: <anonymous:1> → Reader/load → write"
+        },
+        {
+          "file": "reader.ts",
+          "import": "this.load",
+          "line": 8,
+          "message": "forbidden call (application #1): repository function `reader.ts#Reader/load`",
+          "rule": "forbidden-calls",
+          "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
+          "target": "repository function `reader.ts#Reader/load`"
+        },
+        {
+          "file": "reader.ts",
+          "import": "this.load",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `this.load` reaches `storage` via visit/<anonymous:2> → Reader/load → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "copy.map(function(this: Reader) { this.load() }, new Reader())",
+          "target": "storage: visit/<anonymous:2> → Reader/load → write"
         }
       ],
       "warnings": []

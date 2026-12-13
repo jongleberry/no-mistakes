@@ -1,4 +1,11 @@
 impl ImportCollector {
+    fn bounded_numeric_initializer(&self, init: &Expression<'_>) -> Option<BoundedValue> {
+        if !self.collect_per_item_calls {
+            return None;
+        }
+        self.bounded_number(init).map(BoundedValue::Number)
+            .or_else(|| self.clamp_cap(init, true).map(BoundedValue::Clamped))
+    }
     fn record_bounded_math_writes(&mut self, program: &Program<'_>) {
         if !self.collect_per_item_calls
             || self.bounded_domains.imported_math

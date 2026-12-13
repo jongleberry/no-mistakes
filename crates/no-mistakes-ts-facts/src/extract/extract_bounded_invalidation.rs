@@ -1,6 +1,6 @@
 impl ImportCollector {
     fn invalidate_bounded_name(&mut self, name: &str, container_only: bool) {
-        if !self.collect_per_item_calls {
+        if self.bounded_domains.values.is_empty() {
             return;
         }
         let name = name.split_once('.').map_or(name, |(root, _)| root);
@@ -33,7 +33,7 @@ impl ImportCollector {
     }
 
     fn invalidate_bounded_expression(&mut self, expression: &Expression<'_>) {
-        if !self.collect_per_item_calls {
+        if self.bounded_domains.values.is_empty() {
             return;
         }
         for name in exposed_bindings(expression, false) {
@@ -42,7 +42,7 @@ impl ImportCollector {
     }
 
     fn invalidate_bounded_call(&mut self, call: &CallExpression<'_>) {
-        if !self.collect_per_item_calls {
+        if self.bounded_domains.values.is_empty() {
             return;
         }
         let callee = simple_callee_name(&call.callee);
@@ -100,7 +100,7 @@ impl ImportCollector {
     }
 
     fn invalidate_bounded_callee(&mut self, callee: &Expression<'_>) {
-        if !self.collect_per_item_calls {
+        if self.bounded_domains.values.is_empty() {
             return;
         }
         let receiver = match callee {
@@ -114,7 +114,7 @@ impl ImportCollector {
     }
 
     fn invalidate_bounded_arguments(&mut self, arguments: &[Argument<'_>]) {
-        if !self.collect_per_item_calls {
+        if self.bounded_domains.values.is_empty() {
             return;
         }
         for argument in arguments {

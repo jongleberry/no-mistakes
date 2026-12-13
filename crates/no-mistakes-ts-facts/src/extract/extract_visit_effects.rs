@@ -105,5 +105,9 @@ fn visit_update_expression_with_calls<'a>(
         update.span.start,
         update.span.end,
     );
+    let member = assignment_target_member_span(update.argument.as_assignment_target())
+        .map(|span| AssignmentMember { span, reads_value: true });
+    let previous = std::mem::replace(&mut collector.assignment_member, member);
     walk::walk_update_expression(collector, update);
+    collector.assignment_member = previous;
 }

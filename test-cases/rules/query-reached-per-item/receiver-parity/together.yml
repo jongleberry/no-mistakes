@@ -1,0 +1,14 @@
+effects:
+  storage:
+    functions: [write]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ file: reader.ts }]
+      targets:
+        - function: { file: reader.ts, symbol: Reader/load }
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [storage]

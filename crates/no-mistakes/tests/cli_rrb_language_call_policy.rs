@@ -195,6 +195,16 @@ fn query_reached_per_item_receiver_dispatch() {
         "query_reached_per_item_receiver_dispatch",
         &[
             rule(
+                "alone",
+                "query-reached-per-item/receiver-parity",
+                "alone.yml",
+            ),
+            rule(
+                "together",
+                "query-reached-per-item/receiver-parity",
+                "together.yml",
+            ),
+            rule(
                 "followups",
                 "query-reached-per-item/receiver-followups",
                 ".no-mistakes.yml",
@@ -251,6 +261,23 @@ fn query_reached_per_item_receiver_dispatch() {
     let paths = reports["paths"]["report"]["rules"].as_array().unwrap();
     assert_eq!(paths.len(), 2);
     assert!(paths.iter().all(|rule| rule["file"] == "paths.mts"));
+    let forbidden = |key: &str| {
+        reports[key]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|rule| rule["rule"] == "forbidden-calls")
+            .collect::<Vec<_>>()
+    };
+    let alone = forbidden("alone");
+    assert_eq!(alone, forbidden("together"));
+    assert_eq!(
+        alone
+            .iter()
+            .filter(|rule| rule["target"] == "repository function `reader.ts#Reader/load`")
+            .count(),
+        2
+    );
     let controls = reports["controls"]["report"]["rules"].as_array().unwrap();
     assert!(!controls.iter().any(|rule| rule["file"] == "callback.mts"));
     assert!(!controls.iter().any(|rule| rule["file"] == "reference.mts"));
@@ -261,6 +288,8 @@ fn query_reached_per_item_receiver_dispatch() {
         ("accessor-directions.mts", vec![5, 6]),
         ("iteration-alias.mts", vec![8, 13]),
         ("iteration-scope.js", vec![5]),
+        ("inline-arrays.mts", vec![3, 4, 6, 8]),
+        ("updates.mts", vec![3, 4, 5]),
     ] {
         let mut lines = controls
             .iter()

@@ -15,6 +15,22 @@ pub struct IterationReceiver {
 }
 
 impl ImportCollector {
+    fn has_array_receiver(&self, call: &CallExpression<'_>) -> bool {
+        if call.arguments.len() < 2 {
+            return false;
+        }
+        let object = match crate::syntax_helpers::unwrap_ts_wrappers(&call.callee) {
+            Expression::StaticMemberExpression(member) => &member.object,
+            Expression::ComputedMemberExpression(member) => &member.object,
+            _ => return false,
+        };
+        match crate::syntax_helpers::unwrap_ts_wrappers(object) {
+            Expression::ArrayExpression(_) => true,
+            Expression::Identifier(id) => self.known_array(id.name.as_str()),
+            _ => false,
+        }
+    }
+
     fn push_member_reference(&mut self, name: String, span: oxc_span::Span, read: bool) {
         let is_super = name.starts_with("super.");
         let index = self.symbol_references.len();

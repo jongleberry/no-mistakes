@@ -124,7 +124,7 @@ pub fn expression_config_object<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     seen: &mut BTreeSet<String>,
 ) -> Option<&'a ObjectExpression<'a>> {
-    match expression {
+    match crate::codebase::ts_source::unwrap_ts_wrappers(expression) {
         Expression::ObjectExpression(object) => Some(object),
         Expression::Identifier(identifier) => {
             identifier_config_object(identifier.name.as_str(), bindings, seen)
@@ -133,9 +133,6 @@ pub fn expression_config_object<'a>(
             .arguments
             .first()
             .and_then(|argument| argument_config_object(argument, bindings, seen)),
-        Expression::ParenthesizedExpression(parenthesized) => {
-            expression_config_object(&parenthesized.expression, bindings, seen)
-        }
         _ => None,
     }
 }

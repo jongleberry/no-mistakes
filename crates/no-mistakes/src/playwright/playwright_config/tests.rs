@@ -130,6 +130,8 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     for (file, directory) in [
         ("empty-override.config.ts", "default"),
         ("logical-workers.config.ts", "browser"),
+        ("conditional-bracket.config.ts", "browser"),
+        ("bound-wrapper.config.ts", "desktop"),
         ("logical-reporter.config.ts", "browser"),
         ("logical-comparison.config.ts", "browser"),
         ("logical-absent.config.ts", "browser"),
@@ -158,6 +160,8 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "logical-directory.config.ts",
         "logical-opaque.config.ts",
         "logical-mutation.config.ts",
+        "bound-factory.config.ts",
+        "bound-satisfies.config.ts",
         "logical-reporter-call.config.ts",
         "conditional-guard.config.ts",
         "conditional-value.config.ts",

@@ -98,6 +98,14 @@ fn is_static_read(expression: &Expression<'_>) -> bool {
                 pending.extend([&choice.test, &choice.consequent, &choice.alternate])
             }
             Expression::TemplateLiteral(template) => pending.extend(template.expressions.iter()),
+            Expression::ComputedMemberExpression(member)
+                if matches!(
+                    unwrap_ts_wrappers(&member.expression),
+                    Expression::StringLiteral(_)
+                ) =>
+            {
+                pending.push(&member.object)
+            }
             Expression::StaticMemberExpression(member) => pending.push(&member.object),
             Expression::LogicalExpression(logical) => {
                 pending.extend([&logical.left, &logical.right])

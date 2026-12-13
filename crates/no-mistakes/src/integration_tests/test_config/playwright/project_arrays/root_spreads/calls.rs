@@ -103,3 +103,24 @@ fn body_return_project_options_without_locals(
         helper_project_options(argument, ctx)
     })
 }
+
+// An arbitrary factory can replace projects even when its argument has none.
+pub(super) fn wrapped_config(
+    call: &oxc_ast::ast::CallExpression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Option<Vec<Options>>> {
+    let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
+        return Ok(None);
+    };
+    let wrapper = ctx.imports.get(name.name.as_str()).is_some_and(|import| {
+        import.imported == "defineConfig"
+            && matches!(
+                import.source.as_str(),
+                "@playwright/test" | "playwright/test"
+            )
+    });
+    match call.arguments[0].as_expression() {
+        Some(argument) if wrapper => super::spread_project_options_inner(argument, ctx),
+        _ => Ok(None),
+    }
+}

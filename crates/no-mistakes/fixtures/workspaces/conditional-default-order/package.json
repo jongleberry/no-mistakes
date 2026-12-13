@@ -1,0 +1,30 @@
+{
+  "name": "@fixture/default-order",
+  "private": true,
+  "exports": {
+    ".": {
+      "default": "./shared.js",
+      "require": "./require.cjs",
+      "import": "./import.mjs"
+    },
+    "./nested": {
+      "default": {
+        "require": "./nested-require.cjs",
+        "default": "./nested-shared.js"
+      },
+      "require": "./outer-require.cjs",
+      "import": "./nested-import.mjs"
+    },
+    "./nested-outer": {
+      "require": {
+        "import": "./nested-inner-import.mjs"
+      },
+      "default": "./nested-outer-default.js"
+    },
+    "./require-first": {
+      "require": "./require-first.cjs",
+      "default": "./require-first-shared.js",
+      "import": "./require-first-import.mjs"
+    }
+  }
+}

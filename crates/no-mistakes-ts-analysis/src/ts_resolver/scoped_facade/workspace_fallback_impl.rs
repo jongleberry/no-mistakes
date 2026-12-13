@@ -1,0 +1,51 @@
+impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
+    fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
+        self.resolve_for_load(specifier, importing_file, ImportKind::Static)
+    }
+
+    fn resolve_for_load(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        kind: ImportKind,
+    ) -> Option<PathBuf> {
+        self.inner
+            .resolve_for_load(specifier, importing_file, kind)
+            .or_else(|| {
+                self.workspace.resolve_specifier_from_file_visible_for_load(
+                    specifier,
+                    importing_file,
+                    self.visible,
+                    kind.into(),
+                )
+            })
+    }
+
+    fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
+        self.inner.resolution_candidates(specifier, importing_file)
+    }
+
+    fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
+        self.inner.visible_files()
+    }
+
+    fn workspace_visible_files(&self) -> Option<&dyn VisiblePathLookup> {
+        Some(self.visible)
+    }
+
+    fn classify_import(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
+    ) -> ImportClassification {
+        self.inner
+            .classify_import(specifier, importing_file, workspace, visible_files, kind)
+    }
+
+    fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
+        self.inner.matches_paths_alias(specifier, importing_file)
+    }
+}

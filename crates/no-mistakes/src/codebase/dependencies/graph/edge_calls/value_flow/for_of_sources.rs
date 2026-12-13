@@ -12,7 +12,7 @@ impl ValueFlowResolution<'_, '_> {
         name: &str,
     ) -> Option<FlowValue> {
         let binding = file.imported.get(name)?;
-        let target = self.resolver.resolve(&binding.specifier, path)?;
+        let target = resolve_indexed_import(self.resolver, path, binding)?;
         let indexes = self
             .cache
             .stage_indexes

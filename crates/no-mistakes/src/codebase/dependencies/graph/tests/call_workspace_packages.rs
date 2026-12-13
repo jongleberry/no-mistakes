@@ -93,6 +93,35 @@ fn calls_through_workspace_package_names_resolve_to_repository_callables() {
 }
 
 #[test]
+fn require_workspace_calls_resolve_to_the_require_entry() {
+    let (root, graph) = workspace_call_graph();
+    let consumer = root.join("src/require-entry.cts");
+    let require_entry = root.join("packages/lib/index.cts");
+    let import_entry = root.join("packages/lib/index.ts");
+    let site = call_site(&graph, &consumer, "libFn");
+
+    assert!(
+        matches!(
+            &site.target,
+            ResolvedCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: Some((file, scope)),
+                ..
+            } if specifier == "@scope/lib"
+                && export_path == "libFn"
+                && file == &require_entry
+                && scope == "libFn"
+        ),
+        "a require() call must resolve through the require export branch: {site:#?}"
+    );
+    assert!(
+        !direct_call_targets(&graph, &consumer).contains(&(import_entry, "libFn".to_string())),
+        "the import branch must not satisfy a CommonJS call target"
+    );
+}
+
+#[test]
 fn bare_external_and_unknown_package_specifiers_stay_unresolved() {
     let (root, graph) = workspace_call_graph();
     let entry = root.join("src/entry.ts");

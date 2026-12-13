@@ -6,11 +6,9 @@ impl ValueFlowResolution<'_, '_> {
         path: &std::path::Path,
         file: &CallableFileIndex,
         base: &str,
-        binding: &crate::codebase::dependencies::extract::ImportedBinding,
+        binding: &IndexedImportedBinding,
     ) -> FlowValue {
-        let imported_value = self
-            .resolver
-            .resolve(&binding.specifier, path)
+        let imported_value = resolve_indexed_import(self.resolver, path, binding)
             .and_then(|target| {
                 self.inputs
                     .graph_files

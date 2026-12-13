@@ -28,13 +28,17 @@ impl CallSiteResolution<'_, '_> {
                 self.escape_imported_value(binding, Some(member));
             }
         }
-        let runtime_imports = file
+        for import in file
             .imports
             .iter()
             .filter(|import| matches!(import.kind, ImportKind::Dynamic | ImportKind::Require))
-            .map(|import| import.specifier.as_str());
-        for specifier in runtime_imports.chain(facts.opaque_specifiers.iter().map(String::as_str)) {
-            if let Some(target) = self.visible_target(self.path, specifier) {
+        {
+            if let Some(target) = self.visible_target(self.path, &import.specifier, import.kind) {
+                self.escape_closure(&target);
+            }
+        }
+        for specifier in &facts.opaque_specifiers {
+            if let Some(target) = self.visible_target(self.path, specifier, ImportKind::Require) {
                 self.escape_closure(&target);
             }
         }
@@ -46,10 +50,10 @@ impl CallSiteResolution<'_, '_> {
     /// object itself, handed on whole, exposes everything it exports.
     fn escape_imported_value(
         &self,
-        binding: &crate::codebase::dependencies::extract::ImportedBinding,
+        binding: &IndexedImportedBinding,
         member: Option<&str>,
     ) {
-        let Some(target) = self.visible_target(self.path, &binding.specifier) else {
+        let Some(target) = self.visible_target(self.path, &binding.specifier, binding.load_kind) else {
             return;
         };
         let export = match (binding.kind, member) {
@@ -87,16 +91,23 @@ impl CallSiteResolution<'_, '_> {
                     RootLookup::Other | RootLookup::Absent => {}
                     RootLookup::Unresolved => {
                         let imported = index.imported.get(&binding.local);
-                        let specifier = binding
+                        let source = binding
                             .specifier
                             .as_deref()
-                            .or(imported.map(|imported| imported.specifier.as_str()));
-                        pending.extend(specifier.and_then(|s| self.visible_target(&current, s)));
+                            .map(|specifier| (specifier, ImportKind::Static))
+                            .or(imported.map(|imported| {
+                                (imported.specifier.as_str(), imported.load_kind)
+                            }));
+                        pending.extend(source.and_then(|(specifier, load)| {
+                            self.visible_target(&current, specifier, load)
+                        }));
                     }
                 }
             }
             let stars = index.stars.iter();
-            pending.extend(stars.filter_map(|s| self.visible_target(&current, s)));
+            pending.extend(
+                stars.filter_map(|s| self.visible_target(&current, s, ImportKind::Static)),
+            );
         }
     }
 }

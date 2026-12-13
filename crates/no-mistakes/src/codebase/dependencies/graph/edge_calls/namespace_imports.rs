@@ -20,8 +20,9 @@ impl CallSiteResolution<'_, '_> {
         &self,
         from: &std::path::Path,
         specifier: &str,
+        load: ImportKind,
     ) -> Option<std::path::PathBuf> {
-        let resolved = self.resolver.resolve(specifier, from)?;
+        let resolved = self.resolver.resolve_for_load(specifier, from, load)?;
         let visible = self.edge_inputs.graph_files.visible_path(&resolved)?;
         Some(visible.to_path_buf())
     }
@@ -38,7 +39,7 @@ impl CallSiteResolution<'_, '_> {
             ImportedBindingKind::Default => ("default", rest),
             ImportedBindingKind::Namespace => rest.split_once('.')?,
         };
-        let target = self.visible_target(self.path, &binding.specifier)?;
+        let target = self.visible_target(self.path, &binding.specifier, binding.load_kind)?;
         match self.resolve_namespace_root(&target, export, &mut Vec::new()) {
             RootLookup::Root(file, root) => {
                 let table = &self.indexes.file(self.facts, &file)?.namespaces;
@@ -108,7 +109,7 @@ impl CallSiteResolution<'_, '_> {
         let mut roots = Vec::new();
         let mut other = false;
         for specifier in &index.stars {
-            match self.follow(file, specifier, export, visited) {
+            match self.follow(file, specifier, export, ImportKind::Static, visited) {
                 RootLookup::Root(root_file, root) => roots.push((root_file, root)),
                 RootLookup::Other => other = true,
                 RootLookup::Absent => {}
@@ -138,7 +139,7 @@ impl CallSiteResolution<'_, '_> {
             // `export * as ns from` exports the whole module as one value.
             return match binding.local.as_str() {
                 "*" => RootLookup::Unresolved,
-                local => self.follow(file, specifier, local, visited),
+                local => self.follow(file, specifier, local, ImportKind::Static, visited),
             };
         }
         let Some(imported) = index.imported.get(&binding.local) else {
@@ -146,10 +147,16 @@ impl CallSiteResolution<'_, '_> {
         };
         match imported.kind {
             ImportedBindingKind::Named => {
-                self.follow(file, &imported.specifier, &imported.imported, visited)
+                self.follow(
+                    file,
+                    &imported.specifier,
+                    &imported.imported,
+                    imported.load_kind,
+                    visited,
+                )
             }
             ImportedBindingKind::Default => {
-                self.follow(file, &imported.specifier, "default", visited)
+                self.follow(file, &imported.specifier, "default", imported.load_kind, visited)
             }
             ImportedBindingKind::Namespace => RootLookup::Unresolved,
         }
@@ -163,9 +170,10 @@ impl CallSiteResolution<'_, '_> {
         from: &std::path::Path,
         specifier: &str,
         export: &str,
+        load: ImportKind,
         visited: &mut Vec<(std::path::PathBuf, String)>,
     ) -> RootLookup {
-        match self.visible_target(from, specifier) {
+        match self.visible_target(from, specifier, load) {
             Some(target) => self.resolve_namespace_root(&target, export, visited),
             None if external_module_specifier(specifier) => RootLookup::Other,
             None => RootLookup::Unresolved,

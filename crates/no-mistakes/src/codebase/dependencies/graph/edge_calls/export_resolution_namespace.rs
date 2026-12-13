@@ -90,8 +90,7 @@ fn resolve_exported_namespace_import(
         binding.kind == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
     })?;
     Some(
-        match resolver
-            .resolve(&binding.specifier, path)
+        match resolve_indexed_import(resolver, path, binding)
             .and_then(|target| inputs.graph_files.visible_path(&target))
         {
             Some(target) => {
@@ -123,8 +122,7 @@ fn resolve_exported_namespace_member_alias(
     let imported = file.imported.get(namespace).filter(|imported| {
         imported.kind == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
     })?;
-    let visible_target = resolver
-        .resolve(&imported.specifier, path)
+    let visible_target = resolve_indexed_import(resolver, path, imported)
         .and_then(|target_path| edge_inputs.graph_files.visible_path(&target_path));
     if let Some(target_path) = visible_target {
         return Some(resolve_exported_callable(

@@ -118,8 +118,7 @@ fn resolve_exported_callable(
                     let imported = file.imported.get(&local).filter(|imported| {
                         imported.kind != crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
                     })?;
-                    let visible_target = resolver
-                        .resolve(&imported.specifier, path)
+                    let visible_target = resolve_indexed_import(resolver, path, imported)
                         .and_then(|target_path| edge_inputs.graph_files.visible_path(&target_path));
                     visible_target.map_or_else(
                         || {

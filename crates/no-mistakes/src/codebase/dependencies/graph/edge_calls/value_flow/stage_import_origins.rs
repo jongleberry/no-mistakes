@@ -41,7 +41,7 @@ impl ValueFlowResolution<'_, '_> {
                 continue;
             };
             for binding in file.imported.values() {
-                let Some(resolved) = self.resolver.resolve(&binding.specifier, path) else {
+                let Some(resolved) = resolve_indexed_import(self.resolver, path, binding) else {
                     continue;
                 };
                 if binding.kind

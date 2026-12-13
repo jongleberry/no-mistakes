@@ -6,16 +6,45 @@ pub fn exports_to_entry_path_for_load(
     exports: &serde_json::Value,
     load: WorkspaceLoadKind,
 ) -> Option<String> {
+    runtime_export_entry(exports, load).or_else(|| fallback_export_entry(exports, load))
+}
+
+fn runtime_export_entry(exports: &serde_json::Value, load: WorkspaceLoadKind) -> Option<String> {
     match exports {
         serde_json::Value::String(s) => Some(s.clone()),
         serde_json::Value::Object(map) => {
             if let Some(dot) = map.get(".") {
-                return exports_to_entry_path_for_load(dot, load);
+                return runtime_export_entry(dot, load);
+            }
+            for (key, value) in map {
+                let applies = key == "default"
+                    || match load {
+                        WorkspaceLoadKind::Import => key == "import",
+                        WorkspaceLoadKind::Require => key == "require",
+                    };
+                if applies {
+                    if let Some(resolved) = runtime_export_entry(value, load) {
+                        return Some(resolved);
+                    }
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+fn fallback_export_entry(exports: &serde_json::Value, load: WorkspaceLoadKind) -> Option<String> {
+    match exports {
+        serde_json::Value::String(s) => Some(s.clone()),
+        serde_json::Value::Object(map) => {
+            if let Some(dot) = map.get(".") {
+                return fallback_export_entry(dot, load);
             }
             condition_order(load)
                 .iter()
                 .find_map(|key| map.get(*key).and_then(|value| {
-                    exports_to_entry_path_for_load(value, load)
+                    fallback_export_entry(value, load)
                 }))
         }
         _ => None,

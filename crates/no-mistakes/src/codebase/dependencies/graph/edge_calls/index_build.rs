@@ -14,7 +14,7 @@ struct IndexedCallableAssignment {
 fn index_import_bindings(
     file: &crate::codebase::ts_source::facts::TsFileFacts,
 ) -> (
-    FxHashMap<String, crate::codebase::dependencies::extract::ImportedBinding>,
+    FxHashMap<String, IndexedImportedBinding>,
     FxHashMap<String, crate::codebase::dependencies::extract::ImportedBinding>,
 ) {
     let mut runtime = fx_map();
@@ -22,11 +22,23 @@ fn index_import_bindings(
     for binding in &file.imported_bindings {
         all.insert(binding.local.clone(), binding.clone());
         if !binding.is_type_only {
-            runtime.insert(binding.local.clone(), binding.clone());
+            runtime.insert(
+                binding.local.clone(),
+                IndexedImportedBinding {
+                    binding: binding.clone(),
+                    load_kind: ImportKind::Static,
+                },
+            );
         }
     }
     for binding in &file.value_flow.commonjs_imported_bindings {
-        runtime.insert(binding.local.clone(), binding.clone());
+        runtime.insert(
+            binding.local.clone(),
+            IndexedImportedBinding {
+                binding: binding.clone(),
+                load_kind: ImportKind::Require,
+            },
+        );
     }
     (runtime, all)
 }

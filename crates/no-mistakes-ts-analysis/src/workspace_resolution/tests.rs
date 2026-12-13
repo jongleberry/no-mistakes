@@ -100,6 +100,84 @@ fn conditional_exports_select_the_runtime_load_condition() {
 }
 
 #[test]
+fn conditional_exports_follow_manifest_declaration_order() {
+    let manifest_path = crate::test_support::fixture_root("workspaces")
+        .join("conditional-default-order/package.json");
+    let manifest: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(manifest_path).expect("read saved manifest"))
+            .expect("parse saved manifest");
+    let exports = &manifest["exports"];
+
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, ".", WorkspaceLoadKind::Require),
+        Some("./shared.js".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./require-first", WorkspaceLoadKind::Require),
+        Some("./require-first.cjs".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./require-first", WorkspaceLoadKind::Import),
+        Some("./require-first-shared.js".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./nested", WorkspaceLoadKind::Require),
+        Some("./nested-require.cjs".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./nested", WorkspaceLoadKind::Import),
+        Some("./nested-shared.js".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./nested-outer", WorkspaceLoadKind::Require),
+        Some("./nested-outer-default.js".to_string())
+    );
+}
+
+#[test]
+fn conditional_exports_keep_the_single_condition_fallback() {
+    let require_only = serde_json::json!({"require": "./cjs.cjs"});
+    let import_only = serde_json::json!({"import": "./esm.mjs"});
+    let types_only = serde_json::json!({".": {"types": "./types.d.ts"}});
+
+    assert_eq!(
+        exports_to_entry_path_for_load(&require_only, WorkspaceLoadKind::Import),
+        Some("./cjs.cjs".to_string())
+    );
+    assert_eq!(
+        exports_to_entry_path_for_load(&import_only, WorkspaceLoadKind::Require),
+        Some("./esm.mjs".to_string())
+    );
+    assert_eq!(
+        exports_to_entry_path_for_load(&types_only, WorkspaceLoadKind::Require),
+        Some("./types.d.ts".to_string())
+    );
+    assert_eq!(
+        exports_to_entry_path_for_load(&serde_json::Value::Null, WorkspaceLoadKind::Import),
+        None
+    );
+}
+
+#[test]
+fn export_subpath_patterns_resolve_through_the_legacy_import_wrapper() {
+    let exports = serde_json::json!({
+        "./*": {
+            "import": "./esm/*.mjs",
+            "require": "./cjs/*.cjs"
+        }
+    });
+
+    assert_eq!(
+        resolve_export_subpath(&exports, "./feature"),
+        Some("./esm/feature.mjs".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(&exports, "./feature", WorkspaceLoadKind::Require),
+        Some("./cjs/feature.cjs".to_string())
+    );
+}
+
+#[test]
 fn import_kinds_map_to_their_module_load_condition() {
     assert_eq!(
         WorkspaceLoadKind::from(no_mistakes_ts_facts::extract::ImportKind::Require),

@@ -56,7 +56,7 @@ fn resolve_imported_call_target(
             module_export_target(file, callee, None, None).expect("callee came from an imported binding")
         }
     };
-    let Some(target_path) = resolver.resolve(&binding.specifier, path) else {
+    let Some(target_path) = resolve_indexed_import(resolver, path, binding) else {
         return Some(direct_target());
     };
     let Some(target_path) = edge_inputs.graph_files.visible_path(&target_path) else {
@@ -126,8 +126,7 @@ fn resolve_external_nested_member(
     let local = callee.split_once('.').map(|(local, _)| local)?;
     let binding = file.imported.get(local)?;
     if binding.kind == ImportedBindingKind::Named
-        || resolver
-            .resolve(&binding.specifier, path)
+        || resolve_indexed_import(resolver, path, binding)
             .and_then(|target| edge_inputs.graph_files.visible_path(&target))
             .is_some()
     {

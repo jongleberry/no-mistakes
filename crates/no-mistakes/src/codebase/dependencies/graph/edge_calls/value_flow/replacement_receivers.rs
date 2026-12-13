@@ -92,12 +92,12 @@ fn receiver_identity(
     resolver: &dyn ImportResolution,
     indexes: &CallableResolutionIndexes,
     path: &std::path::Path,
-    binding: &crate::codebase::dependencies::extract::ImportedBinding,
+    binding: &IndexedImportedBinding,
 ) -> Option<ReceiverIdentity> {
     if binding.kind == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace {
         return None;
     }
-    let Some(source) = resolver.resolve(&binding.specifier, path) else {
+    let Some(source) = resolve_indexed_import(resolver, path, binding) else {
         return Some(ReceiverIdentity::External(
             binding.specifier.clone(),
             binding.imported.clone(),

@@ -338,7 +338,8 @@ of a known array or plain data object can also be complete, including
 `{ ...projects[0] }` when the element is a plain object. Spreading an
 unknown source, an object with a getter, or a custom iterable can execute
 code. Direct reads such as `defaults[0].retries` can also run a getter.
-Keep the source and its properties statically visible as plain data to
+Reading a stored length or a data property beside a differently named
+getter does not run that getter. Keep the source statically visible to
 keep discovery complete.
 
 Vitest plans retain unresolved setup diagnostics when an untraceable lockfile

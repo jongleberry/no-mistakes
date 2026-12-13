@@ -9,18 +9,32 @@ pub(super) struct Scope<'s, 'a> {
 }
 
 pub(super) fn safe_read(value: &Expression<'_>, scope: Scope<'_, '_>) -> bool {
-    let (object, length) = match value {
+    let (object, key) = match value {
         Expression::StaticMemberExpression(member) => {
-            (&member.object, member.property.name == "length")
+            (&member.object, member.property.name.to_string())
         }
-        Expression::ComputedMemberExpression(member) => (
-            &member.object,
-            matches!(unwrap_ts_wrappers(&member.expression), Expression::StringLiteral(key) if key.value.as_str() == Some("length")),
-        ),
+        Expression::ComputedMemberExpression(member) => {
+            let Some(key) = literal_key(&member.expression) else {
+                return false;
+            };
+            (&member.object, key)
+        }
         _ => return true,
     };
-    (length && matches!(source(object, scope), Some(Expression::ArrayExpression(_))))
-        || source(value, scope).is_some()
+    // Reading a stored value does not evaluate its initializer again.
+    let Some(receiver) = source(object, scope) else {
+        return false;
+    };
+    (key == "length" && matches!(receiver, Expression::ArrayExpression(_)))
+        || property(receiver, &key).is_some()
+}
+
+fn literal_key(value: &Expression<'_>) -> Option<String> {
+    match unwrap_ts_wrappers(value) {
+        Expression::StringLiteral(key) => Some(key.value.as_str()?.to_owned()),
+        Expression::NumericLiteral(key) => Some(key.value.to_string()),
+        _ => None,
+    }
 }
 
 // Resolve only data properties. Accessors and unknown keys can run user code,
@@ -54,11 +68,7 @@ pub(super) fn source<'a>(
                 &member.object
             }
             Expression::ComputedMemberExpression(member) => {
-                keys.push(match unwrap_ts_wrappers(&member.expression) {
-                    Expression::StringLiteral(key) => key.value.as_str()?.to_owned(),
-                    Expression::NumericLiteral(key) => key.value.to_string(),
-                    _ => return None,
-                });
+                keys.push(literal_key(&member.expression)?);
                 &member.object
             }
             _ => {
@@ -87,6 +97,12 @@ fn property<'a>(value: &'a Expression<'a>, key: &str) -> Option<&'a Expression<'
         }
         Expression::ObjectExpression(object) => {
             for field in object.properties.iter().rev() {
+                if let ObjectPropertyKind::MethodProperty(method) = field {
+                    if method.key.is_computed() || shared::property_key_name(&method.key)? == key {
+                        return None;
+                    }
+                    continue;
+                }
                 let ObjectPropertyKind::ObjectProperty(data) = field else {
                     return None;
                 };

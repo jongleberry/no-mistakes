@@ -131,6 +131,11 @@ fn static_read(expression: &Expression<'_>, bindings: Option<Scope<'_, '_>>) -> 
                             pending.push(&spread.argument);
                             continue;
                         }
+                        ObjectPropertyKind::MethodProperty(method)
+                            if bindings.is_some() && !method.key.is_computed() =>
+                        {
+                            continue
+                        }
                         _ => return false,
                     };
                     if field.key.is_computed() {
@@ -178,5 +183,5 @@ fn plain_object(value: &Expression<'_>, bindings: Scope<'_, '_>) -> bool {
     object
         .properties
         .iter()
-        .all(|property| !matches!(property, ObjectPropertyKind::MethodProperty(_)))
+        .all(|property| !matches!(property, ObjectPropertyKind::MethodProperty(method) if method.kind == oxc_ast::ast::ObjectMethodKind::Get))
 }

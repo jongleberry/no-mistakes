@@ -121,6 +121,7 @@ impl NativeSqlRatchetScope {
         let require_sql_extension = matches!(
             rule_id,
             "postgres-lock-inventory"
+                | "postgres-lock-reason"
                 | "postgres-lock-written-rows-only"
                 | "postgres-generated-column-predicates"
         );

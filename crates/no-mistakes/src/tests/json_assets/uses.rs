@@ -131,6 +131,14 @@ fn file_keys<'a>(
     for (accessor, observed) in &uses.accessors {
         let bound = reads_asset(graph, index, &asset.file, file, accessor.binding.clone());
         let escape = match bound {
+            // A computed loader can reach the same catalog through another
+            // namespace. Only widen selection for a proven reader of this asset.
+            ReadBinding::Ordinary if uses.dynamic_require => {
+                return Err(format!(
+                    "untraceable catalog namespace in {}",
+                    relative_slash_path(root, file)
+                ));
+            }
             ReadBinding::Ordinary => observed.escaped,
             ReadBinding::Derived { member } => {
                 observed.called

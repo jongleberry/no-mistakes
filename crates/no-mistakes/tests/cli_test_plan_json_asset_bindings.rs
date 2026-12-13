@@ -259,6 +259,9 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
         ("require-reader", "hidden-star", "normalize", true),
         ("ambient-reader", "ambient-helper", "normalize", true),
         ("runtime-reader", "runtime-helper", "normalize", true),
+        ("quoted-reader", "hidden-star", "normalize", true),
+        ("template-reader", "hidden-star", "normalize", true),
+        ("computed-reader", "hidden-star", "normalize", true),
         ("injected-reader", "hidden-star", "normalize", true),
         ("default-loader", "hidden-star", "normalize", true),
         ("dynamic-reader", "namespace-helper", "normalize", true),
@@ -288,11 +291,15 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
             std::fs::copy(root.join("hidden-star.txt"), root.join("masked.ts")).unwrap();
             std::fs::copy(root.join("open-star.txt"), root.join("open.ts")).unwrap();
         }
+        let catalog = match reader {
+            "quoted-reader" | "template-reader" | "computed-reader" => "loader-catalog",
+            _ => "default-clause-catalog",
+        };
         for (source, target) in [
             (reader, "reader.test.ts"),
             (helper, "helpers.ts"),
             (normalize, "normalize.ts"),
-            ("default-clause-catalog", "captions.ts"),
+            (catalog, "captions.ts"),
         ] {
             std::fs::copy(root.join(format!("{source}.txt")), root.join(target)).unwrap();
         }

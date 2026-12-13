@@ -87,6 +87,9 @@ pub(super) fn visible_exports<'a>(
     for origins in names.into_values() {
         if origins.len() == 1 {
             visible.extend(origins);
+        } else if let Some(binding) = origins.get(target) {
+            // An explicit export at the namespace root masks every star path.
+            visible.push((target, binding.clone()));
         } else {
             for (&origin, binding) in &origins {
                 if reaches_namespace(origin, target, &origins, &parents) {
@@ -106,6 +109,8 @@ fn reaches_namespace<'a>(
     origins: &BTreeMap<&Path, Binding>,
     parents: &HashMap<&Path, Vec<&'a Path>>,
 ) -> bool {
+    #[cfg(test)]
+    WALKS.set(WALKS.get() + 1);
     let mut pending = vec![origin];
     let mut seen = HashSet::new();
     while let Some(file) = pending.pop() {
@@ -125,3 +130,11 @@ fn reaches_namespace<'a>(
     }
     false
 }
+
+#[cfg(test)]
+thread_local! {
+    static WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+mod tests;

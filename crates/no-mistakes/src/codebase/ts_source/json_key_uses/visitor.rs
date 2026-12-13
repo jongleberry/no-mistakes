@@ -147,7 +147,7 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
     }
 
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
-        self.escape_module(string_literal(&import.source));
+        self.escape_module(module_path(&import.source));
         walk::walk_import_expression(self, import);
     }
 
@@ -155,12 +155,13 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
         let callee = call.callee.get_inner_expression();
         // Even a parameter passed the unbound name String can receive a replaced global.
         if matches!(callee, Expression::Identifier(id) if id.name == "require") {
-            self.escape_module(
-                call.arguments
-                    .first()
-                    .and_then(Argument::as_expression)
-                    .and_then(string_literal),
-            );
+            let source = call
+                .arguments
+                .first()
+                .and_then(Argument::as_expression)
+                .and_then(module_path);
+            self.uses.dynamic_require |= source.is_none();
+            self.escape_module(source);
         }
         if let Some(accessor) = self.callee(callee) {
             self.call(accessor, call);
@@ -174,5 +175,12 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
         let outer = self.direct_callee.replace(callee.span());
         walk::walk_call_expression(self, call);
         self.direct_callee = outer;
+    }
+}
+
+fn module_path<'a>(expression: &'a Expression<'_>) -> Option<&'a str> {
+    match expression.get_inner_expression() {
+        Expression::TemplateLiteral(template) => template.single_quasi()?.as_str(),
+        other => string_literal(other),
     }
 }

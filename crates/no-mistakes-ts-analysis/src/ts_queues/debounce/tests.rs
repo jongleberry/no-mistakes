@@ -216,6 +216,7 @@ fn followup_cases_scope_modes_abstain_on_mutations_and_accept_absent_options() {
                 "alias-mode-finding",
                 "template-mode-finding",
                 "namespace-shadowed-opts-finding",
+                "merged-ns-private-finding",
             ][..],
         ),
         (
@@ -233,6 +234,10 @@ fn followup_cases_scope_modes_abstain_on_mutations_and_accept_absent_options() {
                 "mutated-array-target",
                 "mutated-array-rest-target",
                 "mutated-obj-rest-target",
+                "mutated-array-no-rest",
+                "mutated-non-null",
+                "mutated-chain-opts",
+                "merged-ns-export-abstain",
             ][..],
         ),
     ] {

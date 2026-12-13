@@ -7,6 +7,7 @@ use std::cell::Cell;
 
 mod index;
 mod mutations;
+mod namespaces;
 pub use index::ObjectBindings;
 pub use visit::collect_names;
 
@@ -63,10 +64,12 @@ pub struct Collector<'a> {
     bindings: ObjectBindings<'a>,
     scopes: Vec<Scope>,
     switches: Vec<(&'a Cell<Option<ScopeId>>, Span)>,
+    namespaces: namespaces::NamespaceTracker<'a>,
 }
 
 impl<'a> Collector<'a> {
-    pub fn into_bindings(self) -> ObjectBindings<'a> {
+    pub fn into_bindings(mut self) -> ObjectBindings<'a> {
+        self.namespaces.apply_masks(&mut self.bindings);
         self.bindings
     }
 

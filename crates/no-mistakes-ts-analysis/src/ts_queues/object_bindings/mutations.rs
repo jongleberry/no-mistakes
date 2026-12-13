@@ -1,7 +1,7 @@
 use super::ObjectBindings;
 use oxc_ast::ast::{
     AssignmentTarget, AssignmentTargetMaybeDefault, AssignmentTargetProperty, Expression,
-    SimpleAssignmentTarget, UnaryOperator,
+    MemberExpression, SimpleAssignmentTarget, UnaryOperator,
 };
 use oxc_ast::ast_kind::AstKind;
 
@@ -10,9 +10,7 @@ pub(super) fn record_node<'a>(bindings: &mut ObjectBindings<'a>, kind: AstKind<'
         AstKind::AssignmentExpression(assign) => record_assignment_target(bindings, &assign.left),
         AstKind::UpdateExpression(update) => record_simple_target(bindings, &update.argument),
         AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-            if let Some(member) = unary.argument.get_inner_expression().as_member_expression() {
-                record_expr_root(bindings, member.object());
-            }
+            record_expr_root(bindings, &unary.argument);
         }
         AstKind::CallExpression(call) => record_mutating_call(bindings, call),
         _ => {}
@@ -24,32 +22,27 @@ fn record_assignment_target<'a>(bindings: &mut ObjectBindings<'a>, target: &Assi
         record_simple_target(bindings, simple);
         return;
     }
-    match target {
-        AssignmentTarget::ArrayAssignmentTarget(array) => {
-            for element in array.elements.iter().flatten() {
-                record_maybe_default(bindings, element);
-            }
-            if let Some(rest) = &array.rest {
-                record_assignment_target(bindings, &rest.target);
-            }
+    if let AssignmentTarget::ArrayAssignmentTarget(array) = target {
+        for element in array.elements.iter().flatten() {
+            record_maybe_default(bindings, element);
         }
-        AssignmentTarget::ObjectAssignmentTarget(object) => {
-            for property in &object.properties {
-                match property {
-                    AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(id) => {
-                        bindings
-                            .record_mutated_root(id.binding.name.as_str(), id.binding.span.start);
-                    }
-                    AssignmentTargetProperty::AssignmentTargetPropertyProperty(prop) => {
-                        record_maybe_default(bindings, &prop.binding);
-                    }
+        if let Some(rest) = &array.rest {
+            record_assignment_target(bindings, &rest.target);
+        }
+    } else if let AssignmentTarget::ObjectAssignmentTarget(object) = target {
+        for property in &object.properties {
+            match property {
+                AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(id) => {
+                    bindings.record_mutated_root(id.binding.name.as_str(), id.binding.span.start);
+                }
+                AssignmentTargetProperty::AssignmentTargetPropertyProperty(prop) => {
+                    record_maybe_default(bindings, &prop.binding);
                 }
             }
-            if let Some(rest) = &object.rest {
-                record_assignment_target(bindings, &rest.target);
-            }
         }
-        _ => {}
+        if let Some(rest) = &object.rest {
+            record_assignment_target(bindings, &rest.target);
+        }
     }
 }
 
@@ -57,29 +50,30 @@ fn record_maybe_default<'a>(
     bindings: &mut ObjectBindings<'a>,
     target: &AssignmentTargetMaybeDefault<'a>,
 ) {
-    let inner = match target {
-        AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(def) => Some(&def.binding),
-        other => other.as_assignment_target(),
+    let target = match target {
+        AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(def) => &def.binding,
+        other => other.as_assignment_target().expect("assignment target"),
     };
-    if let Some(target) = inner {
-        record_assignment_target(bindings, target);
-    }
+    record_assignment_target(bindings, target);
 }
 
 fn record_simple_target<'a>(
     bindings: &mut ObjectBindings<'a>,
     target: &SimpleAssignmentTarget<'a>,
 ) {
-    if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
-        bindings.record_mutated_root(id.name.as_str(), id.span.start);
-        return;
-    }
-    if let Some(member) = target.as_member_expression() {
-        record_expr_root(bindings, member.object());
-        return;
-    }
-    if let Some(expr) = target.get_expression() {
-        record_expr_root(bindings, expr);
+    match target {
+        SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => {
+            bindings.record_mutated_root(id.name.as_str(), id.span.start);
+        }
+        other => {
+            if let Some(expr) = other
+                .as_member_expression()
+                .map(MemberExpression::object)
+                .or_else(|| other.get_expression())
+            {
+                record_expr_root(bindings, expr);
+            }
+        }
     }
 }
 
@@ -135,7 +129,7 @@ fn record_expr_root<'a>(bindings: &mut ObjectBindings<'a>, mut expr: &Expression
     }
 }
 
-fn expr_member<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b oxc_ast::ast::MemberExpression<'a>> {
+fn expr_member<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b MemberExpression<'a>> {
     match expr {
         Expression::ChainExpression(chain) => chain.expression.as_member_expression(),
         other => other.as_member_expression(),

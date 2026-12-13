@@ -81,6 +81,24 @@ export async function mutatedBindingCases(): Promise<void> {
   };
   ({ ...objRestMutated.extra } = { a: 1 });
   await queue.add("mutated-obj-rest-target", {}, { deduplication: objRestMutated });
+
+  const arrNoRest = { id: "m12", mode: "debounce", ttl: 1000 };
+  [arrNoRest.mode] = ["simple"];
+  await queue.add("mutated-array-no-rest", {}, { deduplication: arrNoRest });
+
+  const nonNullMutated: { id: string; mode?: string; ttl: number } = {
+    id: "m13",
+    mode: "debounce",
+    ttl: 1000,
+  };
+  nonNullMutated.mode! = "simple";
+  await queue.add("mutated-non-null", {}, { deduplication: nonNullMutated });
+
+  const chainMutated: { deduplication?: { id: string; mode: string; ttl: number } } = {
+    deduplication: { id: "m14", mode: "debounce", ttl: 1000 },
+  };
+  (chainMutated?.deduplication as { mode: string }).mode = "simple";
+  await queue.add("mutated-chain-opts", {}, chainMutated);
 }
 
 // Batch 3 & 4: known-absent options and non-object literal const dedup stay clean.
@@ -96,6 +114,30 @@ namespace Defaults {
   export const nsShadowedOpts = undefined;
 }
 void Defaults;
+
+// Merged namespace exports must not fall back to outer bindings; private locals stay block-scoped.
+const mergedNsOpts = { deduplication: { id: "mns1", mode: "debounce", ttl: 1000 } };
+namespace MergedJobs {
+  export const mergedNsOpts = {};
+}
+namespace MergedJobs {
+  export async function runMerged(): Promise<void> {
+    await queue.add("merged-ns-export-abstain", {}, mergedNsOpts);
+  }
+}
+void MergedJobs;
+
+const privateNsOpts = { deduplication: { id: "pns1", mode: "debounce", ttl: 1000 } };
+namespace PrivateJobs {
+  const privateNsOpts = {};
+  void privateNsOpts;
+}
+namespace PrivateJobs {
+  export async function runPrivate(): Promise<void> {
+    await queue.add("merged-ns-private-finding", {}, privateNsOpts);
+  }
+}
+void PrivateJobs;
 
 export async function absentAndNonObjectCases(): Promise<void> {
   await queue.add("inline-undef-opts", {}, undefined);

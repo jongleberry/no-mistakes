@@ -37,6 +37,7 @@ impl<'a> Frame<'a> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
+            Runtime::UnknownEvent => Runtime::UnknownEvent,
             Runtime::Page(id) if name == "keyboard" => Runtime::Keyboard(id),
             Runtime::Page(id) if name == "mouse" => Runtime::Mouse(id),
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,

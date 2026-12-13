@@ -19,17 +19,18 @@ function locatorStep(method, args) {
   return text === null ? null : JSON.stringify([method, text]);
 }
 
-function compareFrames(left, right) {
+function mergeFramePaths(left, right) {
   if (left.length !== right.length) return null;
-  let uncertain = false;
+  // Keep the known constraints from either operand for the next composition.
+  // A dynamic step can still belong to a frame of known depth.
   for (let i = 0; i < left.length - 1; i++) {
     if (left[i].length !== right[i].length) return null;
     for (let j = 0; j < left[i].length; j++) {
-      if (left[i][j] === null || right[i][j] === null) uncertain = true;
-      else if (left[i][j] !== right[i][j]) return null;
+      left[i][j] ??= right[i][j];
+      if (right[i][j] !== null && left[i][j] !== right[i][j]) return null;
     }
   }
-  return uncertain ? "unknown" : "locator";
+  return "locator";
 }
 
-module.exports = { compareFrames, locatorStep };
+module.exports = { mergeFramePaths, locatorStep };

@@ -36,8 +36,9 @@ Combining a page locator with a locator inside an iframe cannot.
 
 The rule reports incomplete analysis for conditional callbacks on shared
 registrars and for imported registrar factories, including inline awaited
-calls. It also reports when a test calls a method on the result of
-`page.waitForEvent()` and the event name could be an unresolved popup.
+calls. If the event name in `page.waitForEvent()` is unresolved, the rule
+reports calls on the result or its properties, such as `popup.keyboard.press()`,
+because the result could be a popup.
 Waiting for a known non-popup event does not create a page.
 
 The `incomplete` report gives the test's file, line, and reason when the

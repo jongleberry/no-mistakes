@@ -1414,6 +1414,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/event-property.spec.ts",
+          "message": "test on line 3: could not resolve the Playwright event name at the statement on line 6"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/guards.spec.ts",
           "message": "test on line 10: could not resolve registrar `buildRegistrar` from `../support`: the registrar returned by an imported factory is unsupported"
         },

@@ -1,6 +1,6 @@
 "use strict";
 
-const { compareFrames, locatorStep } = require("./playwright-frame-path");
+const { mergeFramePaths, locatorStep } = require("./playwright-frame-path");
 const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
 const { resolveVariable, staticImportSource } = require("./async-target-bindings");
 
@@ -79,7 +79,7 @@ function subject(node, page, context, scopes = [[]]) {
   const callee = member(call(node)?.callee);
   if (!callee) return null;
   const receiver = subject(callee.object, page, context, scopes);
-  if (!receiver || receiver === "unknown") return receiver;
+  if (!receiver) return null;
   const method = callee.property.name;
   const scope = scopes.at(-1);
   if (method === "frameLocator" || (method === "contentFrame" && receiver === "locator")) {
@@ -94,9 +94,9 @@ function subject(node, page, context, scopes = [[]]) {
   if (receiver === "locator" && ["and", "or"].includes(method)) {
     const other = [[]];
     const target = subject(node.arguments[0], page, context, other);
-    if (target !== "locator") return target === "unknown" ? target : null;
+    if (target !== "locator") return null;
     scope.push(null);
-    return compareFrames(scopes, other);
+    return mergeFramePaths(scopes, other);
   }
   if (LOCATORS.has(method)) {
     scope.push(locatorStep(method, node.arguments));
@@ -119,7 +119,7 @@ function assertion(callee, page, context) {
   return (
     // A possible match only exempts the pending navigation. Earlier deadlines
     // and the separate interaction requirement remain decidable.
-    (target === "page" || target === "locator" || target === "unknown") &&
+    (target === "page" || target === "locator") &&
     (SHARED_MATCHERS.has(matcher) ||
       (target === "page" ? PAGE_MATCHERS.has(matcher) : LOCATOR_MATCHERS.has(matcher)))
   );

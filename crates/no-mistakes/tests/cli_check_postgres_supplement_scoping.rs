@@ -437,3 +437,26 @@ fn resolved_and_ambiguous_comment_writes_check_json_snapshot() {
         );
     }
 }
+
+#[test]
+fn comment_bindings_check_json_snapshot() {
+    let root = coverage_scoping_root()
+        .with_file_name("schema-gap-policy")
+        .join("comment-bindings");
+    let cases = ["role", "qualified", "later", "truncated"]
+        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let output = assert_saved_fixture_report("comment_bindings", &cases, &[], &[]);
+    for case in ["qualified", "later"] {
+        assert_eq!(output[case]["exitCode"], 0, "{case}: {}", output[case]);
+    }
+    for case in ["role", "truncated"] {
+        let findings = output[case]["report"]["rules"].as_array().unwrap();
+        assert!(!findings.is_empty(), "{case}");
+        assert!(
+            findings
+                .iter()
+                .all(|finding| finding["target"] == "unanalyzable"),
+            "{case}: {findings:?}"
+        );
+    }
+}

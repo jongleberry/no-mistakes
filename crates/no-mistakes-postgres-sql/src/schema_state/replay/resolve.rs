@@ -138,43 +138,8 @@ pub(super) fn poison_all_defined(
     record_unbound(state, categories, reason, provenance);
 }
 
-pub(super) fn unknown_path_gap(
-    state: &mut SchemaState,
-    kind: &crate::schema_state::SqlSchemaEventKind,
-    categories: &[SchemaCoverageCategory],
-    reason: &str,
-    provenance: &SchemaProvenance,
-) {
-    use crate::schema_state::SqlSchemaEventKind as Kind;
-    let (table, target) = match kind {
-        Kind::CommentTable { table, .. } => (table, None),
-        Kind::CommentColumn {
-            table,
-            column,
-            comment,
-            ..
-        } => (table, Some((column, comment))),
-        _ => return poison_all_defined(state, categories, reason, provenance),
-    };
-    // The search path hides the schema, but the table and column names
-    // still delimit which comments could have changed.
-    for rel in state
-        .relations
-        .values_mut()
-        .filter(|rel| rel.name == table.name)
-    {
-        if let Some((name, comment)) = target {
-            let Some(column) = rel.columns.iter_mut().find(|col| col.name == *name) else {
-                continue;
-            };
-            column.comment_uncertain |= column.comment != *comment;
-        }
-        for category in categories {
-            rel.mark_mutation_unknown(*category, reason, provenance);
-        }
-    }
-    record_unbound(state, categories, reason, provenance);
-}
+mod comments;
+pub(super) use comments::{shadowed_comment, unknown_path_gap};
 
 fn record_unbound(
     state: &mut SchemaState,

@@ -80,6 +80,9 @@ pub(super) fn apply_comment(
     provenance: crate::schema_state::SchemaProvenance,
 ) {
     use super::resolve;
+    if resolve::shadowed_comment(state, kind, &provenance) {
+        return;
+    }
     match kind {
         Kind::CommentTable { table, comment } => {
             use crate::schema_state::{CategoryCoverage, SchemaCoverageCategory::TableComments};

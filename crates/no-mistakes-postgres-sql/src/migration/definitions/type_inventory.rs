@@ -25,11 +25,15 @@ impl Visitor for TypeInventoryCalls {
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         match expr {
             Expr::Function(function) if type_inventory_function(function) => ControlFlow::Break(()),
+            _ if crate::routine_syntax::overloadable_builtin_form(expr) => ControlFlow::Break(()),
             _ => ControlFlow::Continue(()),
         }
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        if matches!(factor, TableFactor::UNNEST { .. }) {
+            return ControlFlow::Break(());
+        }
         let Some((name, args)) = opaque::table_call(factor) else {
             return ControlFlow::Continue(());
         };

@@ -133,6 +133,7 @@ pub(super) fn calls_routine(expr: &sqlparser::ast::Expr) -> bool {
     // A built-in spelling alone cannot exclude user-defined overloads.
     crate::erased_visit_fn::visit_expressions(expr, |node| match node {
         sqlparser::ast::Expr::Function(_) => ControlFlow::Break(()),
+        _ if crate::routine_syntax::overloadable_builtin_form(node) => ControlFlow::Break(()),
         _ => ControlFlow::Continue(()),
     })
     .is_break()

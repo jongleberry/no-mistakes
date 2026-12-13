@@ -33,6 +33,7 @@ pub mod order;
 mod output_label;
 pub mod parse;
 pub mod predicate_normalization;
+mod routine_syntax;
 pub mod schema;
 pub mod schema_state;
 mod select_ast;

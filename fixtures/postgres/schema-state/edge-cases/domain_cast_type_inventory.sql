@@ -220,6 +220,34 @@ AS 'CREATE DOMAIN skipped_overload_items.item_id AS integer; SELECT 1';
 CREATE TABLE IF NOT EXISTS public.existing_items AS SELECT nextval(123);
 CREATE TABLE public.skipped_overload_query_cast (CHECK (NULL::item_id IS NULL));
 
+CREATE SCHEMA floor_overload_items;
+SET search_path TO floor_overload_items, public;
+CREATE FUNCTION public.floor(integer) RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN floor_overload_items.item_id AS integer; SELECT 1';
+SELECT floor(123);
+CREATE TABLE public.floor_overload_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA unnest_overload_items;
+SET search_path TO unnest_overload_items, public;
+CREATE FUNCTION public.unnest(integer[]) RETURNS SETOF integer LANGUAGE sql
+AS 'CREATE DOMAIN unnest_overload_items.item_id AS integer; SELECT 1';
+SELECT * FROM unnest(ARRAY[123]);
+CREATE TABLE public.unnest_overload_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA ceil_default_items;
+SET search_path TO ceil_default_items, public;
+CREATE FUNCTION public.ceil(integer) RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN ceil_default_items.item_id AS integer; SELECT 1';
+ALTER TABLE public.validation_seed ADD COLUMN ceiling_id integer DEFAULT ceil(123);
+CREATE TABLE public.ceil_default_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA substr_check_items;
+SET search_path TO substr_check_items, public;
+CREATE FUNCTION public.substr(text) RETURNS text LANGUAGE sql
+AS 'CREATE DOMAIN substr_check_items.item_id AS integer; SELECT ''x''';
+ALTER TABLE public.validation_seed ADD CONSTRAINT substr_check CHECK (substr('abc') <> '');
+CREATE TABLE public.substr_check_cast (CHECK (NULL::item_id IS NULL));
+
 CREATE SCHEMA validation_items;
 SET search_path TO validation_items, public;
 CREATE FUNCTION public.seed_check(integer) RETURNS boolean LANGUAGE sql

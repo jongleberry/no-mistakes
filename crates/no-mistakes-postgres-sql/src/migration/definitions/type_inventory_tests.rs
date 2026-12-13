@@ -12,6 +12,11 @@ fn parsed_calls(sql: &str) -> (Vec<bool>, Vec<bool>) {
     )
 }
 
+fn parsed_call(sql: &str) -> (bool, bool) {
+    let (opaque, type_inventory) = parsed_calls(sql);
+    (opaque[0], type_inventory[0])
+}
+
 #[test]
 fn type_inventory_calls_treat_builtin_spellings_as_overloadable() {
     let sql = "SELECT setval(123);
@@ -44,4 +49,20 @@ fn type_inventory_calls_treat_builtin_spellings_as_overloadable() {
             ],
         )
     );
+}
+
+#[test]
+fn type_inventory_calls_cover_specialized_overloadable_forms() {
+    for (sql, expected) in [
+        ("SELECT floor(123)", true),
+        ("SELECT ceil(123, 2)", true),
+        ("SELECT floor(123 TO day)", false),
+        ("SELECT substr('abc')", true),
+        ("SELECT substring('abc')", true),
+        ("SELECT substring('abc', 1)", true),
+        ("SELECT substring('abc' FROM 1)", false),
+        ("SELECT * FROM unnest(ARRAY[1])", true),
+    ] {
+        assert_eq!(parsed_call(sql), (false, expected), "{sql}");
+    }
 }

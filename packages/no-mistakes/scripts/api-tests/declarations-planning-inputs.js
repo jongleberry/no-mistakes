@@ -31,6 +31,8 @@ test("test plan declarations require current results but accept saved legacy pla
     /export interface TestPlan \{\n  \/\*\* Complete deterministic changed-file inventory/,
     /\n  changedFiles: string\[\];/,
     /export interface TestPlan \{[^}]*unaccountedChangedFiles\?: string\[\];/,
+    /export type SelectedTestKind = "support";/,
+    /export interface SelectedTest \{[^}]*kind\?: SelectedTestKind;/,
     /export type SavedTestPlan = Omit<TestPlan, "changedFiles"> & \{\s*changedFiles\?: string\[\];/,
     /planJson\?: SavedTestPlan \| string;/,
     /export interface TestsWhyOptions \{[\s\S]*plan\?: string;\n  planJson\?: SavedTestPlan \| string;/,

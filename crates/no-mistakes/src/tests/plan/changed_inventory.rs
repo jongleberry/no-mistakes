@@ -46,6 +46,12 @@ pub(crate) fn generate_plan_with_prepared(
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);
         }
+        for test in &mut plan.selected_tests {
+            let path = crate::config::resolve(&prepared.root, Path::new(&test.test_file));
+            if prepared.is_native_support(&path) {
+                test.kind = Some(crate::tests::SelectedTestKind::Support);
+            }
+        }
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         Ok(())
     })?;

@@ -26,6 +26,7 @@ fn json_graph_keeps_and_merges_resource_provenance() {
     let plan = TestPlan {
         changed_files: Vec::new(),
         selected_tests: vec![SelectedTest {
+            kind: None,
             test_file: "tests/schema.test.ts".to_string(),
             confidence: Confidence::High,
             reasons: vec![reason(3), reason(7)],

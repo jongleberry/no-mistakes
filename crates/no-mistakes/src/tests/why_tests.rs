@@ -6,6 +6,7 @@ fn plan_backed_why_preserves_resource_edge_detail() {
     let plan = TestPlan {
         changed_files: Vec::new(),
         selected_tests: vec![SelectedTest {
+            kind: None,
             test_file: "src/load.test.ts".to_string(),
             confidence: Confidence::High,
             targets: Vec::new(),

@@ -1,0 +1,16 @@
+tests:
+  swift:
+    packages: ["clock"]
+  dotnet:
+    projects:
+      checks:
+        project: checks/Checks.csproj
+        test: true
+        include: ["checks/*.cs"]
+testPlan:
+  swift:
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: dependencies

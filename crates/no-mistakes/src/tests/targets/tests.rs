@@ -113,6 +113,7 @@ fn cargo_targets_and_plan_warn_without_inventing_ambiguous_commands() {
             .tests
             .into_iter()
             .map(|row| crate::tests::SelectedTest {
+                kind: None,
                 test_file: row.test_file,
                 confidence: crate::tests::Confidence::High,
                 reasons: Vec::new(),

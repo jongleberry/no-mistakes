@@ -193,8 +193,13 @@ export interface GroupedExecutionTarget {
   testFiles: string[];
 }
 
+/** Files in a native test target with no recognized test declaration. */
+export type SelectedTestKind = "support";
+
 export interface SelectedTest {
   testFile: string;
+  /** Present only for confirmed Swift or .NET support files. */
+  kind?: SelectedTestKind;
   confidence: "low" | "medium" | "high";
   reasons: ImpactReason[];
   targets?: TestExecutionTarget[];

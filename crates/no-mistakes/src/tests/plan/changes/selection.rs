@@ -33,7 +33,6 @@ pub(in crate::tests::plan) fn apply(
     }
     crate::perf_trace::trace("tests_plan.select", || selection.finish());
 }
-
 struct Selection<'a> {
     prepared: &'a PreparedTestPlanRequest,
     input: &'a ChangesInput,
@@ -42,7 +41,6 @@ struct Selection<'a> {
     selected: BTreeMap<String, SelectedTest>,
     full_suite_fallback: bool,
 }
-
 impl Selection<'_> {
     fn apply_categories(&mut self, report: &ChangesReport, framework: Option<TestFramework>) {
         let frameworks = framework
@@ -128,6 +126,7 @@ impl Selection<'_> {
             })
             .collect();
         let next = SelectedTest {
+            kind: None,
             test_file: test_file.clone(),
             confidence: Confidence::High,
             reasons,

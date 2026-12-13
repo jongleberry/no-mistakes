@@ -78,6 +78,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
             let entry = selected_map
                 .entry(normalized.clone())
                 .or_insert_with(|| SelectedTest {
+                    kind: None,
                     test_file: rel_test,
                     confidence: Confidence::High,
                     targets: Vec::new(),
@@ -156,6 +157,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
                 let entry = selected_map
                     .entry(test_path)
                     .or_insert_with(|| SelectedTest {
+                        kind: None,
                         test_file: rel_test,
                         confidence: path_conf,
                         targets: Vec::new(),

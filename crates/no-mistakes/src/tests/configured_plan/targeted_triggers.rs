@@ -149,6 +149,7 @@ pub(super) fn targeted_dependency_candidates(
             })
             .collect();
         selected.push(SelectedTest {
+            kind: None,
             test_file: relative_path(root, test_path),
             confidence: Confidence::High,
             reasons,

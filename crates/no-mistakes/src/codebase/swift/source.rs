@@ -4,13 +4,14 @@ use crate::codebase::lang_frontends::declaration_lines::{
 use std::path::Path;
 
 mod patterns;
+mod test_declarations;
 use patterns::*;
 
 use super::SwiftFileFacts;
 
 pub(super) fn parse_swift_file_with_sources(
     path: &Path,
-    target: Option<String>,
+    target: Option<(String, bool)>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Option<SwiftFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
@@ -20,7 +21,9 @@ pub(super) fn parse_swift_file_with_sources(
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(SwiftFileFacts {
         path: path.to_path_buf(),
-        target,
+        is_support: target.as_ref().is_some_and(|(_, test)| *test)
+            && test_declarations::is_support(&source),
+        target: target.map(|(name, _)| name),
         imports: extract_imports(&stripped),
         declarations,
         declaration_lines,

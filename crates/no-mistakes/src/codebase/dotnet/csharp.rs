@@ -22,7 +22,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     let declarations_source = crate::codebase::rules::csharp_code_mask(&source);
     let declaration_lines = named_declarations(&declarations_source, csharp_declaration_regex());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    let (has_xunit_tests, has_assembly_attribute) = collect_attribute_flags(&source);
+    let (has_xunit_tests, has_assembly_attribute, is_support) = collect_attribute_flags(&source);
     Some(DotnetFileFacts {
         path: path.to_path_buf(),
         project,
@@ -32,6 +32,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         declaration_lines,
         references: extract_references(&stripped),
         has_xunit_tests,
+        is_support,
         has_assembly_attribute,
         methods: extract_methods(&stripped),
         route_handlers: csharp_http::extract_http_routes(&kept),

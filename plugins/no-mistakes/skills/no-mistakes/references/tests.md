@@ -117,6 +117,10 @@ Key flags:
   tests before planning. Use this when CI runs one package slice: limits,
   fallback selection, group accounting, and execution targets then describe
   only that slice.
+- For Swift and .NET class filters, skip `selected_tests` entries whose
+  `kind` is `"support"` (Node `selectedTests`). Use JSON because paths and
+  commands retain all selected files. Missing `kind` also covers incomplete
+  parses and legacy plans. Keep a fallback for unknown classes.
 - Check `unaccounted_changed_files` (Node `unaccountedChangedFiles`) for
   changes with no selected test or reason. For a disk read, map the asset
   under `testPlan.dotnet.fullSuiteTriggers` with an entry such as

@@ -18,6 +18,7 @@ fn plan_with_targets(entries: Vec<(&str, TestExecutionTarget)>) -> TestPlan {
     let mut plan = TestPlan::default();
     for (file, t) in entries {
         plan.selected_tests.push(SelectedTest {
+            kind: None,
             test_file: file.to_string(),
             confidence: Confidence::High,
             reasons: Vec::new(),

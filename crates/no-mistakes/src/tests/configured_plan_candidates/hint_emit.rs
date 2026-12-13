@@ -136,18 +136,9 @@ fn changed_path_is_test(
     test_filter: &TestFileFilter,
     root: &Path,
 ) -> bool {
-    // Skip hints sourced from a test file itself. A test that edits its own
-    // `page.goto('/old')` -> `page.goto('/new')` would otherwise surface every
-    // OTHER spec that still uses `/old`, even though no app/source identifier
-    // was removed. `all_test_set` only contains currently-discovered tests,
-    // so a *deleted* spec is missed here; fall back to the project's test
-    // glob filter (which understands both configured suites and the default
-    // `__tests__`/`*.test.*`/`*.spec.*` shape) so removed identifiers in a
-    // deleted spec do not get treated as a source removal.
-    if all_test_set.contains(changed_path) {
-        return true;
-    }
-    test_filter.is_match(root, changed_path)
+    // Deleted specs are absent from discovery. Check test globs too so a
+    // removed identifier in a spec never seeds hints for other tests.
+    all_test_set.contains(changed_path) || test_filter.is_match(root, changed_path)
 }
 
 fn collect_dependent_tests(
@@ -192,6 +183,7 @@ fn emit_hint_reasons(
         let entry = selected
             .entry(rel_test.clone())
             .or_insert_with(|| SelectedTest {
+                kind: None,
                 test_file: rel_test,
                 confidence,
                 targets: Vec::new(),

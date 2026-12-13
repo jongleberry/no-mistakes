@@ -44,6 +44,7 @@ pub(in crate::tests::configured_plan) fn swift_resolved_seed_candidates(
             let entry = candidates
                 .entry(rel_test.clone())
                 .or_insert_with(|| SelectedTest {
+                    kind: None,
                     test_file: rel_test,
                     confidence: path_confidence(&edge_path),
                     targets: Vec::new(),
@@ -91,6 +92,7 @@ pub(in crate::tests::configured_plan) fn swift_manifest_seed_candidates(
             let entry = candidates
                 .entry(test_file.clone())
                 .or_insert_with(|| SelectedTest {
+                    kind: None,
                     test_file,
                     confidence: path_confidence(&edges),
                     targets: Vec::new(),

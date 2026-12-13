@@ -188,6 +188,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
     selected_map.insert(
         test.clone(),
         SelectedTest {
+            kind: None,
             test_file: relative_path(root, &test),
             confidence: Confidence::High,
             reasons: vec![ImpactReason {

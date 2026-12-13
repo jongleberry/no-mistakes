@@ -1,7 +1,6 @@
 // Traces lockfile package changes into test candidates for configured framework plans.
 // This mirrors plan.rs §4b (non-framework path) but produces SelectedTest items
 // that the caller can merge into the dependencies group.
-
 use super::super::configured_plan_candidates::{bfs_path_find_set, merge_selected};
 use super::super::plan::{impact_reason_label, path_confidence, relative_path, slash_node_name};
 use super::super::{
@@ -14,7 +13,6 @@ use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::codebase::workspaces::WorkspaceMap;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
@@ -167,6 +165,7 @@ fn insert_lockfile_candidate(
     let entry = candidates
         .entry(test_file.clone())
         .or_insert_with(|| SelectedTest {
+            kind: None,
             test_file,
             confidence,
             targets: Vec::new(),

@@ -438,6 +438,19 @@ therefore select tests from every workspace that actually imports it, even when
 their path aliases conflict. Supplying `--tsconfig <FILE>` forces one config for
 the whole plan and is intended as a debugging or compatibility override.
 
+A native test target can contain helpers alongside runnable tests. JSON marks
+a selected helper with `kind: "support"` so a consumer can skip it when
+assembling class filters. The file still counts toward selection limits and
+retains its reasons and execution targets, including when changed directly.
+
+Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
+and `@Suite` types. The .NET check recognizes test methods with xUnit, NUnit
+or MSTest attributes such as `[Fact]`, `[Test]` and `[TestMethod]`. These are
+syntax checks. A helper named `MockTests.swift` can be marked even if it
+mentions `@Test` in a string. Indirect base classes and custom attributes
+may need separate handling. Missing or incomplete parses leave the field
+absent, so absence alone does not guarantee a runnable class.
+
 Dotnet and Swift plans require explicit config to build the native source graph
 that maps changed source files to test projects or targets. `tests.dotnet.projects`
 or `tests.dotnet.solutions`, and `tests.swift.packages`, are the source-graph

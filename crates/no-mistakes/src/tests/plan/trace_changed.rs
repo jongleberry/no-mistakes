@@ -47,6 +47,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
             let entry = selected_map
                 .entry(changed.clone())
                 .or_insert_with(|| SelectedTest {
+                    kind: None,
                     test_file: rel_changed.clone(),
                     confidence: Confidence::High,
                     targets: Vec::new(),
@@ -124,6 +125,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                 let entry = selected_map
                     .entry(test_path)
                     .or_insert_with(|| SelectedTest {
+                        kind: None,
                         test_file: rel_test.clone(),
                         confidence: path_conf,
                         targets: Vec::new(),

@@ -52,6 +52,7 @@ fn explain_renders_self_selection_without_a_dangling_edge() {
     let plan = TestPlan {
         changed_files: vec!["src/unit.test.ts".to_string()],
         selected_tests: vec![SelectedTest {
+            kind: None,
             test_file: "src/unit.test.ts".to_string(),
             confidence: Confidence::High,
             targets: Vec::new(),
@@ -204,6 +205,7 @@ fn selected(
     detail: Option<ImpactEdgeDetail>,
 ) -> SelectedTest {
     SelectedTest {
+        kind: None,
         test_file: test_file.to_string(),
         confidence,
         targets: Vec::new(),

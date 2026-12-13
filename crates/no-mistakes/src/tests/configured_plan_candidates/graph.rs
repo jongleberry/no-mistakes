@@ -62,6 +62,7 @@ fn graph_candidates(
             let entry = selected
                 .entry(rel_test.clone())
                 .or_insert_with(|| SelectedTest {
+                    kind: None,
                     test_file: rel_test,
                     confidence,
                     targets: Vec::new(),

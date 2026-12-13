@@ -403,3 +403,39 @@ fn strip_base_command(value: &mut serde_json::Value) {
         _ => {}
     }
 }
+
+#[test]
+fn swift_marks_dependency_support_without_losing_xctest_suite_or_test_functions() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/native-support");
+    let output = run(&[
+        "tests",
+        "plan",
+        "swift",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "clock/Sources/Quartz/Dial.swift",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = json["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 4);
+    for test in selected {
+        if test["test_file"] == "clock/Tests/QuartzChecks/MockTests.swift" {
+            assert_eq!(test["kind"], "support");
+        } else {
+            assert!(test.get("kind").is_none(), "{test}");
+        }
+    }
+    insta::assert_snapshot!(
+        "swift_native_support",
+        serde_json::to_string_pretty(&json).unwrap()
+    );
+}

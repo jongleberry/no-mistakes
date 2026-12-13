@@ -21,6 +21,7 @@ fn direct_candidates(
                 self_selected
                     .entry(rel.clone())
                     .or_insert_with(|| SelectedTest {
+                        kind: None,
                         test_file: rel.clone(),
                         confidence: Confidence::High,
                         targets: Vec::new(),
@@ -65,6 +66,7 @@ fn direct_candidates(
                 warnings_seen,
             );
             let next = SelectedTest {
+                kind: None,
                 test_file: rel_test.clone(),
                 confidence: path_confidence(&[*kind]),
                 targets: Vec::new(),

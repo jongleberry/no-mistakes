@@ -394,6 +394,7 @@ fn apply_selection_creates_dependencies_group_and_merges_existing_entry() {
     let mut selected_map = BTreeMap::from([(
         test_path.clone(),
         SelectedTest {
+            kind: None,
             test_file: "unit/a.test.ts".to_string(),
             confidence: crate::tests::Confidence::Medium,
             reasons: Vec::new(),

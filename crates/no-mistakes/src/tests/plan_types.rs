@@ -51,10 +51,18 @@ pub struct GroupedExecutionTarget {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct SelectedTest {
     pub test_file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<SelectedTestKind>,
     pub confidence: Confidence,
     pub reasons: Vec<ImpactReason>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<TestExecutionTarget>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SelectedTestKind {
+    Support,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]

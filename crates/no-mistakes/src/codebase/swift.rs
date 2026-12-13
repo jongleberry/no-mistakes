@@ -41,6 +41,7 @@ pub(crate) struct SwiftTargetFacts {
 pub(crate) struct SwiftFileFacts {
     pub path: PathBuf,
     pub target: Option<String>,
+    pub is_support: bool,
     pub imports: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
@@ -169,24 +170,24 @@ fn parse_package(
 fn target_index(
     packages: &[SwiftPackageFacts],
     swift_files: &[PathBuf],
-) -> HashMap<PathBuf, String> {
+) -> HashMap<PathBuf, (String, bool)> {
     let mut index = HashMap::new();
     for file in swift_files.iter().take_while(|_| check_timeout().is_ok()) {
-        let mut best: Option<(&String, usize)> = None;
+        let mut best: Option<(&String, usize, bool)> = None;
         for package in packages {
             for (name, target) in &package.targets {
                 for root in &target.roots {
                     if file.starts_with(root) {
                         let depth = root.components().count();
-                        if best.is_none_or(|(_, best_depth)| depth > best_depth) {
-                            best = Some((name, depth));
+                        if best.is_none_or(|(_, best_depth, _)| depth > best_depth) {
+                            best = Some((name, depth, target.is_test));
                         }
                     }
                 }
             }
         }
-        if let Some((name, _)) = best {
-            index.insert(file.clone(), name.clone());
+        if let Some((name, _, is_test)) = best {
+            index.insert(file.clone(), (name.clone(), is_test));
         }
     }
     index

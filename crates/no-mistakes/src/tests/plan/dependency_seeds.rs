@@ -10,10 +10,8 @@ use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
-
 mod trace;
 use trace::{trace_lockfile_seed, LockfileSeedContext, LockfileSeedState};
-
 pub(super) struct DependencySeedContext<'a> {
     pub(super) args: &'a PlanArgs,
     pub(super) prepared: &'a PreparedTestPlanRequest,
@@ -175,6 +173,7 @@ fn fallback_plan(
         .map(|test| {
             let test_file = relative_path(root, test);
             SelectedTest {
+                kind: None,
                 test_file: test_file.clone(),
                 confidence: Confidence::High,
                 targets: Vec::new(),

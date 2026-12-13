@@ -20,6 +20,21 @@ impl PreparedTestPlanRequest {
         self.prepared_test_projects.dotnet_facts()
     }
 
+    pub(crate) fn is_native_support(&self, path: &Path) -> bool {
+        match path.extension().and_then(|ext| ext.to_str()) {
+            Some("swift") => self
+                .prepared_test_projects
+                .swift_facts()
+                .and_then(|facts| facts.files.get(path))
+                .is_some_and(|file| file.is_support),
+            Some("cs") => self
+                .dotnet_facts()
+                .and_then(|facts| facts.files.get(path))
+                .is_some_and(|file| file.is_support),
+            _ => false,
+        }
+    }
+
     pub(crate) fn root_visible_paths(&self) -> &[PathBuf] {
         &self.root_visible_paths
     }

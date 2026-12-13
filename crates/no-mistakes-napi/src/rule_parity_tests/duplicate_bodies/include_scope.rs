@@ -57,3 +57,31 @@ fn duplicate_body_checks_include_nested_project_files() {
     );
     assert_eq!(direct["rules"], aggregate["reports"][0]["result"]["rules"]);
 }
+
+#[test]
+fn duplicate_body_report_uses_its_own_root_for_untracked_checkouts() {
+    use no_mistakes::test_support::{git_init, materialize_saved_fixture, rule_fixture_root};
+
+    let review = rule_fixture_root("test-no-duplicate-bodies").with_file_name("review");
+    let saved = materialize_saved_fixture(&review.join("include-scope"));
+    let batch = saved.path();
+    std::fs::rename(batch.join(".gitignore.fixture"), batch.join(".gitignore")).unwrap();
+    git_init(batch);
+    let root = batch.join("nested");
+    git_init(&root);
+    git_init(&RepoPath::resolve_os_path(&root, "component"));
+    let config = RepoPath::resolve_os_path(&root, "literal-only.yml");
+    let direct = crate::check_json_impl(crate::options::test_json_arg(serde_json::json!({
+        "root": root, "config": config
+    })))
+    .unwrap();
+    let aggregate =
+        crate::analyze_project_json_impl(crate::options::test_json_arg(serde_json::json!({
+            "root": batch, "reports": [{"type":"check", "root":root, "config":config}]
+        })))
+        .unwrap();
+    let direct: serde_json::Value = serde_json::from_str(&direct).unwrap();
+    let aggregate: serde_json::Value = serde_json::from_str(&aggregate).unwrap();
+    assert_eq!(direct["rules"][0]["file"], "component/sample.test.js");
+    assert_eq!(direct["rules"], aggregate["reports"][0]["result"]["rules"]);
+}

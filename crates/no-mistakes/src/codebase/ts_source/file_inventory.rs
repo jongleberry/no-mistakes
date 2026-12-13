@@ -35,6 +35,7 @@ pub struct FileInventory {
     paths: Arc<Vec<PathBuf>>,
     classifications: Arc<Vec<FileClassification>>,
     metadata_stats: usize,
+    checkout_candidates: std::sync::OnceLock<std::collections::HashSet<PathBuf>>,
 }
 
 impl FileInventory {
@@ -67,6 +68,7 @@ impl FileInventory {
             paths: Arc::new(paths),
             classifications: Arc::new(classifications),
             metadata_stats,
+            checkout_candidates: Default::default(),
         }
     }
 
@@ -83,6 +85,19 @@ impl FileInventory {
     #[doc(hidden)]
     pub fn paths(&self) -> Arc<Vec<PathBuf>> {
         Arc::clone(&self.paths)
+    }
+
+    pub(super) fn lists_checkout(&self, path: &Path) -> bool {
+        self.checkout_candidates
+            .get_or_init(|| {
+                self.paths
+                    .iter()
+                    .zip(self.classifications.iter())
+                    .filter(|(_, kind)| !kind.target_is_file())
+                    .map(|(path, _)| path.clone())
+                    .collect()
+            })
+            .contains(path)
     }
 
     /// Return paths whose live targets were files when this inventory was frozen.

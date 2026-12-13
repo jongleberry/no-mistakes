@@ -45,29 +45,28 @@ impl VisiblePathSnapshot {
 
     /// An exact include can cross a Git boundary without admitting siblings
     /// to the parent repository's glob or graph inventory.
-    pub(crate) fn nested_file_visible(&self, path: &Path) -> bool {
-        let Some(dir) = path
-            .parent()
-            .filter(|dir| dir.starts_with(&self.request_root))
-        else {
+    pub(crate) fn nested_file_visible(&self, root: &Path, path: &Path) -> bool {
+        let Some(dir) = path.parent().filter(|dir| dir.starts_with(root)) else {
             return false;
         };
         // Verify enclosing inventories from the outside in. An ignored local
         // checkout cannot supply tests to a clean checkout of the parent.
         let mut boundaries = Vec::new();
         let mut boundary = self.cached_scope_root(dir);
-        while boundary != self.request_root {
+        while boundary != root && boundary.starts_with(root) {
             let parent = boundary.parent().expect("nested scope has a parent");
             let enclosing = self.cached_scope_root(parent);
             boundaries.push(boundary);
             boundary = enclosing;
         }
-        let mut owner = &self.request_root;
+        let mut owner = root;
         for child in boundaries.iter().rev() {
-            let classifier = self.classifier_for(owner);
-            // Git lists untracked checkout directories with a trailing slash.
-            if classifier.classification_for(child).is_none()
-                && classifier.classification_for(&child.join("")).is_none()
+            // Git uses forward slashes, including a trailing slash on
+            // untracked checkouts. Compare components at this boundary.
+            if !self
+                .source_store_for(owner)
+                .inventory()
+                .lists_checkout(child)
             {
                 return false;
             }

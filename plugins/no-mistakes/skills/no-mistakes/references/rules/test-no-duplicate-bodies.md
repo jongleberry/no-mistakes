@@ -27,6 +27,8 @@ To include a single nested test from a repository-scoped rule, name the
 exact path relative to the parent. The nested checkout must be visible to
 the parent. Broad repository globs stay within the
 parent inventory.
+Set `root` on an `analyzeProject` check report to evaluate visibility
+from that directory, even when the batch root ignores it.
 
 For imports from `node:test` and `@playwright/test`, the rule compares the
 inline function in the second argument even when a third argument is present.

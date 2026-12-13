@@ -35,7 +35,7 @@ pub(super) fn complete(
                 || extra.contains(&path)
             {
                 present = true;
-            } else if snapshot.nested_file_visible(&path) {
+            } else if snapshot.nested_file_visible(root, &path) {
                 extra.insert(path);
                 present = true;
             }

@@ -13,6 +13,8 @@
     },
     "./features/*.js": "./fallback.mjs",
     "./features/*.test.js": "./special/*.mjs",
+    "./empty/*": "./empty-src/*",
+    "./empty/*index.js": "./empty-special.mjs",
     "./nested": {
       "default": {
         "require": "./nested-require.cjs",

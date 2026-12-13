@@ -171,6 +171,18 @@ fn overlapping_export_patterns_prefer_the_more_specific_suffix() {
         ),
         Some("./special/cart.mjs".to_string())
     );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./empty/index.js", WorkspaceLoadKind::Import),
+        Some("./empty-src/index.js".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(
+            exports,
+            "./empty/cart/index.js",
+            WorkspaceLoadKind::Import,
+        ),
+        Some("./empty-special.mjs".to_string())
+    );
 }
 
 #[test]

@@ -99,6 +99,9 @@ pub fn resolve_export_subpath_for_load(
         else {
             continue;
         };
+        if capture.is_empty() {
+            continue;
+        }
         let Some(target) = exports_to_entry_path_for_load(value, load) else {
             continue;
         };

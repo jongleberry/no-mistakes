@@ -42,7 +42,7 @@ describe("eslint rule docs are executable", () => {
       assert.notEqual(disallowed.length, 0, `${page.file} needs a Disallowed source fence`);
       assert.notEqual(allowed.length, 0, `${page.file} needs an Allowed source fence`);
 
-      const option = ruleOption(headingSection(page.body, "Options"), page.ruleId);
+      const option = ruleOption(headingSection(page.reference, "Options"), page.ruleId);
       const failures = [];
       for (const [kind, expectReport] of [
         [disallowed, true],
@@ -78,7 +78,7 @@ describe("eslint rule docs are executable", () => {
 
   it("await-array-methods suppression hides a real documented finding", () => {
     const page = rulePages().find((candidate) => candidate.ruleId === "await-array-methods");
-    const [snippet] = sourceFences(headingSection(page.body, "Suppression"));
+    const [snippet] = sourceFences(headingSection(page.reference, "Suppression"));
     assert.ok(snippet, "await-array-methods needs a Suppression source fence");
 
     const directive =
@@ -90,7 +90,7 @@ describe("eslint rule docs are executable", () => {
 
   it("snapshots await-array-methods suppression diagnostics", async () => {
     const page = rulePages().find((candidate) => candidate.ruleId === "await-array-methods");
-    const [snippet] = sourceFences(headingSection(page.body, "Suppression"));
+    const [snippet] = sourceFences(headingSection(page.reference, "Suppression"));
     const filename = snippetFilename(snippet.code, snippet.lang);
     const directive =
       /^\s*\/\/ eslint-disable-next-line no-mistakes\/await-array-methods --[^\n]*\r?\n/m;

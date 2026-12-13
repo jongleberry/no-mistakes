@@ -2,6 +2,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { __dirname, plugin } from "./helpers.mjs";
 
+const referenceDir = resolve(
+  __dirname,
+  "../../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules",
+);
 export const docsDir = resolve(__dirname, "../../../docs/eslint-rules");
 
 // Open PR #2406 is rewriting these call-binding docs. Exempt only the
@@ -22,7 +26,12 @@ export function rulePages() {
     .sort()
     .map((ruleId) => {
       const file = `${ruleId}.md`;
-      return { ruleId, file, body: readFileSync(resolve(docsDir, file), "utf8") };
+      return {
+        ruleId,
+        file,
+        reference: readFileSync(resolve(referenceDir, file), "utf8"),
+        body: readFileSync(resolve(docsDir, file), "utf8"),
+      };
     });
 }
 

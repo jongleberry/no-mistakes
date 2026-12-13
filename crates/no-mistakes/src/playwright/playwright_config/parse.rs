@@ -130,7 +130,6 @@ fn parse_program_partial(
     recovery::validate_shared(&root_options, &project_objects, &bindings)?;
     let mut projects = Vec::new();
     let mut failures = ProjectFailures::new();
-    // Even an empty list inherits the root directory through its default project.
     root_options.directory_unknown = root_unknown
         && matches!(
             super::ast_nav::lookup(root_object, &bindings, "projects"),

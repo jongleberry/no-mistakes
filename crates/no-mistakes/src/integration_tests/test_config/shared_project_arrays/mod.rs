@@ -20,7 +20,7 @@ pub(super) mod object_members;
 pub(super) mod static_initializer;
 pub(super) use context::{Context, ExprMap, FnMap};
 pub(super) use exports::{imported_reexport, named_export_object, sourced_reexport};
-pub(super) use functions::top_level_function_bodies;
+pub(super) use functions::{parameterless_functions, top_level_function_bodies};
 
 /// Imported config files use the request's source store. A failed read means the
 /// imported project contributes no options; parser and projection errors still propagate.

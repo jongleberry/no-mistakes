@@ -125,6 +125,13 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     ] {
         assert_eq!(load(file).unwrap().projects[0].test_dir, dir, "{file}");
     }
+    for file in [
+        "mutated-project-directory.config.ts",
+        "shadowed-directory.config.ts",
+        "shadowed-arrow.config.ts",
+    ] {
+        assert!(load(file).is_err(), "{file}");
+    }
     assert!(load("reassigned-directory.config.ts")
         .err()
         .unwrap()

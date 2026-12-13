@@ -38,7 +38,7 @@ mod objects;
 mod root_options;
 mod root_spreads;
 
-use crate::integration_tests::test_config::shared_project_arrays::top_level_function_bodies;
+use crate::integration_tests::test_config::shared_project_arrays::parameterless_functions as top_level_function_bodies;
 use function_returns::body_return_options;
 use imports::{import_bindings, ImportBinding};
 pub(super) use root_options::{root_options, root_options_inner};

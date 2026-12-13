@@ -164,7 +164,7 @@ pub(super) fn extract_resolved_targets(
             path,
             workspace,
             lookup,
-            crate::codebase::dependencies::extract::ImportKind::Static,
+            crate::codebase::dependencies::extract::ImportKind::Dynamic,
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }

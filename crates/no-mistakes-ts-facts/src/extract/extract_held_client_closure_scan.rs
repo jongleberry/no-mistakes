@@ -76,7 +76,13 @@ impl Guard<'_> {
     }
 
     fn safe_read(&self, expr: &Expression<'_>) -> bool {
-        let expr = unwrap_ts_wrappers(expr);
+        let mut expr = unwrap_ts_wrappers(expr);
+        while let Expression::UnaryExpression(unary) = expr {
+            if unary.operator != oxc_syntax::operator::UnaryOperator::LogicalNot {
+                return false;
+            }
+            expr = unwrap_ts_wrappers(&unary.argument);
+        }
         if let Expression::Identifier(id) = expr {
             let name = id.name.as_str();
             if self.locals.iter().any(|local| local == name) {

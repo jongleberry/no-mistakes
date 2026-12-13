@@ -192,3 +192,29 @@ export async function shadowedFlag(discard, url) {
   }
   await finish();
 }
+
+export async function negatedFlag(discard, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      if (!discard) client.release();
+      else client.release(true);
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function negatedCall(check, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      if (!check()) client.release();
+      else client.release(true);
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}

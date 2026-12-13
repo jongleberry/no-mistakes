@@ -2,7 +2,7 @@ use super::super::{alias, modules, resolve, visible};
 use super::support::{assert_from, catalog, ctx, fragment_facts, import, insert, world};
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::{ExportedBinding, ImportedBindingKind};
-use crate::codebase::dependencies::graph::{merge_import_target, ImportTarget};
+use crate::codebase::dependencies::graph::{test_support::merge_import_target, ImportTarget};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::sync::Arc;
 

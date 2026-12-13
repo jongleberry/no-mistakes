@@ -113,16 +113,6 @@ impl From<ImportTarget> for ImportTargetRecord {
     }
 }
 
-#[cfg(test)]
-pub(crate) fn merge_import_target(
-    map: &mut ImportTargetMap,
-    importer: &Path,
-    specifier: impl Into<String>,
-    next: impl Into<ImportTargetRecord>,
-) {
-    merge_import_target_for_kind(map, importer, specifier, ImportKind::Static, next);
-}
-
 pub(crate) fn merge_import_target_for_kind(
     map: &mut ImportTargetMap,
     importer: &Path,

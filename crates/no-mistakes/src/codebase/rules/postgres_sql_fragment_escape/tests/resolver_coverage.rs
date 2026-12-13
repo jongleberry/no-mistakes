@@ -1,6 +1,6 @@
 use super::super::modules;
 use super::support::{catalog, world};
-use crate::codebase::dependencies::graph::{merge_import_target, ImportTarget};
+use crate::codebase::dependencies::graph::{test_support::merge_import_target, ImportTarget};
 
 #[test]
 fn declare_module_skips_a_truncated_declaration() {

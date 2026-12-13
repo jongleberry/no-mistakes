@@ -4,7 +4,10 @@ use crate::codebase::dependencies::extract::{
     ExportedBinding, ImportedBinding, ImportedBindingKind, ValueBinding, ValueCall,
     ValueExpression,
 };
-use crate::codebase::dependencies::graph::{merge_import_target, test_support::from_typed_maps, ImportTarget};
+use crate::codebase::dependencies::graph::{
+    test_support::{from_typed_maps, merge_import_target},
+    ImportTarget,
+};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::PathBuf;

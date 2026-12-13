@@ -1,0 +1,9 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: conditional-caller.mts, symbol: namespaceConditional }
+      assertions: [{ module: './conditional-export.mts', export: check }]

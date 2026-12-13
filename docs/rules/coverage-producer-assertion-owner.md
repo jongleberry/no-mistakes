@@ -104,10 +104,24 @@ the bound argument layout, later callbacks stay traceable even if only one
 branch proves a bound slot contains a literal. Passing the callback without invoking it does not require that
 source for this rule.
 
-A configured factory-built assertion keeps its exported name when passed
-as a callback through either a named import or a namespace import. For
-example, `invoke(api.check)` can match the configured export `check` of
-the module imported as `api`.
+When a forwarded callback comes from a namespace member such as `invoke(api.check)`,
+whether it keeps its configured export selector (`check` on the module imported as `api`)
+depends on what the exported binding resolves to:
+
+- **Resolved callables** — an exported function or a binding that resolves directly to a
+  callable keeps its configured `{ module, export }` selector.
+- **Factory results** — a configured factory-built assertion (an immutable binding
+  initialized from a call expression, such as `export const check = makeAssertion(verify)`)
+  keeps its exported name when passed as a callback through either a named import or a
+  namespace import, even when the factory's return value is opaque.
+- **Unresolved conditional values and non-callables** — a configured export name alone
+  does not prove that a namespace member resolves to a callable. Conditional expressions
+  (`export const check = strict ? strictCheck : looseCheck`) and short-circuit expressions
+  are excluded from the factory fallback, and non-callable values (such as
+  `export const count = 42`) do not resolve to a callable. Passing them through a namespace
+  member (see [`conditional.yml`](../../test-cases/rules/coverage-producer-assertion-owner-forwarded/callback/conditional.yml))
+  drops the assertion selector and leaves the callback invocation `unresolved-dispatch`
+  under `unanalyzable` instead of crediting an unproven or non-callable export.
 
 For `function* prepare(cb, setup = cb()) { yield setup }`, both
 `prepare(verify)` and `prepare(verify, undefined)` run `verify` before the

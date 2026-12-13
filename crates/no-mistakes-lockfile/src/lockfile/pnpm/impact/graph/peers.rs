@@ -11,9 +11,14 @@ pub(super) fn collect_changes(
     other: &LocatorGraph,
     is_new: bool,
     changes: &mut Vec<ChangedLocator>,
-    pairs: &super::pairs::Matches,
+    references: &super::pairs::References,
     declared: &Declared<'_>,
 ) {
+    let pairs = if is_new {
+        &references.backward
+    } else {
+        &references.forward
+    };
     let reverse = &mut graph.reverse;
     let mut covered = BTreeMap::<_, BTreeSet<_>>::new();
     // v9 package metadata belongs to the base locator, independently of
@@ -33,7 +38,9 @@ pub(super) fn collect_changes(
             let Some(values) = other.records.get(candidate) else {
                 continue;
             };
-            let (rebound, ambiguous) = rebound_peers(key, records, candidate, values, declared);
+            let (rebound, ambiguous) = rebound_peers(
+                key, records, candidate, values, declared, references, is_new,
+            );
             if ambiguous || !equivalent(key, records, candidate, values) {
                 // Include peer probes in the parent's closure. An unmatched
                 // peer must not force fallback when the parent is traceable.
@@ -107,6 +114,8 @@ fn rebound_peers(
     candidate: &PnpmLocator,
     values: &[Value],
     declared: &Declared<'_>,
+    references: &super::pairs::References,
+    is_new: bool,
 ) -> (BTreeSet<PnpmLocator>, bool) {
     // Auto-installed peers have no direct importer to trace. Keep the carrier
     // as a root and its peer edge intact, even for a nested dependency slot.
@@ -127,17 +136,20 @@ fn rebound_peers(
                 continue;
             };
             for (name, value) in deps {
-                let Some(old) = value.as_str() else { continue };
-                let Some(new) = other
-                    .get(field)
-                    .and_then(|deps| deps.get(name))
-                    .and_then(Value::as_str)
-                else {
+                let Some(next) = other.get(field).and_then(|deps| deps.get(name)) else {
+                    continue;
+                };
+                let (Some(old), Some(new)) = (value.as_str(), next.as_str()) else {
                     continue;
                 };
                 let (a, left) = old.split_at(old.find('(').unwrap_or(old.len()));
                 let (b, right) = new.split_at(new.find('(').unwrap_or(new.len()));
                 if a == b && left != right {
+                    // A stale suffix changes the parent slot, not the pinned peer.
+                    if references.fixed_slot(is_new, name, value, next) {
+                        ambiguous = true;
+                        continue;
+                    }
                     // A rearrangement can preserve the flattened bindings.
                     // Keep the parent as a root when attribution is ambiguous.
                     if !declared_change(left, right, declared) {

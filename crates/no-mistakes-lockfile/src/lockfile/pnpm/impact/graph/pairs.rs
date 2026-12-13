@@ -1,4 +1,5 @@
 use super::{locator_from_dependency, LocatorGraph, PnpmLocator};
+use serde_yaml::Value;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub(in super::super) type Importers = BTreeMap<PnpmLocator, Vec<(String, String)>>;
@@ -10,6 +11,22 @@ pub(super) struct References {
     pub(super) fixed: FixedPins,
     pub(super) forward: Matches,
     pub(super) backward: Matches,
+}
+
+impl References {
+    pub(super) fn fixed_slot(
+        &self,
+        is_new: bool,
+        name: &Value,
+        value: &Value,
+        next: &Value,
+    ) -> bool {
+        let (before, after) = if is_new { (next, value) } else { (value, next) };
+        let name = name.as_str().unwrap_or_default();
+        locator_from_dependency(name, before)
+            .zip(locator_from_dependency(name, after))
+            .is_some_and(|pair| self.fixed.contains(&pair))
+    }
 }
 
 // A package can have many simultaneous peer contexts. Pair only resolutions

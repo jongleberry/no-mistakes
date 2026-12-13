@@ -271,6 +271,7 @@ fn peer_selection_distinguishes_auto_installs_from_patched_carriers() {
         ("auto", "app/view.test.ts"),
         ("sibling", "app/view.test.ts"),
         ("stale", "app/view.test.ts"),
+        ("stale-parent", "app/view.test.ts"),
         ("stale-alias", "app/view.test.ts"),
         ("patched", "app/types.test.ts"),
     ] {

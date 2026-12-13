@@ -171,3 +171,20 @@ fn a_fixed_pin_switch_between_retained_snapshots_only_seeds_the_changed_alias() 
     assert_eq!(impact.names, ["current"]);
     assert_eq!(impact.importer_paths["current"], ["app"]);
 }
+
+#[test]
+fn parent_switching_between_retained_fixed_pins_does_not_seed_the_peer() {
+    let load = |path| {
+        fixture_text(format!(
+            "fixtures/test-plan/pnpm-impact/peer-stale-parent/fixture/{path}pnpm-lock.yaml"
+        ))
+    };
+    let old = load("");
+    let new = load("changes/");
+    for (before, after) in [(&old, &new), (&new, &old)] {
+        let impact = plan_impact(before, after, []);
+        assert_eq!(impact.names, ["adapter"]);
+        assert_eq!(impact.importer_paths["adapter"], ["app"]);
+        assert!(impact.optional_names.is_empty());
+    }
+}

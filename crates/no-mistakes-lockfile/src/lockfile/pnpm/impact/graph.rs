@@ -25,15 +25,8 @@ pub(super) fn changed_locator_closures(
     let mut new = locator_graph(new);
     let mut out = Vec::new();
     let pairs = pairs::references(&old, &new, before, after);
-    peers::collect_changes(&mut old, &new, false, &mut out, &pairs.forward, declared);
-    peers::collect_changes(
-        &mut new,
-        &old,
-        true,
-        &mut out,
-        &pairs.backward,
-        &declared.reversed(),
-    );
+    peers::collect_changes(&mut old, &new, false, &mut out, &pairs, declared);
+    peers::collect_changes(&mut new, &old, true, &mut out, &pairs, &declared.reversed());
     (out, pairs.fixed)
 }
 

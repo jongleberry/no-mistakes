@@ -26,17 +26,21 @@ fn type_inventory_calls_treat_builtin_spellings_as_overloadable() {
              INSERT INTO public.items VALUES (1);
              SELECT ARRAY(SELECT 1);
              SELECT id FROM public.items;
-             SELECT CURRENT_TIMESTAMP;";
+             SELECT now();
+             SELECT CURRENT_TIMESTAMP;
+             SELECT CURRENT_TIMESTAMP(3);
+             SELECT * FROM coalesce(1, 2);
+             SELECT * FROM \"coalesce\"(1, 2);";
     assert_eq!(
         parsed_calls(sql),
         (
             vec![
                 false, false, true, false, false, false, false, false, false, false, false, false,
-                false,
+                false, false, false, false, true,
             ],
             vec![
                 true, false, true, true, true, false, false, false, true, false, false, false,
-                false,
+                true, false, false, false, true,
             ],
         )
     );

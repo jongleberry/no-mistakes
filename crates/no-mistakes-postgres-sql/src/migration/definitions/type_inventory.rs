@@ -2,7 +2,7 @@
 use super::opaque::{self, conditional_form, opaque_call};
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use crate::statements::is_array_subquery;
+use crate::statements::{is_array_subquery, is_sql_datetime_keyword};
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArguments, ObjectName, Statement, TableFactor, Visitor,
 };
@@ -33,7 +33,7 @@ impl Visitor for TypeInventoryCalls {
         let Some((name, args)) = opaque::table_call(factor) else {
             return ControlFlow::Continue(());
         };
-        if overloadable_builtin(name, Some(args)) {
+        if !keyword_syntax(name) && overloadable_builtin(name, Some(args)) {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
@@ -43,7 +43,7 @@ impl Visitor for TypeInventoryCalls {
 
 fn type_inventory_function(function: &Function) -> bool {
     if is_array_subquery(function)
-        || conditional_form(&function.name)
+        || keyword_syntax(&function.name)
         || matches!(function.args, FunctionArguments::None)
     {
         return false;
@@ -57,6 +57,10 @@ fn type_inventory_function(function: &Function) -> bool {
 
 fn overloadable_builtin(name: &ObjectName, args: Option<&[FunctionArg]>) -> bool {
     !explicit_pg_catalog(name) && !opaque_call(name, args)
+}
+
+fn keyword_syntax(name: &ObjectName) -> bool {
+    conditional_form(name) || is_sql_datetime_keyword(name)
 }
 
 fn explicit_pg_catalog(name: &ObjectName) -> bool {

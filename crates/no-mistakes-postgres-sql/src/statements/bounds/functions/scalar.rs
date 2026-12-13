@@ -116,7 +116,7 @@ const DATETIME_KEYWORDS: &[&str] = &[
 ];
 
 /// Unquoted unqualified keyword. A quoted or schema-qualified spelling is an ordinary call.
-pub(super) fn is_datetime_keyword(name: &ObjectName) -> bool {
+pub(crate) fn is_datetime_keyword(name: &ObjectName) -> bool {
     let [sqlparser::ast::ObjectNamePart::Identifier(ident)] = name.0.as_slice() else {
         return false;
     };

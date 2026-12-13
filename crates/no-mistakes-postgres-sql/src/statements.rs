@@ -7,7 +7,7 @@ pub(super) use bounds::TableTokenIndex;
 
 mod bounds;
 pub(crate) use bounds::TableTokenCursor;
-pub(crate) use bounds::{is_array_subquery, is_inventoried_builtin};
+pub(crate) use bounds::{is_array_subquery, is_inventoried_builtin, is_sql_datetime_keyword};
 mod conflict;
 mod dedupe;
 mod exists;

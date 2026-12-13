@@ -56,6 +56,9 @@ line selects no function. Diff scope works from a repository or nested project
 root and scores each selected function's full span. A file-scope path that
 matches no eligible source follows the rule's unanalyzable policy.
 
+Each folder override needs `paths` and `max`. Share `ComplexityFolderThreshold[]`
+with complexity for function limits only. CRAP rejects `fileMax`.
+
 Use positive integer ceilings for the default `max` (30), folder thresholds
 (first match wins), and per-symbol entries in the shared version 1 baseline.
 Set `baselineFile` to a repository-relative path such as

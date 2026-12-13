@@ -78,7 +78,12 @@ impl CompiledComplexityOptions {
             );
             ensure!(
                 entry.max.is_some() || entry.file_max.is_some(),
-                "Rule `{rule_id}` requires max or fileMax in options.thresholds[{index}]."
+                "Rule `{rule_id}` requires {} in options.thresholds[{index}].",
+                if rule_id == RULE_ID {
+                    "max or fileMax"
+                } else {
+                    "max"
+                }
             );
             ensure!(
                 rule_id == RULE_ID || entry.file_max.is_none(),

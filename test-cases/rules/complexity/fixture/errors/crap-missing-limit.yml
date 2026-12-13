@@ -1,0 +1,7 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    options:
+      thresholds:
+        - paths: ["src/**"]

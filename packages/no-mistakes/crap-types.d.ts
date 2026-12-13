@@ -1,4 +1,4 @@
-import type { ComplexityRuleOptions } from "./complexity-types";
+import type { ComplexityFolderThreshold, ComplexityRuleOptions } from "./complexity-types";
 
 /** Select which functions the CRAP rule scores. */
 export type CrapScope =
@@ -21,7 +21,7 @@ export interface CrapRuleOptions extends Omit<
   "max" | "fileMax" | "thresholds"
 > {
   /** Folder overrides for the per-function score ceiling. */
-  thresholds?: { paths: string[]; max: number }[];
+  thresholds?: ComplexityFolderThreshold[];
   /** Default score ceiling (30). */
   max?: number;
   /** Repository-relative LCOV report paths. */

@@ -33,3 +33,16 @@ fn crap_is_in_the_public_rule_inventory() {
         assert!(read(&root.join(path)).contains("`crap`"), "{path}");
     }
 }
+
+#[test]
+fn complexity_file_limit_usage_lives_in_the_skill() {
+    let root = repo_root();
+    let page = read(&root.join("docs/rules/complexity.md"));
+    let reference =
+        read(&root.join("plugins/no-mistakes/skills/no-mistakes/references/rules/complexity.md"));
+    assert!(page.contains("## File totals"));
+    for usage in ["\"fileTotals\"", "no-mistakes-disable-file complexity"] {
+        assert!(reference.contains(usage), "{usage}");
+        assert!(!page.contains(usage), "{usage}");
+    }
+}

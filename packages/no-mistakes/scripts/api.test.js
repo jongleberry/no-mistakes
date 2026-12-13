@@ -612,7 +612,15 @@ test("complexity exports its rule options and programmatic report types", () => 
     /export interface ComplexityRuleOptions \{[^}]*thresholds\?: ComplexityThreshold\[\];/,
   );
   assert.match(types, /export interface ComplexityFileOnlyThreshold \{[^}]*fileMax: number;/);
-  assert.match(types, /export interface ComplexityFolderThreshold \{[^}]*fileMax\?: number;/);
+  assert.match(types, /export interface ComplexityFolderThreshold \{[^}]*fileMax\?: never;/);
+  assert.match(
+    types,
+    /export interface ComplexityCombinedThreshold \{[^}]*max: number;[^}]*fileMax: number;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "crap-types.d.ts"), "utf8"),
+    /thresholds\?: ComplexityFolderThreshold\[\];/,
+  );
   assert.match(types, /export interface ComplexityRuleOptions \{[^}]*fileMax\?: number;/);
   assert.match(types, /export interface ComplexityBaselineEntry/);
   assert.match(types, /export type ComplexityFileTotal = Omit<ComplexityBaselineEntry, "symbol">/);

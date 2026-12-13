@@ -77,13 +77,13 @@ The configuration loader rejects unknown option names before scanning any files.
 - `thresholds` accepts ordered entries with `paths` and at least one of
   `max` or `fileMax`. Each limit uses the first matching entry that supplies
   it, then its global setting. A folder can enable file totals on its own.
-- To grandfather a file, add
-  `{"file":"src/legacy.ts","max":55}` to the optional `fileTotals` array in
-  the version 1 baseline. Function entries and inline exceptions remain
+- To grandfather a file, use the optional `fileTotals` array in the version 1
+  baseline. For example, `{"version":1,"entries":[],"fileTotals":[{"file":"src/legacy.ts","max":55}]}`
+  raises only the file ceiling. Function entries and inline exceptions remain
   separate. With `fileMax: 50`, totals 51–55 pass, 56 fails, and reaching 50
   flags the entry for removal. File totals apply only where a file limit is
-  active. Start with the three
-  largest contributors. Simplify branching or move a cohesive responsibility
+  active.
+  Start with the three largest contributors. Simplify branching or move a cohesive responsibility
   into another module. Only `no-mistakes-disable-file complexity` suppresses
   a file total. Line directives affect individual functions.
 - `baselineFile` (`string`, optional): Repository-relative path to a committed
@@ -230,7 +230,7 @@ which returns a `ComplexityReport` containing `filesAnalyzed`, `functions`
 `filesAnalyzed` counts fully analyzed files. A partially analyzed Rust file can
 contribute completed function scores and one unanalyzable entry per opaque macro.
 Rule configuration types `ComplexityRuleOptions`, `ComplexityThreshold`,
-`ComplexityFolderThreshold`, `ComplexityFileOnlyThreshold`,
+`ComplexityFolderThreshold`, `ComplexityCombinedThreshold`, `ComplexityFileOnlyThreshold`,
 `ComplexityBaselineEntry`, `ComplexityFileTotal`, `ComplexityBaseline`, `ComplexityOptions`,
 `ComplexityReport`, `FunctionComplexity`, and `ComplexityUnanalyzableFile` are
 exported from `no-mistakes`.

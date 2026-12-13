@@ -103,12 +103,9 @@ export const identity = (x: number) => x;
 As a counterexample, replacing the second function with
 `const clamp = (x: number) => x < 0 ? 0 : x` raises the total to 4. Each
 function still passes. The file finding names the three largest contributors
-or all of them if fewer. Simplify branches or move independent responsibilities
-to another module. Extracting a helper in the same file adds a base point.
+or all of them if fewer. Extracting a helper in the same file adds a base point.
 
 The optional total sums existing McCabe scores, including the starting point
-for each nested callable. SCC counts tokens, so its limits need recalibration.
-Only fully analyzed files get totals. With a limit of 40, a version 1 baseline
-`{"version":1,"entries":[],"fileTotals":[{"file":"src/legacy.ts","max":50}]}` allows 50 and rejects 51.
-At 40 or below the entry is stale. Only a file-wide suppression applies to
-the total because it has no single source line.
+for each nested callable. Only fully analyzed files get totals. A baseline
+can grandfather a higher file score independently of function ceilings.
+Once the file meets its configured limit, the baseline entry becomes stale.

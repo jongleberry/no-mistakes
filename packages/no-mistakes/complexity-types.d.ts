@@ -6,8 +6,14 @@ export interface ComplexityFolderThreshold {
   paths: string[];
   /** Maximum allowed cyclomatic complexity for functions in matched files. */
   max: number;
-  /** Optional ceiling on the sum of all function scores. */
-  fileMax?: number;
+  fileMax?: never;
+}
+
+/** Set both the function ceiling and the file total for the same paths. */
+export interface ComplexityCombinedThreshold {
+  paths: string[];
+  max: number;
+  fileMax: number;
 }
 
 /** Override only the file total, leaving the function limit unchanged. */
@@ -18,7 +24,10 @@ export interface ComplexityFileOnlyThreshold {
 }
 
 /** A folder override supplies at least one limit. */
-export type ComplexityThreshold = ComplexityFolderThreshold | ComplexityFileOnlyThreshold;
+export type ComplexityThreshold =
+  | ComplexityFolderThreshold
+  | ComplexityFileOnlyThreshold
+  | ComplexityCombinedThreshold;
 
 /** One grandfathered function ceiling in a complexity baseline or inline `exceptions` list. */
 export interface ComplexityBaselineEntry {

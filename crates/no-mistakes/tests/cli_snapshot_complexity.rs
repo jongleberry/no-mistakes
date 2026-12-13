@@ -82,6 +82,14 @@ fn complexity_invalid_options_fail_early_with_exit_2() {
         ("unknown-option.yml", "bogusOption"),
         ("zero-max.yml", "options.max"),
         ("empty-threshold-paths.yml", "options.thresholds[0]"),
+        (
+            "crap-missing-limit.yml",
+            "requires max in options.thresholds[0]",
+        ),
+        (
+            "complexity-missing-limit.yml",
+            "requires max or fileMax in options.thresholds[0]",
+        ),
         ("escaping-baseline.yml", "options.baselineFile"),
         ("duplicate-exception.yml", "duplicate entry"),
     ] {

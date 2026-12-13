@@ -245,3 +245,43 @@ fn playwright_candidate_selector_preserves_dependencies_and_explicit_selection()
     assert_eq!(explicit["edges"][0]["testFile"], file, "{explicit}");
     assert!(explicit.get("possibleEdges").is_none());
 }
+
+#[test]
+fn playwright_candidate_report_migration_preserves_the_same_spec() {
+    let name = "playwright-root-opaque-pattern";
+    let root = fixture(name);
+    let config = ["--playwright-config", "confirmed.config.ts"];
+    let possible = report_for(name, &["playwright", "edges"]);
+    let confirmed = report_for(name, &["playwright", "edges", config[0], config[1]]);
+    assert_eq!(possible["edges"], json!([]));
+    assert_eq!(possible["possibleEdges"], confirmed["edges"]);
+    assert!(confirmed.get("possibleEdges").is_none());
+
+    let check = |args: &[&str]| {
+        let mut command = vec![
+            "playwright",
+            "check",
+            "--json",
+            "--root",
+            root.to_str().unwrap(),
+        ];
+        command.extend_from_slice(args);
+        let output = run(&command);
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        (output.status.success(), report)
+    };
+    let (uncertain_success, uncertain) = check(&[]);
+    let (known_success, known) = check(&config);
+    assert!(!uncertain_success);
+    assert!(known_success, "{known}");
+    for field in ["routes", "selectors"] {
+        let candidate = &uncertain[field][0];
+        let selected = &known[field][0];
+        assert_eq!(candidate["covered"], false);
+        assert_eq!(candidate["tests"], json!([]));
+        assert_eq!(candidate["possibleTests"], selected["tests"]);
+        assert_eq!(selected["tests"], json!(["desktop/orders.pw.ts"]));
+        assert_eq!(selected["covered"], true);
+        assert!(selected.get("possibleTests").is_none());
+    }
+}

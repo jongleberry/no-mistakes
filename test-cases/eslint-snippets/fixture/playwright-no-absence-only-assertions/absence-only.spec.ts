@@ -79,3 +79,38 @@ test("skipped step positive check does not hide absence-only test", async ({ pag
   });
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
 });
+
+test("queued callback does not hide absence-only test", async ({ page }) => {
+  const queue: Array<() => Promise<void>> = [];
+  const checkMenu = async () => {
+    await expect(page.getByRole("menu")).toBeVisible();
+  };
+  queue.push(checkMenu);
+  queue.push(async () => {
+    await expect(page.getByRole("heading")).toBeVisible();
+  });
+  await page.goto("/posts/1");
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});
+
+test("replaced local object method does not hide absence-only test", async ({ page }) => {
+  const helpers = {
+    async assertOpen() {
+      await expect(page.getByRole("menu")).toBeVisible();
+    },
+  };
+  helpers.assertOpen = async () => {};
+  await page.goto("/posts/1");
+  await helpers.assertOpen();
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});
+
+test("cyclic member lookup terminates cleanly", async ({ page }) => {
+  const selfRef: any = { run: null };
+  const alias: any = { run: selfRef.run };
+  const cyclic: any = { run: cyclic.run };
+  await page.goto("/posts/1");
+  alias.run?.();
+  cyclic.run?.();
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});

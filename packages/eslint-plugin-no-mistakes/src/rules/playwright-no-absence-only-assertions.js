@@ -9,10 +9,30 @@ const { createBrowserBindings } = require("./playwright-browser-bindings");
 
 const RULE_ID = "playwright-no-absence-only-assertions";
 
-function isInlineCallCallback(node, parent) {
-  return (
-    parent.type === "CallExpression" && (parent.callee === node || parent.arguments.includes(node))
-  );
+const INVOKED_CALLBACK_METHODS = new Set([
+  "map",
+  "forEach",
+  "flatMap",
+  "filter",
+  "some",
+  "every",
+  "find",
+  "findIndex",
+  "findLast",
+  "findLastIndex",
+  "reduce",
+  "reduceRight",
+  "then",
+  "catch",
+  "finally",
+]);
+
+function invokedCallbackArgs(callNode, memberKey) {
+  const callee = unwrapExpression(callNode.callee);
+  if (callee.type !== "MemberExpression") return [];
+  const key = memberKey(callee);
+  if (!key || !INVOKED_CALLBACK_METHODS.has(key)) return [];
+  return key === "then" ? callNode.arguments.slice(0, 2) : callNode.arguments.slice(0, 1);
 }
 
 module.exports = rule(
@@ -66,12 +86,12 @@ module.exports = rule(
       );
     }
 
-    function matchesPositiveHelper(callNode) {
+    function matchesPositiveHelperRef(expr) {
       if (positiveHelpers.size === 0) return false;
-      const callee = unwrapExpression(callNode.callee);
-      if (callee.type === "Identifier") return positiveHelpers.has(callee.name);
-      if (callee.type === "MemberExpression") {
-        const key = memberKey(callee);
+      const target = unwrapExpression(expr);
+      if (target.type === "Identifier") return positiveHelpers.has(target.name);
+      if (target.type === "MemberExpression") {
+        const key = memberKey(target);
         return Boolean(key && positiveHelpers.has(key));
       }
       return false;
@@ -88,10 +108,25 @@ module.exports = rule(
         walk(targetFn.body, targetFn);
       }
 
+      function walkInvokedRef(expr) {
+        const target = unwrapExpression(expr);
+        if (matchesPositiveHelperRef(target)) {
+          hasPositive = true;
+          return;
+        }
+        walkFunction(
+          isFunction(target)
+            ? target
+            : resolveLocalFunction(target, context, memberKey, propertyKey),
+        );
+      }
+
       function walk(node, parent) {
         if (hasPositive) return;
         if (isFunction(node)) {
-          if (visitedFns.has(node) || !isInlineCallCallback(node, parent)) return;
+          if (visitedFns.has(node) || parent.type !== "CallExpression" || parent.callee !== node) {
+            return;
+          }
           visitedFns.add(node);
         }
         if (node.type === "CallExpression") {
@@ -101,16 +136,11 @@ module.exports = rule(
             if (classified.kind === "positive") hasPositive = true;
             else if (classified.kind === "absence") absences.add(classified.label);
             else if (classified.kind === "retry" && classified.callback) {
-              const callback = unwrapExpression(classified.callback);
-              walkFunction(
-                isFunction(callback)
-                  ? callback
-                  : resolveLocalFunction(callback, context, memberKey, propertyKey),
-              );
+              walkInvokedRef(classified.callback);
             }
             return;
           }
-          if (matchesPositiveHelper(node)) {
+          if (matchesPositiveHelperRef(node.callee)) {
             hasPositive = true;
             return;
           }
@@ -118,8 +148,8 @@ module.exports = rule(
           if (hasPositive) return;
           walkFunction(resolveLocalFunction(node.callee, context, memberKey, propertyKey));
           if (hasPositive) return;
-          for (const arg of node.arguments) {
-            walkFunction(resolveLocalFunction(arg, context, memberKey, propertyKey));
+          for (const arg of invokedCallbackArgs(node, memberKey)) {
+            walkInvokedRef(arg);
             if (hasPositive) return;
           }
         }

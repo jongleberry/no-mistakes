@@ -12,3 +12,9 @@ test("member helper call counts as positive when configured", async ({ page }) =
   await menuHelpers.assertMenuOpen(page);
   await expect(page.getByRole("button", { name: "Delete" })).toBeHidden();
 });
+
+test("toPass retry with configured helper counts as positive", async ({ page }) => {
+  await page.goto("/posts/1");
+  await expect(assertMenuOpen).toPass();
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+});

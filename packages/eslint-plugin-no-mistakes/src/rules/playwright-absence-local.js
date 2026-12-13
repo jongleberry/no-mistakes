@@ -1,7 +1,22 @@
 "use strict";
 
-const { isFunction, unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
+
+function hasPropertyWrite(variable) {
+  return variable.references.some((ref) => {
+    const id = unwrapTransparentParent(ref.identifier);
+    const member = id.parent;
+    if (member?.type !== "MemberExpression" || member.object !== id) return false;
+    const target = unwrapTransparentParent(member);
+    const parent = target.parent;
+    return (
+      (parent?.type === "AssignmentExpression" && parent.left === target) ||
+      (parent?.type === "UnaryExpression" && parent.operator === "delete") ||
+      parent?.type === "UpdateExpression"
+    );
+  });
+}
 
 function resolveLocalObject(node, context, seen) {
   const target = unwrapExpression(node);
@@ -12,7 +27,8 @@ function resolveLocalObject(node, context, seen) {
     !variable ||
     seen.has(variable) ||
     variable.defs.length !== 1 ||
-    isReassigned(target, context)
+    isReassigned(target, context) ||
+    hasPropertyWrite(variable)
   ) {
     return null;
   }
@@ -33,10 +49,13 @@ function resolveLocalFunction(node, context, memberKey, propertyKey, seen = new 
       const property = object.properties[index];
       if (property.type === "SpreadElement") return null;
       if (propertyKey(property) === key) {
+        if (seen.has(property)) return null;
+        const next = new Set(seen);
+        next.add(property);
         const value = unwrapExpression(property.value);
         return isFunction(value)
           ? value
-          : resolveLocalFunction(value, context, memberKey, propertyKey, seen);
+          : resolveLocalFunction(value, context, memberKey, propertyKey, next);
       }
     }
     return null;

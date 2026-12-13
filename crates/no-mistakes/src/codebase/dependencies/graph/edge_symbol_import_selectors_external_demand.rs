@@ -23,6 +23,7 @@ impl ExternalStarProjection<'_> {
                         path,
                         self.workspace,
                         self.input.graph_files,
+                        crate::codebase::dependencies::extract::ImportKind::Static,
                     );
                     if classification.resolver_path().is_none()
                         && self.resolver.matches_paths_alias(source, path)
@@ -89,7 +90,13 @@ impl ExternalStarProjection<'_> {
         }
         let classification =
             self.resolver
-                .classify_import(source, from, self.workspace, self.input.graph_files);
+                .classify_import(
+                    source,
+                    from,
+                    self.workspace,
+                    self.input.graph_files,
+                    crate::codebase::dependencies::extract::ImportKind::Static,
+                );
         if classification.resolver_path().is_none()
             && self.resolver.matches_paths_alias(source, from)
         {

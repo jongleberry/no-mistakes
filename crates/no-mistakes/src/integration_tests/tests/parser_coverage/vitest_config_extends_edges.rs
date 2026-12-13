@@ -30,6 +30,7 @@ impl ImportResolution for UnreadableExtendsResolver {
         _: &Path,
         _: &crate::codebase::workspaces::IndexedWorkspaceMap,
         _: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        _: crate::codebase::dependencies::extract::ImportKind,
     ) -> ImportClassification {
         unreachable!("config extends parsing only resolves the literal extends source")
     }

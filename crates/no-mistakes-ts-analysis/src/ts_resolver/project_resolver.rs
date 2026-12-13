@@ -62,13 +62,14 @@ impl ImportResolution for ProjectImportResolver<'_> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
     ) -> ImportClassification {
         match self {
             Self::Scoped(resolver) => {
-                resolver.classify_import(specifier, importing_file, workspace, visible_files)
+                resolver.classify_import(specifier, importing_file, workspace, visible_files, kind)
             }
             Self::Legacy(resolver) => {
-                resolver.classify_import(specifier, importing_file, workspace, visible_files)
+                resolver.classify_import(specifier, importing_file, workspace, visible_files, kind)
             }
         }
     }

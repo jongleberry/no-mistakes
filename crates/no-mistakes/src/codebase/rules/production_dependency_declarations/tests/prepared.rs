@@ -96,7 +96,7 @@ fn prepared_import_projection_matches_legacy_syntax_for_every_fixture_path() {
 }
 
 #[test]
-fn prepared_rule_resolves_each_specifier_once_and_never_reads_or_parses_again() {
+fn prepared_rule_resolves_each_specifier_and_load_kind_once_without_reparse() {
     let root = fixture_root("prepared-projection-parity");
     let files = scenario_files(&root, FILES);
     let observer = crate::diagnostics::InvocationObserver::new(true);
@@ -126,7 +126,7 @@ fn prepared_rule_resolves_each_specifier_once_and_never_reads_or_parses_again() 
     assert_eq!(before.get("parse.files"), after.get("parse.files"));
     assert_eq!(reads, observer.source_read_snapshot());
     assert!(reads.values().all(|count| *count == 1));
-    assert_eq!(after.get("production_dependencies.resolutions"), Some(&30));
+    assert_eq!(after.get("production_dependencies.resolutions"), Some(&32));
     assert!(after
         .get("production_dependencies.legacy_import_projections")
         .is_some_and(|count| *count > 0));

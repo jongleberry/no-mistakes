@@ -85,6 +85,7 @@ fn scoped_import_resolver_facade_classifies_workspace_aliases() {
         &importer,
         &workspace,
         &visible,
+        crate::codebase::dependencies::extract::ImportKind::Static,
     );
 
     assert_eq!(classification.resolver_path(), Some(target.as_path()));

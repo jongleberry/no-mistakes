@@ -164,12 +164,13 @@ fn project_injected_paths(
         parsed
             .iter()
             .map(|(path, facts, _)| (path.as_path(), *facts)),
-        |path, source| match pass.targets.get(path)?.get(source)? {
+        |path, source| match pass.targets.get(path)?.get_for_kind(source, ImportKind::Static)? {
             ImportTarget::File(file) => Some(file.clone()),
             _ => None,
         },
         |path, source| {
-            let classification = resolver.classify_import(source, path, workspace, files);
+            let classification =
+                resolver.classify_import(source, path, workspace, files, ImportKind::Require);
             classification
                 .resolver_path()
                 .or_else(|| classification.workspace_path())

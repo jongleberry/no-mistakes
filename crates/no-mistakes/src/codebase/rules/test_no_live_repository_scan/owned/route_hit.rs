@@ -1,5 +1,35 @@
 use super::*;
 
+/// Line of the import that names `specifier`. Recorded lines survive a dropped source.
+pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn specifier_line(
+    provenance: &PathProvenance,
+    imports: &[crate::codebase::ts_source::module_facts::ModuleImport],
+    source: &str,
+    specifier: &str,
+) -> u32 {
+    if let Some(line) = provenance.import_lines.get(specifier).copied() {
+        return line;
+    }
+    let from_source = (!source.is_empty()).then(|| {
+        imports
+            .iter()
+            .filter(|import| import.specifier == specifier)
+            .map(|import| {
+                crate::codebase::ts_source::byte_offset_to_line(source, import.span.start as usize)
+            })
+            .min()
+    });
+    from_source.flatten().unwrap_or_else(|| {
+        provenance
+            .route_sites
+            .iter()
+            .filter(|site| site.detail == specifier)
+            .map(|site| site.line)
+            .min()
+            .unwrap_or(1)
+    })
+}
+
 pub(super) fn push(
     hits: &mut Vec<RouteHit>,
     file: &Path,

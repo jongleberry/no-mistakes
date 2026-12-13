@@ -37,8 +37,8 @@ fn collect_import_edges(
     let mut pass = ImportPass::default();
     for (importer, edges, targets) in grouped {
         pass.edges.extend(edges);
-        for (specifier, target) in targets {
-            merge_import_target(&mut pass.targets, &importer, specifier, target);
+        for (specifier, kind, target) in targets {
+            merge_import_target_for_kind(&mut pass.targets, &importer, specifier, kind, target);
         }
     }
     project_injected_paths(&mut pass, parsed_imports, resolver, workspace, graph_files, interner);
@@ -47,6 +47,7 @@ fn collect_import_edges(
 
 include!("edge_import_pass.rs");
 include!("edge_injected_paths.rs");
+include!("edge_import_pass_helpers.rs");
 
 fn collect_asset_edges(
     parsed_imports: &ParsedImports<'_>,
@@ -106,7 +107,7 @@ fn collect_workspace_edges(
                         return None;
                     }
                     resolver
-                        .classify_import(spec, path, workspace, graph_files)
+                        .classify_import(spec, path, workspace, graph_files, imp.kind)
                         .workspace_path()
                         .and_then(|entry| graph_files.visible_path(entry))
                         .map(|entry| {

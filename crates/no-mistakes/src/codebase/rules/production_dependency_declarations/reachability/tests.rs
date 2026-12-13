@@ -135,7 +135,13 @@ fn resolve_target_dispatches_relative_specifiers_to_resolve_relative() {
     let visible: crate::fx::PathSet = [resolved.clone()].into_iter().collect();
 
     assert_eq!(
-        resolve_target(&workspace, &file, "./helper", &visible),
+        resolve_target(
+            &workspace,
+            &file,
+            "./helper",
+            crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
+            &visible,
+        ),
         Some(resolved)
     );
 }
@@ -154,7 +160,13 @@ fn resolve_target_dispatches_bare_specifiers_to_the_workspace() {
     let visible: crate::fx::PathSet = [entry.clone()].into_iter().collect();
 
     assert_eq!(
-        resolve_target(&workspace, &file, "@acme/tool", &visible),
+        resolve_target(
+            &workspace,
+            &file,
+            "@acme/tool",
+            crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
+            &visible,
+        ),
         Some(entry)
     );
 }
@@ -424,7 +436,15 @@ fn resolved_targets(
     imports
         .iter()
         .filter(|import| import.kind != ImportKind::Type)
-        .filter_map(|import| resolve_target(workspace, file, &import.specifier, visible))
+        .filter_map(|import| {
+            resolve_target(
+                workspace,
+                file,
+                &import.specifier,
+                crate::codebase::workspace_resolution::WorkspaceLoadKind::from(import.kind),
+                visible,
+            )
+        })
         .collect()
 }
 

@@ -26,6 +26,7 @@ impl ImportResolution for MissingSourceResolver {
         _: &Path,
         _: &crate::codebase::workspaces::IndexedWorkspaceMap,
         _: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        _: crate::codebase::dependencies::extract::ImportKind,
     ) -> ImportClassification {
         unreachable!("a missing setup source has no imports to classify")
     }

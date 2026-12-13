@@ -1,26 +1,51 @@
 pub fn exports_to_entry_path(exports: &serde_json::Value) -> Option<String> {
+    exports_to_entry_path_for_load(exports, WorkspaceLoadKind::Import)
+}
+
+pub fn exports_to_entry_path_for_load(
+    exports: &serde_json::Value,
+    load: WorkspaceLoadKind,
+) -> Option<String> {
     match exports {
         serde_json::Value::String(s) => Some(s.clone()),
         serde_json::Value::Object(map) => {
             if let Some(dot) = map.get(".") {
-                return exports_to_entry_path(dot);
+                return exports_to_entry_path_for_load(dot, load);
             }
-            ["import", "default", "require", "types"]
+            condition_order(load)
                 .iter()
-                .find_map(|key| map.get(*key).and_then(exports_to_entry_path))
+                .find_map(|key| map.get(*key).and_then(|value| {
+                    exports_to_entry_path_for_load(value, load)
+                }))
         }
         _ => None,
     }
 }
 
+fn condition_order(load: WorkspaceLoadKind) -> [&'static str; 4] {
+    match load {
+        WorkspaceLoadKind::Import => ["import", "default", "require", "types"],
+        WorkspaceLoadKind::Require => ["require", "default", "import", "types"],
+    }
+}
+
 #[inline(never)]
 pub fn resolve_export_subpath(exports: &serde_json::Value, subpath: &str) -> Option<String> {
+    resolve_export_subpath_for_load(exports, subpath, WorkspaceLoadKind::Import)
+}
+
+#[inline(never)]
+pub fn resolve_export_subpath_for_load(
+    exports: &serde_json::Value,
+    subpath: &str,
+    load: WorkspaceLoadKind,
+) -> Option<String> {
     let serde_json::Value::Object(map) = exports else {
         return None;
     };
 
     if let Some(value) = map.get(subpath) {
-        return exports_to_entry_path(value);
+        return exports_to_entry_path_for_load(value, load);
     }
 
     let mut patterns = Vec::new();
@@ -43,7 +68,7 @@ pub fn resolve_export_subpath(exports: &serde_json::Value, subpath: &str) -> Opt
         else {
             continue;
         };
-        let Some(target) = exports_to_entry_path(value) else {
+        let Some(target) = exports_to_entry_path_for_load(value, load) else {
             continue;
         };
         if target.matches('*').count() == 1 {

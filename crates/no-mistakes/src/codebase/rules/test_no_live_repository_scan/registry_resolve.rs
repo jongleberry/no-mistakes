@@ -45,10 +45,22 @@ impl<'a> RegistryResolver<'a> {
     ) -> crate::codebase::ts_resolver::ImportClassification {
         match &self.kind {
             ResolverKind::Scoped(scoped) => {
-                scoped.classify_import(specifier, from, workspace, visible)
+                scoped.classify_import(
+                    specifier,
+                    from,
+                    workspace,
+                    visible,
+                    crate::codebase::dependencies::extract::ImportKind::Static,
+                )
             }
             ResolverKind::Fallback(fallback) => {
-                fallback.classify_import(specifier, from, workspace, visible)
+                fallback.classify_import(
+                    specifier,
+                    from,
+                    workspace,
+                    visible,
+                    crate::codebase::dependencies::extract::ImportKind::Static,
+                )
             }
         }
     }

@@ -136,7 +136,13 @@ fn queue_scopes_share_results_only_with_the_same_policy_and_root() {
         let graph = queue.with_shared_cache(&graph_cache);
         assert_eq!(
             graph
-                .classify_import("queues/email", &importer, &workspace, &visible)
+                .classify_import(
+                    "queues/email",
+                    &importer,
+                    &workspace,
+                    &visible,
+                    crate::codebase::dependencies::extract::ImportKind::Static
+                )
                 .resolver_path(),
             Some(target.as_path())
         );

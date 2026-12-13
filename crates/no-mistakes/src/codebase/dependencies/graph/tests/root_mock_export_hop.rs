@@ -47,6 +47,7 @@ impl ImportResolution for FixedResolver {
         _: &Path,
         _: &IndexedWorkspaceMap,
         _: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        _: crate::codebase::dependencies::extract::ImportKind,
     ) -> ImportClassification {
         ImportClassification::unresolved()
     }
@@ -162,6 +163,7 @@ fn file_mock_follow_covers_external_cycles_and_parse_errors() {
         &visible,
         &IndexedWorkspaceMap::default(),
         &files,
+        crate::codebase::dependencies::extract::ImportKind::Static,
     );
     let module = TypeScriptModuleFacts::default();
     let span = ModuleSpan { start: 0, end: 4 };

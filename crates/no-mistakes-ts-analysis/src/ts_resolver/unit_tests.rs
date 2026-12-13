@@ -17,6 +17,7 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
         importing_file: Arc::clone(&key.importing_file),
         specifier: Arc::clone(&key.specifier),
         policy: ClassificationPolicy::Standard,
+        load: crate::workspace_resolution::WorkspaceLoadKind::Import,
     };
     cache.final_entries.insert(
         classification_key.clone(),

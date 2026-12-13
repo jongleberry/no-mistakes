@@ -54,7 +54,7 @@ fn classify_for_importer(
         };
     }
     let classification =
-        resolver.classify_import(&imp.specifier, importing_file, workspace, visible);
+        resolver.classify_import(&imp.specifier, importing_file, workspace, visible, imp.kind);
     // A configured alias remains authoritative even when its spelling overlaps
     // a workspace package. Workspace targets use the graph's visible projection.
     let resolved = classification

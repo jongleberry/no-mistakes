@@ -62,5 +62,74 @@ fn resolve_specifier_rejects_unprefixed_subpath_without_exports() {
     }]);
 
     assert_eq!(map.resolve_specifier("@x/api"), None);
-    assert_eq!(map.packages[0].resolve_subpath("src/public", None), None);
+    assert_eq!(
+        map.packages[0].resolve_subpath_for_load("src/public", None, WorkspaceLoadKind::Import),
+        None
+    );
+}
+
+#[test]
+fn conditional_exports_select_the_runtime_load_condition() {
+    let exports = serde_json::json!({
+        ".": {
+            "import": "./esm.mjs",
+            "require": "./cjs.cjs"
+        },
+        "./dual": {
+            "import": "./dual.mjs",
+            "require": "./dual.cjs"
+        }
+    });
+
+    assert_eq!(
+        exports_to_entry_path_for_load(&exports, WorkspaceLoadKind::Import),
+        Some("./esm.mjs".to_string())
+    );
+    assert_eq!(
+        exports_to_entry_path_for_load(&exports, WorkspaceLoadKind::Require),
+        Some("./cjs.cjs".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(&exports, "./dual", WorkspaceLoadKind::Import),
+        Some("./dual.mjs".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(&exports, "./dual", WorkspaceLoadKind::Require),
+        Some("./dual.cjs".to_string())
+    );
+}
+
+#[test]
+fn import_kinds_map_to_their_module_load_condition() {
+    assert_eq!(
+        WorkspaceLoadKind::from(no_mistakes_ts_facts::extract::ImportKind::Require),
+        WorkspaceLoadKind::Require
+    );
+    assert_eq!(
+        WorkspaceLoadKind::from(no_mistakes_ts_facts::extract::ImportKind::RequireResolve),
+        WorkspaceLoadKind::Require
+    );
+    for kind in [
+        no_mistakes_ts_facts::extract::ImportKind::Static,
+        no_mistakes_ts_facts::extract::ImportKind::Type,
+        no_mistakes_ts_facts::extract::ImportKind::Dynamic,
+    ] {
+        assert_eq!(WorkspaceLoadKind::from(kind), WorkspaceLoadKind::Import);
+    }
+}
+
+#[test]
+fn root_entry_remains_a_fallback_when_exports_has_no_root_target() {
+    let package = WorkspacePackage {
+        name: "@x/api".to_string(),
+        dir: PathBuf::from("/repo/packages/api"),
+        entry: Some(PathBuf::from("/repo/packages/api/index.mts")),
+        exports: Some(serde_json::json!({"./feature": "./feature.mts"})),
+        imports: None,
+    };
+
+    assert_eq!(
+        package.root_base_for_load(WorkspaceLoadKind::Require),
+        Some(PathBuf::from("/repo/packages/api/index.mts"))
+    );
 }

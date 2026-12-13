@@ -51,21 +51,30 @@ impl WorkspaceMap {
 
     /// Resolve a bare workspace import specifier to the package entry or an exported subpath.
     pub fn resolve_specifier(&self, specifier: &str) -> Option<PathBuf> {
-        self.resolve_specifier_inner(specifier, None)
+        self.resolve_specifier_for_load(specifier, WorkspaceLoadKind::Import)
     }
+
+    pub fn resolve_specifier_for_load(
+        &self,
+        specifier: &str,
+        load: WorkspaceLoadKind,
+    ) -> Option<PathBuf> {
+        self.resolve_specifier_inner(specifier, None, load)
+    }
+
     fn resolve_specifier_inner(
         &self,
         specifier: &str,
         visible_files: Option<&dyn VisiblePathLookup>,
+        load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
         let (name, subpath) = package_name_and_subpath(specifier)?;
         let package = self.package_by_name(&name)?;
-        if subpath.is_none() {
-            return package.entry.clone().filter(|entry| {
-                visible_files.is_none_or(|visible| visible.contains_visible(&normalize_path(entry)))
-            });
+        if let Some(subpath) = subpath {
+            return package.resolve_subpath_for_load(&subpath, visible_files, load);
         }
-        package.resolve_subpath(subpath.as_deref()?, visible_files)
+        let base = package.root_base_for_load(load)?;
+        resolve_workspace_path(&base, visible_files)
     }
 
     /// Resolve a package specifier from the importing file's package context.
@@ -74,7 +83,16 @@ impl WorkspaceMap {
         specifier: &str,
         importing_file: &Path,
     ) -> Option<PathBuf> {
-        self.resolve_specifier_from_inner(specifier, importing_file, None)
+        self.resolve_specifier_from_for_load(specifier, importing_file, WorkspaceLoadKind::Import)
+    }
+
+    pub fn resolve_specifier_from_for_load(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        load: WorkspaceLoadKind,
+    ) -> Option<PathBuf> {
+        self.resolve_specifier_from_inner(specifier, importing_file, None, load)
     }
 
     pub fn resolve_specifier_from_file_visible(
@@ -83,19 +101,36 @@ impl WorkspaceMap {
         importing_file: &Path,
         visible_files: &dyn VisiblePathLookup,
     ) -> Option<PathBuf> {
-        self.resolve_specifier_from_inner(specifier, importing_file, Some(visible_files))
+        self.resolve_specifier_from_file_visible_for_load(
+            specifier,
+            importing_file,
+            visible_files,
+            WorkspaceLoadKind::Import,
+        )
     }
+
+    pub fn resolve_specifier_from_file_visible_for_load(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        visible_files: &dyn VisiblePathLookup,
+        load: WorkspaceLoadKind,
+    ) -> Option<PathBuf> {
+        self.resolve_specifier_from_inner(specifier, importing_file, Some(visible_files), load)
+    }
+
     fn resolve_specifier_from_inner(
         &self,
         specifier: &str,
         importing_file: &Path,
         visible_files: Option<&dyn VisiblePathLookup>,
+        load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
         if specifier.starts_with('#') {
             let package = self.nearest_package(importing_file)?;
-            return package.resolve_import(specifier, visible_files);
+            return package.resolve_import_for_load(specifier, visible_files, load);
         }
-        self.resolve_specifier_inner(specifier, visible_files)
+        self.resolve_specifier_inner(specifier, visible_files, load)
     }
 
     fn nearest_package(&self, importing_file: &Path) -> Option<&WorkspacePackage> {

@@ -114,24 +114,6 @@ impl<'a> ScopedImportResolver<'a> {
         self.resolver_for(importing_file)
             .resolution_candidates(specifier, importing_file)
     }
-    pub fn classify_import(
-        &self,
-        specifier: &str,
-        importing_file: &ScopedPath,
-        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
-        visible_files: &dyn VisiblePathLookup,
-    ) -> ImportClassification {
-        if let Some(resolver) = self.fixed_resolver_for(importing_file) {
-            return resolver.classify_import(specifier, importing_file, workspace, visible_files);
-        }
-        self.resolver_for(importing_file).classify_import(
-            specifier,
-            importing_file,
-            workspace,
-            visible_files,
-        )
-    }
-
     fn resolver_for(&self, importing_file: &ScopedPath) -> ImportResolver<'_> {
         let selection = self.importer_selection(importing_file);
         let (config, module_resolution, identity) = self.catalog.resolver_scope_at(selection);

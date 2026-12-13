@@ -1290,6 +1290,146 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
       ]
     }
   ],
+  "packages/lamp/boot.cjs": [
+    {
+      "test_file": "tests/both-dual-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.cjs",
+          "path": [
+            "packages/lamp/boot.cjs",
+            "src/both-dual.cjs",
+            "src/both-dual-barrel.ts",
+            "tests/both-dual-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/both-dual-label.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/require-dual-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.cjs",
+          "path": [
+            "packages/lamp/boot.cjs",
+            "src/require-dual.cjs",
+            "src/require-dual-barrel.ts",
+            "tests/require-dual-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/require-dual-label.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "packages/lamp/boot.mjs": [
+    {
+      "test_file": "tests/both-dual-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.mjs",
+          "path": [
+            "packages/lamp/boot.mjs",
+            "src/both-dual.cjs",
+            "src/both-dual-barrel.ts",
+            "tests/both-dual-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/both-dual-label.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/import-dual-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.mjs",
+          "path": [
+            "packages/lamp/boot.mjs",
+            "src/import-dual.ts",
+            "src/import-dual-barrel.ts",
+            "tests/import-dual-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/import-dual-label.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
   "packages/lamp/setting.ts": [
     {
       "test_file": "tests/lazy.test.ts",

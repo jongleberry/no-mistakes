@@ -1,7 +1,7 @@
 //! Where an unsafe import or reference sits. The consumed-file set is unchanged.
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution, VisiblePathLookup};
-use crate::codebase::ts_source::module_facts::arguments::PathProvenance;
-use crate::codebase::ts_source::module_facts::arguments::RouteKind;
+use crate::codebase::ts_source::module_facts::arguments::{PathProvenance, RouteKind};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::{Path, PathBuf};
@@ -48,36 +48,6 @@ pub(super) fn note_resolved(
     broad || !matching
 }
 
-/// Line of the import that names `specifier`. Recorded lines survive a dropped source.
-pub(super) fn specifier_line(
-    provenance: &PathProvenance,
-    imports: &[crate::codebase::ts_source::module_facts::ModuleImport],
-    source: &str,
-    specifier: &str,
-) -> u32 {
-    if let Some(line) = provenance.import_lines.get(specifier).copied() {
-        return line;
-    }
-    let from_source = (!source.is_empty()).then(|| {
-        imports
-            .iter()
-            .filter(|import| import.specifier == specifier)
-            .map(|import| {
-                crate::codebase::ts_source::byte_offset_to_line(source, import.span.start as usize)
-            })
-            .min()
-    });
-    from_source.flatten().unwrap_or_else(|| {
-        provenance
-            .route_sites
-            .iter()
-            .filter(|site| site.detail == specifier)
-            .map(|site| site.line)
-            .min()
-            .unwrap_or(1)
-    })
-}
-
 pub(super) fn note_nondirect(
     hits: &mut Vec<RouteHit>,
     file: &Path,
@@ -113,7 +83,13 @@ pub(super) fn note_nondirect(
             else {
                 continue;
             };
-            let class = resolver.classify_import(&import.specifier, file, workspace, visible);
+            let class = resolver.classify_import(
+                &import.specifier,
+                file,
+                workspace,
+                visible,
+                ImportKind::Static,
+            );
             if let Some(target) = class.preferred_path() {
                 push(hits, file, site.start, site.line, site.kind, detail, target);
             }
@@ -192,6 +168,7 @@ pub(super) fn is_import(kind: RouteKind) -> bool {
 
 #[path = "route_hit.rs"]
 mod hit;
+pub(super) use hit::specifier_line;
 use hit::push;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

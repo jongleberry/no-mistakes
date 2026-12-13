@@ -64,6 +64,7 @@ impl CatalogModuleResolver {
             &importer,
             workspace,
             self.universe.shared_normalized_visible().as_ref(),
+            crate::codebase::dependencies::extract::ImportKind::Static,
             Some(&self.classifications),
         );
         CatalogClassification {

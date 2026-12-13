@@ -28,6 +28,7 @@ impl ImportResolution for NoopResolver {
         _: &Path,
         _: &crate::codebase::workspaces::IndexedWorkspaceMap,
         _: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        _: crate::codebase::dependencies::extract::ImportKind,
     ) -> ImportClassification {
         unreachable!("json workspace tests do not classify imports")
     }

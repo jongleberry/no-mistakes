@@ -40,19 +40,37 @@ fn shared_classification_cache_keeps_standard_and_queue_answers_apart() {
 
     assert_eq!(
         queue
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         Some(target.as_path())
     );
     assert_eq!(
         standard
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         None
     );
     assert_eq!(
         queue
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         Some(target.as_path())
     );
@@ -70,13 +88,25 @@ fn shared_classification_cache_keeps_standard_and_queue_answers_apart() {
         .with_shared_cache(&reverse);
     assert_eq!(
         standard_first
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         None
     );
     assert_eq!(
         queue_second
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         Some(target.as_path())
     );
@@ -88,13 +118,25 @@ fn shared_classification_cache_keeps_standard_and_queue_answers_apart() {
         .with_shared_cache(&cache);
     assert_eq!(
         other
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         None
     );
     assert_eq!(
         queue
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         Some(target.as_path())
     );
@@ -112,13 +154,25 @@ fn standalone_queue_facade_reuses_one_classification_without_a_session_interner(
         .with_shared_cache(&cache);
     assert_eq!(
         queue
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         Some(target.as_path())
     );
     assert_eq!(
         queue
-            .classify_import("queues/email", &importer, &workspace, &visible)
+            .classify_import(
+                "queues/email",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         Some(target.as_path())
     );

@@ -12,9 +12,16 @@ pub(crate) type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
     injected: Vec<PathBuf>,
-    records: FxHashMap<String, ImportTargetRecord>,
+    records: FxHashMap<String, SpecifierImportTargets>,
 }
 
+#[derive(Default)]
+struct SpecifierImportTargets {
+    aggregate: Option<ImportTargetRecord>,
+    by_kind: FxHashMap<ImportKind, ImportTargetRecord>,
+}
+
+#[derive(Clone)]
 pub(crate) struct ImportTargetRecord {
     target: ImportTarget,
     // A paths alias can shadow a distinct runtime workspace entry.
@@ -24,7 +31,53 @@ pub(crate) struct ImportTargetRecord {
 
 impl FileImportTargets {
     pub(crate) fn get(&self, specifier: &str) -> Option<&ImportTarget> {
-        self.records.get(specifier).map(|record| &record.target)
+        self.records
+            .get(specifier)
+            .and_then(|records| records.aggregate.as_ref())
+            .map(|record| &record.target)
+    }
+
+    pub(crate) fn get_for_kind(
+        &self,
+        specifier: &str,
+        kind: ImportKind,
+    ) -> Option<&ImportTarget> {
+        self.record_for_kind(specifier, kind)
+            .map(|record| &record.target)
+    }
+
+    pub(crate) fn record_for_kind(
+        &self,
+        specifier: &str,
+        kind: ImportKind,
+    ) -> Option<&ImportTargetRecord> {
+        self.records.get(specifier)?.by_kind.get(&kind)
+    }
+
+    fn merge(&mut self, specifier: String, kind: ImportKind, next: ImportTargetRecord) {
+        let records = self.records.entry(specifier).or_default();
+        match records.by_kind.entry(kind) {
+            std::collections::hash_map::Entry::Occupied(mut entry) => {
+                merge_record(entry.get_mut(), next.clone());
+            }
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                entry.insert(next.clone());
+            }
+        }
+        if let Some(aggregate) = &mut records.aggregate {
+            merge_record(aggregate, next);
+        } else {
+            records.aggregate = Some(next);
+        }
+    }
+}
+
+fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
+    current.workspace_entry = current.workspace_entry.take().or(next.workspace_entry);
+    if current.target == next.target {
+        current.dependency_eligible |= next.dependency_eligible;
+    } else {
+        current.target = ImportTarget::Ambiguous;
     }
 }
 
@@ -60,29 +113,26 @@ impl From<ImportTarget> for ImportTargetRecord {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn merge_import_target(
     map: &mut ImportTargetMap,
     importer: &Path,
     specifier: impl Into<String>,
     next: impl Into<ImportTargetRecord>,
 ) {
-    let next = next.into();
-    let specifier = specifier.into();
-    let specs = &mut map.entry(importer.to_path_buf()).or_default().records;
-    match specs.entry(specifier) {
-        std::collections::hash_map::Entry::Occupied(mut entry) => {
-            let current = entry.get_mut();
-            current.workspace_entry = current.workspace_entry.take().or(next.workspace_entry);
-            if current.target == next.target {
-                current.dependency_eligible |= next.dependency_eligible;
-            } else {
-                current.target = ImportTarget::Ambiguous;
-            }
-        }
-        std::collections::hash_map::Entry::Vacant(entry) => {
-            entry.insert(next);
-        }
-    }
+    merge_import_target_for_kind(map, importer, specifier, ImportKind::Static, next);
+}
+
+pub(crate) fn merge_import_target_for_kind(
+    map: &mut ImportTargetMap,
+    importer: &Path,
+    specifier: impl Into<String>,
+    kind: ImportKind,
+    next: impl Into<ImportTargetRecord>,
+) {
+    map.entry(importer.to_path_buf())
+        .or_default()
+        .merge(specifier.into(), kind, next.into());
 }
 
 impl DepGraph {
@@ -117,14 +167,18 @@ impl DepGraph {
         &self,
     ) -> impl Iterator<Item = (&Path, impl Iterator<Item = (&str, Option<&Path>)>)> {
         self.import_targets.iter().map(|(importer, targets)| {
-            let imports = targets.records.iter().filter_map(|(specifier, record)| {
-                let resolved = match &record.target {
-                    ImportTarget::File(path) if record.dependency_eligible => Some(path.as_path()),
-                    ImportTarget::File(_) => return None,
-                    ImportTarget::Unresolved => None,
-                    ImportTarget::External | ImportTarget::Ambiguous => return None,
-                };
-                Some((specifier.as_str(), resolved))
+            let imports = targets.records.iter().flat_map(|(specifier, records)| {
+                records.by_kind.values().filter_map(|record| {
+                    let resolved = match &record.target {
+                        ImportTarget::File(path) if record.dependency_eligible => {
+                            Some(path.as_path())
+                        }
+                        ImportTarget::File(_) => return None,
+                        ImportTarget::Unresolved => None,
+                        ImportTarget::External | ImportTarget::Ambiguous => return None,
+                    };
+                    Some((specifier.as_str(), resolved))
+                })
             });
             (importer.as_path(), imports)
         })

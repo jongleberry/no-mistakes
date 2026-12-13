@@ -35,6 +35,7 @@ impl ImportResolution for MissingWorkspaceSourceResolver {
         _: &Path,
         _: &crate::codebase::workspaces::IndexedWorkspaceMap,
         _: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        _: crate::codebase::dependencies::extract::ImportKind,
     ) -> ImportClassification {
         unreachable!("workspace export parsing only resolves direct literal requires")
     }

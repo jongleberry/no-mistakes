@@ -35,6 +35,7 @@ impl ImportResolution for DirectProjectResolver {
         _: &Path,
         _: &crate::codebase::workspaces::IndexedWorkspaceMap,
         _: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        _: crate::codebase::dependencies::extract::ImportKind,
     ) -> ImportClassification {
         unreachable!("direct project resolution does not classify imports")
     }
@@ -186,6 +187,7 @@ impl ImportResolution for CountingVisibleResolver {
         _: &Path,
         _: &crate::codebase::workspaces::IndexedWorkspaceMap,
         _: &dyn VisiblePathLookup,
+        _: crate::codebase::dependencies::extract::ImportKind,
     ) -> ImportClassification {
         unreachable!("visible root matching does not classify imports")
     }

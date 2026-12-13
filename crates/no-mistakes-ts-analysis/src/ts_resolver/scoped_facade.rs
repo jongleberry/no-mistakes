@@ -1,3 +1,5 @@
+use no_mistakes_ts_facts::extract::ImportKind;
+
 use super::{ImportClassification, ImportResolver, ResolverVisible, ScopedImportResolver};
 use crate::ts_resolver::VisiblePathLookup;
 use std::collections::BTreeSet;
@@ -27,6 +29,7 @@ pub trait ImportResolverFacade: Sync {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
     ) -> ImportClassification;
 
     /// True when a tsconfig `paths` pattern matches `specifier`.
@@ -59,8 +62,16 @@ impl<'a> ImportResolverFacade for ImportResolver<'a> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
     ) -> ImportClassification {
-        ImportResolver::classify_import(self, specifier, importing_file, workspace, visible_files)
+        ImportResolver::classify_import(
+            self,
+            specifier,
+            importing_file,
+            workspace,
+            visible_files,
+            kind,
+        )
     }
 
     fn matches_paths_alias(&self, specifier: &str, _importing_file: &Path) -> bool {
@@ -87,6 +98,7 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
     ) -> ImportClassification {
         ScopedImportResolver::classify_import(
             self,
@@ -94,6 +106,7 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
             importing_file,
             workspace,
             visible_files,
+            kind,
         )
     }
 
@@ -162,9 +175,10 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
     ) -> ImportClassification {
         self.inner
-            .classify_import(specifier, importing_file, workspace, visible_files)
+            .classify_import(specifier, importing_file, workspace, visible_files, kind)
     }
 
     fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {

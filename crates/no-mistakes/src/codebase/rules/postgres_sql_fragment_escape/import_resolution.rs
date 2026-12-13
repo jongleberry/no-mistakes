@@ -54,7 +54,13 @@ impl FragmentResolver for FragmentImportResolution<'_> {
         self.session
             .record_work("postgres_sql_fragment_escape.module_candidates", 1);
         let classification =
-            resolver.classify_import(specifier, importer, self.workspace, &self.files);
+            resolver.classify_import(
+                specifier,
+                importer,
+                self.workspace,
+                &self.files,
+                crate::codebase::dependencies::extract::ImportKind::Static,
+            );
         if classification.is_unresolved_external()
             && !alias
             && !specifier.starts_with('.')

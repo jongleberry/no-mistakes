@@ -1,3 +1,25 @@
+
+fn selected_for_changed_files(changed_files: &[&str]) -> Vec<String> {
+    let plan = tests_plan_json_impl(crate::options::test_json_arg(
+        json!({
+            "root": fixture_root("vitest-barrel-initialization"),
+            "framework": "vitest",
+            "environment": "pullRequest",
+            "changedFiles": changed_files
+        })
+        .to_string(),
+    ))
+    .unwrap();
+    let plan: serde_json::Value = serde_json::from_str(&plan).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    plan["groups"][0]["selected"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|path| path.as_str().unwrap().to_owned())
+        .collect()
+}
+
 #[test]
 fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
     let plan = tests_plan_json_impl(crate::options::test_json_arg(
@@ -7,6 +29,8 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
             "environment": "pullRequest",
             "changedFiles": [
                 "packages/lamp/boot.ts",
+                "packages/lamp/boot.cjs",
+                "packages/lamp/boot.mjs",
                 "packages/lamp/install.ts",
                 "src/config.json",
                 "src/local-boot.ts",
@@ -27,8 +51,10 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
         json!([
             "tests/active.test.ts",
             "tests/asset.test.ts",
+            "tests/both-dual-label.test.ts",
             "tests/chained.test.ts",
             "tests/immediate.test.ts",
+            "tests/import-dual-label.test.ts",
             "tests/inline.test.ts",
             "tests/invoked.test.ts",
             "tests/lazy.test.ts",
@@ -38,6 +64,7 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
             "tests/local-require.test.ts",
             "tests/meter.test.ts",
             "tests/registered.test.ts",
+            "tests/require-dual-label.test.ts",
             "tests/resource.test.ts",
             "tests/standby.test.ts",
             "tests/started.test.ts",
@@ -111,4 +138,22 @@ fn tests_plan_json_distinguishes_vitest_data_and_initialization() {
             "{changed} with {config}"
         );
     }
+}
+
+#[test]
+fn tests_plan_json_selects_dual_workspace_entries_by_load_kind() {
+    assert_eq!(
+        selected_for_changed_files(&["packages/lamp/boot.cjs"]),
+        vec![
+            "tests/both-dual-label.test.ts".to_owned(),
+            "tests/require-dual-label.test.ts".to_owned(),
+        ]
+    );
+    assert_eq!(
+        selected_for_changed_files(&["packages/lamp/boot.mjs"]),
+        vec![
+            "tests/both-dual-label.test.ts".to_owned(),
+            "tests/import-dual-label.test.ts".to_owned(),
+        ]
+    );
 }

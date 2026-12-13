@@ -68,9 +68,12 @@ fn import_target_with_graph_files(
         };
         return Some((NodeId::file_in(interner, target), edge_kind));
     }
-    if let Some(target) =
-        workspace.resolve_specifier_from_file_visible(specifier, path, graph_files)
-    {
+    if let Some(target) = workspace.resolve_specifier_from_file_visible_for_load(
+        specifier,
+        path,
+        graph_files,
+        crate::codebase::workspace_resolution::WorkspaceLoadKind::from(kind),
+    ) {
         let target = graph_files.visible_path(&target)?;
         let edge_kind = match kind {
             ImportKind::Type => EdgeKind::WorkspaceTypeImport,

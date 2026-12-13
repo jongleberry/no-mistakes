@@ -65,7 +65,13 @@ fn flow_and_graph_share_classifications_for_the_same_visible_imports() {
         Some(cache),
         session.as_ref(),
     );
-    let target = graph.classify_import(specifier, &importer, &workspace, &graph_files);
+    let target = graph.classify_import(
+        specifier,
+        &importer,
+        &workspace,
+        &graph_files,
+        crate::codebase::dependencies::extract::ImportKind::Static,
+    );
     assert_eq!(target.preferred_path(), Some(support.as_path()));
     assert_eq!(cache.request_count(), 2);
     assert_eq!(cache.classification_count(), 1);

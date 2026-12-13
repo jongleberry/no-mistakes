@@ -33,7 +33,13 @@ impl SymbolIndex {
 
                     for ni in &symbols.imports {
                         if let Some(target) = resolver
-                            .classify_import(&ni.source, path, workspace, graph_files)
+                            .classify_import(
+                                &ni.source,
+                                path,
+                                workspace,
+                                graph_files,
+                                crate::codebase::dependencies::extract::ImportKind::Static,
+                            )
                             .preferred_path()
                             .and_then(|target| graph_files.visible_path(target))
                         {
@@ -53,7 +59,13 @@ impl SymbolIndex {
                         } = &exp.kind
                         {
                             if let Some(target) = resolver
-                                .classify_import(source, path, workspace, graph_files)
+                                .classify_import(
+                                    source,
+                                    path,
+                                    workspace,
+                                    graph_files,
+                                    crate::codebase::dependencies::extract::ImportKind::Static,
+                                )
                                 .preferred_path()
                                 .and_then(|target| graph_files.visible_path(target))
                             {

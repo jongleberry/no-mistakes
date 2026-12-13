@@ -37,6 +37,7 @@ impl ImportResolution for CountingResolver {
         _: &Path,
         _: &IndexedWorkspaceMap,
         _: &dyn VisiblePathLookup,
+        _: crate::codebase::dependencies::extract::ImportKind,
     ) -> ImportClassification {
         ImportClassification::unresolved()
     }

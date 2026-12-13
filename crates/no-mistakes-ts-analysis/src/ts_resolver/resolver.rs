@@ -81,6 +81,7 @@ struct ClassificationKey {
     importing_file: Arc<Path>,
     specifier: Arc<str>,
     policy: ClassificationPolicy,
+    load: crate::workspace_resolution::WorkspaceLoadKind,
 }
 
 pub type ResolverResultCache =

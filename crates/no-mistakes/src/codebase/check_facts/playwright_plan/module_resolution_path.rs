@@ -57,8 +57,13 @@ pub(super) fn identity_from_resolver(
     visible_files: &PathSet,
     remapper: &crate::codebase::ts_source::FrozenPathRemapper,
 ) -> Option<ModuleIdentity> {
-    let classification =
-        resolver.classify_import(specifier, importing_file, workspace, visible_files);
+    let classification = resolver.classify_import(
+        specifier,
+        importing_file,
+        workspace,
+        visible_files,
+        crate::codebase::dependencies::extract::ImportKind::Static,
+    );
     if let Some(path) = classification.preferred_path() {
         return remapper.remap(path).map(ModuleIdentity::Path);
     }

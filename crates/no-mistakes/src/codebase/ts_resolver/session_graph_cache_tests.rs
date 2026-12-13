@@ -25,10 +25,22 @@ fn graph_classification_reuses_the_exact_domains_session_import_table() {
     let graph = ScopedImportResolver::new_in_session(&catalog, &visible, &session)
         .with_shared_cache(&graph_cache);
     let workspace = crate::codebase::workspaces::IndexedWorkspaceMap::default();
-    let known = graph.classify_import("@runtime/value", &importer, &workspace, &visible);
+    let known = graph.classify_import(
+        "@runtime/value",
+        &importer,
+        &workspace,
+        &visible,
+        crate::codebase::dependencies::extract::ImportKind::Static,
+    );
     assert_eq!(known.resolver_path(), Some(target.as_path()));
     assert!(graph
-        .classify_import("@runtime/missing", &importer, &workspace, &visible)
+        .classify_import(
+            "@runtime/missing",
+            &importer,
+            &workspace,
+            &visible,
+            crate::codebase::dependencies::extract::ImportKind::Static
+        )
         .resolver_path()
         .is_none());
     assert_eq!(observer.snapshot().work["resolver.computations"], 2);
@@ -94,7 +106,13 @@ fn adaptive_queue_projection_keeps_shared_graph_classification_after_policy_sele
     let workspace = crate::codebase::workspaces::IndexedWorkspaceMap::default();
     assert_eq!(
         graph
-            .classify_import("@runtime/value", &importer, &workspace, &visible)
+            .classify_import(
+                "@runtime/value",
+                &importer,
+                &workspace,
+                &visible,
+                crate::codebase::dependencies::extract::ImportKind::Static
+            )
             .resolver_path(),
         Some(target.as_path())
     );

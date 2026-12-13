@@ -117,8 +117,13 @@ fn import_neighbors_from_facts(
             else {
                 return vec![];
             };
-            let classification =
-                resolver.classify_import(&imp.specifier, path, workspace, visibility.lookup());
+            let classification = resolver.classify_import(
+                &imp.specifier,
+                path,
+                workspace,
+                visibility.lookup(),
+                imp.kind,
+            );
             let resolver_target = classification
                 .resolver_path()
                 .and_then(|target| visibility.visible_path(target));

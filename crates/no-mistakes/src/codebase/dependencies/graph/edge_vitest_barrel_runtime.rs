@@ -38,7 +38,7 @@ fn merge_vitest_barrel_runtime(
                     if call.computed || call.receiver != VitestReceiver::Direct {
                         return None;
                     }
-                    let ImportTarget::File(target) = targets.get(call.specifier)? else {
+                    let ImportTarget::File(target) = targets.get_for_kind(call.specifier, ImportKind::Dynamic)? else {
                         return None;
                     };
                     let barrel = FileNode::new(inputs.interner.intern_path(target));
@@ -76,7 +76,7 @@ fn eager_vitest_imports(
                     {
                         return None;
                     }
-                    let record = targets.records.get(&import.specifier)?;
+                    let record = targets.record_for_kind(&import.specifier, import.kind)?;
                     let ImportTarget::File(target) = &record.target else {
                         return None;
                     };

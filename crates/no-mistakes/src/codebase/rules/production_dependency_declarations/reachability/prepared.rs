@@ -22,8 +22,8 @@ impl PreparedReachability {
         // Ordinary DepGraph imports use tsconfig catalogs, extension rewrites,
         // and workspace membership. This rule's manually scoped workspace and
         // literal extension priority differ, so those edges cannot substitute.
-        // Resolve each distinct (source, specifier) once, retaining typed edges
-        // in the canonical EdgeIndex shape instead of a second adjacency map.
+        // Resolve each distinct (source, specifier, load kind) once, retaining
+        // typed edges in the canonical EdgeIndex shape instead of a second adjacency map.
         let mut resolved = ctx
             .imports_by_file
             .par_iter()
@@ -38,12 +38,23 @@ impl PreparedReachability {
                         ImportKind::RequireResolve => EdgeKind::RequireResolve,
                         ImportKind::Type => continue,
                     };
-                    let target = targets.entry(import.specifier.as_str()).or_insert_with(|| {
-                        if let Some(observer) = sources.observer() {
-                            observer.increment("production_dependencies.resolutions", 1);
-                        }
-                        resolve_target(ctx.workspace, file, &import.specifier, ctx.visible)
-                    });
+                    let load = crate::codebase::workspace_resolution::WorkspaceLoadKind::from(
+                        import.kind,
+                    );
+                    let target = targets
+                        .entry((import.specifier.as_str(), load))
+                        .or_insert_with(|| {
+                            if let Some(observer) = sources.observer() {
+                                observer.increment("production_dependencies.resolutions", 1);
+                            }
+                            resolve_target(
+                                ctx.workspace,
+                                file,
+                                &import.specifier,
+                                load,
+                                ctx.visible,
+                            )
+                        });
                     if let Some(target) = target {
                         edges.push(CanonicalEdge::new(file.clone(), target.clone(), kind));
                     }

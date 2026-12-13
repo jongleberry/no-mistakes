@@ -55,7 +55,12 @@ fn workspace_specifiers_resolve_last_and_the_rest_is_delegated() {
         inner.resolution_candidates("./local", &importer)
     );
     let classified = ImportResolverFacade::classify_import(
-        &resolver, "./local", &importer, &workspace, &visible,
+        &resolver,
+        "./local",
+        &importer,
+        &workspace,
+        &visible,
+        crate::codebase::dependencies::extract::ImportKind::Static,
     );
     assert_eq!(classified.resolver_path(), Some(sibling.as_path()));
     // Empty paths: the wrapper asks the inner resolver, which owns no alias.

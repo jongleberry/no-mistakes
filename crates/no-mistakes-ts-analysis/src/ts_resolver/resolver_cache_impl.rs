@@ -5,8 +5,16 @@ impl<'a> ImportResolver<'a> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn crate::ts_resolver::VisiblePathLookup,
+        kind: ImportKind,
     ) -> ImportClassification {
-        self.classify_with_cache(specifier, importing_file, workspace, visible_files, self.shared_cache)
+        self.classify_with_cache(
+            specifier,
+            importing_file,
+            workspace,
+            visible_files,
+            kind,
+            self.shared_cache,
+        )
     }
 
     /// Reuse a caller-provided classification table for identical resolver inputs.
@@ -16,15 +24,18 @@ impl<'a> ImportResolver<'a> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn crate::ts_resolver::VisiblePathLookup,
+        kind: ImportKind,
         cache: Option<&ImportResolutionCache>,
     ) -> ImportClassification {
-        let key = self.classification_key(specifier, importing_file);
+        let load = crate::workspace_resolution::WorkspaceLoadKind::from(kind);
+        let key = self.classification_key(specifier, importing_file, load);
         let classify = || {
             let resolver_target = self.resolve(specifier, importing_file);
-            let workspace_target = workspace.resolve_specifier_from_file_visible(
+            let workspace_target = workspace.resolve_specifier_from_file_visible_for_load(
                 specifier,
                 importing_file,
                 visible_files,
+                load,
             );
             let workspace_recognized = workspace_target.is_some()
                 || workspace.recognizes_specifier_from(specifier, importing_file);
@@ -92,7 +103,12 @@ impl<'a> ImportResolver<'a> {
         }
     }
 
-    fn classification_key(&self, specifier: &str, importing_file: &Path) -> ClassificationKey {
+    fn classification_key(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        load: crate::workspace_resolution::WorkspaceLoadKind,
+    ) -> ClassificationKey {
         let ResolveKey {
             importing_file,
             specifier,
@@ -110,6 +126,7 @@ impl<'a> ImportResolver<'a> {
             importing_file,
             specifier,
             policy,
+            load,
         }
     }
 

@@ -101,12 +101,13 @@ fn resolve_target(
     workspace: &WorkspaceMap,
     file: &Path,
     import_specifier: &str,
+    load: crate::codebase::workspace_resolution::WorkspaceLoadKind,
     visible: &crate::fx::PathSet,
 ) -> Option<PathBuf> {
     if specifier::is_relative(import_specifier) {
         resolve_relative(file, import_specifier, visible)
     } else {
-        workspace.resolve_specifier_from_file_visible(import_specifier, file, visible)
+        workspace.resolve_specifier_from_file_visible_for_load(import_specifier, file, visible, load)
     }
 }
 

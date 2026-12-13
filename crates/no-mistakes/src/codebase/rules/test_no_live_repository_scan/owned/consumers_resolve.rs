@@ -91,7 +91,13 @@ pub(super) fn note_dropped(consumed: &mut Consumed, file: &Path, facts: &TsFileF
 fn choose(gate: &Gate<'_>, file: &Path, specifier: &str) -> Choice {
     let class = gate
         .resolver
-        .classify_import(specifier, file, gate.workspace, gate.visible);
+        .classify_import(
+            specifier,
+            file,
+            gate.workspace,
+            gate.visible,
+            crate::codebase::dependencies::extract::ImportKind::Static,
+        );
     if let Some(target) = class.preferred_path() {
         return Choice::Follow(target.to_path_buf());
     }

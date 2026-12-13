@@ -81,7 +81,20 @@ impl IndexedWorkspaceMap {
         specifier: &str,
         visible_files: &dyn VisiblePathLookup,
     ) -> Option<PathBuf> {
-        self.resolve_specifier_inner(specifier, None, Some(visible_files))
+        self.resolve_specifier_from_visible_for_load(
+            specifier,
+            visible_files,
+            WorkspaceLoadKind::Import,
+        )
+    }
+
+    pub fn resolve_specifier_from_visible_for_load(
+        &self,
+        specifier: &str,
+        visible_files: &dyn VisiblePathLookup,
+        load: WorkspaceLoadKind,
+    ) -> Option<PathBuf> {
+        self.resolve_specifier_inner(specifier, None, Some(visible_files), load)
     }
 
     pub fn resolve_specifier_from_file_visible(
@@ -90,7 +103,22 @@ impl IndexedWorkspaceMap {
         importing_file: &Path,
         visible_files: &dyn VisiblePathLookup,
     ) -> Option<PathBuf> {
-        self.resolve_specifier_inner(specifier, Some(importing_file), Some(visible_files))
+        self.resolve_specifier_from_file_visible_for_load(
+            specifier,
+            importing_file,
+            visible_files,
+            WorkspaceLoadKind::Import,
+        )
+    }
+
+    pub fn resolve_specifier_from_file_visible_for_load(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        visible_files: &dyn VisiblePathLookup,
+        load: WorkspaceLoadKind,
+    ) -> Option<PathBuf> {
+        self.resolve_specifier_inner(specifier, Some(importing_file), Some(visible_files), load)
     }
 
     pub fn recognizes_specifier_from(&self, specifier: &str, importing_file: &Path) -> bool {
@@ -111,39 +139,14 @@ impl IndexedWorkspaceMap {
         specifier: &str,
         importing_file: Option<&Path>,
         visible_files: Option<&dyn VisiblePathLookup>,
+        load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
         self.resolve_specifier_matching(
             specifier,
             importing_file,
             |base| resolve_workspace_path(base, visible_files),
-            |entry| {
-                visible_files.is_none_or(|visible| visible.contains_visible(&normalize_path(entry)))
-            },
+            load,
         )
-    }
-
-    pub(crate) fn visit_candidates_before_target(
-        &self,
-        specifier: &str,
-        importing_file: &Path,
-        target: &Path,
-        visible_files: &dyn VisiblePathLookup,
-        mut visit: impl FnMut(&Path),
-    ) {
-        self.resolve_specifier_matching(
-            specifier,
-            Some(importing_file),
-            |base| {
-                try_resolve_matching(base, |_| true, |candidate| {
-                    if candidate == target || visible_files.contains_visible(candidate) {
-                        return true;
-                    }
-                    visit(candidate);
-                    false
-                })
-            },
-            |_| false,
-        );
     }
 
     fn resolve_specifier_matching(
@@ -151,22 +154,21 @@ impl IndexedWorkspaceMap {
         specifier: &str,
         importing_file: Option<&Path>,
         resolve_path: impl FnOnce(&Path) -> Option<PathBuf>,
-        accepts_entry: impl FnOnce(&Path) -> bool,
+        load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
         if specifier.starts_with("#") {
             let base = self
                 .nearest_package(importing_file?)?
-                .import_base(specifier)?;
+                .import_base_for_load(specifier, load)?;
             return resolve_path(&base);
         }
         let (name, subpath) = package_name_and_subpath(specifier)?;
         let package = self.package_by_name(&name)?;
-        if let Some(subpath) = subpath {
-            resolve_path(&package.subpath_base(&subpath)?)
-        } else {
-            let entry = package.entry.as_ref()?;
-            accepts_entry(entry).then(|| entry.clone())
-        }
+        let base = match subpath {
+            Some(subpath) => package.subpath_base_for_load(&subpath, load)?,
+            None => package.root_base_for_load(load)?,
+        };
+        resolve_path(&base)
     }
 
     pub fn nearest_package(&self, importing_file: &Path) -> Option<&WorkspacePackage> {

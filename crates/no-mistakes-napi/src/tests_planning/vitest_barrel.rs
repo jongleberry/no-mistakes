@@ -58,6 +58,7 @@ fn tests_plan_json_distinguishes_vitest_data_and_initialization() {
     for (changed, config, expected) in [
         ("src/standby.txt", ".no-mistakes.yml", json!([])),
         ("src/unused-panel.txt", ".no-mistakes.yml", json!([])),
+        ("src/unused-panel-method.txt", ".no-mistakes.yml", json!([])),
         (
             "src/panel.txt",
             ".no-mistakes.yml",
@@ -65,6 +66,11 @@ fn tests_plan_json_distinguishes_vitest_data_and_initialization() {
         ),
         (
             "src/panel-helper.txt",
+            ".no-mistakes.yml",
+            json!(["tests/panel.test.ts"]),
+        ),
+        (
+            "src/panel-dynamic.txt",
             ".no-mistakes.yml",
             json!(["tests/panel.test.ts"]),
         ),

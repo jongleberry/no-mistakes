@@ -5,6 +5,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
 {
   "src/standby.txt": [],
   "src/unused-panel.txt": [],
+  "src/unused-panel-method.txt": [],
   "src/base.txt": [
     {
       "test_file": "tests/panel.test.ts",
@@ -30,7 +31,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
               "call_sites": [
                 {
                   "call_kind": "read-file-sync",
-                  "line": 22
+                  "line": 31
                 }
               ]
             },
@@ -271,6 +272,56 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
                 {
                   "call_kind": "read-file-sync",
                   "line": 4
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/panel-dynamic.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/panel-dynamic.txt",
+          "path": [
+            "src/panel-dynamic.txt",
+            "src/panels.ts",
+            "src/display.ts#Child",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 14
                 }
               ]
             },

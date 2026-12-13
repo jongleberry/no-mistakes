@@ -153,6 +153,7 @@ include!("edge_queue_processors.rs");
 include!("edge_playwright_http_process.rs");
 include!("edge_react.rs");
 include!("edge_resources.rs");
+include!("edge_resource_reachability.rs");
 include!("edge_resource_resolution.rs");
 include!("edge_dotnet_scope.rs");
 include!("edge_dotnet.rs");

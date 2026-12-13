@@ -40,21 +40,11 @@ fn collect_timed_resource_edges(
             if file_facts.resource_calls.is_empty() && file_facts.resource_diagnostics.is_empty() {
                 return (Vec::new(), Vec::new());
             }
-            let reachable = import_scopes(file_facts, ImportRoots::Dependency);
-            // Keep export/factory reach separate from `reachable` so unresolved
-            // initializer calls inside factory-constructed classes stay local
-            // instead of unlocking unused classes, while statically reached
-            // constructor helpers remain included for reads and diagnostics.
-            let exported_reachable = import_scopes(file_facts, ImportRoots::Exported);
+            let reachability = ResourceReachability::new(file_facts);
             let diagnostics = file_facts
                 .resource_diagnostics
                 .iter()
-                .filter(|diagnostic| {
-                    diagnostic
-                        .function_scope_id
-                        .is_some_and(|id| exported_reachable.contains(&id))
-                        || resource_diagnostic_is_reachable(diagnostic, file_facts, &reachable)
-                })
+                .filter(|diagnostic| reachability.allows_diagnostic(diagnostic))
                 .map(|diagnostic| ResourceGraphDiagnostic {
                     consumer: consumer.clone(),
                     kind: diagnostic.kind,
@@ -65,11 +55,7 @@ fn collect_timed_resource_edges(
             let calls = file_facts
                 .resource_calls
                 .iter()
-                .filter(|call| {
-                    call.function_scope_id
-                        .is_some_and(|id| exported_reachable.contains(&id))
-                        || resource_is_reachable(call, file_facts, &reachable)
-                })
+                .filter(|call| reachability.allows_call(call))
                 .map(|call| ResolvedResourceCall {
                     consumer: consumer.clone(),
                     eager: trace_initialization

@@ -163,9 +163,15 @@ fn table_shape_view_gaps_and_same_owner_subjects_stay_distinct() {
         .fingerprint
         .clone()
     };
-    let v1 = gap("public.a", "write-only columns cannot be checked");
-    let v1_reworded = gap("public.a", "different prose wording");
-    let v2 = gap("public.b", "write-only columns cannot be checked");
+    let v1 = gap(
+        "public.\"first view\"",
+        "write-only columns cannot be checked",
+    );
+    let v1_reworded = gap("public.\"first view\"", "different prose wording");
+    let v2 = gap(
+        "public.\"second view\"",
+        "write-only columns cannot be checked",
+    );
     assert_eq!(fp(&v1), fp(&v1_reworded));
     assert_ne!(fp(&v1), fp(&v2));
 

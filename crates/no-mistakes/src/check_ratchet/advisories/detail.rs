@@ -85,6 +85,10 @@ fn table_shape_object_identity<'a>(file: &str, message: &'a str) -> Option<&'a s
     let rest = message.strip_prefix(file)?.strip_prefix(": ")?;
     let (object, _) = rest.split_once(": ")?;
     let (kind, name) = object.split_once(':')?;
-    (!kind.is_empty() && !name.is_empty() && !object.contains(char::is_whitespace))
-        .then_some(object)
+    (!kind.is_empty()
+        && kind
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
+        && !name.is_empty())
+    .then_some(object)
 }

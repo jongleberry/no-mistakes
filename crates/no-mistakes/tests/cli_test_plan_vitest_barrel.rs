@@ -117,8 +117,10 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
     ][..];
     let cases: &[(&str, &[&str])] = &[
         ("src/standby.txt", &[]),
+        ("src/unused-panel.txt", &[]),
         ("src/base.txt", &["tests/panel.test.ts"]),
         ("src/named.json", display),
+        ("src/palette.json", &["tests/theme.test.ts"]),
         ("src/panel.txt", &["tests/panel.test.ts"]),
         ("src/installed.txt", display),
         ("src/key.txt", display),

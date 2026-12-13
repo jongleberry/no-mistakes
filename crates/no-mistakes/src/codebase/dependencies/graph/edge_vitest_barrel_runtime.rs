@@ -166,14 +166,19 @@ impl DepGraph {
                     matches!(self.import_target(path.as_ref(), specifier),
                     Some(ImportTarget::File(target)) if target.as_path() == file.as_ref())
                 };
-                !module
-                    .imports
-                    .iter()
-                    .any(|import| import.re_export && targets_json(&import.specifier))
-                    && !module.imported_bindings.iter().any(|binding| {
-                        binding.kind != ImportedBindingKind::Default
-                            && targets_json(&binding.specifier)
-                    })
+                !module.imports.iter().any(|import| {
+                    import.re_export
+                        && import.kind != ImportKind::Type
+                        && targets_json(&import.specifier)
+                }) && !module.imported_bindings.iter().any(|binding| {
+                    !binding.is_type_only
+                        && !matches!(
+                            (binding.kind, binding.imported.as_str()),
+                            (ImportedBindingKind::Default, _)
+                                | (ImportedBindingKind::Named, "default")
+                        )
+                        && targets_json(&binding.specifier)
+                })
             })
     }
 }

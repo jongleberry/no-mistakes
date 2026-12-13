@@ -4,6 +4,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
 ---
 {
   "src/standby.txt": [],
+  "src/unused-panel.txt": [],
   "src/base.txt": [
     {
       "test_file": "tests/panel.test.ts",
@@ -29,7 +30,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
               "call_sites": [
                 {
                   "call_kind": "read-file-sync",
-                  "line": 12
+                  "line": 17
                 }
               ]
             },
@@ -132,7 +133,43 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           "path": [
             "src/named.json",
             "src/theme.ts",
-            "src/display.ts#getTheme",
+            "src/display.ts#getPalette",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/palette.json": [
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/palette.json",
+          "path": [
+            "src/palette.json",
+            "src/theme.ts",
+            "src/display.ts#getPalette",
             "tests/theme.test.ts"
           ],
           "via": [
@@ -183,7 +220,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
               "call_sites": [
                 {
                   "call_kind": "read-file-sync",
-                  "line": 4
+                  "line": 5
                 }
               ]
             },
@@ -802,7 +839,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           "path": [
             "src/theme.json",
             "src/theme.ts",
-            "src/display.ts#getTheme",
+            "src/display.ts#getPalette",
             "tests/theme.test.ts"
           ],
           "via": [

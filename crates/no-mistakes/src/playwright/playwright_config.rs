@@ -5,7 +5,9 @@ mod merge;
 mod parse;
 mod selection;
 mod types;
+mod writes;
 pub(crate) use selection::{load as load_selected, GraphProjects};
+pub(crate) use writes::exclude_written;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

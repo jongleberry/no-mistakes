@@ -6,7 +6,9 @@ use oxc_ast::ast::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod properties;
-pub use properties::{lookup, project_objects, property_expression, Property};
+pub use properties::{
+    lookup, may_override_selection, project_objects, property_expression, Property,
+};
 
 pub fn default_export_object<'a>(program: &'a Program<'a>) -> Option<&'a ObjectExpression<'a>> {
     let bindings = top_level_object_bindings(program);

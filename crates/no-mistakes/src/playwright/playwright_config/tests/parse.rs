@@ -78,9 +78,8 @@ fn unsupported_project_lists_never_fall_back_to_the_root() {
 
 #[test]
 fn property_key_name_handles_all_cases() {
-    let source = "export default { testDir: 'v1', 'testMatch': 'v2', [1+1]: 'v3' };";
-    let parsed = parse(source, Path::new("/repo")).unwrap();
-    assert!(!parsed.projects.is_empty());
+    let source = fixture_source(&["ast-snippets", "playwright_config", "computed-last.ts"]);
+    assert!(parse(&source, Path::new("/repo")).is_err());
 }
 
 #[test]

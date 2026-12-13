@@ -23,8 +23,11 @@ when wrapped in parentheses or a TypeScript `as const` assertion. Aggregate
 A root object spread can supply or replace the project list. For example,
 `{ projects: [{ testDir: "browser" }], ...{ projects: [{ testDir: "desktop" }] } }`
 selects only desktop tests. A later unknown spread could replace the list,
-so standalone reports reject that selection. A final explicit list restores it. A spread that could replace
-`testMatch` or `testIgnore` still makes file matching uncertain. The coverage
+so standalone reports reject that selection. A computed key or a write to a
+spread binding can also obscure the list. A final explicit list restores it
+when the effective test directory is known. A project can supply its own
+`testDir` if a spread obscures the root directory. Accessors and opaque
+spreads affecting `testMatch` or `testIgnore` make file matching uncertain. The coverage
 report warns and keeps possible matches, including custom test extensions.
 
 Shared options: `--root`, `--config`, repeatable `--playwright-config`,

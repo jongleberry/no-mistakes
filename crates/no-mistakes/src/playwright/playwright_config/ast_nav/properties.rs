@@ -37,7 +37,7 @@ pub fn project_objects<'a>(
     let (value, inherited) = match lookup(root, bindings, "projects") {
         Property::Value(p, inherited) => (&p.value, inherited),
         Property::Absent => return Vec::new(),
-        Property::Unknown(_) | Property::Accessor => return vec![None],
+        Property::Unknown(_) | Property::Accessor(_) => return vec![None],
     };
     let Expression::ArrayExpression(array) = value.get_inner_expression() else {
         return vec![None];
@@ -50,7 +50,7 @@ pub fn project_objects<'a>(
             // Keep directory accessor failures visible to the literal parser.
             // Graphs use runner semantics for aliases and nested use spreads.
             if inherited
-                && !matches!(lookup(object, bindings, "testDir"), Property::Accessor)
+                && !matches!(lookup(object, bindings, "testDir"), Property::Accessor(_))
                 && (graph || needs_recovery(object, bindings))
             {
                 return None;
@@ -61,7 +61,7 @@ pub fn project_objects<'a>(
 }
 
 pub enum Property<'a> {
-    Accessor,
+    Accessor(oxc_span::Span),
     Absent,
     Unknown(oxc_span::Span),
     Value(&'a oxc_ast::ast::ObjectProperty<'a>, bool),
@@ -114,7 +114,17 @@ pub fn lookup<'a>(
             ObjectPropertyKind::MethodProperty(p)
                 if crate::ast::property_key_name(&p.key).as_deref() == Some(key) =>
             {
-                return Property::Accessor;
+                return Property::Accessor(p.span);
+            }
+            ObjectPropertyKind::ObjectProperty(p)
+                if p.key.is_computed() && crate::ast::property_key_name(&p.key).is_none() =>
+            {
+                return Property::Unknown(p.span);
+            }
+            ObjectPropertyKind::MethodProperty(p)
+                if p.key.is_computed() && crate::ast::property_key_name(&p.key).is_none() =>
+            {
+                return Property::Unknown(p.span);
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 let mut value = spread.argument.get_inner_expression();
@@ -152,4 +162,12 @@ fn array_element_object<'a>(
         oxc_ast::ast::ArrayExpressionElement::ObjectExpression(object) => Some(object),
         _ => None,
     }
+}
+
+pub fn may_override_selection(root: &ObjectExpression<'_>) -> bool {
+    root.properties.iter().any(|property| match property {
+        ObjectPropertyKind::SpreadProperty(_) => true,
+        ObjectPropertyKind::ObjectProperty(p) => p.key.is_computed(),
+        ObjectPropertyKind::MethodProperty(p) => p.key.is_computed(),
+    })
 }

@@ -176,6 +176,7 @@ fn root_spreads_select_the_last_possible_project_list() {
         parse(&source, Path::new("/repo"))
     };
     for file in [
+        "computed-restored.ts",
         "root-spread-list.ts",
         "root-spread-restored.ts",
         "root-spread-retries.ts",
@@ -196,5 +197,40 @@ fn root_spreads_select_the_last_possible_project_list() {
             .err()
             .expect(file)
             .is::<super::super::UnresolvedProjects>());
+    }
+}
+
+#[test]
+fn playwright_spread_overrides_do_not_widen_the_directory_or_keep_stale_projects() {
+    for name in [
+        "obscured-dir.ts",
+        "written-spread.ts",
+        "written-alias.ts",
+        "written-list.ts",
+        "written-object.ts",
+        "rebound-spread.ts",
+        "obscured-empty.ts",
+        "computed-method.ts",
+        "computed-override.ts",
+    ] {
+        let source = fixture_source(&["ast-snippets", "playwright_config", name]);
+        let error = parse(&source, Path::new("/repo")).err().expect(name);
+        assert!(
+            error.is::<super::super::UnresolvedProjects>(),
+            "{name}: {error}"
+        );
+    }
+}
+
+#[test]
+fn playwright_matcher_accessors_preserve_uncertainty() {
+    let source = fixture_source(&["ast-snippets", "playwright_config", "matcher-accessors.ts"]);
+    let config = parse(&source, Path::new("/repo")).unwrap();
+    let warnings = config.matcher_warnings(Path::new("/repo"));
+    for key in ["testMatch", "testIgnore"] {
+        assert!(
+            warnings.iter().any(|message| message.contains(key)),
+            "{warnings:?}"
+        );
     }
 }

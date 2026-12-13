@@ -14,7 +14,9 @@ prevent errors for a dynamic project list.
 
 Place an explicit `projects` array after opaque root spreads so the selected
 list is known. Standalone reports follow inline and local object spreads in
-order. A later spread can replace an earlier list.
+order. Keep spread sources immutable. Place literal `testDir` and `projects`
+after computed keys and opaque spreads. Use literal matchers in place of
+getters to avoid uncertain file selection.
 
 Use `playwright check` before finishing any Next.js App Router or Playwright
 work — it validates that configured routes and selectors are covered by tests.

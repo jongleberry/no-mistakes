@@ -71,7 +71,8 @@ fn parse_program_partial(
     config_dir: &Path,
     graph: Option<(&super::GraphProjects<'_>, Option<&str>)>,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
-    let bindings = top_level_object_bindings(program);
+    let mut bindings = top_level_object_bindings(program);
+    super::exclude_written(program, &mut bindings);
     let Some(root_object) = default_export_object(program) else {
         return Ok((
             PlaywrightConfig {
@@ -96,21 +97,21 @@ fn parse_program_partial(
         ));
     }
     let mut project_objects = project_objects(root_object, &bindings, graph.is_some());
-    use oxc_ast::ast::ObjectPropertyKind;
-    if graph.is_some()
-        && root_object
-            .properties
-            .iter()
-            .any(|property| match property {
-                ObjectPropertyKind::SpreadProperty(_) => true,
-                ObjectPropertyKind::ObjectProperty(p) => p.key.is_computed(),
-                ObjectPropertyKind::MethodProperty(p) => p.key.is_computed(),
-            })
-    {
+    if graph.is_some() && super::ast_nav::may_override_selection(root_object) {
         // A spread or computed key can replace even a literal project list.
         project_objects.push(None);
     }
 
+    let unknown_dir = |object| {
+        matches!(
+            super::ast_nav::lookup(object, &bindings, "testDir"),
+            super::ast_nav::Property::Unknown(_)
+        )
+    };
+    let root_unknown = unknown_dir(root_object);
+    if project_objects.is_empty() && root_unknown {
+        project_objects.push(None);
+    }
     if project_objects.is_empty() {
         return Ok((
             PlaywrightConfig {
@@ -121,27 +122,37 @@ fn parse_program_partial(
         ));
     }
 
+    let unresolved = || {
+        use oxc_span::GetSpan;
+        let start = super::ast_nav::property_expression(root_object, "projects")
+            .map_or(root_object.span().start, |value| value.span().start);
+        let line = source[..start as usize]
+            .bytes()
+            .filter(|byte| *byte == b'\n')
+            .count() as u32
+            + 1;
+        UnresolvedProjects(path.to_owned(), line)
+    };
     let mut projects = Vec::new();
     let mut failures = ProjectFailures::new();
+    let mut missing_directory = false;
     for project_object in project_objects {
         let Some(project_object) = project_object else {
             if !failures
                 .iter()
                 .any(|(_, error)| error.is::<UnresolvedProjects>())
             {
-                use oxc_span::GetSpan;
-                let start = super::ast_nav::property_expression(root_object, "projects")
-                    .map_or(root_object.span().start, |value| value.span().start);
-                let line = source[..start as usize]
-                    .bytes()
-                    .filter(|byte| *byte == b'\n')
-                    .count() as u32
-                    + 1;
-                failures.push((None, UnresolvedProjects(path.to_owned(), line).into()));
+                failures.push((None, unresolved().into()));
             }
             continue;
         };
         match parse_options(project_object, source, path, &bindings) {
+            Ok(options)
+                if options.test_dir.is_none() && (root_unknown || unknown_dir(project_object)) =>
+            {
+                missing_directory = true;
+                failures.push((options.name, unresolved().into()));
+            }
             Ok(options) => projects.push(merge_project(config_dir, &root_options, Some(options))),
             Err(error) => {
                 let name = super::ast_nav::property_expression(project_object, "name")
@@ -150,9 +161,9 @@ fn parse_program_partial(
             }
         }
     }
-    if let Some((graph, _)) =
-        graph.filter(|_| failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>()))
-    {
+    if let Some((graph, _)) = graph.filter(|_| {
+        !missing_directory && failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>())
+    }) {
         let (recovered, complete) = graph.resolve(
             program,
             root_object,

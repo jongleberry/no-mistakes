@@ -81,7 +81,7 @@ pub(super) fn parse_options<'a>(
         let mut seen = std::collections::BTreeSet::new();
         expression_config_object(value, bindings, &mut seen)
     });
-    if matches!(lookup(object, bindings, "testDir"), Property::Accessor) {
+    if matches!(lookup(object, bindings, "testDir"), Property::Accessor(_)) {
         let project =
             property_expression(object, "name").and_then(|value| optional_string(value, source));
         anyhow::bail!(
@@ -101,9 +101,9 @@ pub(super) fn parse_options<'a>(
             key,
             p.span.start,
         )),
-        Property::Unknown(span) => Some(crate::playwright::test_patterns::Patterns::opaque_spread(
-            span, source, path, key,
-        )),
+        Property::Unknown(span) | Property::Accessor(span) => Some(
+            crate::playwright::test_patterns::Patterns::opaque_spread(span, source, path, key),
+        ),
         _ => None,
     };
     Ok(ParsedOptions {

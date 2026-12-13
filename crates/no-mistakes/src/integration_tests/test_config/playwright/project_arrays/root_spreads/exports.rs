@@ -30,3 +30,34 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn nam
         objects::expression_object,
     )
 }
+
+// An explicit runtime export shadows star exports even when the value is
+// unavailable after filtering writes. A star never supplies a default.
+pub(in super::super) fn shadows_star(program: &Program<'_>, name: &str) -> bool {
+    use oxc_ast::ast::{Declaration, Statement};
+    name == "default"
+        || program.body.iter().any(|statement| match statement {
+            Statement::ExportNamedDeclaration(export) if !export.export_kind.is_type() => {
+                export.specifiers.iter().any(|item| {
+                    !item.export_kind.is_type()
+                        && crate::ast::module_export_name(&item.exported) == name
+                })
+            }
+            Statement::ExportDeclaration(export) => match &export.declaration {
+                Declaration::VariableDeclaration(vars) => vars.declarations.iter().any(|decl| {
+                    decl.id
+                        .get_binding_identifiers()
+                        .iter()
+                        .any(|id| id.name == name)
+                }),
+                Declaration::FunctionDeclaration(func) => {
+                    func.id.as_ref().is_some_and(|id| id.name == name)
+                }
+                Declaration::ClassDeclaration(class) => {
+                    class.id.as_ref().is_some_and(|id| id.name == name)
+                }
+                _ => false,
+            },
+            _ => false,
+        })
+}

@@ -17,7 +17,7 @@ pub fn parse(source: &str, config_dir: &Path) -> Result<PlaywrightConfig> {
 }
 
 pub fn parse_from_path(source: &str, path: &Path, config_dir: &Path) -> Result<PlaywrightConfig> {
-    let (config, failures) = parse_selection(source, path, config_dir, None, true)?;
+    let (config, failures) = parse_partial(source, path, config_dir)?;
     if let Some((_, error)) = failures.into_iter().next() {
         return Err(error);
     }
@@ -30,7 +30,8 @@ pub(super) fn parse_partial(
     path: &Path,
     config_dir: &Path,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
-    parse_selection(source, path, config_dir, None, false)
+    // Partial callers select later. Preserve the projects and uncertainty marker.
+    parse_selection(source, path, config_dir, None, true)
 }
 
 pub(super) fn parse_selection(

@@ -1,4 +1,6 @@
-use super::super::root_spreads::{imported_reexport, named_export_object, sourced_reexport};
+use super::super::root_spreads::{
+    imported_reexport, named_export_object, shadows_star, sourced_reexport,
+};
 use super::super::{
     import_bindings, shared, top_level_function_bodies, Ctx, ImportBinding, Options,
 };
@@ -51,7 +53,7 @@ fn exported_object_options(
         return imported_object_options_from(&import, path, ctx);
     }
     let mut bindings = shared::top_level_object_bindings(program);
-    crate::playwright::playwright_config::exclude_written_profiles(program, &mut bindings);
+    crate::playwright::playwright_config::exclude_written(program, &mut bindings);
     let object = (exported == "default")
         .then(|| shared::default_export_object(program, &bindings))
         .flatten()
@@ -79,12 +81,15 @@ fn exported_object_options(
     if let Some(import) = imported_reexport(program, exported) {
         return imported_object_options_from(&import, path, ctx);
     }
+    if shadows_star(program, exported) {
+        return Ok(None);
+    }
     let mut resolved = None;
     for statement in &program.body {
         let Statement::ExportAllDeclaration(export) = statement else {
             continue;
         };
-        if exported == "default" || export.exported.is_some() || export.export_kind.is_type() {
+        if export.exported.is_some() || export.export_kind.is_type() {
             continue;
         }
         let source = crate::ast::js_literal(&export.source).into_owned();

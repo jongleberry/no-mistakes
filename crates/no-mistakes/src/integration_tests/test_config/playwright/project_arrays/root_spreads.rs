@@ -14,7 +14,7 @@ pub(super) mod conditional;
 mod deadline_projection;
 mod exports;
 mod members;
-pub(super) use exports::{imported_reexport, named_export_object, sourced_reexport};
+pub(super) use exports::{imported_reexport, named_export_object, shadows_star, sourced_reexport};
 
 pub(super) fn project_options(
     object: &ObjectExpression<'_>,
@@ -147,7 +147,7 @@ fn exported_project_options(
     parent: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<Options>>> {
     let mut bindings = shared::top_level_object_bindings(program);
-    crate::playwright::playwright_config::exclude_written_profiles(program, &mut bindings);
+    crate::playwright::playwright_config::exclude_written(program, &mut bindings);
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
             .or_else(|| named_export_object(program, exported, &bindings))
@@ -160,6 +160,9 @@ fn exported_project_options(
         }
         if let Some(import) = imported_reexport(program, exported) {
             return imported_project_options(&import, path, parent);
+        }
+        if shadows_star(program, exported) {
+            return Ok(None);
         }
         for statement in &program.body {
             let oxc_ast::ast::Statement::ExportAllDeclaration(export) = statement else {

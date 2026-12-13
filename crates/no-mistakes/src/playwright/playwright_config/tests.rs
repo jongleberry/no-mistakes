@@ -179,6 +179,10 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         .is::<super::UnresolvedProjects>());
     for (file, directory) in [
         ("empty-override.config.ts", "default"),
+        ("deadline-only.config.ts", "desktop"),
+        ("deadline-root.config.ts", "desktop"),
+        ("visible-star.config.ts", "desktop"),
+        ("visible-star-root.config.ts", "desktop"),
         ("restored-member.config.ts", "restored"),
         ("imported-restored.config.ts", "restored"),
         ("spread-profile.config.ts", "restored"),
@@ -268,6 +272,10 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "written-import.config.ts",
         "written-workers.config.ts",
         "written-timeout.config.ts",
+        "deadline-first.config.ts",
+        "deadline-last.config.ts",
+        "shadow-star-project.config.ts",
+        "shadow-star-root.config.ts",
         "written-timeout-array.config.ts",
         "written-namespace-array.config.ts",
         "written-namespace.config.ts",
@@ -422,11 +430,18 @@ fn named_selection_needs_a_proven_config_identity() {
             assert!(error.is::<super::UnresolvedProjects>(), "{file}: {error}");
         }
         let (config, failures) = super::load_partial_with_sources(&root, &path, &sources).unwrap();
-        assert!(
-            config.name.is_none() && config.projects.is_empty(),
-            "{file}"
-        );
-        assert!(failures[0].1.is::<super::UnresolvedProjects>(), "{file}");
+        assert!(config.name.is_none(), "{file}");
+        if failures.is_empty() {
+            let loaded = [(path.clone(), config)];
+            assert!(
+                super::select_loaded(&root, &paths[..1], Some("web"), &loaded)
+                    .err()
+                    .expect(file)
+                    .is::<super::UnresolvedProjects>()
+            );
+        } else {
+            assert!(failures[0].1.is::<super::UnresolvedProjects>(), "{file}");
+        }
         assert_eq!(super::config_name_with_sources(&path, &sources), None);
     }
     for file in [
@@ -437,6 +452,10 @@ fn named_selection_needs_a_proven_config_identity() {
         "unnamed-collision.config.cjs",
     ] {
         let paths = [root.join(file)];
+        let (partial, errors) =
+            super::load_partial_with_sources(&root, &paths[0], &sources).unwrap();
+        assert!(errors.is_empty(), "{file}");
+        assert_eq!(partial.projects.len(), 2);
         let loaded = super::load_configs_with_sources(&root, &paths, Some(&sources)).unwrap();
         assert_eq!(
             super::select_loaded(&root, &paths, None, &loaded)

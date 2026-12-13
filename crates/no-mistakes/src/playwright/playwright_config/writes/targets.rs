@@ -11,11 +11,6 @@ pub(super) struct Target {
 
 impl Target {
     fn affects_selection(&self, name_only: bool, exported: bool) -> bool {
-        // Deadline analysis handles timeout writes, but profile maps may use
-        // any key and bypass this selection-only filter.
-        if self.path.last().and_then(Option::as_deref) == Some("timeout") {
-            return false;
-        }
         let Some(Some(field)) = self.path.first() else {
             return true;
         };
@@ -37,6 +32,11 @@ impl Writes<'_, '_> {
     pub(super) fn invalidate(&mut self, exported: Option<oxc_span::Span>, profiles: bool) {
         let mut seen = BTreeSet::new();
         while let Some((target, cause)) = self.pending.pop() {
+            // Discard deadline writes before deduplication. They must not
+            // consume the slot of a project directory write on the same path.
+            if !profiles && target.path.last().and_then(Option::as_deref) == Some("timeout") {
+                continue;
+            }
             // Only the first property distinguishes the selection fields at
             // each alias boundary. Bound cycles without discarding sibling paths.
             if !seen.insert((

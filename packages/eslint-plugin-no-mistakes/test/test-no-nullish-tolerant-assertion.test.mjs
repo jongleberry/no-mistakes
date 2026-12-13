@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: ESLint rule implementation lives in src/rules/test-no-nullish-tolerant-assertion.js
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";

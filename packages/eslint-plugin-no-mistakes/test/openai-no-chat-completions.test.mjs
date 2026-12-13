@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: ESLint rule implementation lives in src/rules/openai-no-chat-completions.js
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";

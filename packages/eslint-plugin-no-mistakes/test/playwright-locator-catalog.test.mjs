@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence -- exercises the rules through the plugin registry
 import { expect, it } from "vitest";
 import { configuredFindings, snapshotDocument } from "./diagnostic-snapshot.mjs";
 import { fixture, getLinter, require } from "./helpers.mjs";

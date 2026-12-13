@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["**"]
+    options:
+      language: typescript
+      direction: test-to-source

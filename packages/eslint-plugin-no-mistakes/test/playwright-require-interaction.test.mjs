@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence -- exercises the rule through the plugin registry
 import { resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";

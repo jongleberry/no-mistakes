@@ -812,10 +812,33 @@ rules:
     name: javascript-test-correspondence
     scope: repository
     include: ["packages/**", ".github/scripts/**", "tests/js/**"]
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - "packages/eslint-plugin-no-mistakes/**"
     options:
       language: typescript
       direction: test-to-source
+      baselineFile: .test-correspondence-baseline.json
+  - rule: test-correspondence
+    name: eslint-plugin-test-correspondence
+    scope: repository
+    include: ["packages/eslint-plugin-no-mistakes/**"]
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      # Tests the sibling helper test/docs-snippets.mjs and rule doc fences rather than a src/rules/ module.
+      - packages/eslint-plugin-no-mistakes/test/docs-snippets.test.mjs
+      # Type-checks exported .d.ts option declarations via test/option-types*.ts rather than a src/rules/ module.
+      - packages/eslint-plugin-no-mistakes/test/option-types.test.mjs
+    options:
+      language: typescript
+      direction: test-to-source
+      # Rule tests exercise rules through helpers.mjs -> src/index.js rather than direct rule imports.
+      checks: [location]
+      testDirectories: [test]
+      testNamePatterns: ["*.test.mjs"]
+      sourceDirectories: [src/rules, src]
       baselineFile: .test-correspondence-baseline.json
   - rule: agents-md-max-size
     scope: repository

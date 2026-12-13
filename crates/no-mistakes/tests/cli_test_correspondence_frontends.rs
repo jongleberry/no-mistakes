@@ -124,3 +124,36 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
         "{report}"
     );
 }
+
+#[test]
+fn test_correspondence_maps_eslint_plugin_layout() {
+    let root = "test-cases/rules/test-correspondence/eslint-plugin-layout";
+    let report = assert_saved_fixture_report(
+        "test_correspondence_eslint_plugin_layout",
+        &[
+            case("before", root, "before.yml"),
+            case("mapped", root, ".no-mistakes.yml"),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["before"]["exitCode"], 1, "{report}");
+    let before_files: Vec<_> = report["before"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        before_files,
+        ["test/orphan-rule.test.mjs", "test/sample-rule.test.mjs"]
+    );
+    assert_eq!(report["mapped"]["exitCode"], 1, "{report}");
+    let mapped_files: Vec<_> = report["mapped"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(mapped_files, ["test/orphan-rule.test.mjs"]);
+}

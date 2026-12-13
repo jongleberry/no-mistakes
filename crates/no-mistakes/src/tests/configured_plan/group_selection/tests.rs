@@ -55,3 +55,14 @@ fn exhausted_global_limit_reports_zero_picks() {
     assert_eq!(plan.warnings[0].r#type, "test-plan-group-truncated");
     assert!(plan.selected_tests.is_empty());
 }
+
+#[test]
+fn plan_budget_can_bind_before_the_group_cap() {
+    let cap = super::TestPlanLimit {
+        files: Some(3),
+        percent: None,
+    };
+    assert_eq!(super::effective_limit(Some(&cap), 10, 2, true), Some(2));
+    assert_eq!(super::effective_limit(None, 10, 0, true), Some(0));
+    assert_eq!(super::effective_limit(None, 10, 8, false), None);
+}

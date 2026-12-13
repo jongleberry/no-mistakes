@@ -157,6 +157,7 @@ impl Selection<'_> {
             self.select(path, ["changes-fallback".into()], targets);
         }
     }
+
     fn finish(self) {
         if self.selected.is_empty() {
             return;
@@ -176,14 +177,13 @@ impl Selection<'_> {
         }
         self.plan.selected_tests = tests.into_values().collect();
         let root = &self.prepared.root;
-
+        let selected_tests = &self.plan.selected_tests;
         let remaining = self
             .discovered
             .tests
             .iter()
             .filter(|path| {
-                self.plan
-                    .selected_tests
+                selected_tests
                     .binary_search_by(|test| test.test_file.cmp(&relative_path(root, path)))
                     .is_err()
             })

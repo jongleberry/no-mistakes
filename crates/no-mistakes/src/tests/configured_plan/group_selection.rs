@@ -7,7 +7,20 @@ use super::group_selection_types::{GroupSelectionInputs, GroupSelectionResult};
 use super::lockfile_seeds::merge_lockfile_seed_candidates;
 use super::targeted_triggers::{merge_targeted_candidates, TargetedOverlapRecovery};
 use super::vitest_setup_groups::VitestSetupSelection;
-use no_mistakes::config::v2::schema::TestPlanGroupType;
+use no_mistakes::config::v2::schema::{TestPlanGroupType, TestPlanLimit};
+
+fn effective_limit(
+    configured: Option<&TestPlanLimit>,
+    inventory: usize,
+    remaining: usize,
+    has_global_limit: bool,
+) -> Option<usize> {
+    if configured.is_none() && !has_global_limit {
+        return None;
+    }
+    let cap = super::environment::limit_count(configured, inventory).unwrap_or(remaining);
+    Some(cap.min(remaining))
+}
 
 pub(super) fn select_configured_groups(
     inputs: GroupSelectionInputs<'_, '_>,
@@ -96,12 +109,13 @@ pub(super) fn select_configured_groups(
                 &mut selected_map,
             );
         }
-        let group_limit = group
-            .limit
-            .as_ref()
-            .and_then(|limit| super::environment::limit_count(Some(limit), all_tests.len()))
-            .unwrap_or(remaining_global)
-            .min(remaining_global);
+        let limit = effective_limit(
+            group.limit.as_ref(),
+            all_tests.len(),
+            remaining_global,
+            has_global_limit,
+        );
+        let group_limit = limit.unwrap_or(remaining_global);
         let candidate_count = candidates.len();
         // Setup fallbacks share the dependency budget and may rediscover dropped tests.
         let mut counted = std::collections::HashSet::new();
@@ -141,11 +155,7 @@ pub(super) fn select_configured_groups(
             truncation: crate::tests::GroupTruncation::new(picked.len(), candidate_count),
             selected: picked.iter().map(|test| test.test_file.clone()).collect(),
             remaining: all_tests.len().saturating_sub(used.len()),
-            limit: group
-                .limit
-                .is_some()
-                .then_some(group_limit)
-                .or_else(|| has_global_limit.then_some(group_limit)),
+            limit,
         });
         if group.type_ == TestPlanGroupType::Dependencies {
             let picked_count = vitest_setup_fallback.apply_dependency_group(

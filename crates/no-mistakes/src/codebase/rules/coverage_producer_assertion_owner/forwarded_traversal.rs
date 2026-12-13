@@ -27,7 +27,7 @@ type Seen<'a> = FxHashSet<VisitKey<'a>>;
 
 pub(super) struct Frontier<'a> {
     seen: Seen<'a>,
-    covered_by_memo: Seen<'a>,
+    covered_by_memo: FxHashMap<VisitKey<'a>, usize>,
     pending_covered: Vec<(VisitKey<'a>, usize)>,
     queue: VecDeque<Visit<'a>>,
 }
@@ -36,7 +36,7 @@ impl<'a> Frontier<'a> {
     pub(super) fn new(visit: Visit<'a>) -> Self {
         Self {
             seen: [(visit.node.clone(), visit.entry.key())].into_iter().collect(),
-            covered_by_memo: Seen::default(),
+            covered_by_memo: FxHashMap::default(),
             pending_covered: Vec::new(),
             queue: VecDeque::from([visit]),
         }
@@ -46,9 +46,16 @@ impl<'a> Frontier<'a> {
         self.queue.pop_front()
     }
 
+    fn is_covered(&self, target: &VisitKey<'a>, next_depth: usize) -> bool {
+        self.covered_by_memo
+            .get(target)
+            .is_some_and(|&covered_depth| covered_depth <= next_depth)
+    }
+
     fn materialize_and_check(
         &mut self,
         target: &VisitKey<'a>,
+        next_depth: usize,
         max_depth: usize,
         budget: &Budget<'a>,
         memo: &WalkMemo<'a>,
@@ -57,7 +64,7 @@ impl<'a> Frontier<'a> {
             let pending = std::mem::take(&mut self.pending_covered);
             memo.collect_covered(pending, max_depth, budget, &mut self.covered_by_memo);
         }
-        self.covered_by_memo.contains(target)
+        self.is_covered(target, next_depth)
     }
 
     pub(super) fn enqueue(
@@ -87,7 +94,7 @@ impl<'a> Frontier<'a> {
         for target in &reachable {
             for entry in members.remove(target).into_iter().flatten() {
                 if let Some(trace) = trace.as_deref_mut() {
-                    trace.record_required(node_id, target.clone(), entry.clone(), node.clone());
+                    trace.record_required(node_id);
                 }
                 let visit = Visit { node: target.clone(), depth: depth + 1, entry };
                 required.enqueue(visit, node, limits, budget, node_out);
@@ -98,7 +105,7 @@ impl<'a> Frontier<'a> {
                     (node, target, depth, node_id),
                     entry,
                     limits,
-                    (required, budget, memo, trace.as_deref_mut()),
+                    (budget, memo, trace.as_deref_mut()),
                     (node_out, walk_out),
                 );
             }
@@ -111,15 +118,11 @@ impl<'a> Frontier<'a> {
         (node, target, depth, node_id): (&NodeId, &NodeId, usize, usize),
         entry: Entry<'a>,
         limits: (usize, usize),
-        (required, budget, memo, trace): (
-            &mut RequiredFrontier<'a>,
-            &mut Budget<'a>,
-            &WalkMemo<'a>,
-            Option<&mut WalkTrace<'a>>,
-        ),
+        (budget, memo, trace): (&mut Budget<'a>, &WalkMemo<'a>, Option<&mut WalkTrace<'a>>),
         (node_out, walk_out): (&mut Outcome, &mut Outcome),
     ) {
         let (max_depth, _) = limits;
+        let next_depth = depth + 1;
         let key = (target.clone(), entry.key());
         if self.seen.contains(&key) {
             if let Some(trace) = trace {
@@ -129,18 +132,18 @@ impl<'a> Frontier<'a> {
         }
         let has_memo = !memo.is_empty();
         let in_budget = has_memo && budget.contains(&key);
-        if self.covered_by_memo.contains(&key)
-            || (depth + 1 > max_depth
+        if self.is_covered(&key, next_depth)
+            || (next_depth > max_depth
                 && in_budget
-                && self.materialize_and_check(&key, max_depth, budget, memo))
+                && self.materialize_and_check(&key, next_depth, max_depth, budget, memo))
         {
             if let Some(trace) = trace {
-                trace.record_covered_edge(node_id, &key, depth + 1, max_depth, budget, memo);
+                trace.record_covered_edge(node_id, &key, next_depth, max_depth, memo);
             }
             return;
         }
         let (admitted, depth_limited, node_limited) =
-            budget.admit_checked(&key, depth + 1, limits, node, node_out);
+            budget.admit_checked(&key, next_depth, limits, node, node_out);
         if !admitted {
             if let Some(trace) = trace {
                 trace.record_cutoff(node_id, depth_limited, node_limited);
@@ -149,18 +152,18 @@ impl<'a> Frontier<'a> {
             return;
         }
         if has_memo {
-            if let Some(summary) = memo.get(&key, depth + 1, max_depth, budget) {
+            if let Some(summary) = memo.get(&key, next_depth, max_depth) {
                 self.seen.insert(key.clone());
-                self.pending_covered.push((key.clone(), depth + 1));
-                memo::apply_summary(summary, depth + 1, limits, required, budget, walk_out);
+                self.pending_covered.push((key.clone(), next_depth));
+                memo::apply_summary(summary, walk_out);
                 if let Some(trace) = trace {
-                    trace.record_memo_hit(node_id, key.clone(), (key, summary.clone()));
+                    trace.record_memo_hit(node_id, key.clone(), (key, summary));
                 }
                 return;
             }
-            if in_budget && self.materialize_and_check(&key, max_depth, budget, memo) {
+            if in_budget && self.materialize_and_check(&key, next_depth, max_depth, budget, memo) {
                 if let Some(trace) = trace {
-                    trace.record_covered_edge(node_id, &key, depth + 1, max_depth, budget, memo);
+                    trace.record_covered_edge(node_id, &key, next_depth, max_depth, memo);
                 }
                 return;
             }
@@ -169,6 +172,6 @@ impl<'a> Frontier<'a> {
         if let Some(trace) = trace {
             trace.record_edge(node_id, key);
         }
-        self.queue.push_back(Visit { node: target.clone(), depth: depth + 1, entry });
+        self.queue.push_back(Visit { node: target.clone(), depth: next_depth, entry });
     }
 }

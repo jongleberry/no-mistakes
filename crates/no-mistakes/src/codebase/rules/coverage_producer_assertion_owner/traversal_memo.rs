@@ -1,5 +1,4 @@
 use super::*;
-use std::rc::Rc;
 
 #[path = "traversal_memo/scc.rs"]
 mod scc;
@@ -10,26 +9,17 @@ mod trace;
 mod tests;
 pub(in super::super) use trace::WalkTrace;
 
-#[derive(Clone)]
-pub(super) struct RequiredRel<'a> {
-    pub(super) node: NodeId,
-    pub(super) entry: Entry<'a>,
-    pub(super) parent: NodeId,
-    pub(super) hops: usize,
-}
-
-#[derive(Clone)]
-pub(super) struct SubtreeSummary<'a> {
+#[derive(Clone, Copy)]
+pub(super) struct SubtreeSummary {
     pub(super) assertion: bool,
     pub(super) unresolved_members: bool,
     pub(super) has_uncertainty: bool,
     pub(super) max_hops: usize,
-    pub(super) required: Option<(Rc<Vec<RequiredRel<'a>>>, usize)>,
 }
 
 #[derive(Default)]
 pub(in super::super) struct WalkMemo<'a> {
-    entries: FxHashMap<VisitKey<'a>, SubtreeSummary<'a>>,
+    entries: FxHashMap<VisitKey<'a>, SubtreeSummary>,
     edges: FxHashMap<VisitKey<'a>, Vec<VisitKey<'a>>>,
 }
 
@@ -43,12 +33,9 @@ impl<'a> WalkMemo<'a> {
         key: &VisitKey<'a>,
         depth: usize,
         max_depth: usize,
-        budget: &Budget<'a>,
-    ) -> Option<&SubtreeSummary<'a>> {
-        let summary = self.entries.get(key)?;
-        (depth.saturating_add(summary.max_hops) <= max_depth
-            && !admits_new_budget_slot(summary, depth, max_depth, budget))
-        .then_some(summary)
+    ) -> Option<SubtreeSummary> {
+        let summary = *self.entries.get(key)?;
+        (depth.saturating_add(summary.max_hops) <= max_depth).then_some(summary)
     }
 
     pub(in super::super) fn commit(&mut self, trace: WalkTrace<'a>) {
@@ -59,18 +46,15 @@ impl<'a> WalkMemo<'a> {
         &self,
         visit: &Visit<'a>,
         options: &Options,
-        required: &mut RequiredFrontier<'a>,
-        budget: &mut Budget<'a>,
     ) -> Option<Outcome> {
         if self.entries.is_empty() {
             return None;
         }
         let max_depth = options.max_depth.unwrap_or(64);
-        let max_nodes = options.max_nodes.unwrap_or(10000);
         let key = (visit.node.clone(), visit.entry.key());
-        let summary = self.get(&key, visit.depth, max_depth, budget)?;
+        let summary = self.get(&key, visit.depth, max_depth)?;
         let mut proof = Outcome::default();
-        apply_summary(summary, visit.depth, (max_depth, max_nodes), required, budget, &mut proof);
+        apply_summary(summary, &mut proof);
         Some(proof)
     }
 
@@ -79,26 +63,24 @@ impl<'a> WalkMemo<'a> {
         roots: Vec<(VisitKey<'a>, usize)>,
         max_depth: usize,
         budget: &Budget<'a>,
-        covered: &mut Seen<'a>,
+        covered: &mut FxHashMap<VisitKey<'a>, usize>,
     ) {
-        let mut best: FxHashMap<VisitKey<'a>, usize> = FxHashMap::default();
         let mut queue = VecDeque::new();
         for (key, depth) in roots {
-            if best.get(&key).is_none_or(|&prev| depth < prev) {
-                best.insert(key.clone(), depth);
-                covered.insert(key.clone());
+            if covered.get(&key).is_none_or(|&prev| depth < prev) {
+                covered.insert(key.clone(), depth);
                 queue.push_back((key, depth));
             }
         }
         while let Some((key, depth)) = queue.pop_front() {
-            if depth >= max_depth || best.get(&key).copied() != Some(depth) {
+            if depth >= max_depth || covered.get(&key).copied() != Some(depth) {
                 continue;
             }
             for next in self.edges.get(&key).into_iter().flatten() {
                 let next_depth = depth + 1;
-                if budget.contains(next) && best.get(next).is_none_or(|&prev| next_depth < prev) {
-                    best.insert(next.clone(), next_depth);
-                    covered.insert(next.clone());
+                if budget.contains(next) && covered.get(next).is_none_or(|&prev| next_depth < prev)
+                {
+                    covered.insert(next.clone(), next_depth);
                     queue.push_back((next.clone(), next_depth));
                 }
             }
@@ -106,82 +88,8 @@ impl<'a> WalkMemo<'a> {
     }
 }
 
-fn admits_new_budget_slot<'a>(
-    summary: &SubtreeSummary<'a>,
-    next_depth: usize,
-    max_depth: usize,
-    budget: &Budget<'a>,
-) -> bool {
-    let Some((items, offset)) = &summary.required else {
-        return false;
-    };
-    items.iter().any(|item| {
-        next_depth + item.hops + *offset <= max_depth
-            && !budget.contains(&(item.node.clone(), item.entry.key()))
-    })
-}
-
-pub(super) fn apply_summary<'a>(
-    summary: &SubtreeSummary<'a>,
-    next_depth: usize,
-    limits: (usize, usize),
-    required: &mut RequiredFrontier<'a>,
-    budget: &mut Budget<'a>,
-    out: &mut Outcome,
-) {
+pub(super) fn apply_summary(summary: SubtreeSummary, out: &mut Outcome) {
     out.assertion |= summary.assertion;
     out.unresolved_members |= summary.unresolved_members;
     out.uncertain_from_memo |= summary.has_uncertainty;
-    if let Some((items, offset)) = &summary.required {
-        for item in items.iter() {
-            required.enqueue(
-                Visit {
-                    node: item.node.clone(),
-                    depth: next_depth + item.hops + *offset,
-                    entry: item.entry.clone(),
-                },
-                &item.parent,
-                limits,
-                budget,
-                out,
-            );
-        }
-    }
-}
-
-pub(super) fn merge_required<'a>(
-    local: Vec<RequiredRel<'a>>,
-    mut sources: Vec<(Rc<Vec<RequiredRel<'a>>>, usize)>,
-) -> Option<(Rc<Vec<RequiredRel<'a>>>, usize)> {
-    if local.is_empty() && sources.is_empty() {
-        return None;
-    }
-    if local.is_empty() && sources.len() == 1 {
-        return sources.pop();
-    }
-    let mut best: FxHashMap<VisitKey<'a>, usize> = FxHashMap::default();
-    let mut merged: Vec<RequiredRel<'a>> = Vec::new();
-    let mut push = |item: RequiredRel<'a>| {
-        let key = (item.node.clone(), item.entry.key());
-        if let Some(&idx) = best.get(&key) {
-            if item.hops < merged[idx].hops {
-                merged[idx] = item;
-            }
-        } else {
-            best.insert(key, merged.len());
-            merged.push(item);
-        }
-    };
-    local.into_iter().for_each(&mut push);
-    for (items, offset) in sources {
-        for item in items.iter() {
-            push(RequiredRel {
-                node: item.node.clone(),
-                entry: item.entry.clone(),
-                parent: item.parent.clone(),
-                hops: item.hops + offset,
-            });
-        }
-    }
-    Some((Rc::new(merged), 0))
 }

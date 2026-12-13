@@ -4,13 +4,13 @@ use super::*;
 #[path = "tarjan.rs"]
 mod tarjan;
 
-struct SccSummary<'a> {
-    summary: SubtreeSummary<'a>,
+struct SccSummary {
+    summary: SubtreeSummary,
     hit_depth_limit: bool,
     cacheable: bool,
 }
 
-struct CompAcc<'a> {
+struct CompAcc {
     k: usize,
     assertion: bool,
     unresolved_members: bool,
@@ -18,11 +18,9 @@ struct CompAcc<'a> {
     hit_depth_limit: bool,
     cacheable: bool,
     max_hops: usize,
-    local_req: Vec<RequiredRel<'a>>,
-    req_sources: Vec<(Rc<Vec<RequiredRel<'a>>>, usize)>,
 }
 
-impl<'a> CompAcc<'a> {
+impl CompAcc {
     fn new(k: usize) -> Self {
         Self {
             k,
@@ -32,55 +30,37 @@ impl<'a> CompAcc<'a> {
             hit_depth_limit: false,
             cacheable: true,
             max_hops: k - 1,
-            local_req: Vec::new(),
-            req_sources: Vec::new(),
         }
     }
 
-    fn absorb_node(&mut self, node: &TraceNode<'a>) {
+    fn absorb_node(&mut self, node: &TraceNode<'_>) {
         self.assertion |= node.assertion;
         self.unresolved_members |= node.unresolved_members;
         self.has_uncertainty |= node.has_uncertainty;
         self.hit_depth_limit |= node.hit_depth_limit;
-        self.cacheable &= !node.uncacheable;
+        // Never cache subtrees that dispatch nested runner tables.
+        self.cacheable &= !node.uncacheable && !node.has_required;
         if node.hit_node_limit {
             self.max_hops = self.max_hops.max(self.k);
         }
-        self.local_req.extend(node.local_required.iter().cloned());
     }
 
-    fn absorb_summary(
-        &mut self,
-        summary: &SubtreeSummary<'a>,
-        hit_depth_limit: bool,
-        cacheable: bool,
-    ) {
+    fn absorb_summary(&mut self, summary: SubtreeSummary, hit_depth_limit: bool, cacheable: bool) {
         self.assertion |= summary.assertion;
         self.unresolved_members |= summary.unresolved_members;
         self.has_uncertainty |= summary.has_uncertainty;
         self.hit_depth_limit |= hit_depth_limit;
         self.cacheable &= cacheable;
         self.max_hops = self.max_hops.max(self.k + summary.max_hops);
-        if let Some((rc, off)) = &summary.required {
-            self.req_sources.push((Rc::clone(rc), off + 1));
-        }
     }
 
-    fn finish(mut self) -> SccSummary<'a> {
-        let has_req = !self.local_req.is_empty() || !self.req_sources.is_empty();
-        let required = if self.k > 1 && has_req {
-            self.cacheable = false;
-            None
-        } else {
-            super::merge_required(self.local_req, self.req_sources)
-        };
+    fn finish(self) -> SccSummary {
         SccSummary {
             summary: SubtreeSummary {
                 assertion: self.assertion,
                 unresolved_members: self.unresolved_members,
                 has_uncertainty: self.has_uncertainty,
                 max_hops: self.max_hops,
-                required,
             },
             hit_depth_limit: self.hit_depth_limit,
             cacheable: self.cacheable,
@@ -89,7 +69,7 @@ impl<'a> CompAcc<'a> {
 }
 
 pub(super) fn condense<'a>(
-    entries: &mut FxHashMap<VisitKey<'a>, SubtreeSummary<'a>>,
+    entries: &mut FxHashMap<VisitKey<'a>, SubtreeSummary>,
     edges: &mut FxHashMap<VisitKey<'a>, Vec<VisitKey<'a>>>,
     trace: WalkTrace<'a>,
 ) {
@@ -121,12 +101,12 @@ pub(super) fn condense<'a>(
             scc_of[u] = id;
         }
     }
-    let mut summaries: Vec<SccSummary<'a>> = Vec::with_capacity(components.len());
+    let mut summaries: Vec<SccSummary> = Vec::with_capacity(components.len());
     for (my_scc, comp) in components.iter().enumerate() {
         let built = build_component(my_scc, comp, &trace.nodes, (&adj, &hits), (&scc_of, &summaries));
         if built.cacheable && !built.hit_depth_limit {
             for &u in comp {
-                entries.insert(trace.nodes[u].key.clone(), built.summary.clone());
+                entries.insert(trace.nodes[u].key.clone(), built.summary);
             }
         }
         summaries.push(built);
@@ -138,8 +118,8 @@ fn build_component<'a>(
     comp: &[usize],
     nodes: &[TraceNode<'a>],
     (adj, hits): (&[Vec<usize>], &[Vec<&MemoHit<'a>>]),
-    (scc_of, summaries): (&[usize], &[SccSummary<'a>]),
-) -> SccSummary<'a> {
+    (scc_of, summaries): (&[usize], &[SccSummary]),
+) -> SccSummary {
     let mut acc = CompAcc::new(comp.len());
     for &u in comp {
         acc.absorb_node(&nodes[u]);
@@ -147,11 +127,11 @@ fn build_component<'a>(
             let child_scc = scc_of[v];
             if child_scc != my_scc {
                 let child = &summaries[child_scc];
-                acc.absorb_summary(&child.summary, child.hit_depth_limit, child.cacheable);
+                acc.absorb_summary(child.summary, child.hit_depth_limit, child.cacheable);
             }
         }
         for (_, summary) in &hits[u] {
-            acc.absorb_summary(summary, false, true);
+            acc.absorb_summary(*summary, false, true);
         }
     }
     acc.finish()

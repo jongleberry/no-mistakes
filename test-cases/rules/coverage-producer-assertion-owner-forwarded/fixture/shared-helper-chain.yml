@@ -53,6 +53,13 @@ rules:
   - rule: coverage-producer-assertion-owner
     scope: repository
     options:
+      maxDepth: 8
+      producers:
+        - { file: shared-helper-chain.mts, symbol: shorterPathNestedTableProducer }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
       maxDepth: 10
       producers:
         - { file: shared-helper-chain.mts, symbol: depthCutoffShorterPathOwned }

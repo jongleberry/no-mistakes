@@ -44,7 +44,7 @@ pub(super) fn analyze_counted<'f>(
     required.record(&out);
     while let Some(visit) = required.pop(options, &mut budget, &mut out) {
         let proof = match memo_enabled
-            .then(|| memo.reuse_member(&visit, options, &mut required, &mut budget))
+            .then(|| memo.reuse_member(&visit, options))
             .flatten()
         {
             Some(proof) => proof,

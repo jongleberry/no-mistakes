@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) type MemoHit<'a> = (VisitKey<'a>, SubtreeSummary<'a>);
+pub(super) type MemoHit<'a> = (VisitKey<'a>, SubtreeSummary);
 
 pub(super) enum TraceEdge<'a> {
     Key(VisitKey<'a>),
@@ -14,8 +14,8 @@ pub(super) struct TraceNode<'a> {
     pub(super) has_uncertainty: bool,
     pub(super) hit_depth_limit: bool,
     pub(super) hit_node_limit: bool,
+    pub(super) has_required: bool,
     pub(super) uncacheable: bool,
-    pub(super) local_required: Vec<RequiredRel<'a>>,
     pub(super) edges: Vec<TraceEdge<'a>>,
 }
 
@@ -37,8 +37,8 @@ impl<'a> WalkTrace<'a> {
             has_uncertainty: false,
             hit_depth_limit: false,
             hit_node_limit: false,
+            has_required: false,
             uncacheable: false,
-            local_required: Vec::new(),
             edges: Vec::new(),
         });
         id
@@ -52,19 +52,8 @@ impl<'a> WalkTrace<'a> {
             out.uncertain_from_memo || !out.causes.is_empty() || !out.source_failures.is_empty();
     }
 
-    pub(in super::super) fn record_required(
-        &mut self,
-        id: usize,
-        node: NodeId,
-        entry: Entry<'a>,
-        parent: NodeId,
-    ) {
-        self.nodes[id].local_required.push(RequiredRel {
-            node,
-            entry,
-            parent,
-            hops: 1,
-        });
+    pub(in super::super) fn record_required(&mut self, id: usize) {
+        self.nodes[id].has_required = true;
     }
 
     pub(in super::super) fn record_edge(&mut self, id: usize, key: VisitKey<'a>) {
@@ -85,13 +74,10 @@ impl<'a> WalkTrace<'a> {
         key: &VisitKey<'a>,
         depth: usize,
         max_depth: usize,
-        budget: &Budget<'a>,
         memo: &WalkMemo<'a>,
     ) {
-        if let Some(summary) = memo.get(key, depth, max_depth, budget) {
-            self.nodes[id]
-                .edges
-                .push(TraceEdge::MemoHit((key.clone(), summary.clone())));
+        if let Some(summary) = memo.get(key, depth, max_depth) {
+            self.nodes[id].edges.push(TraceEdge::MemoHit((key.clone(), summary)));
         } else {
             self.nodes[id].uncacheable = true;
         }

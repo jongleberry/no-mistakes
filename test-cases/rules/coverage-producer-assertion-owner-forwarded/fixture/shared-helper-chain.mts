@@ -280,3 +280,28 @@ const shorterUnownedTable = { both: [aFirstUnowned, bSecondUnowned] } as const;
 export function depthCutoffShorterPathUnowned() {
   for (const runner of shorterUnownedTable["both"]) invoke(runner);
 }
+
+// Shorter path into a nested table dispatcher must keep the shallower depth.
+function shortNestedDeep() {}
+function shortNestedLeaf() { shortNestedDeep(); }
+const shortNestedInner = { only: [shortNestedLeaf] } as const;
+function shortNestedDispatch() {
+  for (const runner of shortNestedInner["only"]) invoke(runner);
+}
+function shortNestedS2() { shortNestedDispatch(); }
+function shortNestedS1() { shortNestedS2(); }
+function aShortNestedShared() { shortNestedS1(); }
+function qShortNestedShort() { shortNestedDispatch(); }
+function zShortNestedHelper() {}
+function m1ShortNested() { verify(); aShortNestedShared(); }
+function m2ShortNested() {
+  verify();
+  aShortNestedShared();
+  qShortNestedShort();
+  zShortNestedHelper();
+}
+const shortNestedTable = { both: [m1ShortNested, m2ShortNested] } as const;
+export function shorterPathNestedTableProducer() {
+  zShortNestedHelper();
+  for (const runner of shortNestedTable["both"]) invoke(runner);
+}

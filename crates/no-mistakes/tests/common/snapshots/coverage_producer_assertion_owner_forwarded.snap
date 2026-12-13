@@ -853,6 +853,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function depthCutoffShorterPathUnowned() {",
           "target": "depthCutoffShorterPathUnowned"
+        },
+        {
+          "file": "shared-helper-chain.mts",
+          "line": 304,
+          "message": "runner table members have no reachable assertion owner (shared-helper-chain.mts#shortNestedLeaf); call an assertion-bearing helper from each member: shared-helper-chain.mts#shorterPathNestedTableProducer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function shorterPathNestedTableProducer() {",
+          "target": "shorterPathNestedTableProducer"
         }
       ],
       "warnings": []

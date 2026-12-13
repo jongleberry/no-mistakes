@@ -247,7 +247,11 @@ fn playwright_effective_directories_ignore_stale_and_unselected_options() {
     let snapshot = VisiblePathSnapshot::new(&root);
     let tsconfig = TsConfig::default();
     let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
-    for file in ["ordered-root.config.ts", "ordered-project.config.ts"] {
+    for file in [
+        "ordered-root.config.ts",
+        "ordered-project.config.ts",
+        "template-directory.config.ts",
+    ] {
         for resolver in [None, Some(&graph)] {
             let parsed =
                 load_selected(&root, &[file.into()], None, Some(&graph.sources), resolver).unwrap();

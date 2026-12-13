@@ -1,6 +1,10 @@
+use pulldown_cmark::CodeBlockKind;
 use std::ops::Range;
 
-use super::{html_fallback, MermaidFenceCollector};
+#[path = "mdx_esm_detect.rs"]
+mod mdx_esm_detect;
+
+use super::{html_fallback, HtmlFallbackMode, MermaidFenceCollector};
 
 impl MermaidFenceCollector<'_> {
     pub(super) fn advance_mdx_expression_to(&mut self, end: usize) {
@@ -12,6 +16,78 @@ impl MermaidFenceCollector<'_> {
             self.mdx_expression
                 .observe_source(&self.source.as_bytes()[self.mdx_scanned_until..end]);
             self.mdx_scanned_until = end;
+        }
+    }
+
+    pub(super) fn observe_mdx_paragraph(&mut self, range: Range<usize>) {
+        if self.html_fallback == HtmlFallbackMode::ClearMdxJsx
+            && !self.mdx_scanning_enabled
+            && self.list_item_depth == 0
+            && mdx_esm_detect::looks_like_clear_mdx_esm(self.source, range.clone())
+        {
+            self.mdx_scanned_until = self.mdx_scanned_until.max(range.start);
+            self.mdx_scanning_enabled = true;
+        }
+    }
+
+    pub(super) fn observe_mdx_html_block(&mut self, range: Range<usize>) {
+        if self.html_fallback == HtmlFallbackMode::ClearMdxJsx && !self.mdx_scanning_enabled {
+            // Preserve CommonMark semantics before there is concrete
+            // evidence that an omitted-filename document is MDX.
+            self.mdx_scanned_until = self.mdx_scanned_until.max(range.start);
+            self.mdx_scanning_enabled = true;
+        }
+        self.advance_mdx_expression_to(range.start);
+        let start = range.start.max(self.mdx_scanned_until.min(range.end));
+        let extracted =
+            html_fallback::extract(self.source, start..range.end, &mut self.mdx_expression);
+        self.fences.extend(extracted.fences);
+        self.mdx_scanned_until = self
+            .mdx_scanned_until
+            .max(range.end)
+            .max(extracted.consumed_until);
+    }
+
+    /// Returns `true` when the code block was consumed as part of an active MDX
+    /// expression/ESM region and must not be treated as a Markdown fence.
+    pub(super) fn observe_mdx_code_block(
+        &mut self,
+        kind: &CodeBlockKind<'_>,
+        range: Range<usize>,
+    ) -> bool {
+        if self.recover_overlapping_mdx_code_block(range.clone()) {
+            self.mdx_code_block = true;
+            return true;
+        }
+        if !self.mdx_scanning_enabled {
+            return false;
+        }
+        self.advance_mdx_expression_to(range.start);
+        self.mdx_expression
+            .resolve_deferred_esm_before_markdown(self.source, range.start);
+        if matches!(kind, CodeBlockKind::Indented) && self.mdx_expression.is_masking_markdown() {
+            // Indented lines inside an open MDX expression or ESM statement are
+            // still JavaScript until that region closes; any trailing indented
+            // code lines in the same CommonMark block stay skipped.
+            let end = range.end.min(self.source.len());
+            if end > self.mdx_scanned_until {
+                self.mdx_expression.observe_indented_code_while_masking(
+                    &self.source.as_bytes()[self.mdx_scanned_until..end],
+                );
+                self.mdx_scanned_until = end;
+            }
+            return true;
+        }
+        self.mdx_code_block = true;
+        self.mdx_scanned_until = self.mdx_scanned_until.max(range.end);
+        false
+    }
+
+    pub(super) fn observe_mdx_code_span(&mut self, range: Range<usize>) {
+        self.advance_mdx_expression_to(range.start);
+        if !self.mdx_expression.is_masking_markdown() || self.mdx_expression.is_esm_line_complete()
+        {
+            self.mdx_scanned_until = self.mdx_scanned_until.max(range.end);
         }
     }
 

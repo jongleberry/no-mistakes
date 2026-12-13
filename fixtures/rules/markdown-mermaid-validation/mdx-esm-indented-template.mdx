@@ -1,0 +1,40 @@
+export const ratios = [
+  (total) / /* ] */ 2,
+  values[0] / /[}/]/.test(label),
+  format(
+    /[)]/.test(label), // ) ]
+    `
+~~~mermaid
+flowchart TD
+  HiddenNested --> Broken -->
+~~~
+    `
+  ),
+];
+
+export const hidden =
+  // The assignment continues past this comment.
+  `
+```mermaid
+flowchart TD
+  Hidden --> Broken -->
+```
+  `;
+
+export const completed = hidden /* This comment does not continue the statement. */
+
+export default
+  String.raw`
+```mermaid
+flowchart TD
+  HiddenDefault --> Broken -->
+```
+  `;
+
+Ordinary prose punctuation must not start ESM state:
+export:
+
+```mermaid
+flowchart TD
+  Parsed --> Diagram -->
+```

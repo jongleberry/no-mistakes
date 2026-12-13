@@ -155,3 +155,38 @@ fn resumes_after_mdx_template_literal_interpolations() {
     assert_eq!(result.diagram_count, 1);
     assert!(result.diagnostics.is_empty());
 }
+
+#[test]
+fn reports_final_diagram_after_indented_mdx_module_and_expression_templates() {
+    for (fixture_name, expected_line) in [
+        ("mdx-esm-indented-template.mdx", 37),
+        ("mdx-esm-indented-siblings.mdx", 40),
+    ] {
+        let content = fixture(fixture_name);
+        for file in [Some(fixture_name), None] {
+            let result = validate_markdown(&content, file);
+            assert!(!result.valid, "{fixture_name} ({file:?})");
+            assert_eq!(
+                result.diagram_count, 1,
+                "{fixture_name} ({file:?}): {:#?}",
+                result.diagnostics
+            );
+            assert_eq!(
+                result.diagnostics.len(),
+                1,
+                "{fixture_name} ({file:?}): {:#?}",
+                result.diagnostics
+            );
+            assert_eq!(
+                result.diagnostics[0].code,
+                MermaidValidationDiagnosticCode::InvalidSyntax,
+                "{fixture_name} ({file:?})"
+            );
+            assert_eq!(
+                result.diagnostics[0].fence_line, expected_line,
+                "{fixture_name} ({file:?}): {:#?}",
+                result.diagnostics
+            );
+        }
+    }
+}

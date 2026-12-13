@@ -73,7 +73,7 @@ fn reports_invalid_and_unclosed_fences() {
         .filter(|finding| finding["rule"] == "markdown-mermaid-validation")
         .collect::<Vec<_>>();
 
-    assert_eq!(findings.len(), 32, "{body}");
+    assert_eq!(findings.len(), 34, "{body}");
     for file in [
         "invalid-flowchart.md",
         "invalid-markdown.markdown",
@@ -159,6 +159,20 @@ fn reports_invalid_and_unclosed_fences() {
         assert!(unclosed["message"]
             .as_str()
             .is_some_and(|message| message.contains("unclosed Mermaid fence")));
+    }
+    for (file, line) in [
+        ("mdx-esm-indented-template.mdx", 37),
+        ("mdx-esm-indented-siblings.mdx", 40),
+    ] {
+        let matched = findings
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .collect::<Vec<_>>();
+        assert_eq!(matched.len(), 1, "{file}: {body}");
+        assert_eq!(matched[0]["line"], line, "{file}: {matched:#?}");
+        assert!(matched[0]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("invalid Mermaid diagram")));
     }
     for ignored in ["excluded.md", "ignored.md", "suppressed.md", "valid.md"] {
         assert!(

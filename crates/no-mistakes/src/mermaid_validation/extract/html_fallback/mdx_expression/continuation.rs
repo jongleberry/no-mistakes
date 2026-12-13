@@ -7,6 +7,23 @@ pub(super) enum LeadingContinuation {
 }
 
 impl MdxExpressionScanner {
+    pub(crate) fn is_esm_line_complete(&self) -> bool {
+        self.esm_line_complete
+    }
+
+    pub(crate) fn observe_indented_code_while_masking(&mut self, source: &[u8]) {
+        for line in source.split(|byte| matches!(byte, b'\r' | b'\n')) {
+            if !self.is_masking_markdown() {
+                break;
+            }
+            self.resolve_deferred_esm(line);
+            if !self.is_masking_markdown() {
+                break;
+            }
+            self.observe_line_until_closed(line, true, true);
+        }
+    }
+
     pub(super) fn resolve_deferred_esm(&mut self, line: &[u8]) {
         if !self.esm_line_complete {
             return;

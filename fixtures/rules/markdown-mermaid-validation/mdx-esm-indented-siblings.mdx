@@ -1,0 +1,43 @@
+export const tabbed = format(
+	`
+~~~mermaid
+flowchart TD
+  HiddenTabbed --> Broken -->
+~~~
+	`
+);
+
+{
+  format(
+    `
+~~~mermaid
+flowchart TD
+  HiddenExpr --> Broken -->
+~~~
+    `
+  )
+}
+
+export const commented =
+  `
+~~~mermaid
+flowchart TD
+  HiddenComment --> Broken -->
+~~~
+    `; // note: `code` in trailing comment
+
+export default formatter
+
+    .render(String.raw`
+~~~mermaid
+sequenceDiagram
+  Alice->>
+~~~
+    `)
+
+    export const notEsmInIndentedCode = `
+
+```mermaid
+flowchart TD
+  Parsed --> Diagram -->
+```

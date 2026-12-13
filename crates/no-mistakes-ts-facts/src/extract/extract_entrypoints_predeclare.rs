@@ -6,6 +6,7 @@ fn predeclare_program_value_bindings<'a>(collector: &mut ImportCollector, progra
         predeclare_program_statement_binding(collector, statement);
     }
     predeclare_hoisted_var_bindings(collector, &program.body);
+    collector.predeclare_module_sql_tag_aliases(program);
     for statement in &program.body {
         match statement {
             Statement::VariableDeclaration(declaration) => {

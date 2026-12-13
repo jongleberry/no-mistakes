@@ -8,6 +8,7 @@ impl MapperReads<'_, '_> {
                 &branch.consequent,
                 Some(&branch.alternate),
                 |reads, arm| reads.record_return(Some(arm)),
+                |_| false,
             );
             self.parameter_return |= guarded && distinct_scalar_results(
                 branch.consequent.get_inner_expression(),
@@ -62,40 +63,20 @@ impl MapperReads<'_, '_> {
                 && matches!(self.collector.value_expression(value), extract_value_flow::ValueExpression::Undefined))
     }
 
-    fn visit_guarded_branches<T>(
-        &mut self,
-        test: &Expression<'_>,
-        consequent: &T,
-        alternate: Option<&T>,
-        mut visit: impl FnMut(&mut Self, &T),
-    ) -> bool {
-        self.parameter = false;
-        self.visit_expression(test);
-        let guarded = self.parameter;
-        let fallback = self.literal_fallback;
-        self.literal_fallback |= self.parameter;
-        let equality = self.literal_equality(test);
-        let depth = self.literal_bindings.len();
-        for (arm, truth) in [(Some(consequent), true), (alternate, false)] {
-            if let Some(arm) = arm {
-                self.literal_bindings.extend(
-                    equality.filter(|(_, equal)| *equal == truth).map(|(binding, _)| binding),
-                );
-                visit(self, arm);
-                self.literal_bindings.truncate(depth);
-            }
-        }
-        self.literal_fallback = fallback;
-        guarded
-    }
-
     fn proven_binding(&self, binding: &u32) -> bool {
-        !self.mutated_elements.contains(&self.element_origin(*binding))
-            && (self.parameters.contains(binding) || self.derived.contains(binding))
+        !self
+            .state
+            .mutated_elements
+            .contains(&self.element_origin(*binding))
+            && (self.state.parameters.contains(binding) || self.state.derived.contains(binding))
     }
 
     fn element_origin(&self, binding: u32) -> u32 {
-        self.element_aliases.get(&binding).copied().unwrap_or(binding)
+        self.state
+            .element_aliases
+            .get(&binding)
+            .copied()
+            .unwrap_or(binding)
     }
 
     fn identifier_binding(&self, expression: &Expression<'_>) -> Option<u32> {
@@ -126,17 +107,19 @@ impl MapperReads<'_, '_> {
 
     fn invalidate_parameter(&mut self, offset: u32) {
         if let Some(binding) = self.spans.get(&offset) {
-            self.parameters.remove(binding);
-            if self.element_aliases.remove(binding).is_some() {
-                self.derived.remove(binding);
-            }
+            self.state.parameters.remove(binding);
+            self.state.derived.remove(binding);
+            self.state.element_aliases.remove(binding);
+            self.literal_bindings.retain(|b| b != binding);
         }
     }
 
     fn record_projected_bindings(&mut self, pattern: &BindingPattern<'_>) {
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
-                self.derived.insert(binding_offset(self.spans, id.span.start));
+                self.state
+                    .derived
+                    .insert(binding_offset(self.spans, id.span.start));
             }
             BindingPattern::ObjectPattern(object) => {
                 for property in &object.properties {

@@ -193,3 +193,17 @@ fn chunk_barrel_alias_check_json_snapshot() {
         &["--skip", "query-reached-per-item"],
     );
 }
+
+#[test]
+fn chunk_tag_and_mapper_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(
+        "query-reached-per-item",
+        "bounded-shapes",
+        "chunk-tag-and-mapper",
+    );
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "chunk_tag_and_mapper",
+        &[("enabled", root, config)],
+    );
+}

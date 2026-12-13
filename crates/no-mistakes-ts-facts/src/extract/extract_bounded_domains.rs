@@ -27,6 +27,7 @@ struct BoundedDomains {
     imported_array_types: FxHashSet<String>,
     sql_tags: FxHashSet<String>,
     sql_tag_aliases: FxHashMap<usize, FxHashSet<String>>,
+    module_sql_tag_aliases: FxHashMap<String, Vec<oxc_span::Span>>,
     value_binding_spans: FxHashMap<u32, u32>,
 }
 
@@ -93,7 +94,7 @@ impl ImportCollector {
                 .init
                 .as_ref()
                 .and_then(|init| {
-                    self.record_bounded_sql_tag_alias(name, init);
+                    self.record_bounded_sql_tag_alias(name, init, declarator.span.start);
                     self.bounded_number(init)
                         .map(BoundedValue::Number)
                         .or_else(|| self.clamp_cap(init, true).map(BoundedValue::Clamped))

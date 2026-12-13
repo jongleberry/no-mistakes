@@ -114,7 +114,13 @@ impl ImportCollector {
         &self,
         name: &str,
         scope: Option<usize>,
+        at: u32,
     ) -> bool {
+        if scope == Some(0) {
+            if let Some(tainted) = self.bounded_domains.module_sql_tag_aliases.get(name) {
+                return !tainted.iter().any(|span| span.start <= at && at < span.end);
+            }
+        }
         scope
             .and_then(|scope| self.bounded_domains.sql_tag_aliases.get(&scope))
             .is_some_and(|aliases| aliases.contains(name))
@@ -125,12 +131,16 @@ impl ImportCollector {
         &mut self,
         alias: &str,
         init: &Expression<'_>,
+        at: u32,
     ) {
+        if self.current_lexical_scope_id() == 0 {
+            return;
+        }
         let Expression::Identifier(tag) = crate::syntax_helpers::unwrap_ts_wrappers(init) else {
             return;
         };
         let name = tag.name.as_str();
-        if self.bounded_sql_tag_binding(name, self.callee_binding_scope(name)) {
+        if self.bounded_sql_tag_binding(name, self.callee_binding_scope(name), at) {
             self.bounded_domains
                 .sql_tag_aliases
                 .entry(self.current_lexical_scope_id())

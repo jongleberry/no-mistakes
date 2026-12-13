@@ -146,6 +146,25 @@ fn chunk_proofs_respect_alias_writes_and_read_only_lookups() {
     assert_eq!(unbounded_read_lines(source), [8, 30, 57, 67]);
 }
 
+#[test]
+fn module_sql_tag_aliases_allow_post_init_and_reject_tdz_calls() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-tag-and-mapper/sql-tag-init.mts"
+    );
+    assert_eq!(unbounded_read_lines(source), [45, 53, 65, 72, 80, 87, 102]);
+}
+
+#[test]
+fn chunk_mappers_preserve_normalized_reassignments_and_exclusive_branches() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-tag-and-mapper/mapper-mutable-and-branches.mts"
+    );
+    assert_eq!(
+        unbounded_read_lines(source),
+        [37, 42, 49, 53, 58, 102, 108, 116, 133]
+    );
+}
+
 fn unbounded_read_lines(source: &str) -> Vec<u32> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();

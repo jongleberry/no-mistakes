@@ -63,7 +63,11 @@ impl ImportCollector {
         let trusted_outer = |name: &str| {
             !guards.bindings.contains(name)
                 && !written_roots.contains(name)
-                && self.bounded_sql_tag_binding(name, self.callee_binding_scope(name))
+                && self.bounded_sql_tag_binding(
+                    name,
+                    self.callee_binding_scope(name),
+                    body.span().start,
+                )
         };
         let mut aliases = FxHashSet::default();
         if let Statement::BlockStatement(block) = body {

@@ -366,6 +366,10 @@ function before reassignment. A nested helper could run after reassignment,
 so use `const` for a captured copy.
 Spreading the chunk or mapping it with an inline callback that uses its
 element or index parameter in the returned value preserves the batch.
+Reassigning the mapper parameter to an element-derived value (such as
+`id = id.trim(); return id`) preserves that proof, and a write confined to a
+returning fallback branch leaves the parameter intact in the alternate branch;
+an independent replacement that can reach a return still reports.
 An element-dependent conditional can select distinct literal values, as in
 `chunk.map(row => row.active ? 'active' : 'inactive')`. Identical arms and
 indexed fallbacks such as `rows[i].active` still report.
@@ -403,7 +407,10 @@ Calling a custom method on the actual limit object can change the step,
 even if that method shares a name with an array method.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag or its immutable alias, or a spread tuple such as
-`read(...[chunk])` also counts. A batch length or an independent array-literal
+`read(...[chunk])` also counts. A module-level immutable alias declared below a
+chunking function counts when the function runs after module initialization;
+calls that can execute while the alias is still in its temporal dead zone still
+report. A batch length or an independent array-literal
 spread can accompany the batch. Calls that take a single element such as
 `chunk[0]` or `ids[i]` still report, including when the element
 comes from a local assignment, a destructuring write, or an enclosing

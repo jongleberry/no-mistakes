@@ -4,7 +4,7 @@ use no_mistakes::codebase::ts_source::{
     json_key_uses::{Binding, JsonKeyUseIndex, JsonKeyUses},
     relative_slash_path,
 };
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod binding;
@@ -63,6 +63,7 @@ pub(super) fn key_users(
         }
     }
     let mut users = KeyUsers::new();
+    let mut reachable = None;
     let mut used_keys = BTreeSet::new();
     for file in files
         .indexable()
@@ -70,6 +71,12 @@ pub(super) fn key_users(
         .filter(|_| !asset.accessors.is_empty())
     {
         let Some(matched) = index.with_uses(file, |uses| {
+            if uncertain_namespace(graph, index, &asset.file, file, uses, &mut reachable) {
+                return Err(format!(
+                    "untraceable catalog namespace in {}",
+                    relative_slash_path(root, file)
+                ));
+            }
             file_keys(root, asset, index, graph, file, uses, &keys_by_spelling)
         }) else {
             return Err(format!(
@@ -107,6 +114,38 @@ fn type_only_export(graph: &DepGraph, symbol: &NodeId, file: &Path) -> bool {
     matches!(exports.next(), Some((_, EdgeKind::TypeImport))) && exports.next().is_none()
 }
 
+fn uncertain_namespace(
+    graph: &DepGraph,
+    index: &JsonKeyUseIndex,
+    asset: &Path,
+    file: &Path,
+    uses: &JsonKeyUses,
+    reachable: &mut Option<HashSet<PathBuf>>,
+) -> bool {
+    let mut unresolved = uses.dynamic_require;
+    for source in &uses.opaque_modules {
+        if let Some(target) = graph.resolved_import_file(file, source) {
+            if module_may_expose_reader(graph, index, asset, target) {
+                return true;
+            }
+        } else {
+            unresolved |= !graph.is_external_node_builtin(file, source);
+        }
+    }
+    // An injected loader or runtime alias can use a spelling missing from
+    // the graph. Check reachability only once per affected catalog.
+    unresolved
+        && reachable
+            .get_or_insert_with(|| {
+                graph
+                    .dependents_of(&[NodeId::file(asset)], None, None)
+                    .into_iter()
+                    .filter_map(|entry| entry.node.as_file().map(Path::to_path_buf))
+                    .collect()
+            })
+            .contains(file)
+}
+
 fn file_keys<'a>(
     root: &Path,
     asset: &AssetChange,
@@ -116,29 +155,10 @@ fn file_keys<'a>(
     uses: &JsonKeyUses,
     keys_by_spelling: &HashMap<&str, Vec<&'a str>>,
 ) -> Result<BTreeSet<&'a str>, String> {
-    for source in &uses.opaque_modules {
-        let Some(target) = graph.resolved_import_file(file, source) else {
-            continue;
-        };
-        if module_may_expose_reader(graph, index, &asset.file, target) {
-            return Err(format!(
-                "untraceable catalog namespace in {}",
-                relative_slash_path(root, file)
-            ));
-        }
-    }
     let mut matched = BTreeSet::new();
     for (accessor, observed) in &uses.accessors {
         let bound = reads_asset(graph, index, &asset.file, file, accessor.binding.clone());
         let escape = match bound {
-            // A computed loader can reach the same catalog through another
-            // namespace. Only widen selection for a proven reader of this asset.
-            ReadBinding::Ordinary if uses.dynamic_require => {
-                return Err(format!(
-                    "untraceable catalog namespace in {}",
-                    relative_slash_path(root, file)
-                ));
-            }
             ReadBinding::Ordinary => observed.escaped,
             ReadBinding::Derived { member } => {
                 observed.called

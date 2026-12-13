@@ -261,6 +261,9 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
         ("runtime-reader", "runtime-helper", "normalize", true),
         ("quoted-reader", "hidden-star", "normalize", true),
         ("template-reader", "hidden-star", "normalize", true),
+        ("alternate-path-reader", "hidden-star", "normalize", true),
+        ("alternate-quoted-reader", "hidden-star", "normalize", true),
+        ("alias-import-reader", "hidden-star", "normalize", true),
         ("computed-reader", "hidden-star", "normalize", true),
         ("injected-reader", "hidden-star", "normalize", true),
         ("default-loader", "hidden-star", "normalize", true),
@@ -271,7 +274,7 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
         let fixture =
             gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");
         let root = fixture.path();
-        if reader == "runtime-reader" {
+        if matches!(reader, "runtime-reader" | "alias-import-reader") {
             std::fs::copy(
                 root.join("runtime-config.txt"),
                 root.join("vitest.config.ts"),
@@ -279,6 +282,8 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
             .unwrap();
         }
         if helper == "wide-star" {
+            // An unresolved loader outside this catalog's dependents cannot expose it.
+            std::fs::copy(root.join("unrelated-loader.txt"), root.join("unrelated.ts")).unwrap();
             for stem in ["first", "second", "third", "fourth"] {
                 std::fs::copy(
                     root.join(format!("{stem}.txt")),
@@ -292,7 +297,8 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
             std::fs::copy(root.join("open-star.txt"), root.join("open.ts")).unwrap();
         }
         let catalog = match reader {
-            "quoted-reader" | "template-reader" | "computed-reader" => "loader-catalog",
+            "quoted-reader" | "template-reader" | "computed-reader" | "alternate-path-reader"
+            | "alternate-quoted-reader" | "alias-import-reader" => "loader-catalog",
             _ => "default-clause-catalog",
         };
         for (source, target) in [

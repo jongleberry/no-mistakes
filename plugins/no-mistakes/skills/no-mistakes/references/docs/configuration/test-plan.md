@@ -386,9 +386,10 @@ a loader even when callers pass `String`, because the runtime can replace
 that global. If the loaded module can expose a reader, the planner keeps
 whole-file selection even when the caller intended to pass a formatter.
 Quoted module paths and template literals without substitutions identify
-the same module. When a file both calls a known catalog reader and passes
-a computed path to `require`, the planner keeps whole-file selection because
-the loader could expose another reader of that catalog.
+the same module. A loader may use a different spelling from an import
+of that module. If the graph cannot resolve a static loader path, or a
+`require` path is computed, the planner keeps whole-file selection for
+catalogs on which the file depends.
 
 Symbol-level planning checks the exported binding against the specific
 catalog it reads. A matching name alone cannot establish ownership.

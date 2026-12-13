@@ -6,36 +6,57 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod properties;
 pub use properties::{
-    lookup, may_override_selection, project_objects, property_expression, Property,
+    lookup, lookup_skipping, may_override_selection, project_objects, property_expression, Property,
 };
 
-pub fn default_export_object<'a>(
-    program: &'a Program<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-) -> Option<(&'a ObjectExpression<'a>, bool)> {
+pub(super) fn export_expression<'a>(program: &'a Program<'a>) -> Option<&'a Expression<'a>> {
     // Only the last top-level CommonJS assignment survives module initialization.
-    let mut value = program
+    program
         .body
         .iter()
         .rev()
         .find_map(|statement| match statement {
             Statement::ExportDefaultDeclaration(export) => export.declaration.as_expression(),
             _ => commonjs_config_expression(statement),
-        })?;
+        })
+}
+
+pub fn default_export_object<'a>(
+    program: &'a Program<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> Option<(&'a ObjectExpression<'a>, bool)> {
+    let (Expression::ObjectExpression(object), merged) = export_value(program, bindings, |_| true)?
+    else {
+        return None;
+    };
+    Some((object, merged))
+}
+
+// Keep literal discovery separate from the proof needed to skip an unselected
+// config. Both must follow exactly the same aliases and nested calls.
+pub(super) fn export_value<'a>(
+    program: &'a Program<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    known: impl Fn(&Expression<'_>) -> bool,
+) -> Option<(&'a Expression<'a>, bool)> {
+    let mut value = export_expression(program)?;
     let mut seen = BTreeSet::new();
-    let mut merged = false;
+    let mut uncertain = false;
     loop {
-        value = match value.get_inner_expression() {
-            Expression::ObjectExpression(object) => return Some((object, merged)),
+        let inner = value.get_inner_expression();
+        value = match inner {
             Expression::Identifier(id) if seen.insert(id.name.as_str()) => {
-                bindings.get(id.name.as_str())?
+                let Some(binding) = bindings.get(id.name.as_str()) else {
+                    return Some((inner, uncertain));
+                };
+                binding
             }
             Expression::CallExpression(call) => {
-                // Additional config arguments can override any part of the first.
-                merged |= call.arguments.len() > 1;
+                uncertain |=
+                    call.arguments.len() != 1 || !known(call.callee.get_inner_expression());
                 call.arguments.first()?.as_expression()?
             }
-            _ => return None,
+            _ => return Some((inner, uncertain)),
         };
     }
 }
@@ -158,6 +179,10 @@ pub(super) fn projects_line(root: &ObjectExpression<'_>, source: &str) -> u32 {
     use oxc_span::GetSpan;
     let start =
         property_expression(root, "projects").map_or(root.span().start, |value| value.span().start);
+    source_line(source, start)
+}
+
+pub(super) fn source_line(source: &str, start: u32) -> u32 {
     source[..start as usize]
         .bytes()
         .filter(|byte| *byte == b'\n')

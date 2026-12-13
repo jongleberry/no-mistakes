@@ -29,3 +29,34 @@ impl ParsedPlaywrightConfig {
             .expect("regex projection requires the caller-owned visible inventory")
     }
 }
+
+#[test]
+fn playwright_imported_default_records_the_selection_failure() {
+    use crate::integration_tests::{
+        prepare_runner_configs, runner_config::take_unresolved_projects,
+    };
+    use crate::playwright::test_support::fixture_path;
+    let root = fixture_path(&["codebase-analysis", "playwright-mixed-projects"]);
+    let path = root.join("missing.config.ts");
+    let source = crate::playwright::test_support::fixture_source(&[
+        "codebase-analysis",
+        "playwright-mixed-projects",
+        "missing.config.ts",
+    ]);
+    let tsconfig = TsConfig::default();
+    let configs = prepare_runner_configs(
+        &root,
+        &Default::default(),
+        std::slice::from_ref(&path),
+        &tsconfig,
+    );
+    let (issues, _) = configs.with_request_cache(None, || {
+        crate::ast::with_program(&path, &source, |program, source| {
+            let parsed = parse_program(program, source, &path, &root, &tsconfig, None).unwrap();
+            assert!(parsed.projects.is_empty());
+        })
+        .unwrap();
+        take_unresolved_projects()
+    });
+    assert_eq!(issues, [(path, 2)]);
+}

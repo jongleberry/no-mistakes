@@ -46,6 +46,7 @@ pub(super) fn merge_project(
             .unwrap_or_else(|| ".".to_string()),
         test_match: std::mem::take(&mut test_match.globs),
         test_ignore: std::mem::take(&mut test_ignore.globs),
+        uncertain_config_line: root.uncertain_config_line,
         pattern_options: crate::playwright::test_patterns::PatternOptions {
             test_match,
             test_ignore,
@@ -107,6 +108,7 @@ pub(super) fn parse_options<'a>(
         _ => None,
     };
     Ok(ParsedOptions {
+        uncertain_config_line: None,
         name: property_expression(object, "name").and_then(|value| optional_string(value, source)),
         test_dir: property_expression(object, "testDir")
             .map(|value| {
@@ -154,6 +156,7 @@ pub(super) fn default_config(root: &Path) -> super::types::PlaywrightConfig {
             test_dir: ".".to_string(),
             test_match: default_test_match(),
             test_ignore: Vec::new(),
+            uncertain_config_line: None,
             pattern_options: Default::default(),
             base_url: None,
             // Synthesized fallback config: the attribute was not read from a real

@@ -32,6 +32,7 @@ impl Writes<'_, '_> {
     pub(super) fn invalidated(
         mut self,
         exported: Option<oxc_span::Span>,
+        profiles: bool,
     ) -> BTreeMap<SymbolId, Mutation> {
         let mut seen = BTreeSet::new();
         while let Some((target, cause)) = self.pending.pop() {
@@ -48,7 +49,7 @@ impl Writes<'_, '_> {
             let direct = matches!(self.semantic.symbol_declaration(target.symbol).kind(),
                 oxc_ast::AstKind::VariableDeclarator(decl) if matches!(decl.init.as_ref().map(Expression::get_inner_expression),
                     Some(Expression::ObjectExpression(object)) if Some(object.span) == exported));
-            if target.affects_selection(self.name_only, direct) {
+            if profiles || target.affects_selection(self.name_only, direct) {
                 self.invalid
                     .entry(target.symbol)
                     .and_modify(|prior| *prior = (*prior).min(cause))

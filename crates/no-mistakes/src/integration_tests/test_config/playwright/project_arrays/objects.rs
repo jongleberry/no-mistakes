@@ -12,12 +12,7 @@ use crate::integration_tests::test_config::shared_project_arrays::object_calls::
 };
 mod exports;
 mod properties;
-use self::project_object_options as project_options;
-use crate::integration_tests::test_config::shared_project_arrays::object_members::{
-    self as members, ObjectMemberOps,
-};
-use exports::imported_object_options;
-use exports::imported_object_options as imported_options;
+pub(super) use exports::imported_object_options;
 use properties::{merge_options, merge_property, obscure_selection};
 
 fn object_call_ops() -> ObjectCallOps<Options> {
@@ -25,16 +20,6 @@ fn object_call_ops() -> ObjectCallOps<Options> {
         expression_object_options,
         import_bindings: super::import_bindings,
         mark_uncertain: None,
-    }
-}
-
-fn object_member_ops() -> ObjectMemberOps<Options> {
-    ObjectMemberOps {
-        expression_object,
-        project_options,
-        imported_options,
-        import_bindings: super::import_bindings,
-        default_identifier_reexport: false,
     }
 }
 
@@ -161,7 +146,7 @@ fn expression_object_options_inner(
             return result;
         }
         Expression::StaticMemberExpression(member) => {
-            return members::namespace_member_options(member, ctx, &object_member_ops());
+            return super::root_spreads::namespace_member_project_options(member, ctx);
         }
         Expression::CallExpression(call) if call.arguments.is_empty() => {
             return calls::call_object_options(&call.callee, ctx, &object_call_ops());

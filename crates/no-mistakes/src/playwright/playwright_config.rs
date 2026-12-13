@@ -1,4 +1,7 @@
 mod ast_nav;
+pub(crate) use ast_nav::{lookup_skipping, Property};
+mod export;
+pub(crate) use export::imported_default_line;
 mod literals;
 mod load;
 mod merge;
@@ -7,7 +10,7 @@ mod selection;
 mod types;
 mod writes;
 pub(crate) use selection::{load as load_selected, GraphProjects};
-pub(crate) use writes::exclude_written;
+pub(crate) use writes::{exclude_written, exclude_written_profiles};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

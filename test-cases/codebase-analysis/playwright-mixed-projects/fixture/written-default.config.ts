@@ -1,0 +1,2 @@
+import mapping from './written-maps'
+export default { ...mapping.web }

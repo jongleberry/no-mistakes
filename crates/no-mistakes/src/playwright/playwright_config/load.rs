@@ -1,5 +1,5 @@
 use super::merge::{default_config, missing_config_name_error, validate_config_names};
-use super::parse::parse_from_path;
+use super::parse::{parse_from_path, Cause, UnresolvedProjects};
 use super::types::PlaywrightConfig;
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Result;
@@ -113,6 +113,18 @@ pub(crate) fn select_loaded(
             Ok((normalized, config))
         })
         .collect::<Result<Vec<_>>>()?;
+
+    if config_name_filter.is_some() {
+        for (path, config) in &configs {
+            if let Some(line) = config
+                .projects
+                .iter()
+                .find_map(|project| project.uncertain_config_line)
+            {
+                return Err(UnresolvedProjects(path.clone(), line, Cause::Wrapper).into());
+            }
+        }
+    }
 
     // A single unnamed config has no top-level name to disambiguate, so let
     // `--project` select one of its ordinary Playwright projects directly.

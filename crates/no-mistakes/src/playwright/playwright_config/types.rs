@@ -13,6 +13,8 @@ pub struct TestProject {
     pub test_dir: String,
     pub test_match: Vec<String>,
     pub test_ignore: Vec<String>,
+    // A wrapped config with an uncertain name cannot use child-name fallback.
+    pub(crate) uncertain_config_line: Option<u32>,
     pub(crate) pattern_options: crate::playwright::test_patterns::PatternOptions,
     pub base_url: Option<String>,
     /// The `testIdAttribute` resolved from the Playwright config's `use` block,
@@ -24,6 +26,7 @@ pub struct TestProject {
 
 #[derive(Default)]
 pub(super) struct ParsedOptions {
+    pub(super) uncertain_config_line: Option<u32>,
     pub(super) name: Option<String>,
     pub(super) test_dir: Option<String>,
     pub(super) directory_unknown: bool,

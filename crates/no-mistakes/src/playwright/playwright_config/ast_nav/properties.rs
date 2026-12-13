@@ -93,6 +93,16 @@ pub fn lookup<'a>(
     bindings: &std::collections::BTreeMap<String, &'a Expression<'a>>,
     key: &str,
 ) -> Property<'a> {
+    lookup_skipping(root, bindings, key, &Default::default(), &mut None)
+}
+
+pub fn lookup_skipping<'a>(
+    root: &'a ObjectExpression<'a>,
+    bindings: &std::collections::BTreeMap<String, &'a Expression<'a>>,
+    key: &str,
+    missing: &std::collections::BTreeSet<u32>,
+    unresolved: &mut Option<&'a str>,
+) -> Property<'a> {
     // Walk backwards: only the last property that can supply projects matters.
     // Keep an explicit stack so aliases and cyclic spreads cannot recurse.
     let mut stack = vec![(root.span.start, root.properties.iter().rev())];
@@ -127,10 +137,14 @@ pub fn lookup<'a>(
                 return Property::Unknown(p.span);
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
+                if missing.contains(&spread.span.start) {
+                    continue;
+                }
                 let mut value = spread.argument.get_inner_expression();
                 let mut aliases = std::collections::BTreeSet::new();
                 while let Expression::Identifier(id) = value {
                     let Some(next) = bindings.get(id.name.as_str()) else {
+                        *unresolved = Some(id.name.as_str());
                         return Property::Unknown(spread.span);
                     };
                     if !aliases.insert(id.name.as_str()) {

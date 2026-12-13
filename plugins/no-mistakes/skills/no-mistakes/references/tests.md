@@ -301,7 +301,11 @@ conservative plan.
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config
 and replace opaque spreads such as `...makeProjects("desktop")` with literal
-project entries. Replace factories that push into arrays or conditionally
+project entries. If a spread can replace a profile, declare that profile after
+the spread. For named reports, export the literal config directly or pass it
+to the imported Playwright `defineConfig` as its only argument. Check that
+an imported default export resolves before relying on the selection.
+Replace factories that push into arrays or conditionally
 return different lists with a single static array. For dependency queries, look for
 `unresolved-playwright-projects` in JSON `diagnostics`.
 

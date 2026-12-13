@@ -13,7 +13,9 @@ pub(crate) fn config_name_with_sources(path: &Path, sources: &SourceStore) -> Op
 pub(super) fn stable_name(program: &oxc_ast::ast::Program<'_>, source: &str) -> Option<String> {
     use super::ast_nav::{default_export_object, lookup, top_level_object_bindings, Property};
     let mut bindings = top_level_object_bindings(program);
-    super::writes::filter_writes(program, &mut bindings, true);
+    if super::writes::filter_writes(program, &mut bindings, true).1 {
+        return None;
+    }
     let (object, false) = default_export_object(program, &bindings)? else {
         return None;
     };

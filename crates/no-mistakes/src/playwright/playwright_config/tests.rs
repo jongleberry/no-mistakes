@@ -135,6 +135,16 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     assert_eq!(config.projects.len(), 1);
     assert_eq!(config.projects[0].test_dir, "desktop");
     assert_eq!(issues.lock().unwrap().len(), 1);
+    for file in [
+        "spread-profile.config.ts",
+        "unrelated-profile.config.ts",
+        "alias-profile.config.ts",
+        "layered-profile.config.ts",
+    ] {
+        let profile = load(file).unwrap();
+        assert_eq!(profile.projects[0].test_dir, "restored");
+        assert_eq!(profile.projects[0].test_ignore, ["**/current/**"]);
+    }
     let restored = load("restored-matchers.config.ts").unwrap();
     assert!(restored.matcher_warnings(&root).is_empty());
     assert_eq!(restored.projects[0].test_match, ["**/*.pw.ts"]);
@@ -166,6 +176,10 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         .is::<super::UnresolvedProjects>());
     for (file, directory) in [
         ("empty-override.config.ts", "default"),
+        ("restored-member.config.ts", "restored"),
+        ("imported-restored.config.ts", "restored"),
+        ("spread-profile.config.ts", "restored"),
+        ("namespace-profile.config.ts", "namespace"),
         ("logical-workers.config.ts", "browser"),
         ("conditional-bracket.config.ts", "browser"),
         ("bound-wrapper.config.ts", "desktop"),
@@ -197,6 +211,11 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     }
     for file in [
         "conditional-opaque.config.ts",
+        "opaque-member.config.ts",
+        "null-profile.config.ts",
+        "getter-profile.config.ts",
+        "hidden-profile.config.ts",
+        "imported-member.config.ts",
         "conditional-list.config.ts",
         "conditional-directory.config.ts",
         "computed-spread.config.ts",
@@ -243,6 +262,10 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "logical-mutation.config.ts",
         "written-directory.config.ts",
         "written-profile-member.config.ts",
+        "written-import.config.ts",
+        "written-workers.config.ts",
+        "written-alias.config.ts",
+        "written-default.config.ts",
         "unknown-directory.config.ts",
         "unknown-empty.config.ts",
         "unknown-project-directory.config.ts",
@@ -357,4 +380,91 @@ fn playwright_effective_directories_ignore_stale_and_unselected_options() {
     )
     .unwrap();
     assert_eq!(selected.projects.len(), 2);
+}
+
+#[test]
+fn named_selection_needs_a_proven_config_identity() {
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-mixed-projects",
+    ]);
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, sources.clone());
+    for file in [
+        "local-wrapper.config.ts",
+        "rewrite.config.ts",
+        "duplicate.config.ts",
+        "missing.config.ts",
+        "reexport.config.ts",
+        "import-alias.config.ts",
+    ] {
+        let path = root.join(file);
+        let paths = [path.clone(), root.join("healthy.config.ts")];
+        for resolver in [None, Some(&graph)] {
+            let error = load_selected(&root, &paths, Some("web"), Some(&sources), resolver)
+                .err()
+                .expect(file);
+            assert!(error.is::<super::UnresolvedProjects>(), "{file}: {error}");
+        }
+        let (config, failures) = super::load_partial_with_sources(&root, &path, &sources).unwrap();
+        assert!(
+            config.name.is_none() && config.projects.is_empty(),
+            "{file}"
+        );
+        assert!(failures[0].1.is::<super::UnresolvedProjects>(), "{file}");
+        assert_eq!(super::config_name_with_sources(&path, &sources), None);
+    }
+    for file in ["child-collision.config.ts", "child-collision.config.cjs"] {
+        let paths = [root.join(file)];
+        let loaded = super::load_configs_with_sources(&root, &paths, Some(&sources)).unwrap();
+        assert_eq!(
+            super::select_loaded(&root, &paths, None, &loaded)
+                .unwrap()
+                .projects
+                .len(),
+            2
+        );
+        for result in [
+            super::select_loaded(&root, &paths, Some("web"), &loaded),
+            super::load_many(&root, &paths, Some("web")),
+            load_selected(&root, &paths, Some("web"), Some(&sources), Some(&graph)),
+        ] {
+            assert!(result.err().expect(file).is::<super::UnresolvedProjects>());
+        }
+    }
+    let duplicate = root.join("duplicate.config.ts");
+    for resolver in [None, Some(&graph)] {
+        let config = load_selected(
+            &root,
+            std::slice::from_ref(&duplicate),
+            None,
+            Some(&sources),
+            resolver,
+        )
+        .unwrap();
+        assert_eq!(config.projects[0].test_dir, "old");
+    }
+    assert_eq!(
+        super::load_many(&root, &[duplicate], None)
+            .unwrap()
+            .projects[0]
+            .test_dir,
+        "old"
+    );
+    for file in [
+        "known-namespace.config.ts",
+        "known-require.config.cjs",
+        "known.config.ts",
+    ] {
+        let known = root.join(file);
+        let paths = [known.clone(), root.join("healthy.config.ts")];
+        let selected = super::load_many(&root, &paths, Some("web")).unwrap();
+        assert_eq!(selected.projects.len(), 1);
+        assert_eq!(
+            super::config_name_with_sources(&known, &sources).as_deref(),
+            Some("mobile")
+        );
+    }
 }

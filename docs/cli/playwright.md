@@ -10,6 +10,9 @@ If an inline project inherits an unknown directory, the standalone report
 identifies `testDir`. Diagnostics distinguish writes, calls that may mutate
 the configuration and later arguments that may override it.
 
+Named reports can exclude a config only when its name is known to differ.
+A custom wrapper can change that name or supply one at runtime.
+
 | Topic | Outcome |
 | --- | --- |
 | [playwright check](playwright-check.md) | Coverage checks reveal routes and selectors that lack expected test evidence. |

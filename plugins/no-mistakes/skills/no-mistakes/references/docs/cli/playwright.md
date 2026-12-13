@@ -31,7 +31,12 @@ spread binding can also obscure the list. A final explicit list restores it
 when the effective test directory is known. If code later assigns
 `config.projects` on the exported object, standalone reports flag the list
 as unresolved because the initializer can describe obsolete projects.
-An unchanged config name still lets a named report skip that config.
+A named report skips an unresolved config only when its name is known to
+differ. Playwright's single-argument `defineConfig` preserves a literal name.
+A custom wrapper can replace it, so an input named `mobile` could still be
+a second `web` config at runtime. A default export that points to an
+unresolved import also leaves selection uncertain, even when the file
+contains no local project list.
 Adding a reporter leaves project selection intact. Writes to a parameter
 or local variable that shadows a config binding leave the outer binding
 intact too. Writes through an alias of the outer object still count,

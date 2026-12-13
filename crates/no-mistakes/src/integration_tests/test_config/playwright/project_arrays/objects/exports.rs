@@ -8,7 +8,7 @@ use oxc_ast::ast::{Declaration, ObjectExpression, Statement};
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(super) fn imported_object_options(
+pub(in super::super) fn imported_object_options(
     import: &ImportBinding,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Options>> {

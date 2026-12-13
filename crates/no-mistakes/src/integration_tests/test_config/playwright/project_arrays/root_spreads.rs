@@ -81,10 +81,10 @@ fn spread_project_options_inner(
     }
 }
 
-fn namespace_member_project_options(
+pub(super) fn namespace_member_project_options<T: members::Profile>(
     member: &oxc_ast::ast::StaticMemberExpression<'_>,
     ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<Vec<Options>>> {
+) -> Result<Option<T>> {
     let Expression::Identifier(object) = &member.object else {
         return Ok(None);
     };
@@ -101,14 +101,14 @@ fn namespace_member_project_options(
             member.property.name.as_str(),
             ctx.path,
             ctx,
-        );
+        )
+        .map(Option::flatten);
     }
-    imported_project_options(
+    T::namespace(
         &ImportBinding {
             source: import.source,
             imported: member.property.name.to_string(),
         },
-        ctx.path,
         ctx,
     )
 }

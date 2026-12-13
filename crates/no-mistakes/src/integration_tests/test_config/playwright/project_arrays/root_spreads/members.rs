@@ -2,17 +2,40 @@ use super::{
     import_bindings, named_export_object, objects, project_options, shared, sourced_reexport,
     top_level_function_bodies, Ctx, ImportBinding, Options,
 };
-use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::playwright::playwright_config::{lookup_skipping, Property};
 use anyhow::Result;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::ObjectExpression;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(super) fn local_member_project_options(
+pub(in super::super) trait Profile: Sized {
+    fn read(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Self>;
+    fn namespace(import: &ImportBinding, ctx: &mut Ctx<'_, '_>) -> Result<Option<Self>>;
+}
+
+impl Profile for Options {
+    fn read(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Self> {
+        objects::project_object_options(object, ctx)
+    }
+    fn namespace(import: &ImportBinding, ctx: &mut Ctx<'_, '_>) -> Result<Option<Self>> {
+        objects::imported_object_options(import, ctx)
+    }
+}
+
+impl Profile for Vec<Options> {
+    fn read(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Self> {
+        project_options(object, ctx)
+    }
+    fn namespace(import: &ImportBinding, ctx: &mut Ctx<'_, '_>) -> Result<Option<Self>> {
+        super::imported_project_options(import, ctx.path, ctx)
+    }
+}
+
+pub(super) fn local_member_project_options<T: Profile>(
     object: &str,
     member: &str,
     ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<Vec<Options>>> {
+) -> Result<Option<T>> {
     let Some(map) = ctx
         .bindings
         .get(object)
@@ -20,21 +43,60 @@ pub(super) fn local_member_project_options(
     else {
         return Ok(None);
     };
-    if let Some(expression) = shared::property_expression_deep(map, member, &ctx.bindings) {
-        return match objects::expression_object(expression, &ctx.bindings) {
-            Some(object) => project_options(object, ctx).map(Some),
-            None => Ok(None),
-        };
-    }
-    imported_spread_member_project_options(map, member, ctx)
+    map_member(map, member, ctx).map(Option::flatten)
 }
 
-pub(super) fn imported_member_project_options(
+fn map_member<T: Profile>(
+    map: &ObjectExpression<'_>,
+    member: &str,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Option<Option<T>>> {
+    let mut missing = BTreeSet::new();
+    loop {
+        let mut unresolved = None;
+        match lookup_skipping(map, &ctx.bindings, member, &missing, &mut unresolved) {
+            Property::Absent => return Ok(Some(None)),
+            Property::Value(property, _) => {
+                let Some(object) = objects::expression_object(&property.value, &ctx.bindings)
+                else {
+                    return Ok(None);
+                };
+                return T::read(object, ctx).map(|value| Some(Some(value)));
+            }
+            Property::Unknown(span) => {
+                let import = unresolved.and_then(|id| ctx.imports.get(id)).cloned();
+                let Some(import) = import else {
+                    return Ok(None);
+                };
+                if import.imported == "*" {
+                    return T::namespace(
+                        &ImportBinding {
+                            source: import.source,
+                            imported: member.to_owned(),
+                        },
+                        ctx,
+                    )
+                    .map(|value| value.map(Some));
+                }
+                // Only a proven absent key permits looking through this spread.
+                match imported_member_project_options(&import, member, ctx.path, ctx)? {
+                    Some(None) => {
+                        missing.insert(span.start);
+                    }
+                    other => return Ok(other),
+                }
+            }
+            _ => return Ok(None),
+        }
+    }
+}
+
+pub(super) fn imported_member_project_options<T: Profile>(
     import: &ImportBinding,
     member: &str,
     base_path: &Path,
     ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<Vec<Options>>> {
+) -> Result<Option<Option<T>>> {
     let Some(path) = ctx.resolver.resolve(&import.source, base_path) else {
         return Ok(None);
     };
@@ -59,15 +121,22 @@ pub(super) fn imported_member_project_options(
     result
 }
 
-fn exported_member_project_options(
+fn exported_member_project_options<T: Profile>(
     program: &oxc_ast::ast::Program<'_>,
     source: &str,
     path: &Path,
     parent: &mut Ctx<'_, '_>,
     exported: &str,
     member: &str,
-) -> Result<Option<Vec<Options>>> {
-    let bindings = shared::top_level_object_bindings(program);
+) -> Result<Option<Option<T>>> {
+    let mut bindings = shared::top_level_object_bindings(program);
+    let direct = bindings.contains_key(exported);
+    crate::playwright::playwright_config::exclude_written_profiles(program, &mut bindings);
+    // Direct export declarations also expose their initializer through the AST.
+    // Do not recover it after the binding has been invalidated.
+    if direct && !bindings.contains_key(exported) {
+        return Ok(None);
+    }
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
             .or_else(|| named_export_object(program, exported, &bindings))
@@ -81,12 +150,6 @@ fn exported_member_project_options(
         if let Some(import) = super::imported_reexport(program, exported) {
             return imported_member_project_options(&import, member, path, parent);
         }
-        return Ok(None);
-    };
-    let Some(expression) = shared::property_expression_deep(object, member, &bindings) else {
-        return Ok(None);
-    };
-    let Some(object) = objects::expression_object(expression, &bindings) else {
         return Ok(None);
     };
     let mut local_seen = BTreeSet::new();
@@ -103,40 +166,5 @@ fn exported_member_project_options(
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
     };
-    project_options(object, &mut ctx).map(Some)
-}
-
-fn imported_spread_member_project_options(
-    object: &ObjectExpression<'_>,
-    member: &str,
-    ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<Vec<Options>>> {
-    let mut found = None;
-    for property in &object.properties {
-        let ObjectPropertyKind::SpreadProperty(spread) = property else {
-            continue;
-        };
-        let Expression::Identifier(identifier) = unwrap_ts_wrappers(&spread.argument) else {
-            continue;
-        };
-        let Some(import) = ctx.imports.get(identifier.name.as_str()).cloned() else {
-            continue;
-        };
-        let projects = if import.imported == "*" {
-            super::imported_project_options(
-                &ImportBinding {
-                    source: import.source,
-                    imported: member.to_string(),
-                },
-                ctx.path,
-                ctx,
-            )?
-        } else {
-            imported_member_project_options(&import, member, ctx.path, ctx)?
-        };
-        if projects.is_some() {
-            found = projects;
-        }
-    }
-    Ok(found)
+    map_member(object, member, &mut ctx)
 }

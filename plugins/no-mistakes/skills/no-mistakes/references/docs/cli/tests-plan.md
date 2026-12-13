@@ -373,7 +373,9 @@ config for a single command. The default is `warn`.
 
 A literal project list can be incomplete even when every entry is readable.
 A later computed property can replace `projects`. A conditional spread can
-also change the root `testDir` inherited by a project.
+also change the root `testDir` inherited by a project. When a config spreads
+`profiles.web`, a later opaque spread inside `profiles` can replace `web`
+itself. A final explicit `web` property restores a known selection.
 
 The saved configs in `test-cases/codebase-analysis/playwright-mixed-projects/fixture`
 show both cases. In `computed-direct.config.ts`, the root ends with

@@ -20,20 +20,55 @@ pub(super) enum Mutation {
 
 // Initializers are not reliable spread sources once the binding or its
 // properties have been written. Invalidate aliases of the same object too.
-pub(crate) fn exclude_written(
-    program: &Program<'_>,
-    bindings: &mut BTreeMap<String, &Expression<'_>>,
+pub(crate) fn exclude_written<'a>(
+    program: &'a Program<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
     filter_writes(program, bindings, false);
 }
 
-pub(super) fn filter_writes(
-    program: &Program<'_>,
-    bindings: &mut BTreeMap<String, &Expression<'_>>,
+pub(super) fn filter_export<'a>(
+    program: &'a Program<'a>,
+    object: &'a oxc_ast::ast::ObjectExpression<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+) -> (Option<Mutation>, bool) {
+    let (lost, opaque) = filter_writes(program, bindings, false);
+    let named = !matches!(
+        super::ast_nav::lookup(object, bindings, "name"),
+        super::ast_nav::Property::Absent
+    );
+    (lost, opaque && named)
+}
+
+pub(super) fn filter_writes<'a>(
+    program: &'a Program<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
-) -> Option<Mutation> {
-    if bindings.is_empty() {
-        return None;
+) -> (Option<Mutation>, bool) {
+    filter_bindings(program, bindings, name_only, false)
+}
+
+// Even "workers" may be a profile name, so check all keys in imported maps.
+pub(crate) fn exclude_written_profiles<'a>(
+    program: &'a Program<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+) {
+    filter_bindings(program, bindings, false, true);
+}
+
+fn filter_bindings<'a>(
+    program: &'a Program<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+    name_only: bool,
+    profiles: bool,
+) -> (Option<Mutation>, bool) {
+    if bindings.is_empty()
+        && !matches!(
+            super::ast_nav::export_expression(program).map(Expression::get_inner_expression),
+            Some(Expression::CallExpression(_))
+        )
+    {
+        return (None, false);
     }
     let semantic = SemanticBuilder::new()
         .with_build_nodes(true)
@@ -47,10 +82,13 @@ pub(super) fn filter_writes(
         pending: Vec::new(),
         aliases: BTreeMap::new(),
     };
+    let opaque =
+        super::ast_nav::export_value(program, bindings, |callee| writes.config_wrapper(callee))
+            .is_some_and(|(_, uncertain)| uncertain);
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
-    let invalid = writes.invalidated(exported);
+    let invalid = writes.invalidated(exported, profiles);
     // Remove writes before possible mutations so an unrelated call cannot
     // take credit for invalidating the exported object.
     let mut lost = None;
@@ -69,7 +107,7 @@ pub(super) fn filter_writes(
             lost = Some(cause);
         }
     }
-    lost
+    (lost, opaque)
 }
 
 struct Writes<'s, 'a> {

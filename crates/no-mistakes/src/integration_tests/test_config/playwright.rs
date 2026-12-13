@@ -1,6 +1,7 @@
 use super::shared;
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::codebase::ts_resolver::ImportResolution;
+use crate::playwright::playwright_config::imported_default_line;
 use anyhow::Result;
 use oxc_ast::ast::Program;
 use oxc_span::GetSpan;
@@ -72,10 +73,10 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
 ) -> Result<ParsedPlaywrightConfig> {
     let bindings = shared::top_level_object_bindings(program);
     let Some(root_object) = shared::default_export_object(program, &bindings) else {
-        // An unsupported dynamic wrapper is not evidence that Playwright owns
-        // every test-shaped file in the repository. Explicit no-mistakes
-        // project policies are applied after parsing; when none exist,
-        // runner-specific filename fallback remains available.
+        // A missing import is an unresolved selection, not a default project.
+        if let Some(line) = imported_default_line(program, &bindings, source) {
+            crate::integration_tests::runner_config::record_unresolved_projects(path, line);
+        }
         return Ok(ParsedPlaywrightConfig {
             projects: Vec::new(),
         });

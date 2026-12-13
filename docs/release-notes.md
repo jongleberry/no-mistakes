@@ -56,6 +56,10 @@ tool upgrade together.
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. The same receiver analysis exposes
   [new per-item query paths](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#newly-reachable-calls).
+- [Named Playwright reports](cli/playwright.md) can now fail when a wrapper
+  could rename another config to the selected name. An unresolved imported
+  default also leaves the project list unknown. A profile overwritten by an
+  opaque spread no longer supplies a stale list.
 - [Playwright plans](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#playwright-root-overrides) now warn
   when a computed root key or conditional spread can override project
   selection. Strict plans fail instead of returning an incomplete selection.

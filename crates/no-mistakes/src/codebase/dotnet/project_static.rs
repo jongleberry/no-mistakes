@@ -2,12 +2,12 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+mod compile_items;
 mod compile_patterns;
 mod regexes;
 
 use regexes::{
-    conditional_item_group_regex, conditional_property_group_regex, msbuild_condition_regex,
-    static_compile_operation_regex, static_item_regex, xml_comment_regex, xml_tag, xml_tag_last,
+    conditional_property_group_regex, static_item_regex, xml_comment_regex, xml_tag, xml_tag_last,
 };
 
 use super::project_items::default_compile_files;
@@ -18,6 +18,7 @@ pub(in crate::codebase::dotnet) fn parse_project_static(
     source: &str,
     all_files: &[PathBuf],
 ) -> DotnetProjectFacts {
+    let xml = source;
     let source = strip_xml_comments(source);
     let source = strip_conditional_property_groups(&source);
     let source = source.as_ref();
@@ -35,7 +36,7 @@ pub(in crate::codebase::dotnet) fn parse_project_static(
         assembly_name: assembly_name.clone(),
         root_namespace: xml_tag(source, "RootNamespace").unwrap_or(assembly_name),
         is_test: is_test_project(source),
-        compile_files: static_compile_files(project_dir, source, all_files),
+        compile_files: static_compile_files(project_dir, xml, source, all_files),
         project_references: static_project_references(project_dir, source),
         package_references: static_package_references(source),
         ..Default::default()
@@ -50,6 +51,7 @@ fn is_test_project(source: &str) -> bool {
 
 fn static_compile_files(
     project_dir: &Path,
+    xml: &str,
     source: &str,
     all_files: &[PathBuf],
 ) -> BTreeSet<PathBuf> {
@@ -58,69 +60,8 @@ fn static_compile_files(
     } else {
         BTreeSet::new()
     };
-    for (operation, path) in static_compile_operations(project_dir, source, all_files) {
-        match operation {
-            StaticCompileOperation::Include => {
-                files.insert(path);
-            }
-            StaticCompileOperation::Remove => {
-                files.remove(&path);
-            }
-        }
-    }
+    compile_items::apply(xml, project_dir, all_files, &mut files);
     files
-}
-
-#[derive(Clone, Copy)]
-enum StaticCompileOperation {
-    Include,
-    Remove,
-}
-
-fn static_compile_operations(
-    project_dir: &Path,
-    source: &str,
-    all_files: &[PathBuf],
-) -> Vec<(StaticCompileOperation, PathBuf)> {
-    let conditional_item_groups: Vec<_> = conditional_item_group_regex()
-        .find_iter(source)
-        .map(|group| group.range())
-        .collect();
-    static_compile_operation_regex()
-        .captures_iter(source)
-        .flat_map(|captures| {
-            let operation = if captures[1].eq_ignore_ascii_case("Include") {
-                StaticCompileOperation::Include
-            } else {
-                StaticCompileOperation::Remove
-            };
-            let operation_start = captures
-                .get(0)
-                .expect("Compile operation regex should capture the full item")
-                .start();
-            if matches!(operation, StaticCompileOperation::Remove)
-                && (msbuild_condition_regex().is_match(&captures[0])
-                    || conditional_item_groups
-                        .iter()
-                        .any(|group| group.contains(&operation_start)))
-            {
-                return Vec::new();
-            }
-            // Exclude belongs to this Include, so previous items survive.
-            let excluded = static_item_values(&captures[0], "Compile", "Exclude")
-                .iter()
-                .flat_map(|value| compile_patterns::expand(project_dir, value, all_files))
-                .collect::<BTreeSet<_>>();
-            captures[2]
-                .split(';')
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-                .flat_map(|value| compile_patterns::expand(project_dir, value, all_files))
-                .filter(|path| !excluded.contains(path))
-                .map(|path| (operation, path))
-                .collect()
-        })
-        .collect()
 }
 
 fn default_compile_items_enabled(source: &str) -> bool {

@@ -455,7 +455,9 @@ marker of their own retain local C# helpers they compile, even when they
 link a test owned by another project. A nested project cannot claim a
 parent’s test through this fallback if it excludes that file from compilation.
 When MSBuild is unavailable, static discovery applies compile item includes
-and removals in declaration order against visible files. Each `Exclude`
+and removals in declaration order against visible files. XML escapes are
+decoded before splitting file lists, so a directory such as `R&D` stays
+intact. Each `Exclude`
 filters only its own `Include`. Wildcards (`*`, `?` and `**`) ignore case on
 Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and

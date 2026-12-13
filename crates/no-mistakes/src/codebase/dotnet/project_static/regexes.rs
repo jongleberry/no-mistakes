@@ -6,19 +6,6 @@ pub(super) fn xml_comment_regex() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"(?s)<!--.*?-->").expect("valid XML comment regex"))
 }
 
-pub(super) fn static_compile_operation_regex() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"(?is)<Compile\b[^>]*?\b(Include|Remove)\s*=\s*["']([^"']+)["'][^>]*>"#)
-            .expect("valid static Compile operation regex")
-    })
-}
-
-pub(super) fn msbuild_condition_regex() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"(?is)\bCondition\s*="#).expect("valid MSBuild condition regex"))
-}
-
 pub(super) fn conditional_property_group_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -26,16 +13,6 @@ pub(super) fn conditional_property_group_regex() -> &'static Regex {
             r#"(?is)<PropertyGroup\b[^>]*\bCondition\s*=\s*["'][^"']*["'][^>]*>.*?</PropertyGroup\s*>"#,
         )
         .expect("valid conditional PropertyGroup regex")
-    })
-}
-
-pub(super) fn conditional_item_group_regex() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"(?is)<ItemGroup\b[^>]*\bCondition\s*=\s*["'][^"']*["'][^>]*>.*?</ItemGroup\s*>"#,
-        )
-        .expect("valid conditional ItemGroup regex")
     })
 }
 
@@ -53,7 +30,6 @@ const STATIC_ITEM_PAIRS: &[(&str, &str)] = &[
     ("Import", "Sdk"),
     ("PackageReference", "Include"),
     ("ProjectReference", "Include"),
-    ("Compile", "Exclude"),
 ];
 
 pub(super) fn xml_tag(source: &str, tag: &str) -> Option<String> {
@@ -88,8 +64,8 @@ fn xml_tag_regex(tag: &str) -> &'static Regex {
 }
 
 pub(super) fn static_item_regex(element: &str, attribute: &str) -> &'static Regex {
-    static ITEMS: OnceLock<[Regex; 6]> = OnceLock::new();
-    let items: &'static [Regex; 6] = ITEMS.get_or_init(|| {
+    static ITEMS: OnceLock<[Regex; 5]> = OnceLock::new();
+    let items: &'static [Regex; 5] = ITEMS.get_or_init(|| {
         std::array::from_fn(|index| {
             let (element, attribute) = STATIC_ITEM_PAIRS[index];
             Regex::new(&format!(

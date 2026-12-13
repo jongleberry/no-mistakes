@@ -1,0 +1,85 @@
+use super::*;
+
+#[test]
+fn static_compile_patterns_preserve_literal_brackets_and_operation_order() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/compile-patterns");
+    let paths = [
+        "checks/Specs/Clock[net8].cs",
+        "checks/Specs/Clock[open.cs",
+        "checks/Specs/sub/Case1.cs",
+        "checks/Specs/Archive/Keep.cs",
+        "checks/Specs/sub/case2.cs",
+        "checks/Specs/sub/Case12.cs",
+        "checks/Specs/Archive/Old.cs",
+        "checks/Specs/Skip.cs",
+    ];
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+    cmd.env("PATH", &root)
+        .args(["tests", "plan", "dotnet", "--root"])
+        .arg(&root)
+        .args(["--format", "json"]);
+    for path in paths {
+        cmd.args(["--changed-file", path]);
+    }
+    let output = cmd.output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = report["selected_tests"].as_array().unwrap();
+    let count = if no_mistakes_invocation::platform::path::is_windows_host() {
+        5
+    } else {
+        4
+    };
+    assert_eq!(selected.len(), count, "{report}");
+    for path in &paths[..count] {
+        assert!(
+            selected.iter().any(|test| test["test_file"] == *path),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn xml_entities_are_decoded_before_compile_lists_are_split() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/compile-entities");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", &root)
+        .args(["tests", "plan", "dotnet", "--root"])
+        .arg(&root)
+        .args([
+            "--format",
+            "json",
+            "--changed-file",
+            "checks/R&D/Old.cs",
+            "--changed-file",
+            "checks/D/Current.cs",
+            "--changed-file",
+            "checks/A&B/Included.cs",
+            "--changed-file",
+            "checks/A&B/Removed.cs",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected: std::collections::BTreeSet<_> = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        selected,
+        ["checks/D/Current.cs", "checks/A&B/Included.cs"].into()
+    );
+}

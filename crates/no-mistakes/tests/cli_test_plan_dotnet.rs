@@ -1,5 +1,7 @@
 use crate::common;
 use crate::saved_fixture;
+#[path = "cli_test_plan_dotnet/compile_items.rs"]
+mod compile_items;
 #[path = "cli_test_plan_dotnet/helper_files.rs"]
 mod helper_files;
 #[path = "cli_test_plan_dotnet/semantic.rs"]

@@ -1,0 +1,50 @@
+use super::compile_patterns;
+use roxmltree::{Document, Node};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+fn attribute<'a>(item: Node<'a, '_>, name: &str) -> Option<&'a str> {
+    item.attributes()
+        .find(|attr| attr.name().eq_ignore_ascii_case(name))
+        .map(|attr| attr.value())
+}
+
+pub(super) fn apply(
+    xml: &str,
+    directory: &Path,
+    inventory: &[PathBuf],
+    files: &mut BTreeSet<PathBuf>,
+) {
+    let Ok(document) = Document::parse(xml) else {
+        return;
+    };
+    for item in document.descendants().filter(|node| {
+        node.tag_name().name().eq_ignore_ascii_case("Compile")
+            && node
+                .parent_element()
+                .is_some_and(|parent| parent.tag_name().name().eq_ignore_ascii_case("ItemGroup"))
+    }) {
+        // XML decoding must precede MSBuild list splitting. For example,
+        // the semicolon in R&amp;D belongs to a single path component.
+        let paths = |name| {
+            attribute(item, name)
+                .into_iter()
+                .flat_map(|list| list.split(';'))
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .flat_map(|value| compile_patterns::expand(directory, value, inventory))
+        };
+        // Exclusions affect only this Include, never earlier additions.
+        let excluded: BTreeSet<_> = paths("Exclude").collect();
+        files.extend(paths("Include").filter(|file| !excluded.contains(file)));
+        // Unknown build conditions cannot prove that a file was removed.
+        if !item
+            .ancestors()
+            .any(|node| attribute(node, "Condition").is_some())
+        {
+            for path in paths("Remove") {
+                files.remove(&path);
+            }
+        }
+    }
+}

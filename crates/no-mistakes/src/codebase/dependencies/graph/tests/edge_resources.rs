@@ -9,6 +9,8 @@ fn fixture(path: &str) -> PathBuf {
 
 #[path = "../edge_resources_tests/diagnostics.rs"]
 mod diagnostics;
+#[path = "../edge_resources_tests/factory_constructors.rs"]
+mod factory_constructors;
 #[path = "../edge_resources_tests/reachability.rs"]
 mod reachability;
 #[path = "../edge_resources_tests/resolution.rs"]

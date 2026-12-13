@@ -323,7 +323,19 @@ test("docs contracts replace coverage only for Rust-visible docs on PRs", () => 
   assert.deepEqual(scope(doc, "README.md"), { source: false, contracts: true });
   assert.deepEqual(scope(doc, "crates/no-mistakes/src/lib.rs"), { source: true, contracts: false });
   assert.deepEqual(scope(doc, ".github/workflows/ci.yml"), { source: true, contracts: false });
-  assert.equal(scope("docs/graph-edges.md").contracts, false);
+  const references = "plugins/no-mistakes/skills/no-mistakes/references";
+  const page = "docs/cli/check.md";
+  assert.deepEqual(scope(page, `${references}/${page}`), { source: false, contracts: true });
+  assert.equal(scope(`${references}/rules/query-reached-per-item.md`).contracts, true);
+  for (const other of [
+    "docs/graph-edges.md",
+    `${references}/docs/cli/diagnostics.md`,
+    `${references}/docs/cli/unknown.md`,
+    `${references}/rules/test-no-retries.md`,
+    "plugins/no-mistakes/skills/no-mistakes/SKILL.md",
+  ]) {
+    assert.equal(scope(page, other).contracts, false, other);
+  }
   assert.deepEqual(scope(), { source: true, contracts: false });
   const jobs = parse(workflow).jobs;
   assert.match(

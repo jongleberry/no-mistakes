@@ -397,12 +397,24 @@ is shared by the selector and the Rust docs test helper. The [AST rule](../../.a
 checks literal repository Markdown paths in Rust. Use Source policy and tooling
 tests for assertions about other repository Markdown, including the root README.
 
-On pull requests and pushes, the [Rust path selector](../../.github/scripts/rust-pr-scope.mts)
-runs Linux Rust test and quality jobs only when a changed path is on the
-[Rust input allowlist](#rust-input-allowlist), and on pull requests runs the
-native macOS and Windows suites only when `isNativeInput` matches (empty or
-unavailable diffs fail open to both). Any other path skips them, including a path
-the selector has never seen. Unavailable or empty diffs run full validation.
+On PRs the [Rust path selector](../../.github/scripts/rust-pr-scope.mts)
+routes eligible Markdown under `docs/` and its generated whole-file skill
+copies to `Docs tests` when these are the only Rust inputs. The manifest
+[`scripts/skill-references.json`](../../scripts/skill-references.json) identifies
+whole-file copies. Hand-written plugin references, partial copies, pages
+read outside the docs suite and compile-time inputs keep full Rust tests.
+
+The docs lane runs the `docs_` modules of `suite_contracts`, including
+`docs_coverage` and executable rule examples. It replaces Rust documentation tests, Rust
+crate and N-API crate tests, both instrumented builds, their shards and the
+Rust coverage report. The required gate rejects a skipped docs lane.
+Rust quality, including PostgreSQL source identities, runs for source inputs
+and Rust-visible CI changes. The independent docs-only selector still governs
+JavaScript and runtime checks, so a bundled plugin copy retains those checks.
+
+Pushes and merge groups do not apply this docs override. On PRs the native
+macOS and Windows suites run when `isNativeInput` matches. Unavailable or
+empty diffs run full validation.
 The `Tests with coverage` and `AST analysis` required gates accept intentional
 skips, including docs-only pull requests (`needs.changes.outputs.docs-only ==
 'true'`), which skip Linux runtime builds, JavaScript shards, and package checks

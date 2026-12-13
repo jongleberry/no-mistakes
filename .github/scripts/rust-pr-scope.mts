@@ -1,3 +1,4 @@
+import copies from "../../scripts/skill-references.json" with { type: "json" };
 import { isDocsOnlyPath } from "./docs-only-scope.mts";
 import { readChangedFiles } from "./pr-diff-scope.mts";
 import { allJobs, formatScopeOutputs, selectRustCrates } from "./rust-crate-scope.mts";
@@ -35,6 +36,17 @@ export function shadowRequired(changes) {
   );
 }
 
+// Section copies also contain hand-written plugin content. Only whole-file
+// copies inherit the source page's test scope.
+const bundledDocs = new Set(
+  copies
+    .filter(({ doc, kind }) => kind === "pure" && isDocsOnlyPath(doc))
+    .map(({ doc }) => {
+      const target = doc.startsWith("docs/rules/") ? doc.slice("docs/".length) : doc;
+      return `plugins/no-mistakes/skills/no-mistakes/references/${target}`;
+    }),
+);
+
 export function validationScope(changes) {
   const inputs = changes.filter(({ path }) => triggersRust(path));
   const source =
@@ -43,7 +55,9 @@ export function validationScope(changes) {
   const contracts =
     !source &&
     inputs.length > 0 &&
-    inputs.every(({ path }) => path.startsWith("docs/") && isDocsOnlyPath(path));
+    inputs.every(
+      ({ path }) => (path.startsWith("docs/") && isDocsOnlyPath(path)) || bundledDocs.has(path),
+    );
   return { source, contracts };
 }
 

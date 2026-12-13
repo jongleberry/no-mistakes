@@ -420,18 +420,22 @@ historical; the [CI build guide](docs/development/ci-builds.md#parallel-ci-layou
 records the earlier baseline, completed parallel measurements, and the cache
 and runner-capacity limits that still prevent the ten-minute target.
 
-Pull requests run the validation jobs for Markdown changes as well as code
-changes. Documentation contract tests are part of the Rust coverage build and
-the required `Docs tests` check runs documentation tests independently. The
-docs-only path detector does not skip that non-macOS matrix. Native macOS and
+When the only Rust inputs on a PR are eligible docs pages or their generated
+whole-file skill copies, `Docs tests` runs the `suite_contracts` docs modules,
+including executable examples. This replaces Rust quality checks, doctests,
+crate tests and instrumented coverage builds and shards. Pages read by other
+tests and hand-written plugin files keep full Rust tests. See the
+[selection rules](docs/development/ci-builds.md#rust-markdown-inputs).
+
+Native macOS and
 Windows build, compile, Rust test, and API test jobs run on a pull request only
 when a changed path matches `isNativeInput` in
 [`.github/scripts/rust-input-scope.mts`](.github/scripts/rust-input-scope.mts)
 (platform/invocation, N-API, native fixtures and JS suites, platform
 packages, Cargo/toolchain/build scripts, or native CI/release wiring). A
 docs-only, postgres-rule-only, or non-platform Rust pull request skips those
-native jobs on `pull_request` (Linux Rust tests and coverage still run whenever
-the diff matches the Rust input allowlist). [Internal Rust source
+native jobs on `pull_request`. Linux Rust coverage follows the Rust input
+allowlist with the docs exception above. [Internal Rust source
 PRs](docs/development/ci-builds.md#internal-rust-source-pull-requests) keep
 Linux runtime and Cargo package verification but skip JS and Linux API checks.
 Merge-queue runs, pushes to `main`, and manual dispatches

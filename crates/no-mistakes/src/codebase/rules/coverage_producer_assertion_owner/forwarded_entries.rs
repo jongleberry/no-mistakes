@@ -1,5 +1,5 @@
 use super::*;
-use crate::codebase::dependencies::graph::{AssertionInput, ForwardedAssertionSite};
+use crate::codebase::dependencies::graph::{AssertionInput, AssertionMember, ForwardedAssertionSite};
 
 type Bindings<'a> = Vec<(usize, &'a AssertionInput)>;
 

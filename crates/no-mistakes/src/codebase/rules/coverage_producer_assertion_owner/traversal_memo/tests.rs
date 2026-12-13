@@ -193,4 +193,28 @@ fn traversal_memo_preserves_depth_bindings_cycles_and_nested_tables() {
 
     let (seen_hit, _) = run_producer(&graph, &facts, "seenMemoHitProducer", None, None);
     assert!(seen_hit.assertion && seen_hit.missing_members.is_empty() && !seen_hit.uncertain());
+
+    let (race_out, _) = run_producer(
+        &graph,
+        &facts,
+        "deferredMemberBudgetRaceProducer",
+        Some(6),
+        Some(10),
+    );
+    assert!(
+        !race_out.missing_members.is_empty() && !race_out.uncertain(),
+        "sibling dispatcher must still expose unowned member instead of losing the last budget slot"
+    );
+
+    let (cov_out, _) = run_producer(
+        &graph,
+        &facts,
+        "coveredDescendantDepthCutoffProducer",
+        Some(6),
+        None,
+    );
+    assert!(
+        cov_out.assertion && cov_out.missing_members.is_empty() && !cov_out.uncertain(),
+        "covered dispatcher must not trigger a false depth cutoff on a longer path"
+    );
 }

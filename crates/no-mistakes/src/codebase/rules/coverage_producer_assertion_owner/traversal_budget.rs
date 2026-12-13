@@ -11,6 +11,10 @@ impl<'a> Budget<'a> {
         self.0.len() >= max_nodes
     }
 
+    pub(super) fn contains(&self, key: &VisitKey<'a>) -> bool {
+        self.0.contains(key)
+    }
+
     pub(super) fn admit(
         &mut self,
         key: &VisitKey<'a>,

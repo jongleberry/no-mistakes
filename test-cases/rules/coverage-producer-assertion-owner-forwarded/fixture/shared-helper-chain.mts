@@ -201,3 +201,43 @@ const seenMemoTable = { both: [firstLeafMember, secondLeafMember] } as const;
 export function seenMemoHitProducer() {
   for (const runner of seenMemoTable["both"]) invoke(runner);
 }
+
+// Regression: memo replay must not take the last maxNodes slot ahead of a sibling
+// dispatcher that exposes an unowned member.
+function invokeDeferred(callback: () => unknown) { callback(); }
+function invokeUnowned(callback: () => unknown) { callback(); }
+const deferredOwned = { only: [verify] } as const;
+const siblingUnowned = { only: [noop] } as const;
+function aSharedDeferred() {
+  for (const runner of deferredOwned["only"]) invokeDeferred(runner);
+}
+function padB() { aSharedDeferred(); }
+function padA() { padB(); }
+function lateDeferredMember() { padA(); }
+function earlySiblingUnownedMember() {
+  aSharedDeferred();
+  for (const runner of siblingUnowned["only"]) invokeUnowned(runner);
+}
+const budgetRaceTable = { both: [lateDeferredMember, earlySiblingUnownedMember] } as const;
+export function deferredMemberBudgetRaceProducer() {
+  noop();
+  for (const runner of budgetRaceTable["both"]) invoke(runner);
+}
+
+// Regression: memo hit must still suppress a deeper duplicate path to a covered dispatcher.
+function invokeCovered(callback: () => unknown) { callback(); }
+const coveredOwned = { only: [verify] } as const;
+function covDispatchInner() {
+  for (const runner of coveredOwned["only"]) invokeCovered(runner);
+}
+function covShared() { covDispatchInner(); }
+function cPad4() { covDispatchInner(); }
+function cPad3() { cPad4(); }
+function cPad2() { cPad3(); }
+function cPad1() { cPad2(); }
+function firstCoveredMember() { covShared(); }
+function secondCoveredMember() { covShared(); cPad1(); }
+const coveredCutoffTable = { both: [firstCoveredMember, secondCoveredMember] } as const;
+export function coveredDescendantDepthCutoffProducer() {
+  for (const runner of coveredCutoffTable["both"]) invoke(runner);
+}

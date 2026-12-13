@@ -36,6 +36,7 @@ struct CachedEntry<'a> {
 #[derive(Default)]
 pub(in super::super) struct WalkMemo<'a> {
     entries: FxHashMap<VisitKey<'a>, CachedEntry<'a>>,
+    edges: FxHashMap<VisitKey<'a>, Vec<VisitKey<'a>>>,
 }
 
 impl<'a> WalkMemo<'a> {
@@ -43,23 +44,26 @@ impl<'a> WalkMemo<'a> {
         &self,
         key: &VisitKey<'a>,
         depth: usize,
-        max_depth: usize,
-        budget_full: bool,
+        (max_depth, max_nodes): (usize, usize),
+        budget: &Budget<'a>,
     ) -> Option<(&SubtreeSummary<'a>, bool)> {
         let entry = self.entries.get(key)?;
-        if let Some(summary) = &entry.complete {
-            if depth.saturating_add(summary.max_hops) <= max_depth {
-                return Some((summary, false));
-            }
-        }
-        entry
-            .at_depth
-            .get(&(depth, budget_full))
-            .map(|summary| (summary, true))
+        let candidate = entry
+            .complete
+            .as_ref()
+            .filter(|summary| depth.saturating_add(summary.max_hops) <= max_depth)
+            .map(|summary| (summary, false))
+            .or_else(|| {
+                entry
+                    .at_depth
+                    .get(&(depth, budget.is_full(max_nodes)))
+                    .map(|summary| (summary, true))
+            })?;
+        (!admits_new_budget_slot(candidate.0, depth, max_depth, budget)).then_some(candidate)
     }
 
     pub(in super::super) fn commit(&mut self, trace: WalkTrace<'a>, budget_full: bool) {
-        scc::condense(&mut self.entries, trace, budget_full);
+        scc::condense(&mut self.entries, &mut self.edges, trace, budget_full);
     }
 
     pub(in super::super) fn reuse_member(
@@ -72,11 +76,57 @@ impl<'a> WalkMemo<'a> {
         let max_depth = options.max_depth.unwrap_or(64);
         let max_nodes = options.max_nodes.unwrap_or(10000);
         let key = (visit.node.clone(), visit.entry.key());
-        let (summary, _) = self.get(&key, visit.depth, max_depth, budget.is_full(max_nodes))?;
+        let (summary, _) = self.get(&key, visit.depth, (max_depth, max_nodes), budget)?;
         let mut proof = Outcome::default();
         apply_summary(summary, visit.depth, (max_depth, max_nodes), required, budget, &mut proof);
         Some(proof)
     }
+
+    pub(super) fn collect_covered(
+        &self,
+        roots: Vec<(VisitKey<'a>, usize)>,
+        max_depth: usize,
+        budget: &Budget<'a>,
+        covered: &mut Seen<'a>,
+    ) {
+        let mut best: FxHashMap<VisitKey<'a>, usize> = FxHashMap::default();
+        let mut queue = VecDeque::new();
+        for (key, depth) in roots {
+            if best.get(&key).is_none_or(|&prev| depth < prev) {
+                best.insert(key.clone(), depth);
+                covered.insert(key.clone());
+                queue.push_back((key, depth));
+            }
+        }
+        while let Some((key, depth)) = queue.pop_front() {
+            if depth >= max_depth || best.get(&key).copied() != Some(depth) {
+                continue;
+            }
+            for next in self.edges.get(&key).into_iter().flatten() {
+                let next_depth = depth + 1;
+                if budget.contains(next) && best.get(next).is_none_or(|&prev| next_depth < prev) {
+                    best.insert(next.clone(), next_depth);
+                    covered.insert(next.clone());
+                    queue.push_back((next.clone(), next_depth));
+                }
+            }
+        }
+    }
+}
+
+fn admits_new_budget_slot<'a>(
+    summary: &SubtreeSummary<'a>,
+    next_depth: usize,
+    max_depth: usize,
+    budget: &Budget<'a>,
+) -> bool {
+    let Some((items, offset)) = &summary.required else {
+        return false;
+    };
+    items.iter().any(|item| {
+        next_depth + item.hops + *offset <= max_depth
+            && !budget.contains(&(item.node.clone(), item.entry.key()))
+    })
 }
 
 pub(super) fn apply_summary<'a>(

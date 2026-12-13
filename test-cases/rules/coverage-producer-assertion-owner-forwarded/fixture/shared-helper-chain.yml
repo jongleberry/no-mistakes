@@ -35,3 +35,18 @@ rules:
       producers:
         - { file: shared-helper-chain.mts, symbol: shallowAndDeepDepthProducer }
       assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 6
+      maxNodes: 10
+      producers:
+        - { file: shared-helper-chain.mts, symbol: deferredMemberBudgetRaceProducer }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 6
+      producers:
+        - { file: shared-helper-chain.mts, symbol: coveredDescendantDepthCutoffProducer }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

@@ -45,6 +45,7 @@ impl<'a> CompAcc<'a> {
         self.unresolved_members |= node.unresolved_members;
         self.has_uncertainty |= node.has_uncertainty;
         self.hit_depth_limit |= node.hit_depth_limit;
+        self.cacheable &= !node.uncacheable;
         if node.hit_node_limit {
             self.max_hops = self.max_hops.max(self.k);
         }
@@ -95,6 +96,7 @@ impl<'a> CompAcc<'a> {
 
 pub(super) fn condense<'a>(
     entries: &mut FxHashMap<VisitKey<'a>, CachedEntry<'a>>,
+    edges: &mut FxHashMap<VisitKey<'a>, Vec<VisitKey<'a>>>,
     trace: WalkTrace<'a>,
     budget_full: bool,
 ) {
@@ -102,10 +104,20 @@ pub(super) fn condense<'a>(
     let mut adj = vec![Vec::new(); n];
     let mut hits = vec![Vec::new(); n];
     for (u, node) in trace.nodes.iter().enumerate() {
+        let stored = edges.entry(node.key.clone()).or_default();
         for edge in &node.edges {
-            match edge {
-                TraceEdge::Key(key) => adj[u].push(trace.index[key]),
-                TraceEdge::MemoHit(hit) => hits[u].push(hit),
+            let child_key = match edge {
+                TraceEdge::Key(key) => {
+                    adj[u].push(trace.index[key]);
+                    key
+                }
+                TraceEdge::MemoHit(hit) => {
+                    hits[u].push(hit);
+                    &hit.0
+                }
+            };
+            if !stored.contains(child_key) {
+                stored.push(child_key.clone());
             }
         }
     }
@@ -147,7 +159,7 @@ fn build_component<'a>(
                 acc.absorb_summary(&child.summary, child.hit_depth_limit, layered, child.cacheable);
             }
         }
-        for (summary, depth_limited, hit_depth) in &hits[u] {
+        for (_, summary, depth_limited, hit_depth) in &hits[u] {
             let layered = !*depth_limited || *hit_depth == node.depth + 1;
             acc.absorb_summary(summary, *depth_limited, layered, true);
         }

@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) type MemoHit<'a> = (SubtreeSummary<'a>, bool, usize);
+pub(super) type MemoHit<'a> = (VisitKey<'a>, SubtreeSummary<'a>, bool, usize);
 
 pub(super) enum TraceEdge<'a> {
     Key(VisitKey<'a>),
@@ -15,6 +15,7 @@ pub(super) struct TraceNode<'a> {
     pub(super) has_uncertainty: bool,
     pub(super) hit_depth_limit: bool,
     pub(super) hit_node_limit: bool,
+    pub(super) uncacheable: bool,
     pub(super) local_required: Vec<RequiredRel<'a>>,
     pub(super) edges: Vec<TraceEdge<'a>>,
 }
@@ -23,7 +24,7 @@ pub(super) struct TraceNode<'a> {
 pub(in super::super::super) struct WalkTrace<'a> {
     pub(super) nodes: Vec<TraceNode<'a>>,
     pub(super) index: FxHashMap<VisitKey<'a>, usize>,
-    memo_hits: FxHashMap<VisitKey<'a>, (SubtreeSummary<'a>, bool, usize)>,
+    memo_hits: FxHashMap<VisitKey<'a>, MemoHit<'a>>,
 }
 
 impl<'a> WalkTrace<'a> {
@@ -38,6 +39,7 @@ impl<'a> WalkTrace<'a> {
             has_uncertainty: false,
             hit_depth_limit: false,
             hit_node_limit: false,
+            uncacheable: false,
             local_required: Vec::new(),
             edges: Vec::new(),
         });
@@ -59,9 +61,12 @@ impl<'a> WalkTrace<'a> {
         entry: Entry<'a>,
         parent: NodeId,
     ) {
-        self.nodes[id]
-            .local_required
-            .push(RequiredRel { node, entry, parent, hops: 1 });
+        self.nodes[id].local_required.push(RequiredRel {
+            node,
+            entry,
+            parent,
+            hops: 1,
+        });
     }
 
     pub(in super::super) fn record_edge(&mut self, id: usize, key: VisitKey<'a>) {
@@ -76,12 +81,28 @@ impl<'a> WalkTrace<'a> {
         self.nodes[id].edges.push(edge);
     }
 
-    pub(in super::super) fn record_memo_hit(
+    pub(in super::super) fn record_covered_edge(
         &mut self,
         id: usize,
-        key: VisitKey<'a>,
-        hit: (SubtreeSummary<'a>, bool, usize),
+        key: &VisitKey<'a>,
+        depth: usize,
+        limits: (usize, usize),
+        budget: &Budget<'a>,
+        memo: &WalkMemo<'a>,
     ) {
+        if let Some((summary, depth_limited)) = memo.get(key, depth, limits, budget) {
+            self.nodes[id].edges.push(TraceEdge::MemoHit((
+                key.clone(),
+                summary.clone(),
+                depth_limited,
+                depth,
+            )));
+        } else {
+            self.nodes[id].uncacheable = true;
+        }
+    }
+
+    pub(in super::super) fn record_memo_hit(&mut self, id: usize, key: VisitKey<'a>, hit: MemoHit<'a>) {
         self.memo_hits.insert(key, hit.clone());
         self.nodes[id].edges.push(TraceEdge::MemoHit(hit));
     }

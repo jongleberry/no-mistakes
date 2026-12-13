@@ -35,6 +35,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
         steps::discard_temporary(&mut state);
         ctx.uncertain_temp_names.clear();
     }
+    resolve::finish_comments(&mut state);
     alter::partition::finish_index_coverage(&mut state);
     state.routine_gap_index = Default::default();
     state.possible_view_renames.clear();

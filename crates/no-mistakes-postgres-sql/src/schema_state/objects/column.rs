@@ -56,7 +56,7 @@ pub struct SchemaColumn {
     pub identity: Option<SchemaIdentityKind>,
     /// A conditional COMMENT can invalidate this facet without changing siblings.
     #[serde(skip)]
-    pub comment_uncertain: bool,
+    pub comment_uncertain: Option<Box<SchemaProvenance>>,
     pub comment: Option<String>,
     pub comment_provenance: Option<SchemaProvenance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

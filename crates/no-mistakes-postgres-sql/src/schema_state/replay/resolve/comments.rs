@@ -1,4 +1,4 @@
-use super::{poison_all_defined, record_unbound, relation_key};
+use super::{poison_all_defined, record_unbound};
 use crate::idents::stored_identifier;
 use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlSchemaEventKind as Kind,
@@ -11,27 +11,66 @@ pub(in crate::schema_state::replay) fn shadowed_comment(
     kind: &Kind,
     provenance: &SchemaProvenance,
 ) -> bool {
-    use super::super::{possible_tables::earlier_untracked_binding, steps};
-    let table = match kind {
-        Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } => table,
+    let (table, target) = match kind {
+        Kind::CommentTable { table, .. } => (table, None),
+        Kind::CommentColumn {
+            table,
+            column,
+            comment,
+            ..
+        } => (table, Some((column, comment))),
         _ => return false,
     };
     if table.schema.is_some() {
         return false;
     }
-    let key = relation_key(state, table);
-    let schema = key.as_ref().map_or("", |key| key.0.as_str());
-    if !earlier_untracked_binding(state, schema, &table.name) {
+    // Stop at the first definite binding. Only an earlier role schema can
+    // extend the candidates beyond the known path.
+    let bindings = super::super::possible_tables::replacement_parent_bindings(state, table);
+    if !bindings.may_survive_without_known_parent {
         return false;
     }
-    unknown_path_gap(
-        state,
-        kind,
-        &steps::affected_categories(kind),
-        "an earlier search_path entry may shadow the comment target",
-        provenance,
-    );
+    for key in bindings.keys {
+        let Some(rel) = state.relations.get_mut(&key) else {
+            continue;
+        };
+        if let Some((name, comment)) = target {
+            if let Some(column) = rel
+                .columns
+                .iter_mut()
+                .find(|col| stored_identifier(&col.name) == stored_identifier(name))
+            {
+                if column.comment != *comment {
+                    column.comment_uncertain = Some(Box::new(provenance.clone()));
+                }
+            }
+        } else {
+            rel.mark_mutation_unknown(SchemaCoverageCategory::TableComments, SHADOWED, provenance);
+        }
+    }
     true
+}
+
+const SHADOWED: &str = "an earlier search_path entry may shadow the comment target";
+
+// Keep the uncertainty on the column until replay finishes. A later
+// definitive comment can settle just that column, including after a rename.
+pub(in crate::schema_state::replay) fn finish_comments(state: &mut SchemaState) {
+    for rel in state.relations.values_mut() {
+        if rel.coverage.column_comments.is_proven() {
+            if let Some(at) = rel
+                .columns
+                .iter()
+                .find_map(|col| col.comment_uncertain.as_deref())
+            {
+                rel.coverage.mark_mutation_unknown(
+                    SchemaCoverageCategory::ColumnComments,
+                    SHADOWED,
+                    at,
+                );
+            }
+        }
+    }
 }
 
 pub(in crate::schema_state::replay) fn unknown_path_gap(
@@ -66,7 +105,9 @@ pub(in crate::schema_state::replay) fn unknown_path_gap(
             else {
                 continue;
             };
-            column.comment_uncertain |= column.comment != *comment;
+            if column.comment != *comment {
+                column.comment_uncertain = Some(Box::new(provenance.clone()));
+            }
         }
         for category in categories {
             rel.mark_mutation_unknown(*category, reason, provenance);

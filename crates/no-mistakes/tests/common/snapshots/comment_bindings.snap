@@ -14,6 +14,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "other": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "role.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS 'inventory';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "role.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "overwrite": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "qualified": {
     "exitCode": 0,
     "report": {
@@ -45,15 +88,90 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "role.sql",
-          "line": 2,
+          "line": 3,
           "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
           "rule": "postgres-required-comments",
-          "sourceLine": "COMMENT ON TABLE items IS 'inventory';",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "temp": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "base.sql",
+          "line": 2,
+          "message": "base.sql: column:items.id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE tenant.items (id integer);",
+          "target": "column:items.id"
+        },
+        {
+          "file": "base.sql",
+          "line": 2,
+          "message": "base.sql: table:items: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE tenant.items (id integer);",
+          "target": "table:items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "temp-direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "temp-direct.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TEMP TABLE items (id integer);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "temp-public": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "base.sql",
+          "line": 7,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE public.items IS 'conditional';",
           "target": "unanalyzable"
         },
         {
-          "file": "role.sql",
-          "line": 3,
+          "file": "temp.sql",
+          "line": 9,
           "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",

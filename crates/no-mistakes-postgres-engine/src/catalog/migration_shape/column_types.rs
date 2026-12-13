@@ -53,7 +53,7 @@ impl super::MigrationLocations {
             self.uncertain_relation_comments.insert(table.to_owned());
         }
         for column in &relation.columns {
-            if column.comment_uncertain {
+            if column.comment_uncertain.is_some() {
                 self.uncertain_comments
                     .entry(table.to_owned())
                     .or_default()

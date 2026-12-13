@@ -81,7 +81,7 @@ impl Output {
             comment: None,
             comment_provenance: None,
             comment_removed_at: None,
-            comment_uncertain: false,
+            comment_uncertain: None,
             provenance: provenance.clone(),
         }
     }

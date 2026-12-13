@@ -116,8 +116,7 @@ pub(super) fn apply_comment(
             column,
             comment,
         } => {
-            let possible = *conditional || temporary_shadow(state, table);
-            if possible {
+            if *conditional {
                 resolve::apply_scoped_opaque(
                     state,
                     table,
@@ -127,11 +126,13 @@ pub(super) fn apply_comment(
                 );
             }
             if let Some(col) = resolve::column_mut(state, table, column) {
-                if possible {
-                    col.comment_uncertain |= col.comment != *comment;
+                if *conditional {
+                    if col.comment != *comment {
+                        col.comment_uncertain = Some(Box::new(provenance));
+                    }
                     return;
                 }
-                col.comment_uncertain = false;
+                col.comment_uncertain = None;
                 col.comment = comment.clone();
                 if comment.is_some() {
                     col.comment_provenance = Some(provenance);
@@ -146,16 +147,3 @@ pub(super) fn apply_comment(
     }
 }
 
-// A conditional CREATE TEMP records only a name, so relation_key can
-// still return the permanent relation behind that possible binding.
-fn temporary_shadow(state: &crate::schema_state::SchemaState, table: &SqlQualifiedName) -> bool {
-    use super::{possible_tables, resolve};
-    table.schema.is_none()
-        && possible_tables::may_have_untracked_binding(state, "pg_temp", &table.name)
-        && resolve::relation_key(state, table).is_some_and(|(schema, _)| {
-            resolve::effective_search_path(state)
-                .iter()
-                .take_while(|owner| **owner != schema)
-                .any(|owner| owner == "pg_temp")
-        })
-}

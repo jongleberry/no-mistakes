@@ -443,13 +443,35 @@ fn comment_bindings_check_json_snapshot() {
     let root = coverage_scoping_root()
         .with_file_name("schema-gap-policy")
         .join("comment-bindings");
-    let cases = ["role", "qualified", "later", "truncated"]
-        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let cases = [
+        "role",
+        "qualified",
+        "later",
+        "truncated",
+        "overwrite",
+        "other",
+        "temp",
+        "temp-public",
+        "temp-direct",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let output = assert_saved_fixture_report("comment_bindings", &cases, &[], &[]);
-    for case in ["qualified", "later"] {
+    for case in ["qualified", "later", "overwrite"] {
         assert_eq!(output[case]["exitCode"], 0, "{case}: {}", output[case]);
     }
-    for case in ["role", "truncated"] {
+    // Direct procedural DDL has its own parse gap. Neither COMMENT adds another.
+    let direct = output["temp-direct"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(direct.len(), 1);
+    assert_eq!(direct[0]["line"], 5);
+    assert_eq!(direct[0]["target"], "unanalyzable");
+    let findings = output["temp"]["report"]["rules"].as_array().unwrap();
+    for target in ["table:items", "column:items.id"] {
+        assert!(
+            findings.iter().any(|finding| finding["target"] == target),
+            "{findings:?}"
+        );
+    }
+    for case in ["role", "truncated", "other", "temp-public"] {
         let findings = output[case]["report"]["rules"].as_array().unwrap();
         assert!(!findings.is_empty(), "{case}");
         assert!(

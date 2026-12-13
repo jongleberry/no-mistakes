@@ -102,7 +102,9 @@ fn copy_like(
             }
             column.generated_provenance = column.generated_provenance.filter(|_| like.generated);
             column.identity = column.identity.filter(|_| like.identity);
-            column.comment_uncertain &= like.comments;
+            if !like.comments {
+                column.comment_uncertain = None;
+            }
             column.comment = column.comment.filter(|_| like.comments);
             column.comment_provenance = column.comment.as_ref().map(|_| provenance.clone());
             column.comment_removed_at = None;

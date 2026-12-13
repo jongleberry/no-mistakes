@@ -108,7 +108,7 @@ pub(super) fn merge(
             &supplied.ordinal_position,
         );
         let provenance = column.authored_comment_at().unwrap_or(provenance);
-        if column.comment_uncertain {
+        if column.comment_uncertain.is_some() {
             proven.comment.clone_from(&supplied.comment);
         } else if !unresolved || column.authored_comment_at().is_some() {
             context.record(

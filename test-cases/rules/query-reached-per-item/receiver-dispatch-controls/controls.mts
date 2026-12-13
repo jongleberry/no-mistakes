@@ -108,3 +108,18 @@ class Forward extends Parent {
 }
 new Other().run([1, 2])
 new Forward().run([1, 2])
+
+abstract class RefreshBase {
+  read() { return 0 }
+  run(ids: number[]) {
+    for (const id of ids) this.read()
+  }
+}
+class Idle extends RefreshBase {}
+class Refreshed extends RefreshBase {
+  read() { return write() }
+  run(ids: number[]) { this.read() }
+  refresh(ids: number[]) { super.run(ids) }
+}
+new Idle().run([1, 2])
+new Refreshed().refresh([1, 2])

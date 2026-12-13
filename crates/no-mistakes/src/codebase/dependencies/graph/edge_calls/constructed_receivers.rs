@@ -2,7 +2,6 @@
 struct ConstructedReceivers {
     bindings: Vec<(usize, String)>,
     exclusive: bool,
-    delegates: Arc<FxHashSet<(CallableId, String)>>,
 }
 
 // An extends transition is synthetic and cannot itself prove instantiation.
@@ -23,15 +22,7 @@ fn constructed_receivers(
         .map(|binding| binding.local.as_str())
         .collect();
     let mut open = fx_set();
-    let mut delegates = fx_set();
     for call in &file.function_calls {
-        if let (InvocationKind::Call, Some(owner), Some(method)) = (
-            call.invocation,
-            call.caller_id,
-            call.callee.strip_prefix("super."),
-        ) {
-            delegates.insert((owner, method.to_owned()));
-        }
         if call.invocation != InvocationKind::Construct {
             continue;
         }
@@ -50,7 +41,6 @@ fn constructed_receivers(
             constructed.insert(id, (scope, call.callee.as_str()));
         }
     }
-    let delegates = Arc::new(delegates);
     file.abstract_classes
         .iter()
         .filter_map(|base| {
@@ -67,7 +57,6 @@ fn constructed_receivers(
                 ConstructedReceivers {
                     bindings,
                     exclusive,
-                    delegates: Arc::clone(&delegates),
                 },
             ))
         })
@@ -87,11 +76,30 @@ impl CallableFileIndex {
         self.instance_member_id(child, member).map(|_| child)
     }
 
+    // Any instance method on the receiver can enter a base method via super.
+    // Use class identity so a sibling or a static method cannot lend evidence.
+    fn super_delegations(&self, file: &TsFileFacts) -> FxHashSet<(CallableId, String)> {
+        if file.abstract_classes.is_empty() {
+            return fx_set();
+        }
+        file.function_calls
+            .iter()
+            .filter_map(|call| {
+                let method = call.callee.strip_prefix("super.")?;
+                let (class, is_static) =
+                    self.enclosing_this_class(call.caller.as_deref(), call.caller_id)?;
+                (!is_static && call.invocation == InvocationKind::Call)
+                    .then(|| (class.class_id, method.to_owned()))
+            })
+            .collect()
+    }
+
     // An open hierarchy keeps its lexical edge as well as known constructed
     // overrides. Retain one physical call site for effect and initializer proofs.
     fn add_receiver_targets(
         &self,
         site: &mut ResolvedCallSite,
+        delegates: &FxHashSet<(CallableId, String)>,
         edges: &mut Vec<Edge>,
         interner: &PathInterner,
     ) {
@@ -117,10 +125,8 @@ impl CallableFileIndex {
             let Some(child) = scoped_name(&self.class_bindings, *binding, name) else {
                 continue;
             };
-            // A replacement body cannot execute this loop unless it delegates.
-            if self
-                .instance_member_id(child, caller)
-                .is_some_and(|id| !receivers.delegates.contains(&(id, caller.to_owned())))
+            if self.instance_member_id(child, caller).is_some()
+                && !delegates.contains(&(child.class_id, caller.to_owned()))
             {
                 continue;
             }

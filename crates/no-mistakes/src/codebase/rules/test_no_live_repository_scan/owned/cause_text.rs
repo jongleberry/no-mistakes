@@ -12,6 +12,18 @@ pub(super) fn detail(cause: &Cause, root: &Path) -> String {
         CauseKind::LivePath => passed(&place, expr, "a live path", property),
         CauseKind::OmittedArgument => format!("{place} omits the root argument"),
         CauseKind::UnprovenVariable => passed(&place, expr, "an unproven variable", property),
+        CauseKind::GlobSyntax => passed(
+            &place,
+            expr,
+            "a glob whose syntax can escape its base",
+            property,
+        ),
+        CauseKind::GlobSuffix => passed(
+            &place,
+            expr,
+            "a transformed parameter whose glob suffix cannot be verified",
+            property,
+        ),
         CauseKind::ForwardedParameter => passed(
             &place,
             expr,
@@ -52,6 +64,8 @@ pub(super) fn detail(cause: &Cause, root: &Path) -> String {
 pub(super) fn fix(kind: CauseKind) -> &'static str {
     match kind {
         CauseKind::ModulePattern => super::super::super::provenance::GLOB_FIX,
+        CauseKind::GlobSyntax => "remove braces, character classes, `..` and other unsupported glob syntax from the suffix",
+        CauseKind::GlobSuffix => r#"pass the parameter unchanged or use native `join(base, "*.json")` with a plain parameter and only relative string literals"#,
         CauseKind::LivePath | CauseKind::OmittedArgument | CauseKind::UnprovenVariable => {
             "pass a const fixture path or an owned mkdtemp root from that caller"
         }

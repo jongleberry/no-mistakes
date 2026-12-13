@@ -76,6 +76,16 @@ A helper that passes its parameter directly to a Node glob without options
 can accept a relative fixture pattern from every known caller. A native
 `join("scratch", "..", "fixtures", "*.json")` normalizes to `fixtures/*.json`.
 Raw parent steps and patterns that leave the fixture directory still report.
+
+When forwarding a glob pattern to another helper for Node, `glob`, or
+`fast-glob`, pass the parameter unchanged or use native
+`join(base, "data", "*.json")`. The first argument must be the plain parameter.
+Use only relative string literals after it, without braces, character classes,
+parent steps or other unsupported glob syntax. Even with an owned temporary
+base, `resolve(base, "*.json")`, `join(base, NAME)` for a constant `NAME`,
+and `join(base!, "*.json")` now produce advisories. These can fail a run
+under `baselineRatchet`.
+
 A local function named `dirname` cannot prove a fixture boundary. A native
 `node:path` join can establish a literal fixture suffix for a directory read,
 including a join imported with CommonJS. A stable module directory or fixture

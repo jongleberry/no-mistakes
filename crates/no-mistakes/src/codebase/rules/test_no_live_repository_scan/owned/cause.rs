@@ -32,6 +32,8 @@ pub(super) enum CauseKind {
     OmittedArgument,
     UnprovenVariable,
     ForwardedParameter,
+    GlobSyntax,
+    GlobSuffix,
     NamespaceImport,
     DefaultImport,
     DynamicImport,

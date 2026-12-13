@@ -151,6 +151,8 @@ pub(super) enum ArgBlock {
     Omitted,
     Variable,
     Forwarded,
+    GlobSyntax,
+    GlobSuffix,
 }
 
 pub(super) fn missing_block(present: bool) -> ArgBlock {

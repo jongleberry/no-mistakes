@@ -4,7 +4,7 @@ use super::parameter_cause::Step;
 use super::Owners;
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::ts_source::module_facts::arguments::{
-    ArgumentText, PathOrigin, PathValueKind,
+    ArgumentText, PathAnchor, PathOrigin, PathValueKind,
 };
 
 impl Owners<'_> {
@@ -25,6 +25,13 @@ impl Owners<'_> {
         }
         if argument.relative && argument.environment().is_some() {
             return Step::Block(caller_cause(caller, ArgBlock::Variable, text));
+        }
+        if glob
+            && argument.anchor == PathAnchor::Temp
+            && argument.root_tails.is_empty()
+            && argument.unsafe_node_glob_segments
+        {
+            return Step::Block(caller_cause(caller, ArgBlock::GlobSyntax, text));
         }
         if let Some(block) = arg_block(argument, fixture_dirs) {
             return Step::Block(caller_cause(caller, block, text));
@@ -78,5 +85,23 @@ impl Owners<'_> {
             argument.relative,
             argument.require_scalar && argument.value_kind != PathValueKind::Scalar,
         )
+    }
+}
+
+pub(super) fn suffix_block(argument: &PathOrigin, loses_pattern: bool) -> ArgBlock {
+    if !loses_pattern {
+        return ArgBlock::Forwarded;
+    }
+    // The unknown parameter prefix also sets unsafe_glob_segments on a simple join.
+    // Only blame syntax when the suffix itself provides that evidence.
+    if argument.raw_parent_steps
+        || argument
+            .segments
+            .iter()
+            .any(|part| !PathOrigin::is_simple_glob(part))
+    {
+        ArgBlock::GlobSyntax
+    } else {
+        ArgBlock::GlobSuffix
     }
 }

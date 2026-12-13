@@ -159,7 +159,8 @@ impl Owners<'_> {
                 let loses_pattern = glob && (member.is_some()
                     || !provenance.literal_path_args.contains(&(caller.offset, index)));
                 if (require_exact || loses_pattern) && matches!(step, Step::Follow(..)) && !plain_parameter(&argument) {
-                    return Step::Block(caller_cause(caller, ArgBlock::Forwarded, text));
+                    let block = super::super::argument_step::suffix_block(&argument, loses_pattern);
+                    return Step::Block(caller_cause(caller, block, text));
                 }
                 if !present && matches!(step, Step::Block(_)) {
                     Step::Block(caller_cause(caller, ArgBlock::Omitted, text))
@@ -177,6 +178,8 @@ pub(in super::super) fn caller_cause(
     text: Option<&ArgumentText>,
 ) -> Cause {
     let kind = match block {
+        ArgBlock::GlobSyntax => CauseKind::GlobSyntax,
+        ArgBlock::GlobSuffix => CauseKind::GlobSuffix,
         ArgBlock::Live => CauseKind::LivePath,
         ArgBlock::Omitted => CauseKind::OmittedArgument,
         ArgBlock::Variable => CauseKind::UnprovenVariable,

@@ -161,15 +161,33 @@ fn native_finding_outside_the_prepared_statements_has_no_saved_digest() {
         target: Some("records".into()),
         ..finding.clone()
     };
+    let untargeted = RuleFinding {
+        message: "SELECT * reads all columns".into(),
+        target: None,
+        ..finding.clone()
+    };
     let evidence = &facts.baseline_sql_gaps.as_ref().unwrap().native_findings;
     facts.record_baseline_native_finding(&finding, &path, (2, 1));
     assert!(evidence.is_empty());
     facts.record_baseline_native_finding(&finding, &path, (1, 1));
     facts.record_baseline_native_finding(&other, &path, (1, 1));
-    assert_eq!(evidence.len(), 2);
-    let digests: Vec<_> = evidence
-        .iter()
-        .map(|entry| entry.value()[&(1, 1)].clone())
-        .collect();
-    assert_ne!(digests[0], digests[1]);
+    facts.record_baseline_native_finding(&untargeted, &path, (1, 1));
+    assert_eq!(evidence.len(), 3);
+    let digest_for = |item: &RuleFinding| {
+        evidence
+            .get(&(
+                item.rule.clone(),
+                item.file.clone(),
+                item.line,
+                item.message.clone(),
+            ))
+            .unwrap()[&(1, 1)]
+            .clone()
+    };
+    let (untargeted_cur, untargeted_raw) = digest_for(&untargeted);
+    assert_eq!(untargeted_cur, untargeted_raw);
+    let (finding_cur, finding_raw) = digest_for(&finding);
+    let (other_cur, other_raw) = digest_for(&other);
+    assert_ne!(finding_cur, other_cur);
+    assert_eq!(finding_raw, other_raw);
 }

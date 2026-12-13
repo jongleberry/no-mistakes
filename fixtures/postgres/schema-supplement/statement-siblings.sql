@@ -13,3 +13,9 @@ CREATE TABLE public.generated (first_id _item_key, second_id "_item_key");
 CREATE TYPE public.item_phase AS ENUM ('early', 'late');
 SET search_path TO audit, public;
 CREATE TABLE public.phases (first_id item_phase, second_id item_phase);
+CREATE TABLE public.builtin_change (first_id integer, second_id integer);
+SET search_path TO audit, pg_catalog, public;
+ALTER TABLE public.builtin_change ALTER COLUMN first_id TYPE _int4,
+    ALTER COLUMN second_id TYPE _int4;
+CREATE TABLE public.builtin_match (first_id _int4, second_id _int4);
+CREATE TABLE public.builtin_flags (first_id _bool, second_id "_bool");

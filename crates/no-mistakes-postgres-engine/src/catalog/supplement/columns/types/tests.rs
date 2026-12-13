@@ -190,6 +190,10 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
             ("column:public.added.second_id", "dataType"),
             ("column:public.aliases.owner_ids", "dataType"),
             ("column:public.aliases.payer_ids", "dataType"),
+            ("column:public.builtin_change.first_id", "dataType"),
+            ("column:public.builtin_change.second_id", "dataType"),
+            ("column:public.builtin_flags.first_id", "dataType"),
+            ("column:public.builtin_flags.second_id", "dataType"),
             ("column:public.generated.first_id", "dataType"),
             ("column:public.generated.second_id", "dataType"),
             ("column:public.phases.first_id", "dataType"),
@@ -201,7 +205,15 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
         ]
     );
     let sql = supplement.project(CatalogTreatment::Sql).unwrap();
-    for table in ["aliases", "generated", "phases", "renamed", "retyped"] {
+    for table in [
+        "aliases",
+        "builtin_change",
+        "builtin_flags",
+        "generated",
+        "phases",
+        "renamed",
+        "retyped",
+    ] {
         let columns = &sql.table(table).unwrap().columns;
         assert!(
             columns

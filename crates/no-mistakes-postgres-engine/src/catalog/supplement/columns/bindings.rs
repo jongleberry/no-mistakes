@@ -49,7 +49,15 @@ fn observation(
     let parts = decoded_parts(base);
     let (owner, qualified) = match parts.as_slice() {
         [owner, _] => (owner.clone(), actual.clone()),
-        [_] if !type_spelling_is_builtin(base) => {
+        [_] if type_spelling_is_builtin(base) => {
+            let value = if actual == authored {
+                format!("pg_catalog.{actual}")
+            } else {
+                actual.clone()
+            };
+            ("pg_catalog".to_owned(), value)
+        }
+        [_] => {
             let owner = schema?;
             (
                 owner.to_owned(),

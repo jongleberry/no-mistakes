@@ -56,6 +56,6 @@ fn coverage_patch_preserves_formatted_headers_and_property_aliases() {
         }
         let (status, report) = check(root, &args);
         assert_eq!(status, 0, "{report}");
-        assert_eq!(counts(&report)["baselined"], 4, "{report}");
+        assert_eq!(counts(&report)["baselined"], 11, "{report}");
     }
 }

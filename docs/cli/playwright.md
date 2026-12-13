@@ -25,7 +25,10 @@ A root object spread can supply or replace the project list. For example,
 selects only desktop tests. A later unknown spread could replace the list,
 so standalone reports reject that selection. A computed key or a write to a
 spread binding can also obscure the list. A final explicit list restores it
-when the effective test directory is known. A project can supply its own
+when the effective test directory is known. If code later assigns
+`config.projects` on the exported object, standalone reports flag the list
+as unresolved because the initializer can describe obsolete projects.
+A project can supply its own
 `testDir` if a spread obscures the root directory. Accessors and opaque
 spreads affecting `testMatch` or `testIgnore` make file matching uncertain. The coverage
 report warns and keeps possible matches, including custom test extensions.

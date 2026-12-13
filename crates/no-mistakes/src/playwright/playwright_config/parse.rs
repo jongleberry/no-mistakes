@@ -1,3 +1,4 @@
+use super::ast_nav::projects_line;
 use super::ast_nav::{default_export_object, project_objects, top_level_object_bindings};
 use super::merge::{merge_project, parse_options};
 use super::types::{ParsedOptions, PlaywrightConfig};
@@ -72,16 +73,24 @@ fn parse_program_partial(
     graph: Option<(&super::GraphProjects<'_>, Option<&str>)>,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
     let mut bindings = top_level_object_bindings(program);
-    super::exclude_written(program, &mut bindings);
-    let Some(root_object) = default_export_object(program) else {
-        return Ok((
-            PlaywrightConfig {
-                name: None,
-                projects: vec![merge_project(config_dir, &ParsedOptions::default(), None)],
-            },
-            Vec::new(),
-        ));
+    let empty = || PlaywrightConfig {
+        name: None,
+        projects: Vec::new(),
     };
+    let Some(root_object) = default_export_object(program, &bindings) else {
+        let mut config = empty();
+        config
+            .projects
+            .push(merge_project(config_dir, &ParsedOptions::default(), None));
+        return Ok((config, Vec::new()));
+    };
+    let unresolved = || UnresolvedProjects(path.to_owned(), projects_line(root_object, source));
+    let count = bindings.len();
+    super::exclude_written(program, &mut bindings);
+    if bindings.len() != count && default_export_object(program, &bindings).is_none() {
+        // Recovery from the initializer would reintroduce stale projects.
+        return Ok((empty(), vec![(None, unresolved().into())]));
+    }
     let mut root_options = parse_options(root_object, source, path, &bindings)?;
     if graph
         .and_then(|(_, selected)| selected)
@@ -122,17 +131,6 @@ fn parse_program_partial(
         ));
     }
 
-    let unresolved = || {
-        use oxc_span::GetSpan;
-        let start = super::ast_nav::property_expression(root_object, "projects")
-            .map_or(root_object.span().start, |value| value.span().start);
-        let line = source[..start as usize]
-            .bytes()
-            .filter(|byte| *byte == b'\n')
-            .count() as u32
-            + 1;
-        UnresolvedProjects(path.to_owned(), line)
-    };
     let mut projects = Vec::new();
     let mut failures = ProjectFailures::new();
     // A resolved list can still inherit an obscured directory, including

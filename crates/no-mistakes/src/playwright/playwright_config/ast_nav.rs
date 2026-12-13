@@ -10,15 +10,16 @@ pub use properties::{
     lookup, may_override_selection, project_objects, property_expression, Property,
 };
 
-pub fn default_export_object<'a>(program: &'a Program<'a>) -> Option<&'a ObjectExpression<'a>> {
-    let bindings = top_level_object_bindings(program);
-
+pub fn default_export_object<'a>(
+    program: &'a Program<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> Option<&'a ObjectExpression<'a>> {
     for statement in &program.body {
         if let Statement::ExportDefaultDeclaration(export) = statement {
-            return export_config_object(&export.declaration, &bindings);
+            return export_config_object(&export.declaration, bindings);
         }
 
-        if let Some(object) = commonjs_config_object(statement, &bindings) {
+        if let Some(object) = commonjs_config_object(statement, bindings) {
             return Some(object);
         }
     }
@@ -152,4 +153,15 @@ fn identifier_config_object<'a>(
         .and_then(|expression| expression_config_object(expression, bindings, seen));
     seen.remove(name);
     object
+}
+
+pub(super) fn projects_line(root: &ObjectExpression<'_>, source: &str) -> u32 {
+    use oxc_span::GetSpan;
+    let start =
+        property_expression(root, "projects").map_or(root.span().start, |value| value.span().start);
+    source[..start as usize]
+        .bytes()
+        .filter(|byte| *byte == b'\n')
+        .count() as u32
+        + 1
 }

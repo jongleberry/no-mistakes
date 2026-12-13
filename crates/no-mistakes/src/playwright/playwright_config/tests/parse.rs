@@ -3,6 +3,18 @@ use crate::playwright::test_support::fixture_source;
 use std::path::Path;
 
 #[test]
+fn written_export_rejects_the_initial_spread_projects() {
+    let source = fixture_source(&["ast-snippets", "playwright_config", "written-root.ts"]);
+    let error = parse(&source, Path::new("/repo"))
+        .err()
+        .expect("written root must be uncertain");
+    let unresolved = error
+        .downcast_ref::<super::super::UnresolvedProjects>()
+        .unwrap();
+    assert_eq!(unresolved.1, 2);
+}
+
+#[test]
 fn parse_returns_default_when_no_default_export() {
     let source = "const x = 1;";
     let parsed = parse(source, Path::new("/repo")).unwrap();

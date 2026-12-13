@@ -3,7 +3,7 @@
 Reports a configured queue publish inside an inline transaction callback or
 while a scoped transaction handle is live.
 For a built-in call such as `this.items().slice(1)`, the receiver is local
-when every candidate method returns an array literal, including a literal with
+when the candidate set is complete and every method returns an array literal, including a literal with
 spread elements. The proof follows up to four single-use local `const`
 bindings. A write, escape or additional use leaves the alias uncertain. A call on
 `this.items()[0]` can still publish and needs its own receiver evidence.
@@ -43,6 +43,17 @@ candidate returns an array.
 Line 30 also changed from clean to `unanalyzable`. Both implementations
 return arrays, but `this.items()[0].add("receipt")` calls a method on an
 element. The array proof says nothing about whether that element publishes.
+
+An exported abstract base or an exported subclass can have another
+implementation outside the file. In the [open-receivers fixture](../../test-cases/rules/queue-no-enqueue-in-transaction/fixture/open-receivers/src/jobs.ts),
+both `Batch.items()` and its local override return arrays. An external subclass
+could return a queue with the same `push` method. Previously the rule passed
+line 6. It now reports both `this.items` and `<unknown>.push` as
+`unanalyzable`. The override could publish while computing the receiver or
+return a queue that publishes on `push`. The same applies
+at line 26, where only the subclass is exported. The private hierarchy at
+line 15 still passes. To make the operation provably local, use a local
+array inside the transaction and publish any queued work after commit.
 
 ### Callback transactions
 

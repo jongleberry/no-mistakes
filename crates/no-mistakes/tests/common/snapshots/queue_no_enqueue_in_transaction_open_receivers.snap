@@ -1,0 +1,55 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
+---
+{
+  "open": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 26,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 6,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 26,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 6,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

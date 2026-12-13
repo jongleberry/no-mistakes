@@ -2,6 +2,7 @@
 struct ConstructedReceivers {
     bindings: Vec<(usize, String)>,
     exclusive: bool,
+    has_unknown: bool,
 }
 
 // An extends transition is synthetic and cannot itself prove instantiation.
@@ -58,20 +59,24 @@ fn constructed_receivers(
     file.abstract_classes
         .iter()
         .filter_map(|base| {
-            let direct = children.get(base)?;
-            let exclusive = matches!(direct.as_slice(), [child]
-            if references.get(base) == Some(&2)
-                && !open.contains(base) && !open.contains(child) && !children.contains_key(child));
+            let direct = children.get(base).map_or(&[][..], Vec::as_slice);
+            // Multiple private leaves can still form a complete set. Each
+            // named extends contributes two references to its base.
+            let has_unknown = open.contains(base)
+                || references.get(base).copied().unwrap_or_default() != 2 * direct.len()
+                || direct.iter().any(|child| open.contains(child) || children.contains_key(child));
+            let exclusive = !has_unknown && direct.len() == 1;
             let bindings = direct
                 .iter()
                 .filter_map(|id| constructed.get(id))
                 .map(|&(scope, name)| (scope, name.to_owned()))
                 .collect::<Vec<_>>();
-            (!bindings.is_empty()).then_some((
+            (has_unknown || !bindings.is_empty()).then_some((
                 *base,
                 ConstructedReceivers {
                     bindings,
                     exclusive,
+                    has_unknown,
                 },
             ))
         })
@@ -148,7 +153,7 @@ impl CallableFileIndex {
                 node: Some(node),
             });
         }
-        if !known.is_empty() {
+        if receivers.has_unknown || !known.is_empty() {
             known.push(ResolvedCallCandidate {
                 target: KnownCallTarget::RepositoryFunction {
                     file: file.clone(),
@@ -157,7 +162,7 @@ impl CallableFileIndex {
                 node: site.target_node.take(),
             });
             site.target = ResolvedCallTarget::Alternatives(
-                ResolvedCallAlternatives::new(known, false).into(),
+                ResolvedCallAlternatives::new(known, receivers.has_unknown).into(),
             );
         }
     }

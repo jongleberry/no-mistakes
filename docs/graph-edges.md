@@ -37,14 +37,11 @@ a project root.
 Instance calls in inherited methods follow the constructed subclass when a
 non-exported abstract class has a single non-exported direct subclass with
 no descendants and an explicit construction. In open hierarchies the graph
-keeps the lexical target alongside known direct overrides. A `super.method()`
-call starts lookup at the declaring class’s local base. A literal bracket
-call such as `super["read"]()` starts there too. Namespace exports keep
-the hierarchy open. An ordinary callback on a known array can receive a local
-class or constructed instance as its explicit `thisArg`. Arrows retain the
-enclosing receiver, including inside a static setter paired with a getter.
-Call edges use the array identity at method lookup, before the callback
-can mutate its source. This also applies when only `forbidden-calls` is active.
+keeps the lexical target alongside known direct overrides. When another
+subclass could supply an override, the call site also records an unknown
+target. This preserves known edges without treating them as exhaustive.
+A `super.method()`
+call starts lookup at the declaring class’s local base.
 
 Class-base and constructor analysis can demand package declaration facts through
 the request-owned source store. These facts add canonical `Extends` targets,

@@ -1,0 +1,180 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "closure_insert": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/service.rs",
+          "line": 6,
+          "message": "test line 6: 12/13 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return None;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            6
+          ]
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "src/service.rs",
+            "fingerprint": "803f651a12abef80e0d72836bfec46b1",
+            "kind": "advisory:coverage-patch",
+            "line": 6,
+            "message": "uncovered changed line",
+            "sourceLine": "return None;"
+          }
+        ],
+        "counts": {
+          "advisory:coverage-patch": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "closure_swap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/service.rs",
+          "line": 14,
+          "message": "test line 14: 10/11 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return None;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            14
+          ]
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "advisory:coverage-patch": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 1,
+            "stale": 1
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/service.rs",
+            "fingerprint": "97bc3c2b5da5c24054264ee7ffb8498a",
+            "kind": "advisory:coverage-patch",
+            "line": 14,
+            "message": "uncovered changed line",
+            "sourceLine": "return None;"
+          }
+        ],
+        "stale": [
+          {
+            "count": 1,
+            "file": "src/service.rs",
+            "fingerprint": "803f651a12abef80e0d72836bfec46b1",
+            "kind": "advisory:coverage-patch"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "macro_items_swap_incomplete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/good.rs",
+          "line": 3,
+          "message": "coverage-patch entry 1: 7/9 instrumented changed lines are covered; at least 100% required. src/good.rs 2/3 (test line 3), src/macro_items.rs 5/6 (test line 11)",
+          "rule": "coverage-patch",
+          "sourceLine": "return None;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        },
+        {
+          "file": "src/macro_items.rs",
+          "line": 11,
+          "message": "coverage-patch entry 1: 7/9 instrumented changed lines are covered; at least 100% required. src/macro_items.rs 5/6 (test line 11)",
+          "rule": "coverage-patch",
+          "sourceLine": "return None;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            11
+          ]
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "src/good.rs",
+            "fingerprint": "1e715d13fe70e0976dfb800de44cb892",
+            "kind": "advisory:coverage-patch",
+            "line": 3,
+            "message": "uncovered changed line",
+            "sourceLine": "return None;"
+          }
+        ],
+        "counts": {
+          "advisory:coverage-patch": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "file": "src/macro_items.rs",
+          "message": "cannot determine declaration scopes inside opaque Rust macro input",
+          "property": "declaration-scopes"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "coverage-patch `src/macro_items.rs`: cannot determine declaration scopes inside opaque Rust macro input"
+      ]
+    }
+  }
+}

@@ -190,6 +190,9 @@ mod legacy_upgrade;
 #[path = "cli_check_baseline_ratchet/coverage_declarations.rs"]
 mod coverage_declarations;
 
+#[path = "cli_check_baseline_ratchet/coverage_declarations_rust.rs"]
+mod coverage_declarations_rust;
+
 include!("cli_check_baseline_ratchet/write_only_view.rs");
 
 #[test]

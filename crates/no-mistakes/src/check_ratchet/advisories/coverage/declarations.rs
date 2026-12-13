@@ -1,8 +1,7 @@
-use super::{csharp, python, swift};
+use super::{csharp, python, rust, swift};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_metrics::DeclarationSpan as RustDeclarationSpan;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -14,17 +13,38 @@ pub(super) struct DeclarationSpan {
     pub(super) end_line: usize,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct FileDeclarations {
+    pub(super) spans: Vec<DeclarationSpan>,
+    pub(super) opaque_spans: Vec<(usize, usize)>,
+}
+
+impl FileDeclarations {
+    fn from_spans(spans: Vec<DeclarationSpan>) -> Self {
+        Self {
+            spans,
+            opaque_spans: Vec::new(),
+        }
+    }
+
+    pub(super) fn in_opaque_span(&self, line: usize) -> bool {
+        self.opaque_spans
+            .iter()
+            .any(|&(start, end)| start <= line && line <= end)
+    }
+}
+
 pub(super) fn for_file<'a>(
-    cache: &'a mut BTreeMap<String, Result<Vec<DeclarationSpan>, String>>,
+    cache: &'a mut BTreeMap<String, Result<FileDeclarations, String>>,
     root: &Path,
     sources: &SourceStore,
     facts: &CheckFactMap,
     file: &str,
-) -> Result<&'a [DeclarationSpan], &'a str> {
+) -> Result<&'a FileDeclarations, &'a str> {
     cache
         .entry(file.to_owned())
         .or_insert_with(|| collect_for_file(root, sources, facts, file))
-        .as_deref()
+        .as_ref()
         .map_err(String::as_str)
 }
 
@@ -48,35 +68,35 @@ fn collect_for_file(
     sources: &SourceStore,
     facts: &CheckFactMap,
     file: &str,
-) -> Result<Vec<DeclarationSpan>, String> {
+) -> Result<FileDeclarations, String> {
     let path = normalize_path(&crate::config::resolve(root, Path::new(file)));
     if is_declaration_only_ts(&path) {
-        return Ok(Vec::new());
+        return Ok(FileDeclarations::default());
     }
     match path.extension().and_then(|ext| ext.to_str()) {
         Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs") => {
-            collect_from_ts_facts(&path, facts)
+            collect_from_ts_facts(&path, facts).map(FileDeclarations::from_spans)
         }
         Some("rs") => {
             let source = read_source(root, &path, sources, "Rust")?;
             let report = sources
                 .rust_complexity(&path, &source, file)
                 .map_err(|_| "failed to parse Rust source for declaration scopes".to_owned())?;
-            Ok(from_rust_declarations(&report.declarations))
+            Ok(rust::from_report(&report))
         }
         Some("cs") => {
             let source = read_source(root, &path, sources, "C#")?;
-            csharp::collect(&source)
+            csharp::collect(&source).map(FileDeclarations::from_spans)
         }
         Some("swift") => {
             let source = read_source(root, &path, sources, "Swift")?;
-            swift::collect(&source)
+            swift::collect(&source).map(FileDeclarations::from_spans)
         }
         Some("py") => {
             let source = read_source(root, &path, sources, "Python")?;
-            python::collect(&source)
+            python::collect(&source).map(FileDeclarations::from_spans)
         }
-        _ => Ok(Vec::new()),
+        _ => Ok(FileDeclarations::default()),
     }
 }
 
@@ -120,53 +140,5 @@ fn collect_from_ts_facts(
         .collect())
 }
 
-fn from_rust_declarations(declarations: &[RustDeclarationSpan]) -> Vec<DeclarationSpan> {
-    declarations
-        .iter()
-        .filter_map(|decl| {
-            let name = stable_declaration_name(&decl.name)?;
-            Some(DeclarationSpan {
-                name: name.to_owned(),
-                start_line: decl.start_line as usize,
-                end_line: decl.end_line as usize,
-            })
-        })
-        .collect()
-}
-
-/// Filters out scope-local anonymous ordinals (`arrow#1`, `anon#1`, `class#1`,
-/// `closure#1`) so inserting covered inline callbacks cannot renumber a miss's
-/// enclosing declaration, and strips duplicate-name body-hash suffixes so
-/// inserting covered lines inside a function preserves identity.
-pub(super) fn stable_declaration_name(raw: &str) -> Option<&str> {
-    let base = strip_duplicate_body_hash(raw);
-    if base.is_empty() || base.split("::").any(is_anonymous_ordinal) {
-        return None;
-    }
-    Some(base)
-}
-
-fn strip_duplicate_body_hash(name: &str) -> &str {
-    let trimmed = name.trim_end_matches('#');
-    let Some((prefix, suffix)) = trimmed.rsplit_once('#') else {
-        return name;
-    };
-    if suffix.len() == 16
-        && suffix
-            .bytes()
-            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-    {
-        prefix
-    } else {
-        name
-    }
-}
-
-fn is_anonymous_ordinal(segment: &str) -> bool {
-    let Some((kind, digits)) = segment.split_once('#') else {
-        return false;
-    };
-    matches!(kind, "arrow" | "anon" | "class" | "closure")
-        && !digits.is_empty()
-        && digits.bytes().all(|byte| byte.is_ascii_digit())
-}
+#[cfg(test)]
+pub(super) use super::rust::{from_report as from_rust_report, stable_declaration_name};

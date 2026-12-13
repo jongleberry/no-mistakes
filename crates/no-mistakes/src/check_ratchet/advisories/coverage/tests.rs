@@ -1,35 +1,60 @@
 use super::{csharp, declarations, python, swift};
 
 #[test]
-fn stable_declaration_name_filters_anonymous_ordinals_and_strips_body_hashes() {
+fn stable_declaration_name_normalizes_enclosing_anonymous_ordinals_and_strips_body_hashes() {
     assert_eq!(
-        declarations::stable_declaration_name("first"),
+        declarations::stable_declaration_name("first").as_deref(),
         Some("first")
     );
     assert_eq!(
-        declarations::stable_declaration_name("Service::load"),
+        declarations::stable_declaration_name("Service::load").as_deref(),
         Some("Service::load")
     );
     assert_eq!(
-        declarations::stable_declaration_name("first#0123456789abcdef"),
+        declarations::stable_declaration_name("first#0123456789abcdef").as_deref(),
         Some("first")
     );
     assert_eq!(
-        declarations::stable_declaration_name("first#0123456789abcdef#"),
+        declarations::stable_declaration_name("first#0123456789abcdef#").as_deref(),
         Some("first")
     );
+    assert_eq!(declarations::stable_declaration_name(""), None);
     assert_eq!(
         declarations::stable_declaration_name("first::arrow#1"),
         None
     );
     assert_eq!(declarations::stable_declaration_name("anon#2"), None);
-    assert_eq!(declarations::stable_declaration_name("class#1::load"), None);
+    assert_eq!(declarations::stable_declaration_name("class#1"), None);
     assert_eq!(
         declarations::stable_declaration_name("outer::closure#1"),
         None
     );
     assert_eq!(
-        declarations::stable_declaration_name("keep#not_a_hash"),
+        declarations::stable_declaration_name("class#1::load").as_deref(),
+        Some("<class>::load")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("outer::closure#1::first").as_deref(),
+        Some("outer::<closure>::first")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("outer::closure#2::first").as_deref(),
+        Some("outer::<closure>::first")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("outer::closure#1::closure#2::helper").as_deref(),
+        Some("outer::<closure>::<closure>::helper")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("outer::arrow#1::inner").as_deref(),
+        Some("outer::<arrow>::inner")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("outer::anon#1::inner").as_deref(),
+        Some("outer::<anon>::inner")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("keep#not_a_hash").as_deref(),
         Some("keep#not_a_hash")
     );
 }
@@ -115,9 +140,12 @@ public class Service {
     let extra = r#"namespace Legacy {
     public struct Pair {
         public Pair(int value) { _ = value; }
-        ~Pair() { }
         public int this[int i] { get { return i; } }
         public static Pair operator +(Pair a, Pair b) { return a; }
+    }
+
+    public class Resource {
+        ~Resource() { }
     }
 }
 "#;
@@ -128,15 +156,15 @@ public class Service {
     );
     assert_eq!(
         declarations::select_enclosing(&extra_spans, 4),
-        Some("Legacy::Pair::~Pair")
-    );
-    assert_eq!(
-        declarations::select_enclosing(&extra_spans, 5),
         Some("Legacy::Pair::this[int]::get")
     );
     assert_eq!(
-        declarations::select_enclosing(&extra_spans, 6),
+        declarations::select_enclosing(&extra_spans, 5),
         Some("Legacy::Pair::operator +(Pair,Pair)")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&extra_spans, 9),
+        Some("Legacy::Resource::~Resource")
     );
     assert!(csharp::collect("public class Broken {").is_err());
 }
@@ -312,4 +340,50 @@ pub fn second(value: &str, flag: bool) -> Option<&'static str> {
         .collect();
     assert_eq!(declarations::select_enclosing(&spans, 4), Some("first"));
     assert_eq!(declarations::select_enclosing(&spans, 12), Some("second"));
+    assert_eq!(report.opaque_macro_spans, vec![(2, 2), (10, 10)]);
+}
+
+#[test]
+fn rust_complexity_report_tracks_multiline_opaque_macro_spans_and_closure_nested_fns() {
+    let source = r#"pub fn outer(flag: bool) -> Option<&'static str> {
+    let f = || {
+        fn first(flag: bool) -> Option<&'static str> {
+            if flag {
+                return None;
+            }
+            Some("first")
+        }
+        first(flag)
+    };
+    define_helpers! {
+        fn hidden(flag: bool) -> Option<&'static str> {
+            if flag {
+                return None;
+            }
+            Some("hidden")
+        }
+    }
+    f()
+}
+"#;
+    let report = no_mistakes_metrics::collect_rust_complexity_report(source, "src/service.rs")
+        .expect("valid Rust file must parse");
+    assert_eq!(report.opaque_macro_spans, vec![(11, 18)]);
+    let decls = declarations::from_rust_report(&report);
+    assert_eq!(
+        declarations::select_enclosing(&decls.spans, 5),
+        Some("outer::<closure>::first")
+    );
+    assert!(!decls.in_opaque_span(5));
+    assert!(decls.in_opaque_span(14));
+
+    let mut with_anon = report;
+    with_anon
+        .declarations
+        .push(no_mistakes_metrics::DeclarationSpan {
+            name: "outer::closure#1".into(),
+            start_line: 2,
+            end_line: 10,
+        });
+    assert_eq!(declarations::from_rust_report(&with_anon), decls);
 }

@@ -24,6 +24,7 @@ pub(super) struct Frame {
 struct OpaqueMacro {
     pub(super) error: syn::Error,
     pub(super) owner: Option<(u32, u32)>,
+    pub(super) span: (u32, u32),
 }
 
 pub(super) struct RustComplexityCollector<'s> {

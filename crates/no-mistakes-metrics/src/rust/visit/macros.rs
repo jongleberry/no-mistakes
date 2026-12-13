@@ -39,11 +39,14 @@ pub(super) fn visit_macro_arguments(
         frame.incomplete = true;
         (frame.start_line, frame.end_line)
     });
+    let macro_span = invocation.span();
+    let span = (macro_span.start().line as u32, macro_span.end().line as u32);
     collector.opaque_macros.push(super::super::OpaqueMacro {
         error: syn::Error::new(
             invocation.path.span(),
             "could not analyze Rust macro arguments",
         ),
         owner,
+        span,
     });
 }

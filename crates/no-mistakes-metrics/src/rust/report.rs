@@ -9,6 +9,8 @@ pub struct RustComplexityReport {
     pub opaque_macro_locations: Vec<(usize, usize)>,
     /// Macro invocation lines and their enclosing callable spans, when known.
     pub opaque_macro_owners: Vec<OpaqueMacroOwner>,
+    /// Inclusive 1-based line spans of opaque macro invocations.
+    pub opaque_macro_spans: Vec<(u32, u32)>,
 }
 
 /// The invocation line and optional enclosing callable span.
@@ -23,6 +25,9 @@ pub fn collect_rust_complexity_report(
         .iter()
         .map(|d| (d.error.span().start().line, d.owner))
         .collect();
+    let mut opaque_macro_spans: Vec<_> = errors.iter().map(|d| d.span).collect();
+    opaque_macro_spans.sort_unstable();
+    opaque_macro_spans.dedup();
     let mut opaque_macro_locations: Vec<_> = errors
         .into_iter()
         .map(|d| {
@@ -37,5 +42,6 @@ pub fn collect_rust_complexity_report(
         declarations,
         opaque_macro_locations,
         opaque_macro_owners,
+        opaque_macro_spans,
     })
 }

@@ -1,6 +1,7 @@
 mod csharp;
 mod declarations;
 mod python;
+mod rust;
 mod swift;
 
 use super::{
@@ -33,20 +34,27 @@ pub(super) fn sites(
             match declarations::for_file(&mut decl_cache, root, sources, facts, &finding.file) {
                 Ok(decls) => decls,
                 Err(message) => {
-                    if reported_failures.insert(finding.file.clone()) {
-                        failures.push(CheckFailure {
-                            consumer: COVERAGE_PATCH.to_owned(),
-                            file: Some(PathBuf::from(&finding.file)),
-                            property: Some("declaration-scopes".to_owned()),
-                            message: message.to_owned(),
-                        });
-                    }
+                    record_failure(
+                        &mut reported_failures,
+                        &mut failures,
+                        &finding.file,
+                        message,
+                    );
                     continue;
                 }
             };
         let target = finding.target.as_deref();
         let import = finding.import.as_deref();
         for &line in &finding.uncovered_lines {
+            if decls.in_opaque_span(line) {
+                record_failure(
+                    &mut reported_failures,
+                    &mut failures,
+                    &finding.file,
+                    "cannot determine declaration scopes inside opaque Rust macro input",
+                );
+                continue;
+            }
             let (source, _) = line_at(
                 &mut files,
                 sources,
@@ -65,7 +73,7 @@ pub(super) fn sites(
                 sql: None,
             });
             let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-            let next = match declarations::select_enclosing(decls, line) {
+            let next = match declarations::select_enclosing(&decls.spans, line) {
                 Some(decl) => fingerprint([
                     "line",
                     text.as_str(),
@@ -91,6 +99,22 @@ pub(super) fn sites(
         }
     }
     (sites, failures)
+}
+
+fn record_failure(
+    reported_failures: &mut BTreeSet<String>,
+    failures: &mut Vec<CheckFailure>,
+    file: &str,
+    message: &str,
+) {
+    if reported_failures.insert(file.to_owned()) {
+        failures.push(CheckFailure {
+            consumer: COVERAGE_PATCH.to_owned(),
+            file: Some(PathBuf::from(file)),
+            property: Some("declaration-scopes".to_owned()),
+            message: message.to_owned(),
+        });
+    }
 }
 
 #[cfg(test)]

@@ -84,7 +84,17 @@ impl PlaywrightConfig {
 }
 
 impl ParsedOptions {
-    pub(super) fn inherits_directory(&self) -> bool {
+    pub(super) fn needs_directory_recovery(
+        &self,
+        graph: bool,
+        unknown: impl FnOnce() -> bool,
+    ) -> bool {
+        // Runner resolution understands constants. A getter, however, is a
+        // definite override even when the root directory cannot be read.
+        (graph && self.directory_error.is_some()) || (self.inherits_directory() && unknown())
+    }
+
+    fn inherits_directory(&self) -> bool {
         self.test_dir.is_none()
             && self.directory_accessor.is_none()
             && self.directory_error.is_none()

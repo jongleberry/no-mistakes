@@ -118,6 +118,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         )
     };
     for (file, dir) in [
+        ("logged-directory.config.ts", "browser"),
         ("constant-directory.config.ts", "mobile"),
         ("wrapped-directory.config.ts", "browser"),
         ("helper-directory.config.ts", "mobile"),

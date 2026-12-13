@@ -10,17 +10,24 @@ pub(super) fn stable_bindings<'a>(
     if bindings.is_empty() {
         return bindings;
     }
-    let original = (!filter_objects).then(|| bindings.clone());
-    crate::playwright::playwright_config::exclude_written(program, &mut bindings);
-    if let Some(original) = original {
-        for (name, value) in &original {
-            if !matches!(
-                unwrap_ts_wrappers(shared::expression_value(value, &original)),
-                Expression::StringLiteral(_) | Expression::TemplateLiteral(_)
-            ) {
-                bindings.insert(name.clone(), *value);
+    let original = bindings.clone();
+    crate::playwright::playwright_config::filter_runner_bindings(
+        program,
+        &mut bindings,
+        |name, reassigned| {
+            // Calls receive strings by value. Only a write to the binding itself
+            // can change which directory the identifier denotes.
+            if original.get(name).is_some_and(|value| {
+                matches!(
+                    unwrap_ts_wrappers(shared::expression_value(value, &original)),
+                    Expression::StringLiteral(_) | Expression::TemplateLiteral(_)
+                )
+            }) {
+                reassigned
+            } else {
+                filter_objects
             }
-        }
-    }
+        },
+    );
     bindings
 }

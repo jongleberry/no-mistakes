@@ -40,3 +40,11 @@ pub(crate) fn validate_directory_accessor(
     }
     Ok(())
 }
+
+pub(crate) fn filter_runner_bindings<'a>(
+    program: &'a oxc_ast::ast::Program<'a>,
+    bindings: &mut std::collections::BTreeMap<String, &'a oxc_ast::ast::Expression<'a>>,
+    should_remove: impl Fn(&str, bool) -> bool,
+) {
+    writes::filter_bindings(program, bindings, false, None, should_remove);
+}

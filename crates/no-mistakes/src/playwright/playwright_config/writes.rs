@@ -32,7 +32,7 @@ pub(super) fn filter_writes<'a>(
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
 ) -> (Option<Mutation>, bool) {
-    filter_bindings(program, bindings, name_only, None)
+    filter_bindings(program, bindings, name_only, None, |_, _| true)
 }
 
 // Even "workers" may be a profile name, so preserve the key selected by the caller.
@@ -41,14 +41,15 @@ pub(crate) fn exclude_written_profiles<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
-    filter_bindings(program, bindings, false, Some(member));
+    filter_bindings(program, bindings, false, Some(member), |_, _| true);
 }
 
-fn filter_bindings<'a>(
+pub(super) fn filter_bindings<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
     profile: Option<&str>,
+    should_remove: impl Fn(&str, bool) -> bool,
 ) -> (Option<Mutation>, bool) {
     if bindings.is_empty()
         && !matches!(
@@ -85,8 +86,11 @@ fn filter_bindings<'a>(
     for cause in [Mutation::Write, Mutation::Call] {
         let count = bindings.len();
         for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
-            if writes.invalid.get(&symbol) == Some(&cause) {
-                bindings.remove(scope.symbol_name(symbol));
+            let name = scope.symbol_name(symbol);
+            if writes.invalid.get(&symbol) == Some(&cause)
+                && should_remove(name, cause == Mutation::Write)
+            {
+                bindings.remove(name);
             }
         }
         if lost.is_none()

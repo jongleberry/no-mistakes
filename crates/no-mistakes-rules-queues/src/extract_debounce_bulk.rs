@@ -58,7 +58,7 @@ fn walk_jobs<'a>(
             true
         }
         Expression::Identifier(id) => match const_init(visitor, id) {
-            Some((init, stable)) => walk_jobs(visitor, init, depth + 1, budget) && stable,
+            Some(init) => walk_jobs(visitor, init, depth + 1, budget),
             None => false,
         },
         _ => false,
@@ -100,7 +100,7 @@ fn job_name<'a>(visitor: &QueueVisitor<'a>, object: &ObjectExpression<'a>) -> Op
 fn const_init<'a>(
     visitor: &QueueVisitor<'a>,
     id: &IdentifierReference<'_>,
-) -> Option<(&'a Expression<'a>, bool)> {
+) -> Option<&'a Expression<'a>> {
     let symbol = referenced_symbol(visitor, id)?;
     let scoping = visitor.scoping?;
     if !scoping.symbol_flags(symbol).is_const_variable()
@@ -113,10 +113,11 @@ fn const_init<'a>(
     let binding = visitor
         .object_bindings
         .lookup(id.name.as_str(), id.span.start)?;
-    let init = binding.init?;
-    if init.span().end > id.span.start {
+    if binding.binding_span != Some(scoping.symbol_span(symbol))
+        || visitor.object_bindings.is_mutated(binding.resolve_at)
+    {
         return None;
     }
-    let stable = !visitor.object_bindings.is_mutated(binding.resolve_at);
-    Some((init, stable))
+    let init = binding.init?;
+    (init.span().end <= id.span.start).then_some(init)
 }

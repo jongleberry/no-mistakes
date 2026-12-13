@@ -196,7 +196,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "cases.ts",
           "job": "shared-child",
           "kind": "debounce-ttl",
-          "line": 187,
+          "line": 197,
           "message": "deduplication ttl is ignored when mode is debounce",
           "queueFile": null,
           "queueName": null,

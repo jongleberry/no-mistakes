@@ -165,6 +165,16 @@ const b7 = [...b6, ...b6];
 
 export async function bulkSpreadBombCase(): Promise<void> {
   await queue.addBulk(b7);
+
+  const mutatedBulkJobs = [
+    {
+      name: "mutated-bulk-mode",
+      data: {},
+      opts: { deduplication: { id: "mb1", mode: "debounce", ttl: 1000 } },
+    },
+  ];
+  mutatedBulkJobs[0].opts.deduplication.mode = "simple";
+  await queue.addBulk(mutatedBulkJobs);
 }
 
 // Item 12 & Batch 3: mutated identifier child abstains; shared child analyzed once.

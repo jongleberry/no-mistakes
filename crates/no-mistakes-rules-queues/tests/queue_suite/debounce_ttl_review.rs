@@ -33,7 +33,6 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "bulk-as",
         "bulk-rest",
         "flow-as",
-        "bulk-push",
         "flow-child",
         "bulk-elision",
     ] {
@@ -42,6 +41,12 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
             "{marker} should be a finding, findings={findings:?} abstained={abstained:?}"
         );
     }
+    assert!(
+        findings.iter().all(|line| !line.contains("bulk-push")
+            && !line.contains("bulk-bracket")
+            && !line.contains("bulk-optional")),
+        "mutated bulk initializers should not emit findings, findings={findings:?}"
+    );
     for marker in ["bulk-clean", "\"plain\"", "mysteryChild"] {
         assert!(
             findings.iter().all(|line| !line.contains(marker))
@@ -118,11 +123,13 @@ fn followup_cases_cover_scoped_modes_mutations_absent_options_bulk_budget_and_sh
         facts.checks
     );
     assert!(
-        facts
-            .checks
-            .iter()
-            .all(|check| check.job.as_deref() != Some("mutated-child")),
-        "mutated child should not emit a finding, checks={:?}",
+        facts.checks.iter().all(|check| {
+            !matches!(
+                check.job.as_deref(),
+                Some("mutated-child" | "mutated-bulk-mode")
+            )
+        }),
+        "mutated child or bulk job should not emit a finding, checks={:?}",
         facts.checks
     );
     for marker in [
@@ -152,6 +159,7 @@ fn followup_cases_cover_scoped_modes_mutations_absent_options_bulk_budget_and_sh
         "mutated-update-dedup",
         "mutated-cast-dedup",
         "addBulk(b7)",
+        "addBulk(mutatedBulkJobs)",
         "children: [mutatedChild]",
     ] {
         assert!(

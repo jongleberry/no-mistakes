@@ -25,19 +25,18 @@ pub(super) fn project_options(
     let mut found = super::entries::absent();
     for property in &object.properties {
         match property {
-            ObjectPropertyKind::ObjectProperty(property) => {
-                if property.key.is_computed() && shared::property_key_name(&property.key).is_none()
-                {
-                    continue;
-                }
-                if shared::property_key_name(&property.key).as_deref() == Some("projects") {
-                    found = expression_options(&property.value, ctx)?;
+            ObjectPropertyKind::ObjectProperty(p) => {
+                match crate::ast::property_key_name(&p.key).as_deref() {
+                    Some("projects") => found = expression_options(&p.value, ctx)?,
+                    None if p.key.is_computed() => super::entries::apply_spread(&mut found, None),
+                    _ => {}
                 }
             }
-            ObjectPropertyKind::MethodProperty(property) => {
-                if shared::property_key_name(&property.key).as_deref() == Some("projects") {
-                    // A later literal can replace an unreadable accessor.
-                    found.clear();
+            ObjectPropertyKind::MethodProperty(p) => {
+                match crate::ast::property_key_name(&p.key).as_deref() {
+                    Some("projects") => found.clear(),
+                    None if p.key.is_computed() => super::entries::apply_spread(&mut found, None),
+                    _ => {}
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {

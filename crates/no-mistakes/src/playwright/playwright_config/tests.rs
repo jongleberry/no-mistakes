@@ -132,6 +132,8 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("conditional.config.ts", "browser"),
         ("conditional-options.config.ts", "."),
         ("type-only.config.ts", "desktop"),
+        ("computed-restored.config.ts", "desktop"),
+        ("computed-unrelated.config.ts", "browser"),
     ] {
         let config = load(file).unwrap();
         assert_eq!(config.projects.len(), 1, "{file}");
@@ -141,6 +143,9 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "conditional-opaque.config.ts",
         "conditional-list.config.ts",
         "conditional-directory.config.ts",
+        "computed-spread.config.ts",
+        "computed-direct.config.ts",
+        "computed-method.config.ts",
         "mutated.config.ts",
         "branch.config.ts",
     ] {

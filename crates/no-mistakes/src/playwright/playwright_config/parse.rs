@@ -83,13 +83,18 @@ fn parse_program_partial(
     };
     let root_options = parse_options(root_object, source, path, &bindings)?;
     let mut project_objects = project_objects(root_object);
+    use oxc_ast::ast::ObjectPropertyKind;
     if graph.is_some()
         && root_object
             .properties
             .iter()
-            .any(|p| matches!(p, oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_)))
+            .any(|property| match property {
+                ObjectPropertyKind::SpreadProperty(_) => true,
+                ObjectPropertyKind::ObjectProperty(p) => p.key.is_computed(),
+                ObjectPropertyKind::MethodProperty(p) => p.key.is_computed(),
+            })
     {
-        // A root spread can supply or override the list, even after a literal array.
+        // A spread or computed key can replace even a literal project list.
         project_objects.push(None);
     }
 

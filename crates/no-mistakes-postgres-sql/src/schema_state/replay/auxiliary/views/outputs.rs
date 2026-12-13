@@ -51,6 +51,7 @@ struct OutputType {
 impl Output {
     fn column(self, provenance: &SchemaProvenance) -> SchemaColumn {
         SchemaColumn {
+            statement_step: None,
             name: self.name,
             data_type: self.kind.data_type,
             catalog_array: self.kind.catalog_array,

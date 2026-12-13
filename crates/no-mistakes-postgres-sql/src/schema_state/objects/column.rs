@@ -5,6 +5,9 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaColumn {
+    /// Statement that bound this type, independent of later column changes.
+    #[serde(skip)]
+    pub statement_step: Option<usize>,
     pub name: String,
     pub data_type: String,
     /// The display spelling alone cannot distinguish a row type named text.
@@ -78,9 +81,6 @@ impl SchemaColumn {
 /// The authored location and possible namespaces of a type whose binding replay cannot prove.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ColumnTypeUncertainty {
-    /// Statement that bound this type, independent of later column changes.
-    #[serde(skip)]
-    pub statement_step: Option<usize>,
     pub origin: SchemaProvenance,
     pub possible_schemas: PossibleTypeSchemas,
 }

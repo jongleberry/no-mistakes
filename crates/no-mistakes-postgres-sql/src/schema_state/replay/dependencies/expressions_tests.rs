@@ -101,6 +101,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
     let prov = sample_provenance();
     let mut rel = sample_relation();
     rel.columns.push(SchemaColumn {
+        statement_step: None,
         name: "gen".into(),
         data_type: "bigint".into(),
         catalog_array: None,

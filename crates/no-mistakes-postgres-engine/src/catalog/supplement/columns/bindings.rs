@@ -13,17 +13,21 @@ pub(super) fn contradictions<'a>(
     supplied: &BTreeMap<String, SnapshotColumn>,
     schema: Option<&str>,
 ) -> BTreeMap<&'a str, String> {
-    let witnessed: BTreeSet<_> = columns.iter().filter_map(catalog_array).collect();
+    let witnessed: BTreeSet<_> = columns
+        .iter()
+        .filter_map(|column| Some((column.statement_step?, catalog_array(column)?)))
+        .collect();
     let mut conflicts = BTreeMap::new();
     let mut groups = BTreeMap::new();
     for column in columns {
         if let Some((step, name, owner, qualified)) = observation(column, supplied, schema) {
-            if witnessed.contains(&name) && excluded_by_catalog(column, &name, &owner) {
+            let key = (step, name);
+            if witnessed.contains(&key) && excluded_by_catalog(column, &key.1, &owner) {
                 conflicts.insert(column.name.as_str(), qualified);
                 continue;
             }
             groups
-                .entry((step, name))
+                .entry(key)
                 .or_insert_with(Vec::new)
                 .push((column, owner, qualified));
         }
@@ -46,7 +50,7 @@ fn observation(
     schema: Option<&str>,
 ) -> Option<(usize, String, String, String)> {
     let uncertainty = column.type_uncertainty.as_ref()?;
-    let step = uncertainty.statement_step?;
+    let step = column.statement_step?;
     let authored = &column.data_type;
     let [name] = <[String; 1]>::try_from(decoded_parts(authored.trim_end_matches("[]"))).ok()?;
     let actual = &supplied.get(&column.name)?.data_type;

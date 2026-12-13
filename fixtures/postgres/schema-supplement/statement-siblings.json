@@ -91,6 +91,27 @@
         "proof": {"dataType": "xid8", "nullable": true, "ordinalPosition": 3}
       }
     },
+    "upgraded": {
+      "columns": {
+        "first_id": {"dataType": "audit.xid8[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.xid8[]", "nullable": true, "ordinalPosition": 2},
+        "proof": {"dataType": "xid8", "nullable": true, "ordinalPosition": 3}
+      }
+    },
+    "changed_proof": {
+      "columns": {
+        "first_id": {"dataType": "audit.xid8[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.xid8[]", "nullable": true, "ordinalPosition": 2},
+        "proof": {"dataType": "xid8", "nullable": true, "ordinalPosition": 3}
+      }
+    },
+    "together": {
+      "columns": {
+        "first_id": {"dataType": "xid8[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.xid8[]", "nullable": true, "ordinalPosition": 2},
+        "proof": {"dataType": "xid8", "nullable": true, "ordinalPosition": 3}
+      }
+    },
     "generated": {
       "columns": {
         "first_id": {"dataType": "public.item_key[]", "nullable": true, "ordinalPosition": 1},

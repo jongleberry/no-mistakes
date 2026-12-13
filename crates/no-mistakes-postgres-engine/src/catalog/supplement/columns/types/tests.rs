@@ -209,6 +209,7 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
             ("column:public.retyped.second_id", "dataType"),
             ("column:public.scalar_proof.second_id", "dataType"),
             ("column:public.suffixed.first_id", "dataType"),
+            ("column:public.together.second_id", "dataType"),
             ("column:public.witness.second_id", "dataType"),
         ]
     );
@@ -232,7 +233,10 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
     }
     let skipped = supplement.project(CatalogTreatment::Skip).unwrap();
     assert_eq!(skipped.table("legacy").unwrap().columns.len(), 13);
-    for table in ["brackets", "quoted", "scalar_proof", "witness"] {
+    for table in ["upgraded", "changed_proof"] {
+        assert_eq!(skipped.table(table).unwrap().columns.len(), 3, "{table}");
+    }
+    for table in ["brackets", "quoted", "scalar_proof", "together", "witness"] {
         let columns = &skipped.table(table).unwrap().columns;
         assert_eq!(
             columns.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(),

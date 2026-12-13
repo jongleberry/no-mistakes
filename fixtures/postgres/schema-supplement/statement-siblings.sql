@@ -43,3 +43,10 @@ CREATE TABLE public.witness (first_id _xid8, second_id _xid8, proof pg_catalog._
 CREATE TABLE public.brackets (first_id _pg_snapshot, second_id _pg_snapshot, proof pg_catalog.pg_snapshot[]);
 CREATE TABLE public.quoted (first_id _regcollation, second_id _regcollation, proof "pg_catalog"."_regcollation");
 CREATE TABLE public.scalar_proof (first_id _xid8, second_id _xid8, proof pg_catalog.xid8);
+CREATE TABLE public.upgraded (first_id _xid8, second_id _xid8);
+ALTER TABLE public.upgraded ADD COLUMN proof pg_catalog.xid8;
+CREATE TABLE public.changed_proof (first_id _xid8, second_id _xid8, proof integer);
+ALTER TABLE public.changed_proof ALTER COLUMN proof SET DATA TYPE pg_catalog.xid8;
+CREATE TABLE public.together (first_id integer, second_id integer, proof integer);
+ALTER TABLE public.together ALTER first_id TYPE _xid8, ALTER second_id TYPE _xid8,
+    ALTER proof TYPE pg_catalog.xid8;

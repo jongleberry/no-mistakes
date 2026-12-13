@@ -19,7 +19,7 @@ pub(super) fn set_type(
     let domain_type = binding.domain_name(data_type);
     let catalog_text = binding.catalog_text(state, data_type);
     let catalog_array = binding.catalog_array(catalog_array).map(str::to_owned);
-    let uncertainty = binding.uncertainty(provenance, state.type_lookup_step);
+    let uncertainty = binding.uncertainty(provenance);
     for target in targets {
         let relation = state.relations.get_mut(&target).expect("ALTER target");
         let columns = &mut relation.columns;
@@ -29,6 +29,7 @@ pub(super) fn set_type(
             column.catalog_array.clone_from(&catalog_array);
             column.enum_type.clone_from(&binding.enum_type);
             column.domain_type.clone_from(&domain_type);
+            column.statement_step = state.type_lookup_step;
             column.type_uncertainty.clone_from(&uncertainty);
         }
     }

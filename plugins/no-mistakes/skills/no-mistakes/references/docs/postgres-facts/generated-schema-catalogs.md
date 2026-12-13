@@ -39,7 +39,7 @@ after `pg_catalog` cannot supply `_int4`. Only the incompatible observation
 gets a conflict in these cases, so skipping it preserves the valid column.
 Snapshots omit the server version. A newer name like `_xid8` can
 still resolve to an application array on an older supported server. An explicit
-`pg_catalog._xid8` column in the same table establishes that this array exists
+`pg_catalog._xid8` column in the same statement establishes that this array exists
 and rules out a later application schema.
 
 Migration replay gives confirmed PostgreSQL built-in array aliases the same

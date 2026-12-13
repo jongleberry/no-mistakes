@@ -1,6 +1,6 @@
 "use strict";
 
-const { mergeFramePaths, locatorStep } = require("./playwright-frame-path");
+const { mergeFramePaths, locatorSteps } = require("./playwright-frame-path");
 const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
 const { resolveVariable, staticImportSource } = require("./async-target-bindings");
 
@@ -84,25 +84,25 @@ function subject(node, page, context, path = { scopes: [[]] }) {
   const method = callee.property.name;
   const scope = scopes.at(-1);
   if (method === "frameLocator" || (method === "contentFrame" && receiver === "locator")) {
-    if (method === "frameLocator") scope.push(locatorStep("locator", node.arguments));
+    if (method === "frameLocator") scope.push(...locatorSteps("locator", node.arguments));
     scopes.push([]);
     return "frame";
   }
   if (receiver === "frame" && ["first", "last", "nth"].includes(method)) {
-    scopes.at(-2).push(locatorStep(method, node.arguments));
+    scopes.at(-2).push(...locatorSteps(method, node.arguments));
     return "frame";
   }
   if (receiver === "locator" && ["and", "or"].includes(method)) {
     const other = { scopes: [[]] };
     if (subject(node.arguments[0], page, context, other) !== "locator") return null;
-    scope.push(null);
+    scopes[scopes.length - 1] = [null];
     // Frame compatibility matters for destination assertions. A mismatch
     // still leaves a recognizable locator for actions and reads.
     path.mismatch ||= other.mismatch || !mergeFramePaths(scopes, other.scopes);
     return "locator";
   }
   if (LOCATORS.has(method)) {
-    scope.push(locatorStep(method, node.arguments));
+    scope.push(...locatorSteps(method, node.arguments));
     return "locator";
   }
   if (receiver === "frame" && method === "owner") {

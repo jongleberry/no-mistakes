@@ -223,6 +223,13 @@ fn query_reached_per_item_receiver_dispatch() {
     assert!(paths.iter().all(|rule| rule["file"] == "paths.mts"));
     let controls = reports["controls"]["report"]["rules"].as_array().unwrap();
     assert!(!controls.iter().any(|rule| rule["file"] == "callback.mts"));
+    let mut entries = controls
+        .iter()
+        .filter(|rule| rule["file"] == "exclusive-entry.mts")
+        .map(|rule| rule["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    entries.sort_unstable();
+    assert_eq!(entries, [4, 25]);
     let delegated = controls
         .iter()
         .filter(|rule| rule["file"] == "exclusive-delegation.mts")

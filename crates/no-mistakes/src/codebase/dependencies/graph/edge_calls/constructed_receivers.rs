@@ -87,9 +87,7 @@ impl CallableFileIndex {
         caller: &str,
         member: &str,
     ) -> Option<&ClassBindingTarget> {
-        let receivers = owner.receiver.as_deref().filter(|r| r.exclusive)?;
-        let (scope, name) = receivers.bindings.first()?;
-        let child = scoped_name(&self.class_bindings, *scope, name)?;
+        let child = self.exclusive_child(owner)?;
         if !self.can_enter_base_method(child, caller) {
             return None;
         }
@@ -119,7 +117,8 @@ impl CallableFileIndex {
     }
 
     fn can_enter_base_method(&self, child: &ClassBindingTarget, caller: &str) -> bool {
-        self.instance_member_id(child, caller).is_none()
+        // Constructors are chained through super(), not overridden methods.
+        caller == "constructor" || self.instance_member_id(child, caller).is_none()
             || self.super_delegations.get(&child.class_id)
                 .is_some_and(|methods| methods.contains(caller))
     }
@@ -182,3 +181,5 @@ impl CallableFileIndex {
         }
     }
 }
+
+include!("receiver_entry.rs");

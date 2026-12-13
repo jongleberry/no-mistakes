@@ -18,7 +18,7 @@ impl DepGraph {
             module_files: fx_map(),
             resolved_call_sites: Vec::new(),
             assertion_call_sites: AssertionCallSites::default(),
-            executed_defaults: fx_map(),
+            call_execution: fx_map(),
             opaque_external_members: fx_map(),
             call_prerequisites: fx_map(),
             class_declarations: Vec::new(),

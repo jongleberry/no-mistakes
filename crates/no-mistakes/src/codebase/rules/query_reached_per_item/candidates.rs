@@ -25,8 +25,16 @@ pub(super) fn select<'a>(
             continue;
         }
         let sites = graph.call_sites_in_file(file);
+        let replaced = graph.replaced_callers(file);
         let mut positions = BTreeMap::new();
         for position in &ts.per_item_calls {
+            if position
+                .caller_id
+                .zip(replaced)
+                .is_some_and(|(id, set)| set.contains(&id))
+            {
+                continue;
+            }
             if position.bounded_batch && !validate_reachable {
                 continue;
             }

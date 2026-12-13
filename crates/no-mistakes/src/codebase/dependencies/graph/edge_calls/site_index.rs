@@ -132,12 +132,24 @@ impl DepGraph {
 }
 
 type DefaultExecution = (u32, InvocationKind, String, PathBuf, CallableId, usize);
-type ExecutedDefaults = FxHashMap<PathBuf, FxHashSet<DefaultExecution>>;
+type CallExecution = FxHashMap<PathBuf, FileCallExecution>;
+
+#[derive(Default)]
+struct FileCallExecution {
+    defaults: FxHashSet<DefaultExecution>,
+    replaced_callers: FxHashSet<CallableId>,
+}
 
 impl DepGraph {
     pub(crate) fn executes_default(&self, site: &ResolvedCallSite, target: (&Path, CallableId), index: usize) -> bool {
-        self.executed_defaults.get(&site.file).is_some_and(|entries| {
-            entries.contains(&(site.offset, site.invocation, site.source_callee.clone(), target.0.to_owned(), target.1, index))
+        self.call_execution.get(&site.file).is_some_and(|entries| {
+            entries.defaults.contains(&(site.offset, site.invocation, site.source_callee.clone(), target.0.to_owned(), target.1, index))
         })
+    }
+}
+
+impl DepGraph {
+    pub(crate) fn replaced_callers(&self, path: &Path) -> Option<&FxHashSet<CallableId>> {
+        self.call_execution.get(path).map(|entry| &entry.replaced_callers)
     }
 }

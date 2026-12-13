@@ -13,7 +13,7 @@ struct EdgeMaps<'a> {
     module_files: &'a mut FxHashMap<String, FxHashSet<PathBuf>>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
     assertion_call_sites: &'a mut AssertionCallSites,
-    executed_defaults: &'a mut ExecutedDefaults,
+    call_execution: &'a mut CallExecution,
     opaque_external_members: &'a mut FxHashMap<PathBuf, OpaqueExternalMembers>,
     call_prerequisites: &'a mut FxHashMap<PathBuf, FailedCallSources>,
     class_declarations: &'a mut Vec<ClassDeclaration>,
@@ -41,7 +41,7 @@ fn collect_and_merge_all_edges(
         module_files,
         resolved_call_sites,
         assertion_call_sites,
-        executed_defaults,
+        call_execution,
         opaque_external_members,
         call_prerequisites,
         class_declarations,
@@ -81,7 +81,7 @@ fn collect_and_merge_all_edges(
         debug_assert!(resolved_call_sites.is_empty());
         *resolved_call_sites = pass.sites;
         *assertion_call_sites = pass.assertion_sites;
-        *executed_defaults = pass.executed_defaults;
+        *call_execution = pass.call_execution;
         opaque_external_members.extend(pass.opaque_external_members);
         call_prerequisites.extend(pass.call_prerequisites);
         class_declarations.extend(pass.classes);
@@ -102,7 +102,7 @@ fn collect_and_merge_all_edges(
             module_files,
             resolved_call_sites,
             assertion_call_sites,
-            executed_defaults,
+            call_execution,
             opaque_external_members,
             call_prerequisites,
             class_declarations,
@@ -111,7 +111,6 @@ fn collect_and_merge_all_edges(
     merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, (forward, reverse), selector_import_sites);
     Ok(import_targets)
 }
-
 fn collect_import_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     parsed_imports: &ParsedImports<'_>,

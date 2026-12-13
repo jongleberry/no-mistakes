@@ -38,7 +38,7 @@ impl CallableFileIndex {
             if self.class_scopes.contains(parent) {
                 let class = self.unique_class_binding(parent)?;
                 let caller_is_static =
-                    self.this_caller_is_static(class, method, caller_id)?;
+                    self.this_caller_is_static(class, method, caller_id, caller != Some(scope))?;
                 return Some((class, caller_is_static, method));
             }
             scope = parent;
@@ -50,6 +50,7 @@ impl CallableFileIndex {
         class: &ClassBindingTarget,
         caller_method: &str,
         caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
+        nested: bool,
     ) -> Option<bool> {
         let static_id = class
             .static_member_ids
@@ -62,6 +63,13 @@ impl CallableFileIndex {
         if let Some(caller_id) = caller_id {
             if static_id == Some(caller_id) {
                 return Some(true);
+            }
+            // A lexical callback has its own identity. Within one class,
+            // namesake method bodies are disjoint and their parser IDs mark
+            // their starts, so the last start before the callback owns it.
+            if nested && static_id.is_some() {
+                let owner = ids?.iter().copied().filter(|id| *id < caller_id).max()?;
+                return Some(static_id == Some(owner));
             }
             if ids.is_some_and(|ids| ids.contains(&caller_id)) {
                 return Some(false);

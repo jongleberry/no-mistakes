@@ -22,7 +22,10 @@ another receiver. A static accessor cannot replace an instance method.
 A subclass replacing the loop contributes its override when it delegates to
 the inherited loop. This also applies to a single constructed subclass and
 nested callbacks such as `forEach`. A replacement that calls `read()` once
-without entering the inherited loop does not make that query per-item.
+without entering the inherited loop does not make that query per-item,
+even if the base implementation itself queries. A static method cannot
+delegate on behalf of an instance method with the same name. A base constructor
+entered through `super()` still dispatches to the instance override.
 Each target of a call has its own parameter defaults,
 so an omitted argument only reaches initializers on that target.
 

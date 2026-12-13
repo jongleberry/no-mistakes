@@ -102,7 +102,7 @@
         let mut callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution> = fx_map();
         let (mut resolved_call_sites, mut assertion_call_sites) = (Vec::new(), AssertionCallSites::default());
         let mut opaque_external_members = fx_map();
-        let (mut call_prerequisites, mut executed_defaults) = (fx_map(), fx_map());
+        let (mut call_prerequisites, mut call_execution) = (fx_map(), fx_map());
         let mut class_declarations = Vec::new();
         let files = graph_files.indexable();
         for file in files {
@@ -161,7 +161,7 @@
                 module_files: &mut module_files,
                 resolved_call_sites: &mut resolved_call_sites,
                 assertion_call_sites: &mut assertion_call_sites,
-                executed_defaults: &mut executed_defaults,
+                call_execution: &mut call_execution,
                 opaque_external_members: &mut opaque_external_members,
                 call_prerequisites: &mut call_prerequisites,
                 class_declarations: &mut class_declarations,

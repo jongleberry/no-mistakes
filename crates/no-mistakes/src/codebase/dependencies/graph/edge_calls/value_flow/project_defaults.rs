@@ -76,9 +76,10 @@ pub(in super::super) fn project_defaults(
                     && file.as_ref() == site.file.as_path()
                     && direct_method_default(&index, site, call, *owner, slot))
             {
-                pass.executed_defaults
+                pass.call_execution
                     .entry(site.file.clone())
                     .or_default()
+                    .defaults
                     .insert((
                         site.offset,
                         site.invocation,

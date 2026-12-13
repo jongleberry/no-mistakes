@@ -93,6 +93,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "storage: Parent/run/<anonymous:1> → Forward/read → write"
         },
         {
+          "file": "exclusive-entry.mts",
+          "import": "this.read",
+          "line": 25,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Nested/run → Wrapped/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) this.read() }",
+          "target": "storage: Nested/run → Wrapped/read → write"
+        },
+        {
+          "file": "exclusive-entry.mts",
+          "import": "this.read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Initial/constructor → Created/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "constructor(ids: number[]) { for (const id of ids) this.read() }",
+          "target": "storage: Initial/constructor → Created/read → write"
+        },
+        {
           "file": "hidden.mts",
           "import": "this.read",
           "line": 14,

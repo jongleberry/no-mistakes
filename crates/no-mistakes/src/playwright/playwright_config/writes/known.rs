@@ -1,6 +1,9 @@
 use super::super::ast_nav::{lookup, Property};
 use super::Writes;
-use oxc_ast::{ast::Expression, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, CallExpression, Expression},
+    AstKind,
+};
 
 impl<'a> Writes<'_, 'a> {
     pub(super) fn config_wrapper(&self, callee: &Expression<'_>) -> bool {
@@ -17,10 +20,38 @@ impl<'a> Writes<'_, 'a> {
             _ => return false,
         };
         let Some(symbol) = self.symbol(id) else {
-            return !namespace && id.name == "defineConfig";
+            return false;
         };
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
         let nodes = self.semantic.nodes();
+        if let AstKind::VariableDeclarator(decl) = nodes.kind(declaration) {
+            let Some(Expression::CallExpression(call)) = &decl.init else {
+                return false;
+            };
+            let Some(source) = call.common_js_require() else {
+                return false;
+            };
+            if !matches!(&call.callee, Expression::Identifier(require) if self.symbol(require).is_none())
+                || !matches!(
+                    crate::ast::js_literal(source).as_ref(),
+                    "@playwright/test" | "playwright/test"
+                )
+            {
+                return false;
+            }
+            return match &decl.id {
+                BindingPattern::ObjectPattern(pattern) => {
+                    !namespace
+                        && pattern.properties.iter().any(|p| {
+                            p.key.is_specific_static_name("defineConfig")
+                                && p.value
+                                    .get_binding_identifier()
+                                    .is_some_and(|id| id.symbol_id.get() == Some(symbol))
+                        })
+                }
+                _ => namespace,
+            };
+        }
         let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
             return false;
         };
@@ -49,21 +80,22 @@ impl<'a> Writes<'_, 'a> {
         decl.init.as_ref().map(Expression::get_inner_expression)
     }
 
-    pub(super) fn array_read(&self, receiver: &Expression<'_>, method: Option<&str>) -> bool {
-        if !matches!(
-            method,
+    pub(super) fn array_read(
+        &self,
+        receiver: &Expression<'_>,
+        method: Option<&str>,
+        call: &CallExpression<'_>,
+    ) -> bool {
+        match method {
             Some(
-                "at" | "includes"
-                    | "indexOf"
-                    | "lastIndexOf"
-                    | "keys"
-                    | "entries"
-                    | "values"
-                    | "slice"
-                    | "join"
-            )
-        ) {
-            return false;
+                "at" | "slice" | "includes" | "indexOf" | "concat" | "flat" | "entries" | "keys"
+                | "values" | "toReversed" | "toSpliced" | "with",
+            ) => {}
+            Some("toSorted") if call.arguments.is_empty() => {}
+            Some(
+                "map" | "filter" | "find" | "some" | "every" | "flatMap" | "forEach" | "toSorted",
+            ) if self.safe_callback(call) => {}
+            _ => return false,
         }
         let value = self.initializer(receiver).unwrap_or(receiver);
         if let Some(member) = value.get_member_expr() {

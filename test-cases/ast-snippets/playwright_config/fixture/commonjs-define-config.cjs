@@ -1,3 +1,4 @@
+const { defineConfig } = require("@playwright/test");
 const config = {
   testDir: './commonjs-define-config-tests',
   testMatch: '**/*.commonjs-define-config.js',

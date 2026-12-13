@@ -37,6 +37,11 @@ Assignments, updates such as `profile.projects.length--`, deletion,
 destructuring targets, array mutators and object mutation APIs can all
 invalidate a static list. Passing a config or its members to an unknown
 call also makes selection uncertain because the call may change them.
+Playwright's imported `defineConfig` remains a read under a local alias.
+Changing an aliased reporter list leaves the project list intact. Read-only
+array methods such as `at` and `slice` preserve a known list. Callback
+methods such as `forEach` can still invalidate it when a callback mutates
+an element or passes it to unknown code.
 Standalone reports reject a project such as `{ ...getOptions() }` when
 the spread might supply `testDir`. A literal directory after the spread
 settles that project's directory.

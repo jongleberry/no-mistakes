@@ -5,7 +5,7 @@ use oxc_ast::{
 };
 
 impl<'a> Writes<'_, 'a> {
-    fn parameters(&self, callee: &Expression<'_>) -> Option<&'a FormalParameters<'a>> {
+    pub(super) fn parameters(&self, callee: &Expression<'_>) -> Option<&'a FormalParameters<'a>> {
         let Expression::Identifier(id) = callee else {
             return None;
         };
@@ -51,7 +51,7 @@ impl<'a> Writes<'_, 'a> {
                 if let Some(parameter) = param {
                     self.aliases.entry(parameter).or_default().push(argument);
                 } else {
-                    self.symbols.insert(argument);
+                    self.pending.push(argument);
                 }
             }
             return;
@@ -72,7 +72,12 @@ impl<'a> Writes<'_, 'a> {
                 return;
             }
             // An unknown method can mutate its receiver just like an array mutator.
-            if self.relevant(receiver, "length") && !self.array_read(receiver, key) {
+            if matches!(key, Some("keys" | "values" | "entries"))
+                && matches!(receiver, Expression::Identifier(id) if id.name == "Object" && self.symbol(id).is_none())
+            {
+                return;
+            }
+            if !self.array_read(receiver, key, call) {
                 self.record(receiver);
             }
         }

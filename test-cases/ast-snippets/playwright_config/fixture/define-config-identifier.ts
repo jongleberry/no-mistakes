@@ -1,3 +1,4 @@
+import { defineConfig } from "@playwright/test";
 const config = {
   testDir: './define-config-tests',
   testMatch: '**/*.define-config.ts',

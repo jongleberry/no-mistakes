@@ -1,3 +1,5 @@
+import { defineConfig } from "@playwright/test";
+
 const { ignored } = {};
 let empty;
 void 0;

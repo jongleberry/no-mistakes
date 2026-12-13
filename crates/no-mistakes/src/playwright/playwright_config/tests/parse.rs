@@ -11,6 +11,8 @@ fn shadowed_writes_and_reads_preserve_exported_projects() {
         "read-reporters.ts",
         "read-array.ts",
         "read-list.ts",
+        "read-methods.ts",
+        "read-members.ts",
         "shadow-rebound.ts",
         "shadow-block.ts",
         "shadow-catch.ts",

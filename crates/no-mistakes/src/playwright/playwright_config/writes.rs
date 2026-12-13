@@ -6,9 +6,11 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod callbacks;
 mod calls;
 mod known;
 mod targets;
+use targets::Target;
 
 /// Filter spread sources and check whether the previously resolved export was lost.
 pub(super) fn filter_invalidates_export<'a>(
@@ -46,23 +48,13 @@ pub(super) fn filter_writes(
         semantic: &semantic,
         rebound: BTreeSet::new(),
         name_only,
-        symbols: BTreeSet::new(),
+        pending: Vec::new(),
         aliases: BTreeMap::new(),
     };
     writes.visit_program(program);
-    // Keep identity through alias chains. Only project back to names at the
-    // boundary with the parser's top-level initializer map.
-    let mut pending: Vec<_> = writes.symbols.iter().copied().collect();
-    while let Some(symbol) = pending.pop() {
-        for target in writes.aliases.remove(&symbol).unwrap_or_default() {
-            if writes.symbols.insert(target) {
-                pending.push(target);
-            }
-        }
-    }
-    writes.symbols.extend(writes.rebound);
+    let invalid = writes.invalidated();
     for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
-        if writes.symbols.contains(&symbol) {
+        if invalid.contains(&symbol) {
             bindings.remove(scope.symbol_name(symbol));
         }
     }
@@ -71,8 +63,8 @@ pub(super) fn filter_writes(
 struct Writes<'s, 'a> {
     semantic: &'s Semantic<'a>,
     rebound: BTreeSet<SymbolId>,
-    symbols: BTreeSet<SymbolId>,
-    aliases: BTreeMap<SymbolId, Vec<SymbolId>>,
+    pending: Vec<Target>,
+    aliases: BTreeMap<SymbolId, Vec<Target>>,
     name_only: bool,
 }
 
@@ -88,11 +80,7 @@ impl<'a> Visit<'a> for Writes<'_, '_> {
 
     fn visit_variable_declarator(&mut self, declaration: &VariableDeclarator<'a>) {
         if let Some(target) = declaration.init.as_ref().and_then(|expr| self.root(expr)) {
-            for binding in declaration.id.get_binding_identifiers() {
-                if let Some(symbol) = binding.symbol_id.get() {
-                    self.aliases.entry(symbol).or_default().push(target);
-                }
-            }
+            self.bind_pattern(&declaration.id, target);
         }
         walk::walk_variable_declarator(self, declaration);
     }

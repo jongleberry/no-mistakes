@@ -98,7 +98,9 @@ impl CallableFileIndex {
         member: &str,
     ) -> Option<&ClassBindingTarget> {
         let child = self.exclusive_child(owner)?;
-        if !self.can_enter_base_method(child, caller) {
+        if self.private_instance_method(owner, member)
+            || !self.can_enter_base_method(owner, child, caller)
+        {
             return None;
         }
         self.instance_member_id(child, member).map(|_| child)
@@ -106,12 +108,6 @@ impl CallableFileIndex {
 
     // Any instance method on the receiver can enter a base method via super.
     // Use class identity so a sibling or a static method cannot lend evidence.
-    fn can_enter_base_method(&self, child: &ClassBindingTarget, caller: &str) -> bool {
-        // Constructors are chained through super(), not overridden methods.
-        caller == "constructor" || self.instance_member_id(child, caller).is_none()
-            || self.super_delegations.get(&child.class_id)
-                .is_some_and(|methods| methods.contains(caller))
-    }
 
     // An open hierarchy keeps its lexical edge as well as known constructed
     // overrides. Retain one physical call site for effect and initializer proofs.
@@ -138,12 +134,15 @@ impl CallableFileIndex {
         let Some(receivers) = owner.receiver.as_deref().filter(|r| !r.exclusive) else {
             return;
         };
+        if self.private_instance_method(owner, member) {
+            return;
+        }
         let mut known = Vec::new();
         for (binding, name) in &receivers.bindings {
             let Some(child) = scoped_name(&self.class_bindings, *binding, name) else {
                 continue;
             };
-            if !self.can_enter_base_method(child, caller) {
+            if !self.can_enter_base_method(owner, child, caller) {
                 continue;
             }
             let Some(id) = self.instance_member_id(child, member) else {

@@ -26,6 +26,7 @@ struct CallableFileIndex {
     /// identity. A display scope can repeat in sibling blocks.
     class_bindings: ScopedNameMap<ClassBindingTarget>,
     iteration_receivers: FxHashMap<CallableId, IterationReceiver>,
+    private_instance_methods: FxHashSet<CallableId>,
     super_delegations: FxHashMap<CallableId, FxHashSet<String>>,
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,
     scope_ids_by_display: FxHashMap<String, Vec<CallableId>>,
@@ -50,7 +51,6 @@ struct ResolvedLocalCallee {
     callee: String,
     callable_id: Option<crate::codebase::dependencies::extract::CallableId>,
 }
-
 include!("edge_calls/index_build.rs");
 #[path = "edge_calls/value_flow.rs"]
 mod value_flow;
@@ -81,6 +81,7 @@ impl CallableFileIndex {
         let (imported, type_imported) = index_import_bindings(file);
         let mut index = Self {
             iteration_receivers: file.receiver_dispatch.callbacks.clone(),
+            private_instance_methods: file.private_instance_methods.iter().copied().collect(),
             super_delegations: fx_map(),
             values: FlowFileIndex::new(
                 &file.value_flow,

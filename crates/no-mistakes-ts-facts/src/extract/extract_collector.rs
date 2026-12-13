@@ -125,6 +125,7 @@ struct ImportCollector {
     class_local_bases: FxHashMap<CallableId, String>,
     abstract_classes: Vec<CallableId>,
     receiver_dispatch: ReceiverDispatch,
+    private_instance_methods: Vec<CallableId>,
     /// Declaration lines of classes with a base.
     class_declaration_lines: Vec<(CallableId, u32)>,
     erased_references: Vec<usize>,

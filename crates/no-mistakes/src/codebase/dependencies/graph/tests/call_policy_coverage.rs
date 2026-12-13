@@ -61,6 +61,7 @@ fn callable_alias_resolution_uses_the_callee_binding_scope() {
         binding_declared_at: fx_map(),
         invocation_offsets: fx_map(),
         class_bindings: fx_map(),
+        private_instance_methods: Default::default(),
         super_delegations: fx_map(),
         iteration_receivers: fx_map(),
         lexical_scope_parents: [(0, None), (1, Some(0))].into_iter().collect(),

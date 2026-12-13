@@ -54,6 +54,7 @@ pub struct ImportFacts {
     pub class_scopes: Vec<String>,
     pub abstract_classes: Vec<CallableId>,
     pub receiver_dispatch: ReceiverDispatch,
+    pub private_instance_methods: Vec<CallableId>,
     pub class_declaration_lines: Vec<(CallableId, u32)>,
     pub namespaces: NamespaceFacts,
     pub has_unknown_top_level_call: bool,

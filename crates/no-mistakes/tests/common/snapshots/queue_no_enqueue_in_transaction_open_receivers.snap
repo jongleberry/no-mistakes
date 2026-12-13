@@ -3,6 +3,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 assertion_line: 189
 ---
 {
+  "forbidden": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/private.ts",
+          "import": "this.helper",
+          "line": 8,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "private invoke() { return this.helper() }",
+          "target": "unknown call"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "open": {
     "exitCode": 1,
     "report": {

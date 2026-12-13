@@ -39,7 +39,9 @@ non-exported abstract class has a single non-exported direct subclass with
 no descendants and an explicit construction. In open hierarchies the graph
 keeps the lexical target alongside known direct overrides. When another
 subclass could supply an override, the call site also records an unknown
-target. This preserves known edges without treating them as exhaustive.
+target. TypeScript private methods keep their declared target because a
+subclass cannot override them. Public and protected methods can still dispatch
+to overrides, even when called from a private method.
 A `super.method()`
 call starts lookup at the declaring class’s local base.
 

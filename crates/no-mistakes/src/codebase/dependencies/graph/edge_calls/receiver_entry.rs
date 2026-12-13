@@ -1,4 +1,26 @@
 impl CallableFileIndex {
+    // Visibility belongs to the declared member. A private caller can still
+    // dispatch through an overridable public or protected method.
+    fn private_instance_method(&self, owner: &ClassBindingTarget, member: &str) -> bool {
+        !self.private_instance_methods.is_empty()
+            && self.instance_member_id(owner, member)
+                .is_some_and(|id| self.private_instance_methods.contains(&id))
+    }
+
+    fn can_enter_base_method(
+        &self,
+        owner: &ClassBindingTarget,
+        child: &ClassBindingTarget,
+        caller: &str,
+    ) -> bool {
+        // Constructors are chained through super(), not overridden methods.
+        caller == "constructor"
+            || self.private_instance_method(owner, caller)
+            || self.instance_member_id(child, caller).is_none()
+            || self.super_delegations.get(&child.class_id)
+                .is_some_and(|methods| methods.contains(caller))
+    }
+
     fn exclusive_child(&self, owner: &ClassBindingTarget) -> Option<&ClassBindingTarget> {
         let receivers = owner.receiver.as_deref().filter(|r| r.exclusive)?;
         let (scope, name) = receivers.bindings.first()?;
@@ -14,7 +36,7 @@ impl CallableFileIndex {
                 let (owner, is_static, method) =
                     self.enclosing_this_class(Some(scope), Some(*id))?;
                 let child = self.exclusive_child(owner)?;
-                (!is_static && !self.can_enter_base_method(child, method)).then_some(*id)
+                (!is_static && !self.can_enter_base_method(owner, child, method)).then_some(*id)
             })
             .collect()
     }

@@ -34,3 +34,10 @@ new PublicSender().run()
 class Tiny extends Small {}
 const tiny = new Tiny()
 if (tiny instanceof Group) tiny.run()
+
+export abstract class Outbox {
+  private items() { return ['first'] }
+  run() {
+    return withTx(async () => this.items().push('receipt'))
+  }
+}

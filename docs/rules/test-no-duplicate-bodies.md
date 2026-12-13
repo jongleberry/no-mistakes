@@ -11,6 +11,9 @@ files remain outside the comparison. A partial file list cannot establish
 that a file is missing.
 An explicitly selected project inside a nested Git checkout uses that
 checkout’s inventory for both validation and comparison.
+A repository-relative literal can select one file in a nested checkout.
+Other files in that checkout stay outside repository globs. A file selected
+only this way contributes suppression directives only for this rule.
 
 ## Why and when
 

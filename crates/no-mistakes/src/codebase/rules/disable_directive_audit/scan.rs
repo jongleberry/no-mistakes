@@ -110,7 +110,9 @@ pub(super) fn scan_scopes(
             let comments = audit_directives_for_path(&source, path, javascript.as_deref())
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
-                    if defer_duplicate_body && named.rule == rule {
+                    if (scope.duplicate_body_only && named.rule != rule)
+                        || (defer_duplicate_body && named.rule == rule)
+                    {
                         return None;
                     }
                     let omitted_integration = exclusions.omits_integration

@@ -10,3 +10,6 @@ rules:
     scope: repository
     options:
       extensions: [".js"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [component/sample.test.js, parent.test.js]

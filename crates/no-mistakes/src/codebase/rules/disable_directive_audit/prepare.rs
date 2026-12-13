@@ -74,6 +74,7 @@ impl PreparedDisableDirectives {
                 continue;
             }
             let scope = scopes.entry(path.clone()).or_default();
+            scope.duplicate_body_only = true;
             if audit_hygiene {
                 scope
                     .enabled

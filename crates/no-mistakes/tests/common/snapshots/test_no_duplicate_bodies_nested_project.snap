@@ -13,8 +13,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "component/sample.test.js",
-          "line": 1,
-          "message": "Identical test bodies: \"one\" at component/sample.test.js:1, \"two\" at component/sample.test.js:2. Merge these cases into one test or make each assert something different.",
+          "line": 2,
+          "message": "Identical test bodies: \"one\" at component/sample.test.js:2, \"two\" at component/sample.test.js:3, \"parent\" at parent.test.js:1. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"one\", () => verify());"
+        },
+        {
+          "file": "component/sample.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"one\" at component/sample.test.js:2, \"two\" at component/sample.test.js:3. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "test(\"one\", () => verify());"
         }
@@ -23,12 +30,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "directive": {
             "kind": "nextLine",
-            "line": 3
+            "line": 4
           },
           "domain": "filesystem",
           "file": "component/sample.test.js",
-          "line": 4,
-          "reason": "Identical test bodies: \"alternate\" at component/sample.test.js:4, \"one\" at component/sample.test.js:1. Merge these cases into one test or make each assert something different.",
+          "line": 5,
+          "reason": "Identical test bodies: \"alternate\" at component/sample.test.js:5, \"one\" at component/sample.test.js:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "component/sample.test.js",
+          "sourceLine": "test(\"alternate\", () => verify());"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component/sample.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"one\" at component/sample.test.js:2, \"two\" at component/sample.test.js:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"one\", () => verify());"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 4
+          },
+          "domain": "filesystem",
+          "file": "component/sample.test.js",
+          "line": 5,
+          "reason": "Identical test bodies: \"alternate\" at component/sample.test.js:5, \"one\" at component/sample.test.js:2. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceFile": "component/sample.test.js",
           "sourceLine": "test(\"alternate\", () => verify());"

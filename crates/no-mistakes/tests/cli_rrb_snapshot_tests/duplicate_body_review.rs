@@ -347,12 +347,18 @@ fn test_no_duplicate_bodies_checks_a_nested_git_project() {
     git(root, &["add", "."]);
     let reports = assert_saved_fixture_report(
         "test_no_duplicate_bodies_nested_project",
-        &[("nested", root.to_path_buf(), root.join(".no-mistakes.yml"))],
+        &[
+            ("nested", root.to_path_buf(), root.join(".no-mistakes.yml")),
+            ("project", root.to_path_buf(), root.join("project-only.yml")),
+        ],
         &[],
         &["--include-suppressed"],
     );
-    let report = &reports["nested"]["report"];
-    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
-    assert_eq!(report["suppressed"][0]["line"], 4);
-    assert_eq!(report["rules"][0]["file"], "component/sample.test.js");
+    for (case, count) in [("nested", 2), ("project", 1)] {
+        let report = &reports[case]["report"];
+        assert_eq!(report["rules"].as_array().unwrap().len(), count, "{report}");
+        assert_eq!(report["advisories"], serde_json::json!([]));
+        assert_eq!(report["suppressed"][0]["line"], 5);
+        assert_eq!(report["rules"][0]["file"], "component/sample.test.js");
+    }
 }

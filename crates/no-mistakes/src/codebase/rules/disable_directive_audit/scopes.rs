@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub(super) struct FileCommentScope<'a> {
     pub(super) unknown_only: bool,
+    pub(super) duplicate_body_only: bool,
     pub(super) enabled: BTreeSet<&'a str>,
     pub(super) skipped: BTreeSet<&'a str>,
     pub(super) selector_skipped: BTreeSet<&'a str>,

@@ -43,6 +43,18 @@ impl VisiblePathSnapshot {
         );
     }
 
+    /// An exact include can cross a Git boundary without admitting siblings
+    /// to the parent repository's glob or graph inventory.
+    pub(crate) fn nested_file_visible(&self, path: &Path) -> bool {
+        path.parent().is_some_and(|dir| {
+            dir.starts_with(&self.request_root)
+                && self.cached_scope_root(dir) != self.request_root
+                && self
+                    .classification_for(dir, path)
+                    .is_some_and(|kind| kind.target_is_file())
+        })
+    }
+
     fn cached_scope_root(&self, root: &Path) -> PathBuf {
         let mut scopes = self
             .scope_roots

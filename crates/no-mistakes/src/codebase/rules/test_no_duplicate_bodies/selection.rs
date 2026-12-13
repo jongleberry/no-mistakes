@@ -135,20 +135,7 @@ pub(super) fn selected(
         super::super::complexity::is_ts_source,
         |roots, in_scope, paths| {
             if let Some((snapshot, nested)) = scope {
-                // Gitlinks are visible only to the requesting application. Keep
-                // them out of repository-wide filesystem and graph candidates.
-                let mut extra = Vec::new();
-                for project in roots {
-                    snapshot.extend_nested_project_files(project, &mut extra);
-                }
-                extra.retain(|path| in_scope(path));
-                if !extra.is_empty() {
-                    nested.extend(extra.iter().cloned());
-                    paths.extend(extra);
-                    paths.sort();
-                    paths.dedup();
-                }
-                validate_literals(root, rule, roots, in_scope, paths)?;
+                literals::complete(root, rule, roots, in_scope, paths, snapshot, nested)?;
             }
             Ok(())
         },
@@ -156,38 +143,4 @@ pub(super) fn selected(
     .map(|(files, _)| files)
 }
 
-fn validate_literals(
-    root: &Path,
-    rule: &RuleDef,
-    roots: &[PathBuf],
-    in_scope: &dyn Fn(&Path) -> bool,
-    paths: &[PathBuf],
-) -> Result<()> {
-    let mut selected = None;
-    for literal in rule
-        .include
-        .iter()
-        .filter(|s| super::super::allow_audit::is_literal_file(s))
-    {
-        // The same include can match relative to the request or any project.
-        // One match suffices, even when several projects share the rule.
-        let mut active = false;
-        let present = std::iter::once(root)
-            .chain(roots.iter().map(PathBuf::as_path))
-            .any(|base| {
-                let path = no_mistakes_invocation::RepoPath::resolve_os_path(base, literal);
-                if !in_scope(&path) {
-                    return false;
-                }
-                active = true;
-                selected
-                    .get_or_insert_with(|| super::PathMembership::new(paths))
-                    .contains(&path)
-            });
-        anyhow::ensure!(
-            !active || present,
-            "{RULE_ID} include {literal:?} matches no visible test file. Update or remove the path, or use a glob if an empty match is intentional."
-        );
-    }
-    Ok(())
-}
+mod literals;

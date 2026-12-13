@@ -49,5 +49,11 @@ fn duplicate_body_checks_include_nested_project_files() {
     let direct: serde_json::Value = serde_json::from_str(&direct).unwrap();
     let aggregate: serde_json::Value = serde_json::from_str(&aggregate).unwrap();
     assert_eq!(direct["rules"][0]["file"], "component/sample.test.js");
+    assert_eq!(direct["rules"].as_array().unwrap().len(), 2);
+    assert_eq!(direct["advisories"], serde_json::json!([]));
+    assert_eq!(
+        direct["advisories"],
+        aggregate["reports"][0]["result"]["advisories"]
+    );
     assert_eq!(direct["rules"], aggregate["reports"][0]["result"]["rules"]);
 }

@@ -1,0 +1,6 @@
+{
+  "jsPlugins": ["../../../../packages/eslint-plugin-no-mistakes/src/index.js"],
+  "rules": {
+    "no-mistakes/playwright-no-absence-only-assertions": "error"
+  }
+}

@@ -44,6 +44,11 @@ declare namespace plugin {
 
   export type RuleUnanalyzable = "finding" | "ignore";
 
+  export interface PlaywrightNoAbsenceOnlyAssertionsOptions {
+    registrationPackages?: string[];
+    positiveAssertionHelpers?: string[];
+  }
+
   export interface PlaywrightNoBrowserNewPageOptions {
     fixtureName?: string;
     browserFixtureName?: string;

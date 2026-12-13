@@ -212,6 +212,19 @@ direct `beforeEach` or `beforeAll` hook. Use the
 [Rust check](rules/playwright-test-flow.md) for shared fixtures and imported
 page objects. See the [ESLint rule](eslint-rules/playwright-require-interaction.md).
 
+### `playwright-no-absence-only-assertions`
+
+Opt-in. Not enabled by `configs.recommended` or `configs.strict`. Reports
+Playwright tests whose only assertions check element absence (`toHaveCount(0)`,
+`toBeHidden()`, `not.toBeVisible()`, `not.toBeAttached()`, or their
+`{ visible: false }` / `{ attached: false }` forms). `expect(page).toHaveURL(...)`
+alone does not count as a positive UI assertion. `registrationPackages?: string[]`
+defaults to `[]` and admits additional modules exporting Playwright `test`,
+`expect`, or `mergeTests`. `positiveAssertionHelpers?: string[]` defaults to `[]`
+and names helper functions or methods that perform positive UI assertions. The
+plugin exports `PlaywrightNoAbsenceOnlyAssertionsOptions`. See
+[the rule reference](eslint-rules/playwright-no-absence-only-assertions.md).
+
 ### `playwright-no-browser-new-page`
 
 Opt-in. Not enabled by `configs.recommended` or `configs.strict`.

@@ -393,3 +393,87 @@ fn coverage_patch_reports_declaration_extraction_failures_without_false_debt() {
         baseline_before
     );
 }
+
+#[test]
+fn coverage_patch_advisory_declarations_check_json_snapshot() {
+    let fixture = super::super::check_json_snapshot::rules_path(
+        "coverage-patch",
+        "fixture",
+        "advisory-declarations",
+    );
+
+    let swap_repo =
+        super::super::cli_snapshot_coverage_patch::committed_base(&fixture.join("base"));
+    copy_sources(&fixture.join("initial"), swap_repo.path());
+    let swap_cfg = swap_repo.path().join("advisory.yml");
+    let (status, _) = check(
+        swap_repo.path(),
+        &["--config", swap_cfg.to_str().unwrap(), "--write-baseline"],
+    );
+    assert_eq!(status, 0);
+    fs::copy(
+        fixture.join("swap/coverage.lcov"),
+        swap_repo.path().join("coverage.lcov"),
+    )
+    .unwrap();
+
+    let insert_repo =
+        super::super::cli_snapshot_coverage_patch::committed_base(&fixture.join("base"));
+    copy_sources(&fixture.join("initial"), insert_repo.path());
+    let insert_cfg = insert_repo.path().join("advisory.yml");
+    let (status, _) = check(
+        insert_repo.path(),
+        &["--config", insert_cfg.to_str().unwrap(), "--write-baseline"],
+    );
+    assert_eq!(status, 0);
+    copy_sources(&fixture.join("insert-above"), insert_repo.path());
+
+    let partial_fixture = fixture.join("partial-parse");
+    let partial_repo =
+        super::super::cli_snapshot_coverage_patch::committed_base(&partial_fixture.join("base"));
+    for file in [
+        "src/good.ts",
+        "src/broken.ts",
+        "src/broken.rs",
+        "coverage.lcov",
+    ] {
+        fs::copy(
+            partial_fixture.join("initial").join(file),
+            partial_repo.path().join(file),
+        )
+        .unwrap();
+    }
+    let partial_cfg = partial_repo.path().join("advisory.yml");
+    let (status, _) = check(
+        partial_repo.path(),
+        &[
+            "--config",
+            partial_cfg.to_str().unwrap(),
+            "--write-baseline",
+        ],
+    );
+    assert_eq!(status, 0);
+    for file in ["src/broken.ts", "src/broken.rs"] {
+        fs::copy(
+            partial_fixture.join("broken").join(file),
+            partial_repo.path().join(file),
+        )
+        .unwrap();
+    }
+
+    let cases = [
+        ("swap", swap_repo.path().to_path_buf(), swap_cfg),
+        ("insert_above", insert_repo.path().to_path_buf(), insert_cfg),
+        (
+            "partial_parse",
+            partial_repo.path().to_path_buf(),
+            partial_cfg,
+        ),
+    ];
+    super::super::check_json_snapshot::assert_saved_fixture_report(
+        "coverage_patch_advisory_declarations",
+        &cases,
+        &[],
+        &[],
+    );
+}

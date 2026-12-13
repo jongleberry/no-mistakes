@@ -1,0 +1,374 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "insert_above": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/service.cs",
+          "line": 10,
+          "message": "coverage-patch entry 1: 32/37 instrumented changed lines are covered; at least 100% required. src/service.cs 6/7 (test line 10), src/service.py 6/7 (test line 6), src/service.rs 7/8 (test line 8), src/service.swift 6/7 (test line 8), src/service.ts 7/8 (test line 8)",
+          "rule": "coverage-patch",
+          "sourceLine": "return null;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            10
+          ]
+        },
+        {
+          "file": "src/service.py",
+          "line": 6,
+          "message": "coverage-patch entry 1: 32/37 instrumented changed lines are covered; at least 100% required. src/service.py 6/7 (test line 6)",
+          "rule": "coverage-patch",
+          "sourceLine": "return None",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            6
+          ]
+        },
+        {
+          "file": "src/service.rs",
+          "line": 8,
+          "message": "coverage-patch entry 1: 32/37 instrumented changed lines are covered; at least 100% required. src/service.rs 7/8 (test line 8)",
+          "rule": "coverage-patch",
+          "sourceLine": "return None;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            8
+          ]
+        },
+        {
+          "file": "src/service.swift",
+          "line": 8,
+          "message": "coverage-patch entry 1: 32/37 instrumented changed lines are covered; at least 100% required. src/service.swift 6/7 (test line 8)",
+          "rule": "coverage-patch",
+          "sourceLine": "return nil",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            8
+          ]
+        },
+        {
+          "file": "src/service.ts",
+          "line": 8,
+          "message": "coverage-patch entry 1: 32/37 instrumented changed lines are covered; at least 100% required. src/service.ts 7/8 (test line 8)",
+          "rule": "coverage-patch",
+          "sourceLine": "return null;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            8
+          ]
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "src/service.cs",
+            "fingerprint": "b86b2856401e660c95706101471fcfd8",
+            "kind": "advisory:coverage-patch",
+            "line": 10,
+            "message": "uncovered changed line",
+            "sourceLine": "return null;"
+          },
+          {
+            "file": "src/service.py",
+            "fingerprint": "33ba0636e49d5473d4331f0904fb1345",
+            "kind": "advisory:coverage-patch",
+            "line": 6,
+            "message": "uncovered changed line",
+            "sourceLine": "return None"
+          },
+          {
+            "file": "src/service.rs",
+            "fingerprint": "ac60d4ed3353f3d8e6a7d52dfce1c143",
+            "kind": "advisory:coverage-patch",
+            "line": 8,
+            "message": "uncovered changed line",
+            "sourceLine": "return None;"
+          },
+          {
+            "file": "src/service.swift",
+            "fingerprint": "a8accdd73e133e7ee445c746bc1a3d59",
+            "kind": "advisory:coverage-patch",
+            "line": 8,
+            "message": "uncovered changed line",
+            "sourceLine": "return nil"
+          },
+          {
+            "file": "src/service.ts",
+            "fingerprint": "b313d90c3c5cc5190fe20d1c03e7a182",
+            "kind": "advisory:coverage-patch",
+            "line": 8,
+            "message": "uncovered changed line",
+            "sourceLine": "return null;"
+          }
+        ],
+        "counts": {
+          "advisory:coverage-patch": {
+            "baselined": 5,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "partial_parse": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/broken.rs",
+          "line": 3,
+          "message": "coverage-patch entry 1: 6/9 instrumented changed lines are covered; at least 100% required. src/broken.rs 2/3 (test line 3), src/broken.ts 2/3 (test line 3), src/good.ts 2/3 (test line 3)",
+          "rule": "coverage-patch",
+          "sourceLine": "return None;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        },
+        {
+          "file": "src/broken.ts",
+          "line": 3,
+          "message": "coverage-patch entry 1: 6/9 instrumented changed lines are covered; at least 100% required. src/broken.ts 2/3 (test line 3)",
+          "rule": "coverage-patch",
+          "sourceLine": "return null;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        },
+        {
+          "file": "src/good.ts",
+          "line": 3,
+          "message": "coverage-patch entry 1: 6/9 instrumented changed lines are covered; at least 100% required. src/good.ts 2/3 (test line 3)",
+          "rule": "coverage-patch",
+          "sourceLine": "return null;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "src/good.ts",
+            "fingerprint": "b313d90c3c5cc5190fe20d1c03e7a182",
+            "kind": "advisory:coverage-patch",
+            "line": 3,
+            "message": "uncovered changed line",
+            "sourceLine": "return null;"
+          }
+        ],
+        "counts": {
+          "advisory:coverage-patch": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "file": "src/broken.rs",
+          "message": "failed to parse Rust source for declaration scopes",
+          "property": "declaration-scopes"
+        },
+        {
+          "consumer": "coverage-patch",
+          "file": "src/broken.ts",
+          "message": "failed to parse TS/JS source for declaration scopes",
+          "property": "declaration-scopes"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "coverage-patch `src/broken.rs`: failed to parse Rust source for declaration scopes",
+        "coverage-patch `src/broken.ts`: failed to parse TS/JS source for declaration scopes"
+      ]
+    }
+  },
+  "swap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/service.cs",
+          "line": 13,
+          "message": "coverage-patch entry 1: 25/30 instrumented changed lines are covered; at least 100% required. src/service.cs 5/6 (test line 13), src/service.py 5/6 (test line 8), src/service.rs 5/6 (test line 10), src/service.swift 5/6 (test line 11), src/service.ts 5/6 (test line 10)",
+          "rule": "coverage-patch",
+          "sourceLine": "return null;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            13
+          ]
+        },
+        {
+          "file": "src/service.py",
+          "line": 8,
+          "message": "coverage-patch entry 1: 25/30 instrumented changed lines are covered; at least 100% required. src/service.py 5/6 (test line 8)",
+          "rule": "coverage-patch",
+          "sourceLine": "return None",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            8
+          ]
+        },
+        {
+          "file": "src/service.rs",
+          "line": 10,
+          "message": "coverage-patch entry 1: 25/30 instrumented changed lines are covered; at least 100% required. src/service.rs 5/6 (test line 10)",
+          "rule": "coverage-patch",
+          "sourceLine": "return None;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            10
+          ]
+        },
+        {
+          "file": "src/service.swift",
+          "line": 11,
+          "message": "coverage-patch entry 1: 25/30 instrumented changed lines are covered; at least 100% required. src/service.swift 5/6 (test line 11)",
+          "rule": "coverage-patch",
+          "sourceLine": "return nil",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            11
+          ]
+        },
+        {
+          "file": "src/service.ts",
+          "line": 10,
+          "message": "coverage-patch entry 1: 25/30 instrumented changed lines are covered; at least 100% required. src/service.ts 5/6 (test line 10)",
+          "rule": "coverage-patch",
+          "sourceLine": "return null;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            10
+          ]
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "advisory:coverage-patch": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 5,
+            "stale": 5
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/service.cs",
+            "fingerprint": "978ce46b35f049cfde39f238b01d5737",
+            "kind": "advisory:coverage-patch",
+            "line": 13,
+            "message": "uncovered changed line",
+            "sourceLine": "return null;"
+          },
+          {
+            "file": "src/service.py",
+            "fingerprint": "6db808e7c768bd518fdf404275b1e8f6",
+            "kind": "advisory:coverage-patch",
+            "line": 8,
+            "message": "uncovered changed line",
+            "sourceLine": "return None"
+          },
+          {
+            "file": "src/service.rs",
+            "fingerprint": "1f1d9464dcd7938167e18de86a8cb0f8",
+            "kind": "advisory:coverage-patch",
+            "line": 10,
+            "message": "uncovered changed line",
+            "sourceLine": "return None;"
+          },
+          {
+            "file": "src/service.swift",
+            "fingerprint": "590335eae44d4b250750797e893ea3fe",
+            "kind": "advisory:coverage-patch",
+            "line": 11,
+            "message": "uncovered changed line",
+            "sourceLine": "return nil"
+          },
+          {
+            "file": "src/service.ts",
+            "fingerprint": "19f301e9969bfe38f06b0d82ece1f907",
+            "kind": "advisory:coverage-patch",
+            "line": 10,
+            "message": "uncovered changed line",
+            "sourceLine": "return null;"
+          }
+        ],
+        "stale": [
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "b86b2856401e660c95706101471fcfd8",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "33ba0636e49d5473d4331f0904fb1345",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.rs",
+            "fingerprint": "ac60d4ed3353f3d8e6a7d52dfce1c143",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.swift",
+            "fingerprint": "a8accdd73e133e7ee445c746bc1a3d59",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.ts",
+            "fingerprint": "b313d90c3c5cc5190fe20d1c03e7a182",
+            "kind": "advisory:coverage-patch"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

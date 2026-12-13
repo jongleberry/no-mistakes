@@ -61,9 +61,7 @@ fn collect_for_file(
             let source = read_source(root, &path, sources, "Rust")?;
             let report = sources
                 .rust_complexity(&path, &source, file)
-                .map_err(|err| {
-                    format!("failed to parse Rust source for declaration scopes: {err}")
-                })?;
+                .map_err(|_| "failed to parse Rust source for declaration scopes".to_owned())?;
             Ok(from_rust_declarations(&report.declarations))
         }
         Some("cs") => {

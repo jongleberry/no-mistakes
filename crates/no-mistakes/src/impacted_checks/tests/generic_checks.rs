@@ -217,7 +217,10 @@ fn deleted_workspace_entries_match_only_reachable_load_kind_entrypoints() {
 
     assert_eq!(
         command_strings(&report),
-        ["node scripts/explain/run.mts --shard require-dual"]
+        [
+            "node scripts/explain/run.mts --shard require-dual",
+            "node scripts/explain/run.mts --shard require-dual-callback"
+        ]
     );
 }
 

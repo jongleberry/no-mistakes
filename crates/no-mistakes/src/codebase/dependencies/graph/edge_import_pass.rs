@@ -1,3 +1,26 @@
+fn reachable_callback_argument_scopes(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
+) -> crate::fx::FxHashSet<crate::codebase::dependencies::extract::CallableId> {
+    facts
+        .function_calls
+        .iter()
+        .filter(|call| {
+            call.is_callback
+                && call.invocation
+                    == crate::codebase::dependencies::extract::InvocationKind::Callback
+                && facts.callback_arguments.binary_search(&call.offset).is_ok()
+                && import_scope_is_reachable(
+                    call.caller.as_deref(),
+                    call.caller_id,
+                    facts,
+                    reachable,
+                )
+        })
+        .map(|call| crate::codebase::dependencies::extract::CallableId(call.offset))
+        .collect()
+}
+
 fn import_file_pass(
     path: &Path,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
@@ -9,6 +32,7 @@ fn import_file_pass(
 ) -> (PathBuf, Vec<Edge>, Vec<(String, ImportKind, ImportTargetRecord)>) {
     let mut edges = Vec::new();
     let mut targets = Vec::new();
+    let mut callback_argument_scopes = None;
     for imp in &facts.imports {
         if imp.computed {
             continue;
@@ -42,7 +66,14 @@ fn import_file_pass(
                     .and_then(|entry| graph_files.visible_path(entry))
                     .filter(|entry| Some(*entry) != resolved && resolved.is_some())
                     .map(|entry| FileNode::new(interner.intern_path(entry))),
-                dependency_eligible: kind.is_some(),
+                dependency_eligible: kind.is_some()
+                    || imp.function_scope_id.is_some_and(|scope_id| {
+                        callback_argument_scopes
+                            .get_or_insert_with(|| {
+                                reachable_callback_argument_scopes(facts, reachable)
+                            })
+                            .contains(&scope_id)
+                    }),
             },
         ));
         if let Some(kind) = kind {

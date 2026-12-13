@@ -17,6 +17,10 @@ checks:
       entrypoints: ["scripts/explain/require-dual-unreachable.cjs"]
       command: ["node", "scripts/explain/run.mts", "--shard", "require-dual-unreachable"]
       fileArgs: none
+    - name: require-dual-callback-entrypoint
+      entrypoints: ["scripts/explain/require-dual-callback.cjs"]
+      command: ["node", "scripts/explain/run.mts", "--shard", "require-dual-callback"]
+      fileArgs: none
     - name: import-rooted-entrypoint
       entrypoints: ["scripts/explain/import-rooted.mts"]
       command: ["node", "scripts/explain/run.mts", "--shard", "import-rooted"]

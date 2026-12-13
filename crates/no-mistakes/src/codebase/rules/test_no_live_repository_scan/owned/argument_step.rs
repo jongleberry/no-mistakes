@@ -47,7 +47,7 @@ impl Owners<'_> {
         match classify_path(Some(argument), fixture_dirs, glob.is_some()) {
             Verdict::Allowed => return Step::Seed,
             Verdict::Unresolved(_)
-                if glob
+                if glob.is_some()
                     && argument.anchor == PathAnchor::Temp
                     && argument.unsafe_node_glob_segments =>
             {

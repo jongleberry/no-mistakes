@@ -50,6 +50,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return glob(pattern, { cwd: path[\"join\"](root, \"nested\") });",
           "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 45,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:48 passes `\"*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(base, \"nested\") });",
+          "target": "unresolved root"
         }
       ],
       "codebase": [],

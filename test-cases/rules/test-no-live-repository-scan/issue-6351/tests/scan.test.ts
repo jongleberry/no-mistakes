@@ -40,3 +40,10 @@ test("multiple children", async () => {
   await middle(root, "*.txt");
   await computed(root, "*.txt");
 });
+function aliased(root: string, part: string, pattern: string) {
+  const base = join(root, part);
+  return glob(pattern, { cwd: join(base, "nested") });
+}
+test("alias with parent", async () => {
+  await aliased(await mkdtemp(join(tmpdir(), "sample-")), "..", "*.txt");
+});

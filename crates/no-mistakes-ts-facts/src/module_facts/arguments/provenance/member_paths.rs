@@ -84,7 +84,7 @@ impl MemberPaths<'_, '_> {
             };
             self.members.push((self.index, key_path.clone(), origin));
             if let Some(value) = projector.member_initializer(expression, &key, depth + 1) {
-                if self.index == 1 && key_path == "cwd" && literal_child(value) {
+                if self.index == 1 && key_path == "cwd" && literal_child(projector, value) {
                     self.out.literal_child_cwds.insert(self.offset);
                 }
                 if !prefix.is_empty() || !self.recorded_literal {
@@ -131,7 +131,7 @@ fn literal_texts(
 // The path projection verifies the native binding and parameter origin.
 // Retain the argument shape too, since an opaque middle part can disappear
 // from the normalized components before a later literal suffix.
-fn literal_child(value: &Expression<'_>) -> bool {
+fn literal_child<'a>(projector: &mut Projector<'a, '_>, value: &Expression<'a>) -> bool {
     let Expression::CallExpression(call) = value.get_inner_expression() else {
         return false;
     };
@@ -143,7 +143,7 @@ fn literal_child(value: &Expression<'_>) -> bool {
     join && call.arguments.len() > 1
         && matches!(
             call.arguments[0].as_expression(),
-            Some(Expression::Identifier(_))
+            Some(Expression::Identifier(id)) if projector.param_origin(id).is_some()
         )
         && call.arguments[1..].iter().all(|part| {
             let Some(Expression::StringLiteral(text)) = part.as_expression() else {

@@ -72,10 +72,32 @@ fn is_static_read(expression: &Expression<'_>) -> bool {
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {
             Expression::Identifier(_)
-            | Expression::BooleanLiteral(_)
-            | Expression::StringLiteral(_)
-            | Expression::NumericLiteral(_)
-            | Expression::NullLiteral(_) => {}
+            | Expression::ArrowFunctionExpression(_)
+            | Expression::FunctionExpression(_) => {}
+            literal if literal.is_literal() => {}
+            Expression::ArrayExpression(array) => {
+                for element in &array.elements {
+                    let Some(item) = element.as_expression() else {
+                        return false;
+                    };
+                    pending.push(item);
+                }
+            }
+            Expression::ObjectExpression(object) => {
+                for property in &object.properties {
+                    let ObjectPropertyKind::ObjectProperty(field) = property else {
+                        return false;
+                    };
+                    if field.key.is_computed() {
+                        return false;
+                    }
+                    pending.push(&field.value);
+                }
+            }
+            Expression::ConditionalExpression(choice) => {
+                pending.extend([&choice.test, &choice.consequent, &choice.alternate])
+            }
+            Expression::TemplateLiteral(template) => pending.extend(template.expressions.iter()),
             Expression::StaticMemberExpression(member) => pending.push(&member.object),
             Expression::LogicalExpression(logical) => {
                 pending.extend([&logical.left, &logical.right])

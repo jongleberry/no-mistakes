@@ -1,4 +1,3 @@
-#[derive(Clone)]
 pub(crate) struct ServerRouteFactFilter {
     glob: GlobSet,
     test_filter: Option<crate::codebase::testing_analysis::test_filter::TestFileFilter>,

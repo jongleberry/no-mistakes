@@ -181,16 +181,29 @@ fn ts_extract_plan_mirrors_collected_ts_plan() {
 }
 
 #[test]
-fn ts_extract_context_uses_check_root_and_queue_factories() {
-    let root = Path::new("/repo");
-    let plan = CheckFactPlan {
+fn ts_extract_context_shares_route_filter_with_root_and_queue_overrides() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/runner-isolation");
+    let mut plan = CheckFactPlan {
         queue: true,
         queue_factory_names: vec!["createQueue".to_string()],
         ..CheckFactPlan::default()
     };
+    let mut routes = globset::GlobSetBuilder::new();
+    routes.add(globset::Glob::new("**/*").unwrap());
+    plan.graph_context.set_server_route_filter(
+        routes.build().unwrap(),
+        Some(crate::codebase::test_filter::TestFileFilter::fallback_only()),
+    );
 
-    let context = ts_extract_context(root, &plan);
+    let context = ts_extract_context(&root, &plan);
 
+    assert!(Arc::ptr_eq(
+        plan.graph_context.server_route_filter.as_ref().unwrap(),
+        context.server_route_filter.as_ref().unwrap(),
+    ));
+    assert!(context.matches_server_route(&root.join("src/unit.ts")));
+    assert!(!context.matches_server_route(&root.join("tests/unit.test.mts")));
     assert_eq!(context.root, root);
     assert_eq!(
         context.queue_project_factory_names,

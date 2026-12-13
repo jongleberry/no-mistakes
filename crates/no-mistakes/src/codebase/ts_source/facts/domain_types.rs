@@ -18,7 +18,8 @@ pub struct TsFactContext {
     /// Only diff inputs need semantic import-use comparison for Vitest.
     pub(crate) vitest_diff_files: Arc<crate::fx::PathSet>,
     pub visible_files: Option<Arc<crate::fx::PathSet>>,
-    pub(crate) server_route_filter: Option<ServerRouteFactFilter>,
+    // Per-file contexts override the root and queue settings but use the same compiled suites.
+    pub(crate) server_route_filter: Option<Arc<ServerRouteFactFilter>>,
     pub trpc_router_glob: Option<GlobSet>,
     pub fixture_reads: Option<Arc<FixtureReadIndex>>,
     #[doc(hidden)]
@@ -77,7 +78,7 @@ impl TsFactContext {
         glob: GlobSet,
         test_filter: Option<crate::codebase::testing_analysis::test_filter::TestFileFilter>,
     ) {
-        self.server_route_filter = Some(ServerRouteFactFilter::new(glob, test_filter));
+        self.server_route_filter = Some(Arc::new(ServerRouteFactFilter::new(glob, test_filter)));
     }
 
     pub fn add_backend_route_extractor(

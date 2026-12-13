@@ -1,5 +1,7 @@
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, CallExpression, Expression, Program};
+use oxc_ast::ast::{BindingPattern, IdentifierReference, VariableDeclarator};
 use oxc_ast_visit::{walk, Visit};
+use oxc_semantic::{Scoping, SemanticBuilder, SymbolId};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Filter spread sources and check whether the previously resolved export was lost.
@@ -29,24 +31,36 @@ pub(super) fn filter_writes(
     if bindings.is_empty() {
         return;
     }
+    let semantic = SemanticBuilder::new().build(program).semantic;
+    let scope = semantic.scoping();
     let mut writes = Writes {
+        scope,
         name_only,
-        ..Default::default()
+        symbols: BTreeSet::new(),
+        aliases: BTreeMap::new(),
     };
     writes.visit_program(program);
-    let mut pending = writes.names.into_iter().collect::<Vec<_>>();
-    while let Some(name) = pending.pop() {
-        if let Some(Expression::Identifier(alias)) =
-            bindings.remove(&name).map(Expression::get_inner_expression)
-        {
-            pending.push(alias.name.to_string());
+    // Keep identity through alias chains. Only project back to names at the
+    // boundary with the parser's top-level initializer map.
+    let mut pending: Vec<_> = writes.symbols.iter().copied().collect();
+    while let Some(symbol) = pending.pop() {
+        for target in writes.aliases.remove(&symbol).unwrap_or_default() {
+            if writes.symbols.insert(target) {
+                pending.push(target);
+            }
+        }
+    }
+    for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
+        if writes.symbols.contains(&symbol) {
+            bindings.remove(scope.symbol_name(symbol));
         }
     }
 }
 
-#[derive(Default)]
-struct Writes {
-    names: BTreeSet<String>,
+struct Writes<'s> {
+    scope: &'s Scoping,
+    symbols: BTreeSet<SymbolId>,
+    aliases: BTreeMap<SymbolId, Vec<SymbolId>>,
     name_only: bool,
 }
 
@@ -76,7 +90,17 @@ fn affects_selection(object: &Expression<'_>, key: &str) -> bool {
     )
 }
 
-impl Writes {
+impl Writes<'_> {
+    fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
+        self.scope.get_reference(id.reference_id.get()?).symbol_id()
+    }
+
+    fn write(&mut self, id: &IdentifierReference<'_>) {
+        if let Some(symbol) = self.symbol(id) {
+            self.symbols.insert(symbol);
+        }
+    }
+
     fn relevant(&self, object: &Expression<'_>, key: &str) -> bool {
         if self.name_only {
             return key == "name"
@@ -94,16 +118,31 @@ impl Writes {
             value = member.object().get_inner_expression();
         }
         if let Expression::Identifier(id) = value {
-            self.names.insert(id.name.to_string());
+            self.write(id);
         }
     }
 }
 
-impl<'a> Visit<'a> for Writes {
+impl<'a> Visit<'a> for Writes<'_> {
+    fn visit_variable_declarator(&mut self, declaration: &VariableDeclarator<'a>) {
+        if let (BindingPattern::BindingIdentifier(binding), Some(Expression::Identifier(alias))) = (
+            &declaration.id,
+            declaration
+                .init
+                .as_ref()
+                .map(Expression::get_inner_expression),
+        ) {
+            if let (Some(symbol), Some(target)) = (binding.symbol_id.get(), self.symbol(alias)) {
+                self.aliases.entry(symbol).or_default().push(target);
+            }
+        }
+        walk::walk_variable_declarator(self, declaration);
+    }
+
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         match &assignment.left {
             AssignmentTarget::AssignmentTargetIdentifier(id) => {
-                self.names.insert(id.name.to_string());
+                self.write(id);
             }
             // Writes to unrelated settings leave selection intact.
             AssignmentTarget::StaticMemberExpression(member)

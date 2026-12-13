@@ -207,6 +207,7 @@ fn playwright_spread_overrides_do_not_widen_the_directory_or_keep_stale_projects
         "obscured-dir.ts",
         "written-spread.ts",
         "written-alias.ts",
+        "redeclared-alias.ts",
         "written-list.ts",
         "truncated-projects.ts",
         "replaced-project.ts",

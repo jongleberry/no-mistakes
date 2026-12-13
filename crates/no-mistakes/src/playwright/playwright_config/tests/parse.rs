@@ -3,6 +3,22 @@ use crate::playwright::test_support::fixture_source;
 use std::path::Path;
 
 #[test]
+fn shadowed_writes_preserve_exported_spread_projects() {
+    for file in [
+        "shadow-parameter.ts",
+        "shadow-block.ts",
+        "shadow-catch.ts",
+        "shadow-for.ts",
+    ] {
+        let source = fixture_source(&["ast-snippets", "playwright_config", file]);
+        let parsed =
+            parse(&source, Path::new("/repo")).unwrap_or_else(|error| panic!("{file}: {error}"));
+        assert_eq!(parsed.projects.len(), 1, "{file}");
+        assert_eq!(parsed.projects[0].test_dir, "browser", "{file}");
+    }
+}
+
+#[test]
 fn written_export_rejects_the_initial_spread_projects() {
     let source = fixture_source(&["ast-snippets", "playwright_config", "written-root.ts"]);
     let error = parse(&source, Path::new("/repo"))

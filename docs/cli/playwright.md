@@ -29,7 +29,9 @@ when the effective test directory is known. If code later assigns
 `config.projects` on the exported object, standalone reports flag the list
 as unresolved because the initializer can describe obsolete projects.
 An unchanged config name still lets a named report skip that config.
-Adding a reporter leaves project selection intact.
+Adding a reporter leaves project selection intact. Writes to a parameter
+or local variable that shadows a config binding leave the outer binding
+intact too. Writes through an alias of the outer object still count.
 A project can supply its own
 `testDir` if a spread obscures the root directory. Accessors and opaque
 spreads affecting `testMatch` or `testIgnore` make file matching uncertain. The coverage

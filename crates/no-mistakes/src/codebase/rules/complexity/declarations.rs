@@ -1,9 +1,14 @@
 //! Body-independent enclosing declaration spans collected during the shared `oxc` pass.
 
+#[path = "declarations_naming.rs"]
+mod naming;
+
+use naming::{is_anonymous_callable_or_class, property_key_name};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BindingPattern, Class, Expression, Function, FunctionBody,
-    MethodDefinition, MethodDefinitionKind, ObjectMethodKind, ObjectMethodProperty, ObjectProperty,
-    Program, PropertyDefinition, PropertyKey, TSNamespaceDeclaration, VariableDeclarator,
+    ArrowFunctionExpression, BindingPattern, Class, ExportDefaultDeclaration,
+    ExportDefaultDeclarationKind, Expression, Function, FunctionBody, MethodDefinition,
+    MethodDefinitionKind, ObjectMethodKind, ObjectMethodProperty, ObjectProperty, Program,
+    PropertyDefinition, PropertyKey, TSNamespaceDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
@@ -73,7 +78,7 @@ impl Collector<'_> {
     }
 
     fn walk_named<'a>(&mut self, name: Option<String>, expr: &Expression<'a>) {
-        if is_callable_or_class(expr) {
+        if is_anonymous_callable_or_class(expr) {
             self.pending_name = name;
             walk::walk_expression(self, expr);
             self.pending_name = None;
@@ -82,7 +87,13 @@ impl Collector<'_> {
         }
     }
 
-    fn member<'a>(&mut self, kind: Option<&str>, key: &PropertyKey<'a>, span: (u32, u32), body: &FunctionBody<'a>) {
+    fn member<'a>(
+        &mut self,
+        kind: Option<&str>,
+        key: &PropertyKey<'a>,
+        span: (u32, u32),
+        body: &FunctionBody<'a>,
+    ) {
         let name = property_key_name(key, self.source).unwrap_or_else(|| "method".to_owned());
         let local = kind.map_or(name.clone(), |prefix| format!("{prefix} {name}"));
         self.record(local, span.0, span.1, |this| walk::walk_function_body(this, body));
@@ -90,6 +101,21 @@ impl Collector<'_> {
 }
 
 impl<'a> Visit<'a> for Collector<'_> {
+    fn visit_export_default_declaration(&mut self, it: &ExportDefaultDeclaration<'a>) {
+        let anonymous = match &it.declaration {
+            ExportDefaultDeclarationKind::ClassDeclaration(class) => class.id.is_none(),
+            ExportDefaultDeclarationKind::FunctionDeclaration(func) => func.id.is_none(),
+            decl => decl.as_expression().is_some_and(is_anonymous_callable_or_class),
+        };
+        if anonymous {
+            self.pending_name = Some("default".to_owned());
+            walk::walk_export_default_declaration(self, it);
+            self.pending_name = None;
+        } else {
+            walk::walk_export_default_declaration(self, it);
+        }
+    }
+
     fn visit_ts_namespace_declaration(&mut self, it: &TSNamespaceDeclaration<'a>) {
         self.with_scope(Some(it.id.name.as_str().to_owned()), |this| {
             walk::walk_ts_namespace_declaration(this, it);
@@ -98,7 +124,10 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_class(&mut self, it: &Class<'a>) {
         let name = it.id.as_ref().map(|id| id.name.as_str().to_owned()).or_else(|| self.pending_name.take());
-        self.with_scope(name, |this| walk::walk_class(this, it));
+        // Anonymous classes cannot supply a stable lexical scope; skip recording their members so they cannot collide with enclosing declarations.
+        if name.is_some() {
+            self.with_scope(name, |this| walk::walk_class(this, it));
+        }
     }
 
     fn visit_variable_declarator(&mut self, it: &VariableDeclarator<'a>) {
@@ -152,27 +181,6 @@ impl<'a> Visit<'a> for Collector<'_> {
             None => walk::walk_arrow_function_expression(self, it),
         }
     }
-}
-
-fn is_callable_or_class(mut expr: &Expression<'_>) -> bool {
-    while let Expression::ParenthesizedExpression(inner) = expr {
-        expr = &inner.expression;
-    }
-    matches!(
-        expr,
-        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) | Expression::ClassExpression(_)
-    )
-}
-
-fn property_key_name(key: &PropertyKey<'_>, source: &str) -> Option<String> {
-    key.static_name()
-        .and_then(|name| name.into_cow_str())
-        .map(std::borrow::Cow::into_owned)
-        .or_else(|| {
-            let span = key.span();
-            let trimmed = source.get(span.start as usize..span.end as usize)?.trim();
-            (!trimmed.is_empty()).then(|| trimmed.to_owned())
-        })
 }
 
 #[cfg(test)]

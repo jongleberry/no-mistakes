@@ -32,6 +32,27 @@ fn collects_distinct_accessors_namespaces_fields_and_skips_inline_callbacks() {
     },
   };
 }
+
+export const firstNamed = function same() {
+  return null;
+};
+export const secondNamed = function same() {
+  return null;
+};
+export const castArrow = (() => null) as () => null;
+export const satisfiesArrow = (() => null) satisfies () => null;
+export function makeAnonymous() {
+  return class {
+    run() {
+      return null;
+    }
+  };
+}
+export default class {
+  run() {
+    return null;
+  }
+}
 "#;
     let spans = crate::ast::with_program_observed(
         Path::new("virtual.ts"),
@@ -51,6 +72,12 @@ fn collects_distinct_accessors_namespaces_fields_and_skips_inline_callbacks() {
             "Core::obj::set item",
             "Core::obj::run",
             "Core::obj::fnExpr",
+            "firstNamed::same",
+            "secondNamed::same",
+            "castArrow",
+            "satisfiesArrow",
+            "makeAnonymous",
+            "default::run",
         ]
     );
 }

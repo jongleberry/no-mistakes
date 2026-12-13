@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "same-line groups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "first.test.js",
+          "line": 1,
+          "message": "Identical test bodies: \"shared\" at first.test.js:1:27, \"shared\" at second.test.js:1:27. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "describe(\"alpha\", () => { test(\"shared\", () => { checkAlpha(); }); }); describe(\"beta\", () => { test(\"shared\", () => { checkBeta(); }); });"
+        },
+        {
+          "file": "first.test.js",
+          "line": 1,
+          "message": "Identical test bodies: \"shared\" at first.test.js:1:97, \"shared\" at second.test.js:1:97. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "describe(\"alpha\", () => { test(\"shared\", () => { checkAlpha(); }); }); describe(\"beta\", () => { test(\"shared\", () => { checkBeta(); }); });"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

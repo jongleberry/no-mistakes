@@ -22,17 +22,25 @@ pub(super) fn check(
             .read_path(path)
             .map_err(|_| "read")
             .and_then(|source| {
-                programs
-                    .with_program(path, source, |program, source| {
-                        let mut visitor = Declarations {
-                            path,
-                            source,
-                            values: Vec::new(),
-                        };
-                        visitor.visit_program(program);
-                        visitor.values
-                    })
-                    .map_err(|_| "parse")
+                let text = source.clone();
+                crate::codebase::analysis_session::package_mode::with_commonjs_package_mode(
+                    sources,
+                    path,
+                    &text,
+                    || {
+                        programs
+                            .with_program(path, source, |program, source| {
+                                let mut visitor = Declarations {
+                                    path,
+                                    source,
+                                    values: Vec::new(),
+                                };
+                                visitor.visit_program(program);
+                                visitor.values
+                            })
+                            .map_err(|_| "parse")
+                    },
+                )
             });
         match result {
             Ok(values) => declarations.extend(values),

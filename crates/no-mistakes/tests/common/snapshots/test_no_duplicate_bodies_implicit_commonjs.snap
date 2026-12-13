@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "implicit commonjs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-duplicate-bodies",
+          "file": "esm/wrapper.test.js",
+          "message": "parsing esm/wrapper.test.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"A 'return' statement can only be used within a function body.\", labels: [LabeledSpan { label: None, span: Span { start: 68, end: 74 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: Some(\"TS\"), number: Some(\"1108\") }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "wrapper-a.test.js",
+          "line": 1,
+          "message": "Identical test bodies: \"implicit cjs a\" at wrapper-a.test.js:1, \"implicit cjs b\" at wrapper-b.test.js:1. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"implicit cjs a\", () => verifyCase());"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

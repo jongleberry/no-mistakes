@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:unused-disable-directive",
+      "file": "@project/tests/example.js",
+      "fingerprint": "00000000000000000000000000000000",
+      "count": 1
+    },
+    {
+      "kind": "advisory:invalid-disable-directive",
+      "file": "@project/tests/example.js",
+      "fingerprint": "11111111111111111111111111111111",
+      "count": 1
+    },
+    {
+      "kind": "advisory:test-no-duplicate-bodies",
+      "file": "@project/tests/example.js",
+      "fingerprint": "22222222222222222222222222222222",
+      "count": 1
+    },
+    {
+      "kind": "advisory:unused-disable-directive",
+      "file": "@project/root.js",
+      "fingerprint": "33333333333333333333333333333333",
+      "count": 1
+    }
+  ]
+}

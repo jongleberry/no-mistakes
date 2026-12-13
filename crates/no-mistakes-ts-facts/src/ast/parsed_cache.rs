@@ -105,19 +105,20 @@ impl ParsedProgramCache {
     pub fn contains_path(&self, path: &Path) -> bool {
         let path = crate::path_norm::normalize_path(path);
         self.interned_lookup(&path).is_some_and(|path| {
-            self.entries
-                .borrow()
-                .contains_key(&(path, ParseMode::Standard))
+            let entries = self.entries.borrow();
+            [ParseMode::Standard, ParseMode::WithTopLevelReturn]
+                .into_iter()
+                .any(|mode| entries.contains_key(&(Arc::clone(&path), mode)))
         })
     }
 
     pub fn parse_error(&self, path: &Path) -> Option<String> {
         let path = crate::path_norm::normalize_path(path);
         let interned = self.interned_lookup(&path)?;
-        let cached = self
-            .entries
-            .borrow()
-            .get(&(interned, ParseMode::Standard))?
+        let entries = self.entries.borrow();
+        let cached = [ParseMode::WithTopLevelReturn, ParseMode::Standard]
+            .into_iter()
+            .find_map(|mode| entries.get(&(Arc::clone(&interned), mode)))?
             .clone();
         match cached {
             Ok(cached) => cached.with_dependent(|_, parsed| parsed.strict_error.clone()),

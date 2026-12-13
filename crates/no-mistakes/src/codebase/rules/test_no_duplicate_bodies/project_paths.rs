@@ -89,7 +89,7 @@ impl ProjectPaths {
     }
 
     pub(crate) fn resolve(&self, root: &Path, kind: &str, key: &str) -> Option<PathBuf> {
-        let Some(external) = key.strip_prefix(PREFIX).filter(|_| {
+        let Some((id, relative)) = external_project_key_parts(key).filter(|_| {
             matches!(
                 kind.strip_prefix("advisory:"),
                 Some(super::RULE_ID | "invalid-disable-directive" | "unused-disable-directive")
@@ -97,11 +97,23 @@ impl ProjectPaths {
         }) else {
             return Some(RepoPath::resolve_native_path(root, Path::new(key)));
         };
-        let (id, relative) = external.split_once('/')?;
         let project = self.0.iter().find(|project| project.id == id)?;
         let path = RepoPath::parse(relative).ok()?.to_os_path(&project.root);
         project.includes(&path).then_some(path)
     }
+}
+
+pub fn is_external_project_key(key: &str) -> bool {
+    external_project_key_parts(key).is_some()
+}
+
+fn external_project_key_parts(key: &str) -> Option<(&str, &str)> {
+    let (id, relative) = key.strip_prefix(PREFIX)?.split_once('/')?;
+    is_project_id(id).then_some((id, relative))
+}
+
+fn is_project_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 impl Project {

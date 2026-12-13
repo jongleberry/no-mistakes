@@ -22,7 +22,7 @@ pub(super) fn findings(
     identities: Option<&Identities>,
 ) -> Vec<RuleFinding> {
     let mut output = Report {
-        findings: Vec::new(),
+        pending: Vec::new(),
         message,
         defer_suppression,
         identities,
@@ -49,18 +49,24 @@ pub(super) fn findings(
             output.emit_prefixes(&mut suite, members);
         }
     }
-    output.findings
+    output.finish()
+}
+
+struct PendingFinding<'a> {
+    kind: &'static str,
+    anchor: &'a Member<'a>,
+    group: Vec<&'a Member<'a>>,
 }
 
 struct Report<'a> {
-    findings: Vec<RuleFinding>,
+    pending: Vec<PendingFinding<'a>>,
     message: Option<&'a str>,
     defer_suppression: bool,
     identities: Option<&'a Identities>,
 }
 
-impl Report<'_> {
-    fn emit_prefixes(&mut self, suite: &mut [usize], members: &[Member<'_>]) {
+impl<'a> Report<'a> {
+    fn emit_prefixes(&mut self, suite: &mut [usize], members: &'a [Member<'a>]) {
         // In lexical order, equal bodies form a run immediately followed by
         // all their strict extensions. Compare actual segments, never hashes.
         let segments = |&index: &usize| members[index].body.segments.as_slice();
@@ -86,9 +92,9 @@ impl Report<'_> {
         }
     }
 
-    fn emit<'a>(
+    fn emit(
         &mut self,
-        kind: &str,
+        kind: &'static str,
         mut shorter: Vec<&'a Member<'a>>,
         longer: Option<Vec<&'a Member<'a>>>,
     ) {
@@ -101,6 +107,7 @@ impl Report<'_> {
                 member.file.as_ref(),
                 member.body.line,
                 member.body.title.as_deref(),
+                member.body.column,
             )
         });
         let active: Vec<_> = shorter

@@ -132,10 +132,12 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
         for site in &report.new {
             let message = site.message.as_deref().unwrap_or("new baseline site");
             let message = format!("New {}: {message}", site.kind);
-            let (file, line) = if site.diagnostic_file.is_some() {
-                ("", None)
-            } else {
-                (&*site.file, site.line)
+            let (file, line) = match site.diagnostic_file.as_deref() {
+                Some(diagnostic_file) => {
+                    let rule = site.kind.strip_prefix("advisory:").unwrap_or(&site.kind);
+                    rule_location(rule, diagnostic_file, site.line)
+                }
+                None => (&*site.file, site.line),
             };
             out.push(annotation("error", file, line, &site.kind, &message));
         }
@@ -148,8 +150,9 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
                 .kind
                 .strip_prefix("advisory:")
                 .is_some_and(|rule| rule == RULE_ID || super::is_disable_audit(rule))
-                && entry.file.starts_with("@project/")
-            {
+                && no_mistakes::codebase::rules::test_no_duplicate_bodies::is_external_project_key(
+                    &entry.file,
+                ) {
                 ""
             } else {
                 &entry.file

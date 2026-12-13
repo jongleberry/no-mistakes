@@ -135,3 +135,29 @@ fn remove_path_drops_every_parse_mode_for_the_normalized_path() {
     cache.remove_path(Path::new("./source.js"));
     assert_eq!(len(&cache), 0);
 }
+
+#[test]
+fn contains_path_and_parse_error_observe_top_level_return_mode() {
+    let cache = ParsedProgramCache::default();
+    let valid = Path::new("commonjs/valid.js");
+    crate::ast::with_top_level_return(valid, || {
+        cache
+            .with_program(
+                valid,
+                source("if (skip) return;\nmodule.exports = 1;"),
+                |_, _| (),
+            )
+            .unwrap();
+    });
+    assert!(cache.contains_path(valid));
+    assert!(cache.parse_error(valid).is_none());
+
+    let broken = Path::new("commonjs/broken.js");
+    let error = crate::ast::with_top_level_return(broken, || {
+        cache
+            .with_program(broken, source("if (skip) return;\nconst = ;"), |_, _| ())
+            .unwrap_err()
+    });
+    assert!(cache.contains_path(broken));
+    assert_eq!(cache.parse_error(broken).as_deref(), Some(error.as_str()));
+}

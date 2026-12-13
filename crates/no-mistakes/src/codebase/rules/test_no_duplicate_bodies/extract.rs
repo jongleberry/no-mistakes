@@ -18,6 +18,7 @@ pub(super) struct Segment {
 
 pub(crate) struct TestBody {
     pub(super) line: usize,
+    pub(super) column: usize,
     pub(super) title: Option<String>,
     pub(super) suite: Option<u32>,
     pub(super) segments: Vec<Segment>,
@@ -77,8 +78,14 @@ pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -
         if segments.is_empty() {
             continue;
         }
+        let line_index = line_ends.partition_point(|offset| *offset <= call.span.start as usize);
+        let line_start = line_index
+            .checked_sub(1)
+            .map_or(0, |previous| line_ends[previous]);
+        let column = source[line_start..call.span.start as usize].chars().count() + 1;
         tests.push(TestBody {
-            line: line_ends.partition_point(|offset| *offset <= call.span.start as usize) + 1,
+            line: line_index + 1,
+            column,
             title: call.arguments.first().and_then(|title| match title {
                 Argument::StringLiteral(literal) => Some(js_literal(literal).into_owned()),
                 Argument::TemplateLiteral(title) if title.expressions.is_empty() => title

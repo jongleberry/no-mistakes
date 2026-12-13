@@ -20,6 +20,8 @@ mod selection;
 mod tests;
 pub(crate) use extract::{collect, TestBody};
 #[doc(hidden)]
+pub use project_paths::is_external_project_key;
+#[doc(hidden)]
 pub use selection::TestBodySelection;
 
 pub const RULE_ID: &str = "test-no-duplicate-bodies";

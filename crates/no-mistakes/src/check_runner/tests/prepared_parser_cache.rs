@@ -220,3 +220,22 @@ fn duplicate_body_scope_preparation_keeps_test_programs_off_the_preparing_thread
         assert_eq!(counts.get(&path), Some(&1), "{counts:?}");
     }
 }
+
+#[test]
+fn prepared_commonjs_config_parse_is_reused_during_fact_collection() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/parser-count/commonjs-config"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let config = root.join("vitest.config.js");
+
+    no_mistakes::ast::begin_parse_count(&root);
+    let report = run_all(root.clone(), None, None).unwrap();
+    let counts = no_mistakes::ast::finish_parse_count(&root);
+    assert!(report.incomplete.is_empty(), "{:?}", report.incomplete);
+    assert_eq!(report.rules.len(), 1, "{:?}", report.rules);
+    assert_eq!(report.rules[0].rule, "vitest-project-policy");
+    assert_eq!(counts.get(&config), Some(&1), "{counts:?}");
+}

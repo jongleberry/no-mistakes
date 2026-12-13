@@ -13,13 +13,29 @@ pub(in crate::integration_tests::runner_config) fn with_request_program<T>(
             plan.primary_plan.test_body_paths.contains(&path)
                 || plan.graph_plan.test_body_paths.contains(&path)
         });
-        Some((request.programs.clone(), wants_tokens))
+        Some((
+            request.programs.clone(),
+            wants_tokens,
+            request.sources.clone(),
+        ))
     });
     match request {
-        Some((cache, wants_tokens)) => crate::ast::with_token_demand(path, wants_tokens, || {
-            cache.with_program(path, std::sync::Arc::from(source), analyze)
-        })
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display())),
+        Some((cache, wants_tokens, sources)) => {
+            let run = || {
+                crate::ast::with_token_demand(path, wants_tokens, || {
+                    cache.with_program(path, std::sync::Arc::from(source), analyze)
+                })
+            };
+            match sources {
+                Some(sources) => {
+                    crate::codebase::analysis_session::package_mode::with_commonjs_package_mode(
+                        &sources, path, source, run,
+                    )
+                }
+                None => run(),
+            }
+            .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
+        }
         None => crate::ast::with_program(path, source, analyze),
     }
 }

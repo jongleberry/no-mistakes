@@ -90,11 +90,20 @@ impl<'a> Reader<'a> {
             .ok()
             .and_then(|source| {
                 let programs = self.programs.clone();
-                programs
-                    .with_program(path, source, |program, source| {
-                        module::parse(self, path, source, program)
-                    })
-                    .ok()
+                let sources = self.sources;
+                let text = source.clone();
+                crate::codebase::analysis_session::package_mode::with_commonjs_package_mode(
+                    sources,
+                    path,
+                    &text,
+                    || {
+                        programs
+                            .with_program(path, source, |program, source| {
+                                module::parse(self, path, source, program)
+                            })
+                            .ok()
+                    },
+                )
             })
             .unwrap_or_default();
         self.visiting.remove(path);

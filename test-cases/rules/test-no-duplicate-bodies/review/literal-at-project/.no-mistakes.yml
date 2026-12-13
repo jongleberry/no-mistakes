@@ -1,0 +1,7 @@
+baselineRatchet: baseline.json
+reportUnusedDisableDirectives: advise
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    severity: advisory
+    include: ['@project/**/*.js']

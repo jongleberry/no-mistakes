@@ -8,6 +8,15 @@ from runtime behavior.
 
 - TS/JS source extensions: `.mts`, `.ts`, `.tsx`, `.mjs`, `.js`, `.jsx`, plus
   `.cts` and `.cjs` where a tool explicitly supports them.
+- CommonJS `.js` package mode: `.js` files whose nearest enclosing
+  `package.json` declares `"type": "commonjs"`, omits `"type"`, or has no
+  enclosing `package.json` parse top-level `return` and `new.target` wrapper
+  syntax through the shared AST pass (files under `"type": "module"` or a
+  malformed `package.json` do not). Because this applies to the shared parser
+  even when `test-no-duplicate-bodies` is off, existing AST checks such as
+  `complexity` now analyze functions in CommonJS `.js` files that previously
+  failed to parse; treat that as a potentially breaking change when upgrading
+  rules that used to skip those files.
 - Ignored directories include `.git`, `node_modules`, `target`, `dist`, `build`,
   `coverage`, and test output directories.
 - Most outputs are root-relative paths. Inputs may be root-relative or absolute.

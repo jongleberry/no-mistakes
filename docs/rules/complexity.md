@@ -12,6 +12,12 @@ TS/JS files are walked from the shared `oxc` AST already parsed during the
 request's `CheckFactMap` pass (no second parse). Rust files are parsed with
 `syn` through the request's `SourceStore`.
 
+Because the shared AST parser accepts CommonJS wrapper syntax (top-level
+`return` and `new.target`) in `.js` files governed by explicit or implicit
+CommonJS package mode even when `test-no-duplicate-bodies` is off, existing
+`complexity` configurations now score functions in those files instead of
+skipping them as parse errors.
+
 The rule is **opt-in** (disabled by default).
 
 ## What it catches

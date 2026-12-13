@@ -1,0 +1,17 @@
+reportUnusedDisableDirectives: report
+tests:
+  vitest:
+    configs: vitest.config.js
+rules:
+  - rule: vitest-project-policy
+    scope: repository
+    options:
+      config: vitest.config.js
+      declared:
+        forbidLiteralKinds:
+          maxWorkers: [number]
+  - rule: complexity
+    scope: repository
+    include: ["vitest.config.js"]
+    options:
+      max: 10

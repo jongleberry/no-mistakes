@@ -114,3 +114,208 @@ pub(super) fn check(
     assert_eq!(output.status.code(), Some(expected_code), "{output:?}");
     serde_json::from_slice(&output.stdout).unwrap()
 }
+
+#[test]
+fn test_no_duplicate_bodies_keeps_distinct_groups_when_same_line_titles_collide() {
+    let reports = super::assert_saved_fixture_report(
+        "test_no_duplicate_bodies_same_line_groups",
+        &[super::c(
+            "same-line groups",
+            "test-no-duplicate-bodies/review/same-line-groups",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let rules = reports["same-line groups"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(rules.len(), 2, "{reports}");
+
+    let (_, fixture, _) = super::c(
+        "same-line advisory",
+        "test-no-duplicate-bodies/review/same-line-groups",
+        "advisory.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let config = root.join("advisory.yml");
+    let kind = "advisory:test-no-duplicate-bodies";
+    let written = check(root, &config, &["--write-baseline"], 0);
+    assert_eq!(written["baselineRatchet"]["counts"][kind]["baselined"], 2);
+    let baseline: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join("baseline.json")).unwrap())
+            .unwrap();
+    let entries = baseline["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 2, "{baseline}");
+    assert_ne!(entries[0]["fingerprint"], entries[1]["fingerprint"]);
+
+    let checked = check(root, &config, &[], 0);
+    assert_eq!(
+        checked["baselineRatchet"]["counts"][kind],
+        serde_json::json!({"baselined": 2, "exempted": 0, "new": 0, "stale": 0}),
+        "{checked}"
+    );
+
+    let (_, prefix_fixture, _) = super::c(
+        "same-line prefix",
+        "test-no-duplicate-bodies/review/same-line-prefix",
+        ".no-mistakes.yml",
+    );
+    let prefix = check(
+        &prefix_fixture,
+        &prefix_fixture.join(".no-mistakes.yml"),
+        &[],
+        1,
+    );
+    let prefix_rules = prefix["rules"].as_array().unwrap();
+    assert_eq!(prefix_rules.len(), 2, "{prefix}");
+    assert_ne!(prefix_rules[0]["message"], prefix_rules[1]["message"]);
+    assert!(
+        prefix_rules.iter().all(|entry| entry["message"]
+            .as_str()
+            .unwrap()
+            .contains("suite.test.js:1:")),
+        "{prefix}"
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_accepts_top_level_return_in_implicit_commonjs_packages() {
+    let reports = super::assert_saved_fixture_report(
+        "test_no_duplicate_bodies_implicit_commonjs",
+        &[super::c(
+            "implicit commonjs",
+            "test-no-duplicate-bodies/review/implicit-commonjs",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let report = &reports["implicit commonjs"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    let incomplete = report["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 1, "{report}");
+    assert_eq!(incomplete[0]["file"], "esm/wrapper.test.js");
+
+    let (_, bare_fixture, _) = super::c(
+        "bare commonjs",
+        "test-no-duplicate-bodies/review/implicit-commonjs-bare",
+        ".no-mistakes.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&bare_fixture);
+    let root = saved.path();
+    let bare = check(root, &root.join(".no-mistakes.yml"), &[], 1);
+    assert!(bare["incomplete"].is_null(), "{bare}");
+    assert_eq!(bare["rules"].as_array().unwrap().len(), 1, "{bare}");
+
+    let (_, siblings_fixture, _) = super::c(
+        "implicit commonjs siblings",
+        "test-no-duplicate-bodies/review/implicit-commonjs-siblings",
+        ".no-mistakes.yml",
+    );
+    let siblings = check(
+        &siblings_fixture,
+        &siblings_fixture.join(".no-mistakes.yml"),
+        &[],
+        1,
+    );
+    assert_eq!(siblings["rules"].as_array().unwrap().len(), 1, "{siblings}");
+    let mut incomplete_files: Vec<_> = siblings["incomplete"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["file"].as_str().unwrap())
+        .collect();
+    incomplete_files.sort_unstable();
+    assert_eq!(
+        incomplete_files,
+        vec!["invalid-type/wrapper.test.js", "malformed/wrapper.test.js"],
+        "{siblings}"
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_prunes_literal_at_project_version1_baselines() {
+    let (_, fixture, _) = super::c(
+        "literal @project",
+        "test-no-duplicate-bodies/review/literal-at-project",
+        ".no-mistakes.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let config = root.join(".no-mistakes.yml");
+    let stale = check(root, &config, &[], 1);
+    assert_eq!(
+        stale["baselineRatchet"]["counts"]["advisory:unused-disable-directive"]["stale"], 2,
+        "{stale}"
+    );
+    assert_eq!(
+        stale["baselineRatchet"]["counts"]["advisory:invalid-disable-directive"]["stale"], 1,
+        "{stale}"
+    );
+    assert_eq!(
+        stale["baselineRatchet"]["counts"]["advisory:test-no-duplicate-bodies"]["stale"], 1,
+        "{stale}"
+    );
+
+    let github = super::duplicate_bodies_cli(root, &config, "github");
+    assert_eq!(github.status.code(), Some(1), "{github:?}");
+    let annotation = String::from_utf8(github.stdout).unwrap();
+    for expected in [
+        "::error file=@project/tests/example.js,title=advisory%3Aunused-disable-directive::Stale baseline entry",
+        "::error file=@project/tests/example.js,title=advisory%3Ainvalid-disable-directive::Stale baseline entry",
+        "::error file=@project/tests/example.js,title=advisory%3Atest-no-duplicate-bodies::Stale baseline entry",
+        "::error file=@project/root.js,title=advisory%3Aunused-disable-directive::Stale baseline entry",
+    ] {
+        assert!(annotation.contains(expected), "{annotation}");
+    }
+
+    check(root, &config, &["--write-baseline"], 0);
+    let baseline: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join("baseline.json")).unwrap())
+            .unwrap();
+    assert_eq!(baseline["entries"], serde_json::json!([]));
+}
+
+#[test]
+fn test_no_duplicate_bodies_keeps_file_and_line_for_sibling_suppression_baseline_errors() {
+    let (_, fixture, _) = super::c(
+        "sibling suppression github",
+        "test-no-duplicate-bodies/review/sibling/request",
+        "review-audit.yml",
+    );
+    let (_, empty_fixture, _) = super::c(
+        "empty baseline",
+        "test-no-duplicate-bodies/review/same-line-groups",
+        "advisory.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(fixture.parent().unwrap());
+    let root = saved.path().join("request");
+    std::fs::copy(
+        empty_fixture.join("empty-baseline.json"),
+        root.join("baseline.json"),
+    )
+    .unwrap();
+    let config = root.join("review-audit.yml");
+    let github = super::duplicate_bodies_cli(&root, &config, "github");
+    assert_eq!(github.status.code(), Some(1), "{github:?}");
+    let annotation = String::from_utf8(github.stdout).unwrap();
+    assert!(
+        annotation.contains("/external/tests/review-audit.js,line=1,title=advisory%3Aunused-disable-directive::New advisory:unused-disable-directive:"),
+        "{annotation}"
+    );
+
+    let invalid_config = root.join("invalid-audit.yml");
+    let invalid_github = super::duplicate_bodies_cli(&root, &invalid_config, "github");
+    assert_eq!(invalid_github.status.code(), Some(1), "{invalid_github:?}");
+    let invalid_annotation = String::from_utf8(invalid_github.stdout).unwrap();
+    assert!(
+        invalid_annotation.contains("/external/tests/invalid-audit.js,line=1,title=advisory%3Ainvalid-disable-directive::New advisory:invalid-disable-directive:"),
+        "{invalid_annotation}"
+    );
+    assert!(
+        invalid_annotation.contains("::error title=advisory%3Atest-no-duplicate-bodies::New advisory:test-no-duplicate-bodies:"),
+        "{invalid_annotation}"
+    );
+}

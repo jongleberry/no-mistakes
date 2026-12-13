@@ -26,6 +26,7 @@ pub(super) fn record_closure_guards(
             &Guard {
                 name: &name,
                 collector,
+                locals: Vec::new(),
             },
             &mut state,
         );
@@ -53,8 +54,9 @@ pub(super) struct PathState {
 }
 
 fn walk_statements(statements: &[Statement<'_>], guard: &Guard<'_>, state: &mut PathState) {
+    let scoped = guard.scoped(statements);
     for stmt in statements {
-        if !walk_statement(stmt, guard, state) {
+        if !walk_statement(stmt, &scoped, state) {
             return;
         }
     }

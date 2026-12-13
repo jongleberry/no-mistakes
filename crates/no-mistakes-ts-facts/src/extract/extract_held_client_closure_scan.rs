@@ -46,16 +46,42 @@ pub(super) fn collect_release_names(statements: &[Statement<'_>], names: &mut Ve
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Guard<'a> {
+    pub(super) locals: Vec<String>,
     pub(super) name: &'a str,
     pub(super) collector: &'a ImportCollector,
 }
 
 impl Guard<'_> {
+    pub(super) fn scoped(&self, statements: &[Statement<'_>]) -> Self {
+        let mut scoped = self.clone();
+        for stmt in statements {
+            if let Statement::VariableDeclaration(decl) = stmt {
+                if !decl.kind.is_var() {
+                    for item in &decl.declarations {
+                        for id in item.id.get_binding_identifiers() {
+                            scoped.locals.push(id.name.to_string());
+                        }
+                    }
+                }
+            }
+            if let Statement::ClassDeclaration(class) = stmt {
+                if let Some(id) = &class.id {
+                    scoped.locals.push(id.name.to_string());
+                }
+            }
+        }
+        scoped
+    }
+
     fn safe_read(&self, expr: &Expression<'_>) -> bool {
         let expr = unwrap_ts_wrappers(expr);
         if let Expression::Identifier(id) = expr {
             let name = id.name.as_str();
+            if self.locals.iter().any(|local| local == name) {
+                return false;
+            }
             return self
                 .collector
                 .callee_binding_scope(name)
@@ -68,6 +94,7 @@ impl Guard<'_> {
     pub(super) fn may_throw(&self, stmt: &Statement<'_>) -> bool {
         match stmt {
             Statement::IfStatement(branch) => !self.safe_read(&branch.test),
+            Statement::VariableDeclaration(decl) if decl.kind.is_using() => true,
             Statement::VariableDeclaration(decl) => decl.declarations.iter().any(|item| {
                 item.init.as_ref().is_some_and(|expr| {
                     !matches!(item.id, BindingPattern::BindingIdentifier(_))

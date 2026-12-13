@@ -163,3 +163,32 @@ export async function condition(check, url) {
   }
   await finish();
 }
+
+export async function disposable(discard, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      using resource = discard;
+      if (discard) client.release(true);
+      else client.release();
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function shadowedFlag(discard, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      const safe = discard;
+      let discard = true;
+      if (discard) client.release(true);
+      else client.release();
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}

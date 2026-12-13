@@ -277,19 +277,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/service.py",
-            "fingerprint": "7d066b6a60029a9a55c49ce88e21547e",
+            "fingerprint": "4210c6bb4c7f4694d4edb85a607dc8b1",
             "kind": "advisory:coverage-patch"
           },
           {
             "count": 1,
             "file": "src/service.py",
-            "fingerprint": "a43af0f81ec1bd524c473d12961fc8cf",
+            "fingerprint": "789adcca54dd1bfed6f62db2b4433db9",
             "kind": "advisory:coverage-patch"
           },
           {
             "count": 1,
             "file": "src/service.py",
-            "fingerprint": "b7d74c8ea87614d18cb8e9f1fbfc3a86",
+            "fingerprint": "f60745f1131644dd574eec44c9ac4504",
             "kind": "advisory:coverage-patch"
           },
           {

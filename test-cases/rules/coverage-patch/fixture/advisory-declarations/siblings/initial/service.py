@@ -51,3 +51,33 @@ from builtins import staticmethod as decorate
 @decorate
 def read():
     print("module")
+
+
+class Details:
+    pass
+
+    @field
+    def label(self):
+        print("label")
+
+if enabled:
+    pass
+elif fallback:
+    class Fallback:
+        @property
+        def value(self):
+            print("fallback")
+else:
+    class Default:
+        @property
+        def value(self):
+            print("default")
+
+class Override:
+    @property
+    def state(self):
+        print("read")
+
+    @state.setter
+    def state(self, value):
+        print("write")

@@ -241,3 +241,26 @@ fn pnpm_peer_bump_selects_only_the_peer_importer() {
         serde_json::to_string_pretty(&plan).unwrap()
     );
 }
+
+#[test]
+fn covered_peer_does_not_trigger_global_fallback() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/pnpm-impact/covered-workspace");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    git_init(&root);
+    git_commit_all(&root, "base");
+    std::fs::copy(
+        root.join("changes/pnpm-lock.yaml"),
+        root.join("pnpm-lock.yaml"),
+    )
+    .unwrap();
+    git_commit_all(&root, "change ordinary child and rebind peer");
+    let mut args = workspace_plan_args(root);
+    args.global_config_fallback = Some(true);
+    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    assert!(!plan.fallback_triggered, "{plan:#?}");
+    assert!(plan.warnings.is_empty(), "{plan:#?}");
+    assert_eq!(plan.selected_tests.len(), 1, "{plan:#?}");
+    assert_eq!(plan.selected_tests[0].test_file, "app/view.test.ts");
+}

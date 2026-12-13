@@ -87,3 +87,24 @@ fn nested_suffixes_preserve_ordinary_edges_and_ambiguous_changes() {
         assert_eq!(impact.importer_paths["types"], ["worker"], "{case}");
     }
 }
+
+#[test]
+fn ordinary_parent_covers_unimported_peers_and_ignores_removed_bindings() {
+    for (base, head, expected) in [
+        (
+            "covered-workspace/pnpm-lock.yaml",
+            "covered-workspace/changes/pnpm-lock.yaml",
+            vec!["types"],
+        ),
+        ("peer-removed-old.yaml", "peer-removed-new.yaml", vec![]),
+    ] {
+        let load = |file| fixture_text(format!("fixtures/test-plan/pnpm-impact/{file}"));
+        let old = load(base);
+        let new = load(head);
+        for (before, after) in [(&old, &new), (&new, &old)] {
+            let impact = plan_impact(before, after, []);
+            assert_eq!(impact.names, ["adapter"], "{base}");
+            assert_eq!(impact.optional_names, expected, "{base}");
+        }
+    }
+}

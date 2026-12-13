@@ -1,6 +1,6 @@
 use super::{locator_from_dependency, reverse_closure, ChangedLocator, LocatorGraph, PnpmLocator};
 use serde_yaml::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 // Keep the exact context for graph traversal. Compare individual bindings so
 // nested contexts do not turn an unchanged enclosing peer into a seed.
@@ -38,6 +38,7 @@ pub(super) fn collect_changes(
     pairs: &super::pairs::Matches,
 ) {
     let reverse = &mut graph.reverse;
+    let mut covered = BTreeMap::<_, BTreeSet<_>>::new();
     // v9 package metadata belongs to the base locator, independently of
     // whether the snapshot shares its key or carries a peer suffix.
     let mut roots: BTreeSet<_> = graph
@@ -57,7 +58,11 @@ pub(super) fn collect_changes(
             };
             let (rebound, ambiguous) = rebound_peers(key, records, candidate, values);
             if ambiguous || !equivalent(key, records, candidate, values) {
+                // Include peer probes in the parent's closure. An unmatched
+                // peer must not force fallback when the parent is traceable.
+                covered.entry(key).or_default().extend(rebound);
                 roots.insert(key);
+                continue;
             }
             matched = true;
             for child in rebound {
@@ -86,7 +91,11 @@ pub(super) fn collect_changes(
     }
     changes.extend(roots.into_iter().map(|key| ChangedLocator {
         locator: key.clone(),
-        closure: reverse_closure(reverse, vec![key.clone()]),
+        closure: {
+            let mut closure = reverse_closure(reverse, vec![key.clone()]);
+            closure.extend(covered.remove(key).into_iter().flatten());
+            closure
+        },
         is_new,
     }));
 }
@@ -146,18 +155,20 @@ fn rebound_peers(
                 continue;
             };
             for (name, value) in deps {
-                let old = value.as_str().unwrap_or_default();
-                let new = other
+                let Some(old) = value.as_str() else { continue };
+                let Some(new) = other
                     .get(field)
                     .and_then(|deps| deps.get(name))
                     .and_then(Value::as_str)
-                    .unwrap_or_default();
-                if old != new {
-                    let left = &old[old.find('(').unwrap_or(old.len())..];
-                    let right = &new[new.find('(').unwrap_or(new.len())..];
+                else {
+                    continue;
+                };
+                let (a, left) = old.split_at(old.find('(').unwrap_or(old.len()));
+                let (b, right) = new.split_at(new.find('(').unwrap_or(new.len()));
+                if a == b && left != right {
                     // A rearrangement can preserve the flattened bindings.
                     // Keep the parent as a root when attribution is ambiguous.
-                    if left != right && bindings(left) == bindings(right) {
+                    if bindings(left) == bindings(right) {
                         ambiguous = true;
                     }
                     add(left, right);

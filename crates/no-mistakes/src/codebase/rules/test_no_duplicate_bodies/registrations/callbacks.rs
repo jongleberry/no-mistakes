@@ -21,8 +21,11 @@ pub(super) fn registered_callback<'a>(
         [_, callback] => inline_callback(callback),
         [_, second, last] => match runner {
             Runner::Node | Runner::Playwright => inline_callback(second).or_else(|| {
-                known_options(semantic, runner, second)?;
-                inline_callback(last)
+                match second_argument(semantic, runner, second)? {
+                    Second::Options => inline_callback(last),
+                    Second::Unknown if *kind == Registration::Suite => inline_callback(last),
+                    Second::Unknown | Second::Callback => None,
+                }
             }),
             Runner::Vitest | Runner::Global => match inline_callback(second) {
                 Some(callback) => callback_with_timeout(callback, last),
@@ -34,32 +37,52 @@ pub(super) fn registered_callback<'a>(
     }
 }
 
-// A function in the second slot makes both runners ignore the third argument.
-fn known_options(semantic: &Semantic<'_>, runner: Runner, arg: &Argument<'_>) -> Option<()> {
+enum Second {
+    Options,
+    Callback,
+    Unknown,
+}
+
+// An ambiguous test body could be ignored by the runner. For suites, keep
+// analyzing nested registrations unless the second argument is a callback.
+fn second_argument(semantic: &Semantic<'_>, runner: Runner, arg: &Argument<'_>) -> Option<Second> {
     let value = arg.as_expression()?.get_inner_expression();
     if runner == Runner::Node && (value.is_null() || value.is_void()) {
-        return Some(());
+        return Some(Second::Options);
     }
     let Expression::Identifier(id) = value else {
-        return matches!(value, Expression::ObjectExpression(_)).then_some(());
+        return Some(classify(value));
     };
     let scope = semantic.scoping();
     let Some(symbol) = scope.get_reference(id.reference_id.get()?).symbol_id() else {
-        return (runner == Runner::Node && value.is_undefined()).then_some(());
+        return Some(if runner == Runner::Node && value.is_undefined() {
+            Second::Options
+        } else {
+            Second::Unknown
+        });
     };
-    let AstKind::VariableDeclarator(decl) = semantic.nodes().kind(scope.symbol_declaration(symbol))
-    else {
-        return None;
-    };
-    if !scope.symbol_flags(symbol).is_const_variable() {
-        return None;
+    Some(
+        match semantic.nodes().kind(scope.symbol_declaration(symbol)) {
+            AstKind::Function(_) => Second::Callback,
+            AstKind::VariableDeclarator(decl)
+                if scope.symbol_flags(symbol).is_const_variable()
+                    && matches!(decl.id, BindingPattern::BindingIdentifier(_)) =>
+            {
+                classify(decl.init.as_ref()?.get_inner_expression())
+            }
+            _ => Second::Unknown,
+        },
+    )
+}
+
+fn classify(value: &Expression<'_>) -> Second {
+    match value {
+        Expression::ObjectExpression(_) => Second::Options,
+        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
+            Second::Callback
+        }
+        _ => Second::Unknown,
     }
-    (matches!(decl.id, BindingPattern::BindingIdentifier(_))
-        && matches!(
-            decl.init.as_ref()?.get_inner_expression(),
-            Expression::ObjectExpression(_)
-        ))
-    .then_some(())
 }
 
 fn callback_with_timeout<'a>(

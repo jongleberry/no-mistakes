@@ -24,8 +24,11 @@ object literal or a local `const` bound directly to one. For example,
 Node also accepts `null`, the global `undefined` and `void` expressions in place
 of options, so the rule compares the third argument in those cases too.
 It skips `test("north", northCallback, () => ignored())` because a function
-in the second slot makes the runner ignore the third. The rule also skips
-ambiguous values such as imported options, mutable variables and factory calls.
+in the second slot makes the runner ignore the third. For individual tests,
+the rule skips ambiguous values such as imported options and factory calls.
+For suites with those values, it still checks tests inside the inline third
+argument. It skips those nested tests when the second argument names a
+function declaration or a local `const` initialized with a function.
 
 Playwright chains such as `test.fail.only` and `test.describe.parallel.only`
 are supported. The rule skips `test.skip.only` and tests nested inside

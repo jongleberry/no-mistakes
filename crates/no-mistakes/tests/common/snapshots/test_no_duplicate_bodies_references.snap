@@ -41,5 +41,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "suite options": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "suites.test.js",
+          "line": 10,
+          "message": "Identical test bodies: \"open\" at suites.test.js:10, \"close\" at suites.test.js:11. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "browser(\"open\", () => visit());"
+        },
+        {
+          "file": "suites.test.js",
+          "line": 6,
+          "message": "Identical test bodies: \"one\" at suites.test.js:6, \"two\" at suites.test.js:7, \"three\" at suites.test.js:14. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"one\", () => count());"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

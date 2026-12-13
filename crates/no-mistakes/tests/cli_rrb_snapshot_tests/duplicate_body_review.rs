@@ -231,6 +231,11 @@ fn test_no_duplicate_bodies_distinguishes_referenced_callbacks_from_options() {
                 ".no-mistakes.yml",
             ),
             c(
+                "suite options",
+                "test-no-duplicate-bodies/review/suite-options",
+                ".no-mistakes.yml",
+            ),
+            c(
                 "omitted",
                 "test-no-duplicate-bodies/review/omitted",
                 ".no-mistakes.yml",

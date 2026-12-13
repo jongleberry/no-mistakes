@@ -77,12 +77,12 @@ pub(super) fn check_prepared(
         let selected = if let Some(selected) = selection.and_then(|s| s.paths_for(rule)) {
             selected
         } else {
-            fallback = selection::selected(root, config, rule, files, sources, false)?;
+            fallback = selection::selected(root, config, rule, files, sources, None)?;
             &fallback
         };
-        let files = selected
-            .iter()
-            .filter(|path| candidate_paths.contains(path));
+        let files = selected.iter().filter(|path| {
+            candidate_paths.contains(path) || selection.is_some_and(|s| s.nested.contains(*path))
+        });
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
         let mut members = Vec::new();
         let mut incomplete = false;

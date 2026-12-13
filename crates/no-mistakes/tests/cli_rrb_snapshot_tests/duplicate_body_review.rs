@@ -349,10 +349,10 @@ fn test_no_duplicate_bodies_checks_a_nested_git_project() {
         "test_no_duplicate_bodies_nested_project",
         &[("nested", root.to_path_buf(), root.join(".no-mistakes.yml"))],
         &[],
-        &[],
+        &["--include-suppressed"],
     );
-    assert_eq!(
-        reports["nested"]["report"]["rules"][0]["file"],
-        "component/sample.test.js"
-    );
+    let report = &reports["nested"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["suppressed"][0]["line"], 4);
+    assert_eq!(report["rules"][0]["file"], "component/sample.test.js");
 }

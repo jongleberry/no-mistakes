@@ -6,3 +6,7 @@ rules:
   - rule: test-no-duplicate-bodies
     projects: [component]
     include: [sample.test.js]
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    options:
+      extensions: [".js"]

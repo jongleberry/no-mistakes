@@ -19,6 +19,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test(\"one\", () => verify());"
         }
       ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 3
+          },
+          "domain": "filesystem",
+          "file": "component/sample.test.js",
+          "line": 4,
+          "reason": "Identical test bodies: \"alternate\" at component/sample.test.js:4, \"one\" at component/sample.test.js:1. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "component/sample.test.js",
+          "sourceLine": "test(\"alternate\", () => verify());"
+        }
+      ],
       "warnings": []
     }
   }

@@ -1,5 +1,6 @@
 use super::{NoMistakesConfig, Path, PathBuf, Result, SourceStore, RULE_ID};
 use crate::codebase::check_facts::CheckFactPlan;
+use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::config::v2::schema::{RuleDef, RuleScope, RuleTestTargets};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -9,6 +10,7 @@ use std::sync::Arc;
 pub struct TestBodySelection {
     pub paths: Arc<BTreeSet<PathBuf>>,
     applications: Vec<ApplicationSelection>,
+    pub(super) nested: BTreeSet<PathBuf>,
 }
 
 // analyzeProject resolves runtime analysis settings between preparation and
@@ -39,7 +41,7 @@ impl TestBodySelection {
         files: &[PathBuf],
         sources: &SourceStore,
     ) -> Result<Arc<Self>> {
-        Self::build(root, config, files, sources, false)
+        Self::build(root, config, files, sources, None)
     }
 
     pub fn prepare_for_snapshot(
@@ -47,15 +49,10 @@ impl TestBodySelection {
         config: &NoMistakesConfig,
         files: &[PathBuf],
         sources: &SourceStore,
-        snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
+        snapshot: &VisiblePathSnapshot,
     ) -> Result<Arc<Self>> {
-        Self::build(
-            root,
-            config,
-            files,
-            sources,
-            snapshot.has_complete_request_inventory(),
-        )
+        let complete = snapshot.has_complete_request_inventory();
+        Self::build(root, config, files, sources, complete.then_some(snapshot))
     }
 
     fn build(
@@ -63,8 +60,9 @@ impl TestBodySelection {
         config: &NoMistakesConfig,
         files: &[PathBuf],
         sources: &SourceStore,
-        complete: bool,
+        snapshot: Option<&VisiblePathSnapshot>,
     ) -> Result<Arc<Self>> {
+        let mut nested = BTreeSet::new();
         let applications = config
             .rule_applications(RULE_ID)
             .into_iter()
@@ -75,7 +73,14 @@ impl TestBodySelection {
                     projects: rule.projects.clone(),
                     tests: rule.tests.clone(),
                     scope: rule.scope.clone(),
-                    paths: selected(root, config, rule, files, sources, complete)?,
+                    paths: selected(
+                        root,
+                        config,
+                        rule,
+                        files,
+                        sources,
+                        snapshot.map(|view| (view, &mut nested)),
+                    )?,
                 })
             })
             .collect::<Result<Vec<_>>>()?;
@@ -89,6 +94,7 @@ impl TestBodySelection {
         Ok(Arc::new(Self {
             paths,
             applications,
+            nested,
         }))
     }
 
@@ -111,7 +117,7 @@ pub(super) fn selected(
     rule: &RuleDef,
     files: &[PathBuf],
     sources: &SourceStore,
-    complete: bool,
+    scope: Option<(&VisiblePathSnapshot, &mut BTreeSet<PathBuf>)>,
 ) -> Result<Vec<PathBuf>> {
     anyhow::ensure!(
         !rule.include.is_empty(),
@@ -120,7 +126,7 @@ pub(super) fn selected(
     if let Some(observer) = sources.observer() {
         observer.increment("test_no_duplicate_bodies.selections", 1);
     }
-    super::super::selected_files::select_with_validation(
+    super::super::selected_files::select_with_scope(
         root,
         config,
         rule,
@@ -128,7 +134,20 @@ pub(super) fn selected(
         sources,
         super::super::complexity::is_ts_source,
         |roots, in_scope, paths| {
-            if complete {
+            if let Some((snapshot, nested)) = scope {
+                // Gitlinks are visible only to the requesting application. Keep
+                // them out of repository-wide filesystem and graph candidates.
+                let mut extra = Vec::new();
+                for project in roots {
+                    snapshot.extend_nested_project_files(project, &mut extra);
+                }
+                extra.retain(|path| in_scope(path));
+                if !extra.is_empty() {
+                    nested.extend(extra.iter().cloned());
+                    paths.extend(extra);
+                    paths.sort();
+                    paths.dedup();
+                }
                 validate_literals(root, rule, roots, in_scope, paths)?;
             }
             Ok(())

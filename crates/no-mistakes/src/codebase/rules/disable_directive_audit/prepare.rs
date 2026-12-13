@@ -58,7 +58,7 @@ impl PreparedDisableDirectives {
         if let Some(session) = session {
             session.record_work("check.directive-selector-index-builds", 1);
         }
-        let scopes = scopes::comment_scopes(
+        let mut scopes = scopes::comment_scopes(
             root,
             config,
             files,
@@ -67,6 +67,19 @@ impl PreparedDisableDirectives {
             session,
             &exclusions,
         )?;
+        // Supplemental test files can live outside the parent Git inventory.
+        // Only the requesting rule owns their suppression scope.
+        for path in duplicate_body_paths {
+            if scopes.contains_key(path) {
+                continue;
+            }
+            let scope = scopes.entry(path.clone()).or_default();
+            if audit_hygiene {
+                scope
+                    .enabled
+                    .insert(super::super::test_no_duplicate_bodies::RULE_ID);
+            }
+        }
         let scan::ScanResult {
             comments,
             read_failures,

@@ -14,27 +14,13 @@ pub fn discover_check_file_views_from_snapshot(
     unique_exports_enabled: bool,
     snapshot: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
 ) -> views::CheckFileViews {
-    let mut root_files = visible_file_paths(snapshot, root);
-    let mut projects = std::collections::BTreeSet::new();
-    for rule in
-        config.rule_applications(no_mistakes::codebase::rules::test_no_duplicate_bodies::RULE_ID)
-    {
-        for name in &rule.projects {
-            if let Some(path) = config.projects.get(name).and_then(|p| p.root.as_deref()) {
-                let path = no_mistakes::config::resolve(root, Path::new(path));
-                projects.insert(no_mistakes::codebase::ts_resolver::normalize_path(&path));
-            }
-        }
-    }
-    for project in projects {
-        snapshot.extend_nested_project_files(&project, &mut root_files);
-    }
+    let root_files = Some(visible_file_paths(snapshot, root));
     views::discover_check_file_views_with_absolute_lookup(
         root,
         config,
         skip_directories,
         unique_exports_enabled,
-        Some(root_files),
+        root_files,
         |base| Some(visible_file_paths(snapshot, base)),
     )
 }

@@ -78,7 +78,7 @@ fn source_selection(
     sources: &crate::codebase::ts_source::SourceStore,
     matches: impl Fn(&Path) -> bool,
 ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
-    select_with_validation(
+    select_with_scope(
         root,
         config,
         rule,
@@ -89,14 +89,14 @@ fn source_selection(
     )
 }
 
-pub(crate) fn select_with_validation(
+pub(crate) fn select_with_scope(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
     matches: impl Fn(&Path) -> bool,
-    validate: impl FnOnce(&[PathBuf], &dyn Fn(&Path) -> bool, &[PathBuf]) -> Result<()>,
+    finish: impl FnOnce(&[PathBuf], &dyn Fn(&Path) -> bool, &mut Vec<PathBuf>) -> Result<()>,
 ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
     let mut inferred = if sources.inventory_is_complete() {
         sources.inferred_roots_for_projects(
@@ -117,11 +117,11 @@ pub(crate) fn select_with_validation(
             && rules::file_allowed_by_roots_and_skip(root, &skip, path, &roots)
             && filter.is_match(path)
     };
-    let files: Vec<_> = all_files
+    let mut files: Vec<_> = all_files
         .iter()
         .filter(|path| in_scope(path))
         .cloned()
         .collect();
-    validate(&roots, &in_scope, &files)?;
+    finish(&roots, &in_scope, &mut files)?;
     Ok((files, roots))
 }

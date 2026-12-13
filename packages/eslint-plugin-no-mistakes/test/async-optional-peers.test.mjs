@@ -42,6 +42,14 @@ it("loads a packed plugin with TypeScript-only, absent, and incompatible proof p
   // accidentally making an absent-peer consumer appear to work.
   const root = mkdtempSync(join(tmpdir(), "no-mistakes-optional-peers-"));
   try {
+    const dependencyDir = (name) => {
+      let dir = dirname(require.resolve(name));
+      while (!existsSync(join(dir, "package.json"))) dir = dirname(dir);
+      return dir;
+    };
+    const runtimeDependencies = Object.keys(
+      JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).dependencies ?? {},
+    );
     const tarballs = JSON.parse(
       runNpm(
         [
@@ -54,7 +62,7 @@ it("loads a packed plugin with TypeScript-only, absent, and incompatible proof p
           "--cache",
           join(root, "npm-cache"),
           ".",
-          dirname(require.resolve("shell-quote/package.json")),
+          ...runtimeDependencies.map(dependencyDir),
         ],
         packageRoot,
       ),

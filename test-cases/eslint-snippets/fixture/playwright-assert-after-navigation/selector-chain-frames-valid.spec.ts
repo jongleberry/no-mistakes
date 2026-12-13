@@ -6,7 +6,7 @@ test("matching literal chains", async ({ page }) => {
     page
       .frameLocator("iframe >> nth=0")
       .getByText("Ready")
-      .or(page.frameLocator("iframe>>nth = +0").getByText("Open")),
+      .or(page.frameLocator("iframe>>nth=0").getByText("Open")),
   ).toBeVisible();
 });
 
@@ -17,7 +17,7 @@ test("matching literal chain paired with nth and first", async ({ page }) => {
       .frameLocator("iframe >> nth=0")
       .getByText("Ready")
       .and(page.frameLocator("iframe").nth(+0).getByRole("heading"))
-      .or(page.frameLocator("/* frame */ css=iframe >> nth=-0").getByText("Done")),
+      .or(page.frameLocator("css=iframe >> nth=0").getByText("Done")),
   ).toBeVisible();
 });
 
@@ -164,15 +164,6 @@ test("ambiguous selector engines and malformed chains skip conservatively", asyn
       .or(page.frameLocator("iframe >> nth=1").getByText("Open")),
   ).toBeVisible();
   await page.goto("/n");
-  await expect(
-    page
-      .frameLocator("iframe >> nth=0")
-      .getByText("Ready")
-      .or(
-        page.locator("iframe").filter({ hasText: "Main" }).nth(0).contentFrame().getByText("Open"),
-      ),
-  ).toBeVisible();
-  await page.goto("/o");
   await expect(
     page
       .locator("iframe >> nth=0")

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
@@ -29,11 +37,16 @@ export function realDrop12(installed, parserInstalled = true) {
     mkdirSync(plugin, { recursive: true });
     cpSync(resolve(packageRoot, "src"), resolve(plugin, "src"), { recursive: true });
     cpSync(resolve(packageRoot, "package.json"), resolve(plugin, "package.json"));
-    symlinkSync(
-      dirname(require.resolve("shell-quote/package.json")),
-      resolve(isolated, "node_modules/shell-quote"),
-      "junction",
+    const runtimeDependencies = Object.keys(
+      JSON.parse(readFileSync(resolve(packageRoot, "package.json"), "utf8")).dependencies ?? {},
     );
+    for (const name of runtimeDependencies) {
+      let source = dirname(require.resolve(name));
+      while (!existsSync(resolve(source, "package.json"))) source = dirname(source);
+      const target = resolve(isolated, "node_modules", name);
+      mkdirSync(dirname(target), { recursive: true });
+      symlinkSync(source, target, "junction");
+    }
     const probe = resolve(isolated, "peer-probe.cjs");
     cpSync(resolve(fixtures, "aggregate-spreads/peer-probe.cjs"), probe);
     if (installed) {

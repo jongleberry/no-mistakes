@@ -131,3 +131,43 @@ test("unindexed frame conflicts with non-zero literal chain index", async ({ pag
       .or(page.frameLocator("iframe >> nth=1").getByText("Open")),
   ).toBeVisible();
 });
+
+test("explicit css engine leading whitespace does not match bare css body", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator("css= iframe")
+      .getByText("Ready")
+      .or(page.frameLocator("iframe").getByText("Open")),
+  ).toBeVisible();
+});
+
+test("leading css comment does not match bare selector body", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator("/* frame */ iframe >> nth=0")
+      .getByText("Ready")
+      .or(page.frameLocator("iframe").nth(0).getByText("Open")),
+  ).toBeVisible();
+});
+
+test("non-canonical nth spelling does not match first", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator("iframe >> nth=+0")
+      .getByText("Ready")
+      .or(page.frameLocator("iframe").first().getByText("Open")),
+  ).toBeVisible();
+});
+
+test("unknown selector followed by first cannot match unindexed single frame", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator("iframe")
+      .getByText("Ready")
+      .or(page.frameLocator(selector).first().getByText("Open")),
+  ).toBeVisible();
+});

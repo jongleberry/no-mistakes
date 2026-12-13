@@ -60,18 +60,8 @@ function splitSelectorChain(text) {
 function parseSegment(tokens, text, chained) {
   let start = 0;
   let end = tokens.length;
-  while (
-    start < end &&
-    (tokens[start][0] === TokenType.Whitespace || tokens[start][0] === TokenType.Comment)
-  ) {
-    start++;
-  }
-  while (
-    end > start &&
-    (tokens[end - 1][0] === TokenType.Whitespace || tokens[end - 1][0] === TokenType.Comment)
-  ) {
-    end--;
-  }
+  while (start < end && tokens[start][0] === TokenType.Whitespace) start++;
+  while (end > start && tokens[end - 1][0] === TokenType.Whitespace) end--;
   if (start === end) return undefined;
   const trimmed = tokens.slice(start, end);
   const segStart = trimmed[0][2];
@@ -89,11 +79,13 @@ function parseSegment(tokens, text, chained) {
   }
   if (eqToken) {
     const engine = text.slice(segStart, eqToken[2]).trim();
-    const body = text.slice(eqToken[3] + 1, segEnd).trim();
+    const body = text.slice(eqToken[3] + 1, segEnd);
     if (engine === "nth") {
-      if (!NTH_INDEX.test(body)) return undefined;
-      const index = Number(body);
-      return Number.isSafeInteger(index) ? (index === 0 ? 0 : index) : undefined;
+      const normalized = body.trim();
+      if (!NTH_INDEX.test(normalized) || !Number.isSafeInteger(Number(normalized))) {
+        return undefined;
+      }
+      return JSON.stringify(["nth", body]);
     }
     if (engine === "css") return body ? JSON.stringify(["locator", body]) : undefined;
     return undefined;
@@ -111,8 +103,8 @@ function parseSegment(tokens, text, chained) {
 // Each scope contains the static locator steps leading to its iframe.
 // The last scope targets elements inside that frame, so it is not compared.
 function locatorSteps(method, args) {
-  if (!args.length && method === "first") return [0];
-  if (!args.length && method === "last") return [-1];
+  if (!args.length && method === "first") return [JSON.stringify(["nth", "0"])];
+  if (!args.length && method === "last") return [JSON.stringify(["nth", "-1"])];
   if (args.length !== 1) return [null];
   const [arg] = args;
   if (method === "nth") {
@@ -120,7 +112,7 @@ function locatorSteps(method, args) {
     const value = signed ? arg.argument.value : arg.value;
     if (!Number.isInteger(value)) return [null];
     const index = signed && arg.operator === "-" ? -value : value;
-    return [index === 0 ? 0 : index];
+    return [JSON.stringify(["nth", String(index === 0 ? 0 : index)])];
   }
   const text = literalString(arg);
   if (text === null) return [null];
@@ -143,7 +135,7 @@ function mergeScope(shorter, longer) {
   for (let j = 0; j < shorter.length; j++) {
     // One opaque selector can encode several steps. The remaining steps
     // may no longer line up, so keep the expanded path.
-    if (!aligned && (shorter[j] === null || merged[j] === null)) return merged;
+    if (!aligned && shorter[j] === null) return merged;
     merged[j] ??= shorter[j];
     if (shorter[j] !== null && shorter[j] !== merged[j]) return null;
   }

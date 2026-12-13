@@ -533,6 +533,50 @@
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",
           "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 23,
+          "endLine": 136,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/selector-chain-frames-invalid.spec.ts",
+          "line": 136,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 23,
+          "endLine": 146,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/selector-chain-frames-invalid.spec.ts",
+          "line": 146,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 23,
+          "endLine": 156,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/selector-chain-frames-invalid.spec.ts",
+          "line": 156,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 23,
+          "endLine": 166,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/selector-chain-frames-invalid.spec.ts",
+          "line": 166,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
         }
       ],
       "kind": "invalid",

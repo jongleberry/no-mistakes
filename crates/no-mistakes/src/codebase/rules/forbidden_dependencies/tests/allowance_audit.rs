@@ -56,7 +56,10 @@ fn dynamic_resources_cannot_prove_an_allow_entry_unused() {
         },
     )
     .unwrap();
-    assert!(!graph.resource_diagnostics().is_empty());
+    assert!(graph
+        .resource_diagnostics()
+        .iter()
+        .any(|diagnostic| diagnostic.consumer.ends_with("accessor.ts")));
     let files = crate::codebase::ts_source::discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let findings = check_rule_application(

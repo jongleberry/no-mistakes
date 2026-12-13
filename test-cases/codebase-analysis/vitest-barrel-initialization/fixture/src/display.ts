@@ -1,5 +1,5 @@
 export { StandbyPanel } from './standby-panel'
-export { makePanel } from './panels'
+export { Child, makePanel } from './panels'
 export { installed } from './installed'
 export { Keyed } from './keys'
 export { getTheme } from './theme'

@@ -37,7 +37,20 @@ fn collect_timed_resource_edges(
             let Some(file_facts) = facts.get_ts_facts(consumer) else {
                 return (Vec::new(), Vec::new());
             };
-            let reachable = reachable_function_scopes(file_facts);
+            let mut reachable = reachable_function_scopes(file_facts);
+            // Constructor identity survives named class expressions. Both
+            // literal reads and diagnostics need the same factory reach.
+            if !file_facts.class_scopes.is_empty()
+                && (!file_facts.resource_calls.is_empty()
+                    || !file_facts.resource_diagnostics.is_empty())
+            {
+                let exported = import_scopes(file_facts, ImportRoots::Exported);
+                for (id, name) in &file_facts.callable_scope_ids {
+                    if file_facts.class_scopes.contains(name) && exported.contains(id) {
+                        reachable.insert(*id);
+                    }
+                }
+            }
             let diagnostics = file_facts
                 .resource_diagnostics
                 .iter()
@@ -51,25 +64,10 @@ fn collect_timed_resource_edges(
                 })
                 .collect();
             let evaluation = std::cell::OnceCell::new();
-            // A factory can construct a private class without loading its
-            // field resources during module evaluation.
-            let exported = std::cell::OnceCell::new();
             let calls = file_facts
                 .resource_calls
                 .iter()
-                .filter(|call| {
-                    resource_is_reachable(call, file_facts, &reachable)
-                        || call.function_scope.as_ref().is_some_and(|name| {
-                            file_facts.class_scopes.contains(name)
-                                && call.function_scope_id.is_some_and(|id| {
-                                    exported
-                                        .get_or_init(|| {
-                                            import_scopes(file_facts, ImportRoots::Exported)
-                                        })
-                                        .contains(&id)
-                                })
-                        })
-                })
+                .filter(|call| resource_is_reachable(call, file_facts, &reachable))
                 .map(|call| ResolvedResourceCall {
                     consumer: consumer.clone(),
                     eager: trace_initialization

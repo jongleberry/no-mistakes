@@ -128,7 +128,7 @@ pub(super) fn build_dep_graph(
             .map_err(|error| format!("{error:#}"))?;
         if request.graph_plan.vitest_barrel_runtime {
             if request.prepared_test_projects.plain_vitest_json {
-                graph.classify_json_data(&request.changed_files, &request.sources);
+                graph.classify_json_data(&request.changed_files, &request.sources, facts);
             }
             request.retain_removed_initializers(&mut graph, graph_files, facts);
         }

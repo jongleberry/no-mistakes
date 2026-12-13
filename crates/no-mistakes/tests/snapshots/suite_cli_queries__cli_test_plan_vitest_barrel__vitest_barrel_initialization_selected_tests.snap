@@ -4,6 +4,160 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
 ---
 {
   "src/standby.txt": [],
+  "src/base.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/base.txt",
+          "path": [
+            "src/base.txt",
+            "src/panels.ts",
+            "src/display.ts#Child",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 12
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/named.json": [
+    {
+      "test_file": "tests/display.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/named.json",
+          "path": [
+            "src/named.json",
+            "src/theme.ts",
+            "src/display.ts",
+            "tests/display.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/display.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/named.json",
+          "path": [
+            "src/named.json",
+            "src/theme.ts",
+            "src/display.ts",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/named.json",
+          "path": [
+            "src/named.json",
+            "src/theme.ts",
+            "src/display.ts#getTheme",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
   "src/panel.txt": [
     {
       "test_file": "tests/panel.test.ts",
@@ -14,7 +168,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           "path": [
             "src/panel.txt",
             "src/panels.ts",
-            "src/display.ts#makePanel",
+            "src/display.ts#Child",
             "tests/panel.test.ts"
           ],
           "via": [

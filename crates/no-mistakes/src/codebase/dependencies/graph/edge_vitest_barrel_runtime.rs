@@ -120,18 +120,60 @@ impl DepGraph {
 impl DepGraph {
     /// Under Vitest's standard loader, JSON provides a value but cannot
     /// initialize the importer. Keep the eager edge so registration still runs.
-    pub(crate) fn classify_json_data(&mut self, changed: &[PathBuf], sources: &SourceStore) {
+    pub(crate) fn classify_json_data(
+        &mut self,
+        changed: &[PathBuf],
+        sources: &SourceStore,
+        facts: &dyn TsFactLookup,
+    ) {
         for path in changed
             .iter()
             .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
         {
             let file = FileNode::new(path.as_path().into());
-            let initialization = &mut self.selector_import_sites.vitest_initialization;
-            if initialization.effectful_files.contains(&file)
+            if self
+                .selector_import_sites
+                .vitest_initialization
+                .effectful_files
+                .contains(&file)
                 && sources.parse_json_path(path).is_ok()
+                && self.default_json_imports(&file, facts)
             {
-                initialization.effectful_files.remove(&file);
+                self.selector_import_sites
+                    .vitest_initialization
+                    .effectful_files
+                    .remove(&file);
             }
         }
+    }
+
+    // Removing a named export can break module linking even if the
+    // importing function never runs. Only a default import is unconditional.
+    fn default_json_imports(&self, file: &FileNode, facts: &dyn TsFactLookup) -> bool {
+        use crate::codebase::dependencies::extract::ImportedBindingKind;
+        let node = NodeId::File(file.clone());
+        self.dependents_of_node(&node)
+            .into_iter()
+            .flatten()
+            .all(|(source, _)| {
+                let NodeId::File(path) = source else {
+                    return false;
+                };
+                let Some(module) = facts.get_ts_facts(path.as_ref()) else {
+                    return false;
+                };
+                let targets_json = |specifier: &str| {
+                    matches!(self.import_target(path.as_ref(), specifier),
+                    Some(ImportTarget::File(target)) if target.as_path() == file.as_ref())
+                };
+                !module
+                    .imports
+                    .iter()
+                    .any(|import| import.re_export && targets_json(&import.specifier))
+                    && !module.imported_bindings.iter().any(|binding| {
+                        binding.kind != ImportedBindingKind::Default
+                            && targets_json(&binding.specifier)
+                    })
+            })
     }
 }

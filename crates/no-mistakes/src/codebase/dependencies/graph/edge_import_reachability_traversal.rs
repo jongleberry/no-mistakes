@@ -59,7 +59,9 @@ fn import_scopes(
         .collect();
     if roots == ImportRoots::Exported {
         queue.extend(facts.callable_scope_ids.iter().filter_map(|(id, scope)| {
-            exported_function_scope(facts, Some(scope), Some(*id)).then_some((*id, false))
+            // A consumer can construct an exported subclass, including its base.
+            exported_function_scope(facts, Some(scope), Some(*id))
+                .then_some((*id, facts.class_scopes.contains(scope)))
         }));
     }
     while let Some((function, constructed)) = queue.pop_front() {

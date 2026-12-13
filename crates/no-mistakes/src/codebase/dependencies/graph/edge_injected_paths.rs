@@ -94,51 +94,54 @@ fn loader_providers<'a>(
     let Some((source, export)) = loader_import(files[path], name) else {
         return Vec::new();
     };
-    let mut pending = vec![(path, source, export)];
+    // None requests the whole CommonJS value. Some("default") requests
+    // its literal property, as in require("./reader").default.
+    let esm = |key: &'a str| (key != "default" && !key.is_empty()).then_some(key);
+    let mut pending = vec![(path, source, esm(export))];
     let mut seen = HashSet::new();
     let mut providers = Vec::new();
     let mut opaque = Vec::new();
-    while let Some((from, source, name)) = pending.pop() {
+    while let Some((from, source, request)) = pending.pop() {
+        let name = request.unwrap_or("default");
         let Some(target) = module(from, source) else {
             continue;
         };
         let Some((&file, &facts)) = files.get_key_value(target.as_path()) else {
             continue;
         };
-        if !seen.insert((file, name)) {
+        if !seen.insert((file, request)) {
             continue;
         }
         if let Some(item) = facts.exported_bindings.iter().find(|e| e.exported == name) {
             if let Some(source) = &item.specifier {
-                pending.push((file, source, &item.local));
+                pending.push((file, source, esm(&item.local)));
             } else if let Some((source, imported)) = loader_import(facts, &item.local) {
-                pending.push((file, source, imported));
+                pending.push((file, source, esm(imported)));
             } else {
                 providers.push((file, item.local.as_str()));
             }
         } else if facts.exported_functions.iter().any(|n| n == name) {
             providers.push((file, name));
         } else if name == "default" || facts.star_reexport_specifiers.is_empty() {
-            let mut forwarded = false;
-            for (export, source, member) in &facts.namespaces.forwarded_loaders {
-                if export.as_deref().is_some_and(|key| key != name) {
-                    continue;
-                }
-                let imported =
-                    member
-                        .as_deref()
-                        .unwrap_or(if export.is_some() { "default" } else { name });
-                pending.push((file, source, imported));
-                forwarded = true;
-            }
-            // CommonJS assignments have no ESM binding. The callback still
-            // resolves from this module, including behind an ESM barrel.
-            if !forwarded && matches!(role, LoaderRole::Callback) {
+            let write = facts
+                .namespaces
+                .forwarded_loaders
+                .iter()
+                .rev()
+                .find(|(key, _)| key.is_none() || key.as_deref() == request);
+            if let Some((key, Some((source, member)))) = write {
+                let next = if key.is_none() && member.is_none() {
+                    request
+                } else {
+                    member.as_deref()
+                };
+                pending.push((file, source, next));
+            } else if matches!(role, LoaderRole::Callback) {
                 opaque.push((file, name));
             }
         } else {
             for source in &facts.star_reexport_specifiers {
-                pending.push((file, source, name));
+                pending.push((file, source, request));
             }
         }
     }

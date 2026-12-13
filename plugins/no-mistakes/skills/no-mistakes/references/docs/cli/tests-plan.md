@@ -768,7 +768,9 @@ helper has a different module with that same name beside it.
 A named or namespace callback imported through a re-export keeps its
 original module as the base. For a CommonJS callback assigned to
 `module.exports`, the planner follows static CommonJS forwarding assignments
-to the file defining the callback. Project-scoped plans follow those paths
+to the file defining the callback. Later top-level assignments replace earlier
+forwards. A Node default import uses the whole CommonJS value even when
+that value has a separate `default` property. Project-scoped plans follow those paths
 outside the project root when the files are visible to the repository.
 With `--symbols`, an exported accessor can still narrow the plan when its
 local binding reads the changed catalog and all reads are accounted for.

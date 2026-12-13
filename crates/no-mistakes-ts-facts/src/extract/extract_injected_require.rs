@@ -86,6 +86,7 @@ impl ImportCollector {
             return;
         }
         let mut aliases = FxHashMap::default();
+        let mut attached = true;
         for statement in &program.body {
             match statement {
                 Statement::VariableDeclaration(decl)
@@ -126,17 +127,19 @@ impl ImportCollector {
                     {
                         continue;
                     }
+                    let writes = &mut self.namespace.facts.forwarded_loaders;
                     let export = match head.as_str() {
-                        "module" if key == "exports" => None,
+                        "module" if key == "exports" => {
+                            // The exports shorthand still points to the original object.
+                            attached = false;
+                            writes.clear();
+                            None
+                        }
+                        "exports" if !attached => continue,
                         "exports" | "module.exports" => Some(key.to_owned()),
                         _ => continue,
                     };
-                    if let Some((source, imported)) = forwarded_require(&a.right, &aliases) {
-                        self.namespace
-                            .facts
-                            .forwarded_loaders
-                            .push((export, source, imported));
-                    }
+                    writes.push((export, forwarded_require(&a.right, &aliases)));
                 }
                 _ => {}
             }

@@ -138,9 +138,23 @@ fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
                     "cjs-relay-all.test.ts",
                     "cjs-relay-chain.test.ts",
                     "cjs-relay-member.test.ts",
-                    "cjs-relay-named.test.ts"
+                    "cjs-relay-named.test.ts",
+                    "cjs-replace-pick.test.ts"
                 ]),
                 "{report:#}"
+            );
+            let local = changed("replace/banner.cjs");
+            assert_eq!(
+                selected(&local),
+                json!([
+                    "cjs-replace-detached.test.ts",
+                    "cjs-replace-named.test.ts",
+                    "cjs-replace-override.test.ts",
+                    "cjs-replace-property.test.ts",
+                    "cjs-replace-reset.test.ts",
+                    "cjs-replace-whole.test.ts"
+                ]),
+                "{local:#}"
             );
             let relay = changed("relay/banner.cjs");
             assert_eq!(selected(&relay), json!([]), "{relay:#}");

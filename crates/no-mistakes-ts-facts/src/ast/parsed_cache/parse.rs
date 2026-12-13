@@ -1,6 +1,10 @@
 use super::*;
 use anyhow::Context;
 
+/// OXC's `new_target_outside_function` diagnostic carries no structured code, so
+/// the sibling test pins this exact text against parser upgrades.
+const UNEXPECTED_NEW_TARGET_DIAGNOSTIC: &str = "Unexpected new.target expression";
+
 /// Whether the regular file-backed parser uses exactly the legacy
 /// `extract_symbols_at_path` source type for `path`.
 pub fn legacy_symbols_share_standard_parse(path: &Path) -> bool {
@@ -84,7 +88,7 @@ fn parse_with_source_type<'a>(
         && parsed
             .diagnostics
             .iter()
-            .all(|error| error.message == "Unexpected new.target expression")
+            .all(|error| error.message == UNEXPECTED_NEW_TARGET_DIAGNOSTIC)
     {
         return parse(owner.source_type.with_commonjs(true));
     }
@@ -110,3 +114,7 @@ fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "parse_tests.rs"]
+mod tests;

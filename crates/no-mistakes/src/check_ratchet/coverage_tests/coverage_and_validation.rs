@@ -186,13 +186,9 @@ fn live_catalog_mode_preserves_saved_json_catalog_allowances() {
     let mut offline = BaselineCoverage::planned(root, &config, &offline_plan).unwrap();
     assert!(offline.checked(&entry));
 
+    offline.set_live_catalog(false);
+    assert!(offline.checked(&entry));
+
     offline.set_live_catalog(true);
     assert!(!offline.checked(&entry));
-
-    let live_plan = CheckFactPlan {
-        postgres_live_catalog: true,
-        ..offline_plan
-    };
-    let live = BaselineCoverage::planned(root, &config, &live_plan).unwrap();
-    assert!(!live.checked(&entry));
 }

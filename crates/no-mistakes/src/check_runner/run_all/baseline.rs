@@ -163,6 +163,7 @@ pub(super) fn finalize(
     })?;
     results.incomplete.extend(inputs.session.check_failures());
     coverage.set_runner_directory_covered(inputs.session.runner_bare_required_covered());
+    coverage.set_live_catalog(inputs.live_catalog);
     coverage.resolve_legacy_ownerless(
         inputs.config,
         inputs.facts,

@@ -125,9 +125,6 @@ pub struct CheckFactPlan {
     pub embedded_sql_rule_ids: crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScans,
     /// Repository-relative schema snapshots loaded once at the request boundary.
     pub postgres_schema_catalog_paths: Vec<String>,
-    /// Live database evidence overrides saved JSON schema catalogs for catalog rules.
-    #[doc(hidden)]
-    pub postgres_live_catalog: bool,
     pub postgres_dml: bool,
     /// Demand concrete alternatives for rules that retain legacy direct SQL handling.
     pub postgres_variants: bool,

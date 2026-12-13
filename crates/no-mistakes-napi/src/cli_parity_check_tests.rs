@@ -244,3 +244,63 @@ fn check_legacy_ownerless_recovery_matches_standalone_and_batched_analyze_projec
         );
     }
 }
+
+#[test]
+fn check_mixed_live_and_offline_batch_preserves_offline_catalog_coverage() {
+    let root = no_mistakes_invocation::RepoPath::resolve_native_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        std::path::Path::new(
+            "../../test-cases/check-baseline/partial-coverage-preservation/mixed-live-offline-catalog",
+        ),
+    );
+    let standalone: Value = serde_json::from_str(
+        &check_json_impl(test_json_arg(json!({"root": root}).to_string())).unwrap(),
+    )
+    .unwrap();
+    let stale_kinds: Vec<_> = standalone["baselineRatchet"]["stale"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        stale_kinds,
+        vec![
+            "advisory:postgres-required-comments",
+            "advisory:postgres-table-shape",
+        ],
+        "{standalone}"
+    );
+
+    const CONNECTION_ENV: &str = "NO_MISTAKES_TEST_POSTGRES_URL";
+    if std::env::var_os(CONNECTION_ENV).is_none() {
+        assert!(
+            std::env::var_os("CI").is_none(),
+            "CI must provide {CONNECTION_ENV}"
+        );
+        return;
+    }
+    let batch: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({
+                "root": root,
+                "reports": [
+                    {"type": "check"},
+                    {"type": "check", "connectionEnv": CONNECTION_ENV}
+                ]
+            })
+            .to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        batch["reports"][0]["result"], standalone,
+        "offline report in a mixed live/offline batch must match standalone offline catalog coverage: {batch}"
+    );
+    assert_eq!(
+        batch["reports"][1]["result"]["baselineRatchet"]["stale"],
+        json!([]),
+        "live report in a mixed batch must preserve saved JSON-catalog allowances: {batch}"
+    );
+}

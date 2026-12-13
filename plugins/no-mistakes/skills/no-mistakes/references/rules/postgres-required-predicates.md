@@ -264,7 +264,7 @@ their existing scopes.
 
 ### Executor SQL built by helpers
 
-
+[How helper-built SQL affects predicate checks](postgres-required-predicates-helpers.md)
 
 ## Valid example
 

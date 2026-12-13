@@ -16,7 +16,59 @@
     "kind": "pure"
   },
   {
+    "doc": "docs/node-api/agent-defaults.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/analysis-scope.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/check-verdicts.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/effect-alternatives.md",
+    "kind": "pure"
+  },
+  {
     "doc": "docs/node-api/getting-started.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/invocation.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/planning-and-graphs.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/postgres-catalog.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/postgres-extraction.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/progress.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/resolution-and-workflows.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/runner-deadlines.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/test-selection.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/typescript-modules.md",
     "kind": "pure"
   },
   {

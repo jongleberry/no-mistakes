@@ -48,7 +48,7 @@ shallow clone missing the merge base, a non-repository root, or a Git exit
 failure. The rejection message embeds a stable, greppable diagnostic code
 (`git-not-a-repository`, `git-merge-base-unavailable`, `git-shallow-history`,
 `git-exit-failure`, `git-malformed-output`) matching the CLI's stderr —
-see `docs/cli/tests-plan.md`.
+see [test planning](../cli/tests-plan.md).
 
 When a changed package manifest, lockfile, or .NET dependency input has no
 baseline (`package-manifest-no-baseline`, `lockfile-no-baseline`, or

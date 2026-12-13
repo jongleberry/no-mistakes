@@ -262,6 +262,8 @@ asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
 ### Unanalyzable SQL
 
+[How dynamic SQL affects OFFSET findings](postgres-no-offset-dynamic.md)
+
 ## Options and defaults
 
 `unanalyzableSql: advise` reports residual uncertainty in non-failing advisories.
@@ -289,6 +291,8 @@ executor sites with unresolved checks.
 message.
 
 ### Executor configuration
+
+[Executor selection and configuration](postgres-no-offset-executors.md)
 
 ## Valid example
 

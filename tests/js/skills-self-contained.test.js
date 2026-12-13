@@ -137,6 +137,59 @@ test("skill markdown only references documents inside its own skill directory", 
   );
 });
 
+const references = join(pluginsDir, "no-mistakes/skills/no-mistakes/references");
+
+test("bundled references keep content or subsections under each heading", () => {
+  const { fromMarkdown } = require("mdast-util-from-markdown");
+  const empty = [];
+  for (const file of walkMarkdown(references)) {
+    const nodes = fromMarkdown(readFileSync(file, "utf8")).children.filter(
+      (node) => node.type !== "html",
+    );
+    for (const [index, node] of nodes.entries()) {
+      if (node.type !== "heading") continue;
+      const next = nodes[index + 1];
+      if (!next || (next.type === "heading" && next.depth <= node.depth)) {
+        empty.push(`${relative(references, file)}:${node.position.start.line}`);
+      }
+    }
+  }
+  assert.deepEqual(empty, [], "empty reference sections");
+});
+
+test("the bundled Node guide links every topic and retains section pointers", () => {
+  const { fromMarkdown } = require("mdast-util-from-markdown");
+  const guide = readFileSync(join(references, "docs/node-api.md"), "utf8");
+  const nodes = fromMarkdown(guide).children;
+  const topics = readdirSync(join(repoRoot, "docs/node-api")).filter((file) =>
+    file.endsWith(".md"),
+  );
+  for (const topic of topics) {
+    assert.ok(guide.includes(`](node-api/${topic})`), topic);
+  }
+  for (const [title, topic] of [
+    ["Invocation Lock And Timeouts", "invocation"],
+    ["Agent Defaults", "agent-defaults"],
+    ["Selected TypeScript and JavaScript module facts", "typescript-modules"],
+    ["Declared runner config deadlines", "runner-deadlines"],
+    ["Live phase progress", "progress"],
+    ["Effect alternatives", "effect-alternatives"],
+  ]) {
+    const index = nodes.findIndex(
+      (node) => node.type === "heading" && node.children[0]?.value === title,
+    );
+    assert.notEqual(index, -1, title);
+    const paragraph = nodes[index + 1];
+    assert.ok(
+      paragraph?.type === "paragraph" &&
+        paragraph.children.some(
+          (child) => child.type === "link" && child.url === `node-api/${topic}.md`,
+        ),
+      title,
+    );
+  }
+});
+
 function repositoryLinks(content) {
   const links = [];
   for (const [, href] of content.matchAll(/\]\((https?:\/\/[^)\s]+)/gi)) {

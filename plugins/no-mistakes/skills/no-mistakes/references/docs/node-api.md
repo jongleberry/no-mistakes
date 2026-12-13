@@ -284,11 +284,22 @@ const { analyzeProject } = require("no-mistakes");
 ```
 
 - [Getting started](node-api/getting-started.md)
+- [PostgreSQL executor extraction](node-api/postgres-extraction.md)
 - Local `const` wrappers that directly forward their parameters to a configured
   PostgreSQL executor are resolved by `check()`, `analyzeProject()`, and
   `extractExecutedPostgresSql()` using the shared executor binding proof.
-- Check SQL verdicts: per-obligation proof ledger and residual advice grouped per executor call/application
-- Effect alternatives: retained possible receiver targets and physical call matches
+- [Check SQL verdicts](node-api/check-verdicts.md): per-obligation proof ledger and residual advice grouped per executor call/application
+- [PostgreSQL catalog generation](node-api/postgres-catalog.md)
+- [Planning and graph APIs](node-api/planning-and-graphs.md)
+- [Test selection](node-api/test-selection.md)
+- [Analysis scope and shared facts](node-api/analysis-scope.md)
+- [Resolution and workflow APIs](node-api/resolution-and-workflows.md)
+- [Invocation Lock And Timeouts](node-api/invocation.md)
+- [Agent Defaults](node-api/agent-defaults.md)
+- [Selected TypeScript and JavaScript module facts](node-api/typescript-modules.md)
+- [Declared runner config deadlines](node-api/runner-deadlines.md)
+- [Live phase progress](node-api/progress.md)
+- [Effect alternatives](node-api/effect-alternatives.md): retained possible receiver targets and physical call matches
 
 ## CLI Mapping
 
@@ -404,7 +415,9 @@ For `postgres-object-naming`, both APIs can report unused table-only
 are known. Patterns covering enums still require a known enum inventory.
 
 `check(options)` and check reports in `analyzeProject()` accept the same
-`effort: "low" | "max"` option as CLI `--effort`.
+`effort: "low" | "max"` option as CLI `--effort`. See
+[check options](node-api/check-verdicts.md) for precedence and fallback
+warnings.
 
 `check(options)` and check reports in `analyzeProject()` use the same Rust
 source rules and configuration path validation as CLI `check`. Findings from
@@ -798,7 +811,7 @@ TypeScript `@deprecated` annotation.
 | `analyzeProject` | `analyzeProject(options)` supports `connectionEnv`, `catalogConflicts`, and `catalogConflictTreatment` on each `type: "check"` report request; import `AnalyzeProjectReportType` for report `type` instead of indexing `AnalyzeProjectReportRequest['type']` |
 | `writePlanningImpactArtifacts` | `writePlanningImpactArtifacts(options)` |
 | `callSites` | `callSites(options)` |
-| `check` | Async `check(options)` uses `checkJson` for configured rules; optional `connectionEnv`, `catalogConflicts`, and `catalogConflictTreatment` select PostgreSQL schema supplements. This includes `test-no-duplicate-bodies`, `queue-no-enqueue-in-transaction`, `playwright-no-serial` and `test-no-retries`. With a complete inventory, a missing in-scope literal include for `test-no-duplicate-bodies` rejects both direct and aggregate checks. Reports may include `CheckReport.incomplete` (`CheckFailure[]`) and `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`). SQL-looking member queries that lack executor proof appear in `unprovenMemberQuerySites` (`UnprovenMemberQuerySite[]`). |
+| `check` | Async `check(options)` uses `checkJson` for configured rules; optional `connectionEnv`, `catalogConflicts`, and `catalogConflictTreatment` select [PostgreSQL schema supplements](node-api/postgres-catalog.md#schema-supplements-for-checks). This includes `test-no-duplicate-bodies`, `queue-no-enqueue-in-transaction`, `playwright-no-serial` and `test-no-retries`. With a complete inventory, a missing in-scope literal include for `test-no-duplicate-bodies` rejects both direct and aggregate checks. Reports may include `CheckReport.incomplete` (`CheckFailure[]`) and `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`). SQL-looking member queries that lack executor proof appear in `unprovenMemberQuerySites` (`UnprovenMemberQuerySite[]`). |
 | `writeCheckBaseline` | `writeCheckBaseline(options)` (`WriteCheckBaselineOptions`, optional `allowGrowth`) uses `writeCheckBaselineJson` and returns `CheckReport` (with optional `CheckBaselineReport.growth: CheckBaselineGrowth[]`). |
 | `ciEnv` | `ciEnv(options)` |
 | `ciImpact` | `ciImpact(options)` |
@@ -883,31 +896,31 @@ and fingerprint audits still require schema evidence without one. Other
 uncertainty handling uses the rule's `report` behavior for `error`. See
 [PostgreSQL schema replay](configuration/README.md#postgresql-schema-replay).
 
-
+See [PostgreSQL catalog generation](node-api/postgres-catalog.md).
 
 ## Invocation Lock And Timeouts
 
-
+See [Invocation Lock And Timeouts](node-api/invocation.md).
 
 ## Agent Defaults
 
-
+See [Agent Defaults](node-api/agent-defaults.md).
 
 ### Selected TypeScript and JavaScript module facts
 
-
+See [Selected TypeScript and JavaScript module facts](node-api/typescript-modules.md).
 
 ### Declared runner config deadlines
 
-
+See [Declared runner config deadlines](node-api/runner-deadlines.md).
 
 ## Live phase progress
 
-
+See [Live phase progress](node-api/progress.md).
 
 ### Effect alternatives
 
-
+See [Effect alternatives](node-api/effect-alternatives.md).
 
 `check()` and `analyzeProject()` also honor low effort for
 [`postgres-no-unbounded-sql-identifier`](../rules/postgres-no-unbounded-sql-identifier.md#effort).
@@ -1508,7 +1521,8 @@ catalog rule maps `check` to the existing async `check()` runtime export and
 are exported from `no-mistakes`. Both reports use the selected migrations to
 resolve domain casts on CHECK expressions, including type absence in a schema
 created unconditionally during replay. Validating a deferred CHECK that can call a
-routine invalidates that evidence for later casts.
+routine invalidates that evidence for later casts. See
+[catalog checks](node-api/postgres-catalog.md).
 
 The [`postgres-polymorphic-target`](../rules/postgres-polymorphic-target.md)
 catalog rule runs through async `check()` and `analyzeProject()` check reports;

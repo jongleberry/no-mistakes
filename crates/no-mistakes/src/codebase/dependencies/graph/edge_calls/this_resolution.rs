@@ -20,7 +20,7 @@ impl CallableFileIndex {
         let start = if receiver == "super" {
             self.unique_class_binding_named(class.local_base.as_deref()?)?
         } else if !caller_is_static {
-            self.inherited_receiver(class, caller?).unwrap_or(class)
+            self.inherited_receiver(class, member).unwrap_or(class)
         } else {
             class
         };

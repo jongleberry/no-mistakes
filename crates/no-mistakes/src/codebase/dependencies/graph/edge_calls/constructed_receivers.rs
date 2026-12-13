@@ -26,15 +26,13 @@ fn constructed_receivers(
             continue;
         };
         if let Some((child, _)) = class_base_owner(call) {
-            // Other modules can subclass a publicly exported base.
-            if exported.contains(call.callee.as_str()) {
-                continue;
-            }
+            // Keep ancestry even for exported classes. A public intermediate
+            // class cannot prove a closed hierarchy for its own parent.
             children
                 .entry(*id)
                 .and_modify(|only| *only = None)
-                .or_insert(Some(child));
-        } else if !call.is_callback {
+                .or_insert_with(|| (!exported.contains(call.callee.as_str())).then_some(child));
+        } else if !call.is_callback && !exported.contains(call.callee.as_str()) {
             constructed.insert(*id, (scope, call.callee.as_str()));
         }
     }
@@ -52,15 +50,12 @@ impl CallableFileIndex {
     fn inherited_receiver(
         &self,
         owner: &ClassBindingTarget,
-        caller: &str,
+        member: &str,
     ) -> Option<&ClassBindingTarget> {
         let (scope, name) = owner.receiver.as_deref()?;
         let child = scoped_name(&self.class_bindings, *scope, name)?;
-        let (_, method) = caller.rsplit_once('/')?;
-        // A subclass calling super from its own override does not establish
-        // that an arbitrary base method is inherited.
-        self.instance_member_id(child, method)
-            .is_none()
-            .then_some(child)
+        // A super call preserves the receiver even if the caller was overridden.
+        // Only an instance override can replace the lexical target.
+        self.instance_member_id(child, member).map(|_| child)
     }
 }

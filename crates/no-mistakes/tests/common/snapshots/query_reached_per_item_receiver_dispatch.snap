@@ -28,6 +28,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) this.read()",
           "target": "storage: Shared/run → Shared/read → write"
+        },
+        {
+          "file": "controls.mts",
+          "import": "this.read",
+          "line": 34,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Ancestor/run → Ancestor/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Ancestor/run → Ancestor/read → write"
+        },
+        {
+          "file": "controls.mts",
+          "import": "this.read",
+          "line": 45,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Instance/run → Instance/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) this.read()",
+          "target": "storage: Instance/run → Instance/read → write"
         }
       ],
       "warnings": []

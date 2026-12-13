@@ -11,8 +11,8 @@ The rule uses prepared TypeScript/JavaScript facts and the canonical call graph.
 language frontends named below. Omitting `languages` leaves the check
 TypeScript-only.
 
-An inherited loop can call a different method on each receiver. When a local
-abstract class has one directly constructed subclass and no further subclasses,
+An inherited loop can call a different method on each receiver. When a non-exported
+abstract class has one directly constructed, non-exported subclass and no further subclasses,
 the loop follows the override on that receiver. For example, a cached
 `read()` skips the base method's default argument and body. An override
 calling `super.read()` still reaches both, including a query in the default.

@@ -14,8 +14,8 @@ targets. See [live repository scans](rules/test-no-live-repository-scan.md).
 CommonJS binding facts remain separate from ES-import facts until call indexing,
 so other checks retain their distinct `require` and static-import projections.
 
-Instance calls in inherited methods use the constructed receiver when a local
-abstract class has one direct subclass, that subclass has no descendants, and
+Instance calls in inherited methods use the constructed receiver when a non-exported
+abstract class has one non-exported direct subclass, that subclass has no descendants, and
 a direct construction identifies it. A `super.method()` call starts lookup at
 the declaring class’s local base. Both paths use the existing call edges.
 

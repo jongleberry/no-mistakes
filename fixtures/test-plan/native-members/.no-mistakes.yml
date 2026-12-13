@@ -1,0 +1,18 @@
+tests:
+  swift:
+    packages: ["."]
+  dotnet:
+    projects:
+      outer:
+        project: checks/Outer.csproj
+        test: true
+      inner:
+        project: checks/inner/Inner.csproj
+        test: true
+testPlan:
+  swift:
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: dependencies

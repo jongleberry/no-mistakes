@@ -43,7 +43,7 @@ fn target_index_prefers_the_deepest_matching_target_root() {
         ]),
     };
 
-    let index = target_index(&[package], std::slice::from_ref(&file));
+    let index = target_index(&mut [package], std::slice::from_ref(&file));
 
     assert_eq!(
         index.get(&file).map(|(name, _)| name.as_str()),
@@ -79,7 +79,7 @@ fn target_index_keeps_a_deeper_root_when_a_later_root_is_shallower() {
         ]),
     };
 
-    let index = target_index(&[package], std::slice::from_ref(&deep));
+    let index = target_index(&mut [package], std::slice::from_ref(&deep));
 
     assert_eq!(index.get(&deep).map(|(name, _)| name.as_str()), Some("Aaa"));
 }

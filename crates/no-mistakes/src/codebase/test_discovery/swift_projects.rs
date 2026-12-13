@@ -44,30 +44,28 @@ pub(super) fn swift_projects_from_facts(
                     .targets
                     .values()
                     .filter(|target| target.is_test)
-                    .flat_map(|target| target.roots.iter().map(move |dir| (target, dir)))
-                    .map(|(target, dir)| {
-                        let relative = crate::codebase::ts_source::relative_slash_path(root, dir);
-                        let pattern = super::literal_path_glob(&relative);
-                        // Keep the package's ownership region for conventional targets.
-                        let tests = facts.package_root.join("Tests");
-                        let scope = if dir.starts_with(&tests) {
-                            crate::codebase::ts_source::relative_slash_path(root, &tests)
-                        } else {
-                            relative
-                        };
-                        ConfigProject {
-                            config: Some(package_slash.to_string()),
-                            workspace: false,
-                            policy_name: Some(target.name.clone()),
-                            runner_project_arg: Some(target.name.clone()),
-                            scope: Some(scope),
-                            include: vec![format!("{pattern}/**/*.swift")],
-                            exclude: Vec::new(),
-                            declared_deadlines: Default::default(),
-                            matcher_warnings: Vec::new(),
-                            vitest_concurrent: false,
-                            vitest_setup: Vec::new(),
-                        }
+                    .map(|target| ConfigProject {
+                        config: Some(package_slash.to_string()),
+                        workspace: false,
+                        policy_name: Some(target.name.clone()),
+                        runner_project_arg: Some(target.name.clone()),
+                        // Membership is already resolved against the manifest,
+                        // including root targets, source lists and exclusions.
+                        scope: Some(format!("{package_slash}/Tests")),
+                        include: target
+                            .members
+                            .iter()
+                            .map(|file| {
+                                super::literal_path_glob(
+                                    &crate::codebase::ts_source::relative_slash_path(root, file),
+                                )
+                            })
+                            .collect(),
+                        exclude: Vec::new(),
+                        declared_deadlines: Default::default(),
+                        matcher_warnings: Vec::new(),
+                        vitest_concurrent: false,
+                        vitest_setup: Vec::new(),
                     })
                     .collect::<Vec<_>>()
             })

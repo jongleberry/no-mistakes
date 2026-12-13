@@ -4,6 +4,7 @@ pub(super) struct TraceChangedContext<'a> {
     pub args: &'a PlanArgs,
     pub graph: &'a DepGraph,
     pub test_filter: &'a TestFileFilter,
+    pub native_members: &'a HashSet<PathBuf>,
     pub root: &'a Path,
     pub changed_files: &'a [PathBuf],
 }
@@ -19,6 +20,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
         args,
         graph,
         test_filter,
+        native_members,
         root,
         changed_files,
     } = context;
@@ -63,10 +65,12 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            continue;
+            // Native compile members can also supply helpers to other tests.
+            if !native_members.contains(changed) {
+                continue;
+            }
         }
 
-        // Otherwise, run BFS path finder in reverse direction
         for start_node in changed_start_nodes(graph, changed, args.include_symbols) {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);

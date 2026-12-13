@@ -2,6 +2,8 @@ mod manifest;
 mod resolved;
 pub(crate) mod scanner;
 mod source;
+mod target_membership;
+use target_membership::target_index;
 
 use crate::invocation::check_timeout;
 use no_mistakes_invocation::RepoPath;
@@ -35,6 +37,9 @@ pub(crate) struct SwiftTargetFacts {
     pub dependencies: Vec<String>,
     pub product_packages: BTreeMap<String, String>,
     pub roots: Vec<PathBuf>,
+    pub sources: Option<Vec<PathBuf>>,
+    pub exclude: Vec<PathBuf>,
+    pub members: Vec<PathBuf>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -77,7 +82,7 @@ pub(crate) fn collect_swift_facts_with_sources(
     if packages.is_empty() {
         return SwiftFactMap::default();
     }
-    let package_facts: Vec<SwiftPackageFacts> = packages
+    let mut package_facts: Vec<SwiftPackageFacts> = packages
         .iter()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
         .filter_map(|package| parse_package(root, package, sources))
@@ -98,7 +103,7 @@ pub(crate) fn collect_swift_facts_with_sources(
         .cloned()
         .collect();
 
-    let target_by_file = target_index(&package_facts, &swift_files);
+    let target_by_file = target_index(&mut package_facts, &swift_files);
     let mut parsed: Vec<(PathBuf, Option<SwiftFileFacts>)> = swift_files
         .par_iter()
         .map(|path| {
@@ -165,32 +170,6 @@ fn parse_package(
         products: parse_manifest_products(&source),
         targets,
     })
-}
-
-fn target_index(
-    packages: &[SwiftPackageFacts],
-    swift_files: &[PathBuf],
-) -> HashMap<PathBuf, (String, bool)> {
-    let mut index = HashMap::new();
-    for file in swift_files.iter().take_while(|_| check_timeout().is_ok()) {
-        let mut best: Option<(&String, usize, bool)> = None;
-        for package in packages {
-            for (name, target) in &package.targets {
-                for root in &target.roots {
-                    if file.starts_with(root) {
-                        let depth = root.components().count();
-                        if best.is_none_or(|(_, best_depth, _)| depth > best_depth) {
-                            best = Some((name, depth, target.is_test));
-                        }
-                    }
-                }
-            }
-        }
-        if let Some((name, _, is_test)) = best {
-            index.insert(file.clone(), (name.clone(), is_test));
-        }
-    }
-    index
 }
 
 #[cfg(any(test, feature = "test-instrumentation"))]

@@ -24,6 +24,9 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
                 dependencies,
                 product_packages,
                 roots: vec![root],
+                sources: source_paths(call.body, "sources"),
+                exclude: source_paths(call.body, "exclude").unwrap_or_default(),
+                members: Vec::new(),
             })
         })
         .collect()
@@ -100,4 +103,29 @@ pub(crate) fn parse_local_package_bindings(
         }
     }
     paths
+}
+
+// Only narrow membership for fully literal Swift arrays. A computed list
+// cannot establish that an otherwise eligible source is absent.
+fn source_paths(body: &str, label: &str) -> Option<Vec<std::path::PathBuf>> {
+    let array = labeled_array_body(body, label)?;
+    let mut paths = Vec::new();
+    let mut scanner = Scanner::new(array);
+    while let Some(index) = scanner.next_code_index() {
+        match array.as_bytes()[index] {
+            b'"' => {
+                let (value, _) = super::super::scanner::read_quoted_string(array, index)?;
+                if value.contains('\\') {
+                    return None;
+                }
+                paths.push(crate::codebase::ts_resolver::normalize_path(
+                    std::path::Path::new(&value),
+                ));
+            }
+            b',' => {}
+            byte if byte.is_ascii_whitespace() => {}
+            _ => return None,
+        }
+    }
+    Some(paths)
 }

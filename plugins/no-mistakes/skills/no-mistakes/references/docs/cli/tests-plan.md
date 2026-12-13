@@ -442,9 +442,10 @@ A native test target can contain helpers alongside runnable tests. JSON marks
 a selected helper with `kind: "support"` so a consumer can skip it when
 assembling class filters. The file still counts toward selection limits and
 retains its reasons and execution targets, including when changed directly.
-A direct match can also lead to dependent tests, such as the other file of
-a partial test class. Swift discovery uses the declared test target path
-when a manifest overrides the default directory.
+Both plain and framework-specific plans trace a direct native match to
+dependent files, such as the other half of a partial test class. Swift
+discovery uses the manifest target root, including the repository root,
+and honors literal `sources` and `exclude` lists.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays
@@ -452,7 +453,9 @@ unmarked because its XCTest base can live in another file.
 The .NET check recognizes test methods with xUnit, NUnit
 or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMethod]`.
 Without explicit includes, .NET discovery keeps every compile member of
-the configured test project, including linked helpers. Adding a recognized
+the configured test project, including linked helpers. A direct edit to a
+shared helper selects each compiling test project even when their directories
+are nested. Adding a recognized
 test method never removes a sibling file from discovery. Explicit includes
 and exclusions still control the configured scope.
 When MSBuild is unavailable, static discovery applies compile item includes

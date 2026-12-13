@@ -95,7 +95,13 @@ fn collect_projects(
             workspace: false,
             policy_name: Some(configured_project.name.clone()),
             runner_project_arg: Some(project_facts.root_namespace.clone()),
-            scope: project_scope(root, &project_path),
+            // Exact compile memberships are authoritative even when two
+            // project directories nest. Only glob policies use precedence.
+            scope: if configured_project.include.is_empty() {
+                None
+            } else {
+                project_scope(root, &project_path)
+            },
             include: project_includes(root, &facts, &configured_project, &project_path),
             exclude: prefix_globs(root, root, &configured_project.exclude),
             declared_deadlines: Default::default(),

@@ -294,7 +294,8 @@ Swift test plans are configured under `testPlan.swift` and support `direct`,
 Swift plans reject it with a framework-specific error.
 `tests.swift.packages` provides the explicit package roots used for
 source-graph targeting. Test target paths declared in the package manifest
-include support files alongside runnable tests.
+include support files alongside runnable tests. Literal `sources` and
+`exclude` arrays narrow the target’s source membership.
 
 ```yaml
 test_plan:

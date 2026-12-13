@@ -57,7 +57,7 @@ fn generate_plan_with_prepared_inner(
         crate::perf_trace::trace("tests_plan.discovery", || -> Result<_> {
             let test_filter = prepared.test_filter().clone();
             let all_test_files = global_config::discover_all_tests_from_prepared(prepared);
-            let mut native_test_set: HashSet<PathBuf> = all_test_files.iter().cloned().collect();
+            let mut native_test_set = HashSet::new();
             for framework in [super::TestFramework::Swift, super::TestFramework::Dotnet] {
                 native_test_set.extend(prepared.discover_tests(framework)?.tests);
             }
@@ -65,9 +65,11 @@ fn generate_plan_with_prepared_inner(
         })?;
     let (mut selected_map, mut warnings, mut warnings_seen, native_semantic_seeds) =
         crate::perf_trace::trace("tests_plan.select", || {
+            let mut seed_files = native_test_set.clone();
+            seed_files.extend(all_test_files.iter().cloned());
             let native_semantic_seeds =
                 crate::tests::configured_plan::native_semantic_seeds::native_semantic_seed_candidates(
-                    root, prepared, graph, &native_test_set, None,
+                    root, prepared, graph, &seed_files, None,
                 );
             let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
             let mut warnings = prepared.tsconfig_warnings();
@@ -79,6 +81,7 @@ fn generate_plan_with_prepared_inner(
                     args,
                     graph,
                     test_filter: &test_filter,
+                    native_members: &native_test_set,
                     root,
                     changed_files: &changed_files,
                 },

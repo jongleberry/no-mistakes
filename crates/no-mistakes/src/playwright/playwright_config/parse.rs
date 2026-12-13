@@ -1,3 +1,4 @@
+mod recovery;
 use super::ast_nav::projects_line;
 use super::ast_nav::{default_export_object, project_objects, top_level_object_bindings};
 use super::merge::{merge_project, parse_options};
@@ -175,17 +176,14 @@ fn parse_program_partial(
             config_dir,
             &mut root_options,
         )?;
-        if complete && (!recovered.is_empty() || !root_options.directory_unknown) {
-            failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
-        }
-        // Runner resolution visits the whole list in source order, including
-        // literals. Matching by name and globs would collapse distinct regexes.
-        if complete || !recovered.is_empty() {
-            projects = recovered;
-        }
-        if projects.is_empty() && !root_options.directory_unknown && complete {
-            projects.push(merge_project(config_dir, &root_options, None));
-        }
+        recovery::apply(
+            config_dir,
+            &root_options,
+            &mut projects,
+            &mut failures,
+            recovered,
+            complete,
+        );
     }
     Ok((
         PlaywrightConfig {

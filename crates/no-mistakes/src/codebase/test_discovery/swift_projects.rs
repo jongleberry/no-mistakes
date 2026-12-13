@@ -1,3 +1,4 @@
+use crate::codebase::ts_source::relative_slash_path;
 mod override_files;
 use crate::config::v2::schema::{NoMistakesConfig, TestProjectPolicy};
 use crate::integration_tests::project_config::prefix_globs;
@@ -42,27 +43,26 @@ pub(super) fn swift_projects_from_facts(
             })
             .map(|pkg| {
                 let complete = !pkg.targets.values().any(|t| t.is_test && t.guessed_root);
-                pkg.targets
+                let entries = pkg
+                    .targets
                     .values()
                     .filter(|target| target.is_test)
                     .map(|target| {
-                        let mut project = ConfigProject {
+                        let project = ConfigProject {
                             config: Some(package_slash.to_string()),
                             workspace: false,
                             policy_name: Some(target.name.clone()),
                             runner_project_arg: Some(target.name.clone()),
-                            scope: target.roots.first().filter(|_| complete).map(|dir| {
-                                crate::codebase::ts_source::relative_slash_path(root, dir)
-                            }),
+                            scope: target
+                                .roots
+                                .first()
+                                .filter(|_| complete)
+                                .map(|dir| relative_slash_path(root, dir)),
                             include: target
                                 .members
                                 .iter()
                                 .map(|file| {
-                                    super::literal_path_glob(
-                                        &crate::codebase::ts_source::relative_slash_path(
-                                            root, file,
-                                        ),
-                                    )
+                                    super::literal_path_glob(&relative_slash_path(root, file))
                                 })
                                 .collect(),
                             exclude: super::filters::swift_exclusions(root, target),
@@ -71,10 +71,10 @@ pub(super) fn swift_projects_from_facts(
                             vitest_concurrent: false,
                             vitest_setup: Vec::new(),
                         };
-                        override_files::configure(root, config, facts, pkg, target, &mut project);
-                        project
+                        (target, project)
                     })
-                    .collect::<Vec<_>>()
+                    .collect::<Vec<_>>();
+                override_files::configure(root, config, facts, pkg, entries)
             })
             .unwrap_or_default();
         if package_projects.is_empty() {

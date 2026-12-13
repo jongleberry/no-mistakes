@@ -165,6 +165,9 @@ fn swift_manifest_membership_precedes_conventions_and_inferred_owners() {
     for (path, expected) in [
         ("dial/Tests/DialChecks/Helper.swift", vec!["DialChecks"]),
         ("echo/Other/Tests/Extra/Active.swift", vec!["Extra"]),
+        ("echo/Tests/Local/Remote.swift", vec!["Remote"]),
+        ("echo/Tests/Spare/Spare.swift", vec!["Local"]),
+        ("echo/Tests/Remote/Local.swift", vec!["Local"]),
         ("dial/Tests/Extras/Smoke.swift", vec!["Main"]),
         ("dial/Checks/Beta.swift", vec!["BetaChecks"]),
         (

@@ -2,9 +2,13 @@ tests:
   swift:
     packages: ["dial", "echo"]
     projects:
+      Local:
+        include: ["echo/Tests/Remote/**/*.swift", "echo/Tests/Spare/**/*.swift"]
+      Remote:
+        include: ["echo/Tests/Local/**/*.swift"]
       Extra:
-        include: ["echo/Other/**/*.swift"]
-        exclude: ["**/Skipped.swift"]
+        include: ["echo/Other/Tests/Extra/Active.swift"]
+        exclude: ["echo/Other/Tests/Extra/Skipped.swift"]
       ClockChecks:
         include: ["dial/Cases/**/*.swift"]
         exclude: ["**/Regression.swift"]

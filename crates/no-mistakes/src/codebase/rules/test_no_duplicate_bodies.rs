@@ -61,14 +61,12 @@ pub(super) fn check_prepared(
     let identities = facts
         .filter(|_| defer_suppression && config.rule_is_advisory(RULE_ID))
         .and_then(|facts| facts.duplicate_body_identities.as_deref());
-    let mut applications = facts
-        .and_then(|facts| facts.test_body_selection.as_ref())
-        .map(|selection| selection.applications.iter());
+    let selection = facts.and_then(|facts| facts.test_body_selection.as_deref());
     // Dispatch candidates and the source inventory can use different path orders.
     let candidate_paths = PathMembership::new(files);
     super::run_rule_applications(config, RULE_ID, |rule| {
         let fallback;
-        let selected = if let Some(selected) = applications.as_mut().and_then(Iterator::next) {
+        let selected = if let Some(selected) = selection.and_then(|s| s.paths_for(rule)) {
             selected
         } else {
             fallback = selection::selected(root, config, rule, files, sources)?;

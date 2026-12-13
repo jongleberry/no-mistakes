@@ -4,11 +4,11 @@ use crate::config::v2::schema::RuleDef;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-/// Selections in configuration order, with a separate union for token demand.
+/// Selections by configured application, with a separate union for token demand.
 #[derive(Default)]
 pub struct TestBodySelection {
     pub paths: Arc<BTreeSet<PathBuf>>,
-    pub(super) applications: Vec<Vec<PathBuf>>,
+    applications: Vec<(RuleDef, Vec<PathBuf>)>,
 }
 
 impl TestBodySelection {
@@ -21,10 +21,31 @@ impl TestBodySelection {
         let applications = config
             .rule_applications(RULE_ID)
             .into_iter()
-            .map(|rule| selected(root, config, rule, files, sources))
+            .map(|rule| {
+                let paths = selected(root, config, rule, files, sources)?;
+                Ok((rule.clone(), paths))
+            })
             .collect::<Result<Vec<_>>>()?;
-        let paths = Arc::new(applications.iter().flatten().cloned().collect());
-        Ok(Arc::new(Self { paths, applications }))
+        let paths = Arc::new(
+            applications
+                .iter()
+                .flat_map(|(_, paths)| paths)
+                .cloned()
+                .collect(),
+        );
+        Ok(Arc::new(Self {
+            paths,
+            applications,
+        }))
+    }
+
+    // Dispatch can filter or reorder applications. Equal definitions select
+    // the same paths, even when the configuration repeats a rule verbatim.
+    pub(super) fn paths_for(&self, rule: &RuleDef) -> Option<&[PathBuf]> {
+        self.applications
+            .iter()
+            .find(|(application, _)| application == rule)
+            .map(|(_, paths)| paths.as_slice())
     }
 
     pub fn configure_plan(self: &Arc<Self>, plan: &mut CheckFactPlan) {

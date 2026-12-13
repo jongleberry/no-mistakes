@@ -37,6 +37,7 @@ test("test plan declarations require current results but accept saved legacy pla
     /planJson\?: SavedTestPlan \| string;/,
     /export interface TestsWhyOptions \{[\s\S]*plan\?: string;\n  planJson\?: SavedTestPlan \| string;/,
     /export interface TestsPlanOptionsBase \{/,
+    /environment\?: string;/,
     /export type UnresolvedTestConfig = "warn" \| "error";/,
     /unresolvedConfig\?: UnresolvedTestConfig;/,
     /export type TestsPlanOptions =/,

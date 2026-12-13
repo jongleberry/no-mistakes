@@ -79,3 +79,21 @@ pub(super) fn project_line(root_object: &oxc_ast::ast::ObjectExpression<'_>, sou
         .count() as u32
         + 1
 }
+
+impl super::Options {
+    // Validate after applying spreads: a later data property can replace a getter.
+    pub(super) fn validate_directory(&self) -> anyhow::Result<()> {
+        if let Some(path) = &self.directory_accessor {
+            let project = self
+                .name
+                .as_ref()
+                .map(|name| format!(" (project {name})"))
+                .unwrap_or_default();
+            anyhow::bail!(
+                "{}: unsupported method or accessor for testDir{project}",
+                path.display()
+            );
+        }
+        Ok(())
+    }
+}

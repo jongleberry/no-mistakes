@@ -327,3 +327,27 @@ fn playwright_initializer_mutation_keeps_known_projects_and_warns() {
     assert!(String::from_utf8_lossy(&strict.stderr)
         .contains("Cannot determine all Playwright projects"));
 }
+
+#[test]
+fn playwright_run_all_rejects_an_effective_directory_getter() {
+    let root = common::fixture("playwright-runner-directory");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--environment",
+        "all",
+        "--changed-file",
+        "tests/login.spec.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{error}");
+    assert!(output.stdout.is_empty());
+    assert!(
+        error.contains("unsupported method or accessor for testDir (project mobile)"),
+        "{error}"
+    );
+}

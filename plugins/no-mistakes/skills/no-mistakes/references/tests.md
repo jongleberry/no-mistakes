@@ -318,6 +318,10 @@ Replace factories that push into arrays or conditionally
 return different lists with a single static array. For dependency queries, look for
 `unresolved-playwright-projects` in JSON `diagnostics`.
 
+For a Playwright `unsupported method or accessor for testDir` diagnostic,
+replace the effective getter, setter, or method with a string property such
+as `testDir: "mobile"`. A run-all environment still needs this directory.
+
 For `tests impact`, a malformed or unavailable optional Vitest config does not
 block unrelated native test impact. A successfully prepared Vitest config is
 still strict: discovery errors such as invalid include patterns are returned.

@@ -83,8 +83,9 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     let (root_options, unproved_binding) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
+    root_options.validate_directory()?;
     let (project_options, complete) =
-        project_arrays::resolve(program, root_object, source, path, resolver)?;
+        graph_project_options(program, root_object, source, path, resolver)?;
     if !complete {
         let line = projects::project_line(root_object, source);
         crate::integration_tests::runner_config::record_unresolved_projects(path, line);

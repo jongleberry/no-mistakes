@@ -230,3 +230,31 @@ fn playwright_config_parser_covers_project_defaults() {
     }
     assert!(!policy_names.contains("root-spread-missing"));
 }
+
+#[test]
+fn playwright_directories_reject_only_effective_accessors() {
+    let root = fixture("directory-accessors");
+    let parse = |file: &str| {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        parse_playwright_fixture(&source, &path, &root)
+    };
+    for file in ["root.ts", "project.ts", "spread.ts"] {
+        let error = parse(file).err().expect(file).to_string();
+        assert!(
+            error.contains("unsupported method or accessor for testDir"),
+            "{error}"
+        );
+        assert_eq!(error.contains("(project mobile)"), file != "root.ts");
+    }
+    let projects = parse("restored.ts")
+        .unwrap()
+        .into_projects(&root, "restored.ts");
+    assert_eq!(
+        projects
+            .iter()
+            .map(|p| p.scope.as_deref().unwrap())
+            .collect::<Vec<_>>(),
+        ["root", "mobile", "desktop"]
+    );
+}

@@ -182,6 +182,10 @@ checks rather than silently dropping the setup mock.
 ## Playwright file matchers
 
 When `projects` is absent, the root `testDir` determines where to look for tests.
+An effective `testDir` method or accessor makes the directory unknown. Runner
+discovery rejects it at the root or on a project because falling back to the
+parent directory could assign unrelated tests to that project. A later literal
+on the same object replaces the accessor.
 A variable such as `projects: projectList` can point elsewhere. The check reports
 incomplete project selection because scanning only the root could miss those tests.
 Flow checks still run for known projects and explicit `testInclude` paths.

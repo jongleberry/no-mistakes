@@ -61,6 +61,7 @@ export interface TestsPlanOptionsBase {
    * JSON asset keys can narrow traced module-level reader exports.
    */
   includeSymbols?: boolean;
+  /** Playwright run-all environments still reject effective testDir methods and accessors. */
   environment?: string;
   limitPercent?: number;
   limitFiles?: number;

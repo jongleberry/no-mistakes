@@ -307,6 +307,10 @@ Playwright matcher fallbacks,
 default `warn` policy, downstream consumers that read `fallback_triggered`
 (such as [`impacted-checks`](impacted-checks.md) and `tests comment`) reflect
 that fallback state. `--format explain` shows the same diagnostic in the plan.
+Playwright plans reject an effective `testDir` getter, setter, or method even
+in an environment that runs all tests. That environment still needs a known
+directory to assign tests to each project.
+
 Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.
 When a nested config matches only through a fallback matcher, the plan keeps

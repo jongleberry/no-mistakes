@@ -39,6 +39,7 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         include_suppressed: false,
         include_runner_config_deadlines: false,
         write_baseline: false,
+        allow_growth: false,
         include_sql_verdicts: false,
         connection_env: None,
         catalog_conflicts: Default::default(),
@@ -89,8 +90,25 @@ fn check_baseline_write_requires_the_flag() {
 
     let default = Cli::try_parse_from(["no-mistakes", "check"]).unwrap();
     let write = Cli::try_parse_from(["no-mistakes", "check", "--write-baseline"]).unwrap();
-    assert!(matches!(default.command, Command::Check(args) if !args.write_baseline));
-    assert!(matches!(write.command, Command::Check(args) if args.write_baseline));
+    let growth =
+        Cli::try_parse_from(["no-mistakes", "check", "--write-baseline", "--allow-growth"])
+            .unwrap();
+    assert!(
+        matches!(default.command, Command::Check(args) if !args.write_baseline && !args.allow_growth)
+    );
+    assert!(
+        matches!(write.command, Command::Check(args) if args.write_baseline && !args.allow_growth)
+    );
+    assert!(
+        matches!(growth.command, Command::Check(args) if args.write_baseline && args.allow_growth)
+    );
+    let Err(rejected) = Cli::try_parse_from(["no-mistakes", "check", "--allow-growth"]) else {
+        panic!("--allow-growth must require --write-baseline");
+    };
+    assert!(
+        rejected.to_string().contains("--write-baseline"),
+        "{rejected}"
+    );
 }
 
 #[test]

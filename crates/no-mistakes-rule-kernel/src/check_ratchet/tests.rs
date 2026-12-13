@@ -299,3 +299,117 @@ fn legacy_fingerprints_match_after_exact_and_migrate_on_document() {
         vec![entry("fp-migrated", 1, &["a"]), entry("fp-new", 1, &["a"]),]
     );
 }
+
+#[test]
+fn growth_write_accepts_new_sites_prunes_stale_and_summarizes_counts() {
+    use super::{BaselineGrowth, BaselineWriteMode};
+    use std::collections::BTreeMap;
+
+    assert!(!BaselineWriteMode::ReadOnly.writes());
+    assert!(!BaselineWriteMode::ReadOnly.allows_growth());
+    assert!(BaselineWriteMode::Write.writes());
+    assert!(!BaselineWriteMode::Write.allows_growth());
+    assert!(BaselineWriteMode::WriteAllowGrowth.writes());
+    assert!(BaselineWriteMode::WriteAllowGrowth.allows_growth());
+
+    struct PartialCoverage;
+    impl Coverage for PartialCoverage {
+        fn is_complete(&self) -> bool {
+            true
+        }
+        fn retain_unchecked_profiles(&self, _: &BaselineSite, _: &mut BTreeSet<String>) {}
+        fn retain_unchecked_entry(&self, entry: &mut BaselineEntry) -> bool {
+            entry.file == "src/unchecked.ts"
+        }
+    }
+
+    let kept_fp = fingerprint(["kept"]);
+    let stale_fp = fingerprint(["stale"]);
+    let unchecked_fp = fingerprint(["unchecked"]);
+    let added_fp = fingerprint(["added"]);
+    let swapped_stale_fp = fingerprint(["swapped-stale"]);
+    let swapped_new_fp = fingerprint(["swapped-new"]);
+
+    let mk_entry = |kind: &str, file: &str, fp: &str, count: usize| BaselineEntry {
+        kind: kind.into(),
+        file: file.into(),
+        fingerprint: fp.into(),
+        count,
+        analysis_profiles: BTreeSet::new(),
+    };
+    let mk_site = |kind: &str, file: &str, fp: &str| BaselineSite {
+        diagnostic_file: None,
+        kind: kind.into(),
+        file: file.into(),
+        line: Some(1),
+        fingerprint: fp.into(),
+        legacy_fingerprints: Vec::new(),
+        exemption: None,
+        message: None,
+        analysis_profiles: BTreeSet::new(),
+    };
+
+    let previous = vec![
+        mk_entry("unanalyzable", "src/kept.ts", &kept_fp, 1),
+        mk_entry("unanalyzable", "src/stale.ts", &stale_fp, 1),
+        mk_entry("unanalyzable", "src/unchecked.ts", &unchecked_fp, 1),
+        mk_entry("unproven-query", "src/old.ts", &swapped_stale_fp, 2),
+    ];
+    let current_sites = vec![
+        mk_site("unanalyzable", "src/kept.ts", &kept_fp),
+        mk_site("unanalyzable", "src/new.ts", &added_fp),
+        mk_site("unanalyzable", "src/new.ts", &added_fp),
+        mk_site("unproven-query", "src/swapped.ts", &swapped_new_fp),
+        mk_site("unproven-query", "src/swapped.ts", &swapped_new_fp),
+    ];
+
+    let (report, unchecked) = BaselineReport::compare(
+        "baseline.json".into(),
+        previous.clone(),
+        current_sites,
+        &PartialCoverage,
+    );
+    let doc = report.document(true, unchecked);
+    validate(&doc).expect("rewritten growth document must be valid");
+    let updated = report.mark_growth_written(&previous, doc.entries, &PartialCoverage);
+    assert!(updated.baseline_updated);
+    assert!(!updated.has_failures());
+    assert!(updated.new.is_empty());
+    assert!(updated.stale.is_empty());
+    assert_eq!(updated.counts["unanalyzable"].baselined, 3);
+    assert_eq!(updated.counts["unproven-query"].baselined, 2);
+    assert_eq!(
+        updated.growth,
+        vec![
+            BaselineGrowth {
+                kind: "unanalyzable".into(),
+                previous: 3,
+                current: 4,
+                added: 2,
+                files: BTreeMap::from([("src/new.ts".into(), 2)]),
+            },
+            BaselineGrowth {
+                kind: "unproven-query".into(),
+                previous: 2,
+                current: 2,
+                added: 2,
+                files: BTreeMap::from([("src/swapped.ts".into(), 2)]),
+            },
+        ]
+    );
+
+    // Re-running growth write when there is no new debt omits growth entries.
+    let (clean, clean_unchecked) = BaselineReport::compare(
+        "baseline.json".into(),
+        vec![mk_entry("unanalyzable", "src/kept.ts", &kept_fp, 1)],
+        vec![mk_site("unanalyzable", "src/kept.ts", &kept_fp)],
+        &PartialCoverage,
+    );
+    let clean_doc = clean.document(true, clean_unchecked);
+    let clean_updated = clean.mark_growth_written(
+        &[mk_entry("unanalyzable", "src/kept.ts", &kept_fp, 1)],
+        clean_doc.entries,
+        &PartialCoverage,
+    );
+    assert!(clean_updated.growth.is_empty());
+}

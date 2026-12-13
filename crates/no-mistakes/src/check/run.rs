@@ -24,20 +24,24 @@ pub(super) fn run_selected_checks(
         || options.catalog_conflict_treatment.is_some();
     match (
         args.write_baseline,
+        args.allow_growth,
         args.effort,
         args.include_sql_verdicts,
         has_overrides,
     ) {
-        (true, _, _, _) => {
+        (true, true, _, _, _) => check_runner::write_baseline_allow_growth(
+            root, config, tsconfig, suppressed, deadlines, options,
+        ),
+        (true, false, _, _, _) => {
             check_runner::write_baseline(root, config, tsconfig, suppressed, deadlines, options)
         }
-        (false, None, false, false) => {
+        (false, _, None, false, false) => {
             check_runner::run_all_with_evidence(root, config, tsconfig, suppressed, deadlines)
         }
-        (false, None, true, false) => check_runner::run_all_with_sql_verdicts(
+        (false, _, None, true, false) => check_runner::run_all_with_sql_verdicts(
             root, config, tsconfig, suppressed, deadlines, true,
         ),
-        (false, _, _, _) => check_runner::run_all_with_options(
+        (false, _, _, _, _) => check_runner::run_all_with_options(
             root, config, tsconfig, suppressed, deadlines, options,
         ),
     }

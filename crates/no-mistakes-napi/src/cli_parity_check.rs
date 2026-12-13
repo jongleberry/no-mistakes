@@ -1,22 +1,18 @@
 pub(crate) fn check_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    run_check(options, no_mistakes::check_runner::run_all_with_options)
+    run_check(options, false)
 }
 
 pub(crate) fn write_check_baseline_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    run_check(options, no_mistakes::check_runner::write_baseline)
+    run_check(options, true)
 }
 
-type RunCheck = fn(
-    PathBuf,
-    Option<PathBuf>,
-    Option<PathBuf>,
-    bool,
-    bool,
-    no_mistakes::check_runner::AnalysisOptions,
-) -> anyhow::Result<no_mistakes::check_runner::CheckResults>;
-
-fn run_check(options: serde_json::Value, run: RunCheck) -> napi::Result<String> {
+fn run_check(options: serde_json::Value, write_baseline: bool) -> napi::Result<String> {
     let options = parse_options_value::<ProjectOptions>(options)?;
+    if !write_baseline && options.allow_growth {
+        return Err(napi::Error::from_reason(
+            "allowGrowth requires writeCheckBaseline",
+        ));
+    }
     let observer = options.timings.then(|| {
         no_mistakes::diagnostics::current()
             .unwrap_or_else(|| no_mistakes::diagnostics::InvocationObserver::new(false))
@@ -25,6 +21,11 @@ fn run_check(options: serde_json::Value, run: RunCheck) -> napi::Result<String> 
         no_mistakes::diagnostics::InvocationGuard::install(std::sync::Arc::clone(observer))
     });
     let root = resolve_project_root(options.root.as_deref()).map_err(to_napi_error)?;
+    let run = match (write_baseline, options.allow_growth) {
+        (false, _) => no_mistakes::check_runner::run_all_with_options,
+        (true, false) => no_mistakes::check_runner::write_baseline,
+        (true, true) => no_mistakes::check_runner::write_baseline_allow_growth,
+    };
     let results = run(
         root,
         options.config.map(PathBuf::from),

@@ -1,5 +1,6 @@
 use super::prepared::PreparedCheckInputs;
 use anyhow::Result;
+pub(super) use no_mistakes::check_ratchet::BaselineWriteMode;
 use no_mistakes::check_ratchet::{BaselineCoverage, BaselineRun};
 use no_mistakes::codebase::{
     analysis_session::AnalysisSession, check_facts::CheckFactPlan,
@@ -12,14 +13,14 @@ pub(super) fn load_baseline(
     root: &Path,
     prepared: &PreparedCheckInputs,
     sources: &SourceStore,
-    write: bool,
+    mode: BaselineWriteMode,
 ) -> Result<Option<BaselineRun>> {
     BaselineRun::load(
         root,
         sources,
         &prepared.visible_paths,
         prepared.config.baseline_ratchet.as_deref(),
-        write,
+        mode,
     )
 }
 

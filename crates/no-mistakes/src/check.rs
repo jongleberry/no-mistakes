@@ -55,6 +55,9 @@ pub(crate) struct CheckArgs {
     /// Create the configured check baseline or prune stale entries.
     #[arg(long)]
     pub(crate) write_baseline: bool,
+    /// Accept grown counts when rewriting an existing baseline with `--write-baseline`.
+    #[arg(long, requires = "write_baseline")]
+    pub(crate) allow_growth: bool,
     /// Read supplemental PostgreSQL schema from this environment variable.
     #[arg(long, global = true)]
     pub(crate) connection_env: Option<String>,

@@ -126,9 +126,28 @@ fn format_stale_baseline_line(entry: &no_mistakes::check_ratchet::BaselineEntry)
     }
 }
 
+fn format_growth_baseline_line(entry: &no_mistakes::check_ratchet::BaselineGrowth) -> String {
+    let files = entry
+        .files
+        .iter()
+        .map(|(file, count)| format!("{} +{count}", MarkdownCode(file)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "- Accepted baseline growth: {} +{} ({} -> {}: {files})",
+        MarkdownCode(&entry.kind),
+        entry.added,
+        entry.previous,
+        entry.current
+    )
+}
+
 pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
     if report.baseline_updated {
         diagnostic_line!("Updated check baseline {}", SafeText(&report.baseline_file));
+    }
+    for entry in &report.growth {
+        diagnostic_line!("{}", format_growth_baseline_line(entry));
     }
     for site in &report.new {
         diagnostic_line!("{}", format_new_baseline_line(site));

@@ -14,8 +14,13 @@ unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.
 Run `no-mistakes check --write-baseline --format json` to create the baseline,
 prune stale entries, or migrate legacy advisory fingerprints (upgrade every reader
 before committing a refresh; see [baseline ratchet](../configuration/baseline-ratchet.md)
-for rollout, rollback, and clean-`main` regeneration precautions). Read the `baselineRatchet` field in structured check
-output for counts and sites. New or stale debt gives exit code 1.
+for rollout, rollback, and clean-`main` regeneration precautions). Pass
+`--write-baseline --allow-growth` when a release recall gain increases active
+counts and you want to rewrite the tracked baseline in one command while
+reporting the grown counts in `baselineRatchet.growth` (and human/Markdown
+output); without `--allow-growth`, new sites still fail. Read the
+`baselineRatchet` field in structured check output for counts and sites. New or
+stale debt gives exit code 1.
 
 Configure `workflow-topology-policy.options.forbiddenActivityTypes` to ban
 explicit trigger activity types, optionally limited to named events. Findings

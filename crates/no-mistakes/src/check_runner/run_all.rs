@@ -12,8 +12,8 @@ mod entry;
 mod playwright;
 mod setup;
 pub(super) use entry::run_all_with_session_options;
-pub use entry::{run_all_with_evidence, run_all_with_options, write_baseline};
-pub use entry::{run_all_with_sql_verdicts, AnalysisOptions};
+pub use entry::{run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts};
+pub use entry::{write_baseline, write_baseline_allow_growth, AnalysisOptions};
 fn run(
     session: &Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
     root: PathBuf,
@@ -21,7 +21,7 @@ fn run(
     include_suppressed: bool,
     include_runner_config_deadlines: bool,
     options: AnalysisOptions,
-    (check_discovery_deadline, write_baseline): (fn() -> Result<()>, bool),
+    (check_discovery_deadline, write_mode): (fn() -> Result<()>, baseline::BaselineWriteMode),
 ) -> Result<CheckResults> {
     let selection = RuleSelection::parse(&options.only, &options.skip)?;
     let session = session.scoped_checks();
@@ -59,7 +59,7 @@ fn run(
         )
     });
     let sources = prepared.visible_paths.source_store_for(&root);
-    let baseline = baseline::load_baseline(&root, &prepared, &sources, write_baseline)?;
+    let baseline = baseline::load_baseline(&root, &prepared, &sources, write_mode)?;
     let mut disable_directives = PreparedDisableDirectives::prepare_with_deferred_duplicate_bodies(
         &root,
         config,

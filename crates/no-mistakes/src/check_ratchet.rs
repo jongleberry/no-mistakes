@@ -1,6 +1,7 @@
 pub(crate) use no_mistakes_rule_kernel::check_ratchet::fingerprint;
 pub use no_mistakes_rule_kernel::check_ratchet::{
-    BaselineCounts, BaselineDocument, BaselineEntry, BaselineReport, BaselineSite,
+    BaselineCounts, BaselineDocument, BaselineEntry, BaselineGrowth, BaselineReport, BaselineSite,
+    BaselineWriteMode,
 };
 
 #[doc(hidden)]

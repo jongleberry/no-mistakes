@@ -2,10 +2,12 @@
 
 mod document;
 mod entries;
+mod growth;
 
 use document::VERSION;
 pub use document::{fingerprint, fingerprint_bytes, validate};
 use entries::EntryIndex;
+pub use growth::{BaselineGrowth, BaselineWriteMode};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -75,6 +77,8 @@ pub struct BaselineReport {
     pub baselined: Vec<BaselineSite>,
     pub exempted: Vec<BaselineSite>,
     pub stale: Vec<BaselineEntry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub growth: Vec<BaselineGrowth>,
 }
 
 impl BaselineReport {

@@ -36,7 +36,7 @@ fn loaded_baseline_marks_only_observed_advisories_stale() {
         &sources,
         &visible,
         config.baseline_ratchet.as_deref(),
-        false,
+        crate::check_ratchet::BaselineWriteMode::ReadOnly,
     )
     .unwrap()
     .unwrap();
@@ -124,7 +124,7 @@ fn refuses_to_publish_a_baseline_from_incomplete_coverage() {
         &visible.source_store_for(root),
         &visible,
         config.baseline_ratchet.as_deref(),
-        true,
+        crate::check_ratchet::BaselineWriteMode::Write,
     )
     .unwrap()
     .unwrap();

@@ -88,7 +88,7 @@ impl SharedCheckContext {
             &sources,
             &self.prepared.visible_paths,
             config.baseline_ratchet.as_deref(),
-            false,
+            no_mistakes::check_ratchet::BaselineWriteMode::ReadOnly,
         )?;
         let baseline_checks_enabled = baseline.is_some()
             && (self.queues_enabled

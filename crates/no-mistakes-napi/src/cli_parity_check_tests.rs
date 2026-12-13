@@ -148,3 +148,55 @@ fn check_runtime_uuid_sibling_equality_keeps_index_uncertainty() {
         .unwrap()
         .ends_with("unobserved-runtime-index-inventory"));
 }
+
+#[test]
+fn write_check_baseline_supports_allow_growth_and_check_rejects_it() {
+    let fixtures =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline");
+    let root = no_mistakes::test_support::materialize_saved_fixture(&fixtures.join("current"));
+
+    let rejected = check_json_impl(test_json_arg(
+        json!({"root": root.path(), "allowGrowth": true}).to_string(),
+    ))
+    .unwrap_err();
+    assert!(
+        rejected
+            .reason
+            .contains("allowGrowth requires writeCheckBaseline"),
+        "{rejected}"
+    );
+
+    let default_write: Value = serde_json::from_str(
+        &write_check_baseline_json_impl(test_json_arg(json!({"root": root.path()}).to_string()))
+            .unwrap(),
+    )
+    .unwrap();
+    assert!(default_write["baselineRatchet"].get("growth").is_none());
+    assert!(!default_write["baselineRatchet"]["new"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+
+    let fresh = no_mistakes::test_support::materialize_saved_fixture(&fixtures.join("current"));
+    let grown: Value = serde_json::from_str(
+        &write_check_baseline_json_impl(test_json_arg(
+            json!({"root": fresh.path(), "allowGrowth": true}).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(grown["baselineRatchet"]["baselineUpdated"], true);
+    assert_eq!(grown["baselineRatchet"]["new"], json!([]));
+    assert_eq!(grown["baselineRatchet"]["stale"], json!([]));
+    assert_eq!(
+        grown["baselineRatchet"]["growth"].as_array().unwrap().len(),
+        3,
+        "{grown}"
+    );
+    let verified: Value = serde_json::from_str(
+        &check_json_impl(test_json_arg(json!({"root": fresh.path()}).to_string())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(verified["baselineRatchet"]["new"], json!([]));
+    assert_eq!(verified["baselineRatchet"]["stale"], json!([]));
+}

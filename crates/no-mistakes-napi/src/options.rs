@@ -26,6 +26,7 @@ pub(crate) struct ProjectOptions {
     pub(crate) include_suppressed: bool,
     pub(crate) include_runner_config_deadlines: bool,
     pub(crate) include_sql_verdicts: bool,
+    pub(crate) allow_growth: bool,
     pub(crate) connection_env: Option<String>,
     pub(crate) catalog_conflicts: Option<no_mistakes::check_runner::CatalogConflicts>,
     pub(crate) catalog_conflict_treatment:

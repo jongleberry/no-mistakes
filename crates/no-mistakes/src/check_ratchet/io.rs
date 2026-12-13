@@ -1,6 +1,6 @@
 mod coverage;
 
-use super::{BaselineCoverage, BaselineDocument, BaselineReport, BaselineSite};
+use super::{BaselineCoverage, BaselineDocument, BaselineReport, BaselineSite, BaselineWriteMode};
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use anyhow::{ensure, Context, Result};
 use no_mistakes_rule_kernel::baseline::relative_baseline_path;
@@ -11,7 +11,7 @@ pub struct BaselineRun {
     root: PathBuf,
     file: String,
     baseline: Option<BaselineDocument>,
-    write: bool,
+    mode: BaselineWriteMode,
 }
 
 impl BaselineRun {
@@ -20,11 +20,11 @@ impl BaselineRun {
         sources: &SourceStore,
         visible: &VisiblePathSnapshot,
         file: Option<&str>,
-        write: bool,
+        mode: BaselineWriteMode,
     ) -> Result<Option<Self>> {
         let Some(file) = file else {
             ensure!(
-                !write,
+                !mode.writes(),
                 "check --write-baseline requires baselineRatchet in the repository config"
             );
             return Ok(None);
@@ -42,7 +42,7 @@ impl BaselineRun {
             Some(baseline)
         } else {
             ensure!(
-                write,
+                mode.writes(),
                 "check baseline `{file}` is missing; run no-mistakes check --write-baseline"
             );
             ensure!(
@@ -60,7 +60,7 @@ impl BaselineRun {
             root: root.to_path_buf(),
             file: file.to_owned(),
             baseline,
-            write,
+            mode,
         }))
     }
 
@@ -73,23 +73,31 @@ impl BaselineRun {
         let baseline = self
             .baseline
             .map_or_else(Vec::new, |baseline| baseline.entries);
+        let previous = if existing && self.mode.allows_growth() {
+            baseline.clone()
+        } else {
+            Vec::new()
+        };
         let (mut report, unchecked) =
             BaselineReport::compare(self.file.clone(), baseline, sites, &coverage);
-        if self.write {
+        if self.mode.writes() {
             ensure!(
                 coverage.is_complete(),
                 "cannot write the check baseline without enabled checks and a complete report"
             );
-            let doc = report.document(!existing, unchecked);
+            let include_new = !existing || self.mode.allows_growth();
+            let doc = report.document(include_new, unchecked);
             validate(&doc)?;
             let relative = relative_baseline_path("baselineRatchet", "file", &self.file)?;
             let path = crate::config::resolve(&self.root, &relative);
             ensure_allowed_destination(&self.root, &path)?;
             crate::baseline_file_io::publish(&self.root, &self.file, &doc, existing)?;
-            report = if existing {
-                report.mark_refresh_written()
-            } else {
+            report = if !existing {
                 report.mark_initial_write(doc.entries, &coverage)
+            } else if self.mode.allows_growth() {
+                report.mark_growth_written(&previous, doc.entries, &coverage)
+            } else {
+                report.mark_refresh_written()
             };
         }
         Ok(report)

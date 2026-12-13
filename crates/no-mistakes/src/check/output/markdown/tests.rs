@@ -67,4 +67,15 @@ fn runner_policy_baseline_sites_and_entries_escape_markdown_and_workflow_command
     };
     let stale_line = format_stale_baseline_line(&entry);
     assert!(stale_line.contains("``.github/workflows/`stale`.yml`` (1)"));
+
+    let growth = no_mistakes::check_ratchet::BaselineGrowth {
+        kind: "advisory:github-actions-runner-policy".into(),
+        previous: 1,
+        current: 3,
+        added: 2,
+        files: std::collections::BTreeMap::from([(".github/workflows/`new`.yml".into(), 2)]),
+    };
+    let growth_line = super::format_growth_baseline_line(&growth);
+    assert!(growth_line.contains("`advisory:github-actions-runner-policy` +2 (1 -> 3:"));
+    assert!(growth_line.contains("``.github/workflows/`new`.yml`` +2"));
 }

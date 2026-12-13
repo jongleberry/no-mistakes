@@ -87,6 +87,45 @@ pub fn write_baseline(
     include_runner_config_deadlines: bool,
     options: AnalysisOptions,
 ) -> Result<CheckResults> {
+    write_baseline_mode(
+        root,
+        config_path,
+        tsconfig_path,
+        include_suppressed,
+        include_runner_config_deadlines,
+        options,
+        no_mistakes::check_ratchet::BaselineWriteMode::Write,
+    )
+}
+
+pub fn write_baseline_allow_growth(
+    root: PathBuf,
+    config_path: Option<PathBuf>,
+    tsconfig_path: Option<PathBuf>,
+    include_suppressed: bool,
+    include_runner_config_deadlines: bool,
+    options: AnalysisOptions,
+) -> Result<CheckResults> {
+    write_baseline_mode(
+        root,
+        config_path,
+        tsconfig_path,
+        include_suppressed,
+        include_runner_config_deadlines,
+        options,
+        no_mistakes::check_ratchet::BaselineWriteMode::WriteAllowGrowth,
+    )
+}
+
+fn write_baseline_mode(
+    root: PathBuf,
+    config_path: Option<PathBuf>,
+    tsconfig_path: Option<PathBuf>,
+    include_suppressed: bool,
+    include_runner_config_deadlines: bool,
+    options: AnalysisOptions,
+    mode: no_mistakes::check_ratchet::BaselineWriteMode,
+) -> Result<CheckResults> {
     let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(
         no_mistakes::diagnostics::current(),
     );
@@ -98,7 +137,7 @@ pub fn write_baseline(
             include_suppressed,
             include_runner_config_deadlines,
             options,
-            (no_mistakes::invocation::check_timeout, true),
+            (no_mistakes::invocation::check_timeout, mode),
         )
     })
 }
@@ -119,7 +158,10 @@ pub(in crate::check_runner) fn run_all_with_session_options(
         include_suppressed,
         include_runner_config_deadlines,
         options,
-        (no_mistakes::invocation::check_timeout, false),
+        (
+            no_mistakes::invocation::check_timeout,
+            no_mistakes::check_ratchet::BaselineWriteMode::ReadOnly,
+        ),
     )
 }
 

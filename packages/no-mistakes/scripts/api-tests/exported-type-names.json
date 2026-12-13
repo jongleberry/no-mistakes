@@ -48,6 +48,7 @@
   "ChangesReportMetadata",
   "CheckBaselineCounts",
   "CheckBaselineEntry",
+  "CheckBaselineGrowth",
   "CheckBaselineKind",
   "CheckBaselineReport",
   "CheckBaselineSite",
@@ -717,6 +718,7 @@
   "WorkflowTopologyPolicyOptions",
   "WorkflowTrigger",
   "WorkspaceRelativeImportAllowEntry",
+  "WriteCheckBaselineOptions",
   "WritePlanningImpactArtifactsOptions",
   "ZshReadonlyParameterOptions"
 ]

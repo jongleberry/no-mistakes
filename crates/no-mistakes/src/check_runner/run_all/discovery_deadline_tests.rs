@@ -19,7 +19,7 @@ fn expired_discovery_deadline_stops_the_check_at_that_phase() {
                 let _deadline = install_test_deadline(Duration::ZERO)?;
                 check_timeout()
             },
-            false,
+            no_mistakes::check_ratchet::BaselineWriteMode::ReadOnly,
         ),
     );
     let error = checked

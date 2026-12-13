@@ -19,11 +19,18 @@ The file path is relative to the repository root. The leading dot in
 
 ```sh
 no-mistakes check --write-baseline --format json
+no-mistakes check --write-baseline --allow-growth --format json
 no-mistakes check --format json
 ```
 
 The first write captures active debt. Subsequent writes prune stale entries and
-preserve the ceilings for entries still present. New sites still fail. A
+preserve the ceilings for entries still present. New sites still fail unless
+you opt in with `--write-baseline --allow-growth`, which rewrites the tracked
+baseline to the current counts (including increases from a recall gain) and
+reports each grown kind with its previous count, current count, added count,
+and per-file additions. `--allow-growth` requires `--write-baseline` and still
+requires a complete report and an existing tracked baseline (deleting a tracked
+baseline without committing the removal remains rejected). A
 missing baseline fails ordinary checks. Baseline writes require enabled checks
 and a complete report. A run preserves SQL entries when the corresponding SQL
 profile does not cover that file. When an occurrence matches during refresh,
@@ -156,7 +163,9 @@ existing rule-specific directive.
 ## Report
 
 `baselineRatchet` in the structured check report contains the baseline path,
-whether the command wrote it, counts by kind, and the `new`, `baselined`,
-`exempted`, and `stale` entries. A new or stale entry fails the CLI check.
+whether the command wrote it, counts by kind, the `new`, `baselined`,
+`exempted`, and `stale` entries, and an optional `growth` summary when
+`--write-baseline --allow-growth` (or `writeCheckBaseline({ allowGrowth: true })`)
+accepted newly added debt. A new or stale entry fails the CLI check.
 Prune stale entries with `check --write-baseline` after making the SQL
 analyzable, proving the receiver, resolving the advisory, or removing the site.

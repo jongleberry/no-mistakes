@@ -250,3 +250,8 @@ export interface CheckOptions extends ProjectOptions {
   /** Include per-obligation SQL proof and residual uncertainty in the check report. */
   includeSqlVerdicts?: boolean;
 }
+
+export interface WriteCheckBaselineOptions extends CheckOptions {
+  /** Accept grown counts when rewriting an existing tracked baseline. */
+  allowGrowth?: boolean;
+}

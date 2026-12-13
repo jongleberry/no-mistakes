@@ -486,9 +486,13 @@ fn check_baseline_ratchet_flag_is_documented_with_its_config_and_node_api() {
     let root = repo_root();
     for (path, contract) in [
         ("docs/cli/check.md", "--write-baseline"),
+        ("docs/cli/check.md", "--allow-growth"),
         ("docs/configuration/README.md", "(baseline-ratchet.md)"),
         ("docs/configuration/baseline-ratchet.md", "baselineRatchet:"),
+        ("docs/configuration/baseline-ratchet.md", "--allow-growth"),
         ("docs/node-api.md", "`writeCheckBaselineJson`"),
+        ("docs/node-api.md", "`WriteCheckBaselineOptions`"),
+        ("docs/node-api.md", "`CheckBaselineGrowth`"),
     ] {
         assert!(
             read(&root.join(path)).contains(contract),

@@ -62,6 +62,21 @@ pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport
     if report.baseline_updated {
         diagnostic_line!("Updated check baseline {}", SafeText(&report.baseline_file));
     }
+    for entry in &report.growth {
+        let files = entry
+            .files
+            .iter()
+            .map(|(file, count)| format!("{} +{count}", SafeText(file)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        diagnostic_line!(
+            "Accepted baseline growth: {} +{} ({} -> {}: {files})",
+            SafeText(&entry.kind),
+            entry.added,
+            entry.previous,
+            entry.current
+        );
+    }
     for site in &report.new {
         let detail = match site.kind.as_str() {
             "unanalyzable" => {

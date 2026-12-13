@@ -24,6 +24,14 @@ export interface CheckBaselineCounts {
   stale: number;
 }
 
+export interface CheckBaselineGrowth {
+  kind: CheckBaselineKind;
+  previous: number;
+  current: number;
+  added: number;
+  files: Record<string, number>;
+}
+
 export interface CheckBaselineReport {
   baselineFile: string;
   baselineUpdated: boolean;
@@ -32,4 +40,5 @@ export interface CheckBaselineReport {
   baselined: CheckBaselineSite[];
   exempted: CheckBaselineSite[];
   stale: CheckBaselineEntry[];
+  growth?: CheckBaselineGrowth[];
 }

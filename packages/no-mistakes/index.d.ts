@@ -68,6 +68,7 @@ import type {
   WhyStep,
   WithInvocationOptions,
   WithInvocationResult,
+  WriteCheckBaselineOptions,
   WritePlanningImpactArtifactsOptions,
   PlanningImpactArtifacts,
 } from "./types";
@@ -145,9 +146,9 @@ export function check(
   options?: WithInvocationOptions<CheckOptions>,
 ): Promise<WithInvocationResult<CheckReport>>;
 
-/** Create or prune the baseline configured by `baselineRatchet`. */
+/** Create, prune, or (with `allowGrowth`) accept growth in the baseline configured by `baselineRatchet`. */
 export function writeCheckBaseline(
-  options?: WithInvocationOptions<CheckOptions>,
+  options?: WithInvocationOptions<WriteCheckBaselineOptions>,
 ): Promise<WithInvocationResult<CheckReport>>;
 
 export function validateMermaidMarkdown(

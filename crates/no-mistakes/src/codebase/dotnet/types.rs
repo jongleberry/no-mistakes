@@ -34,6 +34,7 @@ pub(crate) struct DotnetFileFacts {
     pub references: Vec<String>,
     pub has_xunit_tests: bool,
     pub is_support: bool,
+    pub(crate) aliases: AttributeAliases,
     pub has_assembly_attribute: bool,
     pub methods: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
@@ -50,4 +51,10 @@ pub(crate) struct DotnetFactMap {
     pub files_by_project: HashMap<PathBuf, BTreeSet<PathBuf>>,
     pub unread_files: BTreeSet<PathBuf>,
     pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct AttributeAliases {
+    pub global_tests: Vec<String>,
+    pub methods: Vec<(usize, String)>,
 }

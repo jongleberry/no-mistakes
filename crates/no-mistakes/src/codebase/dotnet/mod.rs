@@ -104,6 +104,7 @@ pub(crate) fn collect_dotnet_facts_with_sources(
         }
     }
 
+    csharp_attributes::apply_global_aliases(&mut facts);
     facts
 }
 

@@ -169,3 +169,43 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
         );
     }
 }
+
+#[test]
+fn method_attribute_aliases_keep_local_and_global_tests_eligible() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/native-support-methods");
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "checks/Aliased.cs",
+        "--changed-file",
+        "checks/Global.cs",
+        "--changed-file",
+        "checks/Helper.cs",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 3);
+    for file in ["checks/Aliased.cs", "checks/Global.cs", "checks/Helper.cs"] {
+        let test = selected
+            .iter()
+            .find(|item| item["test_file"] == file)
+            .unwrap();
+        if file == "checks/Helper.cs" {
+            assert_eq!(test["kind"], "support");
+        } else {
+            assert!(test.get("kind").is_none(), "{test}");
+        }
+    }
+}

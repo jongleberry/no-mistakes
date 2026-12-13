@@ -34,7 +34,7 @@ impl<'a> Targets<'a> {
     pub(in super::super) fn require(
         &mut self,
         (cx, node): (&Context<'_, '_>, &NodeId),
-        table: &'a ForwardedAssertionSite,
+        (dispatch_site, table): (&ResolvedCallSite, &'a ForwardedAssertionSite),
         members: &'a [AssertionMember],
         out: &mut Outcome,
     ) {
@@ -71,7 +71,7 @@ impl<'a> Targets<'a> {
         }
         if unknown {
             out.unresolved_members = true;
-            out.dispatch(&table.site, "runner table member target is unknown");
+            out.dispatch(dispatch_site, "runner table member target is unknown");
         }
     }
 }

@@ -5,6 +5,7 @@ type Demand = (PathBuf, CallableId, usize);
 
 pub(super) fn track_inputs(
     flow: &mut ValueFlowResolution<'_, '_>,
+    parameter_calls: &ParameterCalls<'_>,
     assertion_sites: &mut AssertionCallSites,
     ordinary_sites: &[ResolvedCallSite],
     constructors: &ConstructorRoutes,
@@ -52,7 +53,7 @@ pub(super) fn track_inputs(
             continue;
         }
         for site in incoming.get(&(file.as_path(), owner)).into_iter().flatten() {
-            let input = trace_input(flow, site, slot);
+            let input = trace_input(flow, parameter_calls, site, slot);
             // Even an unresolved callback can require a failed local source.
             // Drain every slot so another caller cannot inherit its failures.
             let failures = std::mem::take(&mut flow.callback_failures);
@@ -81,6 +82,7 @@ pub(super) fn track_inputs(
 
 fn trace_input(
     flow: &mut ValueFlowResolution<'_, '_>,
+    parameter_calls: &ParameterCalls<'_>,
     site: &ResolvedCallSite,
     slot: usize,
 ) -> Option<AssertionInput> {
@@ -91,9 +93,29 @@ fn trace_input(
         return None;
     }
     let call = value_call(site, &index)?;
+    let table = flow
+        .facts
+        .get_ts_facts(&site.file)
+        .filter(|facts| site.is_reachable(facts))
+        .and_then(|facts| facts.value_flow.for_of.runner_dispatches.get(&site.offset));
     let mut forwarded = None;
-    let value =
-        flow.invocation_argument_with(&site.file, call, slot, |flow, file, _, _, argument| {
+    let mut require_all_targets = false;
+    let value = flow.invocation_argument_with(
+        &site.file,
+        call,
+        slot,
+        |flow, file, position, _, argument| {
+            if let Some((_, members)) =
+                table.filter(|(argument, _)| Some(*argument) == position)
+            {
+                require_all_targets = true;
+                return FlowValue::Choice(
+                    members
+                        .iter()
+                        .map(|member| flow.value(&site.file, member))
+                        .collect(),
+                );
+            }
             forwarded = invocation_argument::invocation_parameter(
                 &index,
                 (file, &site.file),
@@ -101,15 +123,44 @@ fn trace_input(
                 argument,
             );
             flow.value(file, argument)
-        })?;
+        },
+    )?;
     if let Some(slot) = forwarded {
         return Some(AssertionInput::Parameter(slot));
     }
+    if let (true, FlowValue::Choice(members)) = (require_all_targets, &value) {
+        let mut resolved = unknown_projection(site);
+        apply_value::apply_value(
+            flow.inputs,
+            flow.facts,
+            flow.indexes,
+            &mut resolved,
+            value.clone(),
+            false,
+        );
+        let projections = bound_members::project(
+            flow,
+            parameter_calls,
+            members,
+            &resolved.alternatives,
+            None,
+        );
+        return Some(AssertionInput::Callable(Box::new(ForwardedAssertionSite {
+            site: resolved,
+            table_members: Some(projections),
+            failed_sources: Default::default(),
+            canonical_parameter: None,
+        })));
+    }
     let supplied = exact_callback(flow, site, value);
-    (!supplied.has_unknown_target()).then_some(AssertionInput::Callable(
-        supplied.target,
-        supplied.target_node,
-    ))
+    (!supplied.has_unknown_target()).then(|| {
+        AssertionInput::Callable(Box::new(ForwardedAssertionSite {
+            site: supplied,
+            table_members: None,
+            failed_sources: Default::default(),
+            canonical_parameter: None,
+        }))
+    })
 }
 
 // A fallback is only evidence when the callback identity is established.

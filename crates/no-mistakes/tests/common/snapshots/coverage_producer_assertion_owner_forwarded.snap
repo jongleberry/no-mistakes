@@ -709,6 +709,92 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "indirect-chain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "indirect-chain.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "function leaf(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "indirect-chain.mts",
+          "line": 24,
+          "message": "unanalyzable coverage producer: unresolved dispatch at indirect-chain.mts:6 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: indirect-chain.mts#externalCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function externalCallback(callback: () => void) {",
+          "target": "externalCallback"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxDepth=1; last module indirect-chain.mts#wrapper",
+              "file": "indirect-chain.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "indirect-chain.mts",
+          "line": 38,
+          "message": "unanalyzable coverage producer: traversal limit maxDepth=1; last module indirect-chain.mts#wrapper; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: indirect-chain.mts#boundedIndirectTableDepth",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundedIndirectTableDepth(key: keyof typeof mixed) {",
+          "target": "boundedIndirectTableDepth"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module indirect-chain.mts#boundedIndirectTable",
+              "file": "indirect-chain.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "indirect-chain.mts",
+          "line": 34,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module indirect-chain.mts#boundedIndirectTable; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: indirect-chain.mts#boundedIndirectTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundedIndirectTable(key: keyof typeof mixed) {",
+          "target": "boundedIndirectTable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "indirect-chain.mts",
+          "line": 17,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: indirect-chain.mts#unownedCaller",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function unownedCaller() { wrapper(noOwner) }",
+          "target": "unownedCaller"
+        },
+        {
+          "file": "indirect-chain.mts",
+          "line": 21,
+          "message": "runner table members have no reachable assertion owner (indirect-chain.mts#noOwner); call an assertion-bearing helper from each member: indirect-chain.mts#mixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function mixedTable(key: keyof typeof mixed) {",
+          "target": "mixedTable"
+        },
+        {
+          "file": "indirect-chain.mts",
+          "line": 28,
+          "message": "runner table members have no reachable assertion owner (indirect-chain.mts#noOwner); call an assertion-bearing helper from each member: indirect-chain.mts#deepChainMixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function deepChainMixedTable(key: keyof typeof mixed) {",
+          "target": "deepChainMixedTable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "jobs": {
     "exitCode": 1,
     "report": {

@@ -460,3 +460,25 @@ fn table_contract_edges_belong_only_to_the_caller_supplying_the_import() {
         );
     }
 }
+
+#[test]
+fn indirect_chain_preserves_normal_call_graph() {
+    let root = forwarded_fixture();
+    let leaf = dependency_report(&root, "indirect-chain.mts#leaf", &["call"]);
+    assert_eq!(leaf["files"], serde_json::json!([]), "{leaf}");
+    let report = dependency_report(&root, "indirect-chain.mts#firstCaller", &["call"]);
+    let symbols: Vec<_> = report["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|node| node["symbol"].as_str())
+        .collect();
+    assert!(
+        symbols.contains(&"wrapper") && symbols.contains(&"leaf"),
+        "{report}"
+    );
+    assert!(
+        !symbols.contains(&"second") && !symbols.contains(&"noOwner"),
+        "{report}"
+    );
+}

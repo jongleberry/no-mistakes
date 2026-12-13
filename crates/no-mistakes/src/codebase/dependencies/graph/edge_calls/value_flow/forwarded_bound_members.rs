@@ -6,13 +6,14 @@ pub(super) fn project(
     calls: &ParameterCalls<'_>,
     members: &[FlowValue],
     alternatives: &[ResolvedCallSite],
-    dispatch: &ResolvedCallSite,
+    dispatch: Option<&ResolvedCallSite>,
 ) -> Vec<AssertionMember> {
     let facts = flow.facts;
-    let dispatch_call = flow.indexes.file(flow.facts, &dispatch.file);
-    let dispatch_call = dispatch_call
-        .as_ref()
-        .and_then(|index| value_call(dispatch, index));
+    let dispatch_index = dispatch.and_then(|d| flow.indexes.file(flow.facts, &d.file));
+    let dispatch_call = dispatch
+        .zip(dispatch_index.as_ref())
+        .and_then(|(d, index)| value_call(d, index));
+    let dispatch_facts = dispatch.and_then(|d| facts.get_ts_facts(&d.file));
     members
         .iter()
         .zip(alternatives)
@@ -33,7 +34,7 @@ pub(super) fn project(
             let Some(target) = facts.get_ts_facts(file) else { return AssertionMember::default() };
             let defaults = invocations.slots.iter()
                 .filter_map(|&slot| {
-                    default_decision(member, dispatch_call, facts.get_ts_facts(&dispatch.file), slot).map(|runs| (slot, runs))
+                    default_decision(member, dispatch_call, dispatch_facts, slot).map(|runs| (slot, runs))
                 })
                 .collect::<Vec<_>>();
             let projections = invocations.callbacks
@@ -75,10 +76,13 @@ pub(super) fn project(
 
 fn dispatch_argument(
     flow: &mut ValueFlowResolution<'_, '_>,
-    dispatch: &ResolvedCallSite,
+    dispatch: Option<&ResolvedCallSite>,
     call: Option<&ValueCall>,
     position: usize,
 ) -> FlowValue {
+    let Some(dispatch) = dispatch else {
+        return FlowValue::Unknown;
+    };
     invocation_argument::written_argument(call, position, |argument| {
         flow.value(&dispatch.file, argument)
     })

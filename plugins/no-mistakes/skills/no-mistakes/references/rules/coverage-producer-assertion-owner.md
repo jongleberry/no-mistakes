@@ -377,9 +377,10 @@ When a repository helper invokes a callback parameter directly in its body, the 
 resolves that parameter from the argument at the incoming call. A call that
 passes an unknown callback follows `unanalyzable`. Other calls to the same
 helper can still prove their own assertion owners. When a helper forwards its
-own parameter, the rule can reuse an existing proof through the chain if the
-producer's call supplies the same callback. A configured producer starts with
-its callback parameters unknown until a call supplies a target. A runner table
+own parameter through one or more intermediate helpers, the rule resolves the
+callback or bounded runner table supplied by the active producer's entry while
+preserving the normal call graph and traversal limits. A configured producer
+starts with its callback parameters unknown until a call supplies a target. A runner table
 member can prove a callback supplied by its own `.bind()` arguments.
 An omitted or explicitly undefined argument uses a default when its callable
 target is provable for that invocation. Otherwise the callback remains unknown.

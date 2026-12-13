@@ -16,26 +16,36 @@ pub(in super::super) struct Entry<'a> {
     key: EntryKey<'a>,
 }
 
+pub(in super::super) enum Projection<'a> {
+    Direct(&'a ForwardedAssertionSite),
+    Supplied {
+        call: &'a ForwardedAssertionSite,
+        supplied: &'a ForwardedAssertionSite,
+    },
+    Proven,
+}
+
 impl<'a> Entry<'a> {
     pub(super) fn reaches_runner_table(&self, cx: &Context<'_, '_>, target: &NodeId) -> bool {
         let table_paths = cx.table_paths;
         if table_paths.selected(target, self.key.defaults) {
             return true;
         }
-        // A callback supplied by this caller can reach a table even when
-        // other callers prevent a canonical edge from the shared helper.
-        self.key.projections.iter().any(|projection| {
+        let check = |projection: &ForwardedAssertionSite, check_contracts: bool| {
             projection.table_members.as_ref().is_some_and(|members| !members.is_empty())
-                || projection
-                    .site
-                    .target_nodes()
-                    .any(|target| table_paths.contains(target))
-                || cx.contracts.iter().any(|contract| {
-                    contract.from == *target
-                        && contract.via.matches(&projection.site)
-                        && table_paths.contains(&contract.to)
-                })
-        })
+                || projection.site.target_nodes().any(|target| table_paths.contains(target))
+                || (check_contracts
+                    && cx.contracts.iter().any(|contract| {
+                        contract.from == *target
+                            && contract.via.matches(&projection.site)
+                            && table_paths.contains(&contract.to)
+                    }))
+        };
+        // A callback or table supplied by this caller can reach a table even
+        // when other callers prevent a canonical edge from the shared helper.
+        self.key.projections.iter().any(|p| check(p, true))
+            || self.key.caller.iter().filter_map(|(_, i)| i.callable()).any(|p| check(p, true))
+            || self.key.supplied.iter().filter_map(|(_, i)| i.callable()).any(|p| check(p, false))
     }
 
     pub(super) fn member(member: &'a AssertionMember) -> Self {
@@ -54,20 +64,30 @@ impl<'a> Entry<'a> {
         site: &ResolvedCallSite,
         projections: &ProjectionIndex<'a>,
         out: &mut Outcome,
-    ) -> Option<(&'a ForwardedAssertionSite, bool)> {
+    ) -> Option<Projection<'a>> {
         let projected = projections.get(&occurrence(site)).copied();
         let Some(projected) = projected else {
-            return cx.graph.assertion_parameter_invocation(site).map(|projected| (projected, false));
+            return cx.graph.assertion_parameter_invocation(site).map(Projection::Direct);
         };
         let input = projected
             .canonical_parameter
             .and_then(|slot| binding(&self.key.caller, slot));
-        if let Some(AssertionInput::Failed(sources)) = input {
-            for source in sources {
-                out.record_source_failure(source, cx.facts);
+        match input {
+            Some(AssertionInput::Failed(sources)) => {
+                for source in sources {
+                    out.record_source_failure(source, cx.facts);
+                }
+                Some(Projection::Direct(projected))
             }
+            Some(AssertionInput::Callable(supplied)) => {
+                if input.is_some_and(|input| input.proves(site)) {
+                    Some(Projection::Proven)
+                } else {
+                    Some(Projection::Supplied { call: projected, supplied })
+                }
+            }
+            _ => Some(Projection::Direct(projected)),
         }
-        Some((projected, input.is_some_and(|input| input.proves(site))))
     }
 
     pub(in super::super) fn index_projections(&self) -> ProjectionIndex<'a> {
@@ -118,6 +138,10 @@ impl<'a> Entry<'a> {
         }
     }
 
+    pub(super) fn defaults(&self) -> &'a [(usize, bool)] {
+        self.key.defaults
+    }
+
     pub(in super::super) fn key(&self) -> EntryKey<'a> {
         self.key.clone()
     }
@@ -141,55 +165,4 @@ fn binding<'a>(bindings: &Bindings<'a>, slot: usize) -> Option<&'a AssertionInpu
     bindings
         .iter()
         .find_map(|(index, value)| (*index == slot).then_some(*value))
-}
-
-pub(in super::super) fn handle_conditional_dispatch(
-    entry: &Entry<'_>,
-    cx: &Context<'_, '_>,
-    node_sites: &[&ResolvedCallSite],
-    site: &ResolvedCallSite,
-    out: &mut Outcome,
-) -> bool {
-    let Some(facts) = cx.facts.get_ts_facts(&site.file) else { return true };
-    if !site.in_conditional_parameters(facts) {
-        return site.caller_id.is_some_and(|id| facts.value_flow.generator_callables.contains(&id));
-    }
-    if let Some(runs) = site.initializer_execution(facts, entry.key.defaults) {
-        return !runs;
-    }
-    for failed in cx.graph.failed_call_sources(site) {
-        out.record_source_failure(failed, cx.facts);
-    }
-    let inert = !cx.options.assertions.iter().any(|assertion| assertion.matches(site))
-        && builtins::classify(site, node_sites, cx.calls, cx.facts).is_some_and(|callbacks| {
-            callbacks.executed.is_empty() && callbacks.unresolved.is_empty()
-        });
-    if !inert {
-        out.dispatch(site, "parameter initialization executes conditionally");
-    }
-    true
-}
-
-pub(in super::super) fn model_contracts<'c>(
-    cx: &Context<'c, '_>,
-    node: &NodeId,
-    site: &ResolvedCallSite,
-    out: &mut Outcome,
-) -> Vec<&'c ownership::Contract> {
-    let modeled = cx
-        .contracts
-        .iter()
-        .filter(|contract| contract.from == *node && contract.via.matches(site))
-        .collect::<Vec<_>>();
-    for contract in &modeled {
-        let file = contract.to.as_file().expect("callable file");
-        if unavailable(file, cx.facts) {
-            out.record_source_failure(file, cx.facts);
-        }
-        if generator(&contract.to, cx.facts) {
-            out.causes
-                .insert(uncertainty::Cause::Generator(contract.to.clone()));
-        }
-    }
-    modeled
 }

@@ -150,7 +150,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                     &parameter_calls,
                     members,
                     &site.alternatives,
-                    inner,
+                    Some(inner),
                 );
                 (site, Some(projections))
             } else {
@@ -179,6 +179,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
     }
     tracking::track_inputs(
         &mut flow,
+        &parameter_calls,
         &mut pass.assertion_sites,
         &pass.sites,
         &pass.constructor_routes,

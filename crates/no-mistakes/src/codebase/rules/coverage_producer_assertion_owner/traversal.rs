@@ -3,7 +3,9 @@ use super::*;
 mod forwarded;
 #[path = "traversal_site.rs"]
 mod site;
-use forwarded::{Budget, Entry, Frontier, RequiredFrontier, Targets, Visit, WalkMemo, WalkTrace};
+use forwarded::{
+    Budget, Entry, Frontier, Projection, RequiredFrontier, Targets, Visit, WalkMemo, WalkTrace,
+};
 use site::visit_site;
 pub(super) use uncertainty::Outcome;
 struct Context<'a, 'f> {
@@ -128,8 +130,12 @@ fn visit_node<'a>(
     let projections = entry.index_projections();
     for site in node_sites.iter().copied().filter(|site| eligible(site, cx.facts)) {
         let projection = entry.projection(cx, site, &projections, out);
-        if let Some((projected, false)) = projection {
-            for failed in &projected.failed_sources {
+        if let Some(Projection::Direct(p)) = projection {
+            for failed in &p.failed_sources {
+                out.record_source_failure(failed, cx.facts);
+            }
+        } else if let Some(Projection::Supplied { call, supplied }) = projection {
+            for failed in call.failed_sources.iter().chain(&supplied.failed_sources) {
                 out.record_source_failure(failed, cx.facts);
             }
         }
@@ -137,17 +143,27 @@ fn visit_node<'a>(
             continue;
         }
         let scope = (node, node_sites, &entry);
-        if let Some((projected, false)) = projection {
-            if let Some(members) = &projected.table_members {
-                targets.require((cx, node), projected, members, out);
-                continue;
+        match projection {
+            Some(Projection::Direct(projected)) => {
+                if let Some(members) = &projected.table_members {
+                    targets.require((cx, node), (&projected.site, projected), members, out);
+                    continue;
+                }
+                visit_site(cx, scope, (site, &projected.site, true), (&mut targets, &mut live_fs), out);
             }
-            visit_site(cx, scope, (&projected.site, true), (&mut targets, &mut live_fs), out);
-        } else {
-            if projection.is_some() {
+            Some(Projection::Supplied { call, supplied }) => {
+                if let Some(members) = &supplied.table_members {
+                    targets.require((cx, node), (&call.site, supplied), members, out);
+                    continue;
+                }
+                let merged = forwarded::merge_supplied_target(site, &supplied.site);
+                visit_site(cx, scope, (site, &merged, true), (&mut targets, &mut live_fs), out);
+            }
+            Some(Projection::Proven) => {
                 targets.retain_proven_targets(site);
+                visit_site(cx, scope, (site, site, false), (&mut targets, &mut live_fs), out);
             }
-            visit_site(cx, scope, (site, false), (&mut targets, &mut live_fs), out);
+            None => visit_site(cx, scope, (site, site, false), (&mut targets, &mut live_fs), out),
         }
     }
     // Reachability of a synthetic callback is not recorded; a live `fs` call

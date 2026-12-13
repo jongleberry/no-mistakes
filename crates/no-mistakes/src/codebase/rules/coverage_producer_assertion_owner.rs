@@ -71,6 +71,11 @@ pub(crate) fn check(
             .forwarded_assertion_sites(site)
             .iter()
             .any(|site| site.table_members.as_ref().is_some_and(|members| !members.is_empty()))
+            || (eligible(site, facts)
+                && graph
+                    .assertion_inputs(site)
+                    .iter()
+                    .any(|(_, input)| input.has_table_members()))
         {
             table_roots.push(caller.clone());
         }

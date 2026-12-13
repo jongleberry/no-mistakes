@@ -24,15 +24,16 @@ pub(super) use evaluation::{
 };
 pub(super) use evaluation::{
     expression_bool, expression_bool_with_status_and_environment, job_statically_disabled,
-    job_statically_enabled, job_statically_enforcing, job_statically_not_enforcing,
-    job_timeout_minutes_validity, job_tolerates_failure, step_timeout_minutes_validity,
+    job_statically_disabled_for_need, job_statically_enabled, job_statically_enforcing,
+    job_statically_not_enforcing, job_timeout_minutes_validity, job_tolerates_failure,
+    step_timeout_minutes_validity,
 };
 pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) use inputs::with_workflow_name;
 pub(super) use inputs::{
     callee_inputs, callee_secrets, direct_inputs, inputs_with_matrix_values,
     inputs_with_needs_results, inputs_with_static_strategy_position_values,
-    inputs_with_strategy_configuration_values, CalleeSecrets, MatrixState, SecretAvailability,
-    SecretState,
+    inputs_with_strategy_configuration_values, CalleeSecrets, MatrixState, NeedsJobResults,
+    SecretAvailability, SecretState,
 };
 use inputs::{
     event_action_value, event_base_ref_value, event_head_ref_value, event_name_value,

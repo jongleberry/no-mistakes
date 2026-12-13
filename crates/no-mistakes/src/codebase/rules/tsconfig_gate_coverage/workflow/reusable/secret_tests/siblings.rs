@@ -81,3 +81,33 @@ fn omitted_required_secret_or_cyclic_callee_still_invalidates_pull_request_sibli
             .is_empty()
     );
 }
+
+#[test]
+fn unavailable_secret_call_and_failure_handler_do_not_publish_success_to_needs() {
+    let workflows = ParsedWorkflowSet {
+        documents: vec![
+            document(
+                ".github/workflows/caller.yml",
+                "on: pull_request\njobs:\n  static-analysis:\n    uses: ./.github/workflows/static-checks.yml\n  publish:\n    uses: ./.github/workflows/publish.yml\n    secrets:\n      token: '${{ secrets.TOKEN }}'\n  after-publish-success:\n    needs: [publish]\n    if: \"${{ always() && needs.publish.result == 'success' }}\"\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p after-publish-success/tsconfig.json\n  failing-setup:\n    runs-on: ubuntu-latest\n    steps:\n      - run: exit 1\n  failure-handler-call:\n    needs: [failing-setup]\n    if: failure()\n    uses: ./.github/workflows/publish.yml\n    secrets: inherit\n  after-handler-success:\n    needs: [failure-handler-call]\n    if: \"${{ always() && needs.failure-handler-call.result == 'success' }}\"\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p after-handler-success/tsconfig.json\n",
+            ),
+            document(
+                ".github/workflows/static-checks.yml",
+                "on: workflow_call\njobs:\n  typecheck:\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p app/tsconfig.json\n",
+            ),
+            document(
+                ".github/workflows/publish.yml",
+                "on:\n  workflow_call:\n    secrets:\n      token: {required: true}\njobs:\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - run: 'true'\n",
+            ),
+        ],
+    };
+    let tracked = BTreeSet::from([
+        "after-handler-success/tsconfig.json".to_string(),
+        "after-publish-success/tsconfig.json".to_string(),
+        "app/tsconfig.json".to_string(),
+    ]);
+
+    assert_eq!(
+        collect_ci_projects_with_stats(&workflows, &tracked, &project_inputs(&tracked)).0,
+        BTreeSet::from(["app/tsconfig.json".to_string()])
+    );
+}

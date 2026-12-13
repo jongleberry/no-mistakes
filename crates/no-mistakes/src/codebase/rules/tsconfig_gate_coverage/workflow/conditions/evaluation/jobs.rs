@@ -13,9 +13,27 @@ pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) fn job_statical
     value: &Value,
     inputs: &InputState,
 ) -> bool {
-    value
-        .get("if")
-        .is_some_and(|condition| static_bool(Some(condition), inputs) == StaticBool::False)
+    job_statically_disabled_for_need(value, inputs, false)
+}
+
+pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) fn job_statically_disabled_for_need(
+    value: &Value,
+    inputs: &InputState,
+    after_failed_need: bool,
+) -> bool {
+    let status = if after_failed_need {
+        ConditionStatus::FAILURE
+    } else {
+        ConditionStatus::SUCCESS
+    };
+    value.get("if").is_some_and(|condition| {
+        static_bool_with_status_and_environment(
+            Some(condition),
+            inputs,
+            &EnvironmentState::default(),
+            status,
+        ) == StaticBool::False
+    })
 }
 
 pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) fn job_statically_enabled(

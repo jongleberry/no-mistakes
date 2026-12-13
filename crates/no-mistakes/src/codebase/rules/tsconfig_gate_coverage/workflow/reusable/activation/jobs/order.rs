@@ -2,7 +2,7 @@ use super::JobScanner;
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::conditions::{
     continues_after_failed_need, continues_after_indeterminate_need, continues_after_skipped_need,
     job_statically_disabled, job_statically_enabled, job_tolerates_failure, InputState,
-    StaticValue,
+    NeedsJobResults, StaticValue,
 };
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::reusable::model::ActivationScan;
 use serde_yaml::Value;
@@ -176,15 +176,14 @@ impl JobScanner<'_, '_> {
                 if !needs.iter().all(|need| state.completed.contains(need)) {
                     continue;
                 }
-                let inputs = self.job_states.inputs_with_results_for(
-                    &job_id,
-                    job,
-                    &state.runtime_skipped,
-                    &state.failed,
-                    &state.known_executed,
-                    &state.outputs,
-                );
-                let inputs = inputs?;
+                let results = NeedsJobResults {
+                    skipped: &state.runtime_skipped,
+                    failed: &state.failed,
+                    indeterminate: &state.indeterminate,
+                    executed: &state.known_executed,
+                    outputs: &state.outputs,
+                };
+                let inputs = self.job_states.inputs_with_results_for(&job_id, job, &results)?;
                 let dependencies = DependencyState::from_needs(job, &needs, &inputs, &state);
                 let decision = JobDecision::new(job, &job_id, &inputs, &dependencies, self);
                 let result =

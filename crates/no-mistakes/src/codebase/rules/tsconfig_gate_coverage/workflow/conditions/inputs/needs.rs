@@ -6,36 +6,41 @@ const NEEDS_RESULT_PREFIX: &str = "\0needs.";
 const NEEDS_NOT_SKIPPED_SUFFIX: &str = ".not-skipped";
 const NEEDS_OUTPUTS_SUFFIX: &str = ".outputs.";
 
+pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) struct NeedsJobResults<'a> {
+    pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) skipped: &'a BTreeSet<String>,
+    pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) failed: &'a BTreeSet<String>,
+    pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) indeterminate:
+        &'a BTreeSet<String>,
+    pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) executed: &'a BTreeSet<String>,
+    pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) outputs:
+        &'a std::collections::BTreeMap<String, std::collections::BTreeMap<String, StaticValue>>,
+}
+
 pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) fn inputs_with_needs_results(
     parent: &InputState,
     job: &Value,
-    skipped: &BTreeSet<String>,
-    failed: &BTreeSet<String>,
-    executed: &BTreeSet<String>,
-    outputs: &std::collections::BTreeMap<String, std::collections::BTreeMap<String, StaticValue>>,
+    results: &NeedsJobResults<'_>,
 ) -> InputState {
     let mut inputs = parent.clone();
     for need in crate::codebase::workflow_topology::value_primitives::string_list(job.get("needs"))
     {
         let need = need.to_lowercase();
-        let result = if failed.contains(&need) {
+        let result = if results.failed.contains(&need) {
             StaticValue::String("failure".to_string())
-        } else if skipped.contains(&need) {
+        } else if results.skipped.contains(&need) {
             StaticValue::String("skipped".to_string())
-        } else if executed.contains(&need) {
+        } else if results.executed.contains(&need) && !results.indeterminate.contains(&need) {
             StaticValue::String("success".to_string())
         } else {
             StaticValue::Unknown
         };
         inputs.insert(format!("{NEEDS_RESULT_PREFIX}{need}.result"), result);
-        if executed.contains(&need) {
+        if results.executed.contains(&need) {
             inputs.insert(
                 format!("{NEEDS_RESULT_PREFIX}{need}{NEEDS_NOT_SKIPPED_SUFFIX}"),
                 StaticValue::Bool(true),
             );
-        }
-        if executed.contains(&need) {
-            for (name, value) in outputs.get(&need).into_iter().flatten() {
+            for (name, value) in results.outputs.get(&need).into_iter().flatten() {
                 inputs.insert(
                     format!("{NEEDS_RESULT_PREFIX}{need}{NEEDS_OUTPUTS_SUFFIX}{name}"),
                     value.clone(),

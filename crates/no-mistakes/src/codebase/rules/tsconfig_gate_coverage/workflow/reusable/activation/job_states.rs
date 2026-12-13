@@ -5,7 +5,7 @@ use serde_yaml::Value;
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::conditions::{
     inputs_with_matrix_values, inputs_with_needs_results,
     inputs_with_static_strategy_position_values, inputs_with_strategy_configuration_values,
-    InputState, MatrixState, StaticValue,
+    InputState, MatrixState, NeedsJobResults,
 };
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::reusable::validation::{
     static_matrix_combinations_for_inputs, strategy_context_values_for_inputs, MatrixCombinations,
@@ -77,23 +77,13 @@ impl JobStates {
         &self,
         job_id: &str,
         job: &Value,
-        runtime_skipped: &BTreeSet<String>,
-        failed: &BTreeSet<String>,
-        executed: &BTreeSet<String>,
-        outputs: &BTreeMap<String, BTreeMap<String, StaticValue>>,
+        results: &NeedsJobResults<'_>,
     ) -> Option<Vec<InputState>> {
         Some(
             self.inputs_for(job_id)?
                 .iter()
                 .map(|inputs| {
-                    let inputs = inputs_with_needs_results(
-                        inputs,
-                        job,
-                        runtime_skipped,
-                        failed,
-                        executed,
-                        outputs,
-                    );
+                    let inputs = inputs_with_needs_results(inputs, job, results);
                     let (fail_fast, max_parallel) = strategy_context_values_for_inputs(
                         job,
                         &inputs,

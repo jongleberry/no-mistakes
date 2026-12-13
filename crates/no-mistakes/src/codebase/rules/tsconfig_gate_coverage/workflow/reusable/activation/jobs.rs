@@ -1,6 +1,6 @@
 use super::{reusable_call_target, scan_activation};
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::conditions::{
-    callee_inputs, callee_secrets, job_statically_disabled, job_statically_enforcing,
+    callee_inputs, callee_secrets, job_statically_disabled_for_need, job_statically_enforcing,
     job_statically_not_enforcing, CalleeSecrets, InputState, StaticValue,
 };
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::reusable::model::ActivationScan;
@@ -124,7 +124,7 @@ impl<'a, 'workflow> JobScanner<'a, 'workflow> {
                         instance_failed && strategy_fail_fast_enabled_for_inputs(job, inputs);
                 } else {
                     outputs = Some(BTreeMap::new());
-                    indeterminate |= !job_statically_disabled(job, inputs);
+                    indeterminate |= !job_statically_disabled_for_need(job, inputs, failed_need);
                 }
             }
         }

@@ -26,9 +26,9 @@ pub(super) use event::{
     event_ref_name_value, event_ref_type_value, pull_request_merged_value, workflow_value,
     REF_EXCLUSIONS_KEY, REF_KEY, REF_SHAPE_KEY,
 };
-pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) use needs::inputs_with_needs_results;
 pub(in crate::codebase::rules::tsconfig_gate_coverage::workflow) use needs::{
-    needs_output_value, needs_result_not_skipped, needs_result_value,
+    inputs_with_needs_results, needs_output_value, needs_result_not_skipped, needs_result_value,
+    NeedsJobResults,
 };
 pub(crate) use secrets::{callee_secrets, CalleeSecrets, SecretAvailability, SecretState};
 use values::{default_value, nonboolean_binding_value};

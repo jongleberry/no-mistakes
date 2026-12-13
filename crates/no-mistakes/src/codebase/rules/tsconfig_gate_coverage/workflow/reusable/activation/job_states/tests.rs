@@ -1,6 +1,6 @@
 use super::*;
 use crate::codebase::rules::tsconfig_gate_coverage::workflow::conditions::{
-    expression_bool, StaticBool,
+    expression_bool, StaticBool, StaticValue,
 };
 
 #[test]
@@ -22,14 +22,19 @@ fn strategy_configuration_values_resolve_after_needs_outputs() {
             ("parallel".to_string(), StaticValue::String("1".to_string())),
         ]),
     )]);
+    let empty = BTreeSet::new();
+    let executed = BTreeSet::from(["setup".to_string()]);
     let inputs = states
         .inputs_with_results_for(
             "typecheck",
             &job,
-            &BTreeSet::new(),
-            &BTreeSet::new(),
-            &BTreeSet::from(["setup".to_string()]),
-            &outputs,
+            &NeedsJobResults {
+                skipped: &empty,
+                failed: &empty,
+                indeterminate: &empty,
+                executed: &executed,
+                outputs: &outputs,
+            },
         )
         .unwrap();
 

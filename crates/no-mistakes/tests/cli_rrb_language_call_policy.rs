@@ -195,6 +195,11 @@ fn query_reached_per_item_receiver_dispatch() {
         "query_reached_per_item_receiver_dispatch",
         &[
             rule(
+                "paths",
+                "query-reached-per-item/receiver-paths",
+                ".no-mistakes.yml",
+            ),
+            rule(
                 "dispatch",
                 "query-reached-per-item/receiver-dispatch",
                 ".no-mistakes.yml",
@@ -213,8 +218,20 @@ fn query_reached_per_item_receiver_dispatch() {
         &[],
         &[],
     );
+    let paths = reports["paths"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(paths.len(), 2);
+    assert!(paths.iter().all(|rule| rule["file"] == "paths.mts"));
     let controls = reports["controls"]["report"]["rules"].as_array().unwrap();
     assert!(!controls.iter().any(|rule| rule["file"] == "callback.mts"));
+    let delegated = controls
+        .iter()
+        .filter(|rule| rule["file"] == "exclusive-delegation.mts")
+        .collect::<Vec<_>>();
+    assert_eq!(delegated.len(), 1);
+    assert!(delegated[0]["target"]
+        .as_str()
+        .unwrap()
+        .contains("Forward/read"));
     assert_eq!(
         controls
             .iter()

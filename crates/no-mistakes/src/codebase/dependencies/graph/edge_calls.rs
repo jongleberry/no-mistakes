@@ -27,9 +27,9 @@ struct CallableFileIndex {
     /// Class bindings resolve to their internal class scope and exact parser
     /// identity. A display scope can repeat in sibling blocks.
     class_bindings: ScopedNameMap<ClassBindingTarget>,
+    super_delegations: FxHashMap<CallableId, FxHashSet<String>>,
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,
-    scope_ids_by_display:
-        FxHashMap<String, Vec<crate::codebase::dependencies::extract::CallableId>>,
+    scope_ids_by_display: FxHashMap<String, Vec<CallableId>>,
     stars: Vec<String>,
     namespaces: NamespaceTable,
 }
@@ -81,7 +81,8 @@ impl CallableFileIndex {
         let invocation_offsets =
             invocation_offsets_from_bindings(&callable_bindings, &file.function_calls);
         let (imported, type_imported) = index_import_bindings(file);
-        Self {
+        let mut index = Self {
+            super_delegations: fx_map(),
             values: FlowFileIndex::new(
                 &file.value_flow,
                 &file.callable_scope_ids,
@@ -129,7 +130,9 @@ impl CallableFileIndex {
             scope_ids_by_display: index_scope_ids_by_display(&file.callable_scope_ids),
             stars: file.star_reexport_specifiers.clone(),
             namespaces: NamespaceTable::from_facts(file),
-        }
+        };
+        index.index_super_delegations(file);
+        index
     }
 }
 

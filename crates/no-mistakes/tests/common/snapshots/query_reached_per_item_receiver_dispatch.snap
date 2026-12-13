@@ -84,6 +84,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "storage: Quiet/run → Live/read → write"
         },
         {
+          "file": "exclusive-delegation.mts",
+          "import": "this.read",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: forEach callback `this.read` reaches `storage` via Parent/run/<anonymous:1> → Forward/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { ids.forEach(() => this.read()) }",
+          "target": "storage: Parent/run/<anonymous:1> → Forward/read → write"
+        },
+        {
           "file": "hidden.mts",
           "import": "this.read",
           "line": 14,
@@ -189,6 +198,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) this.read()",
           "target": "storage: Reader/run → Reader/read → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "paths.mts",
+          "import": "super.read",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `super.read` reaches `storage` via Direct/run → Source/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) super.read() }",
+          "target": "storage: Direct/run → Source/read → write"
+        },
+        {
+          "file": "paths.mts",
+          "import": "this.read",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `this.read` reaches `storage` via Quiet/run → Live/read → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(ids: number[]) { for (const id of ids) this.read() }",
+          "target": "storage: Quiet/run → Live/read → write"
         }
       ],
       "warnings": []

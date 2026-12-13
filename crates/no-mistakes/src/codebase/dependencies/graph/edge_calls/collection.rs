@@ -60,11 +60,10 @@ fn collect_call_edges_for_core(
                         .push((path.clone(), std::sync::Arc::clone(replacements)));
                 }
                 value_flow::collect_constructors(&resolution, file, &mut output);
-                let delegates = index.super_delegations(file);
                 for call in file.function_calls.iter().filter(|call| is_traversable_call(&index, call)) {
                     let (edge, mut site) = resolution.resolve(call);
                     if !file.abstract_classes.is_empty() {
-                        index.add_receiver_targets(&mut site, &delegates, &mut output.edges, &edge_inputs.interner);
+                        index.add_receiver_targets(&mut site, &mut output.edges, &edge_inputs.interner);
                     }
                     output.edges.extend(edge);
                     output.sites.push(site);

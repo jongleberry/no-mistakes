@@ -84,31 +84,44 @@ impl CallableFileIndex {
     fn inherited_receiver(
         &self,
         owner: &ClassBindingTarget,
+        caller: &str,
         member: &str,
     ) -> Option<&ClassBindingTarget> {
         let receivers = owner.receiver.as_deref().filter(|r| r.exclusive)?;
         let (scope, name) = receivers.bindings.first()?;
         let child = scoped_name(&self.class_bindings, *scope, name)?;
-        // A super call preserves the receiver even if the caller was overridden.
+        if !self.can_enter_base_method(child, caller) {
+            return None;
+        }
         self.instance_member_id(child, member).map(|_| child)
     }
 
     // Any instance method on the receiver can enter a base method via super.
     // Use class identity so a sibling or a static method cannot lend evidence.
-    fn super_delegations(&self, file: &TsFileFacts) -> FxHashSet<(CallableId, String)> {
+    fn index_super_delegations(&mut self, file: &TsFileFacts) {
         if file.abstract_classes.is_empty() {
-            return fx_set();
+            return;
         }
-        file.function_calls
-            .iter()
-            .filter_map(|call| {
-                let method = call.callee.strip_prefix("super.")?;
-                let (class, is_static, _) =
-                    self.enclosing_this_class(call.caller.as_deref(), call.caller_id)?;
-                (!is_static && call.invocation == InvocationKind::Call)
-                    .then(|| (class.class_id, method.to_owned()))
-            })
-            .collect()
+        for call in &file.function_calls {
+            let Some(method) = call.callee.strip_prefix("super.") else {
+                continue;
+            };
+            let Some((class, false, _)) =
+                self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
+            else {
+                continue;
+            };
+            if call.invocation == InvocationKind::Call {
+                let id = class.class_id;
+                self.super_delegations.entry(id).or_default().insert(method.to_owned());
+            }
+        }
+    }
+
+    fn can_enter_base_method(&self, child: &ClassBindingTarget, caller: &str) -> bool {
+        self.instance_member_id(child, caller).is_none()
+            || self.super_delegations.get(&child.class_id)
+                .is_some_and(|methods| methods.contains(caller))
     }
 
     // An open hierarchy keeps its lexical edge as well as known constructed
@@ -116,7 +129,6 @@ impl CallableFileIndex {
     fn add_receiver_targets(
         &self,
         site: &mut ResolvedCallSite,
-        delegates: &FxHashSet<(CallableId, String)>,
         edges: &mut Vec<Edge>,
         interner: &PathInterner,
     ) {
@@ -139,9 +151,7 @@ impl CallableFileIndex {
             let Some(child) = scoped_name(&self.class_bindings, *binding, name) else {
                 continue;
             };
-            if self.instance_member_id(child, caller).is_some()
-                && !delegates.contains(&(child.class_id, caller.to_owned()))
-            {
+            if !self.can_enter_base_method(child, caller) {
                 continue;
             }
             let Some(id) = self.instance_member_id(child, member) else {

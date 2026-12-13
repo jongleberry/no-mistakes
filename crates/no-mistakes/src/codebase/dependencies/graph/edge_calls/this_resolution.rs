@@ -16,11 +16,11 @@ impl CallableFileIndex {
         if member.is_empty() || member.contains('.') {
             return None;
         }
-        let (class, caller_is_static, _) = self.enclosing_this_class(caller, caller_id)?;
+        let (class, caller_is_static, method) = self.enclosing_this_class(caller, caller_id)?;
         let start = if receiver == "super" {
             self.unique_class_binding_named(class.local_base.as_deref()?)?
         } else if !caller_is_static {
-            self.inherited_receiver(class, member).unwrap_or(class)
+            self.inherited_receiver(class, method, member).unwrap_or(class)
         } else {
             class
         };

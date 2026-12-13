@@ -82,6 +82,19 @@ fn playwright_nested_matcher_uncertainty_keeps_runner_and_graph_candidates() {
 }
 
 #[test]
+fn playwright_matcher_getters_warn_and_keep_candidates() {
+    let file = "tests/orders.pw.ts";
+    let plan = report_for(
+        "playwright-matcher-getters",
+        &["tests", "plan", "playwright", "--changed-file", file],
+    );
+    assert_eq!(plan["selected_tests"][0]["test_file"], file, "{plan}");
+    for key in ["testMatch", "testIgnore"] {
+        assert!(plan["warnings"].to_string().contains(key), "{plan}");
+    }
+}
+
+#[test]
 fn playwright_nested_fallback_keeps_confirmed_owner() {
     let file = "tests/desktop/login.spec.ts";
     let plan = report_for(

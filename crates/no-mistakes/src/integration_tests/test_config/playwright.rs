@@ -188,9 +188,9 @@ pub(crate) fn graph_project_options(
     recover_root: bool,
 ) -> Result<(Vec<Options>, bool, Option<Options>)> {
     let (projects, complete) = project_arrays::resolve(program, object, source, path, resolver)?;
-    let root = recover_root
-        .then(|| project_arrays::root_options_inner(program, object, source, path, resolver, true))
-        .transpose()?
-        .map(|(options, _)| options);
-    Ok((projects, complete, root))
+    if !recover_root {
+        return Ok((projects, complete, None));
+    }
+    project_arrays::root_options_inner(program, object, source, path, resolver, true)
+        .map(|(root, _)| (projects, complete, Some(root)))
 }

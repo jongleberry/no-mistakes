@@ -111,3 +111,19 @@ fn unavailable_secret_call_and_failure_handler_do_not_publish_success_to_needs()
         BTreeSet::from(["app/tsconfig.json".to_string()])
     );
 }
+
+#[test]
+fn successful_recovery_job_after_failed_need_publishes_success_when_guard_is_dynamic_on_success() {
+    let workflows = ParsedWorkflowSet {
+        documents: vec![document(
+            ".github/workflows/recovery.yml",
+            "on: push\njobs:\n  setup:\n    runs-on: ubuntu-latest\n    steps:\n      - run: exit 1\n  recover:\n    needs: [setup]\n    if: \"${{ failure() || vars.RUN_RECOVERY == 'true' }}\"\n    runs-on: ubuntu-latest\n    steps:\n      - run: 'true'\n  after-recover:\n    needs: [recover]\n    if: \"${{ always() && needs.recover.result == 'success' }}\"\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p recovered/tsconfig.json\n",
+        )],
+    };
+    let tracked = BTreeSet::from(["recovered/tsconfig.json".to_string()]);
+
+    assert_eq!(
+        collect_ci_projects_with_stats(&workflows, &tracked, &project_inputs(&tracked)).0,
+        tracked
+    );
+}

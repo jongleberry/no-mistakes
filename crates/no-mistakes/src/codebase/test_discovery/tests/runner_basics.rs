@@ -146,7 +146,7 @@ fn dotnet_project_discovery_honors_include_override() {
 }
 
 #[test]
-fn dotnet_project_discovery_falls_back_when_no_xunit_files_are_known() {
+fn dotnet_project_discovery_falls_back_to_local_compile_members() {
     let root = fixture_root("dotnet-test-plan");
     let mut config = crate::config::v2::load_v2_config(&root, None).unwrap();
     config.tests.dotnet.solutions.clear();
@@ -164,7 +164,7 @@ fn dotnet_project_discovery_falls_back_when_no_xunit_files_are_known() {
     assert_eq!(projects.len(), 1);
     assert_eq!(
         projects[0].include,
-        vec!["dotnet-clients/src/Fallback/**/*.cs"]
+        vec!["dotnet-clients/src/Fallback/FallbackService.cs"]
     );
 }
 

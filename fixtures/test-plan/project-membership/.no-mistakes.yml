@@ -19,3 +19,6 @@ tests:
       last:
         project: last/Last.csproj
         test: true
+      parent:
+        project: Parent.csproj
+        test: true

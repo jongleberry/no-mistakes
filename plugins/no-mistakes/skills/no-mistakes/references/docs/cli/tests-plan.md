@@ -451,8 +451,9 @@ or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMet
 Without explicit includes, .NET discovery and project-reference selection
 recognize all three frameworks together. Recognizing an xUnit alias leaves
 sibling NUnit and MSTest methods eligible. Projects without a direct xUnit
-marker of their own retain their project-wide C# fallback, even when they
-compile a linked test owned by another project. Changes to a referenced
+marker of their own retain local C# helpers they compile, even when they
+link a test owned by another project. A nested project cannot claim a
+parent’s test through this fallback if it excludes that file from compilation. Changes to a referenced
 project’s C# sources reach tests through direct and transitive project
 references, including when there is no symbol reference.
 

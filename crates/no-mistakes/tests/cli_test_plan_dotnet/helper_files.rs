@@ -432,4 +432,9 @@ fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
     assert_eq!(selected.len(), 1, "{report}");
     assert_eq!(selected[0]["test_file"], "first/Helper.cs");
     assert_eq!(selected[0]["kind"], "support");
+
+    let report = plan("first/ParentOnly.cs", "false");
+    let targets = report["selected_tests"][0]["targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 1, "{report}");
+    assert_eq!(targets[0]["config"], "Parent.csproj");
 }

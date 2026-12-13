@@ -126,25 +126,26 @@ fn project_includes(
         .files_by_project
         .get(project_path)
         .into_iter()
-        .flatten()
-        .filter_map(|path| facts.files.get(path));
-    // Preserve the old project glob where discovery had no direct xUnit
-    // marker. Learning a new alias must only add candidates.
-    let use_glob = !members
+        .flatten();
+    // A secondary membership must not suppress local helpers. Limit the
+    // fallback to compile items so a nested project cannot claim excluded tests.
+    let include_helpers = !members
         .clone()
+        .filter_map(|path| facts.files.get(path))
         .any(|file| file.project.as_ref() == Some(project_path) && file.attributes.direct_xunit);
-    let mut files = members
-        .filter(|file| file.has_test_methods)
-        .map(|file| {
+    let directory = project_path.parent().unwrap_or(root);
+    members
+        .filter(|path| {
+            (include_helpers && path.starts_with(directory))
+                || facts
+                    .files
+                    .get(*path)
+                    .is_some_and(|file| file.has_test_methods)
+        })
+        .map(|path| {
             crate::codebase::test_discovery::literal_path_glob(
-                &crate::codebase::ts_source::relative_slash_path(root, &file.path),
+                &crate::codebase::ts_source::relative_slash_path(root, path),
             )
         })
-        .collect::<Vec<_>>();
-    if use_glob {
-        let project_dir = project_path.parent().unwrap_or(root);
-        let rel = crate::codebase::ts_source::relative_slash_path(root, project_dir);
-        files.push(format!("{rel}/**/*.cs"));
-    }
-    files
+        .collect()
 }

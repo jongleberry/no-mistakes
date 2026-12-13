@@ -169,8 +169,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "uncoveredLines": [
             3
           ]
+        },
+        {
+          "file": "small.ts",
+          "line": 1,
+          "message": "coverage-patch entry 1: 3/5 instrumented changed lines are covered; at least 81% required. small.ts 0/1 (test line 1)",
+          "rule": "coverage-patch",
+          "sourceLine": "export const small = 1;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            1
+          ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "shadowed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

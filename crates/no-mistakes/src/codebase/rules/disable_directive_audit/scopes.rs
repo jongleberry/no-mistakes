@@ -40,6 +40,7 @@ pub(super) fn comment_scopes<'a>(
 
     let mut scopes: BTreeMap<_, FileCommentScope<'_>> = BTreeMap::new();
     let mut audit_only_files = BTreeSet::new();
+    let mut patch_scope = super::super::coverage_patch::PatchScope::new(files);
     let mut skipped_coverage_patch = Vec::new();
     let mut application_indices = BTreeMap::new();
     for rule in &config.rules {
@@ -65,8 +66,13 @@ pub(super) fn comment_scopes<'a>(
             && known_rule(&rule.rule)
             && config.rule_configured(&rule.rule);
         let selected = if rule.rule == super::super::COVERAGE_PATCH && !selector_skipped {
+            let paths = if rule.enabled && config.rule_has_effective_target(rule) {
+                patch_scope.take(root, config, rule)?
+            } else {
+                super::super::selected_rule_files(root, config, &selected_rule, files)?
+            };
             let (changed, glob_selected) =
-                coverage_patch_comment_files(root, config, rule, &selected_rule, files, session)?;
+                coverage_patch_comment_files(root, rule, paths, session)?;
             if enabled {
                 skipped_coverage_patch.extend(glob_selected);
             }
@@ -149,13 +155,10 @@ fn reopened_comment_files(
 
 fn coverage_patch_comment_files(
     root: &Path,
-    config: &NoMistakesConfig,
     rule: &RuleDef,
-    selected_rule: &RuleDef,
-    files: &[PathBuf],
+    selected: Vec<PathBuf>,
     session: Option<&AnalysisSession>,
 ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
-    let selected = super::super::selected_rule_files(root, config, selected_rule, files)?;
     if selected.is_empty() {
         return Ok((Vec::new(), Vec::new()));
     }

@@ -1,0 +1,17 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [excused.mts]
+    options:
+      base: HEAD
+      head: HEAD
+      lcovFiles: [excused.lcov]
+      min: 100
+  - rule: coverage-patch
+    scope: repository
+    include: ['*.mts']
+    options:
+      base: HEAD
+      lcovFiles: [excused.lcov]
+      min: 100

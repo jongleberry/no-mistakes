@@ -98,7 +98,8 @@ pub(super) fn evaluate_pool(
     if passes(total) {
         return findings;
     }
-    let Some(anchor) = files.iter().find(|f| f.misses(false) > 0) else {
+    let mut failures = files.iter().filter(|f| f.misses(false) > 0);
+    let Some(anchor) = failures.next() else {
         return findings;
     };
     let summary = format!(
@@ -106,6 +107,20 @@ pub(super) fn evaluate_pool(
     );
     let text = failure_message(files, entry, message, anchor, &summary);
     findings.push(anchor.finding(&anchor.missed, text));
+    // Preserve file-local evidence for annotations and advisory baselines. Only
+    // the first finding needs the full breakdown, which can be large.
+    for file in failures {
+        let text = format!(
+            "{} entry {}: {summary}. {} {}/{} (test {})",
+            RULE_ID,
+            entry.unwrap_or("1"),
+            file.file,
+            file.covered,
+            file.covered + file.missed.len(),
+            describe_lines(&file.missed)
+        );
+        findings.push(file.finding(&file.missed, text));
+    }
     findings
 }
 

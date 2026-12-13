@@ -18,6 +18,8 @@ pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
 mod executable;
 mod lcov_files;
+mod scope;
+pub(super) use scope::PatchScope;
 mod v8_reconcile;
 
 pub fn check_with_files(
@@ -47,22 +49,17 @@ pub fn diagnostics_prepared(
 ) -> Result<AnalysisDiagnostics> {
     let root = normalize_path(root);
     // Assign paths in configuration order before evaluating independent pools in parallel.
-    let mut remaining: Vec<_> = files.iter().collect();
+    let mut scope = PatchScope::new(files);
     let mut applications = Vec::new();
     let rules = config.rule_applications(RULE_ID);
     let multiple = rules.len() > 1;
     for (index, rule) in rules.into_iter().enumerate() {
-        let filter = super::path_filter::RulePathFilter::new(&root, config, rule)?;
-        let (matched, rest): (Vec<_>, _) = remaining
-            .into_iter()
-            .partition(|path| filter.is_match(path));
-        remaining = rest;
         applications.push((
             rule.name
                 .clone()
                 .or_else(|| multiple.then(|| (index + 1).to_string())),
             rule,
-            matched.into_iter().cloned().collect::<Vec<_>>(),
+            scope.take(&root, config, rule)?,
         ));
     }
     super::file_diagnostics::collect_prepared_applications(

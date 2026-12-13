@@ -1,0 +1,10 @@
+baselineRatchet: baseline.json
+rules:
+  - rule: coverage-patch
+    severity: advisory
+    scope: repository
+    include: ['*.ts']
+    options:
+      base: HEAD
+      lcovFiles: [partial.lcov, extra.lcov]
+      min: 100

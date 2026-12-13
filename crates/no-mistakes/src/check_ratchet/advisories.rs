@@ -9,6 +9,7 @@ use std::{
     collections::{BTreeMap, VecDeque},
     path::Path,
 };
+mod coverage;
 mod detail;
 mod duplicate;
 mod merged;
@@ -68,6 +69,7 @@ pub fn sites(
     let projects = ProjectPaths::new(root, config);
     let mut sites: Vec<_> = advisories
         .iter()
+        .filter(|finding| !coverage::applies(finding))
         .map(|finding| {
             let file = relative_slash_path(root, Path::new(&finding.file));
             let location = (finding.file.as_str(), finding.line, finding.rule.as_str());
@@ -115,6 +117,7 @@ pub fn sites(
             site
         })
         .collect();
+    sites.extend(coverage::sites(root, sources, advisories));
     for finding in suppressed.iter().filter(|finding| {
         finding.native_advisory
             || finding.domain == "advisories"

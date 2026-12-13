@@ -1,7 +1,7 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 use git2::{IndexAddOption, Repository, Signature};
 
-fn committed_base(base: &std::path::Path) -> tempfile::TempDir {
+pub(super) fn committed_base(base: &std::path::Path) -> tempfile::TempDir {
     let repository = super::saved_fixture::materialize_path(base);
     let root = repository.path();
     let git = Repository::init(root).unwrap();
@@ -464,10 +464,11 @@ fn coverage_patch_aggregate_check_json_snapshot() {
         "partial",
         "independent",
         "excused",
+        "shadowed",
     ]
     .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
     let results = assert_saved_fixture_report("coverage_patch_aggregate", &cases, &[], &[]);
-    for case in ["default", "diff", "overlap", "excused"] {
+    for case in ["default", "diff", "overlap", "excused", "shadowed"] {
         assert_eq!(results[case]["exitCode"], 0, "{case}");
     }
     for case in ["file", "fail", "independent"] {

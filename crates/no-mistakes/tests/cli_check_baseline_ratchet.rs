@@ -185,3 +185,30 @@ mod partial_coverage;
 mod stable_identity;
 
 include!("cli_check_baseline_ratchet/write_only_view.rs");
+
+#[test]
+fn coverage_patch_ratchets_missed_source_across_files() {
+    let fixture = super::check_json_snapshot::rules_path("coverage-patch", "fixture", "aggregate");
+    let repository = super::cli_snapshot_coverage_patch::committed_base(&fixture.join("base"));
+    let root = repository.path();
+    for file in ["small.ts", "large.ts"] {
+        fs::copy(fixture.join("patch").join(file), root.join(file)).unwrap();
+    }
+    let config = root.join("advisory.yml");
+    let path = config.to_str().unwrap();
+    let (status, written) = check(root, &["--config", path, "--write-baseline"]);
+    assert_eq!(status, 0, "{written}");
+
+    fs::copy(fixture.join("ratchet/extra.ts"), root.join("extra.ts")).unwrap();
+    let (status, covered) = check(root, &["--config", path]);
+    assert_eq!(status, 0, "{covered}");
+    let counts =
+        |report: &Value| report["baselineRatchet"]["counts"]["advisory:coverage-patch"].clone();
+    assert_eq!(counts(&covered)["baselined"], 2, "{covered}");
+
+    fs::copy(fixture.join("ratchet/small.ts"), root.join("small.ts")).unwrap();
+    let (status, replaced) = check(root, &["--config", path]);
+    assert_eq!(status, 1, "{replaced}");
+    assert_eq!(counts(&replaced)["new"], 1, "{replaced}");
+    assert_eq!(counts(&replaced)["baselined"], 1, "{replaced}");
+}

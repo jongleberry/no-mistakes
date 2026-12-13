@@ -91,10 +91,16 @@ Counterexample: a new return statement has zero hits, leaving one of two changed
 instrumented lines covered. With `min: 90`, the finding points to that return
 statement. To fix it, add a test that exercises it, then regenerate the LCOV reports.
 
-A failing pool produces one finding on the first file with an uncovered line.
-For a multi-file pool the message identifies the entry by name or position,
-gives the pooled result and lists each contributing file’s counts and missed
-lines. The structured `uncoveredLines` refer to the anchor file.
+A pool has one verdict. If it fails, each file with misses gets a finding
+so annotations and `uncoveredLines` point to the right file. The first
+message lists the entry by name or position, the pooled result and each
+contributing file’s counts and missed lines. Later findings show the pooled
+result and their own file’s counts. A single unnamed entry with only one
+contributing file keeps the compact file message.
+
+With `severity: advisory`, the baseline ratchet tracks each missed source
+line. Adding covered lines cannot change a miss’s identity. Refresh existing
+advisory baselines after reviewing the new line-level entries.
 
 In file mode each failing file produces one finding. Its `line` is the first uncovered changed
 line, its `uncoveredLines` field lists every uncovered changed line in order,

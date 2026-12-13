@@ -108,3 +108,27 @@ fn ordinary_parent_covers_unimported_peers_and_ignores_removed_bindings() {
         }
     }
 }
+
+#[test]
+fn auto_installed_peers_are_optional_and_patches_still_matter() {
+    for (case, expected, optional) in [
+        ("auto", vec!["adapter"], vec!["types"]),
+        ("patched", vec!["types"], vec![]),
+    ] {
+        let load = |side| {
+            fixture_text(format!(
+                "fixtures/test-plan/pnpm-impact/peer-{case}/fixture/{side}pnpm-lock.yaml"
+            ))
+        };
+        let old = load("");
+        let new = load("changes/");
+        for (before, after) in [(&old, &new), (&new, &old)] {
+            let impact = plan_impact(before, after, ["types".into()]);
+            assert_eq!(impact.names, expected, "{case}");
+            assert_eq!(impact.optional_names, optional, "{case}");
+        }
+    }
+    let old = fixture_text("fixtures/test-plan/pnpm-impact/peer-patched/fixture/pnpm-lock.yaml");
+    let new = fixture_text("fixtures/test-plan/pnpm-impact/peer-patch-changed.yaml");
+    assert_eq!(plan_impact(&old, &new, []).names, ["adapter"]);
+}

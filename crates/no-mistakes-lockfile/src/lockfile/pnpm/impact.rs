@@ -35,18 +35,23 @@ pub fn plan_impact(
     new: &str,
     changed: impl IntoIterator<Item = String>,
 ) -> PnpmLockfileImpact {
-    let old_importers = parse_importers_for_impact(old);
-    let new_importers = parse_importers_for_impact(new);
-    let old_index = importer_locator_index(&old_importers);
-    let new_index = importer_locator_index(&new_importers);
-
+    let previous = parse_importers_for_impact(old);
+    let current = parse_importers_for_impact(new);
+    let before = importer_locator_index(&previous);
+    let after = importer_locator_index(&current);
+    let declared: BTreeSet<_> = before
+        .keys()
+        .chain(after.keys())
+        .map(|key| key.name.as_str())
+        .collect();
+    let changes = |names| importer_change_names(&previous, &current, &declared, names);
     let mut names = BTreeSet::new();
     let mut covered_names = BTreeSet::new();
     let mut optional_candidates = BTreeSet::new();
     let mut paths: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
-    for entry in changed_locator_closures(old, new, &old_index, &new_index) {
-        let index = if entry.is_new { &new_index } else { &old_index };
+    for entry in changed_locator_closures(old, new, &before, &after, &declared) {
+        let index = if entry.is_new { &after } else { &before };
         let mut covered = false;
         for locator in &entry.closure {
             let Some(matches) = index.get(locator) else {
@@ -76,11 +81,9 @@ pub fn plan_impact(
         }
     }
 
-    let direct_importer_names: BTreeSet<_> = importer_change_names(old, new, std::iter::empty())
-        .into_iter()
-        .collect();
-    let changed_importers = changed_importer_paths(&old_importers, &new_importers);
-    for importer in new_importers.iter().chain(&old_importers) {
+    let direct_importer_names = changes(Vec::new());
+    let changed_importers = changed_importer_paths(&previous, &current);
+    for importer in current.iter().chain(&previous) {
         if !changed_importers.contains(&importer.path) {
             continue;
         }
@@ -105,8 +108,7 @@ pub fn plan_impact(
         .into_iter()
         .filter(|name| !covered_names.contains(name) || env_changed.contains(name))
         .collect();
-    names.extend(importer_change_names(old, new, uncovered_changed));
-
+    names.extend(changes(uncovered_changed));
     let optional_names = optional_candidates
         .into_iter()
         .filter(|name| !names.contains(name))
@@ -174,14 +176,14 @@ fn importer_dependencies(
 }
 
 fn changed_importer_paths(
-    old_importers: &[PnpmImpactImporter],
-    new_importers: &[PnpmImpactImporter],
+    previous: &[PnpmImpactImporter],
+    current: &[PnpmImpactImporter],
 ) -> BTreeSet<String> {
-    let old_by_path: BTreeMap<_, _> = old_importers
+    let old_by_path: BTreeMap<_, _> = previous
         .iter()
         .map(|importer| (&importer.path, importer))
         .collect();
-    let new_by_path: BTreeMap<_, _> = new_importers
+    let new_by_path: BTreeMap<_, _> = current
         .iter()
         .map(|importer| (&importer.path, importer))
         .collect();

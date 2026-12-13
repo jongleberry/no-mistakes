@@ -18,13 +18,14 @@ pub(super) fn changed_locator_closures(
     new: &str,
     before: &pairs::Importers,
     after: &pairs::Importers,
+    declared: &BTreeSet<&str>,
 ) -> Vec<ChangedLocator> {
     let mut old = locator_graph(old);
     let mut new = locator_graph(new);
     let mut out = Vec::new();
     let pairs = pairs::references(&old, &new, before, after);
-    peers::collect_changes(&mut old, &new, false, &mut out, &pairs.forward);
-    peers::collect_changes(&mut new, &old, true, &mut out, &pairs.backward);
+    peers::collect_changes(&mut old, &new, false, &mut out, &pairs.forward, declared);
+    peers::collect_changes(&mut new, &old, true, &mut out, &pairs.backward, declared);
     out
 }
 
@@ -34,7 +35,6 @@ struct LocatorGraph {
     records: BTreeMap<PnpmLocator, Vec<serde_yaml::Value>>,
     reverse: BTreeMap<PnpmLocator, BTreeSet<PnpmLocator>>,
 }
-
 fn locator_graph(content: &str) -> LocatorGraph {
     let Ok(docs) = super::super::documents::load_documents(content) else {
         return LocatorGraph::default();
@@ -84,7 +84,6 @@ fn add_snapshot_base_package_edge(graph: &mut LocatorGraph, snapshot: &PnpmLocat
         .or_default()
         .insert(snapshot.clone());
 }
-
 fn add_dependency_edges(graph: &mut LocatorGraph, parent: &PnpmLocator, value: &serde_yaml::Value) {
     for field in ["dependencies", "optionalDependencies", "peerDependencies"] {
         let Some(dependencies) = value.get(field).and_then(serde_yaml::Value::as_mapping) else {
@@ -101,7 +100,6 @@ fn add_dependency_edges(graph: &mut LocatorGraph, parent: &PnpmLocator, value: &
         }
     }
 }
-
 fn reverse_closure(
     reverse: &BTreeMap<PnpmLocator, BTreeSet<PnpmLocator>>,
     roots: Vec<PnpmLocator>,
@@ -119,7 +117,6 @@ fn reverse_closure(
     }
     found
 }
-
 fn locator_from_key(key: &str) -> Option<PnpmLocator> {
     let (name, version) = split_name_version(key);
     let peer_context = peer_context(key, name, version);
@@ -129,7 +126,6 @@ fn locator_from_key(key: &str) -> Option<PnpmLocator> {
         peer_context,
     })
 }
-
 fn peer_context(key: &str, name: &str, version: &str) -> String {
     if let Some(start) = key.find('(') {
         return key[start..].to_string();
@@ -148,7 +144,6 @@ fn peer_context(key: &str, name: &str, version: &str) -> String {
         .unwrap_or_default()
         .to_string()
 }
-
 fn locator_from_dependency(name: &str, value: &serde_yaml::Value) -> Option<PnpmLocator> {
     let version = value
         .as_str()
@@ -173,7 +168,6 @@ pub(super) fn env_changed_package_names(old: &str, new: &str) -> BTreeSet<String
         .map(str::to_string)
         .collect()
 }
-
 fn env_package_records(content: &str) -> BTreeMap<String, Vec<serde_yaml::Value>> {
     let mut records: BTreeMap<String, Vec<serde_yaml::Value>> = BTreeMap::new();
     if let Ok(docs) = super::super::documents::load_documents(content) {

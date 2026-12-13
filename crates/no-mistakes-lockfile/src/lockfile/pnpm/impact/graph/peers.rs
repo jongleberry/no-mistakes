@@ -2,33 +2,8 @@ use super::{locator_from_dependency, reverse_closure, ChangedLocator, LocatorGra
 use serde_yaml::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-// Keep the exact context for graph traversal. Compare individual bindings so
-// nested contexts do not turn an unchanged enclosing peer into a seed.
-fn bindings(context: &str) -> Option<BTreeSet<(&str, &str)>> {
-    context
-        .split(['(', ')'])
-        .filter(|part| !part.is_empty())
-        .map(|part| {
-            let (name, version) = part.rsplit_once('@')?;
-            (!name.is_empty() && !version.is_empty()).then_some((name, version))
-        })
-        .collect()
-}
-
-pub(in super::super) fn changed_peers(old: &str, new: &str) -> Option<BTreeSet<String>> {
-    let (old_base, old_suffix) = old.split_at(old.find('(').unwrap_or(old.len()));
-    let (new_base, new_suffix) = new.split_at(new.find('(').unwrap_or(new.len()));
-    if old_base != new_base || old_suffix == new_suffix {
-        return None;
-    }
-    let old = bindings(old_suffix)?;
-    let new = bindings(new_suffix)?;
-    let names: BTreeSet<_> = old
-        .symmetric_difference(&new)
-        .map(|(name, _)| name.to_string())
-        .collect();
-    (!names.is_empty()).then_some(names)
-}
+mod context;
+use context::{bindings, equivalent, modifiers};
 
 pub(super) fn collect_changes(
     graph: &mut LocatorGraph,
@@ -36,6 +11,7 @@ pub(super) fn collect_changes(
     is_new: bool,
     changes: &mut Vec<ChangedLocator>,
     pairs: &super::pairs::Matches,
+    declared: &BTreeSet<&str>,
 ) {
     let reverse = &mut graph.reverse;
     let mut covered = BTreeMap::<_, BTreeSet<_>>::new();
@@ -56,7 +32,7 @@ pub(super) fn collect_changes(
             let Some(values) = other.records.get(candidate) else {
                 continue;
             };
-            let (rebound, ambiguous) = rebound_peers(key, records, candidate, values);
+            let (rebound, ambiguous) = rebound_peers(key, records, candidate, values, declared);
             if ambiguous || !equivalent(key, records, candidate, values) {
                 // Include peer probes in the parent's closure. An unmatched
                 // peer must not force fallback when the parent is traceable.
@@ -100,35 +76,30 @@ pub(super) fn collect_changes(
     }));
 }
 
-fn equivalent(a: &PnpmLocator, left: &[Value], b: &PnpmLocator, right: &[Value]) -> bool {
-    if a != b && changed_peers(&a.peer_context, &b.peer_context).is_none() {
-        return false;
+pub(in crate::lockfile::pnpm::impact) fn changed_peers(
+    old: &str,
+    new: &str,
+) -> Option<BTreeSet<String>> {
+    let (old_base, old_suffix) = old.split_at(old.find('(').unwrap_or(old.len()));
+    let (new_base, new_suffix) = new.split_at(new.find('(').unwrap_or(new.len()));
+    if old_base != new_base
+        || old_suffix == new_suffix
+        || !modifiers(old_suffix).eq(modifiers(new_suffix))
+    {
+        return None;
     }
-    normalized(a, left) == normalized(b, right)
+    let old = bindings(old_suffix)?;
+    let new = bindings(new_suffix)?;
+    let names: BTreeSet<_> = old
+        .symmetric_difference(&new)
+        .map(|(name, _)| name.to_string())
+        .collect();
+    (!names.is_empty()).then_some(names)
 }
 
-fn normalized(key: &PnpmLocator, records: &[Value]) -> Vec<Value> {
-    let peers = bindings(&key.peer_context).unwrap_or_default();
-    let mut records = records.to_vec();
-    for record in &mut records {
-        for field in ["dependencies", "optionalDependencies"] {
-            let Some(deps) = record.get_mut(field).and_then(Value::as_mapping_mut) else {
-                continue;
-            };
-            for (name, value) in deps {
-                let (Some(name), Some(version)) = (name.as_str(), value.as_str()) else {
-                    continue;
-                };
-                let (base, suffix) = version.split_at(version.find('(').unwrap_or(version.len()));
-                if peers.contains(&(name, base)) {
-                    *value = Value::Null;
-                } else if !suffix.is_empty() && bindings(suffix).is_some() {
-                    *value = Value::String(base.into());
-                }
-            }
-        }
-    }
-    records
+fn declared_change(old: &str, new: &str, declared: &BTreeSet<&str>) -> bool {
+    changed_peers(old, new)
+        .is_some_and(|names| names.iter().all(|name| declared.contains(name.as_str())))
 }
 
 // Compare references even if both resolved snapshots survive. Their records
@@ -138,8 +109,12 @@ fn rebound_peers(
     records: &[Value],
     candidate: &PnpmLocator,
     values: &[Value],
+    declared: &BTreeSet<&str>,
 ) -> (BTreeSet<PnpmLocator>, bool) {
-    let mut ambiguous = false;
+    // Auto-installed peers have no direct importer to trace. Keep the carrier
+    // as a root and its peer edge intact, even for a nested dependency slot.
+    let mut ambiguous =
+        key != candidate && !declared_change(&key.peer_context, &candidate.peer_context, declared);
     let mut peers = BTreeSet::new();
     let mut add = |old: &str, new: &str| {
         let before = bindings(old).unwrap_or_default();
@@ -168,7 +143,7 @@ fn rebound_peers(
                 if a == b && left != right {
                     // A rearrangement can preserve the flattened bindings.
                     // Keep the parent as a root when attribution is ambiguous.
-                    if bindings(left) == bindings(right) {
+                    if !declared_change(left, right, declared) {
                         ambiguous = true;
                     }
                     add(left, right);

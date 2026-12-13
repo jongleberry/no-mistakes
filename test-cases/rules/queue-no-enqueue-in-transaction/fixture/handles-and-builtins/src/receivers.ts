@@ -1,7 +1,7 @@
 import { withTx } from './tx'
 
 abstract class Batch {
-  items() { return [1, 2] }
+  items() { return [...[1, 2]] }
   run() {
     return withTx(async () => this.items().slice(1))
   }

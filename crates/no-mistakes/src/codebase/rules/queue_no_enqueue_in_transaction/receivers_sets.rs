@@ -7,8 +7,10 @@ use crate::fx::FxHashSet;
 pub(in super::super) fn array_returns(flow: &ValueFlowFacts) -> FxHashSet<CallableId> {
     let mut arrays = FxHashSet::default();
     let mut other = FxHashSet::default();
-    for (id, value) in &flow.returns {
-        if matches!(value, ValueExpression::Array(_)) {
+    for (index, (id, value)) in flow.returns.iter().enumerate() {
+        if matches!(value, ValueExpression::Array(_))
+            || flow.callbacks.spread_array_returns.contains(&index)
+        {
             arrays.insert(*id);
         } else {
             other.insert(*id);

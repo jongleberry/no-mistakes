@@ -3,8 +3,9 @@
 Reports a configured queue publish inside an inline transaction callback or
 while a scoped transaction handle is live.
 For a built-in call such as `this.items().slice(1)`, the receiver is local
-when every candidate method returns an array literal. A method returning an
-imported queue leaves the chained call unresolved unless the publisher is known.
+when every candidate method returns an array literal, including a literal with
+spread elements. A method returning an imported queue leaves the chained
+call unresolved unless the publisher is known.
 
 ## Why and when
 

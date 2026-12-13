@@ -83,7 +83,7 @@ pub(super) fn walk_arrow_function_with_body_bindings<'a>(
                 collector.note_held_client_return(expression);
                 if let Some(owner) = collector.current_function_id() {
                     let value = collector.value_expression(expression);
-                    collector.value_flow.returns.push((owner, value));
+                    collector.record_return_value(owner, Some(expression), value);
                 }
             }
             collector.visit_expression(expression);

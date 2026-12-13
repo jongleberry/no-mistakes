@@ -39,6 +39,23 @@ impl ImportCollector {
         note_arguments_alias(self, declarator, init);
     }
 
+    pub(in super::super::super) fn record_return_value(
+        &mut self,
+        owner: CallableId,
+        expression: Option<&Expression<'_>>,
+        value: ValueExpression,
+    ) {
+        if matches!(value, ValueExpression::Unknown)
+            && expression.is_some_and(bounded_array_literal)
+        {
+            self.value_flow
+                .callbacks
+                .spread_array_returns
+                .insert(self.value_flow.returns.len());
+        }
+        self.value_flow.returns.push((owner, value));
+    }
+
     pub(in super::super::super) fn note_value_return(
         &mut self,
         statement: &oxc_ast::ast::ReturnStatement<'_>,
@@ -56,7 +73,7 @@ impl ImportCollector {
                 }
                 self.value_expression(argument)
             });
-        self.value_flow.returns.push((owner, value));
+        self.record_return_value(owner, statement.argument.as_ref(), value);
         if let Some(argument) = &statement.argument {
             self.note_held_client_return(argument);
             self.note_generated_identifier_return(argument);

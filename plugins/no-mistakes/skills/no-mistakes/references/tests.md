@@ -483,6 +483,12 @@ The async APIs are `changesDiff(options)` and `testsPlan({ changes, ...options }
 
 ## JSON asset keys
 
+Use `tests plan --symbols` or `testsPlan({ includeSymbols: true, ...options })`
+with a configured accessor exported directly as a function or arrow. A
+`typeof` type query is safe. For a fallback warning, check that the
+exported binding owns the catalog read and that all runtime calls use
+literal keys.
+
 For an `untraceable catalog namespace` warning, inspect visible value
 exports and unresolved cycles. A plain star omits defaults and respects
 explicit overrides. A namespace star can expose a default reader. Check

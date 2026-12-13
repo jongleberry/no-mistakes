@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_json_asset_symbols.rs
+expression: "symbols[\"selected_tests\"].to_string()"
+---
+[{"test_file":"harbor.spec.ts","confidence":"low","reasons":[{"changed_file":"labels/en.json","path":["labels/en.json","src/harbor.ts","harbor.spec.ts"],"via":["asset","dependency"],"via_details":[{"type":"json-asset-key","keys":["harbor.title"]},null]}]},{"test_file":"harbor.test.ts","confidence":"low","reasons":[{"changed_file":"labels/en.json","path":["labels/en.json","src/harbor.ts","harbor.test.ts"],"via":["asset","dependency"],"via_details":[{"type":"json-asset-key","keys":["harbor.title"]},null]}]}]

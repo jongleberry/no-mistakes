@@ -370,6 +370,12 @@ aliases keep whole-file selection. A parameter called `require` can receive
 a loader, so the planner only discounts it when all calls to its local
 function pass the global `String` formatter.
 
+Symbol-level planning checks the exported binding against the specific
+catalog it reads. A matching name alone cannot establish ownership.
+Re-exporting the raw catalog, using a dynamic key, passing a reader as
+a value or reading the catalog outside a proven accessor keeps the
+ordinary test set.
+
 An opt-in `testPlan.jsonAssets` policy identifies JSON files whose consumers
 look up individual keys. Vitest, Playwright, Jest, and combined test plans use
 the change diff to follow those lookups into affected tests. A translation

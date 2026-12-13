@@ -56,7 +56,10 @@ export interface TestsPlanOptionsBase {
   diff?: string;
   /** Entrypoints to trace impact from: strings may use file#export, or pass { file, symbol }. */
   entrypoints?: Array<string | SymbolEntrypoint>;
-  /** Enables symbol fields in entrypoints and symbol-node traversal. */
+  /**
+   * Enables symbol fields in entrypoints and symbol-node traversal.
+   * JSON asset keys can narrow traced local reader exports.
+   */
   includeSymbols?: boolean;
   environment?: string;
   limitPercent?: number;

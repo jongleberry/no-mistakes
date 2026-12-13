@@ -1,7 +1,7 @@
 use super::{AssetChange, ChangedKey};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphFiles, NodeId};
 use no_mistakes::codebase::ts_source::{
-    json_key_uses::{JsonKeyUseIndex, JsonKeyUses},
+    json_key_uses::{Binding, JsonKeyUseIndex, JsonKeyUses},
     relative_slash_path,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -30,10 +30,20 @@ pub(super) fn key_users(
         };
         match kind {
             EdgeKind::AssetImport
-                if consumer.as_symbol().is_none()
-                    && index.with_uses(file, |uses| {
-                        uses.assets.traced_by(&asset.file, &asset.accessors)
-                    }) == Some(true) => {}
+                if index.with_uses(file, |uses| {
+                    // File evidence alone cannot establish which export owns an
+                    // asset edge. Require the exact local binding that read it.
+                    uses.assets.traced_by(&asset.file, &asset.accessors)
+                        && consumer.as_symbol().is_none_or(|(_, name)| {
+                            match uses.exports.get(name) {
+                                Some(Binding::Local(symbol)) => {
+                                    uses.assets.read_by(&asset.file, *symbol)
+                                }
+                                None => type_only_export(graph, consumer, file),
+                                _ => false,
+                            }
+                        })
+                }) == Some(true) => {}
             EdgeKind::AssetImport | EdgeKind::Resource => {
                 return Err(format!(
                     "untraceable catalog access in {}",
@@ -83,6 +93,18 @@ pub(super) fn key_users(
         return Err(format!("no static use of changed key {:?}", key.name));
     }
     Ok(users)
+}
+
+// The graph can attach a conservative asset edge to a type query.
+// Only the declaring module's own export edge proves it has no runtime value.
+fn type_only_export(graph: &DepGraph, symbol: &NodeId, file: &Path) -> bool {
+    let module = NodeId::file(file);
+    let mut exports = graph
+        .dependents_of_node(symbol)
+        .into_iter()
+        .flatten()
+        .filter(|(source, _)| source == &module);
+    matches!(exports.next(), Some((_, EdgeKind::TypeImport))) && exports.next().is_none()
 }
 
 fn file_keys<'a>(

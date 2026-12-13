@@ -641,6 +641,10 @@ name containing dots. Ambiguous object IDs keep whole-file selection.
 A namespace that escapes static analysis keeps whole-file selection if it
 can expose a catalog reader. An explicit export can hide a reader from a
 plain star export, allowing unrelated tests to drop out of the plan.
+With `--symbols`, an exported accessor can still narrow the plan when its
+local binding reads the changed catalog and all reads are accounted for.
+A type query adds no runtime use. An exported arrow function can provide
+the same evidence as a function declaration.
 In a selected test's reason, the `asset` hop includes a
 `json-asset-key` detail listing the changed keys and leads to the file that
 uses them. When the planner cannot narrow an asset safely, the

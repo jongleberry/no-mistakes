@@ -486,3 +486,6 @@ mod bindings;
 
 #[path = "cli_test_plan_json_asset_joins.rs"]
 mod joins;
+
+#[path = "cli_test_plan_json_asset_symbols.rs"]
+mod symbols;

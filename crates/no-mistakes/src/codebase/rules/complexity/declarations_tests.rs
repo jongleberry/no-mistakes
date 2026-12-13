@@ -43,6 +43,12 @@ export const castArrow = (() => null) as () => null;
 export const satisfiesArrow = (() => null) satisfies () => null;
 export function makeAnonymous() {
   return class {
+    read = () => {
+      return null;
+    };
+    write = () => {
+      return null;
+    };
     run() {
       return null;
     }
@@ -77,6 +83,9 @@ export default class {
             "castArrow",
             "satisfiesArrow",
             "makeAnonymous",
+            "makeAnonymous::<class>::read",
+            "makeAnonymous::<class>::write",
+            "makeAnonymous::<class>::run",
             "default::run",
         ]
     );

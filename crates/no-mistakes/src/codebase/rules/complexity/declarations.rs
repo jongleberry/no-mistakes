@@ -123,11 +123,13 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_class(&mut self, it: &Class<'a>) {
-        let name = it.id.as_ref().map(|id| id.name.as_str().to_owned()).or_else(|| self.pending_name.take());
-        // Anonymous classes cannot supply a stable lexical scope; skip recording their members so they cannot collide with enclosing declarations.
-        if name.is_some() {
-            self.with_scope(name, |this| walk::walk_class(this, it));
-        }
+        let name = it
+            .id
+            .as_ref()
+            .map(|id| id.name.as_str().to_owned())
+            .or_else(|| self.pending_name.take())
+            .unwrap_or_else(|| "<class>".to_owned());
+        self.with_scope(Some(name), |this| walk::walk_class(this, it));
     }
 
     fn visit_variable_declarator(&mut self, it: &VariableDeclarator<'a>) {

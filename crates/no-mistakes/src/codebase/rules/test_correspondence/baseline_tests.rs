@@ -159,3 +159,25 @@ fn finding_kind_coverage_bits_and_names_cover_every_variant() {
         assert_eq!(kind.coverage_bit(), bit);
     }
 }
+
+#[test]
+fn versioned_baseline_rejects_positional_array_entries() {
+    let root = reworded_root();
+    let baseline_path = root.join("positional-entry.json");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[baseline_path])));
+    let mut routed = RoutedFindings::default();
+    let mut baselines = Baselines::default();
+    let error = baselines
+        .apply(
+            &root,
+            Some(&sources),
+            ("positional-entry.json", DisableDirectivePolicy::Report),
+            AuditPaths::default(),
+            &[],
+            &mut routed,
+        )
+        .unwrap_err();
+    let message = format!("{error:#}");
+    assert!(message.contains("row starts at line 4"), "{message}");
+    assert!(message.contains("expected an object entry"), "{message}");
+}

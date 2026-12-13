@@ -98,6 +98,11 @@ fn read_versioned(
     let mut rows = fx_map();
     for raw in doc.entries {
         let line = row_line(source, newlines, raw);
+        ensure!(
+            raw.get().trim_start().starts_with('{'),
+            "parse test correspondence baseline {} (row starts at line {line}): expected an object entry",
+            path.display()
+        );
         let entry: VersionedEntry = serde_json::from_str(raw.get()).with_context(|| {
             format!(
                 "parse test correspondence baseline {} (row starts at line {line})",

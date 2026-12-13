@@ -37,6 +37,6 @@ impl BaselineRun {
         });
         Ok(BaselineCoverage::planned(&self.root, config, plan)?
             .with_observed_advisories(config, files, &deleted, session, directives)?
-            .with_legacy_ownerless_recovery(self.baseline.as_ref(), session))
+            .with_legacy_ownerless_recovery(config, plan, self.baseline.as_ref(), session))
     }
 }

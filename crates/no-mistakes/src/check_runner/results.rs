@@ -2,7 +2,7 @@ use crate::check_parallel::DomainResults;
 use anyhow::Result;
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::config::v2::DisableDirectivePolicy;
-mod advisories;
+pub(crate) mod advisories;
 mod partial;
 pub use partial::retain_domain_checks;
 mod empty;

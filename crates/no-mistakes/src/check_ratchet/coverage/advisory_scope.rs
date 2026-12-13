@@ -55,6 +55,9 @@ pub(super) fn catalogs(
     config: &NoMistakesConfig,
     plan: &CheckFactPlan,
 ) -> Result<BTreeMap<String, BTreeSet<PathBuf>>> {
+    if plan.postgres_live_catalog {
+        return Ok(BTreeMap::new());
+    }
     let mut paths: BTreeMap<String, BTreeSet<PathBuf>> = BTreeMap::new();
     for id in [
         postgres_redundant_index::RULE_ID,

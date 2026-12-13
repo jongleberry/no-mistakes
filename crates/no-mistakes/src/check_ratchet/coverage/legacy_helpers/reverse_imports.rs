@@ -19,17 +19,25 @@ pub(super) fn build(
     scopes: &SqlScopes,
     visible_paths: &crate::fx::PathSet,
     sources: &SourceStore,
+    tsconfig_catalog: Option<&TsConfigCatalog>,
     session: &AnalysisSession,
 ) -> ReverseImports {
     let workspace = session.workspace(&scopes.root);
-    let catalog = TsConfigCatalog::from_visible_and_sources_with_workspace(
-        &scopes.root,
-        std::slice::from_ref(&scopes.root),
-        sources.inventory().paths().as_ref(),
-        sources,
-        &workspace,
-    );
-    let resolver = ScopedImportResolver::new_in_session(&catalog, visible_paths, session);
+    let fallback;
+    let catalog = match tsconfig_catalog {
+        Some(catalog) => catalog,
+        None => {
+            fallback = TsConfigCatalog::from_visible_and_sources_with_workspace(
+                &scopes.root,
+                std::slice::from_ref(&scopes.root),
+                sources.inventory().paths().as_ref(),
+                sources,
+                &workspace,
+            );
+            &fallback
+        }
+    };
+    let resolver = ScopedImportResolver::new_in_session(catalog, visible_paths, session);
     let mut importers: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
     let mut opaque_files = BTreeSet::new();
     let mut indexable: Vec<&PathBuf> = visible_paths.iter().filter(|p| is_indexable(p)).collect();

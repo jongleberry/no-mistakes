@@ -37,7 +37,7 @@ pub struct SqlScopes {
     no_empty: advisory_scope::NoEmptyScope,
     runner_policy: runner_scope::RunnerPolicyScope,
     allow_audits: BTreeSet<String>,
-    recovered_ownerless: BTreeMap<String, BTreeSet<PathBuf>>,
+    recovered_ownerless: BTreeSet<(String, PathBuf, String)>,
 }
 use test_no_duplicate_bodies::project_paths::ProjectPaths;
 mod advisory_scope;
@@ -74,7 +74,7 @@ impl BaselineCoverage {
                 no_empty: advisory_scope::NoEmptyScope::new(root, config)?,
                 runner_policy: runner_scope::RunnerPolicyScope::new(root, config)?,
                 allow_audits: crate::codebase::rules::allow_audit::baseline_profiles(root, config),
-                recovered_ownerless: BTreeMap::new(),
+                recovered_ownerless: BTreeSet::new(),
             }),
         })
     }
@@ -82,6 +82,14 @@ impl BaselineCoverage {
     pub fn set_runner_directory_covered(&mut self, covered: bool) {
         if let Self::Complete { scopes, .. } = self {
             scopes.runner_policy.set_directory_covered(covered);
+        }
+    }
+
+    pub fn set_live_catalog(&mut self, live: bool) {
+        if live {
+            if let Self::Complete { scopes, .. } = self {
+                scopes.catalogs.clear();
+            }
         }
     }
     #[doc(hidden)]
@@ -125,7 +133,9 @@ impl BaselineCoverage {
                 && scopes.native_covers(advisory, &path, &entry.file, false);
             native
                 || scopes.embedded_covers(advisory, &path, &entry.file)
-                || advisory.is_some_and(|rule| scopes.recovered_ownerless_covers(rule, &path))
+                || advisory.is_some_and(|rule| {
+                    scopes.recovered_ownerless_covers(rule, &path, &entry.fingerprint)
+                })
         } else if let Some(rule) = advisory {
             scopes.rule_covers(rule, &path)
         } else {
@@ -168,32 +178,6 @@ impl Coverage for BaselineCoverage {
         let Self::Complete { scopes, .. } = self else {
             return false;
         };
-        let Some(prefix) = single_owner_prefix(&site.analysis_profiles) else {
-            return false;
-        };
-        if entry_profiles.is_empty()
-            || !entry_profiles
-                .iter()
-                .all(|profile| profile.starts_with(prefix))
-        {
-            return false;
-        }
-        let path = scopes.root.join(&site.file);
-        entry_profiles
-            .iter()
-            .all(|profile| scopes.profile_covers(&site.kind, profile, &path, &site.file))
+        scopes.can_transfer_owner_profile(site, entry_profiles)
     }
-}
-
-fn single_owner_prefix(profiles: &BTreeSet<String>) -> Option<&'static str> {
-    if profiles.len() != 1 {
-        return None;
-    }
-    let profile = profiles.iter().next()?;
-    [
-        super::SQL_ADVISORY_OWNER_PROFILE,
-        super::REQUIRED_PREDICATE_OWNER_PROFILE,
-    ]
-    .into_iter()
-    .find(|prefix| profile.starts_with(prefix))
 }

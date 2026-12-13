@@ -272,6 +272,21 @@ fn imported_sql_advisory_transfers_allowance_when_caller_is_renamed() {
         "{partial}"
     );
     assert_eq!(partial["baselineRatchet"]["stale"], json!([]), "{partial}");
+
+    // Fixing an existing caller in place while adding a separate caller must not transfer its slot.
+    fs::copy(
+        fixture.join("replacement/caller.ts"),
+        root.join("src/renamed-caller.ts"),
+    )
+    .unwrap();
+    fs::copy(fixture.join("src/caller.ts"), root.join("src/report.ts")).unwrap();
+    let (status, replaced) = check(root, &[]);
+    assert_eq!(status, 1, "{replaced}");
+    assert_eq!(
+        replaced["baselineRatchet"]["counts"][kind],
+        json!({"baselined": 0, "exempted": 0, "new": 1, "stale": 1}),
+        "{replaced}"
+    );
 }
 
 #[test]
@@ -328,4 +343,56 @@ fn remaining_catalog_rules_prune_when_resolved_and_preserve_when_excluded() {
             "{kind}: {recurred}"
         );
     }
+}
+
+#[test]
+fn partial_refresh_preserves_excluded_standalone_builder_allowance() {
+    let fixture = fixture("partial-coverage-preservation/standalone-builder");
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let baseline = root.join(".no-mistakes-baseline.json");
+    let kind = "advisory:postgres-sql-shape-policy";
+
+    let (status, initial) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    assert_eq!(
+        initial["baselineRatchet"]["counts"][kind]["baselined"], 2,
+        "{initial}"
+    );
+
+    let (status, narrow) = check(root, &["--config", "narrow.yml", "--write-baseline"]);
+    assert_eq!(status, 0, "{narrow}");
+    let preserved: Value = serde_json::from_str(&fs::read_to_string(&baseline).unwrap()).unwrap();
+    assert_eq!(preserved["entries"].as_array().unwrap().len(), 2);
+
+    let (status, restored) = check(root, &[]);
+    assert_eq!(status, 0, "{restored}");
+    assert_eq!(
+        restored["baselineRatchet"]["counts"][kind],
+        json!({"baselined": 2, "exempted": 0, "new": 0, "stale": 0}),
+        "{restored}"
+    );
+}
+
+#[test]
+fn forced_tsconfig_alias_preserves_excluded_legacy_caller_allowance() {
+    let fixture = fixture("partial-coverage-preservation/forced-tsconfig-alias");
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let baseline = root.join(".no-mistakes-baseline.json");
+
+    let (status, partial) = check(
+        root,
+        &[
+            "--tsconfig",
+            "tsconfig.ci.json",
+            "--config",
+            "caller-excluded.yml",
+            "--write-baseline",
+        ],
+    );
+    assert_eq!(status, 0, "{partial}");
+    let preserved: Value = serde_json::from_str(&fs::read_to_string(&baseline).unwrap()).unwrap();
+    assert_eq!(preserved["entries"].as_array().unwrap().len(), 1);
+    assert_eq!(preserved["entries"][0]["file"], "lib/helper.ts");
 }

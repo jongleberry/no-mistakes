@@ -8,6 +8,7 @@ pub fn configure_catalog_supplement_plan(
     plan: &mut CheckFactPlan,
     live_catalog: bool,
 ) -> Result<()> {
+    plan.postgres_live_catalog |= live_catalog;
     let mut supplemental_paths = std::collections::BTreeSet::new();
     let mut legacy_paths = std::collections::BTreeSet::new();
     for (_, rule) in applications(config) {

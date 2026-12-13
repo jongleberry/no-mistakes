@@ -1,5 +1,5 @@
 use anyhow::Result;
-mod sql;
+pub(crate) mod sql;
 pub(super) use sql::merge_sql;
 mod severity;
 pub(super) use severity::demote;

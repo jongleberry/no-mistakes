@@ -164,3 +164,35 @@ fn owner_profile_transfer_rejects_incomplete_non_owner_and_mismatched_profiles()
         &BTreeSet::from(["required-predicate-owner:src/a.ts".to_string()]),
     ));
 }
+
+#[test]
+fn live_catalog_mode_preserves_saved_json_catalog_allowances() {
+    let root = Path::new("/repo");
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        "rules:\n  - rule: postgres-required-comments\n    scope: repository\n    severity: advisory\n    options:\n      schemaCatalogPath: schema.json\n",
+    )
+    .unwrap();
+    let entry = BaselineEntry {
+        kind: "advisory:postgres-required-comments".into(),
+        file: "schema.json".into(),
+        fingerprint: "a".repeat(32),
+        count: 1,
+        analysis_profiles: BTreeSet::new(),
+    };
+    let offline_plan = CheckFactPlan {
+        postgres_schema_catalog_paths: vec!["schema.json".into()],
+        ..CheckFactPlan::default()
+    };
+    let mut offline = BaselineCoverage::planned(root, &config, &offline_plan).unwrap();
+    assert!(offline.checked(&entry));
+
+    offline.set_live_catalog(true);
+    assert!(!offline.checked(&entry));
+
+    let live_plan = CheckFactPlan {
+        postgres_live_catalog: true,
+        ..offline_plan
+    };
+    let live = BaselineCoverage::planned(root, &config, &live_plan).unwrap();
+    assert!(!live.checked(&entry));
+}

@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "items": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false
+        }
+      }
+    }
+  }
+}

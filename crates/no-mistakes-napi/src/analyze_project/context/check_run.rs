@@ -181,6 +181,7 @@ impl SharedCheckContext {
                 config, &self.plan, &self.fs_files, &session, &self.disable_directives,
             )?;
             coverage.set_runner_directory_covered(session.runner_bare_required_covered());
+            coverage.set_live_catalog(catalog_options.connection_env.is_some());
             results.finish_baseline(Some(baseline), coverage)?;
         }
         Ok(results)

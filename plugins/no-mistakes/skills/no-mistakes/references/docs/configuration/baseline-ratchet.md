@@ -104,10 +104,12 @@ keep their allowances. For SQL advisories attributed to an imported SQL helper
 call consumes an allowance while the advisory remains grouped at the helper.
 Refresh records the executor's path in `analysisProfiles` and uses it to check
 whether that allowance was observed. When a covered executor file is renamed or
-moved while the imported helper SQL is unchanged, the new executor path inherits
-the covered allowance and `--write-baseline` updates the recorded owner profile
-in place; partial runs that exclude the old executor never transfer its
-allowance to a new caller. Existing baselines without executor-owner
+moved away (so the recorded executor path no longer exists) while the imported
+helper SQL is unchanged, the new executor path inherits the covered allowance
+and `--write-baseline` updates the recorded owner profile in place; fixing an
+existing executor in place while adding a separate caller reports the old owner
+as stale and the new caller as new, and partial runs that exclude the old
+executor never transfer its allowance. Existing baselines without executor-owner
 profiles or with pre-upgrade advisory fingerprints remain readable on newer
 versions: `no-mistakes check --write-baseline` migrates matched active entries
 to the current prose-free fingerprints and adopts executor-owner profiles while

@@ -1,5 +1,7 @@
 import type {
   LockInventoryBaseline,
+  LockInventoryBaselineHeader,
+  LockInventoryBaselineRow,
   LockInventoryBaselineUnanalyzed,
   LockInventoryReport,
   LockInventoryUnanalyzedDelta,
@@ -21,11 +23,13 @@ const _entry: LockInventoryBaselineUnanalyzed = {
   count: 2,
 };
 
-const _baseline: LockInventoryBaseline = {
-  version: 1,
-  sites: [],
-  unanalyzed: [_entry],
+const header: LockInventoryBaselineHeader = { version: 2 };
+const site: LockInventoryBaselineRow = {
+  key: "lock#1",
+  file: "tiles.sql",
+  category: "for-share",
 };
+const _baseline: LockInventoryBaseline = [header, _entry, site];
 
 const _delta: LockInventoryUnanalyzedDelta = {
   file: "src/orders/repo.ts",

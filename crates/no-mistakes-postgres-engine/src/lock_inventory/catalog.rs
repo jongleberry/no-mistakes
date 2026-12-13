@@ -29,11 +29,16 @@ impl Row {
     }
 }
 
+fn parse_record<T: serde::de::DeserializeOwned>(line: &str) -> Result<T> {
+    // Serde also accepts positional arrays for structs. Catalog fields must be named.
+    ensure!(line.trim_start().starts_with('{'), "expected a JSON object");
+    Ok(serde_json::from_str(line)?)
+}
+
 impl LockInventoryBaseline {
     pub fn from_json_lines(source: &str) -> Result<Self> {
         let mut lines = source.lines();
-        let header: Header =
-            serde_json::from_str(lines.next().unwrap_or_default()).context(MIGRATION)?;
+        let header: Header = parse_record(lines.next().unwrap_or_default()).context(MIGRATION)?;
         ensure!(
             header.version == VERSION,
             "unsupported version {}. {MIGRATION}",
@@ -41,7 +46,7 @@ impl LockInventoryBaseline {
         );
         let mut baseline = Self::default();
         for (index, line) in lines.enumerate() {
-            let row = serde_json::from_str(line)
+            let row = parse_record(line)
                 .with_context(|| format!("invalid lock inventory record on line {}", index + 2))?;
             match row {
                 Row::Site(site) => baseline.sites.push(site),

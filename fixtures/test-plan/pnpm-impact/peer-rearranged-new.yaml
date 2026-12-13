@@ -1,0 +1,18 @@
+lockfileVersion: '9.0'
+importers:
+  app:
+    dependencies:
+      adapter: {specifier: '*', version: 1.0.0}
+  worker:
+    dependencies:
+      types: {specifier: '*', version: 1.0.0}
+packages:
+  adapter@1.0.0: {}
+  types@1.0.0: {resolution: {integrity: fixed}}
+  types@2.0.0: {}
+snapshots:
+  adapter@1.0.0:
+    dependencies:
+      nested: 1.0.0(a@1.0.0(types@2.0.0))(b@1.0.0(types@1.0.0))
+  types@1.0.0: {}
+  types@2.0.0: {}

@@ -58,10 +58,20 @@ pub(super) fn collect_changes(
             if !equivalent(key, records, candidate, values) {
                 continue;
             }
+            let Some(rebound) = rebound_peers(key, records, candidate, values) else {
+                continue;
+            };
             matched = true;
-            for child in rebound_peers(key, records, candidate, values) {
-                if let Some(parents) = reverse.get_mut(&child) {
-                    parents.remove(key);
+            for child in rebound {
+                // A peer in a child's suffix can also be an ordinary dependency
+                // of this parent. Only prune the parent's own changed binding.
+                let binding = (child.name.as_str(), child.version.as_str());
+                if bindings(&key.peer_context).is_some_and(|set| set.contains(&binding))
+                    && bindings(&candidate.peer_context).is_some_and(|set| !set.contains(&binding))
+                {
+                    if let Some(parents) = reverse.get_mut(&child) {
+                        parents.remove(key);
+                    }
                 }
                 // Both versions can already exist in the lockfile. Rebinding
                 // still affects direct peer imports even without a package diff.
@@ -121,7 +131,7 @@ fn rebound_peers(
     records: &[Value],
     candidate: &PnpmLocator,
     values: &[Value],
-) -> BTreeSet<PnpmLocator> {
+) -> Option<BTreeSet<PnpmLocator>> {
     let mut peers = BTreeSet::new();
     let mut add = |old: &str, new: &str| {
         let before = bindings(old).unwrap_or_default();
@@ -144,15 +154,19 @@ fn rebound_peers(
                     .and_then(Value::as_str)
                     .unwrap_or_default();
                 if old != new {
-                    add(
-                        &old[old.find('(').unwrap_or(old.len())..],
-                        &new[new.find('(').unwrap_or(new.len())..],
-                    );
+                    let left = &old[old.find('(').unwrap_or(old.len())..];
+                    let right = &new[new.find('(').unwrap_or(new.len())..];
+                    // A rearrangement can preserve the flattened bindings.
+                    // Keep the parent as a root when attribution is ambiguous.
+                    if left != right && bindings(left) == bindings(right) {
+                        return None;
+                    }
+                    add(left, right);
                 }
             }
         }
     }
-    peers
+    Some(peers)
 }
 
 // Reverse edges include the peer's own context. Reuse the graph's locator

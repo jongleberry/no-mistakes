@@ -73,3 +73,16 @@ fn parent_changes_do_not_seed_an_unchanged_child_in_another_workspace() {
         }
     }
 }
+
+#[test]
+fn nested_suffixes_preserve_ordinary_edges_and_ambiguous_changes() {
+    for case in ["ordinary", "rearranged"] {
+        let load = |side| {
+            fixture_text(format!(
+                "fixtures/test-plan/pnpm-impact/peer-{case}-{side}.yaml"
+            ))
+        };
+        let impact = plan_impact(&load("old"), &load("new"), []);
+        assert_eq!(impact.importer_paths["adapter"], ["app"], "{case}");
+    }
+}

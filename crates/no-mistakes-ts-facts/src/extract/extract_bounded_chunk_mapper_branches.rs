@@ -7,13 +7,40 @@ struct ProvenanceState {
 }
 
 impl MapperReads<'_, '_> {
+    fn tracked_origin(&self, binding: u32) -> Option<u32> {
+        (self.state.parameters.contains(&binding)
+            || self.state.derived.contains(&binding)
+            || self.state.element_aliases.contains_key(&binding))
+        .then(|| self.element_origin(binding))
+    }
+
+    fn handle_conditional<'a>(&mut self, branch: &oxc_ast::ast::ConditionalExpression<'a>) {
+        let prev = self.parameter;
+        self.parameter = false;
+        self.visit_expression(&branch.test);
+        let before = self.state.clone();
+        self.parameter = false;
+        self.visit_expression(&branch.consequent);
+        let cons_param = self.parameter;
+        let cons = self.state.clone();
+        self.state = before;
+        self.parameter = false;
+        self.visit_expression(&branch.alternate);
+        let alt_param = self.parameter;
+        self.state = join_provenance(&cons, &self.state);
+        self.parameter = prev || (cons_param && alt_param);
+    }
+
     fn handle_assignment<'a>(&mut self, assignment: &AssignmentExpression<'a>) {
         if !self.nested && assignment.operator == oxc_ast::ast::AssignmentOperator::Assign {
             if let oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(target) =
                 &assignment.left
             {
+                let source_origin = self
+                    .identifier_binding(&assignment.right)
+                    .and_then(|binding| self.tracked_origin(binding));
                 let derived = self.eval_assigned_value(&assignment.right);
-                self.update_assigned_binding(target.span.start, derived);
+                self.update_assigned_binding(target.span.start, derived, source_origin);
                 self.parameter |= derived;
                 return;
             }
@@ -21,13 +48,8 @@ impl MapperReads<'_, '_> {
         self.visit_expression(&assignment.right);
         if let Some((root, true)) = chunk_assignment_root(&assignment.left) {
             let binding = binding_offset(self.spans, root.span.start);
-            if self.state.parameters.contains(&binding)
-                || self.state.derived.contains(&binding)
-                || self.state.element_aliases.contains_key(&binding)
-            {
-                self.state
-                    .mutated_elements
-                    .insert(self.element_origin(binding));
+            if let Some(origin) = self.tracked_origin(binding) {
+                self.state.mutated_elements.insert(origin);
             }
         }
         extract_value_flow::root_targets::for_each_root(&assignment.left, |_, offset| {
@@ -50,11 +72,14 @@ impl MapperReads<'_, '_> {
         derived
     }
 
-    fn update_assigned_binding(&mut self, offset: u32, derived: bool) {
+    fn update_assigned_binding(&mut self, offset: u32, derived: bool, source_origin: Option<u32>) {
         let Some(&binding) = self.spans.get(&offset) else {
             return;
         };
         self.state.element_aliases.remove(&binding);
+        if let Some(origin) = source_origin {
+            self.state.element_aliases.insert(binding, origin);
+        }
         self.literal_bindings.retain(|b| *b != binding);
         self.state.parameters.remove(&binding);
         if derived && self.mapper_parameters.contains(&binding) {

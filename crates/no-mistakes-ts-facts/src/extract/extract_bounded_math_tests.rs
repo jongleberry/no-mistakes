@@ -164,7 +164,7 @@ fn chunk_mappers_preserve_normalized_reassignments_and_exclusive_branches() {
     );
     assert_eq!(
         unbounded_read_lines(source),
-        [37, 42, 46, 51, 60, 64, 69, 113, 119, 127, 134, 139, 154]
+        [37, 42, 46, 51, 57, 63, 71, 75, 80, 124, 130, 138, 145, 150, 155, 173]
     );
 }
 

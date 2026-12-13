@@ -120,26 +120,28 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
     }
 
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
-        if self.nested || declaration.kind != VariableDeclarationKind::Const {
+        if self.nested {
             walk::walk_variable_declaration(self, declaration);
             return;
         }
         for declarator in &declaration.declarations {
             self.parameter = false;
             self.visit_variable_declarator(declarator);
-            let source = declarator.init.as_ref().and_then(|init| self.identifier_binding(init));
-            if let Some((id, origin)) = declarator.id.get_binding_identifier().zip(
-                source
-                    .filter(|binding| {
-                        self.state.parameters.contains(binding)
-                            || self.state.derived.contains(binding)
-                            || self.state.element_aliases.contains_key(binding)
-                    })
-                    .map(|binding| self.element_origin(binding)),
-            ) {
+            let source = declarator
+                .init
+                .as_ref()
+                .and_then(|init| self.identifier_binding(init));
+            if let Some((id, origin)) = declarator
+                .id
+                .get_binding_identifier()
+                .zip(source.and_then(|binding| self.tracked_origin(binding)))
+            {
                 self.state
                     .element_aliases
                     .insert(binding_offset(self.spans, id.span.start), origin);
+            }
+            if declaration.kind != VariableDeclarationKind::Const {
+                continue;
             }
             let direct_parameter = source.is_some_and(|binding| {
                 self.state.parameters.contains(&binding) && self.proven_binding(&binding)
@@ -172,13 +174,7 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
     }
 
     fn visit_conditional_expression(&mut self, branch: &oxc_ast::ast::ConditionalExpression<'a>) {
-        self.visit_expression(&branch.test);
-        let before = self.state.clone();
-        self.visit_expression(&branch.consequent);
-        let cons = self.state.clone();
-        self.state = before;
-        self.visit_expression(&branch.alternate);
-        self.state = join_provenance(&cons, &self.state);
+        self.handle_conditional(branch);
     }
 
     fn visit_sequence_expression(&mut self, sequence: &oxc_ast::ast::SequenceExpression<'a>) {

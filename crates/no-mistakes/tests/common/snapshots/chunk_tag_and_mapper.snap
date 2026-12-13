@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 113,
+          "line": 124,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via exclusiveBranchProvenance → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map(id => {",
@@ -23,7 +23,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 119,
+          "line": 130,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via exclusiveBranchProvenance → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map(id => {",
@@ -32,7 +32,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 127,
+          "line": 138,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via exclusiveBranchProvenance → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map(id => {",
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 134,
+          "line": 145,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via exclusiveBranchProvenance → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map((id, index) => {",
@@ -50,7 +50,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 139,
+          "line": 150,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via exclusiveBranchProvenance → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map((id, index) => {",
@@ -59,7 +59,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 154,
+          "line": 155,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via exclusiveBranchProvenance → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: exclusiveBranchProvenance → read"
+        },
+        {
+          "file": "mapper-mutable-and-branches.mts",
+          "import": "read",
+          "line": 173,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via exclusiveBranchProvenance → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map(row => {",
@@ -104,7 +113,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 60,
+          "line": 57,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mutableParameterControls → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(rowChunk.map(row => {",
+          "target": "postgres: mutableParameterControls → read"
+        },
+        {
+          "file": "mapper-mutable-and-branches.mts",
+          "import": "read",
+          "line": 63,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mutableParameterControls → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(rowChunk.map((row, index: unknown) => {",
+          "target": "postgres: mutableParameterControls → read"
+        },
+        {
+          "file": "mapper-mutable-and-branches.mts",
+          "import": "read",
+          "line": 71,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mutableParameterControls → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map(id => {",
@@ -113,7 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 64,
+          "line": 75,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mutableParameterControls → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map(id => {",
@@ -122,7 +149,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mapper-mutable-and-branches.mts",
           "import": "read",
-          "line": 69,
+          "line": 80,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mutableParameterControls → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map(id => {",

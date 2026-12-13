@@ -54,6 +54,17 @@ export async function mutableParameterControls(rows: { id: string }[], ids: stri
       alias.id = 'fixed';
       return row.id;
     }));
+    await read(rowChunk.map(row => {
+      row = { ...row };
+      let alias = row;
+      alias.id = 'fixed';
+      return row.id;
+    }));
+    await read(rowChunk.map((row, index: unknown) => {
+      index = row;
+      row.id = 'fixed';
+      return (index as { id: string }).id;
+    }));
   }
   for (let i = 0; i < ids.length; i += CAP) {
     const chunk = ids.slice(i, i + CAP);
@@ -140,6 +151,14 @@ export async function exclusiveBranchProvenance(
       id = 'fixed';
       flag ? (id = `${index}`) : null;
       return id;
+    }));
+    await read(chunk.map(id => {
+      const result = flag ? (id = 'fixed') : id;
+      return result;
+    }));
+    await read(chunk.map(id => {
+      const result = flag ? id?.trim() : id?.toLowerCase();
+      return result;
     }));
   }
   for (let i = 0; i < rows.length; i += CAP) {

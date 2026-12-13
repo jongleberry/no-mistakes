@@ -377,3 +377,34 @@ fn vitest_fallback_reserves_playwright_siblings_of_directory_getters() {
         "unit/prices.spec.ts"
     );
 }
+
+#[test]
+fn playwright_explicit_directories_skip_the_root_getter() {
+    let root = common::fixture("playwright-inherited-directory");
+    let path = root.to_str().unwrap();
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        path,
+        "--environment",
+        "all",
+        "--changed-file",
+        "browser/orders.spec.ts",
+        "--json",
+    ]);
+    let report = run_plan(&["playwright", "tests", "--root", path, "--json"]);
+    for (items, key) in [
+        (&plan["selected_tests"], "test_file"),
+        (&report["tests"], "file"),
+    ] {
+        let files: Vec<_> = items
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item[key].as_str().unwrap())
+            .collect();
+        assert_eq!(files, ["browser/orders.spec.ts", "mobile/pay.spec.ts"]);
+    }
+}

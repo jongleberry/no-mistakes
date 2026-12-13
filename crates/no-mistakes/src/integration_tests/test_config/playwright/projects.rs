@@ -98,18 +98,10 @@ impl super::Options {
 
     // Validate after applying spreads: a later data property can replace a getter.
     pub(super) fn validate_directory(&self) -> anyhow::Result<()> {
-        if let Some(path) = &self.directory_accessor {
-            let project = self
-                .name
-                .as_ref()
-                .map(|name| format!(" (project {name})"))
-                .unwrap_or_default();
-            anyhow::bail!(
-                "{}: unsupported method or accessor for testDir{project}",
-                path.display()
-            );
-        }
-        Ok(())
+        crate::playwright::playwright_config::validate_directory_accessor(
+            self.directory_accessor.as_deref(),
+            self.name.as_deref(),
+        )
     }
 }
 

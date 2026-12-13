@@ -239,13 +239,22 @@ fn playwright_directories_reject_only_effective_accessors() {
         let source = std::fs::read_to_string(&path).unwrap();
         parse_playwright_fixture(&source, &path, &root)
     };
-    for file in ["root.ts", "project.ts", "spread.ts"] {
+    for file in [
+        "root.ts",
+        "project.ts",
+        "spread.ts",
+        "empty.ts",
+        "inherited.ts",
+    ] {
         let error = parse(file).err().expect(file).to_string();
         assert!(
             error.contains("unsupported method or accessor for testDir"),
             "{error}"
         );
-        assert_eq!(error.contains("(project mobile)"), file != "root.ts");
+        assert_eq!(
+            error.contains("(project mobile)"),
+            matches!(file, "project.ts" | "spread.ts")
+        );
     }
     let projects = parse("restored.ts")
         .unwrap()

@@ -321,6 +321,8 @@ return different lists with a single static array. For dependency queries, look 
 For a Playwright `unsupported method or accessor for testDir` diagnostic,
 replace the effective getter, setter, or method with a string property such
 as `testDir: "mobile"`. A run-all environment still needs this directory.
+An explicit directory on every project bypasses a root accessor. With an
+empty project list or any inheriting project, provide a literal root directory.
 
 For `tests impact`, a malformed or unavailable optional Vitest config does not
 block unrelated native test impact. A successfully prepared Vitest config is

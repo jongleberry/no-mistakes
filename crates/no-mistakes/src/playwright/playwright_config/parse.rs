@@ -125,7 +125,7 @@ fn parse_program_partial(
         return Ok((
             PlaywrightConfig {
                 name: root_options.name.clone(),
-                projects: vec![merge_project(config_dir, &root_options, None)],
+                projects: vec![merge_project(config_dir, &root_options, None)?],
             },
             Vec::new(),
         ));

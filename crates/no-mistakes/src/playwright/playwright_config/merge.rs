@@ -25,9 +25,10 @@ pub(super) fn merge_project(
     config_dir: &Path,
     root: &ParsedOptions,
     project: Option<ParsedOptions>,
-) -> TestProject {
+) -> anyhow::Result<TestProject> {
     let project = project.unwrap_or_default();
 
+    project.validate_directory(root)?;
     let mut test_match = project
         .test_match
         .or_else(|| root.test_match.clone())
@@ -37,7 +38,7 @@ pub(super) fn merge_project(
         });
     let mut test_ignore = root.test_ignore.clone().unwrap_or_default();
     test_ignore.extend(project.test_ignore.unwrap_or_default());
-    TestProject {
+    Ok(TestProject {
         name: project.name.or_else(|| root.name.clone()),
         config_dir: config_dir.to_path_buf(),
         test_dir: project
@@ -59,7 +60,7 @@ pub(super) fn merge_project(
         test_id_attribute: project
             .test_id_attribute
             .or_else(|| root.test_id_attribute.clone()),
-    }
+    })
 }
 
 pub(super) fn parse_options<'a>(
@@ -109,6 +110,7 @@ pub(super) fn parse_options<'a>(
     };
     Ok(ParsedOptions {
         uncertain_config_line: None,
+        directory_accessor: method_property(object, "testDir").map(|_| path.to_owned()),
         name: property_expression(object, "name").and_then(|value| optional_string(value, source)),
         test_dir: property_expression(object, "testDir")
             .map(|value| {

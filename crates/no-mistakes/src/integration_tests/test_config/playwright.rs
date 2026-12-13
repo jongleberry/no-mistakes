@@ -84,7 +84,6 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     let (root_options, unproved_binding) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let unknown_root = !root_options.directory_known(policy)?;
     let (project_options, complete) =
         project_arrays::resolve(program, root_object, source, path, resolver)?;
     if !complete {
@@ -93,7 +92,8 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     }
     if project_options.is_empty() {
         return Ok(ParsedPlaywrightConfig {
-            projects: (!unknown_root)
+            projects: root_options
+                .directory_known(policy)?
                 .then(|| merge_project(config_dir, &root_options, None))
                 .into_iter()
                 .collect(),
@@ -102,7 +102,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     let mut projects = Vec::new();
     for mut project_options in project_options {
         if !project_options.directory_known(policy)?
-            || (unknown_root && project_options.test_dir.is_none())
+            || (project_options.test_dir.is_none() && !root_options.directory_known(policy)?)
         {
             continue;
         }

@@ -24,3 +24,19 @@ pub use types::{PlaywrightConfig, TestProject};
 
 mod partial_identity;
 pub(crate) use partial_identity::config_name_with_sources;
+
+pub(crate) fn validate_directory_accessor(
+    accessor: Option<&std::path::Path>,
+    name: Option<&str>,
+) -> anyhow::Result<()> {
+    if let Some(path) = accessor {
+        let project = name
+            .map(|name| format!(" (project {name})"))
+            .unwrap_or_default();
+        anyhow::bail!(
+            "{}: unsupported method or accessor for testDir{project}",
+            path.display()
+        );
+    }
+    Ok(())
+}

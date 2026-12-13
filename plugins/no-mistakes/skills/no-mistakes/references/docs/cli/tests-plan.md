@@ -311,6 +311,8 @@ Playwright plans reject an effective `testDir` getter, setter, or method even
 in an environment that runs all tests. That environment still needs a known
 directory to assign tests to each project. Vitest filename fallback still
 reserves specs in sibling Playwright projects with known directories.
+When every project supplies its own directory, an unused root getter
+does not block the plan. A default project still needs the root directory.
 
 Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.

@@ -141,13 +141,13 @@ impl<'a> GraphProjects<'a> {
                     test_ignore: project.test_ignore,
                     ..Default::default()
                 };
-                let mut merged = super::merge::merge_project(config_dir, root, Some(options));
+                let mut merged = super::merge::merge_project(config_dir, root, Some(options))?;
                 merged.base_url = base_url.resolve(project.base_url, merged.base_url);
                 merged.test_id_attribute =
                     test_id_attribute.resolve(project.test_id_attribute, merged.test_id_attribute);
-                merged
+                Ok(merged)
             })
-            .collect();
+            .collect::<Result<Vec<_>>>()?;
         Ok((projects, complete))
     }
 }

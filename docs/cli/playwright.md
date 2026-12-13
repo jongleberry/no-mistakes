@@ -33,6 +33,13 @@ Adding a reporter leaves project selection intact. Writes to a parameter
 or local variable that shadows a config binding leave the outer binding
 intact too. Writes through an alias of the outer object still count,
 including when a local helper changes a property on its argument.
+Assignments, updates such as `profile.projects.length--`, deletion,
+destructuring targets, array mutators and object mutation APIs can all
+invalidate a static list. Passing a config or its members to an unknown
+call also makes selection uncertain because the call may change them.
+Standalone reports reject a project such as `{ ...getOptions() }` when
+the spread might supply `testDir`. A literal directory after the spread
+settles that project's directory.
 A project can supply its own
 `testDir` if a spread obscures the root directory. Accessors and opaque
 spreads affecting `testMatch` or `testIgnore` make file matching uncertain. The coverage

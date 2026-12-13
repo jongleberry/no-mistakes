@@ -202,6 +202,57 @@ fn root_spreads_select_the_last_possible_project_list() {
 }
 
 #[test]
+fn playwright_mutations_invalidate_spread_projects() {
+    for file in [
+        "mutation-assign.ts",
+        "mutation-add.ts",
+        "mutation-or.ts",
+        "mutation-nullish.ts",
+        "mutation-decrement.ts",
+        "mutation-increment.ts",
+        "mutation-delete.ts",
+        "mutation-optional-delete.ts",
+        "mutation-alias-assignment.ts",
+        "mutation-computed.ts",
+        "mutation-spread.ts",
+        "mutation-destructure.ts",
+        "mutation-rest.ts",
+        "mutation-objectrest.ts",
+        "mutation-call.ts",
+        "mutation-member.ts",
+        "mutation-spreadcall.ts",
+        "mutation-method.ts",
+        "mutation-alias.ts",
+        "mutation-loop.ts",
+        "mutation-unknown.ts",
+        "mutation-nested.ts",
+        "mutation-object.ts",
+        "mutation-define.ts",
+        "mutation-prototype.ts",
+        "mutation-definition.ts",
+        "mutation-constructor.ts",
+        "mutation-shorthand.ts",
+        "mutation-objectAlias.ts",
+        "mutation-push.ts",
+        "mutation-pop.ts",
+        "mutation-shift.ts",
+        "mutation-unshift.ts",
+        "mutation-splice.ts",
+        "mutation-sort.ts",
+        "mutation-reverse.ts",
+        "mutation-fill.ts",
+        "mutation-copyWithin.ts",
+    ] {
+        let source = fixture_source(&["ast-snippets", "playwright_config", file]);
+        let error = parse(&source, Path::new("/repo")).err().expect(file);
+        assert!(
+            error.is::<super::super::UnresolvedProjects>(),
+            "{file}: {error}"
+        );
+    }
+}
+
+#[test]
 fn playwright_spread_overrides_do_not_widen_the_directory_or_keep_stale_projects() {
     for name in [
         "obscured-dir.ts",

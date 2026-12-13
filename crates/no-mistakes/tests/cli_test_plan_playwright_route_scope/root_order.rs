@@ -1,4 +1,23 @@
 #[test]
+fn playwright_opaque_project_spread_rejects_unknown_directory() {
+    let root = fixture("playwright-opaque-project-spread");
+    let output = run(&[
+        "playwright",
+        "tests",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(
+        error.contains("cannot determine Playwright projects"),
+        "{error}"
+    );
+}
+
+#[test]
 fn playwright_root_spread_replaces_stale_route_edges() {
     let name = "playwright-root-order";
     let edges = report_for(name, &["playwright", "edges"]);

@@ -1,10 +1,13 @@
-use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, CallExpression, Expression, Program};
-use oxc_ast::ast::{BindingPattern, IdentifierReference, VariableDeclarator};
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentTarget, CallExpression, Expression, IdentifierReference,
+    NewExpression, Program, SimpleAssignmentTarget, UnaryExpression, VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod calls;
+mod targets;
 
 /// Filter spread sources and check whether the previously resolved export was lost.
 pub(super) fn filter_invalidates_export<'a>(
@@ -72,127 +75,67 @@ struct Writes<'s, 'a> {
     name_only: bool,
 }
 
-fn affects_selection(object: &Expression<'_>, key: &str) -> bool {
-    // Replacing an array element or truncating a list changes its membership.
-    if key == "length" || key.parse::<usize>().is_ok() {
-        return object
-            .get_inner_expression()
-            .as_member_expression()
-            .is_none_or(|member| {
-                member
-                    .static_property_name()
-                    .and_then(|name| name.as_str())
-                    .is_none_or(|name| matches!(name, "projects" | "testMatch" | "testIgnore"))
-            });
-    }
-    matches!(
-        key,
-        "projects"
-            | "name"
-            | "testDir"
-            | "testMatch"
-            | "testIgnore"
-            | "baseURL"
-            | "testIdAttribute"
-            | "use"
-    )
-}
-
-impl Writes<'_, '_> {
-    fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
-        self.semantic
-            .scoping()
-            .get_reference(id.reference_id.get()?)
-            .symbol_id()
-    }
-
-    fn write(&mut self, id: &IdentifierReference<'_>) {
-        if let Some(symbol) = self.symbol(id) {
-            self.symbols.insert(symbol);
-        }
-    }
-
-    fn relevant(&self, object: &Expression<'_>, key: &str) -> bool {
-        if self.name_only {
-            return key == "name"
-                && object
-                    .get_inner_expression()
-                    .as_member_expression()
-                    .is_none();
-        }
-        affects_selection(object, key)
-    }
-
-    fn record(&mut self, expression: &Expression<'_>) {
-        let mut value = expression.get_inner_expression();
-        while let Some(member) = value.as_member_expression() {
-            value = member.object().get_inner_expression();
-        }
-        if let Expression::Identifier(id) = value {
-            self.write(id);
-        }
-    }
-}
-
 impl<'a> Visit<'a> for Writes<'_, '_> {
+    fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
+            if let (Some(alias), Some(target)) = (self.symbol(id), self.root(&assignment.right)) {
+                self.aliases.entry(alias).or_default().push(target);
+            }
+        }
+        walk::walk_assignment_expression(self, assignment);
+    }
+
     fn visit_variable_declarator(&mut self, declaration: &VariableDeclarator<'a>) {
-        if let (BindingPattern::BindingIdentifier(binding), Some(Expression::Identifier(alias))) = (
-            &declaration.id,
-            declaration
-                .init
-                .as_ref()
-                .map(Expression::get_inner_expression),
-        ) {
-            if let (Some(symbol), Some(target)) = (binding.symbol_id.get(), self.symbol(alias)) {
-                self.aliases.entry(symbol).or_default().push(target);
+        if let Some(target) = declaration.init.as_ref().and_then(|expr| self.root(expr)) {
+            for binding in declaration.id.get_binding_identifiers() {
+                if let Some(symbol) = binding.symbol_id.get() {
+                    self.aliases.entry(symbol).or_default().push(target);
+                }
             }
         }
         walk::walk_variable_declarator(self, declaration);
     }
 
-    fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        match &assignment.left {
-            AssignmentTarget::AssignmentTargetIdentifier(id) => {
-                // Rebinding a parameter leaves the object held by its caller intact.
-                if let Some(symbol) = self.symbol(id) {
-                    self.rebound.insert(symbol);
-                }
+    // Rebinding a parameter does not mutate the caller's object. Oxc also
+    // marks shorthand destructuring and loop binding writes on the reference.
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        if let Some(reference) = id.reference_id.get() {
+            let reference = self.semantic.scoping().get_reference(reference);
+            if reference.is_write() {
+                self.rebound.extend(reference.symbol_id());
             }
-            // Writes to unrelated settings leave selection intact.
-            AssignmentTarget::StaticMemberExpression(member)
-                if self.relevant(&member.object, member.property.name.as_str()) =>
-            {
-                self.record(&member.object)
-            }
-            AssignmentTarget::ComputedMemberExpression(member)
-                if member
-                    .static_property_name()
-                    .and_then(|key| key.as_str())
-                    .is_none_or(|key| self.relevant(&member.object, key)) =>
-            {
-                self.record(&member.object)
-            }
-            _ => {}
         }
-        walk::walk_assignment_expression(self, assignment);
+    }
+
+    // Assignments, destructuring leaves, loop targets and updates all visit this node.
+    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+        if let Some(member) = target.as_member_expression().or_else(|| {
+            target
+                .get_expression()?
+                .get_inner_expression()
+                .as_member_expression()
+        }) {
+            self.member_write(member);
+        }
+        walk::walk_simple_assignment_target(self, target);
+    }
+
+    fn visit_unary_expression(&mut self, expression: &UnaryExpression<'a>) {
+        if expression.operator.is_delete() {
+            if let Some(member) = expression.argument.get_member_expr() {
+                self.member_write(member);
+            }
+        }
+        walk::walk_unary_expression(self, expression);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.link_arguments(call);
-        if let Some(member) = call.callee.as_member_expression() {
-            match member.static_property_name().and_then(|key| key.as_str()) {
-                Some(
-                    "push" | "pop" | "shift" | "unshift" | "splice" | "reverse" | "sort" | "fill",
-                ) if self.relevant(member.object(), "length") => self.record(member.object()),
-                Some("assign" | "defineProperty" | "defineProperties") => {
-                    if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression())
-                    {
-                        self.record(target);
-                    }
-                }
-                _ => {}
-            }
-        }
         walk::walk_call_expression(self, call);
+    }
+
+    fn visit_new_expression(&mut self, call: &NewExpression<'a>) {
+        self.unknown_arguments(&call.arguments);
+        walk::walk_new_expression(self, call);
     }
 }

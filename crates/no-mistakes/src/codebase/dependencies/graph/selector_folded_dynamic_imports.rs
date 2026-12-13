@@ -84,7 +84,7 @@ fn folded_import_sites<'a>(
             .or_default() += 1;
         if let (Some(originals), Some(target)) = (
             originals.get(&(folded.source.as_str(), line)),
-            selector_target(inputs, &specifier),
+            selector_target(inputs, &specifier, WorkspaceLoadKind::Import),
         ) {
             if let (_, Some(original)) = originals {
                 let mut import = (*original).clone();
@@ -122,7 +122,7 @@ fn folded_import_sites<'a>(
             .get(&load.span.start)
             .filter(|(_, calls)| {
                 calls.is_empty()
-                    || selector_target(inputs, &specifier)
+                    || selector_target(inputs, &specifier, WorkspaceLoadKind::Import)
                         .is_some_and(|target| receiver_safe(inputs, &target, calls))
             })
             .map(|(names, _)| names.iter().map(String::as_str).collect::<Vec<_>>());
@@ -142,6 +142,7 @@ fn folded_import_sites<'a>(
                 &specifier,
                 line as usize,
                 "dynamic or require selector",
+                WorkspaceLoadKind::Import,
                 edges,
                 sites,
             );

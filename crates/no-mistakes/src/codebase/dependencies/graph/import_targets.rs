@@ -134,6 +134,17 @@ impl DepGraph {
         self.import_targets.get(importer)?.get(specifier)
     }
 
+    pub(crate) fn import_target_for_kind(
+        &self,
+        importer: &Path,
+        specifier: &str,
+        kind: ImportKind,
+    ) -> Option<&ImportTarget> {
+        self.import_targets
+            .get(importer)?
+            .get_for_kind(specifier, kind)
+    }
+
     #[doc(hidden)]
     pub fn is_external_node_builtin(&self, importer: &Path, specifier: &str) -> bool {
         // An unmatched bare package may be a runtime-only project alias.
@@ -155,10 +166,10 @@ impl DepGraph {
     #[doc(hidden)]
     pub fn local_import_resolutions(
         &self,
-    ) -> impl Iterator<Item = (&Path, impl Iterator<Item = (&str, Option<&Path>)>)> {
+    ) -> impl Iterator<Item = (&Path, impl Iterator<Item = (&str, Option<&Path>, ImportKind)>)> {
         self.import_targets.iter().map(|(importer, targets)| {
             let imports = targets.records.iter().flat_map(|(specifier, records)| {
-                records.by_kind.values().filter_map(|record| {
+                records.by_kind.iter().filter_map(|(kind, record)| {
                     let resolved = match &record.target {
                         ImportTarget::File(path) if record.dependency_eligible => {
                             Some(path.as_path())
@@ -167,7 +178,7 @@ impl DepGraph {
                         ImportTarget::Unresolved => None,
                         ImportTarget::External | ImportTarget::Ambiguous => return None,
                     };
-                    Some((specifier.as_str(), resolved))
+                    Some((specifier.as_str(), resolved, *kind))
                 })
             });
             (importer.as_path(), imports)

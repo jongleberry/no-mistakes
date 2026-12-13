@@ -3,25 +3,24 @@ impl IndexedWorkspaceMap {
         &self,
         specifier: &str,
         importing_file: &Path,
-        target: &Path,
+        target: Option<&Path>,
         visible_files: &dyn VisiblePathLookup,
+        load: WorkspaceLoadKind,
         mut visit: impl FnMut(&Path),
     ) {
-        for load in [WorkspaceLoadKind::Import, WorkspaceLoadKind::Require] {
-            self.resolve_specifier_matching(
-                specifier,
-                Some(importing_file),
-                |base| {
-                    try_resolve_matching(base, |_| true, |candidate| {
-                        if candidate == target || visible_files.contains_visible(candidate) {
-                            return true;
-                        }
-                        visit(candidate);
-                        false
-                    })
-                },
-                load,
-            );
-        }
+        self.resolve_specifier_matching(
+            specifier,
+            Some(importing_file),
+            |base| {
+                try_resolve_matching(base, |_| true, |candidate| {
+                    if Some(candidate) == target || visible_files.contains_visible(candidate) {
+                        return true;
+                    }
+                    visit(candidate);
+                    false
+                })
+            },
+            load,
+        );
     }
 }

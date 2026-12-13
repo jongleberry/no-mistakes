@@ -1,9 +1,9 @@
 use super::super::config::{sink, Sinks};
 use super::resolve::ResolveContext;
-use super::resolve_member::resolve_exported_value;
+use super::resolve_member::{resolve_exported_value, static_import_file};
 use super::{exact_local_callable, is_reassigned_local, usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{ImportedBinding, ImportedBindingKind};
-use crate::codebase::dependencies::graph::{ImportTarget, NodeId};
+use crate::codebase::dependencies::graph::NodeId;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::NoMistakesConfig;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -70,9 +70,7 @@ fn callable_import_nodes(
     specifier: &str,
     export: &str,
 ) -> Option<Vec<NodeId>> {
-    let ImportTarget::File(target_file) = ctx.graph.import_target(ctx.file, specifier)? else {
-        return None;
-    };
+    let target_file = static_import_file(ctx.graph, ctx.file, specifier)?;
     ctx.graph
         .resolve_exported_callable_root(target_file, export)
 }
@@ -82,7 +80,7 @@ pub(super) fn stable_imported_callable(
     specifier: &str,
     export: &str,
 ) -> bool {
-    let Some(ImportTarget::File(target_file)) = ctx.graph.import_target(ctx.file, specifier) else {
+    let Some(target_file) = static_import_file(ctx.graph, ctx.file, specifier) else {
         return false;
     };
     let Some((file, local)) = resolve_exported_value(ctx.graph, ctx.facts, target_file, export, 0)

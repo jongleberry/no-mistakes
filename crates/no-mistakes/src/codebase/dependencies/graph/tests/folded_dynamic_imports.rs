@@ -100,7 +100,13 @@ fn folded_dynamic_edges_are_opt_in_and_preserve_occurrence_uncertainty() {
             .dependencies_of_node(&NodeId::file(dir.path().join(name)))
             .unwrap()
     };
-    for name in ["consumer.mts", "equivalent.mts", "with space/href.mts"] {
+    for name in [
+        "consumer.mts",
+        "equivalent.mts",
+        "namespace-consumer.mts",
+        "folded-namespace-consumer.mts",
+        "with space/href.mts",
+    ] {
         let target_file = if name.starts_with("with space/") {
             "with space/target.mts"
         } else {
@@ -126,6 +132,19 @@ fn folded_dynamic_edges_are_opt_in_and_preserve_occurrence_uncertainty() {
             .any(|(target, kind)| matches!(target, NodeId::Module(_))
                 && *kind == EdgeKind::SymbolImportUnknown));
     }
+    assert!(edges("created-require-consumer.mts").contains(&(
+        NodeId::file(dir.path().join("target.mts")),
+        EdgeKind::SymbolImportUnknown,
+    )));
+    assert!(edges("type-namespace-consumer.mts").contains(&(
+        NodeId::symbol(dir.path().join("target.mts"), "SelectedType"),
+        EdgeKind::SymbolTypeImport,
+    )));
+    assert!(graph.side_effect_imports().contains(&(
+        FileNode::new(dir.path().join("side-effect-consumer.mts").into()),
+        FileNode::new(dir.path().join("target.mts").into()),
+    )));
+
     let (off_dir, off) = fixture_graph(false);
     for name in [
         "consumer.mts",

@@ -38,7 +38,7 @@ fn facts_of(source: &str, source_type: SourceType) -> ImportFacts {
     extract_import_facts_from_program_with_source(&parsed.program, source)
 }
 
-fn require_literals(source: &str) -> Vec<(u32, String)> {
+fn require_literals(source: &str) -> Vec<(u32, String, ImportKind)> {
     let bytes = source.as_bytes();
     let mut found = Vec::new();
     let mut index = 0usize;
@@ -62,6 +62,7 @@ fn require_literals(source: &str) -> Vec<(u32, String)> {
         found.push((
             u32::try_from(start).expect("offset"),
             body[..end].to_string(),
+            ImportKind::Require,
         ));
     }
     found
@@ -109,14 +110,20 @@ fn renamed_namespace_and_default_factories_record_literal_loads() {
     assert_eq!(
         facts.namespaces.literal_import_spans,
         [
-            (offset(FACTORIES, "load("), "../widget.cjs".to_string()),
+            (
+                offset(FACTORIES, "load("),
+                "../widget.cjs".to_string(),
+                ImportKind::Require,
+            ),
             (
                 offset(FACTORIES, "again.resolve("),
-                "../item.cjs".to_string()
+                "../item.cjs".to_string(),
+                ImportKind::RequireResolve,
             ),
             (
                 offset(FACTORIES, "defaults("),
-                "../defaults.cjs".to_string()
+                "../defaults.cjs".to_string(),
+                ImportKind::Require,
             ),
         ]
     );
@@ -134,7 +141,8 @@ fn only_a_const_from_a_runtime_factory_records_a_literal_load() {
         facts.namespaces.literal_import_spans,
         [(
             offset(NON_FACTORIES, "direct("),
-            "../direct.cjs".to_string()
+            "../direct.cjs".to_string(),
+            ImportKind::Require,
         )]
     );
     assert!(require_imports(&facts).is_empty());
@@ -151,7 +159,7 @@ fn an_outer_created_require_still_records_after_an_inner_shadow() {
         facts.namespaces.literal_import_spans,
         require_literals(SHADOWED)
             .into_iter()
-            .filter(|(_, specifier)| specifier == "../item.cjs")
+            .filter(|(_, specifier, _)| specifier == "../item.cjs")
             .collect::<Vec<_>>()
     );
 }

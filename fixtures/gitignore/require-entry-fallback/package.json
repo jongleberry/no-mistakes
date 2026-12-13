@@ -1,0 +1,5 @@
+{
+  "name": "require-entry-fallback",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

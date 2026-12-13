@@ -5,6 +5,7 @@ use crate::codebase::ts_source::facts::{
     TsFactPlan, TsFileFacts,
 };
 use crate::codebase::ts_symbols::ExportKind;
+use crate::codebase::workspace_resolution::WorkspaceLoadKind;
 use crate::config::v2::{load_v2_config, ConfigView};
 use anyhow::Result;
 use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};

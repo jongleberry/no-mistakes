@@ -42,10 +42,15 @@ fn cjs_create_require_factories_record_literal_loads_and_ignore_other_modules() 
         ("inner(\"../inner.cjs\")", "../inner.cjs"),
     ] {
         assert!(
-            facts
-                .namespaces
-                .literal_import_spans
-                .contains(&(offset(CJS_FACTORIES, call), specifier.to_string())),
+            facts.namespaces.literal_import_spans.contains(&(
+                offset(CJS_FACTORIES, call),
+                specifier.to_string(),
+                if call.contains(".resolve(") {
+                    ImportKind::RequireResolve
+                } else {
+                    ImportKind::Require
+                },
+            )),
             "missing {call}: {:?}",
             facts.namespaces.literal_import_spans
         );
@@ -55,7 +60,7 @@ fn cjs_create_require_factories_record_literal_loads_and_ignore_other_modules() 
             .namespaces
             .literal_import_spans
             .iter()
-            .all(|(_, spec)| spec != "../ignored.cjs" && spec != "../shadowed.cjs"),
+            .all(|(_, spec, _)| spec != "../ignored.cjs" && spec != "../shadowed.cjs"),
         "{:?}",
         facts.namespaces.literal_import_spans
     );

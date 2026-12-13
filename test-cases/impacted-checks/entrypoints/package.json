@@ -1,5 +1,6 @@
 {
   "name": "entrypoints-fixture",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "workspaces": ["packages/*"]
 }

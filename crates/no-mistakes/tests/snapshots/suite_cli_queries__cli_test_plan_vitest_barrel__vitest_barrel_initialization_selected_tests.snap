@@ -1430,6 +1430,42 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
       ]
     }
   ],
+  "packages/lamp/boot-require-values.ts": [
+    {
+      "test_file": "tests/require-barrel-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot-require-values.ts",
+          "path": [
+            "packages/lamp/boot-require-values.ts",
+            "packages/lamp/boot-require-barrel.ts#requireBarrelStatus",
+            "src/require-barrel-consumer.cjs",
+            "tests/require-barrel-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/require-barrel-label.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
   "packages/lamp/setting.ts": [
     {
       "test_file": "tests/lazy.test.ts",

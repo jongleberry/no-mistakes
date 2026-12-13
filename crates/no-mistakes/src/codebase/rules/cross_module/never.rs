@@ -1,5 +1,6 @@
 use super::exports::{export_name, star_source, Binding, Modules};
 use super::{AnalysisDiagnostics, Reporter};
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::codebase::ts_symbols::{ExportKind, FileSymbols};
@@ -46,7 +47,7 @@ fn check_star<'a>(
     line: u32,
     source: &str,
 ) {
-    let target = match modules.target(reporter.path, source) {
+    let target = match modules.target(reporter.path, source, ImportKind::Type) {
         Some(ImportTarget::File(target)) => target,
         Some(ImportTarget::External) => return,
         _ => {
@@ -92,7 +93,15 @@ fn collect_star_names<'a>(
     let mut complete = true;
     for export in &symbols.exports {
         if let Some(source) = star_source(export) {
-            complete &= match modules.target(file, source) {
+            complete &= match modules.target(
+                file,
+                source,
+                if export.is_type_only {
+                    ImportKind::Type
+                } else {
+                    ImportKind::Static
+                },
+            ) {
                 Some(ImportTarget::File(target)) => {
                     collect_star_names(modules, target, seen, names)
                 }

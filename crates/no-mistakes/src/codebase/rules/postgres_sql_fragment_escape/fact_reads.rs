@@ -87,9 +87,9 @@ pub(super) fn specifier_at_offset(ts: &TsFileFacts, offset: u32) -> Option<&str>
         return None;
     }
     let spans = &ts.namespaces.literal_import_spans;
-    let index = spans.partition_point(|(start, _)| *start < offset);
+    let index = spans.partition_point(|(start, ..)| *start < offset);
     spans
         .get(index)
-        .filter(|(start, _)| *start == offset)
-        .map(|(_, specifier)| specifier.as_str())
+        .filter(|(start, ..)| *start == offset)
+        .map(|(_, specifier, _)| specifier.as_str())
 }

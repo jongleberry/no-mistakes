@@ -1,0 +1,5 @@
+{
+  "name": "@fixture/api",
+  "exports": "./dist/index.cjs",
+  "main": "./src/index.cjs"
+}

@@ -40,6 +40,7 @@ fn collect_created_require_selectors(
                 &load.specifier,
                 line as usize,
                 "dynamic or require selector",
+                WorkspaceLoadKind::Require,
                 edges,
                 sites,
             );

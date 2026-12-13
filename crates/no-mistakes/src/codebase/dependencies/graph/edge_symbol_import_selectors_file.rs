@@ -50,12 +50,13 @@ fn collect_symbol_import_selectors_file(
         *referenced.entry(root).or_insert(0usize) += 1;
     }
     for import in &inputs.symbols.imports {
-        let Some(target) = selector_target(&inputs, &import.source) else {
+        let Some(target) = selector_target(&inputs, &import.source, WorkspaceLoadKind::Import) else {
             selector_unknown(
                 &inputs,
                 &import.source,
                 import.line as usize,
                 "unresolved module selector",
+                WorkspaceLoadKind::Import,
                 &mut edges,
                 &mut sites,
             );
@@ -98,6 +99,7 @@ fn collect_symbol_import_selectors_file(
                 &import.source,
                 import.line as usize,
                 "namespace selector",
+                WorkspaceLoadKind::Import,
                 &mut edges,
                 &mut sites,
             );

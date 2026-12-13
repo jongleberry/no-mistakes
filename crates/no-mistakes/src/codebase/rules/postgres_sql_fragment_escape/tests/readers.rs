@@ -1,5 +1,6 @@
 use super::super::load_windows::direct_module_load;
 use super::super::{fact_reads, text};
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::ts_source::facts::TsFileFacts;
 
 #[test]
@@ -96,7 +97,7 @@ fn literal_require_needs_a_recorded_specifier() {
     facts
         .namespaces
         .literal_import_spans
-        .push((0, "./resolved-columns".to_string()));
+        .push((0, "./resolved-columns".to_string(), ImportKind::Require));
     assert_eq!(
         fact_reads::depth_zero_module_specifier(&facts, literal, 0).as_deref(),
         Some("./resolved-columns")
@@ -180,7 +181,10 @@ fn recorded_load_lookup_advances_past_quoted_spans() {
     ));
     let mut ts = TsFileFacts::default();
     let offset = u32::try_from(source.find("load(").expect("saved call")).unwrap();
-    ts.namespaces.literal_import_spans = vec![(1, "./decoy".into()), (offset, "./columns".into())];
+    ts.namespaces.literal_import_spans = vec![
+        (1, "./decoy".into(), ImportKind::Require),
+        (offset, "./columns".into(), ImportKind::Require),
+    ];
     assert_eq!(
         fact_reads::depth_zero_module_specifier(&ts, source, 0).as_deref(),
         Some("./columns")

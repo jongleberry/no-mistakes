@@ -2,7 +2,7 @@ use super::super::resolve::{self, FileCtx};
 use super::super::{alias, fragments::Catalog};
 use super::support::{assert_from, bind, catalog, import, insert, world};
 use crate::codebase::dependencies::extract::{
-    CallableId, ExportedBinding, ImportedBindingKind, ValueExpression, ValueParameter,
+    CallableId, ExportedBinding, ImportKind, ImportedBindingKind, ValueExpression, ValueParameter,
 };
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -96,7 +96,7 @@ fn literal_import_span_ignores_a_comment_decoy() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((start, "./columns".to_string()));
+        .push((start, "./columns".to_string(), ImportKind::Dynamic));
     ts.value_flow.bindings.push(super::support::bind(
         "parts",
         0,
@@ -124,7 +124,7 @@ fn arrow_that_imports_is_not_the_module() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((import_at, "./columns".to_string()));
+        .push((import_at, "./columns".to_string(), ImportKind::Dynamic));
     ts.value_flow.bindings.push(bind(
         "delayed",
         0,
@@ -151,7 +151,7 @@ fn spaced_import_initializer_still_resolves() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((import_at, "./columns".to_string()));
+        .push((import_at, "./columns".to_string(), ImportKind::Dynamic));
     ts.value_flow
         .bindings
         .push(bind("parts", 0, ValueExpression::Unknown));
@@ -178,7 +178,7 @@ fn computed_import_does_not_take_a_nested_literal() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((nested, "./columns".to_string()));
+        .push((nested, "./columns".to_string(), ImportKind::Dynamic));
     ts.value_flow
         .bindings
         .push(bind("parts", 0, ValueExpression::Unknown));
@@ -228,7 +228,7 @@ fn direct_import_initializer_still_resolves() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((import_at, "./columns".to_string()));
+        .push((import_at, "./columns".to_string(), ImportKind::Dynamic));
     ts.value_flow
         .bindings
         .push(bind("parts", 0, ValueExpression::Unknown));
@@ -257,7 +257,7 @@ fn outer_call_does_not_take_a_nested_import() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((import_at, "./columns".to_string()));
+        .push((import_at, "./columns".to_string(), ImportKind::Dynamic));
     ts.value_flow
         .bindings
         .push(bind("wrapped", 0, ValueExpression::Call(start, end)));
@@ -320,7 +320,7 @@ fn a_member_require_is_not_the_whole_module() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((require_at, "./columns".to_string()));
+        .push((require_at, "./columns".to_string(), ImportKind::Require));
     ts.value_flow.bindings.push(bind(
         "version",
         0,
@@ -350,7 +350,7 @@ fn a_comment_paren_does_not_make_a_member_require_the_whole_module() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((require_at, "./columns".to_string()));
+        .push((require_at, "./columns".to_string(), ImportKind::Require));
     ts.value_flow
         .bindings
         .push(bind("version", 0, ValueExpression::Unknown));
@@ -375,7 +375,7 @@ fn a_require_with_a_comment_paren_still_resolves_the_namespace() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((require_at, "./columns".to_string()));
+        .push((require_at, "./columns".to_string(), ImportKind::Require));
     ts.value_flow
         .bindings
         .push(bind("parts", 0, ValueExpression::Unknown));
@@ -401,7 +401,7 @@ fn a_direct_require_still_resolves_the_namespace() {
     };
     ts.namespaces
         .literal_import_spans
-        .push((require_at, "./columns".to_string()));
+        .push((require_at, "./columns".to_string(), ImportKind::Require));
     ts.value_flow
         .bindings
         .push(bind("parts", 0, ValueExpression::Unknown));

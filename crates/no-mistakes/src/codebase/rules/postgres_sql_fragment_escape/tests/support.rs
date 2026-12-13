@@ -2,7 +2,7 @@ use super::super::fragments::{Catalog, Fragment};
 use super::super::resolve::FileCtx;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::extract::{
-    CallableId, ExportedBinding, ImportedBinding, ImportedBindingKind, ValueBinding, ValueCall,
+    CallableId, ExportedBinding, ImportKind, ImportedBinding, ImportedBindingKind, ValueBinding, ValueCall,
     ValueExpression,
 };
 use crate::codebase::dependencies::graph::test_support::from_raw_maps;
@@ -256,6 +256,7 @@ fn escape_facts(source: &str) -> TsFileFacts {
     ts.namespaces.literal_import_spans.push((
         direct.0 + u32::try_from(keyword).expect("offset"),
         "./columns".to_string(),
+        ImportKind::Dynamic,
     ));
     let imported = span(source, "import(\"./columns\").then(load)");
     ts.value_flow.calls.push(call(

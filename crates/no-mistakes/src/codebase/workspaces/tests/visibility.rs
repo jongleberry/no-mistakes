@@ -75,3 +75,24 @@ fn pass4a_ignored_workspace_candidates_do_not_shadow_visible_entry_and_subpath_f
     assert!(indexed_workspace.recognizes_specifier_from("#module", &importing_file));
     assert!(!indexed_workspace.recognizes_specifier_from("#missing", &importing_file));
 }
+
+#[test]
+fn require_root_reuses_visible_source_fallback_for_an_unbuilt_export() {
+    let fixture = crate::test_support::materialize_gitignore_fixture("require-entry-fallback");
+    let root = normalize_path(fixture.path());
+    let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let visible_files: std::collections::HashSet<PathBuf> = files.iter().cloned().collect();
+    let workspace = load_indexed_from_files(&root, &files).unwrap();
+    let source = root.join("packages/api/src/index.cjs");
+
+    for load in [
+        crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
+        crate::codebase::workspace_resolution::WorkspaceLoadKind::Require,
+    ] {
+        assert_eq!(
+            workspace.resolve_specifier_from_visible_for_load("@fixture/api", &visible_files, load),
+            Some(source.clone()),
+            "{load:?}"
+        );
+    }
+}

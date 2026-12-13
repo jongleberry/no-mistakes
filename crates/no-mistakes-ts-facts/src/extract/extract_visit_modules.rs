@@ -68,7 +68,7 @@ fn visit_import_expression_with_scope(
             .namespace
             .facts
             .literal_import_spans
-            .push((import.span.start, specifier.clone()));
+            .push((import.span.start, specifier.clone(), ImportKind::Dynamic));
         collector.push(&specifier, ImportKind::Dynamic, import.span.start as usize);
     } else {
         collector.push_computed(
@@ -95,7 +95,7 @@ fn record_runtime_require_import(
             .namespace
             .facts
             .literal_import_spans
-            .push((call.span.start, specifier.clone()));
+            .push((call.span.start, specifier.clone(), kind));
         if kind == ImportKind::RequireResolve {
             collector.namespace.facts.literal_require_resolve_offsets.push(call.span.start);
         }
@@ -148,7 +148,7 @@ fn visit_ts_import_type_with_scope(collector: &mut ImportCollector, import: &TSI
         .namespace
         .facts
         .literal_import_spans
-        .push((import.span.start, specifier.clone().into_owned()));
+        .push((import.span.start, specifier.clone().into_owned(), ImportKind::Type));
     collector.push(
         specifier.as_ref(),
         ImportKind::Type,

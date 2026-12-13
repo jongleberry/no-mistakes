@@ -82,8 +82,9 @@ pub struct NamespaceFacts {
     /// and `export * as exported from specifier` (`local` is `*`).
     pub sourced_export_offsets: Vec<(String, String, String, u32)>,
     /// Literal `import()`, `require()`, or type-position `import("...")`
-    /// specifiers keyed by the `import` or `require` keyword.
-    pub literal_import_spans: Vec<(u32, String)>,
+    /// specifiers keyed by the `import` or `require` keyword, with the operation
+    /// that loaded the specifier.
+    pub literal_import_spans: Vec<(u32, String, ImportKind)>,
     /// Literal module loads through created require bindings, separate from dependency edges.
     #[doc(hidden)]
     pub created_require_specifiers: Vec<String>,

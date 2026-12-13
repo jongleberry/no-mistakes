@@ -3,10 +3,11 @@ fn selector_unknown(
     source: &str,
     line: usize,
     reason: &'static str,
+    load: WorkspaceLoadKind,
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
 ) {
-    let target = if let Some(target) = selector_target(inputs, source) {
+    let target = if let Some(target) = selector_target(inputs, source, load) {
         // Assets cannot own TS/JS production exports.
         if !is_indexable(&target) {
             return;

@@ -97,7 +97,19 @@ fn collect_symbol_import_selectors(
     (edges, sites)
 }
 
-fn selector_target(inputs: &ExportEdgeInputs<'_>, source: &str) -> Option<PathBuf> {
+fn selector_target(
+    inputs: &ExportEdgeInputs<'_>,
+    source: &str,
+    load: WorkspaceLoadKind,
+) -> Option<PathBuf> {
+    let kind = match load {
+        WorkspaceLoadKind::Import => {
+            crate::codebase::dependencies::extract::ImportKind::Static
+        }
+        WorkspaceLoadKind::Require => {
+            crate::codebase::dependencies::extract::ImportKind::Require
+        }
+    };
     let classification =
         inputs
             .resolver
@@ -106,7 +118,7 @@ fn selector_target(inputs: &ExportEdgeInputs<'_>, source: &str) -> Option<PathBu
                 inputs.path,
                 inputs.workspace,
                 inputs.graph_files,
-                crate::codebase::dependencies::extract::ImportKind::Static,
+                kind,
             );
     // A visible resolver path wins. Otherwise use the prepared workspace
     // source, unless a tsconfig paths pattern owns the specifier.

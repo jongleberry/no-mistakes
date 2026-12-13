@@ -119,6 +119,28 @@ fn import_kinds_map_to_their_module_load_condition() {
 }
 
 #[test]
+fn require_root_reuses_shared_entry_fallback_for_an_unbuilt_export() {
+    let source = PathBuf::from("/repo/packages/api/src/index.cjs");
+    let map = IndexedWorkspaceMap::from_packages(vec![WorkspacePackage {
+        name: "@x/api".to_string(),
+        dir: PathBuf::from("/repo/packages/api"),
+        entry: Some(source.clone()),
+        exports: Some(serde_json::json!("./dist/index.cjs")),
+        imports: None,
+    }]);
+    let visible = std::collections::HashSet::from([source.clone()]);
+
+    assert_eq!(
+        map.resolve_specifier_from_visible_for_load(
+            "@x/api",
+            &visible,
+            WorkspaceLoadKind::Require,
+        ),
+        Some(source)
+    );
+}
+
+#[test]
 fn root_entry_remains_a_fallback_when_exports_has_no_root_target() {
     let package = WorkspacePackage {
         name: "@x/api".to_string(),
@@ -160,7 +182,7 @@ fn import_root_entry_preserves_the_package_entry_fallback() {
 }
 
 #[test]
-fn deleted_workspace_candidates_scan_import_and_require_exports() {
+fn deleted_workspace_candidates_scan_only_their_load_kind_export() {
     let import_target = PathBuf::from("/repo/packages/api/dual.mjs");
     let require_target = PathBuf::from("/repo/packages/api/dual.cjs");
     let map = IndexedWorkspaceMap::from_packages(vec![WorkspacePackage {
@@ -178,36 +200,56 @@ fn deleted_workspace_candidates_scan_import_and_require_exports() {
     let importer = Path::new("/repo/src/consumer.ts");
     let visible = std::collections::HashSet::new();
 
-    let mut visited = Vec::new();
-    map.visit_candidates_before_target(
-        "@x/api/dual",
-        importer,
-        &require_target,
-        &visible,
-        |candidate| visited.push(candidate.to_path_buf()),
-    );
-    assert!(visited.contains(&import_target));
-    assert!(!visited.contains(&require_target));
+    for (load, target) in [
+        (WorkspaceLoadKind::Import, import_target),
+        (WorkspaceLoadKind::Require, require_target),
+    ] {
+        let mut visited = Vec::new();
+        map.visit_candidates_before_target(
+            "@x/api/dual",
+            importer,
+            Some(&target),
+            &visible,
+            load,
+            |candidate| visited.push(candidate.to_path_buf()),
+        );
+        assert!(visited.is_empty(), "{load:?}: {visited:?}");
+    }
+}
 
-    visited.clear();
-    map.visit_candidates_before_target(
-        "@x/api/dual",
-        importer,
-        &import_target,
-        &visible,
-        |candidate| visited.push(candidate.to_path_buf()),
-    );
-    assert!(visited.contains(&require_target));
-    assert!(!visited.contains(&import_target));
+#[test]
+fn unresolved_workspace_candidates_scan_the_selected_load_export() {
+    let import_target = PathBuf::from("/repo/packages/api/dual.mjs");
+    let require_target = PathBuf::from("/repo/packages/api/dual.cjs");
+    let map = IndexedWorkspaceMap::from_packages(vec![WorkspacePackage {
+        name: "@x/api".to_string(),
+        dir: PathBuf::from("/repo/packages/api"),
+        entry: None,
+        exports: Some(serde_json::json!({
+            "./dual": {
+                "import": "./dual.mjs",
+                "require": "./dual.cjs"
+            }
+        })),
+        imports: None,
+    }]);
+    let importer = Path::new("/repo/src/consumer.ts");
+    let visible = std::collections::HashSet::new();
 
-    let visible = std::collections::HashSet::from([import_target.clone()]);
-    visited.clear();
-    map.visit_candidates_before_target(
-        "@x/api/dual",
-        importer,
-        &require_target,
-        &visible,
-        |candidate| visited.push(candidate.to_path_buf()),
-    );
-    assert!(visited.is_empty());
+    for (load, selected, other) in [
+        (WorkspaceLoadKind::Import, &import_target, &require_target),
+        (WorkspaceLoadKind::Require, &require_target, &import_target),
+    ] {
+        let mut visited = Vec::new();
+        map.visit_candidates_before_target(
+            "@x/api/dual",
+            importer,
+            None,
+            &visible,
+            load,
+            |candidate| visited.push(candidate.to_path_buf()),
+        );
+        assert_eq!(visited.first(), Some(selected), "{load:?}: {visited:?}");
+        assert!(!visited.contains(other), "{load:?}: {visited:?}");
+    }
 }

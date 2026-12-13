@@ -52,13 +52,19 @@ impl ScopedImportResolver<'_> {
     pub fn visit_candidates_before_targets<'a>(
         &self,
         importer: &Path,
-        imports: impl IntoIterator<Item = (&'a str, Option<&'a Path>)>,
+        imports: impl IntoIterator<
+            Item = (
+                &'a str,
+                Option<&'a Path>,
+                no_mistakes_ts_facts::extract::ImportKind,
+            ),
+        >,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
         mut visit: impl FnMut(&Path),
     ) {
         let visit_with = |resolver: &ImportResolver<'_>| {
-            for (specifier, current) in imports {
+            for (specifier, current, import_kind) in imports {
                 let resolved =
                     resolver.resolve_matching(specifier, importer, &mut |candidate, kind| {
                         if current.is_some_and(|target| {
@@ -69,12 +75,20 @@ impl ScopedImportResolver<'_> {
                         visit(candidate);
                         false
                     });
-                if let (None, Some(target)) = (resolved, current) {
+                let unresolved_workspace = current.is_none()
+                    && workspace.recognizes_specifier_from(specifier, importer);
+                let target = match (resolved, current) {
+                    (None, Some(target)) => Some(Some(target)),
+                    (None, None) if unresolved_workspace => Some(None),
+                    _ => None,
+                };
+                if let Some(target) = target {
                     workspace.visit_candidates_before_target(
                         specifier,
                         importer,
                         target,
                         visible_files,
+                        crate::workspace_resolution::WorkspaceLoadKind::from(import_kind),
                         &mut visit,
                     );
                 }

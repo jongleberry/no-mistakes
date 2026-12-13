@@ -1,4 +1,5 @@
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
 use crate::codebase::ts_source::facts::cross_module::{jsx, FileFacts};
 use crate::codebase::ts_symbols::{Export, ExportKind, FileSymbols};
@@ -44,8 +45,13 @@ impl<'a> Modules<'a> {
         Some((symbols, facts.jsx.as_ref()?))
     }
 
-    pub(super) fn target(&self, file: &Path, specifier: &str) -> Option<&'a ImportTarget> {
-        self.graph.import_target(file, specifier)
+    pub(super) fn target(
+        &self,
+        file: &Path,
+        specifier: &str,
+        kind: ImportKind,
+    ) -> Option<&'a ImportTarget> {
+        self.graph.import_target_for_kind(file, specifier, kind)
     }
 
     pub(super) fn imported(
@@ -55,7 +61,14 @@ impl<'a> Modules<'a> {
         name: &'a str,
         type_lookup: bool,
     ) -> Binding<'a> {
-        self.follow(file, specifier, name, type_lookup, &mut fx_set())
+        self.follow(
+            file,
+            specifier,
+            name,
+            type_lookup,
+            ImportKind::Static,
+            &mut fx_set(),
+        )
     }
 
     pub(super) fn named(&self, file: &'a Path, name: &'a str, type_lookup: bool) -> Binding<'a> {
@@ -114,8 +127,10 @@ impl<'a> Modules<'a> {
             .exports
             .iter()
             .filter(eligible)
-            .filter_map(star_source)
-            .map(|source| self.follow(file, source, name, type_lookup, seen))
+            .filter_map(|export| {
+                star_source(export).map(|source| (source, import_kind(export.is_type_only)))
+            })
+            .map(|(source, kind)| self.follow(file, source, name, type_lookup, kind, seen))
             .fold(Binding::Missing, merge_star_binding)
     }
 
@@ -128,7 +143,14 @@ impl<'a> Modules<'a> {
         seen: &mut FxHashSet<ExportKey<'a>>,
     ) -> Binding<'a> {
         if let ExportKind::ReExport { source, imported } = &export.kind {
-            return self.follow(file, source, imported, type_lookup, seen);
+            return self.follow(
+                file,
+                source,
+                imported,
+                type_lookup,
+                import_kind(export.is_type_only),
+                seen,
+            );
         }
         let local = export.local.as_deref().unwrap_or(&export.name);
         if type_lookup
@@ -143,7 +165,14 @@ impl<'a> Modules<'a> {
             .iter()
             .find(|item| item.local == local && (type_lookup || !item.is_type_only))
         {
-            return self.follow(file, &import.source, &import.imported, type_lookup, seen);
+            return self.follow(
+                file,
+                &import.source,
+                &import.imported,
+                type_lookup,
+                import_kind(import.is_type_only),
+                seen,
+            );
         }
         Binding::Local(file, local)
     }
@@ -154,9 +183,10 @@ impl<'a> Modules<'a> {
         specifier: &str,
         name: &'a str,
         type_lookup: bool,
+        kind: ImportKind,
         seen: &mut FxHashSet<ExportKey<'a>>,
     ) -> Binding<'a> {
-        match self.target(file, specifier) {
+        match self.target(file, specifier, kind) {
             Some(ImportTarget::File(target)) => self.resolve(target, name, type_lookup, seen),
             Some(ImportTarget::External) => Binding::External,
             _ => Binding::Unknown,
@@ -164,10 +194,4 @@ impl<'a> Modules<'a> {
     }
 }
 
-fn merge_star_binding<'a>(left: Binding<'a>, right: Binding<'a>) -> Binding<'a> {
-    match (left, right) {
-        (Binding::Missing, binding) | (binding, Binding::Missing) => binding,
-        (left, right) if left == right => left,
-        _ => Binding::Unknown,
-    }
-}
+include!("exports_helpers.rs");

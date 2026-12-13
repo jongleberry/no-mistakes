@@ -105,3 +105,92 @@ fn selected_files_with_missing_facts_respect_report_policy() {
         }
     }
 }
+
+#[test]
+fn never_reexports_cover_cross_module_binding_kinds() {
+    let root = fixture_root();
+    let findings = crate::codebase::rules::run_check(
+        &root,
+        Some(&root.join("../configs/definite.yml")),
+        None,
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 7, "{findings:#?}");
+    for (line, target) in [(3, "Draft"), (4, "Imported"), (5, "Relayed")] {
+        assert!(findings.iter().any(|finding| {
+            finding.file == "type-entry.ts"
+                && finding.line == line
+                && finding.target.as_deref() == Some(target)
+                && finding.message.contains("exposes the `never` placeholder")
+        }), "missing {target}: {findings:#?}");
+    }
+}
+
+#[test]
+fn never_reexports_follow_nested_star_reexports() {
+    let root = fixture_root();
+    let findings = crate::codebase::rules::run_check(
+        &root,
+        Some(&root.join("../configs/diamond.yml")),
+        None,
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    for file in ["type-diamond-entry.ts", "type-diamond-cycle-entry.ts"] {
+        assert!(findings.iter().any(|finding| {
+            finding.file == file
+                && finding.target.as_deref() == Some("Relayed")
+                && finding.message.contains("exposes the `never` placeholder")
+        }), "missing {file}: {findings:#?}");
+    }
+}
+
+#[test]
+fn never_reexports_cover_nested_star_cycles_and_ambiguity() {
+    let root = fixture_root();
+    let findings = crate::codebase::rules::run_check(
+        &root,
+        Some(&root.join("../configs/edges.yml")),
+        None,
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 14, "{findings:#?}");
+    assert!(findings.iter().any(|finding| {
+        finding.file == "type-edge.ts"
+            && finding.line == 1
+            && finding.target.as_deref() == Some("Relayed")
+            && finding.message.contains("exposes the `never` placeholder")
+    }), "missing nested star finding: {findings:#?}");
+    assert!(findings.iter().all(|finding| {
+        finding.file != "type-incomplete.ts" && finding.file != "type-star-ambiguous.ts"
+    }), "ambiguous or incomplete stars must not become never findings: {findings:#?}");
+}
+
+#[test]
+fn type_reexports_follow_nested_runtime_star_reexports() {
+    let root = fixture_root();
+    let findings = crate::codebase::rules::run_check(
+        &root,
+        Some(&root.join("../configs/runtime-star.yml")),
+        None,
+    )
+    .unwrap();
+    let [finding] = findings.as_slice() else {
+        panic!("expected one runtime star finding, got {findings:#?}");
+    };
+    assert_eq!(finding.file, "type-runtime-star-entry.ts");
+    assert_eq!(finding.target.as_deref(), Some("RuntimeStarred"));
+    assert!(finding.message.contains("exposes the `never` placeholder"));
+}
+
+#[test]
+fn type_reexports_use_their_own_load_kind_target() {
+    let root = fixture_root();
+    let findings = crate::codebase::rules::run_check(
+        &root,
+        Some(&root.join("../configs/dual.yml")),
+        None,
+    )
+    .unwrap();
+    assert!(findings.is_empty(), "{findings:#?}");
+}

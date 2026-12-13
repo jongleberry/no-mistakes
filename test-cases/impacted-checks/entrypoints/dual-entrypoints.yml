@@ -1,0 +1,15 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["scripts/**/*.test.mts"]
+checks:
+  commands:
+    - name: import-dual-entrypoint
+      entrypoints: ["scripts/explain/import-dual.mts"]
+      command: ["node", "scripts/explain/run.mts", "--shard", "import-dual"]
+      fileArgs: none
+    - name: require-dual-entrypoint
+      entrypoints: ["scripts/explain/require-dual.cjs"]
+      command: ["node", "scripts/explain/run.mts", "--shard", "require-dual"]
+      fileArgs: none

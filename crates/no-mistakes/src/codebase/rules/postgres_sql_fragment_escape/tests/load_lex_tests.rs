@@ -1,7 +1,7 @@
 use super::super::load_gap::missing_static_load_gap;
 use super::super::load_windows::{direct_module_load, matching_parens};
 use super::support::{call, named};
-use crate::codebase::dependencies::extract::ValueExpression;
+use crate::codebase::dependencies::extract::{ImportKind, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 
 #[test]
@@ -111,6 +111,6 @@ fn nested_and_chained_calls_detect_innermost_miss_without_quadratic_rescan() {
     );
     ts.namespaces
         .literal_import_spans
-        .push((req_start as u32, "./columns".to_string()));
+        .push((req_start as u32, "./columns".to_string(), ImportKind::Require));
     assert_eq!(missing_static_load_gap(&ts, &source, "nested.ts"), None);
 }

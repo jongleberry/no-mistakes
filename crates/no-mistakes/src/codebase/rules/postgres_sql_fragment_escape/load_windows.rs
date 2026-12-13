@@ -40,7 +40,7 @@ pub(super) fn depth_zero_callee_with_jumps<'a>(
     jumps: Option<&FxHashMap<usize, usize>>,
 ) -> Option<(usize, &'a str)> {
     let spans = &ts.namespaces.literal_import_spans;
-    let first = spans.partition_point(|(offset, _)| *offset < window_start);
+    let first = spans.partition_point(|(offset, ..)| *offset < window_start);
     let mut recorded = spans[first..].iter().peekable();
     let mut depth = 0i32;
     let mut base = 0usize;
@@ -78,13 +78,13 @@ pub(super) fn depth_zero_callee_with_jumps<'a>(
         let offset = window_start as u64 + index as u64;
         while recorded
             .peek()
-            .is_some_and(|(start, _)| u64::from(*start) < offset)
+            .is_some_and(|(start, ..)| u64::from(*start) < offset)
         {
             recorded.next();
         }
         let has_fact = recorded
             .peek()
-            .is_some_and(|(start, _)| u64::from(*start) == offset);
+            .is_some_and(|(start, ..)| u64::from(*start) == offset);
         if !has_fact && !callee_at_start(rest, "import") && !callee_at_start(rest, "require") {
             continue;
         }

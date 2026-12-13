@@ -6,6 +6,10 @@
     "./dual": {
       "import": "./boot.mjs",
       "require": "./boot.cjs"
+    },
+    "./dual-barrel": {
+      "import": "./boot.mjs",
+      "require": "./boot-require-barrel.ts"
     }
   }
 }

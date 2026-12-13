@@ -10,7 +10,7 @@ pub struct CallableId(pub u32);
 pub type UnreachableCallRange = (Option<CallableId>, u32, u32);
 
 /// The syntactic import form that produced an extracted module specifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ImportKind {
     /// Static value import/re-export, including side-effect imports.
     Static,

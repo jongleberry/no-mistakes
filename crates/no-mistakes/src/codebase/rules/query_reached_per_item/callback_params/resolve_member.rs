@@ -3,7 +3,7 @@ use super::resolve::{resolve_arg, ResolveContext};
 use super::value_proof::CallbackValue;
 use super::{usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{
-    ImportedBinding, ImportedBindingKind, ValueExpression,
+    ImportKind, ImportedBinding, ImportedBindingKind, ValueExpression,
 };
 use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -28,6 +28,17 @@ pub(super) fn has_receiver_mutation(ts: &TsFileFacts, name: &str, scope: Option<
             .is_some_and(|r| r.writes.iter().any(|w| w.receiver == name))
 }
 
+pub(super) fn static_import_file<'a>(
+    graph: &'a DepGraph,
+    file: &Path,
+    specifier: &str,
+) -> Option<&'a Path> {
+    match graph.import_target_for_kind(file, specifier, ImportKind::Static) {
+        Some(ImportTarget::File(path)) => Some(path.as_path()),
+        _ => None,
+    }
+}
+
 pub(super) fn resolve_exported_value(
     graph: &DepGraph,
     facts: &CheckFactMap,
@@ -44,10 +55,7 @@ pub(super) fn resolve_exported_value(
             .exported_bindings
             .iter()
             .find(|binding| binding.exported == namespace && binding.local == "*")?;
-        let ImportTarget::File(next) = graph.import_target(file, binding.specifier.as_deref()?)?
-        else {
-            return None;
-        };
+        let next = static_import_file(graph, file, binding.specifier.as_deref()?)?;
         return resolve_exported_value(graph, facts, next, member, depth + 1);
     }
     if let Some(binding) = ts
@@ -59,9 +67,7 @@ pub(super) fn resolve_exported_value(
             if binding.local == "*" {
                 return None;
             }
-            let ImportTarget::File(next) = graph.import_target(file, spec)? else {
-                return None;
-            };
+            let next = static_import_file(graph, file, spec)?;
             return resolve_exported_value(graph, facts, next, &binding.local, depth + 1);
         }
         if let Some(imp) = ts.imported_bindings.iter().find(|imp| {
@@ -69,9 +75,7 @@ pub(super) fn resolve_exported_value(
                 && imp.kind != ImportedBindingKind::Namespace
                 && imp.local == binding.local
         }) {
-            let ImportTarget::File(next) = graph.import_target(file, &imp.specifier)? else {
-                return None;
-            };
+            let next = static_import_file(graph, file, &imp.specifier)?;
             let next_export = match imp.kind {
                 ImportedBindingKind::Named => imp.imported.as_str(),
                 ImportedBindingKind::Default => "default",
@@ -86,7 +90,7 @@ pub(super) fn resolve_exported_value(
     }
     let mut found = None;
     for spec in &ts.star_reexport_specifiers {
-        let Some(ImportTarget::File(next)) = graph.import_target(file, spec) else {
+        let Some(next) = static_import_file(graph, file, spec) else {
             continue;
         };
         let Some(target) = resolve_exported_value(graph, facts, next, export_name, depth + 1)
@@ -124,7 +128,7 @@ pub(super) fn collect_mutated_exported_objects(
             {
                 continue;
             }
-            let Some(ImportTarget::File(target)) = graph.import_target(file, &imp.specifier) else {
+            let Some(target) = static_import_file(graph, file, &imp.specifier) else {
                 continue;
             };
             let root = match imp.kind {
@@ -146,11 +150,7 @@ pub(super) fn resolve_exported_object_member(
     members: &[&str],
     out: &mut ArgOutcome,
 ) -> Option<CallbackValue> {
-    let Some(ImportTarget::File(target_file)) =
-        ctx.graph.import_target(ctx.file, &binding.specifier)
-    else {
-        return None;
-    };
+    let target_file = static_import_file(ctx.graph, ctx.file, &binding.specifier)?;
     let (root_export, tail) = match binding.kind {
         ImportedBindingKind::Named => (binding.imported.as_str(), members),
         ImportedBindingKind::Default => ("default", members),

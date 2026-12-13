@@ -162,6 +162,10 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
             ],
         ),
         (
+            "packages/lamp/boot-require-values.ts",
+            &["tests/require-barrel-label.test.ts"],
+        ),
+        (
             "packages/lamp/setting.ts",
             &["tests/lazy.test.ts", "tests/registered.test.ts"],
         ),

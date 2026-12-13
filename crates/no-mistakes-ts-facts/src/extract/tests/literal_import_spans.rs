@@ -1,4 +1,5 @@
 use super::namespace_facts::namespaces;
+use crate::extract::ImportKind;
 
 #[test]
 fn literal_import_spans_follow_the_import_keyword_in_every_position() {
@@ -13,7 +14,20 @@ fn literal_import_spans_follow_the_import_keyword_in_every_position() {
         "type Dep = import('./type-dep.ts')\n",
     );
     let facts = namespaces(source);
-    assert_eq!(facts.literal_import_spans, quoted_loads(source));
+    assert_eq!(
+        facts.literal_import_spans,
+        quoted_loads(
+            source,
+            [
+                ImportKind::Dynamic,
+                ImportKind::Type,
+                ImportKind::Dynamic,
+                ImportKind::Dynamic,
+                ImportKind::Require,
+                ImportKind::Type,
+            ],
+        )
+    );
 }
 
 #[test]
@@ -51,7 +65,7 @@ fn a_default_identifier_export_records_its_local_offset() {
     assert_eq!(facts.export_name_offsets, vec![("app".to_string(), offset)]);
 }
 
-fn quoted_loads(source: &str) -> Vec<(u32, String)> {
+fn quoted_loads(source: &str, kinds: [ImportKind; 6]) -> Vec<(u32, String, ImportKind)> {
     let mut found = Vec::new();
     let mut rest = source;
     let mut base = 0usize;
@@ -66,7 +80,7 @@ fn quoted_loads(source: &str) -> Vec<(u32, String)> {
         let body = &after[quote.len_utf8()..];
         let end = body.find(quote).expect("close quote");
         let at = u32::try_from(base + index).expect("offset");
-        found.push((at, body[..end].to_string()));
+        found.push((at, body[..end].to_string(), kinds[found.len()]));
         let advance = index + token_len;
         base += advance;
         rest = &rest[advance..];

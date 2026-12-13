@@ -2,7 +2,7 @@ use super::super::scan;
 use super::support::{call, fragment_facts, import, insert, named, span, sql_tag};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::{
-    ExportedBinding, ImportedBindingKind, ValueExpression,
+    ExportedBinding, ImportKind, ImportedBindingKind, ValueExpression,
 };
 use crate::codebase::dependencies::graph::test_support::from_raw_maps;
 use std::collections::HashMap;
@@ -324,7 +324,7 @@ fn recorded_static_import_span_reports_the_append() {
     consumer
         .namespaces
         .literal_import_spans
-        .push((import_at, "./columns".to_string()));
+        .push((import_at, "./columns".to_string(), ImportKind::Dynamic));
     consumer
         .value_flow
         .bindings

@@ -25,6 +25,11 @@ impl WorkspacePackage {
         }
         if let Some(exports) = &self.exports {
             if let Some(target) = exports_to_entry_path_for_load(exports, load) {
+                if exports_to_entry_path_for_load(exports, WorkspaceLoadKind::Import).as_deref()
+                    == Some(target.as_str())
+                {
+                    return self.entry.clone();
+                }
                 return Some(normalize_path(&self.dir.join(target)));
             }
         }

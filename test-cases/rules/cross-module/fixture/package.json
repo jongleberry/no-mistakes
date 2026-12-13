@@ -1,0 +1,5 @@
+{
+  "name": "cross-module-fixture",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

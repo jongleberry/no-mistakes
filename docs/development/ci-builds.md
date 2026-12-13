@@ -1550,7 +1550,10 @@ an ancestor of the merge-group commit, or cannot be fetched falls back to full
 scope, as does any change to `Cargo.lock`, the workspace `Cargo.toml`,
 `rust-toolchain.toml`, `.cargo/`, or `.github/` (shared CI scripts, workflows,
 and actions, except the two paths the selector maps to `no-mistakes`), and any
-path no crate owns. Nextest runs with `--no-tests pass` because a narrow
+path no crate owns. The merge-queue shards use the nextest `ci` profile.
+It names a slow test every minute and stops it after three minutes. The
+18-minute step timeout still covers compilation, test discovery and execution.
+Nextest runs with `--no-tests pass` because a narrow
 selection can leave a hash partition empty. Cargo rejects `--test '*'` when no
 selected package has an integration test target, so the integration group drops
 packages with neither a bin nor an integration test, runs `--bins` alone when no

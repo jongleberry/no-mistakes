@@ -3143,7 +3143,7 @@ jobs:
             echo "No selected package has a bin or integration test target; nothing to run."
             exit 0
           fi
-          cargo nextest run --locked "${package_args[@]}" --all-features "${target_flags[@]}" \
+          cargo nextest run --profile ci --locked "${package_args[@]}" --all-features "${target_flags[@]}" \
             --partition "hash:$TEST_PARTITION" --no-fail-fast --retries 0 --no-tests pass --ignore-default-filter
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}

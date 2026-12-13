@@ -3,4 +3,8 @@
 [profile.default]
 slow-timeout = { period = "60s", terminate-after = 10 }
 
+# Leave time for the merge-queue shard to report the failed test and finish.
+[profile.ci]
+slow-timeout = { period = "60s", terminate-after = 3 }
+
 [profile.coverage]

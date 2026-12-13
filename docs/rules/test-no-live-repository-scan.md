@@ -57,7 +57,10 @@ directory and a recursive wildcard scan with `followSymbolicLinks: false`
 stay eligible. A fixed prefix such as `checkout/*.json` opens the link
 directly. A Node lookup of `checkout` alone returns the entry without
 enumerating it. Basename matching can turn `*.json` into a recursive scan
-with `baseNameMatch` in fast-glob or `matchBase` in glob.
+with `baseNameMatch` in fast-glob or `matchBase` in glob. An explicit
+`./*.json` keeps its directory scope. Tinyglobby can read a matching
+directory even when `expandDirectories: false` prevents returning its
+children. Its crawl root can itself be a symlink.
 
 Node's callback form `fs.glob("fixtures/*.json", callback)` has no options
 when the second argument is a known function. A callback does not make

@@ -50,3 +50,16 @@ disk.globSync("live/sub/*.txt", { cwd: linked });
 disk.glob([join(linked, "**/*.txt")], done);
 disk.glob(join(linked, "**/*.txt"), () => {});
 disk.glob([join(linked, "live/*.txt")], done);
+
+await find("./*.txt", { cwd: linked, matchBase: true, follow: true });
+await fast("./sample.txt", { cwd: linked, baseNameMatch: true });
+await globby("./*.txt", { cwd: linked, baseNameMatch: true, expandDirectories: false });
+await find(["./*.txt"], { cwd: linked, matchBase: true, follow: true });
+await find(["*.txt"], { cwd: linked, matchBase: true, follow: true });
+await tiny("live", { cwd: linked, expandDirectories: false, followSymbolicLinks: false });
+await tiny("other", { cwd: linked, expandDirectories: false });
+await tiny("l*e", { cwd: linked, expandDirectories: false });
+await tiny("*.txt", { cwd: linked, expandDirectories: false });
+await tiny("name.txt", { cwd: join(linked, "live"), expandDirectories: false, followSymbolicLinks: false });
+await tiny("live/name.txt", { cwd: linked, expandDirectories: false, followSymbolicLinks: false });
+await tiny("live/**", { cwd: linked, followSymbolicLinks: false });

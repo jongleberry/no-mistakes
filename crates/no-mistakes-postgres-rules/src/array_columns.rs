@@ -4,9 +4,11 @@ use serde::Deserialize;
 mod compile;
 mod scan;
 mod text;
+mod unresolved;
 
 pub use compile::{compile, Compiled};
-pub use scan::{evaluate, first_unknown_array_type};
+pub use scan::evaluate;
+pub use unresolved::first_unknown_array_type;
 
 pub const RULE_ID: &str = "postgres-array-columns";
 

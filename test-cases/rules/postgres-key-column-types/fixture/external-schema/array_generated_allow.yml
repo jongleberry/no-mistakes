@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [migrations/60_generated_array_name.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allow:
+        - {object: 'column:public.accounts.states', reason: Imported array}

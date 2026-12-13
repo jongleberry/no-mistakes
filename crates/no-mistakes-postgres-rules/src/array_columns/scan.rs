@@ -1,7 +1,8 @@
 use super::compile::Compiled;
 use super::text::{excuse_text, never_text, ordinary_text};
+use super::unresolved::deferral;
 use super::RULE_ID;
-use no_mistakes_postgres_engine::{catalog_finding, AllowList, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
 use no_mistakes_postgres_sql::decoded_parts;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,28 +33,32 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
             let element = element_type(&column.data_type);
             let shadowed_exemption =
                 element.is_some() && compiled.allow_enums && column.uncertain_type_owner();
-            if audit_targets
-                && (shadowed_exemption
-                    || (!type_known
-                        && element.is_none_or(|element| {
-                            compiled.allow_enums
-                                && !Compiled::listed(&compiled.allow_types, element)
-                        })))
+            if shadowed_exemption
+                || (!type_known
+                    && deferral(
+                        &column.data_type,
+                        compiled.allow_enums,
+                        &compiled.allow_types,
+                    )
+                    .is_some())
             {
-                deferred.push(column_object(&table.name, &column.name));
+                // The audit matches deferred objects against individual entries.
+                if audit_targets {
+                    deferred.push(column_object(&table.name, &column.name));
+                }
+                continue;
             }
-            let Some(element) = element.filter(|_| !shadowed_exemption) else {
+            let Some(element) = element else {
                 continue;
             };
             let object = column_object(&table.name, &column.name);
             if Compiled::listed(&compiled.allow_types, element)
                 || local_enum_names.as_ref().is_some_and(|names| {
-                    !type_known
-                        || (column.authored_array_type.is_none()
-                            && catalog
-                                .shape_column_domain_type(&table.name, &column.name)
-                                .is_none()
-                            && matches_enum(catalog, names, element))
+                    column.authored_array_type.is_none()
+                        && catalog
+                            .shape_column_domain_type(&table.name, &column.name)
+                            .is_none()
+                        && matches_enum(catalog, names, element)
                 })
             {
                 continue;
@@ -107,7 +112,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
     findings
 }
 
-fn column_object(table: &str, column: &str) -> CatalogObjectRef {
+pub(super) fn column_object(table: &str, column: &str) -> CatalogObjectRef {
     CatalogObjectRef::Column {
         table: table.to_owned(),
         column: column.to_owned(),
@@ -149,37 +154,4 @@ pub(super) fn element_type(data_type: &str) -> Option<&str> {
         end -= 2;
     }
     Some(&data_type[..end])
-}
-
-pub fn first_unknown_array_type<'a>(
-    catalog: &'a SchemaCatalog,
-    options: &super::Options,
-) -> Option<&'a no_mistakes_postgres_sql::SchemaProvenance> {
-    let allow = (!options.allow.is_empty() && catalog.can_audit_shape_inventory_allowances())
-        .then(|| AllowList::compile(RULE_ID, options.allow.clone()).ok())
-        .flatten()
-        .map(|allow| allow.bind_catalog_columns(catalog));
-    catalog
-        .logical_tables()
-        .flat_map(|table| {
-            let allow = allow.as_ref();
-            table.columns.iter().filter_map(move |column| {
-                let origin = catalog.unknown_shape_column_type(&table.name, &column.name)?;
-                let deferred = if let Some(element) = element_type(&column.data_type) {
-                    options.allow_enum_elements
-                        && !Compiled::listed(&options.allow_element_types, element)
-                } else {
-                    decoded_parts(&column.data_type)
-                        .last()
-                        .is_some_and(|name| name.starts_with('_'))
-                        || allow.is_some_and(|allow| {
-                            allow
-                                .matching_objects([&column_object(&table.name, &column.name)])
-                                .any(|matched| matched)
-                        })
-                };
-                deferred.then_some(origin)
-            })
-        })
-        .min()
 }

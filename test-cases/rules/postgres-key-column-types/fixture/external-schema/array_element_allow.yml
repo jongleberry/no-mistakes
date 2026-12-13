@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [migrations/98_bare_catalog.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true
+      allowElementTypes: [account_state]
+      allow:
+        - {object: 'column:audit.accounts.states', reason: Imported array}

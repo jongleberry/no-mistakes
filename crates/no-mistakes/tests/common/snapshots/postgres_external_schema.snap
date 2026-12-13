@@ -62,6 +62,88 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "array_element_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/98_bare_catalog.sql",
+          "line": 2,
+          "message": "migrations/98_bare_catalog.sql: stale postgres-array-columns allow entry: column:audit.accounts.states",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE audit.accounts (states account_state[]);",
+          "target": "column:audit.accounts.states"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array_enum_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/98_bare_catalog.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "array_explicit_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "array_generated_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/60_generated_array_name.sql:4); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "array_unrelated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/90_unresolved_non_key.sql",
+          "line": 1,
+          "message": "migrations/90_unresolved_non_key.sql: stale postgres-array-columns allow entry: column:public.accounts.id",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
+          "target": "column:public.accounts.id"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "bare_catalog_type": {
     "exitCode": 0,
     "report": {

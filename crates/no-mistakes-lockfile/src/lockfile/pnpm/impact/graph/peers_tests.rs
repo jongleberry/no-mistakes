@@ -84,5 +84,6 @@ fn nested_suffixes_preserve_ordinary_edges_and_ambiguous_changes() {
         };
         let impact = plan_impact(&load("old"), &load("new"), []);
         assert_eq!(impact.importer_paths["adapter"], ["app"], "{case}");
+        assert_eq!(impact.importer_paths["types"], ["worker"], "{case}");
     }
 }

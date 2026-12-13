@@ -13,6 +13,7 @@ packages:
 snapshots:
   adapter@1.0.0:
     dependencies:
+      independent: 1.0.0(types@1.0.0)
       nested: 1.0.0(a@1.0.0(types@1.0.0))(b@1.0.0(types@2.0.0))
   types@1.0.0: {}
   types@2.0.0: {}

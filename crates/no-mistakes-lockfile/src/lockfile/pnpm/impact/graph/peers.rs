@@ -55,12 +55,10 @@ pub(super) fn collect_changes(
             let Some(values) = other.records.get(candidate) else {
                 continue;
             };
-            if !equivalent(key, records, candidate, values) {
-                continue;
+            let (rebound, ambiguous) = rebound_peers(key, records, candidate, values);
+            if ambiguous || !equivalent(key, records, candidate, values) {
+                roots.insert(key);
             }
-            let Some(rebound) = rebound_peers(key, records, candidate, values) else {
-                continue;
-            };
             matched = true;
             for child in rebound {
                 // A peer in a child's suffix can also be an ordinary dependency
@@ -131,7 +129,8 @@ fn rebound_peers(
     records: &[Value],
     candidate: &PnpmLocator,
     values: &[Value],
-) -> Option<BTreeSet<PnpmLocator>> {
+) -> (BTreeSet<PnpmLocator>, bool) {
+    let mut ambiguous = false;
     let mut peers = BTreeSet::new();
     let mut add = |old: &str, new: &str| {
         let before = bindings(old).unwrap_or_default();
@@ -159,14 +158,14 @@ fn rebound_peers(
                     // A rearrangement can preserve the flattened bindings.
                     // Keep the parent as a root when attribution is ambiguous.
                     if left != right && bindings(left) == bindings(right) {
-                        return None;
+                        ambiguous = true;
                     }
                     add(left, right);
                 }
             }
         }
     }
-    Some(peers)
+    (peers, ambiguous)
 }
 
 // Reverse edges include the peer's own context. Reuse the graph's locator

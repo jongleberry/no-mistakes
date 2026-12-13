@@ -5,10 +5,20 @@ export interface ComplexityFolderThreshold {
   /** Repository-relative glob patterns selecting files for this threshold. */
   paths: string[];
   /** Maximum allowed cyclomatic complexity for functions in matched files. */
-  max?: number;
-  /** Maximum sum of all function scores. Supply max, fileMax, or both. */
+  max: number;
+  /** Optional ceiling on the sum of all function scores. */
   fileMax?: number;
 }
+
+/** Override only the file total, leaving the function limit unchanged. */
+export interface ComplexityFileOnlyThreshold {
+  paths: string[];
+  fileMax: number;
+  max?: never;
+}
+
+/** A folder override supplies at least one limit. */
+export type ComplexityThreshold = ComplexityFolderThreshold | ComplexityFileOnlyThreshold;
 
 /** One grandfathered function ceiling in a complexity baseline or inline `exceptions` list. */
 export interface ComplexityBaselineEntry {
@@ -39,7 +49,7 @@ export interface ComplexityRuleOptions {
   /** Optional positive complexity ceiling per fully analyzed file. */
   fileMax?: number;
   /** First matching override for each limit wins independently. */
-  thresholds?: ComplexityFolderThreshold[];
+  thresholds?: ComplexityThreshold[];
   /** Repository-relative path to a committed complexity baseline JSON file. */
   baselineFile?: string;
   /** Inline per-function baseline exceptions. */

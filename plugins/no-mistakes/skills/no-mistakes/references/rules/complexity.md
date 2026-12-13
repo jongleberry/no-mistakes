@@ -229,7 +229,8 @@ which returns a `ComplexityReport` containing `filesAnalyzed`, `functions`
 (`FunctionComplexity[]`), and `unanalyzable` (`ComplexityUnanalyzableFile[]`).
 `filesAnalyzed` counts fully analyzed files. A partially analyzed Rust file can
 contribute completed function scores and one unanalyzable entry per opaque macro.
-Rule configuration types `ComplexityRuleOptions`, `ComplexityFolderThreshold`,
+Rule configuration types `ComplexityRuleOptions`, `ComplexityThreshold`,
+`ComplexityFolderThreshold`, `ComplexityFileOnlyThreshold`,
 `ComplexityBaselineEntry`, `ComplexityFileTotal`, `ComplexityBaseline`, `ComplexityOptions`,
 `ComplexityReport`, `FunctionComplexity`, and `ComplexityUnanalyzableFile` are
 exported from `no-mistakes`.

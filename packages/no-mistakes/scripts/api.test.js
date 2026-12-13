@@ -319,6 +319,7 @@ test("check rule options compile from the package root", () => {
   assertFixturesCompile(
     [
       join(repositoryRoot, "fixtures/node-api/check-selectors/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/complexity/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dependabot-cooldown-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/forbidden-lint-suppressions/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
@@ -606,7 +607,11 @@ test("declared config exports its unused allow-entry policy", () => {
 
 test("complexity exports its rule options and programmatic report types", () => {
   const types = readFileSync(join(packageRoot, "complexity-types.d.ts"), "utf8");
-  assert.match(types, /export interface ComplexityRuleOptions/);
+  assert.match(
+    types,
+    /export interface ComplexityRuleOptions \{[^}]*thresholds\?: ComplexityThreshold\[\];/,
+  );
+  assert.match(types, /export interface ComplexityFileOnlyThreshold \{[^}]*fileMax: number;/);
   assert.match(types, /export interface ComplexityFolderThreshold \{[^}]*fileMax\?: number;/);
   assert.match(types, /export interface ComplexityRuleOptions \{[^}]*fileMax\?: number;/);
   assert.match(types, /export interface ComplexityBaselineEntry/);

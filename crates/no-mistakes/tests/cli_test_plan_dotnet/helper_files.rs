@@ -209,3 +209,70 @@ fn method_attribute_aliases_keep_local_and_global_tests_eligible() {
         }
     }
 }
+
+#[test]
+fn verbatim_attribute_components_keep_tests_eligible_and_discoverable() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/verbatim-attributes");
+    let files = [
+        "checks/Bare.cs",
+        "checks/Other.cs",
+        "checks/Member.cs",
+        "checks/Prefix.cs",
+        "checks/Qualified.cs",
+        "checks/Local.cs",
+        "checks/Shared.cs",
+        "checks/Helper.cs",
+        "checks/Plain.cs",
+    ];
+    let mut args = vec![
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ];
+    for path in files {
+        args.extend(["--changed-file", path]);
+    }
+    let selected = |args: &[&str]| {
+        let output = run(args);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        plan["selected_tests"].as_array().unwrap().clone()
+    };
+    let included = selected(&args);
+    assert_eq!(included.len(), files.len());
+    for file in files {
+        let entry = included
+            .iter()
+            .find(|item| item["test_file"] == file)
+            .unwrap();
+        if file == "checks/Helper.cs" {
+            assert_eq!(entry["kind"], "support");
+        } else {
+            assert!(entry.get("kind").is_none(), "{entry}");
+        }
+    }
+
+    // A plain Fact keeps discovery from falling back to the project-wide glob.
+    args.extend(["--config", "discovery.yml"]);
+    let discovered = selected(&args);
+    for file in [
+        "checks/Bare.cs",
+        "checks/Member.cs",
+        "checks/Prefix.cs",
+        "checks/Qualified.cs",
+    ] {
+        assert!(
+            discovered.iter().any(|item| item["test_file"] == file),
+            "{file}: {discovered:?}"
+        );
+    }
+}

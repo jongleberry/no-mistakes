@@ -26,7 +26,7 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
         match node.kind() {
             "using_directive" => {
                 if let Some((alias, target)) = using_alias(node, source) {
-                    let is_test = is_test_method_attribute(target);
+                    let is_test = is_test_method_attribute(&target);
                     if node.child(0).is_some_and(|token| token.kind() == "global") {
                         if is_test {
                             aliases.global_tests.push(alias.to_owned());
@@ -47,19 +47,17 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
             }
             "attribute" => {
                 if let Some(name) = node.child_by_field_name("name") {
-                    let raw = &source[name.byte_range()];
-                    has_xunit |= is_xunit_test_attribute(raw);
+                    let normalized = attribute_name(name, source);
+                    has_xunit |= is_xunit_test_attribute(&normalized);
                     if node
                         .parent()
                         .and_then(|list| list.parent())
                         .is_some_and(|owner| owner.kind() == "method_declaration")
                     {
-                        if is_test_method_attribute(raw) {
+                        if is_test_method_attribute(&normalized) {
                             is_support = false;
                         } else if name.kind() == "identifier" {
-                            aliases
-                                .methods
-                                .push((node.start_byte(), identifier(raw).to_owned()));
+                            aliases.methods.push((node.start_byte(), normalized));
                         }
                     }
                 }
@@ -90,10 +88,28 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
 }
 
 fn identifier(name: &str) -> &str {
-    name.trim_start_matches('@')
+    name.strip_prefix('@').unwrap_or(name)
 }
 
-fn using_alias<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, &'a str)> {
+// Read the parsed tokens so each identifier loses its own verbatim prefix.
+// Preserve qualification (including global::) but omit comments and spacing.
+fn attribute_name(node: Node<'_>, source: &str) -> String {
+    let mut name = String::with_capacity(node.byte_range().len());
+    let mut stack = vec![node];
+    while let Some(part) = stack.pop() {
+        if part.is_extra() {
+            continue;
+        }
+        if part.child_count() == 0 {
+            name.push_str(identifier(&source[part.byte_range()]));
+        } else {
+            stack.extend((0..part.child_count()).rev().filter_map(|i| part.child(i)));
+        }
+    }
+    name
+}
+
+fn using_alias<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, String)> {
     let name = node.child_by_field_name("name")?;
     let mut cursor = node.walk();
     let target = node
@@ -101,7 +117,7 @@ fn using_alias<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, &'a str)
         .find(|child| child.start_byte() > name.end_byte() && !child.is_extra())?;
     Some((
         identifier(&source[name.byte_range()]),
-        &source[target.byte_range()],
+        attribute_name(target, source),
     ))
 }
 
@@ -109,13 +125,9 @@ fn matches_alias(alias: &str, name: &str) -> bool {
     alias == name || alias.strip_suffix("Attribute") == Some(name)
 }
 
-fn is_xunit_test_attribute(raw_name: &str) -> bool {
-    let clean: String = raw_name
-        .chars()
-        .filter(|ch| !ch.is_ascii_whitespace())
-        .collect();
+fn is_xunit_test_attribute(name: &str) -> bool {
     matches!(
-        clean.as_str(),
+        name,
         "Fact"
             | "Theory"
             | "FactAttribute"

@@ -448,6 +448,8 @@ and `@Suite` types. An extension with a `test…` method that takes no arguments
 unmarked because its XCTest base can live in another file.
 The .NET check recognizes test methods with xUnit, NUnit
 or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMethod]`.
+C# verbatim identifiers such as `[@Fact]` and `[@Test]` have the same meaning
+as their plain forms, including within qualified names and aliases.
 A method using `[Check]` with `using Check = NUnit.Framework.TestAttribute;` also stays
 eligible. Local aliases apply within their scope and `global using` aliases
 apply across the same project. These are syntax checks. A helper named `MockTests.swift` can be marked even if it

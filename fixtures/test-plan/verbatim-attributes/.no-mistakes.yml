@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      checks:
+        project: checks/Checks.csproj
+        test: true
+        include: ["checks/*.cs"]

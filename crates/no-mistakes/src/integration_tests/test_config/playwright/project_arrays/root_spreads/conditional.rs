@@ -70,9 +70,17 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
 }
 
 // Calls and writes can change a previously bound list while the spread runs.
-pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_static_read(
+pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_static_initializer(
     expression: &Expression<'_>,
 ) -> bool {
+    static_read(expression, true)
+}
+
+fn is_static_read(expression: &Expression<'_>) -> bool {
+    static_read(expression, false)
+}
+
+fn static_read(expression: &Expression<'_>, allow_spreads: bool) -> bool {
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {
@@ -82,6 +90,13 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_
             literal if literal.is_literal() => {}
             Expression::ArrayExpression(array) => {
                 for element in &array.elements {
+                    if let oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) = element {
+                        if !allow_spreads {
+                            return false;
+                        }
+                        pending.push(&spread.argument);
+                        continue;
+                    }
                     let Some(item) = element.as_expression() else {
                         return false;
                     };
@@ -90,8 +105,13 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_
             }
             Expression::ObjectExpression(object) => {
                 for property in &object.properties {
-                    let ObjectPropertyKind::ObjectProperty(field) = property else {
-                        return false;
+                    let field = match property {
+                        ObjectPropertyKind::ObjectProperty(field) => field,
+                        ObjectPropertyKind::SpreadProperty(spread) if allow_spreads => {
+                            pending.push(&spread.argument);
+                            continue;
+                        }
+                        _ => return false,
                     };
                     if field.key.is_computed() {
                         return false;

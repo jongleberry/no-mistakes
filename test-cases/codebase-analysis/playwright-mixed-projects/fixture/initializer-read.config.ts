@@ -1,6 +1,6 @@
 function makeProjects() {
   const projects = [{ testDir: "browser" }];
-  const count = projects.length;
+  const info = { ...projects["0"], count: projects.length };
   return projects;
 }
 

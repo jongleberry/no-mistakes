@@ -180,6 +180,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("conditional.config.ts", "browser"),
         ("conditional-options.config.ts", "."),
         ("type-only.config.ts", "desktop"),
+        ("initializer-copy.config.ts", "browser"),
         ("initializer-read.config.ts", "browser"),
         ("computed-restored.config.ts", "desktop"),
         ("computed-unrelated.config.ts", "browser"),
@@ -196,6 +197,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "computed-direct.config.ts",
         "computed-method.config.ts",
         "mutated.config.ts",
+        "initializer-spread-call.config.ts",
         "initializer-write.config.ts",
         "config-branch.config.ts",
         "config-mutation.config.ts",
@@ -223,6 +225,10 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
             .expect(file)
             .is::<super::UnresolvedProjects>());
     }
+    assert_eq!(
+        load("initializer-empty.config.ts").unwrap().projects.len(),
+        1
+    );
     let empty = load("empty.config.ts").unwrap();
     assert_eq!(empty.projects.len(), 1);
     assert!(load("spread.config.ts")

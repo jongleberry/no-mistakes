@@ -1,4 +1,4 @@
-use super::root_spreads::conditional::is_static_read;
+use super::root_spreads::conditional::is_static_initializer;
 use super::{expression_options, shared, Ctx, Expression, FunctionBody, Options, Statement};
 use anyhow::Result;
 use std::collections::BTreeSet;
@@ -55,7 +55,7 @@ pub(super) fn returned_projects(
                         binding
                             .init
                             .as_ref()
-                            .is_some_and(|init| !is_static_read(init))
+                            .is_some_and(|init| !is_static_initializer(init))
                     })
                 }
                 Statement::TSTypeAliasDeclaration(_)

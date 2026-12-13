@@ -133,8 +133,8 @@ fn is_proto_setter(property: &oxc_ast::ast::ObjectProperty<'_>, key: Option<&str
     !property.shorthand && !property.key.is_computed() && key == Some("__proto__")
 }
 
-/// Returns `Some(true)` if the spread source contains an accessor (uncertain),
-/// `Some(false)` if it defines `name` as an own data/method property, or `None`.
+/// Returns `Some(true)` if the spread source contains a getter (uncertain),
+/// `Some(false)` if it copies `name` as an own data property, or `None`.
 fn static_spread_outcome(argument: &Expression<'_>, name: Option<&str>) -> Option<bool> {
     let Expression::ObjectExpression(object) = argument.get_inner_expression() else {
         return None;
@@ -151,7 +151,7 @@ fn static_spread_outcome(argument: &Expression<'_>, name: Option<&str>) -> Optio
                     overwrites = true;
                 }
             }
-            ObjectPropertyKind::MethodProperty(method) if method.kind != ObjectMethodKind::Method => {
+            ObjectPropertyKind::MethodProperty(method) if method.kind == ObjectMethodKind::Get => {
                 return Some(true);
             }
             ObjectPropertyKind::MethodProperty(method) => {

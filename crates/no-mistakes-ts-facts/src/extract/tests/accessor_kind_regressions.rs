@@ -310,13 +310,14 @@ fn wrapped_assignment_visits_type_import_annotations() {
 }
 
 #[test]
-fn static_spread_skips_proto_setter_and_marks_spread_accessors_uncertain() {
+fn static_spread_skips_proto_setter_and_marks_spread_getters_uncertain() {
     let facts = facts_with_call_eligibility(
         "function protoUncertain() { ({ set ['__proto__'](_next: unknown) {}, ...{ __proto__: null } })['__proto__'] = 1; }\n\
          function computedProtoOverwrites() { ({ set ['__proto__'](_next: unknown) {}, ...{ ['__proto__']: null } })['__proto__'] = 1; }\n\
          function shorthandProtoOverwrites() { const __proto__ = null; ({ set ['__proto__'](_next: unknown) {}, ...{ __proto__ } })['__proto__'] = 1; }\n\
          function spreadGetter() { ({ get value() { return 0 }, ...{ get value() { return 1 } } })['value']; }\n\
-         function spreadSetter() { ({ set value(_next: number) {}, ...{ set value(_next: number) {} } })['value'] = 1; }\n\
+         function spreadPairedAccessor() { ({ set value(_next: number) {}, ...{ get value() { return 1 }, set value(_next: number) {} } })['value'] = 1; }\n\
+         function spreadSetterOnlyOverwrites() { ({ set value(_next: number) {}, ...{ set value(_next: number) {} } })['value'] = 1; }\n\
          function nestedSpreadGetter() { ({ get value() { return 0 }, ...{ ...{ get other() { return 1 } }, value: 0 } })['value']; }\n\
          function spreadDataOverwrites() { ({ get value() { return 0 }, ...{ value: 0 } })['value']; }",
     );
@@ -332,7 +333,7 @@ fn static_spread_skips_proto_setter_and_marks_spread_accessors_uncertain() {
             "nestedSpreadGetter",
             "protoUncertain",
             "spreadGetter",
-            "spreadSetter",
+            "spreadPairedAccessor",
         ])
     );
 }

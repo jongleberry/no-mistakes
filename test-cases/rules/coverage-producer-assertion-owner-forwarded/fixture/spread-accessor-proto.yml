@@ -9,6 +9,7 @@ rules:
         - { file: spread-accessor-proto.mts, symbol: spreadComputedProtoOverwritesSetter }
         - { file: spread-accessor-proto.mts, symbol: spreadShorthandProtoOverwritesSetter }
         - { file: spread-accessor-proto.mts, symbol: spreadGetterIsUncertain }
-        - { file: spread-accessor-proto.mts, symbol: spreadSetterIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadSetterOnlyOverwrites }
+        - { file: spread-accessor-proto.mts, symbol: spreadPairedAccessorIsUncertain }
         - { file: spread-accessor-proto.mts, symbol: nestedSpreadGetterIsUncertain }
       assertions: [{ module: 'node:assert/strict', export: equal }]

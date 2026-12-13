@@ -19,8 +19,12 @@ export function spreadGetterIsUncertain() {
   ({ get value() { return 0 }, ...{ get value() { verify(); return 1 } } })['value']
 }
 
-export function spreadSetterIsUncertain() {
+export function spreadSetterOnlyOverwrites() {
   ({ set value(_next: number) { verify() }, ...{ set value(_next: number) {} } })['value'] = 1
+}
+
+export function spreadPairedAccessorIsUncertain() {
+  ({ set value(_next: number) {}, ...{ get value() { verify(); return 1 }, set value(_next: number) {} } })['value'] = 1
 }
 
 export function nestedSpreadGetterIsUncertain() {

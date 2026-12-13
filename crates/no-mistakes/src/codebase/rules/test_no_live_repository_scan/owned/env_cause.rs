@@ -36,7 +36,7 @@ impl Owners<'_> {
     ) -> Option<EnvCause> {
         let hint = self.environment_hint(origin, site, facts)?;
         if origin.glob_cwd_len.is_none() && super::super::enumerators::is_glob(site) {
-            if let Some((file, line)) = self.env.late_fixture(&hint.name) {
+            if let Some((file, line)) = self.env.late_fixture(&hint.name, site) {
                 return Some(EnvCause {
                     hint,
                     file: file.clone(),

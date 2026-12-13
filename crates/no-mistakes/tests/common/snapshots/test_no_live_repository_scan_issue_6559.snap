@@ -7,12 +7,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "tests/(group)/package.test.ts",
+          "import": "glob",
+          "line": 7,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/(group)/package.test.ts:9 passes `join(import.meta.dirname, \"fixtures/*.json\")`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const list = (pattern: string) => glob(pattern);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/[id]/defaults.ts",
+          "import": "globSync",
+          "line": 4,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/defaults.test.ts:2 omits the root argument. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(pattern);",
+          "target": "unresolved root"
+        },
+        {
           "file": "tests/[id]/route.test.ts",
           "import": "globSync",
           "line": 11,
           "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/[id]/route.test.ts:12 passes `join(import.meta.dirname, \"fixtures\", pattern)`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "const scan = (value: string) => globSync(value);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.ts",
+          "import": "glob",
+          "line": 9,
+          "message": "unresolved root: `glob` enumerates a root derived from `process.env.GROUP_ROOT`, but tests/(group)/package.test.ts:11 sets a glob whose traversal is not proven to stay inside the fixture directory. Fix: at tests/(group)/package.test.ts:11, use vi.stubEnv(\"GROUP_ROOT\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "glob(process.env.GROUP_ROOT!);",
           "target": "unresolved root"
         },
         {

@@ -91,9 +91,9 @@ impl Owners<'_> {
                         relative,
                         parents,
                         require_scalar,
-                        glob: !require_exact
+                        glob: (!require_exact
                             && origin.glob_cwd_len.is_none()
-                            && super::super::enumerators::is_glob(site),
+                            && super::super::enumerators::is_glob(site)).then_some(site),
                         require_exact,
                     },
                     facts,

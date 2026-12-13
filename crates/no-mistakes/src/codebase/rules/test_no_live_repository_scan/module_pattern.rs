@@ -5,17 +5,28 @@ use std::path::Path;
 pub(in super::super) fn module_pattern(atom: &PathOrigin, file: &Path, node: bool) -> bool {
     atom.anchor == PathAnchor::Module
         && atom.glob_cwd_len.is_none()
-        && file.parent().is_some_and(|dir| {
-            dir.iter().any(|part| {
-                let text = no_mistakes_invocation::RepoPath::slash_portable_cow(Path::new(part));
-                text.contains(['*', '?'])
-                    || if node {
-                        !PathOrigin::is_simple_node_glob(&text)
-                    } else {
-                        !PathOrigin::is_simple_glob(&text)
-                    }
+        && file
+            .parent()
+            .and_then(|dir| {
+                dir.ancestors().nth(
+                    atom.segments
+                        .iter()
+                        .take_while(|part| *part == "..")
+                        .count(),
+                )
             })
-        })
+            .is_some_and(|dir| {
+                dir.iter().any(|part| {
+                    let text =
+                        no_mistakes_invocation::RepoPath::slash_portable_cow(Path::new(part));
+                    text.contains(['*', '?'])
+                        || if node {
+                            !PathOrigin::is_simple_node_glob(&text)
+                        } else {
+                            !PathOrigin::is_simple_glob(&text)
+                        }
+                })
+            })
 }
 
 pub(in super::super) fn unsafe_glob_pattern(

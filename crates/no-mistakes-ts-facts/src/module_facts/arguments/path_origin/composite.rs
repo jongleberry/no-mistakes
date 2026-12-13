@@ -81,6 +81,15 @@ impl<'a> Projector<'a, '_> {
                     if !native || self.dirname_has_lexical_dot(inner, depth) {
                         origin.mark_inexact();
                     }
+                    if native
+                        && origin.anchor == PathAnchor::Module
+                        && !origin.inexact_components
+                        && !origin.dynamic
+                        && origin.segments.iter().all(|part| part == "..")
+                    {
+                        origin.segments.push("..".into());
+                        return origin.with_value_kind(kind);
+                    }
                     origin.parent(native).with_value_kind(kind)
                 } else {
                     if self.exact_url_conversion(call, name, inner) {

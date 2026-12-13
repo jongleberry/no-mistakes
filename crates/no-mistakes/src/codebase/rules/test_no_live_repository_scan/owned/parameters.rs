@@ -10,7 +10,7 @@ pub(super) struct Parameter<'a> {
     pub(super) default: Option<&'a PathDefault>,
     pub(super) relative: bool,
     pub(super) parents: usize,
-    pub(super) glob: bool,
+    pub(super) glob: Option<&'a ResolvedCallSite>,
     pub(super) require_exact: bool,
     pub(super) require_scalar: bool,
 }

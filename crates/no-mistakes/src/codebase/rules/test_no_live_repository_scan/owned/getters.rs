@@ -62,7 +62,7 @@ impl Owners<'_> {
             && root.environment().is_some_and(|(name, capture)| {
                 !(pattern
                     && super::super::enumerators::is_glob(site)
-                    && self.env.late_fixture(name).is_some())
+                    && self.env.late_fixture(name, site).is_some())
                     && self.env_owned(name, capture, site, facts)
             })
     }

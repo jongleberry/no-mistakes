@@ -18,3 +18,5 @@ import { globSync as list } from "glob";
 list(join(__dirname, "fixtures", pattern));
 list(pattern, { cwd: join(__dirname, "fixtures") });
 it("reads fixtures", () => fromEnvironment());
+import { dirname } from "node:path";
+globSync(join(dirname(import.meta.dirname), "fixtures/*.json"));

@@ -18,7 +18,7 @@ pub(super) struct EnvWrites {
     owned: FxHashMap<String, bool>,
     // A directory name may contain wildcard characters literally. Only glob callers
     // need to reject a fixture reached after such a component.
-    late_fixture: FxHashMap<String, (PathBuf, u32)>,
+    late_fixture: [FxHashMap<String, (PathBuf, u32)>; 2],
 }
 
 impl EnvWrites {
@@ -61,18 +61,19 @@ impl EnvWrites {
                 cleanup.constrain_resets(found, &mut reset_names);
             }
             for write in provenance.iter().flat_map(|found| &found.env_writes) {
-                if write.origin.atoms().iter().any(|atom| {
-                    atom.anchor != PathAnchor::Temp
-                        && owned_origin(atom, fixture_dirs)
-                        && (super::super::provenance::module_pattern(atom, file, true)
-                            || !atom
-                                .fixed_components(true)
-                                .any(|part| fixture_dirs.contains(part)))
-                }) {
-                    writes
-                        .late_fixture
-                        .entry(write.name.clone())
-                        .or_insert_with(|| (file.clone(), write.line));
+                for node in [true, false] {
+                    if write.origin.atoms().iter().any(|atom| {
+                        atom.anchor != PathAnchor::Temp
+                            && owned_origin(atom, fixture_dirs)
+                            && (super::super::provenance::module_pattern(atom, file, node)
+                                || !atom
+                                    .fixed_components(true)
+                                    .any(|part| fixture_dirs.contains(part)))
+                    }) {
+                        writes.late_fixture[usize::from(node)]
+                            .entry(write.name.clone())
+                            .or_insert_with(|| (file.clone(), write.line));
+                    }
                 }
                 let entry = writes.owned.entry(write.name.clone()).or_insert(true);
                 *entry &= owned_origin(&write.origin, fixture_dirs)
@@ -92,8 +93,13 @@ impl EnvWrites {
         writes
     }
 
-    pub(super) fn late_fixture(&self, name: &str) -> Option<&(PathBuf, u32)> {
-        self.late_fixture.get(name)
+    pub(super) fn late_fixture(
+        &self,
+        name: &str,
+        site: &crate::codebase::dependencies::graph::ResolvedCallSite,
+    ) -> Option<&(PathBuf, u32)> {
+        self.late_fixture[usize::from(super::super::enumerators::uses_node_glob_syntax(site))]
+            .get(name)
     }
 
     pub(super) fn local_known(&self) -> bool {

@@ -95,7 +95,7 @@ impl Owners<'_> {
         };
         if path.glob_cwd_len.is_none()
             && super::super::enumerators::is_glob(site)
-            && self.env.late_fixture(name).is_some()
+            && self.env.late_fixture(name, site).is_some()
         {
             return false;
         }

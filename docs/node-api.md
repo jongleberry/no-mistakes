@@ -1681,8 +1681,9 @@ when unresolved Vitest setup adds a test to the impact report.
 Playwright project discovery can be incomplete when a helper initializes
 a variable with a call that may mutate the returned list or spreads a
 source that may execute a getter or custom iterator. Direct property reads
-can invoke getters too. In that case,
-as with other incomplete Playwright configurations, `testsPlan()` and
+can invoke getters too. The factory analysis only tracks initialized
+local names, so destructuring and uninitialized declarations also make
+discovery incomplete. For incomplete configurations, `testsPlan()` and
 `testsImpact()` keep known matches and report `test-config-fallback` in
 `warnings` with `fallback_triggered` set. `testsPlan()` rejects under
 `unresolvedConfig: "error"`. The `dependencies()` and `dependents()` reports

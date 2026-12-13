@@ -1,6 +1,7 @@
 use super::root_spreads::conditional::is_static_initializer;
 use super::{expression_options, shared, Ctx, Expression, FunctionBody, Options, Statement};
 use anyhow::Result;
+use oxc_ast::ast::BindingPattern;
 use std::collections::BTreeSet;
 
 pub(super) fn body_return_options(
@@ -27,9 +28,12 @@ pub(super) fn returned_projects(
             uncertain |= match statement {
                 Statement::VariableDeclaration(declaration) => {
                     declaration.declarations.iter().any(|binding| {
-                        binding.init.as_ref().is_some_and(|init| {
-                            !is_static_initializer(init, &body_bindings, &ctx.bindings)
-                        })
+                        // Only simple names enter the factory binding map. Patterns
+                        // can run getters, iterators, defaults or computed keys.
+                        !matches!(binding.id, BindingPattern::BindingIdentifier(_))
+                            || binding.init.as_ref().is_none_or(|init| {
+                                !is_static_initializer(init, &body_bindings, &ctx.bindings)
+                            })
                     })
                 }
                 Statement::TSTypeAliasDeclaration(_)

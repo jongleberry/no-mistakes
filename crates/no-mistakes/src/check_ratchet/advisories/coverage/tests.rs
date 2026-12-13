@@ -1,0 +1,278 @@
+use super::{csharp, declarations, python, swift};
+
+#[test]
+fn stable_declaration_name_filters_anonymous_ordinals_and_strips_body_hashes() {
+    assert_eq!(
+        declarations::stable_declaration_name("first"),
+        Some("first")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("Service::load"),
+        Some("Service::load")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("first#0123456789abcdef"),
+        Some("first")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("first#0123456789abcdef#"),
+        Some("first")
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("first::arrow#1"),
+        None
+    );
+    assert_eq!(declarations::stable_declaration_name("anon#2"), None);
+    assert_eq!(declarations::stable_declaration_name("class#1::load"), None);
+    assert_eq!(
+        declarations::stable_declaration_name("outer::closure#1"),
+        None
+    );
+    assert_eq!(
+        declarations::stable_declaration_name("keep#not_a_hash"),
+        Some("keep#not_a_hash")
+    );
+}
+
+#[test]
+fn select_enclosing_prefers_innermost_named_declaration() {
+    let spans = vec![
+        declarations::DeclarationSpan {
+            name: "outer".into(),
+            start_line: 1,
+            end_line: 12,
+        },
+        declarations::DeclarationSpan {
+            name: "outer::inner".into(),
+            start_line: 4,
+            end_line: 8,
+        },
+    ];
+    assert_eq!(declarations::select_enclosing(&spans, 2), Some("outer"));
+    assert_eq!(
+        declarations::select_enclosing(&spans, 6),
+        Some("outer::inner")
+    );
+    assert_eq!(declarations::select_enclosing(&spans, 15), None);
+}
+
+#[test]
+fn csharp_collects_scoped_methods_overloads_properties_and_local_functions() {
+    let source = r#"namespace App.Core;
+
+public class Service {
+    public string? First() {
+        return null;
+    }
+
+    public string? Second() {
+        string? Local() {
+            return null;
+        }
+        return Local();
+    }
+
+    public string? Parse(int id) {
+        return null;
+    }
+
+    public string? Parse(string name) {
+        return null;
+    }
+
+    public string? Value {
+        get { return null; }
+        set { _ = value; }
+    }
+}
+"#;
+    let spans = csharp::collect(source);
+    assert_eq!(
+        declarations::select_enclosing(&spans, 5),
+        Some("App.Core::Service::First()")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 10),
+        Some("App.Core::Service::Second()::Local()")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 12),
+        Some("App.Core::Service::Second()")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 16),
+        Some("App.Core::Service::Parse(int)")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 20),
+        Some("App.Core::Service::Parse(string)")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 24),
+        Some("App.Core::Service::Value::get")
+    );
+
+    let extra = r#"namespace Legacy {
+    public struct Pair {
+        public Pair(int value) { _ = value; }
+        ~Pair() { }
+        public int this[int i] { get { return i; } }
+        public static Pair operator +(Pair a, Pair b) { return a; }
+    }
+}
+"#;
+    let extra_spans = csharp::collect(extra);
+    assert_eq!(
+        declarations::select_enclosing(&extra_spans, 3),
+        Some("Legacy::Pair::Pair(int)")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&extra_spans, 4),
+        Some("Legacy::Pair::~Pair")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&extra_spans, 5),
+        Some("Legacy::Pair::this[int]::get")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&extra_spans, 6),
+        Some("Legacy::Pair::operator +(Pair,Pair)")
+    );
+    assert!(csharp::collect("public class Broken {").is_empty());
+}
+
+#[test]
+fn swift_collects_scoped_functions_overloads_initializers_and_computed_properties() {
+    let source = r#"class Service {
+    func first() -> String? {
+        return nil
+    }
+
+    func second() -> String? {
+        return nil
+    }
+
+    func load(id: Int) -> String? {
+        return nil
+    }
+
+    func load(_ name: String) -> String? {
+        return nil
+    }
+
+    init(value: Int) {
+        _ = value
+    }
+
+    deinit {
+        _ = 0
+    }
+
+    var current: String? {
+        get {
+            return nil
+        }
+        set {
+            _ = newValue
+        }
+    }
+
+    var watched: Int = 0 {
+        willSet { _ = newValue }
+        didSet { _ = oldValue }
+    }
+
+    subscript(index: Int) -> Int {
+        return index
+    }
+}
+"#;
+    let spans = swift::collect(source);
+    assert_eq!(
+        declarations::select_enclosing(&spans, 3),
+        Some("Service::first()")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 7),
+        Some("Service::second()")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 11),
+        Some("Service::load(id:)")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 15),
+        Some("Service::load(_:)")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 19),
+        Some("Service::init(value:)")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 23),
+        Some("Service::deinit")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 28),
+        Some("Service::current::get")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 31),
+        Some("Service::current::set")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 36),
+        Some("Service::watched::willSet")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 37),
+        Some("Service::watched::didSet")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 41),
+        Some("Service::subscript(index:)")
+    );
+    assert!(swift::collect("struct Broken {").is_empty());
+}
+
+#[test]
+fn python_collects_scoped_functions_methods_and_nested_defs() {
+    let source = r#"class Service:
+    def first(self):
+        return None
+
+    def second(self):
+        def helper():
+            return None
+        return helper()
+
+def top_level():
+    if True:
+        def branch_fn():
+            return None
+        return branch_fn()
+    return None
+"#;
+    let spans = python::collect(source);
+    assert_eq!(
+        declarations::select_enclosing(&spans, 3),
+        Some("Service::first")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 7),
+        Some("Service::second::helper")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 8),
+        Some("Service::second")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 13),
+        Some("top_level::branch_fn")
+    );
+    assert_eq!(
+        declarations::select_enclosing(&spans, 15),
+        Some("top_level")
+    );
+    assert!(python::collect("def broken(:").is_empty());
+}

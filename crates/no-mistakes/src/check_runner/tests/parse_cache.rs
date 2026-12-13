@@ -333,3 +333,60 @@ fn duplicate_body_directives_obey_audit_parse_demand_and_accounting() {
         );
     }
 }
+
+#[test]
+fn advisory_coverage_patch_reuses_single_ts_parse_for_declaration_baselines() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/coverage-patch/fixture/advisory-declarations");
+    let fixture = crate::test_support::materialize_saved_fixture(&source.join("base"));
+    let root = fixture.path().canonicalize().unwrap();
+    let git = git2::Repository::init(&root).unwrap();
+    let mut index = git.index().unwrap();
+    index
+        .add_all(["*"], git2::IndexAddOption::DEFAULT, None)
+        .unwrap();
+    index.write().unwrap();
+    let tree = git.find_tree(index.write_tree().unwrap()).unwrap();
+    let author = git2::Signature::now("Fixture", "fixture@example.invalid").unwrap();
+    git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
+        .unwrap();
+
+    std::fs::copy(
+        source.join("initial/src/service.ts"),
+        root.join("src/service.ts"),
+    )
+    .unwrap();
+    std::fs::copy(
+        source.join("initial/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    std::fs::copy(
+        source.join("initial/ts-legacy-baseline.json"),
+        root.join("baseline.json"),
+    )
+    .unwrap();
+
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let result = {
+        let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        run_all(root.clone(), Some(root.join("shared-parse.yml")), None).unwrap()
+    };
+    let report = result
+        .baseline_ratchet
+        .expect("baseline ratchet must be present");
+    assert!(!report.has_failures(), "{report:#?}");
+    assert_eq!(report.baselined.len(), 1, "{report:#?}");
+    assert_ne!(
+        report.baselined[0].fingerprint, "8e8aff59055c07e88a581d6735116b85",
+        "enclosing declaration must scope the TS coverage fingerprint"
+    );
+
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("parse.files"), Some(&1), "{work:#?}");
+    assert_eq!(
+        work.get("parse.files_after_extract"),
+        Some(&1),
+        "advisory coverage declaration lookup must not trigger a second TS parse: {work:#?}"
+    );
+}

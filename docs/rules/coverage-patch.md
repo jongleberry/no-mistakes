@@ -116,8 +116,13 @@ result and their own file’s counts. A single unnamed entry with only one
 contributing file keeps the compact file message.
 
 With `severity: advisory`, the baseline ratchet tracks each missed source
-line. Adding covered lines cannot change a miss’s identity. Refresh existing
-advisory baselines after reviewing the new line-level entries.
+line together with its enclosing named declaration when available (for
+TypeScript/JavaScript, Rust, C#, Swift, and Python). Adding covered lines
+above a miss or inside the same declaration preserves its identity, while
+moving a miss to an identical statement in another declaration fails as a new
+site and a stale allowance. Existing count-based line allowances remain
+readable and upgrade to declaration-scoped entries on the next
+`--write-baseline` refresh.
 
 In file mode each failing file produces one finding. Its `line` is the first uncovered changed
 line, its `uncoveredLines` field lists every uncovered changed line in order,

@@ -121,6 +121,7 @@ pub fn required_files(
         }
     }
     super::crap::add_demands(root, config, files, session, &mut demand_map)?;
+    super::coverage_patch::add_demands(root, config, files, session, &mut demand_map)?;
     super::duplication::add_demands(root, config, files, &mut demand_map)?;
     Ok(Arc::new(demand_map))
 }

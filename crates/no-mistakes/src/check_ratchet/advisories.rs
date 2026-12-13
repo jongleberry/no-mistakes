@@ -92,7 +92,7 @@ pub fn sites(
             site
         })
         .collect();
-    sites.extend(coverage::sites(root, sources, advisories));
+    sites.extend(coverage::sites(root, sources, facts, advisories));
     for finding in suppressed.iter().filter(|finding| {
         finding.native_advisory
             || finding.domain == "advisories"

@@ -16,6 +16,8 @@ use std::sync::Arc;
 
 pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
+mod demands;
+pub(super) use demands::add_demands;
 mod executable;
 mod lcov_files;
 mod scope;

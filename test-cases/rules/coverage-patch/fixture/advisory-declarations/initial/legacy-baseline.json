@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:coverage-patch",
+      "file": "src/service.cs",
+      "fingerprint": "8e8aff59055c07e88a581d6735116b85",
+      "count": 1
+    },
+    {
+      "kind": "advisory:coverage-patch",
+      "file": "src/service.py",
+      "fingerprint": "b92e4dd5ea7b74940a1bc943ddc50bec",
+      "count": 1
+    },
+    {
+      "kind": "advisory:coverage-patch",
+      "file": "src/service.rs",
+      "fingerprint": "76a3fef0f645d5db702a11375bce6c9e",
+      "count": 1
+    },
+    {
+      "kind": "advisory:coverage-patch",
+      "file": "src/service.swift",
+      "fingerprint": "520a5eb6d45da4146545e25d75803bd4",
+      "count": 1
+    },
+    {
+      "kind": "advisory:coverage-patch",
+      "file": "src/service.ts",
+      "fingerprint": "8e8aff59055c07e88a581d6735116b85",
+      "count": 1
+    }
+  ]
+}

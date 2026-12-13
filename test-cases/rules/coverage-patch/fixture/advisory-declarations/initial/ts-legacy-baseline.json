@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:coverage-patch",
+      "file": "src/service.ts",
+      "fingerprint": "8e8aff59055c07e88a581d6735116b85",
+      "count": 1
+    }
+  ]
+}

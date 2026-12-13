@@ -187,6 +187,9 @@ mod stable_identity;
 #[path = "cli_check_baseline_ratchet/legacy_upgrade.rs"]
 mod legacy_upgrade;
 
+#[path = "cli_check_baseline_ratchet/coverage_declarations.rs"]
+mod coverage_declarations;
+
 include!("cli_check_baseline_ratchet/write_only_view.rs");
 
 #[test]

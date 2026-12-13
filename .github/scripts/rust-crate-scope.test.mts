@@ -396,7 +396,10 @@ test("Clippy skips independent lint fixtures and includes external Rust inputs",
   assert.deepEqual(clippyArgs([{ path: independent }], { graph }), []);
   const expected = ["--package=no-mistakes", "--package=no-mistakes-napi"];
   assert.deepEqual(clippyArgs([{ path: rustFixture }], { graph }), expected);
-  for (const filePath of [".github/scripts/rust-markdown-inputs.txt", "docs/cli/diagnostics.md"]) {
+  for (const filePath of [
+    ".github/scripts/rust-markdown-inputs.txt",
+    "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/diagnostics.md",
+  ]) {
     assert.deepEqual(
       clippyArgs(
         [{ path: "crates/no-mistakes-napi/src/lib.rs" }, { status: "D", path: filePath }],
@@ -945,7 +948,7 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
   const retiredExtraOwners = [
     ...retiredSnapshotOwners,
     [".github/scripts/rust-markdown-inputs.txt", ["no-mistakes"]],
-    ["docs/cli/diagnostics.md", ["no-mistakes"]],
+    ["plugins/no-mistakes/skills/no-mistakes/references/docs/cli/diagnostics.md", ["no-mistakes"]],
     ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
     ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
     ["fixtures/queries/legacy-target-symbols/commonjs.cts", ["no-mistakes"]],

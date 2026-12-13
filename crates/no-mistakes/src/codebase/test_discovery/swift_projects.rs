@@ -3,6 +3,7 @@ mod override_files;
 use crate::config::v2::schema::{NoMistakesConfig, TestProjectPolicy};
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
+pub(super) use override_files::collect_plan_facts;
 use std::path::{Path, PathBuf};
 
 pub(super) fn swift_projects_from_visible(
@@ -18,8 +19,7 @@ pub(super) fn swift_projects_from_visible(
         &config.filesystem.skip_directories,
         visible_paths,
     );
-    let facts =
-        crate::codebase::swift::collect_swift_facts(root, &all_files, &config.tests.swift.packages);
+    let facts = collect_plan_facts(root, &all_files, config, None);
     swift_projects_from_facts(root, config, &facts)
 }
 

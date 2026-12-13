@@ -66,10 +66,10 @@ pub fn prepare_test_projects_from_visible_with_sources_and_plan(
         });
     let prepared_swift = preparation_plan.contains(TestRunner::Swift)
         .then(|| {
-            crate::codebase::swift::collect_swift_facts_with_sources(
+            swift_projects::collect_plan_facts(
                 root,
                 &discovery_files,
-                &config.tests.swift.packages,
+                config,
                 Some(&sources),
             )
         });

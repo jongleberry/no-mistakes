@@ -1,7 +1,9 @@
 tests:
   swift:
-    packages: ["dial", "echo"]
+    packages: ["dial", "echo", "bell"]
     projects:
+      Day:
+        include: ["bell/**/*.swift"]
       Local:
         include: ["echo/Tests/Remote/**/*.swift", "echo/Tests/Spare/**/*.swift"]
       Remote:

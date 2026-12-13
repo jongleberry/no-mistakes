@@ -78,6 +78,18 @@ pub(crate) fn collect_swift_facts_with_sources(
     packages: &[String],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> SwiftFactMap {
+    collect_projected_swift_facts(root, all_files, packages, sources, |_, _, _| {})
+}
+
+pub(crate) type SwiftOwners = HashMap<PathBuf, (String, bool)>;
+
+pub(crate) fn collect_projected_swift_facts(
+    root: &Path,
+    all_files: &[PathBuf],
+    packages: &[String],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    project: impl FnOnce(&mut [SwiftPackageFacts], &[PathBuf], &mut SwiftOwners),
+) -> SwiftFactMap {
     #[cfg(any(test, feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
     if packages.is_empty() {
@@ -104,7 +116,8 @@ pub(crate) fn collect_swift_facts_with_sources(
         .cloned()
         .collect();
 
-    let target_by_file = target_index(&mut package_facts, &swift_files);
+    let mut target_by_file = target_index(&mut package_facts, &swift_files);
+    project(&mut package_facts, &swift_files, &mut target_by_file);
     let mut parsed: Vec<(PathBuf, Option<SwiftFileFacts>)> = swift_files
         .par_iter()
         .map(|path| {

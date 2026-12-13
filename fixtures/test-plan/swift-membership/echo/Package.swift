@@ -6,9 +6,11 @@ let localSources = ["Remote", "Spare"]
 let localPath = "Tests"
 let remotePath = "Tests/Local"
 let package = Package(name: "Echo", targets: [
+    .target(name: "Base"),
+    .target(name: "Store"),
     .testTarget(name: "ClockChecks", path: "Specs"),
-    .testTarget(name: "Local", path: localPath, sources: localSources),
+    .testTarget(name: "Local", dependencies: ["Base"], path: localPath, sources: localSources),
     .testTarget(name: "Spare", path: sparePath),
-    .testTarget(name: "Remote", path: remotePath),
+    .testTarget(name: "Remote", dependencies: ["Store"], path: remotePath),
     .testTarget(name: "Extra", path: extraPath)
 ])

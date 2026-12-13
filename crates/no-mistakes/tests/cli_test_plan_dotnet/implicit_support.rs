@@ -204,3 +204,21 @@ fn swift_override_keeps_package_and_target_identity() {
         );
     }
 }
+
+#[test]
+fn swift_target_corrections_also_drive_package_dependencies() {
+    for (changed, target, count) in [
+        ("bell/Tests/Night/Check.swift", "Night", 1),
+        ("echo/Sources/Store/Value.swift", "Remote", 1),
+        ("echo/Sources/Base/Value.swift", "Local", 2),
+    ] {
+        let plan = member_plan("swift-membership", Some("swift"), &[changed]);
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), count, "{plan}");
+        for file in selected {
+            let targets = file["targets"].as_array().unwrap();
+            assert_eq!(targets.len(), 1, "{plan}");
+            assert_eq!(targets[0]["project"], target, "{plan}");
+        }
+    }
+}

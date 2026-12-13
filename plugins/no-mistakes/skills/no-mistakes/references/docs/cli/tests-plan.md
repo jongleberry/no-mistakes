@@ -459,6 +459,10 @@ Broad patterns apply only to that target’s members. When its root is computed,
 an explicit include can identify unassigned files or correct a guessed owner
 in the same package. Explicit exclusions also apply to unassigned files
 outside the include list.
+A package-wide include cannot move a file from a guessed sibling. A literal
+include prefix naming the guessed directory or a path beneath it can correct
+ownership. Direct selection and Swift package dependency tracing use the
+same corrected targets. Codebase queries retain manifest ownership.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays

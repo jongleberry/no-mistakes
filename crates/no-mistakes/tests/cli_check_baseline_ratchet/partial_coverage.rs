@@ -146,3 +146,12 @@ fn catalog_counts_advisory_prunes_when_resolved_and_preserves_when_excluded() {
         "{recurred}"
     );
 }
+
+#[test]
+fn broad_sql_include_skips_non_sql_files_for_sql_extension_rules() {
+    let root = fixture("partial-coverage-preservation/broad-sql-include");
+    let (status, report) = check(&root, &[]);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(report["baselineRatchet"]["new"], json!([]), "{report}");
+    assert_eq!(report["baselineRatchet"]["stale"], json!([]), "{report}");
+}

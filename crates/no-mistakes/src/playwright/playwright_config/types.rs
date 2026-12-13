@@ -84,14 +84,17 @@ impl PlaywrightConfig {
 }
 
 impl ParsedOptions {
+    pub(super) fn inherits_directory(&self) -> bool {
+        self.test_dir.is_none()
+            && self.directory_accessor.is_none()
+            && self.directory_error.is_none()
+    }
+
     pub(super) fn validate_directory(&self, root: &Self) -> anyhow::Result<()> {
-        let source = if self.test_dir.is_some()
-            || self.directory_accessor.is_some()
-            || self.directory_error.is_some()
-        {
-            self
-        } else {
+        let source = if self.inherits_directory() {
             root
+        } else {
+            self
         };
         if let Some(error) = &source.directory_error {
             let project = source

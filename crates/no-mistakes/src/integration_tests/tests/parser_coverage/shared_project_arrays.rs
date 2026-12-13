@@ -245,6 +245,8 @@ fn playwright_directories_reject_only_effective_accessors() {
         "spread.ts",
         "empty.ts",
         "inherited.ts",
+        "opaque.ts",
+        "nested-opaque.ts",
     ] {
         let error = parse(file).err().expect(file).to_string();
         assert!(

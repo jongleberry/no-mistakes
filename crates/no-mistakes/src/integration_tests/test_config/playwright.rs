@@ -189,7 +189,7 @@ pub(crate) fn graph_project_options(
     recover_root: bool,
 ) -> Result<(Vec<Options>, bool, Option<Options>)> {
     let (projects, complete) = project_arrays::resolve(program, object, source, path, resolver)?;
-    for project in &projects {
+    for project in projects.iter().filter(|p| !p.directory_unknown) {
         project.validate_directory()?;
     }
     if !recover_root {

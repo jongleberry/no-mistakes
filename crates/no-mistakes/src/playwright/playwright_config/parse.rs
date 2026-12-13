@@ -158,7 +158,8 @@ fn parse_program_partial(
         };
         match parse_options(project_object, source, path, &bindings) {
             Ok(options)
-                if options.test_dir.is_none() && (root_unknown || unknown_dir(project_object)) =>
+                if options.inherits_directory()
+                    && (root_unknown || unknown_dir(project_object)) =>
             {
                 failures.push((options.name, unresolved(Cause::Directory).into()));
             }

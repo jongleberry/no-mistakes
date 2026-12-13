@@ -154,6 +154,10 @@ fn playwright_spreads_validate_only_the_effective_directory() {
             "expected string literal for testDir",
         ),
         (
+            "opaque-root-accessor.ts",
+            "unsupported method or accessor for testDir",
+        ),
+        (
             "spread-accessor-directory.ts",
             "unsupported method or accessor for testDir",
         ),

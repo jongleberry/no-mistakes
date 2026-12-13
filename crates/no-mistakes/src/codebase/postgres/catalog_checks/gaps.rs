@@ -1,9 +1,8 @@
 use super::cache::Projections;
 use super::report::Reports;
 use super::types::Scope;
-use super::uncertainty;
+use super::{uncertainty, CatalogCheckInputs};
 use crate::config::v2::schema::RuleDef;
-use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
@@ -15,22 +14,21 @@ pub(super) fn migration_patterns(rule: &RuleDef, live: bool, scope: &Scope) -> O
     .then(|| scope.migrations.clone())
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "replay gap collection threads the rule configuration, projection cache, and report accumulators through one pass"
-)]
 pub(super) fn collect(
-    root: &std::path::Path,
-    files: &[std::path::PathBuf],
-    config: &NoMistakesConfig,
+    input: &CatalogCheckInputs<'_>,
     rule: &RuleDef,
-    schema: Option<&str>,
     patterns: Option<&[String]>,
-    selected: Option<&String>,
+    selected: Option<&str>,
     projections: &Projections,
     reports: &mut Reports,
     unresolved: &mut BTreeSet<RuleFinding>,
 ) -> Result<()> {
+    let CatalogCheckInputs {
+        root,
+        files,
+        config,
+        ..
+    } = *input;
     let strict_replay = config.strict_schema_analysis(rule)?;
     if let Some(patterns) = patterns {
         if !strict_replay {
@@ -38,7 +36,7 @@ pub(super) fn collect(
                 reports,
                 projections.replayed_state(patterns),
                 &rule.rule,
-                schema,
+                config.postgres_catalog.schema.as_deref(),
                 config.effective_rule_analysis(rule)?.unanalyzable,
             );
         }

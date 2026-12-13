@@ -39,7 +39,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         facts,
         files,
         sources,
-        request,
+        ref request,
     } = input;
     let runtime_tables = RuntimeTablePatterns::compile(&config.postgres_catalog.runtime_tables)?;
     if request.connection_env.is_none()
@@ -111,13 +111,10 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         let patterns = gaps::migration_patterns(rule, live.is_some(), &scope);
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
         gaps::collect(
-            root,
-            files,
-            config,
+            &input,
             rule,
-            schema,
             patterns.as_deref(),
-            selected.as_ref(),
+            selected.as_deref(),
             &projections,
             &mut reports,
             &mut unresolved,

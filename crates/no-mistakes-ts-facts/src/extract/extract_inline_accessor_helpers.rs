@@ -65,10 +65,7 @@ fn could_invoke_inline_accessor<'a>(
             ObjectPropertyKind::ObjectProperty(property) => {
                 let key = inline_accessor_key(&property.key);
                 // The literal prototype setter never creates an own property.
-                if !property.shorthand
-                    && !property.key.is_computed()
-                    && key.as_deref() == Some("__proto__")
-                {
+                if is_proto_setter(property, key.as_deref()) {
                     if kind == ObjectMethodKind::Set {
                         prototype = Some(&property.value);
                     }
@@ -92,10 +89,7 @@ fn could_invoke_inline_accessor<'a>(
                 return None;
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if name.is_some_and(|name| static_spread_has_key(&spread.argument, name)) {
-                    return Some(false);
-                }
-                return None;
+                return static_spread_outcome(&spread.argument, name);
             }
             _ => return None,
         };
@@ -135,19 +129,46 @@ fn prototype_may_supply_setter<'a>(
     }
 }
 
-fn static_spread_has_key(argument: &Expression<'_>, name: &str) -> bool {
+fn is_proto_setter(property: &oxc_ast::ast::ObjectProperty<'_>, key: Option<&str>) -> bool {
+    !property.shorthand && !property.key.is_computed() && key == Some("__proto__")
+}
+
+/// Returns `Some(true)` if the spread source contains an accessor (uncertain),
+/// `Some(false)` if it defines `name` as an own data/method property, or `None`.
+fn static_spread_outcome(argument: &Expression<'_>, name: Option<&str>) -> Option<bool> {
     let Expression::ObjectExpression(object) = argument.get_inner_expression() else {
-        return false;
+        return None;
     };
-    object.properties.iter().any(|property| match property {
-        ObjectPropertyKind::ObjectProperty(property) => {
-            inline_accessor_key(&property.key).as_deref() == Some(name)
+    let mut overwrites = false;
+    for property in &object.properties {
+        match property {
+            ObjectPropertyKind::ObjectProperty(property) => {
+                let key = inline_accessor_key(&property.key);
+                if !is_proto_setter(property, key.as_deref())
+                    && name.is_some()
+                    && key.as_deref() == name
+                {
+                    overwrites = true;
+                }
+            }
+            ObjectPropertyKind::MethodProperty(method) if method.kind != ObjectMethodKind::Method => {
+                return Some(true);
+            }
+            ObjectPropertyKind::MethodProperty(method) => {
+                if name.is_some() && inline_accessor_key(&method.key).as_deref() == name {
+                    overwrites = true;
+                }
+            }
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                match static_spread_outcome(&spread.argument, name) {
+                    Some(true) => return Some(true),
+                    Some(false) => overwrites = true,
+                    None => {}
+                }
+            }
         }
-        ObjectPropertyKind::MethodProperty(method) => {
-            inline_accessor_key(&method.key).as_deref() == Some(name)
-        }
-        ObjectPropertyKind::SpreadProperty(spread) => static_spread_has_key(&spread.argument, name),
-    })
+    }
+    overwrites.then_some(false)
 }
 
 fn negative_numeric_key<'a>(

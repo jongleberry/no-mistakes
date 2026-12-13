@@ -309,6 +309,11 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
                 root.join("review-regressions.yml"),
             ),
             (
+                "spread-accessor-proto",
+                root.clone(),
+                root.join("spread-accessor-proto.yml"),
+            ),
+            (
                 "callback-defaults",
                 root.clone(),
                 root.join("callback-defaults.yml"),

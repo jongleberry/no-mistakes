@@ -119,9 +119,21 @@ fn loader_providers<'a>(
         } else if facts.exported_functions.iter().any(|n| n == name) {
             providers.push((file, name));
         } else if name == "default" || facts.star_reexport_specifiers.is_empty() {
+            let mut forwarded = false;
+            for (export, source, member) in &facts.namespaces.forwarded_loaders {
+                if export.as_deref().is_some_and(|key| key != name) {
+                    continue;
+                }
+                let imported =
+                    member
+                        .as_deref()
+                        .unwrap_or(if export.is_some() { "default" } else { name });
+                pending.push((file, source, imported));
+                forwarded = true;
+            }
             // CommonJS assignments have no ESM binding. The callback still
             // resolves from this module, including behind an ESM barrel.
-            if matches!(role, LoaderRole::Callback) {
+            if !forwarded && matches!(role, LoaderRole::Callback) {
                 opaque.push((file, name));
             }
         } else {

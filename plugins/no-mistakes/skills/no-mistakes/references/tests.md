@@ -515,7 +515,9 @@ substitutions before dismissing a warning. A loader can be the only
 dependency on the catalog module. For a shared helper, check the directory
 of the loader callback when tracing a relative path. Follow named and
 star re-exports to the declaring file. For CommonJS callbacks, check the
-path beside the file assigning `module.exports`. Check whether a local binding
+path beside the defining module. Follow top-level `module.exports` and
+`exports.name` assignments through literal `require` calls or their const
+aliases. Check whether a local binding
 shadows the helper and whether the reader is visible to the repository.
 
 If the loader maps IDs to aliases, set `keyJoin` to an ordered list of

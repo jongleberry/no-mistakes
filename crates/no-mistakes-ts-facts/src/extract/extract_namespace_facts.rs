@@ -38,6 +38,8 @@ pub struct NamespaceFacts {
     pub injected_paths: Vec<(String, usize, String)>,
     /// Call offset, parameter position and local name of an imported argument.
     pub imported_arguments: Vec<(u32, usize, String)>,
+    /// Forwarded CommonJS export, source and selected member (None means whole module).
+    pub forwarded_loaders: Vec<(Option<String>, String, Option<String>)>,
     pub members: Vec<NamespaceMember>,
     pub roots: Vec<NamespaceRoot>,
     /// Every non-ambient namespace path, nested and dotted ones included.

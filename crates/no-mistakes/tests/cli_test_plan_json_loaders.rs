@@ -133,10 +133,17 @@ fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
                     "cjs-bridge.test.ts",
                     "cjs-direct.test.ts",
                     "cjs-named.test.ts",
-                    "cjs-namespace.test.ts"
+                    "cjs-namespace.test.ts",
+                    "cjs-relay-alias.test.ts",
+                    "cjs-relay-all.test.ts",
+                    "cjs-relay-chain.test.ts",
+                    "cjs-relay-member.test.ts",
+                    "cjs-relay-named.test.ts"
                 ]),
                 "{report:#}"
             );
+            let relay = changed("relay/banner.cjs");
+            assert_eq!(selected(&relay), json!([]), "{relay:#}");
             let decoy = changed("banner.cjs");
             assert_eq!(selected(&decoy), json!([]), "{decoy:#}");
         }

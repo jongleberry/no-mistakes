@@ -21,7 +21,8 @@ receive a callback from another directory. The caller owns the dependency.
 An inline callback resolves relative paths beside the caller, while a
 named or namespace callback resolves them beside its defining module.
 For CommonJS callbacks without an ESM binding, the planner uses the
-resolved callback file as the origin.
+resolved callback file as the origin. A top-level assignment such as
+`module.exports = require("./reader.cjs")` forwards that origin to the reader.
 Test planning follows named and star re-exports of helpers and callbacks.
 Project-scoped plans use the same edges to include reachable files beyond
 a project root.

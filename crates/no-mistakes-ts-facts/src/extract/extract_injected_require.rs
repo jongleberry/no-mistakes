@@ -79,3 +79,97 @@ impl ImportCollector {
         }
     }
 }
+
+impl ImportCollector {
+    fn record_loader_forwards(&mut self, program: &Program<'_>) {
+        if self.created_requires.parameter_scopes.is_none() || !self.global_require_available() {
+            return;
+        }
+        let mut aliases = FxHashMap::default();
+        for statement in &program.body {
+            match statement {
+                Statement::VariableDeclaration(decl)
+                    if decl.kind == VariableDeclarationKind::Const =>
+                {
+                    for d in &decl.declarations {
+                        if let (BindingPattern::BindingIdentifier(id), Some(init)) =
+                            (&d.id, &d.init)
+                        {
+                            if let Some(load) = forwarded_require(init, &aliases) {
+                                aliases.insert(id.name.to_string(), load);
+                            }
+                        }
+                    }
+                }
+                Statement::ExpressionStatement(stmt) => {
+                    let Expression::AssignmentExpression(a) =
+                        stmt.expression.get_inner_expression()
+                    else {
+                        continue;
+                    };
+                    if a.operator != oxc_syntax::operator::AssignmentOperator::Assign {
+                        continue;
+                    }
+                    let Some(member) = a.left.as_member_expression() else {
+                        continue;
+                    };
+                    let Some(head) = simple_callee_name(member.object()) else {
+                        continue;
+                    };
+                    let Some(key) = member.static_property_name().and_then(|key| key.as_str())
+                    else {
+                        continue;
+                    };
+                    let root = head.split('.').next().unwrap_or_default();
+                    if self.local_binding_shadows(root)
+                        || self.predeclared_imported_bindings.contains(root)
+                    {
+                        continue;
+                    }
+                    let export = match head.as_str() {
+                        "module" if key == "exports" => None,
+                        "exports" | "module.exports" => Some(key.to_owned()),
+                        _ => continue,
+                    };
+                    if let Some((source, imported)) = forwarded_require(&a.right, &aliases) {
+                        self.namespace
+                            .facts
+                            .forwarded_loaders
+                            .push((export, source, imported));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+fn forwarded_require(
+    expr: &Expression<'_>,
+    aliases: &FxHashMap<String, (String, Option<String>)>,
+) -> Option<(String, Option<String>)> {
+    let expr = expr.get_inner_expression();
+    let (base, key) = if let Some(member) = expr.as_member_expression() {
+        (
+            member.object().get_inner_expression(),
+            Some(member.static_property_name()?.as_str()?.to_owned()),
+        )
+    } else {
+        (expr, None)
+    };
+    match base {
+        Expression::Identifier(id) => {
+            let (source, imported) = aliases.get(id.name.as_str())?;
+            Some((source.clone(), key.or_else(|| imported.clone())))
+        }
+        Expression::CallExpression(call)
+            if is_require_callee(call.callee.get_inner_expression()) =>
+        {
+            Some((
+                static_import_specifier(call.arguments.first()?.as_expression()?)?,
+                key,
+            ))
+        }
+        _ => None,
+    }
+}

@@ -242,7 +242,7 @@ export interface TestPlanWarning {
    * if the file has no other import of that module. A shared helper can
    * receive a loader that resolves paths from the calling test or from
    * the module defining an imported callback, including through re-exports.
-   * CommonJS callbacks use the resolved CommonJS file as their base.
+   * CommonJS callbacks keep their defining file through static require forwarding.
    */
   type: string;
   message: string;

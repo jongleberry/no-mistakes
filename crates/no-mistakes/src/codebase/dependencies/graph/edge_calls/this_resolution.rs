@@ -26,7 +26,7 @@ impl CallableFileIndex {
             return None;
         }
         let start = if receiver == "super" {
-            self.unique_class_binding_named(class.local_base.as_deref()?)?
+            self.local_base_class(class)?
         } else if !caller_is_static {
             self.inherited_receiver(class, method, member).unwrap_or(class)
         } else {
@@ -105,18 +105,9 @@ impl CallableFileIndex {
         found
     }
 
-    fn unique_class_binding_named(&self, name: &str) -> Option<&ClassBindingTarget> {
-        let mut found: Option<&ClassBindingTarget> = None;
-        for bindings in self.class_bindings.values() {
-            let Some(target) = bindings.get(name) else {
-                continue;
-            };
-            if found.is_some_and(|existing| existing.class_id != target.class_id) {
-                return None;
-            }
-            found = Some(target);
-        }
-        found
+    fn local_base_class(&self, class: &ClassBindingTarget) -> Option<&ClassBindingTarget> {
+        let (scope, name) = class.local_base.as_ref()?;
+        scoped_name(&self.class_bindings, *scope, name)
     }
 
     fn resolve_this_member_on_class<'a>(
@@ -133,8 +124,7 @@ impl CallableFileIndex {
             if let Some(resolved) = self.this_member_on_own_class(class, member, caller_is_static) {
                 return resolved;
             }
-            let base = class.local_base.as_deref()?;
-            class = self.unique_class_binding_named(base)?;
+            class = self.local_base_class(class)?;
         }
     }
 
@@ -184,14 +174,9 @@ impl CallableFileIndex {
     ) -> Option<crate::codebase::dependencies::extract::CallableId> {
         let display = format!("{}/{}", class.scope, member);
         let ids = self.scope_ids_by_display.get(&display)?;
-        let static_id = class.static_member_ids.get(member);
         let mut found = None;
         for id in ids {
-            if self.instance_members.get(id).is_some_and(|(owner, _)| *owner != class.class_id)
-                || static_id == Some(id)
-                || class.static_getter_ids.get(member) == Some(id)
-                || class.static_setter_ids.get(member) == Some(id)
-            {
+            if self.instance_members.get(id) != Some(&(class.class_id, InvocationKind::Call)) {
                 continue;
             }
             if found.is_some() {

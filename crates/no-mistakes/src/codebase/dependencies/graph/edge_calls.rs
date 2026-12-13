@@ -42,7 +42,7 @@ struct ClassBindingTarget {
     static_setter_ids: FxHashMap<String, crate::codebase::dependencies::extract::CallableId>,
     /// A simple local `extends Base` relationship. Imported, computed, and
     /// expression bases intentionally stay unresolved here.
-    local_base: Option<String>,
+    local_base: Option<(usize, String)>,
     receiver: Option<Box<ConstructedReceivers>>,
 }
 

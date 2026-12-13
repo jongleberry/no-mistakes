@@ -13,7 +13,7 @@ impl CallableFileIndex {
         let (target_scope, callable_id) = match member {
             Some(member) => {
                 let (owner, member_id) =
-                    self.resolve_static_member(binding_scope, scope, member, invocation)?;
+                    self.resolve_static_member(scope, member, invocation)?;
                 (owner.scope.as_str(), member_id)
             }
             None => (scope.scope.as_str(), scope.class_id),
@@ -29,7 +29,6 @@ impl CallableFileIndex {
 
     fn resolve_static_member<'a>(
         &'a self,
-        binding_scope: usize,
         scope: &'a ClassBindingTarget,
         member: &str,
         invocation: InvocationKind,
@@ -46,19 +45,7 @@ impl CallableFileIndex {
             if accessor_kind(invocation) && has_own_static_descriptor(scope, member) {
                 return None;
             }
-            let base = scope.local_base.as_ref()?;
-            let mut lexical_scope = Some(binding_scope);
-            let base_scope = loop {
-                let candidate_scope = lexical_scope?;
-                if let Some(base_scope) = scoped_name(&self.class_bindings, candidate_scope, base) {
-                    break base_scope;
-                }
-                lexical_scope = self
-                    .lexical_scope_parents
-                    .get(&candidate_scope)
-                    .copied()
-                    .flatten();
-            };
+            let base_scope = self.local_base_class(scope)?;
             if !visited.insert(base_scope.class_id) {
                 return None;
             }

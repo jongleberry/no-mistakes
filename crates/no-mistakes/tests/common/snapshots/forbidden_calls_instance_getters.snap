@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
   "transitive": {
@@ -69,7 +68,16 @@ assertion_line: 189
         {
           "file": "src/boot.mjs",
           "import": "setTimeout",
-          "line": 67,
+          "line": 64,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "task() { setTimeout(() => {}, 15) }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/boot.mjs",
+          "import": "setTimeout",
+          "line": 95,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "class Twin extends Base { job() { setTimeout(() => {}, 12) } }",

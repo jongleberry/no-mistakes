@@ -18,7 +18,7 @@ impl CallableFileIndex {
             if self.initialized_fields.get(&class.class_id).is_some_and(|names| names.contains(member)) {
                 return true;
             }
-            let Some(base) = class.local_base.as_deref().and_then(|name| self.unique_class_binding_named(name)) else {
+            let Some(base) = self.local_base_class(class) else {
                 break;
             };
             class = base;

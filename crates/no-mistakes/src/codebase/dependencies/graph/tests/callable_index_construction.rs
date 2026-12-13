@@ -40,7 +40,7 @@ fn callable_file_index_looks_up_preindexed_class_members() {
             is_callback,
             invocation,
             target_identity: identity,
-            callee_binding_scope: None,
+            callee_binding_scope: Some(0),
             static_arg: None,
             static_cwd: None,
         }
@@ -128,7 +128,7 @@ fn callable_file_index_looks_up_preindexed_class_members() {
     assert_eq!(alpha.static_setter_ids.get("value"), Some(&CallableId(14)));
     assert_eq!(beta.static_member_ids.get("run"), Some(&CallableId(21)));
     assert!(!alpha.static_member_ids.contains_key("stop"));
-    assert_eq!(alpha.local_base.as_deref(), Some("Base"));
+    assert_eq!(alpha.local_base, Some((0, "Base".to_string())));
     assert!(beta.local_base.is_none());
     assert!(
         scoped_name(&index.class_bindings, 0, "Gamma").is_none(),

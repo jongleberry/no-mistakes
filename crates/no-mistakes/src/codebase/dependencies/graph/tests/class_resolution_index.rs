@@ -296,7 +296,7 @@ fn this_member_resolution_stops_on_duplicate_class_ids_and_instance_ids() {
                     InvocationKind::Call,
                 )
                 .is_none()
-            || index.unique_class_binding_named("Twin").is_none(),
+            || index.unique_class_binding("Twin").is_none(),
         "duplicate Twin bindings and duplicate instance ids must stay defined"
     );
 }

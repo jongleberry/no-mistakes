@@ -62,7 +62,7 @@ fn index_class_members_by_id(
 
 fn index_local_construct_bases(
     calls: &[crate::codebase::dependencies::extract::FunctionCall],
-) -> FxHashMap<crate::codebase::dependencies::extract::CallableId, String> {
+) -> FxHashMap<CallableId, (usize, String)> {
     let mut bases = fx_map();
     for call in calls {
         if !(call.is_callback
@@ -72,8 +72,8 @@ fn index_local_construct_bases(
         {
             continue;
         }
-        if let Some(id) = call.caller_id {
-            bases.entry(id).or_insert_with(|| call.callee.clone());
+        if let (Some(id), Some(scope)) = (call.caller_id, call.callee_binding_scope) {
+            bases.entry(id).or_insert_with(|| (scope, call.callee.clone()));
         }
     }
     bases

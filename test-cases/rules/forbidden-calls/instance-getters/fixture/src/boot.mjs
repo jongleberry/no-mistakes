@@ -51,7 +51,35 @@ class Explicit extends ExplicitBase {
   constructor() { super(); this.task(); super.task() }
 }
 
+class Outer {
+  task = () => {}
+  static check() { setTimeout(() => {}, 13) }
+  get value() { setTimeout(() => {}, 14); return () => {} }
+}
+
 export function boot() {
+  function Outer() {}
+  class Local extends Outer {
+    constructor() { super(); this.task(); super.value() }
+    task() { setTimeout(() => {}, 15) }
+  }
+  new Local()
+  Local.check()
+  {
+    class Mixed extends Base {
+      job() {}
+      static job() { setTimeout(() => {}, 16) }
+    }
+    class StaticOnly extends Base {
+      static get job() { setTimeout(() => {}, 17); return () => {} }
+    }
+  }
+  {
+    class Mixed extends Base {}
+    class StaticOnly extends Base {}
+    new Mixed()
+    new StaticOnly()
+  }
   new Base()
   new Child()
   new Direct()

@@ -26,6 +26,7 @@ pub(super) fn record_closure_guards(
             name,
             last_release: state.last_release,
             after_release: state.calls,
+            released_regions: state.regions,
         });
     }
 }
@@ -34,6 +35,7 @@ pub(super) fn record_closure_guards(
 pub(super) struct PathState {
     pub(super) released: bool,
     pub(super) calls: Vec<u32>,
+    regions: Vec<(u32, u32)>,
     pending: Vec<Exit>,
     last_release: u32,
 }
@@ -50,6 +52,8 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
     // Unvisited expressions (including defaults and release arguments) remain
     // potential effects. Exempt only calls proven to follow the release.
     if state.released {
+        let span = stmt.span();
+        state.regions.push((span.start, span.end));
         CallFinder(&mut state.calls).visit_statement(stmt);
         return true;
     }
@@ -167,6 +171,7 @@ impl PathState {
 
     fn absorb(&mut self, other: Self) {
         self.calls.extend(other.calls);
+        self.regions.extend(other.regions);
         self.pending.extend(other.pending);
         self.last_release = self.last_release.max(other.last_release);
     }

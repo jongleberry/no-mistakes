@@ -73,3 +73,32 @@ export async function aliasAfter(url, other) {
   }
   await finish();
 }
+
+export async function bothReleased(discard, url) {
+  let client = await pool.connect();
+  async function finish() {
+    if (discard) {
+      client.release(true);
+      client = null;
+    } else {
+      client.release();
+    }
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function oneReplaced(discard, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    if (discard) {
+      client.release(true);
+      client = null;
+    } else {
+      client = other;
+      client.release();
+    }
+    await fetch(url);
+  }
+  await finish();
+}

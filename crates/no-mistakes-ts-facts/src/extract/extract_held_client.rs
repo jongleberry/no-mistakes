@@ -26,14 +26,16 @@ pub struct HeldClosureGuard {
     pub name: String,
     pub last_release: u32,
     pub after_release: Vec<u32>,
+    /// Disjoint statement spans reached only after release, in source order.
+    pub released_regions: Vec<(u32, u32)>,
 }
 
 /// Opt-in facts collected for cross-module PostgreSQL held-client analysis.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldClientFacts {
     pub enabled: bool,
-    /// Earliest direct write to an outer binding by each helper.
-    pub capture_writes: FxHashMap<CallableId, FxHashMap<String, u32>>,
+    /// Direct writes to an outer binding by each helper.
+    pub capture_writes: FxHashMap<CallableId, FxHashMap<String, Vec<u32>>>,
     pub reassigned: FxHashSet<CallableId>,
     pub array_receivers: FxHashSet<(u32, u32)>,
     pub first_suspension: FxHashMap<CallableId, u32>,
@@ -64,10 +66,10 @@ impl ImportCollector {
                 .capture_writes
                 .entry(owner)
                 .or_default();
-            if let Some(first) = writes.get_mut(name) {
-                *first = (*first).min(offset);
+            if let Some(offsets) = writes.get_mut(name) {
+                offsets.push(offset);
             } else {
-                writes.insert(name.to_owned(), offset);
+                writes.insert(name.to_owned(), vec![offset]);
             }
         }
     }

@@ -85,20 +85,31 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
                 .parameters
                 .iter()
                 .find(|p| p.owner == guard.owner && p.name == guard.name);
-            let written_at = match param {
-                Some(parameter) => parameter.invalidated_at,
+            let overwritten = match param {
+                Some(parameter) => parameter
+                    .invalidated_at
+                    .is_some_and(|at| at < guard.last_release),
                 None => flow
                     .held_client
                     .capture_writes
                     .get(&guard.owner)
                     .and_then(|writes| writes.get(guard.name.as_str()))
-                    .copied(),
+                    .is_some_and(|writes| {
+                        writes.iter().any(|&at| {
+                            // A write after release in one arm can precede another
+                            // arm's release in source order.
+                            let regions = &guard.released_regions;
+                            let i = regions.partition_point(|&(_, end)| end <= at);
+                            at < guard.last_release
+                                && regions.get(i).is_none_or(|&(start, _)| at < start)
+                        })
+                    }),
             };
             if flow
                 .bindings
                 .iter()
                 .any(|b| b.owner == Some(guard.owner) && b.name == guard.name)
-                || written_at.is_some_and(|at| at < guard.last_release)
+                || overwritten
             {
                 return None;
             }

@@ -59,7 +59,7 @@ pub(super) fn statement_at_cursor<'a>(
 ) -> Option<&'a (sqlparser::tokenizer::Span, String)> {
     if statements
         .get(*cursor)
-        .is_some_and(|(span, _)| point < span.start)
+        .is_none_or(|(span, _)| point < span.start)
     {
         *cursor = statements.partition_point(|(span, _)| {
             if let Some(count) = visits.as_deref_mut() {

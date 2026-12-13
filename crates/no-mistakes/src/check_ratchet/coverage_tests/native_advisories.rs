@@ -133,3 +133,62 @@ fn required_predicate_fallback_fingerprint_uses_column_metadata_not_prose() {
     assert_eq!(fp(&req_a), fp(&req_a_reworded));
     assert_ne!(fp(&req_a), fp(&req_b));
 }
+
+#[test]
+fn table_shape_view_gaps_and_same_owner_subjects_stay_distinct() {
+    let root = Path::new("/repo");
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let mut facts = crate::codebase::check_facts::CheckFactMap::default();
+    facts.enable_baseline_sql_gaps();
+    let gap = |view: &str, text: &str| RuleFinding {
+        rule: "postgres-table-shape".into(),
+        file: "<postgres-schema>".into(),
+        line: 1,
+        message: format!("<postgres-schema>: view:{view}: {text}"),
+        import: None,
+        target: None,
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    };
+    let fp = |item: &RuleFinding| {
+        advisories::sites(
+            root,
+            &sources,
+            &facts,
+            &NoMistakesConfig::default(),
+            std::slice::from_ref(item),
+            &[],
+            &mut advisories::SqlFingerprints::default(),
+        )[0]
+        .fingerprint
+        .clone()
+    };
+    let v1 = gap("public.a", "write-only columns cannot be checked");
+    let v1_reworded = gap("public.a", "different prose wording");
+    let v2 = gap("public.b", "write-only columns cannot be checked");
+    assert_eq!(fp(&v1), fp(&v1_reworded));
+    assert_ne!(fp(&v1), fp(&v2));
+
+    let verdict = crate::codebase::postgres::SqlObligationVerdict {
+        profile: Default::default(),
+        rule: "postgres-sql-shape-policy".into(),
+        application: None,
+        subcheck: "vacuous-not-null-or".into(),
+        file: "db/schema.sql".into(),
+        span: (0, 10),
+        status: crate::codebase::postgres::SqlVerdictStatus::Violation,
+        advisory: true,
+        evidence: None,
+        known_prefix: None,
+        helper_lines: Vec::new(),
+        residual_reasons: vec!["r".into()],
+    };
+    let owner = (
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, "db/schema.sql"),
+        (1, 1),
+        None,
+    );
+    facts.record_baseline_advisory_owner(&verdict, owner.clone(), "subject-a".into());
+    facts.record_baseline_advisory_owner(&verdict, owner, "subject-b".into());
+    assert_eq!(facts.baseline_advisory_owners(&verdict).len(), 2);
+}

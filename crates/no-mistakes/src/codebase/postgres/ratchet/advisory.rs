@@ -42,7 +42,7 @@ impl CheckFactMap {
             sink.advisory_owners
                 .entry(advisory_key(verdict))
                 .or_default()
-                .insert(owner, digest);
+                .insert((owner, digest));
         }
     }
 
@@ -55,12 +55,7 @@ impl CheckFactMap {
             .as_ref()
             .and_then(|sink| {
                 let owners = sink.advisory_owners.get(&advisory_key(verdict))?;
-                Some(
-                    owners
-                        .iter()
-                        .map(|(key, value)| (key.clone(), value.clone()))
-                        .collect(),
-                )
+                Some(owners.iter().cloned().collect())
             })
             .unwrap_or_default()
     }
@@ -77,6 +72,12 @@ impl CheckFactMap {
         let Some((_, digest)) = self.native_statement_at(path, position) else {
             return;
         };
+        let digest = match finding.target.as_deref() {
+            Some(target) if !target.is_empty() => {
+                crate::check_ratchet::fingerprint([digest.as_str(), target])
+            }
+            _ => digest.clone(),
+        };
         sink.native_findings
             .entry((
                 finding.rule.clone(),
@@ -86,7 +87,7 @@ impl CheckFactMap {
             ))
             .or_default()
             .entry((position.0 as u64, position.1 as u64))
-            .or_insert_with(|| digest.clone());
+            .or_insert(digest);
     }
 }
 

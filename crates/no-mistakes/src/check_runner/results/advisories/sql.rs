@@ -52,7 +52,7 @@ pub(crate) fn merge_sql(
                 .iter()
                 .map(|row| format!("{}:{:?}", row.subcheck, row.status))
                 .collect();
-            let owners: BTreeMap<_, _> = rows
+            let owners: BTreeSet<_> = rows
                 .iter()
                 .flat_map(|row| facts.baseline_advisory_owners(row))
                 .collect();
@@ -63,7 +63,7 @@ pub(crate) fn merge_sql(
                 baselines.remember_owners(
                     root,
                     &finding,
-                    owners.into_iter().map(|((path, _), digest)| (path, digest)),
+                    owners.into_iter().map(|((path, _, _), digest)| (path, digest)),
                     checks.iter().map(String::as_str),
                 );
             }

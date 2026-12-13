@@ -105,6 +105,16 @@ fn native_offset_statement_cursor_visits_grow_linearly() {
     };
     let mut cursor = 0;
     facts.record_baseline_native_offset(&finding, &path, (1, 23), &mut cursor);
+    facts.record_baseline_native_offset(&finding, &path, (2, 1), &mut cursor);
+    let statements = &facts.postgres().ratchet_native_files[&path].statements;
+    let mut rewind_visits = 0;
+    let rewound = super::statement_at_cursor(
+        statements,
+        (1u64, 1u64).into(),
+        &mut cursor,
+        Some(&mut rewind_visits),
+    );
+    assert!(rewound.is_some() && rewind_visits > 0 && cursor == 0);
     let by_offset = facts
         .baseline_sql_gaps
         .as_ref()
@@ -120,7 +130,7 @@ fn native_offset_statement_cursor_visits_grow_linearly() {
 fn native_finding_outside_the_prepared_statements_has_no_saved_digest() {
     use crate::codebase::rules::RuleFinding;
 
-    let sql = "SELECT * FROM orders;";
+    let sql = "SELECT e.*, r.* FROM entries e CROSS JOIN records r;";
     let path = PathBuf::from("/repo/db/query.sql");
     let tokens = no_mistakes_postgres_sql::parse::fingerprint_text::lex_native_with_prefix(sql);
     let mut prepared = crate::codebase::postgres::prepared::PreparedPostgresFacts::default();
@@ -140,15 +150,26 @@ fn native_finding_outside_the_prepared_statements_has_no_saved_digest() {
         rule: "postgres-explicit-columns".into(),
         file: "db/query.sql".into(),
         line: 1,
-        message: "SELECT * reads all columns".into(),
+        message: "SELECT e.* reads all columns".into(),
         import: None,
-        target: None,
+        target: Some("entries".into()),
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
+    };
+    let other = RuleFinding {
+        message: "SELECT r.* reads all columns".into(),
+        target: Some("records".into()),
+        ..finding.clone()
     };
     let evidence = &facts.baseline_sql_gaps.as_ref().unwrap().native_findings;
     facts.record_baseline_native_finding(&finding, &path, (2, 1));
     assert!(evidence.is_empty());
     facts.record_baseline_native_finding(&finding, &path, (1, 1));
-    assert_eq!(evidence.len(), 1);
+    facts.record_baseline_native_finding(&other, &path, (1, 1));
+    assert_eq!(evidence.len(), 2);
+    let digests: Vec<_> = evidence
+        .iter()
+        .map(|entry| entry.value()[&(1, 1)].clone())
+        .collect();
+    assert_ne!(digests[0], digests[1]);
 }

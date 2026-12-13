@@ -114,14 +114,13 @@ impl Checks<'_> {
             helper_lines: Vec::new(),
             residual_reasons: vec![advice.message],
         };
-        self.record_advisory_origin(owner_file, source, location, &advisory, &advice.subject);
+        self.record_advisory_origin(owner_file, location, &advisory, &advice.subject);
         self.facts.record_sql_advisory(advisory);
     }
 
     fn record_advisory_origin(
         &self,
         owner_file: &str,
-        source: &str,
         site: &CatalogSite<'_>,
         advisory: &SqlObligationVerdict,
         subject: &str,
@@ -145,10 +144,11 @@ impl Checks<'_> {
             return;
         }
         if let Some(index) = site.call_index {
-            let Ok(embedded) = self.facts.embedded_sql(&owner, &advisory.profile) else {
-                return;
-            };
-            if let Some((&span, call)) = embedded.call_spans.get(index).zip(embedded.calls.get(index))
+            if let Some((&span, call)) = self
+                .facts
+                .embedded_sql(&owner, &advisory.profile)
+                .ok()
+                .and_then(|embedded| embedded.call_spans.get(index).zip(embedded.calls.get(index)))
             {
                 if let Some(digest) = crate::codebase::postgres::ratchet::call_digest(
                     &owner,
@@ -167,27 +167,17 @@ impl Checks<'_> {
             }
             return;
         }
-        let Some(offset) = site.advisory_offset.map(|offset| offset as u32) else {
-            return;
-        };
-        let base = site
-            .fragment_sql
-            .map(crate::codebase::postgres::ratchet::sql_fingerprint)
-            .or_else(|| {
-                crate::codebase::postgres::ratchet::advisory_digest(self.root, facts, advisory)
-            })
-            .unwrap_or_else(|| {
-                let line = source
-                    .get(advisory.span.0 as usize..advisory.span.1 as usize)
-                    .unwrap_or_default();
-                let text = line.split_whitespace().collect::<Vec<_>>().join(" ");
-                crate::check_ratchet::fingerprint([text.as_str()])
-            });
-        let span = (offset, offset.saturating_add(1));
-        facts.record_baseline_advisory_owner(
-            advisory,
-            (owner, span, Some(offset)),
-            with_subject(base),
-        );
+        if let (Some(offset), Some(sql)) = (
+            site.advisory_offset.map(|offset| offset as u32),
+            site.fragment_sql,
+        ) {
+            let base = crate::codebase::postgres::ratchet::sql_fingerprint(sql);
+            let span = (offset, offset.saturating_add(1));
+            facts.record_baseline_advisory_owner(
+                advisory,
+                (owner, span, Some(offset)),
+                with_subject(base),
+            );
+        }
     }
 }

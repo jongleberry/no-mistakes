@@ -112,7 +112,7 @@ type ConsumedDirectives = std::collections::BTreeSet<
 >;
 
 pub type SqlAdvisoryOwner = (std::path::PathBuf, (u32, u32), Option<u32>);
-type AdvisoryOwners = std::collections::BTreeMap<SqlAdvisoryOwner, String>;
+type AdvisoryOwners = std::collections::BTreeSet<(SqlAdvisoryOwner, String)>;
 
 #[derive(Default)]
 pub(crate) struct BaselineSqlEvidence {

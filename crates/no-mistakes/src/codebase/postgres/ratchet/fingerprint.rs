@@ -86,9 +86,12 @@ pub(crate) fn fingerprints(
                     .copied()
                     .filter(|span| (span.0 as usize) < target_end)?
             } else {
-                spans
-                    .range((start as u32, 0)..(comment.span.start, 0))
-                    .next_back()
+                let mut before = spans.range((start as u32, 0)..(comment.span.start, 0));
+                before
+                    .clone()
+                    .filter(|span| span.1 <= comment.span.start)
+                    .max_by_key(|span| (span.1, std::cmp::Reverse(span.0)))
+                    .or_else(|| before.next_back())
                     .copied()?
             };
             Some((call, reason.to_owned()))

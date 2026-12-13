@@ -60,7 +60,12 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
     };
     let scope = if input.line.is_some() { "line" } else { "file" };
     let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-    let target = normalized_target(input.rule, input.target, input.import);
+    let target = input.target.or_else(|| {
+        (input.rule == "postgres-table-shape")
+            .then(|| table_shape_object_identity(&input.file, input.message))
+            .flatten()
+    });
+    let target = normalized_target(input.rule, target, input.import);
     let import = input.import.unwrap_or("");
     BaselineSite {
         diagnostic_file: None,
@@ -74,4 +79,12 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
         exemption: input.exemption,
         message: Some(input.message.to_owned()),
     }
+}
+
+fn table_shape_object_identity<'a>(file: &str, message: &'a str) -> Option<&'a str> {
+    let rest = message.strip_prefix(file)?.strip_prefix(": ")?;
+    let (object, _) = rest.split_once(": ")?;
+    let (kind, name) = object.split_once(':')?;
+    (!kind.is_empty() && !name.is_empty() && !object.contains(char::is_whitespace))
+        .then_some(object)
 }

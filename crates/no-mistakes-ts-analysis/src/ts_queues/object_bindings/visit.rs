@@ -70,6 +70,7 @@ pub fn collect_names<'a>(pattern: &BindingPattern<'a>, names: &mut Vec<&'a str>)
 
 impl<'a> Collector<'a> {
     pub fn enter_node(&mut self, kind: AstKind<'a>) {
+        super::mutations::record_node(&mut self.bindings, kind);
         match kind {
             AstKind::Program(program) => {
                 self.push_span(program.span, ScopeKind::Function);

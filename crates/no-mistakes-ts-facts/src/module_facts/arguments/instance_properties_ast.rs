@@ -166,13 +166,3 @@ pub(super) fn static_string_expr<'a>(expr: &'a Expression<'a>) -> Option<&'a str
         _ => None,
     }
 }
-
-pub(super) fn nearest_function(semantic: &Semantic<'_>, node: NodeId) -> Option<NodeId> {
-    semantic.nodes().ancestors(node).find_map(|ancestor| {
-        matches!(
-            ancestor.kind(),
-            AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
-        )
-        .then_some(ancestor.id())
-    })
-}

@@ -1,6 +1,8 @@
 use super::format::{missing_finding, unanalyzable_finding};
 use super::judge::{call_arguments, judge_arguments, DelayVerdict};
-use super::matching::{candidate_targets, has_local_value_export_target, target_fit, TargetFit};
+use super::matching::{
+    candidate_targets, classify_site_targets, has_local_value_export_target,
+};
 use super::options::Target;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::InvocationKind;
@@ -60,43 +62,38 @@ pub(super) fn scan(input: &ScanInput<'_>) -> Result<AnalysisDiagnostics> {
             continue;
         };
         let call_args = call_arguments(ts_facts, site.offset);
+        let classified = classify_site_targets(graph, targets, site, resolved);
         if !site.has_unknown_target() {
-            let mut matched_any = false;
-            let mut mixed = false;
-            for target in targets {
-                match target_fit(graph, target, site, resolved) {
-                    TargetFit::None => {}
-                    TargetFit::Mixed => mixed = true,
-                    TargetFit::All => {
-                        matched_any = true;
-                        match judge_arguments(&call_args, target) {
-                            DelayVerdict::Valid => {}
-                            DelayVerdict::Missing(detail) => {
-                                diagnostics.findings.push(missing_finding(
-                                    root,
-                                    application,
-                                    &file,
-                                    site,
-                                    target,
-                                    &detail,
-                                ));
-                            }
-                            DelayVerdict::Unanalyzable(detail) => {
-                                let finding = unanalyzable_finding(
-                                    root,
-                                    application,
-                                    &file,
-                                    site.line,
-                                    Some(site),
-                                    &detail,
-                                );
-                                diagnostics.unanalyzable(policy, finding);
-                            }
+            if !classified.matched.is_empty() && !classified.has_unconfigured {
+                for target in &classified.matched {
+                    match judge_arguments(&call_args, target) {
+                        DelayVerdict::Valid => {}
+                        DelayVerdict::Missing(detail) => {
+                            diagnostics.findings.push(missing_finding(
+                                root,
+                                application,
+                                &file,
+                                site,
+                                target,
+                                &detail,
+                            ));
+                        }
+                        DelayVerdict::Unanalyzable(detail) => {
+                            let finding = unanalyzable_finding(
+                                root,
+                                application,
+                                &file,
+                                site.line,
+                                Some(site),
+                                &detail,
+                            );
+                            diagnostics.unanalyzable(policy, finding);
                         }
                     }
                 }
+                continue;
             }
-            if mixed && !matched_any {
+            if !classified.matched.is_empty() {
                 let detail = format!(
                     "callee `{}` resolves to both configured and unconfigured rate-limit targets",
                     site.source_callee
@@ -106,11 +103,16 @@ pub(super) fn scan(input: &ScanInput<'_>) -> Result<AnalysisDiagnostics> {
                 diagnostics.unanalyzable(policy, finding);
                 continue;
             }
-            if matched_any || !has_local_value_export_target(site) {
+            if !has_local_value_export_target(site) {
                 continue;
             }
         }
-        let suspect = candidate_targets(targets, site, ts_facts);
+        let mut suspect = classified.matched;
+        for target in candidate_targets(targets, site, ts_facts) {
+            if !suspect.iter().any(|existing| std::ptr::eq(*existing, target)) {
+                suspect.push(target);
+            }
+        }
         let check_targets: &[Target] = if !suspect.is_empty() {
             &[]
         } else if site.invocation == InvocationKind::Construct && call_args.call_derived_construct {

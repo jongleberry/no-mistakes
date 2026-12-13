@@ -10,6 +10,7 @@ pub(super) type AbsentSlot = (usize, Option<String>);
 pub(super) struct CallDelayArgs<'a> {
     pub(super) values: Option<&'a ArgumentValues>,
     pub(super) absent: Option<&'a [AbsentSlot]>,
+    pub(super) non_numeric: Option<&'a [AbsentSlot]>,
     pub(super) instance: Option<&'a InstancePropertyEvidence>,
     pub(super) call_derived_construct: bool,
     pub(super) dynamic_scope: bool,
@@ -26,6 +27,7 @@ pub(super) fn call_arguments(facts: &TsFileFacts, offset: u32) -> CallDelayArgs<
     let empty = CallDelayArgs {
         values: None,
         absent: None,
+        non_numeric: None,
         instance: None,
         call_derived_construct: false,
         dynamic_scope: false,
@@ -51,6 +53,9 @@ pub(super) fn call_arguments(facts: &TsFileFacts, offset: u32) -> CallDelayArgs<
     let absent = provenance
         .and_then(|p| p.absent_or_non_finite_args.get(&offset))
         .map(Vec::as_slice);
+    let non_numeric = provenance
+        .and_then(|p| p.non_numeric_args.get(&offset))
+        .map(Vec::as_slice);
     let instance = provenance.and_then(|p| p.instance_properties.get(&offset));
     let call_derived_construct =
         provenance.is_some_and(|p| p.call_derived_constructs.contains(&offset));
@@ -58,6 +63,7 @@ pub(super) fn call_arguments(facts: &TsFileFacts, offset: u32) -> CallDelayArgs<
     CallDelayArgs {
         values,
         absent,
+        non_numeric,
         instance,
         call_derived_construct,
         dynamic_scope,
@@ -69,9 +75,13 @@ mod instance;
 
 pub(super) fn judge_arguments(args: &CallDelayArgs<'_>, target: &Target) -> DelayVerdict {
     match &target.delay {
-        DelaySpec::Argument { index, property } => {
-            judge_argument_delay(args.values, args.absent, *index, property.as_deref())
-        }
+        DelaySpec::Argument { index, property } => judge_argument_delay(
+            args.values,
+            args.absent,
+            args.non_numeric,
+            *index,
+            property.as_deref(),
+        ),
         DelaySpec::InstanceProperty(prop) => instance::judge_instance_property(args, prop),
     }
 }
@@ -79,6 +89,7 @@ pub(super) fn judge_arguments(args: &CallDelayArgs<'_>, target: &Target) -> Dela
 fn judge_argument_delay(
     arguments: Option<&ArgumentValues>,
     absent_slots: Option<&[AbsentSlot]>,
+    non_numeric_slots: Option<&[AbsentSlot]>,
     pos: usize,
     property: Option<&str>,
 ) -> DelayVerdict {
@@ -107,12 +118,19 @@ fn judge_argument_delay(
         });
     }
     match property {
-        None => judge_scalar_delay(value, pos),
-        Some(prop) => judge_property_delay(value, absent_slots, pos, prop),
+        None => judge_scalar_delay(value, non_numeric_slots, pos),
+        Some(prop) => judge_property_delay(value, absent_slots, non_numeric_slots, pos, prop),
     }
 }
 
-fn judge_scalar_delay(value: &ArgumentValue, pos: usize) -> DelayVerdict {
+fn judge_scalar_delay(
+    value: &ArgumentValue,
+    non_numeric_slots: Option<&[AbsentSlot]>,
+    pos: usize,
+) -> DelayVerdict {
+    if has_absent_slot(non_numeric_slots, pos, None) {
+        return DelayVerdict::Missing(format!("delay argument {pos} must be a positive duration"));
+    }
     match value {
         ArgumentValue::Scalar(Value::Number(num))
             if num.as_f64().is_some_and(|n| n.is_finite() && n > 0.0) =>
@@ -127,6 +145,7 @@ fn judge_scalar_delay(value: &ArgumentValue, pos: usize) -> DelayVerdict {
 fn judge_property_delay(
     value: &ArgumentValue,
     absent_slots: Option<&[AbsentSlot]>,
+    non_numeric_slots: Option<&[AbsentSlot]>,
     pos: usize,
     prop: &str,
 ) -> DelayVerdict {
@@ -140,6 +159,11 @@ fn judge_property_delay(
             if has_absent_slot(absent_slots, pos, Some(prop)) {
                 return DelayVerdict::Missing(format!(
                     "options property `{prop}` is undefined or non-finite"
+                ));
+            }
+            if has_absent_slot(non_numeric_slots, pos, Some(prop)) {
+                return DelayVerdict::Missing(format!(
+                    "options property `{prop}` must be a positive duration"
                 ));
             }
             match prop_value {

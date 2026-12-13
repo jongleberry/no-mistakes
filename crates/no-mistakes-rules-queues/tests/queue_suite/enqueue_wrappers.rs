@@ -63,6 +63,7 @@ fn enqueue_wrappers_abstain_on_direct_and_aliased_object_mutations() {
     assert_eq!(
         jobs,
         [
+            Some("mutated-dedup-alias"),
             Some("mutated-defaults"),
             Some("mutated-options"),
             Some("mutated-update"),
@@ -71,7 +72,12 @@ fn enqueue_wrappers_abstain_on_direct_and_aliased_object_mutations() {
     assert!(report
         .check
         .iter()
-        .all(|finding| finding.file != "mutations.ts" || finding.job.is_none()));
+        .all(|finding| finding.file != "mutations.ts"
+            || (finding.job.is_none() && finding.kind != "debounce-ttl")));
+    assert!(report.diagnostics.iter().any(|diagnostic| {
+        diagnostic.file == "mutations.ts"
+            && diagnostic.message.contains("debounce-ttl was not judged")
+    }));
 }
 
 #[test]

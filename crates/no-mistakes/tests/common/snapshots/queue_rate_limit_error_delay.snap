@@ -774,6 +774,137 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "followups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/cases.ts",
+          "import": "Ctor",
+          "line": 13,
+          "message": "queue-rate-limit-error-delay could not verify delay (callee `Ctor` could not be resolved to determine whether it is a configured rate-limit error); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw Ctor();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "ProviderRateLimitError",
+          "line": 85,
+          "message": "queue-rate-limit-error-delay could not verify delay (options argument 1 is not a closed object literal, so `retryAfterMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw new ProviderRateLimitError(\"429\", { ...extra } as unknown as ProviderLimitOptions);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "Worker.RateLimitError",
+          "line": 18,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const err = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "Worker.RateLimitError",
+          "line": 25,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const err = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "Worker.RateLimitError",
+          "line": 32,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const err = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "Worker.RateLimitError",
+          "line": 59,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const err = new (Worker.RateLimitError as unknown as new (x: unknown) => Error)(HUGE_ARG);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "Worker.RateLimitError",
+          "line": 66,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "new (Worker.RateLimitError as unknown as new (x: unknown) => Error)(HUGE_ARG),",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/cases.ts",
+          "import": "GroupRateLimitError",
+          "line": 73,
+          "message": "`GroupRateLimitError` (glide-mq#GroupRateLimitError) delay argument 0 must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "if (Math.random() > 0.8) throw new GroupRateLimitError([...xs] as unknown as number);",
+          "target": "glide-mq#GroupRateLimitError"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "GroupRateLimitError",
+          "line": 74,
+          "message": "`GroupRateLimitError` (glide-mq#GroupRateLimitError) delay argument 0 must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "if (Math.random() > 0.6) throw new GroupRateLimitError({ ...extra } as unknown as number);",
+          "target": "glide-mq#GroupRateLimitError"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "GroupRateLimitError",
+          "line": 75,
+          "message": "`GroupRateLimitError` (glide-mq#GroupRateLimitError) delay argument 0 must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "if (Math.random() > 0.4) throw new GroupRateLimitError((() => 1000) as unknown as number);",
+          "target": "glide-mq#GroupRateLimitError"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "GroupRateLimitError",
+          "line": 76,
+          "message": "`GroupRateLimitError` (glide-mq#GroupRateLimitError) delay argument 0 must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "if (Math.random() > 0.2) throw new GroupRateLimitError(NON_NUMERIC_ALIAS as unknown as number);",
+          "target": "glide-mq#GroupRateLimitError"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "ProviderRateLimitError",
+          "line": 78,
+          "message": "`ProviderRateLimitError` (./src/custom-error#ProviderRateLimitError) options property `retryAfterMs` must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw new ProviderRateLimitError(\"429\", { retryAfterMs: { ...extra } as unknown as number });",
+          "target": "./src/custom-error#ProviderRateLimitError"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "Worker.RateLimitError",
+          "line": 80,
+          "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) instance property `delayMs` must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw Object.assign(new Worker.RateLimitError(), { delayMs: [...xs] as unknown as number });",
+          "target": "glide-mq#Worker.RateLimitError"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "glide-mq-worker-rate-limit": {
     "exitCode": 1,
     "report": {

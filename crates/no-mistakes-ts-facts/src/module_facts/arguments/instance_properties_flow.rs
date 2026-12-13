@@ -1,5 +1,5 @@
 use super::super::path_origin::member_mutations::member_assignment_target;
-use super::{ast, InstancePropertyEvidence, Projector};
+use super::{ast, scope, InstancePropertyEvidence, Projector};
 use crate::fx::FxHashSet;
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::Semantic;
@@ -124,23 +124,6 @@ fn enclosing_block(semantic: &Semantic<'_>, node: NodeId) -> Option<NodeId> {
         .map(|node| node.id())
 }
 
-fn in_exception_handler(semantic: &Semantic<'_>, node: NodeId) -> bool {
-    let span = semantic.nodes().kind(node).span();
-    semantic.nodes().ancestors(node).any(|ancestor| {
-        let AstKind::TryStatement(statement) = ancestor.kind() else {
-            return false;
-        };
-        statement
-            .handler
-            .as_ref()
-            .is_some_and(|handler| handler.span.contains_inclusive(span))
-            || statement
-                .finalizer
-                .as_ref()
-                .is_some_and(|block| block.span.contains_inclusive(span))
-    })
-}
-
 impl Projector<'_, '_> {
     pub(super) fn fold_member_use(
         &mut self,
@@ -150,6 +133,10 @@ impl Projector<'_, '_> {
         decl_block: Option<NodeId>,
         ev: &mut InstancePropertyEvidence,
     ) {
+        if scope::is_member_invocation(self.semantic, member_id) {
+            ev.escape();
+            return;
+        }
         match self.semantic.nodes().parent_kind(member_id) {
             AstKind::UpdateExpression(_) => self.invalidate_member(member_id, key, ev),
             AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
@@ -163,10 +150,10 @@ impl Projector<'_, '_> {
                     return;
                 }
                 match key {
-                    Some(key) => {
-                        let state = self.classify_delay_value(&assign.right);
-                        ev.record_write(key.to_string(), state);
-                    }
+                    Some(key) => match self.classify_delay_value(&assign.right) {
+                        Some(state) => ev.record_write(key.to_string(), state),
+                        None => self.invalidate_member(member_id, Some(key), ev),
+                    },
                     None => self.invalidate_member(member_id, None, ev),
                 }
             }
@@ -189,7 +176,7 @@ impl Projector<'_, '_> {
         ev: &mut InstancePropertyEvidence,
     ) {
         ev.invalidate_key(key);
-        if in_exception_handler(self.semantic, member_id) {
+        if scope::in_exception_handler(self.semantic, member_id) {
             if let Some(key) = key {
                 ev.positive_through_throws.remove(key);
             } else {

@@ -1,13 +1,15 @@
 use super::super::extract_model::JobOptionEvidence;
 use super::super::extract_visitor::QueueVisitor;
 use super::site::{member_string, push_site};
-use super::walk::{read, read_member};
+use super::walk::read_member;
 use no_mistakes_ts_facts::fx::FxHashSet;
-use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression};
 use oxc_span::GetSpan;
 
 #[path = "job_options_flow_members.rs"]
 mod members;
+#[path = "job_options_flow_opts.rs"]
+mod opts;
 
 pub(super) fn note_scheduler(
     visitor: &mut QueueVisitor<'_>,
@@ -78,21 +80,35 @@ pub(super) fn note_flow<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         );
         return;
     };
-    note_flow_node(visitor, object, &mut FxHashSet::default());
+    let mut seen = FxHashSet::default();
+    let mut remaining = 128u16;
+    note_flow_node(visitor, object, &mut seen, &mut remaining);
 }
 
 fn note_flow_node<'a>(
     visitor: &mut QueueVisitor<'a>,
     object: &ObjectExpression<'a>,
-    active: &mut FxHashSet<u32>,
+    seen: &mut FxHashSet<u32>,
+    remaining: &mut u16,
 ) {
     let start = object.span().start;
-    if !active.insert(start) {
+    if !seen.insert(start) {
         return;
     }
+    if *remaining == 0 {
+        crate::extract_debounce::emit_verdict(
+            visitor,
+            crate::extract_debounce::DebounceTtlVerdict::Abstain,
+            crate::source::line_number(visitor.source, start),
+            None,
+        );
+        push_site(visitor, start, None, None, None, JobOptionEvidence::open());
+        return;
+    }
+    *remaining -= 1;
     let members = members::read(object, &visitor.object_bindings);
     let queue_name = members.queue_name();
-    let evidence = flow_opts(object, &visitor.object_bindings);
+    let evidence = opts::flow_opts(object, &visitor.object_bindings);
     let job = members.job();
     crate::extract_debounce::check_flow_node(visitor, object, job.clone());
     push_site(
@@ -104,61 +120,16 @@ fn note_flow_node<'a>(
         evidence.unwrap_or_else(JobOptionEvidence::open),
     );
     if let Some(children) = members.children() {
-        note_children(visitor, children, queue_name, active);
+        note_children(visitor, children, queue_name, seen, remaining);
     }
-    active.remove(&start);
-}
-
-fn flow_opts(
-    object: &ObjectExpression<'_>,
-    bindings: &super::super::object_bindings::ObjectBindings<'_>,
-) -> Option<JobOptionEvidence> {
-    let mut evidence = JobOptionEvidence::default();
-    let mut pending = Vec::new();
-    for property in &object.properties {
-        match property {
-            ObjectPropertyKind::ObjectProperty(property) => {
-                match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
-                    Some("opts") => {
-                        evidence = read(&property.value, bindings);
-                        pending.clear();
-                    }
-                    Some(_) => {}
-                    None => return None,
-                }
-            }
-            ObjectPropertyKind::MethodProperty(property) => {
-                match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
-                    Some("opts") | None => return None,
-                    Some(_) => {}
-                }
-            }
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                match spread.argument.get_inner_expression() {
-                    Expression::ObjectExpression(inner) => {
-                        if let Some(member) = read_member(inner, "opts", bindings) {
-                            evidence = member;
-                            pending.clear();
-                        }
-                    }
-                    Expression::Identifier(id) => pending.push((&**id).into()),
-                    _ => return None,
-                }
-            }
-        }
-    }
-    if !pending.is_empty() {
-        evidence.member = Some("opts".to_string());
-        evidence.spreads = pending;
-    }
-    Some(evidence)
 }
 
 fn note_children<'a>(
     visitor: &mut QueueVisitor<'a>,
     expr: &Expression<'a>,
     queue_name: Option<String>,
-    active: &mut FxHashSet<u32>,
+    seen: &mut FxHashSet<u32>,
+    remaining: &mut u16,
 ) {
     let expr = expr.get_inner_expression();
     let Expression::ArrayExpression(array) = expr else {
@@ -177,27 +148,44 @@ fn note_children<'a>(
             .as_expression()
             .map(Expression::get_inner_expression)
         {
-            note_flow_node(visitor, object, active);
-        } else if let Some(object) = element.as_expression().and_then(|expr| {
-            let Expression::Identifier(id) = expr.get_inner_expression() else {
-                return None;
-            };
-            let value = visitor
-                .object_bindings
-                .lookup(id.name.as_str(), id.span.start)?
-                .value()?;
-            members::bound_object(value, &visitor.object_bindings, 0)
-        }) {
-            note_flow_node(visitor, object, active);
-        } else {
-            push_site(
-                visitor,
-                element.span().start,
-                None,
-                queue_name.clone(),
-                None,
-                JobOptionEvidence::open(),
-            );
+            note_flow_node(visitor, object, seen, remaining);
+            continue;
+        }
+        let binding = element
+            .as_expression()
+            .map_or(members::ChildBinding::Unknown, |expr| {
+                members::resolve_child_binding(expr, &visitor.object_bindings)
+            });
+        match binding {
+            members::ChildBinding::Object(object) => {
+                note_flow_node(visitor, object, seen, remaining);
+            }
+            members::ChildBinding::Mutated => {
+                crate::extract_debounce::emit_verdict(
+                    visitor,
+                    crate::extract_debounce::DebounceTtlVerdict::Abstain,
+                    crate::source::line_number(visitor.source, element.span().start),
+                    None,
+                );
+                push_site(
+                    visitor,
+                    element.span().start,
+                    None,
+                    queue_name.clone(),
+                    None,
+                    JobOptionEvidence::open(),
+                );
+            }
+            members::ChildBinding::Unknown => {
+                push_site(
+                    visitor,
+                    element.span().start,
+                    None,
+                    queue_name.clone(),
+                    None,
+                    JobOptionEvidence::open(),
+                );
+            }
         }
     }
 }

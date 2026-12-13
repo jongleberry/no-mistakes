@@ -33,6 +33,9 @@ where
             let Some(binding) = bindings.lookup(id.name.as_str(), at) else {
                 return MemberLookup::Unknown;
             };
+            if bindings.is_mutated(binding.resolve_at) {
+                return MemberLookup::Unknown;
+            }
             let Some(value) = binding.value() else {
                 return MemberLookup::Unknown;
             };

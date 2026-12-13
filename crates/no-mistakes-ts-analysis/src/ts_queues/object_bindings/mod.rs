@@ -6,6 +6,7 @@ use oxc_syntax::scope::ScopeId;
 use std::cell::Cell;
 
 mod index;
+mod mutations;
 pub use index::ObjectBindings;
 pub use visit::collect_names;
 

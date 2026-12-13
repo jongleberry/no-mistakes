@@ -31,10 +31,19 @@ impl<'a> DebounceEvaluator<'a, '_> {
     }
 
     pub fn dedup(&self, expr: &Expression<'a>) -> DebounceTtlVerdict {
-        eval::eval_dedup_expr(self, expr, expr.span().start, &mut FxHashSet::default())
+        eval::eval_dedup_expr(
+            self,
+            expr,
+            expr.span().start,
+            &mut FxHashSet::default(),
+            &mut 64,
+        )
     }
 
     pub fn queue_options(&self, expr: &Expression<'a>) -> Option<DebounceTtlVerdict> {
+        if eval::is_known_absent_options(self, expr, expr.span().start, 0) {
+            return None;
+        }
         self.member_verdict(members::extract_member_from_expr(
             expr,
             expr.span().start,

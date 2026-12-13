@@ -171,3 +171,68 @@ fn object_binding_lookups_reuse_the_named_group() {
     assert!(std::ptr::eq(option, &options[0]));
     assert!(std::ptr::eq(options, bindings.named("options")));
 }
+
+#[test]
+fn followup_cases_scope_modes_abstain_on_mutations_and_accept_absent_options() {
+    use DebounceTtlVerdict::{Abstain, Clean, Finding};
+
+    let source = fixture("debounce-ttl-followups/fixture/cases.ts");
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let semantic = SemanticBuilder::new().build(&parsed.program);
+    let mut collector = Collector::default();
+    collector.visit_program(&parsed.program);
+    let bindings = collector.into_bindings();
+    let evaluator = DebounceEvaluator {
+        object_bindings: &bindings,
+        const_strings: &Default::default(),
+        scoping: Some(semantic.semantic.scoping()),
+        job_frames: &[],
+    };
+    let mut calls = Enqueues {
+        evaluator: &evaluator,
+        verdicts: BTreeMap::new(),
+    };
+    calls.visit_program(&parsed.program);
+
+    for (expected, names) in [
+        (
+            Clean,
+            &[
+                "shadowed-mode-clean",
+                "inline-undef-opts",
+                "inline-null-opts",
+                "const-undef-opts",
+                "const-null-opts",
+                "const-null-dedup",
+                "const-str-dedup",
+            ][..],
+        ),
+        (
+            Finding,
+            &[
+                "outer-mode-finding",
+                "alias-mode-finding",
+                "template-mode-finding",
+            ][..],
+        ),
+        (
+            Abstain,
+            &[
+                "mutable-mode-abstain",
+                "mutated-opts",
+                "mutated-dedup",
+                "mutated-spread",
+                "mutated-alias-dedup",
+                "mutated-destructured-opts",
+                "mutated-update-dedup",
+                "mutated-cast-dedup",
+            ][..],
+        ),
+    ] {
+        for name in names {
+            assert_eq!(calls.verdicts[*name], expected, "{name}");
+        }
+    }
+}

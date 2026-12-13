@@ -115,6 +115,9 @@ pub(super) fn visit_spread_object<'a>(
             let Some(binding) = evaluator.object_bindings.lookup(id.name.as_str(), at) else {
                 return false;
             };
+            if evaluator.object_bindings.is_mutated(binding.resolve_at) {
+                return false;
+            }
             if binding
                 .init
                 .is_some_and(|init| noop_spread(evaluator, init.get_inner_expression()))

@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 mod ast;
 #[path = "instance_properties_flow.rs"]
 mod flow;
+#[path = "instance_properties_scope.rs"]
+mod scope;
 #[path = "instance_properties_sources.rs"]
 mod sources;
 
@@ -124,7 +126,7 @@ impl<'a> Projector<'a, '_> {
     ) {
         let (child_span, use_id) = ast::non_transparent_parent(self.semantic, ref_id);
         let kind = self.semantic.nodes().kind(use_id);
-        if sources::has_unordered_use(self.semantic, ref_id, decl_id) {
+        if scope::has_unordered_use(self.semantic, ref_id, decl_id) {
             ev.opaque_mutation = true;
             ev.unordered_use = true;
             ev.positive_through_throws.clear();
@@ -157,11 +159,7 @@ impl<'a> Projector<'a, '_> {
                         .is_some_and(|a| a.span() == child_span) =>
             {
                 if ast::same_unconditional_block(self.semantic, use_id, decl_block)
-                    || sources::is_unconditional_assign_initializer(
-                        self.semantic,
-                        use_id,
-                        decl_block,
-                    )
+                    || scope::is_unconditional_assign_initializer(self.semantic, use_id, decl_block)
                 {
                     self.fold_assign_chain(use_id, ev, walk);
                 } else {

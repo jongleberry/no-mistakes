@@ -7,6 +7,7 @@ createWorker("wrapper-unit", (job) => {
     case "mutated-defaults":
     case "mutated-options":
     case "mutated-update":
+    case "mutated-dedup-alias":
       return;
   }
 });

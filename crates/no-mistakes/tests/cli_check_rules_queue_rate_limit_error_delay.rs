@@ -14,6 +14,7 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
     let glide_mq_root = base.join("glide-mq-worker-rate-limit/fixture");
     let cycles_root = base.join("cycles");
     let assign_escapes_root = base.join("assign-escapes");
+    let followups_root = base.join("followups");
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_rate_limit_error_delay",
         &[
@@ -30,6 +31,11 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
                 "cycles",
                 cycles_root.clone(),
                 cycles_root.join(".no-mistakes.yml"),
+            ),
+            (
+                "followups",
+                followups_root.clone(),
+                followups_root.join(".no-mistakes.yml"),
             ),
             (
                 "glide-mq-worker-rate-limit",
@@ -118,6 +124,17 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
         .unwrap();
     assert_eq!(gmq_rules.len(), 3, "{gmq_rules:?}");
     assert!(gmq_rules.iter().all(|row| row["file"] == "src/invalid.ts"));
+
+    assert_eq!(reports["followups"]["exitCode"], 1);
+    let followup_rules = reports["followups"]["report"]["rules"].as_array().unwrap();
+    let followup_advisories = reports["followups"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(followup_rules.len(), 6, "{followup_rules:?}");
+    assert_eq!(followup_advisories.len(), 7, "{followup_advisories:?}");
+    assert!(followup_advisories
+        .iter()
+        .all(|row| row["target"] == "unanalyzable"));
 }
 
 #[test]

@@ -38,3 +38,9 @@ const counted = { attempts: 0, priority: 0, jobId: "bad:counted" };
 counted.attempts++;
 const updateMutation = makeEnqueue({ name: "mutated-update" }, counted);
 updateMutation({}, { removeOnComplete: true });
+
+const dedupConfig = { id: "d1", mode: "debounce", ttl: 1000 };
+const dedupOpts = { attempts: 2, removeOnComplete: true, deduplication: dedupConfig };
+dedupConfig.mode = "simple";
+const dedupAliasMutation = makeEnqueue({ name: "mutated-dedup-alias" }, {});
+dedupAliasMutation({}, dedupOpts);

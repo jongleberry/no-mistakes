@@ -115,9 +115,12 @@ pub(super) fn collect(
                 }
             })
             .collect();
-        let absent = projector.collect_absent_or_non_finite(arguments, spread_from);
+        let (absent, non_numeric) = projector.collect_delay_slot_flags(arguments, spread_from);
         if !absent.is_empty() {
             provenance.absent_or_non_finite_args.insert(offset, absent);
+        }
+        if !non_numeric.is_empty() {
+            provenance.non_numeric_args.insert(offset, non_numeric);
         }
         if let Some(evidence) = projector.collect_instance_properties(node.id()) {
             provenance.instance_properties.insert(offset, evidence);
@@ -137,6 +140,7 @@ pub(super) fn collect(
         provenance.dynamic_scope = true;
         provenance.call_guards.clear();
         provenance.absent_or_non_finite_args.clear();
+        provenance.non_numeric_args.clear();
         provenance.instance_properties.clear();
         provenance.call_derived_constructs.clear();
         for call in result.values_mut() {

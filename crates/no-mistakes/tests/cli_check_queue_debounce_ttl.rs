@@ -6,6 +6,8 @@ fn queue_debounce_ttl_check_json_snapshot() {
         .join("../../test-cases/queue-ast-hop/debounce-ttl/fixture");
     let getters_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/queue-ast-hop/debounce-ttl-getters/fixture");
+    let followups_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/debounce-ttl-followups/fixture");
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_debounce_ttl",
         &[
@@ -14,6 +16,11 @@ fn queue_debounce_ttl_check_json_snapshot() {
                 "debounce-ttl-getters",
                 getters_root.clone(),
                 getters_root.join(".no-mistakes.yml"),
+            ),
+            (
+                "debounce-ttl-followups",
+                followups_root.clone(),
+                followups_root.join(".no-mistakes.yml"),
             ),
         ],
         &[],
@@ -44,6 +51,23 @@ fn queue_debounce_ttl_check_json_snapshot() {
     assert_eq!(
         getter_jobs,
         vec!["getter-replaced-by-spread", "getter-then-literals"]
+    );
+
+    assert_eq!(reports["debounce-ttl-followups"]["exitCode"], 1);
+    let followup_jobs: Vec<_> = reports["debounce-ttl-followups"]["report"]["queues"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|f| f["job"].as_str())
+        .collect();
+    assert_eq!(
+        followup_jobs,
+        vec![
+            "alias-mode-finding",
+            "outer-mode-finding",
+            "shared-child",
+            "template-mode-finding",
+        ]
     );
 }
 

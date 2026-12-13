@@ -46,6 +46,7 @@ fn call_args<'a>(
     CallDelayArgs {
         values,
         absent,
+        non_numeric: None,
         instance,
         call_derived_construct: false,
         dynamic_scope: false,
@@ -353,6 +354,7 @@ fn judge_arguments_classifies_positional_object_and_instance_property_targets() 
             &CallDelayArgs {
                 values: Some(&empty),
                 absent: None,
+                non_numeric: None,
                 instance: None,
                 call_derived_construct: false,
                 dynamic_scope: true,

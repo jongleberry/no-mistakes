@@ -245,3 +245,17 @@ fn test_no_duplicate_bodies_distinguishes_referenced_callbacks_from_options() {
         &[],
     );
 }
+
+#[test]
+fn test_no_duplicate_bodies_groups_repeated_extensions_within_their_suite() {
+    assert_saved_fixture_report(
+        "test_no_duplicate_bodies_prefix_groups",
+        &[c(
+            "prefix groups",
+            "test-no-duplicate-bodies/review/prefix-groups",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+}

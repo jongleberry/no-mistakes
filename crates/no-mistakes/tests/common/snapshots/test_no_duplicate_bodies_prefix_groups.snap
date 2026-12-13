@@ -1,0 +1,39 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "prefix groups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "steps.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"full\" at steps.test.js:2, \"repeat\" at steps.test.js:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"full\", () => { a(); b(); c(); });"
+        },
+        {
+          "file": "steps.test.js",
+          "line": 2,
+          "message": "Strict-prefix test bodies in one describe: \"full\" at steps.test.js:2, \"first\" at steps.test.js:3, \"fork\" at steps.test.js:4, \"pair\" at steps.test.js:5, \"repeat\" at steps.test.js:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"full\", () => { a(); b(); c(); });"
+        },
+        {
+          "file": "steps.test.js",
+          "line": 2,
+          "message": "Strict-prefix test bodies in one describe: \"full\" at steps.test.js:2, \"pair\" at steps.test.js:5, \"repeat\" at steps.test.js:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"full\", () => { a(); b(); c(); });"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

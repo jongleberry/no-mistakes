@@ -81,6 +81,14 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     );
     advisories.extend(std::mem::take(&mut rules.advisories));
     advisories.extend(std::mem::take(&mut filesystem_rules.advisories));
+    if config.baseline_ratchet.is_some() {
+        advisory_sql.remember_metadata(
+            advisories
+                .iter()
+                .chain(&rules.findings)
+                .chain(&filesystem_rules.findings),
+        );
+    }
     let accounting = suppression::apply_if_requested(
         retain_suppression,
         suppression::Inputs {

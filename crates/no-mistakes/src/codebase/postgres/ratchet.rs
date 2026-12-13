@@ -112,7 +112,7 @@ pub(crate) fn collect(
                 });
                 let exemption = calls
                     .reasons
-                    .get(&site.line)
+                    .get(&span)
                     .cloned()
                     .or_else(|| site.take_rule_exemption());
                 RatchetSqlSite {

@@ -382,7 +382,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/reserved.ts",
-            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "fingerprint": "e13744b5213723f155205f176aa34ac3",
             "kind": "advisory:no-empty-or-comments-only-files",
             "line": 1,
             "message": "file contains only comments — add real content or remove it",
@@ -421,7 +421,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "Filled by the generated adapter.",
             "file": "src/exempt-advisory.ts",
-            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "fingerprint": "e13744b5213723f155205f176aa34ac3",
             "kind": "advisory:no-empty-or-comments-only-files",
             "line": 1,
             "message": "file contains only comments — add real content or remove it",
@@ -512,7 +512,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/new-advisory.ts",
-            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "fingerprint": "e13744b5213723f155205f176aa34ac3",
             "kind": "advisory:no-empty-or-comments-only-files",
             "line": 1,
             "message": "file contains only comments — add real content or remove it",
@@ -590,7 +590,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/reasonless-advisory.ts",
-            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "fingerprint": "e13744b5213723f155205f176aa34ac3",
             "kind": "advisory:no-empty-or-comments-only-files",
             "line": 1,
             "message": "file contains only comments — add real content or remove it",
@@ -737,7 +737,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/removed-advisory.ts",
-            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "fingerprint": "e13744b5213723f155205f176aa34ac3",
             "kind": "advisory:no-empty-or-comments-only-files"
           }
         ]

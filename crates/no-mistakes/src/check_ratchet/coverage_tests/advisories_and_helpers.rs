@@ -52,14 +52,6 @@ fn advisory_source_and_offset_helpers_handle_missing_and_invalid_inputs() {
         advisories::source::without_line_directive("foo no-mistakes-disable-line rule"),
         "foo no-mistakes-disable-line rule"
     );
-    assert_eq!(
-        advisories::without_helper_lines("msg; helper lines [unclosed"),
-        "msg; helper lines [unclosed"
-    );
-    assert_eq!(
-        advisories::without_helper_lines("msg; helper lines [notdigits]"),
-        "msg; helper lines [notdigits]"
-    );
     let mut cache = std::collections::BTreeMap::new();
     let sources = crate::codebase::rules::source_store_for_files(&[]);
     assert_eq!(
@@ -110,7 +102,7 @@ fn suppressed_advisory_without_line_omits_line_and_ignores_first_line_source() {
         &facts,
         &config,
         &[],
-        &[suppressed_none, suppressed_line_one],
+        &[suppressed_none, suppressed_line_one.clone()],
         &mut sql_fp,
     );
     assert_eq!(sites.len(), 2);
@@ -118,9 +110,24 @@ fn suppressed_advisory_without_line_omits_line_and_ignores_first_line_source() {
     assert_eq!(sites[1].line, Some(1));
     assert_eq!(
         sites[0].fingerprint,
-        super::super::fingerprint(["", "file advisory"])
+        super::super::fingerprint(["file", "", "", ""])
     );
     assert_ne!(sites[0].fingerprint, sites[1].fingerprint);
+    let reworded = SuppressedFinding {
+        reason: "src/queries.ts: completely reworded diagnostic prose".to_string(),
+        ..suppressed_line_one
+    };
+    let mut reworded_sql = advisories::SqlFingerprints::default();
+    let reworded_sites = advisories::sites(
+        &root,
+        &sources,
+        &facts,
+        &config,
+        &[],
+        &[reworded],
+        &mut reworded_sql,
+    );
+    assert_eq!(sites[1].fingerprint, reworded_sites[0].fingerprint);
     let serialized = serde_json::to_value(&sites[0]).unwrap();
     assert!(serialized.get("line").is_none(), "{serialized}");
 }
@@ -161,10 +168,24 @@ fn sql_fingerprints_take_falls_back_to_line_digest_when_absent_from_queue() {
         &sources,
         &facts,
         &NoMistakesConfig::default(),
-        &[finding],
+        std::slice::from_ref(&finding),
         &[],
         &mut sql_fp,
     );
     assert_eq!(sites.len(), 1);
     assert_eq!(sites[0].line, Some(1));
+    let reworded = RuleFinding {
+        message: "db/query.sql:1: reworded SELECT * advisory prose".to_string(),
+        ..finding
+    };
+    let reworded_sites = advisories::sites(
+        root,
+        &sources,
+        &facts,
+        &NoMistakesConfig::default(),
+        &[reworded],
+        &[],
+        &mut advisories::SqlFingerprints::default(),
+    );
+    assert_eq!(sites[0].fingerprint, reworded_sites[0].fingerprint);
 }

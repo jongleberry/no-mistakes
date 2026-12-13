@@ -2,7 +2,14 @@ use super::super::fingerprint::reason;
 use super::RatchetNativeFile;
 use crate::codebase::postgres::SqlSchemaFileFacts;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ReasonDirective {
+    pub(super) target_line: usize,
+    pub(super) column: Option<usize>,
+    pub(super) reason: String,
+}
 
 pub(super) fn collect_gaps<'a>(
     file: &'a SqlSchemaFileFacts,
@@ -42,7 +49,7 @@ pub(super) fn collect_gaps<'a>(
     }
 }
 
-pub(super) fn reasons(source: &str, tokens: &[TokenWithSpan]) -> BTreeMap<usize, String> {
+pub(super) fn reasons(source: &str, tokens: &[TokenWithSpan]) -> Vec<ReasonDirective> {
     let lines = source.lines().collect::<Vec<_>>();
     tokens
         .iter()
@@ -61,7 +68,62 @@ pub(super) fn reasons(source: &str, tokens: &[TokenWithSpan]) -> BTreeMap<usize,
                 .chars()
                 .take(column.saturating_sub(1))
                 .all(char::is_whitespace);
-            Some((line + usize::from(leading), reason(comment)?.to_owned()))
+            Some(ReasonDirective {
+                target_line: line + usize::from(leading),
+                column: (!leading).then_some(column),
+                reason: reason(comment)?.to_owned(),
+            })
         })
         .collect()
+}
+
+pub(super) fn statement_start(
+    prepared: &RatchetNativeFile,
+    (line, column): (usize, usize),
+) -> (usize, usize) {
+    let point = (line as u64, column as u64).into();
+    let index = prepared
+        .statements
+        .partition_point(|(span, _)| span.end <= point);
+    prepared
+        .statements
+        .get(index)
+        .filter(|(span, _)| span.start <= point && point < span.end)
+        .map_or((line, column), |(span, _)| {
+            (span.start.line as usize, span.start.column as usize)
+        })
+}
+
+pub(super) fn resolve_reasons(
+    prepared: &RatchetNativeFile,
+    gaps: impl Iterator<Item = (usize, usize)>,
+) -> BTreeMap<(usize, usize), String> {
+    if prepared.reasons.is_empty() {
+        return BTreeMap::new();
+    }
+    let mut columns_by_line = BTreeMap::<usize, BTreeSet<usize>>::new();
+    for (span, _) in &prepared.statements {
+        columns_by_line
+            .entry(span.start.line as usize)
+            .or_default()
+            .insert(span.start.column as usize);
+    }
+    for pos in gaps {
+        let (line, column) = statement_start(prepared, pos);
+        columns_by_line.entry(line).or_default().insert(column);
+    }
+    let mut bound = BTreeMap::new();
+    for directive in &prepared.reasons {
+        let Some(columns) = columns_by_line.get(&directive.target_line) else {
+            continue;
+        };
+        let target = match directive.column {
+            None => columns.first().copied(),
+            Some(comment_col) => columns.range(..comment_col).next_back().copied(),
+        };
+        if let Some(column) = target {
+            bound.insert((directive.target_line, column), directive.reason.clone());
+        }
+    }
+    bound
 }

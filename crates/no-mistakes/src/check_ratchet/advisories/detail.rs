@@ -1,87 +1,51 @@
 use super::{fingerprint, BaselineSite};
 
-pub(in crate::check_ratchet) fn detail<'a>(
-    file: &str,
-    line: Option<usize>,
-    message: &'a str,
-) -> &'a str {
-    let location = match line {
-        Some(line) => format!("{file}:{line}: "),
-        None => format!("{file}: "),
+fn normalized_target<'a>(rule: &str, target: Option<&'a str>) -> &'a str {
+    let Some(target) = target else {
+        return "";
     };
-    message.strip_prefix(&location).unwrap_or(message)
-}
-pub(in crate::check_ratchet) fn without_helper_lines(detail: &str) -> std::borrow::Cow<'_, str> {
-    const PREFIX: &str = "; helper lines [";
-    let Some(start) = detail.find(PREFIX) else {
-        return std::borrow::Cow::Borrowed(detail);
-    };
-    let rest = &detail[start + PREFIX.len()..];
-    let Some(end) = rest.find(']') else {
-        return std::borrow::Cow::Borrowed(detail);
-    };
-    if !rest[..end]
-        .bytes()
-        .all(|b| b.is_ascii_digit() || matches!(b, b',' | b' '))
-    {
-        return std::borrow::Cow::Borrowed(detail);
+    if rule == "postgres-no-offset" {
+        if let Some(rest) = target.strip_prefix("offset#") {
+            if !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit()) {
+                return "offset";
+            }
+        }
     }
-    std::borrow::Cow::Owned(format!("{}{}", &detail[..start], &rest[end + 1..]))
+    target
 }
 
-// Preserve the original caller-to-sink identity. Forwarding helpers and
-// invocation coordinates explain that edge but can move independently.
-fn callback_identity(message: &str) -> Option<String> {
-    if message.starts_with("per-item callback argument to `") {
-        let (base, trace) = message.split_once(" has an unresolved target via ")?;
-        let occurrence = trace
-            .rfind(" (occurrence ")
-            .map_or("", |start| &trace[start..]);
-        return Some(format!("{base} has an unresolved target{occurrence}"));
-    }
-    let (summary, path) = message.rsplit_once("` via ")?;
-    let (_, argument) = summary.rsplit_once("per-item callback argument `")?;
-    let (callee, _) = argument.split_once("` reaches `")?;
-    let (before, sink) = path.split_once(") → ")?;
-    let (route, location) = before.rsplit_once(" (")?;
-    location.rsplit_once(':')?.1.parse::<u32>().ok()?;
-    let (first, _) = route.split_once(" → ")?;
-    let caller = if first == callee {
-        String::new()
-    } else {
-        format!("{first} → ")
-    };
-    Some(format!("{summary}` via {caller}{callee} → {sink}"))
+pub(super) struct SiteInput<'a> {
+    pub(super) rule: &'a str,
+    pub(super) file: String,
+    pub(super) line: Option<usize>,
+    pub(super) source: &'a str,
+    pub(super) message: &'a str,
+    pub(super) target: Option<&'a str>,
+    pub(super) import: Option<&'a str>,
+    pub(super) exemption: Option<String>,
+    pub(super) sql: Option<String>,
 }
 
-pub(super) fn site(
-    rule: &str,
-    file: String,
-    line: Option<usize>,
-    source: &str,
-    message: &str,
-    exemption: Option<String>,
-    sql: Option<String>,
-) -> BaselineSite {
-    let detail = without_helper_lines(detail(&file, line, message));
-    let callback = (rule == "query-reached-per-item")
-        .then(|| callback_identity(&detail))
-        .flatten();
-    let detail = callback.as_deref().unwrap_or(&detail);
-    let source = if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
+pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
+    let source = if input.rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
         ""
     } else {
-        source
+        input.source
     };
+    let scope = if input.line.is_some() { "line" } else { "file" };
     let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
+    let target = normalized_target(input.rule, input.target);
+    let import = input.import.unwrap_or("");
     BaselineSite {
         diagnostic_file: None,
-        kind: format!("advisory:{rule}"),
+        kind: format!("advisory:{}", input.rule),
         analysis_profiles: Default::default(),
-        file,
-        line,
-        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail])),
-        exemption,
-        message: Some(message.to_owned()),
+        file: input.file,
+        line: input.line,
+        fingerprint: input
+            .sql
+            .unwrap_or_else(|| fingerprint([scope, text.as_str(), target, import])),
+        exemption: input.exemption,
+        message: Some(input.message.to_owned()),
     }
 }

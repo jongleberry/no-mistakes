@@ -1,7 +1,4 @@
-use super::{
-    detail, fingerprint, without_helper_lines, CheckFactMap, NoMistakesConfig, Path, RuleFinding,
-    SqlFingerprints,
-};
+use super::{fingerprint, CheckFactMap, NoMistakesConfig, Path, RuleFinding, SqlFingerprints};
 
 impl SqlFingerprints {
     #[doc(hidden)]
@@ -20,36 +17,27 @@ impl SqlFingerprints {
             if !config.rule_is_advisory(&finding.rule) {
                 continue;
             }
-            let statement = if let Some(offset) = index(finding) {
-                let embedded = facts.baseline_sql_gaps.as_ref().and_then(|sink| {
+            let statement = if index(finding).is_some() {
+                let recorded = facts.baseline_sql_gaps.as_ref().and_then(|sink| {
                     let target = finding.target.clone()?;
                     let texts = sink
                         .offsets
                         .get(&(finding.file.clone(), finding.line, target))?;
                     Some(fingerprint(texts.iter()))
                 });
-                embedded.or_else(|| {
+                recorded.or_else(|| {
                     locate(
                         &crate::config::resolve(root, Path::new(&finding.file)),
                         facts,
                         finding.line,
                         None,
-                        Some(offset),
                     )
                 })
             } else {
                 None
             };
             if let Some(statement) = statement {
-                let detail = without_helper_lines(detail(
-                    &finding.file,
-                    Some(finding.line),
-                    &finding.message,
-                ));
-                saved.remember_digest(
-                    finding,
-                    Some(fingerprint([statement.as_str(), detail.as_ref()])),
-                );
+                saved.remember_digest(finding, Some(fingerprint([statement.as_str()])));
             }
         }
         saved

@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "This fixture uses an ephemeral port intentionally.",
             "file": "src/server.ts",
-            "fingerprint": "0f30dd1da601356feb2bd626af474eb9",
+            "fingerprint": "6aac47d19a575d499e31e1ccdadaf1e6",
             "kind": "advisory:no-raw-ephemeral-port",
             "line": 2,
             "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
@@ -40,7 +40,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/server.ts",
-            "fingerprint": "0f30dd1da601356feb2bd626af474eb9",
+            "fingerprint": "6aac47d19a575d499e31e1ccdadaf1e6",
             "kind": "advisory:no-raw-ephemeral-port",
             "line": 1,
             "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",

@@ -75,6 +75,7 @@ pub(super) fn scan(
             .then(|| sources.read_source_path(path))
             .transpose()?;
         let mut ordinal = 0;
+        let mut native_cursor = 0;
         let mut variant_ordinals = FxHashMap::default();
         for statement in statements {
             let projected_call = calls.next();
@@ -111,18 +112,15 @@ pub(super) fn scan(
                 }
                 let sql = call.and_then(|call| call.sql_text.as_deref());
                 let item = finding(&rel, &offset, occurrence);
-                dedup.push_and_record(
-                    &mut findings,
-                    statement,
-                    site,
-                    source.as_deref(),
-                    item,
-                    |f| {
-                        if let Some(sql) = sql {
-                            prepared.record_baseline_offset(f, sql);
-                        }
-                    },
-                );
+                dedup.push_and_record(&mut findings, statement, site, source.as_deref(), item, |f| {
+                    if let Some(sql) = sql {
+                        prepared.record_baseline_offset(f, sql);
+                    } else if rel.ends_with(".sql") {
+                        prepared.record_baseline_native_offset(
+                            f, path, (offset.line.max(1), offset.column.max(1)), &mut native_cursor,
+                        );
+                    }
+                });
             }
         }
         if let Some(profile) = profile {

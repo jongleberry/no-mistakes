@@ -130,7 +130,7 @@ fn baseline_fingerprints_use_the_finding_rules_source_lines() {
             .unwrap();
         assert_eq!(
             site.fingerprint,
-            crate::check_ratchet::fingerprint([source, message])
+            crate::check_ratchet::fingerprint(["line", source, "", ""])
         );
     }
 }

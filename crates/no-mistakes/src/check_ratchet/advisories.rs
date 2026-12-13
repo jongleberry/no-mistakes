@@ -16,47 +16,25 @@ mod native;
 pub(super) mod offsets;
 mod owners;
 pub(super) mod source;
-use detail::site;
-pub(super) use detail::{detail, without_helper_lines};
+use detail::{site, SiteInput};
 use duplicate::{directive_line_rule, duplicate_identity, duplicate_site, external_directive};
 use source::{line_at, without_line_directive};
 type FindingKey = (String, String, usize, String);
+type FindingMeta = (Option<String>, Option<String>);
 #[derive(Default)]
 pub struct SqlFingerprints(
     BTreeMap<FindingKey, VecDeque<Option<String>>>,
     BTreeMap<FindingKey, Vec<(Option<String>, String)>>,
+    BTreeMap<FindingKey, VecDeque<FindingMeta>>,
 );
 
 impl SqlFingerprints {
-    pub fn remember(
-        &mut self,
-        finding: &RuleFinding,
-        parts: Option<impl IntoIterator<Item = impl AsRef<str>>>,
-    ) {
-        self.remember_digest(
-            finding,
-            parts.map(|parts| fingerprint([fingerprint(parts)])),
-        );
-    }
-    fn remember_digest(&mut self, finding: &RuleFinding, digest: Option<String>) {
-        self.0
-            .entry((
-                finding.rule.clone(),
-                finding.file.clone(),
-                finding.line,
-                finding.message.clone(),
-            ))
-            .or_default()
-            .push_back(digest);
-    }
-
     fn take(
         &mut self,
         root: &Path,
         facts: &CheckFactMap,
         (rule, file, line, message): (&str, &str, usize, &str),
         span: Option<(u32, u32)>,
-        offset: Option<usize>,
     ) -> Option<String> {
         if !rule.starts_with("postgres-") {
             return None;
@@ -66,9 +44,8 @@ impl SqlFingerprints {
             return Some(digest);
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
-        let statement = locate(&resolve(root, Path::new(file)), facts, line, span, offset)?;
-        let detail = without_helper_lines(detail(file, Some(line), message));
-        Some(fingerprint([statement.as_str(), detail.as_ref()]))
+        let statement = locate(&resolve(root, Path::new(file)), facts, line, span)?;
+        Some(fingerprint([statement.as_str()]))
     }
 }
 pub fn sites(
@@ -106,21 +83,23 @@ pub fn sites(
                 source_root,
                 (source_file, location.1, directive_line_rule(finding)),
             );
-            let mut site = site(
-                &finding.rule,
-                file,
-                Some(finding.line),
-                source,
-                &finding.message,
-                None,
-                sql.take(
-                    root,
-                    facts,
-                    (&finding.rule, &finding.file, finding.line, &finding.message),
-                    span,
-                    offsets::index(finding),
-                ),
+            let sql_digest = sql.take(
+                root,
+                facts,
+                (&finding.rule, &finding.file, finding.line, &finding.message),
+                span,
             );
+            let mut site = site(SiteInput {
+                rule: &finding.rule,
+                file,
+                line: Some(finding.line),
+                source,
+                message: &finding.message,
+                target: finding.target.as_deref(),
+                import: finding.import.as_deref(),
+                exemption: None,
+                sql: sql_digest,
+            });
             if let Some(external) = external {
                 site.diagnostic_file = Some(std::mem::replace(&mut site.file, external.key()));
             }
@@ -166,7 +145,7 @@ pub fn sites(
             ));
             continue;
         }
-        let (source, sql_digest) = if let Some(line) = line {
+        let (source, sql_digest, meta) = if let Some(line) = line {
             let location = (finding.file.as_str(), line, finding.rule.as_str());
             let (mut source, span) = line_at(&mut files, sources, root, location);
             if finding.directive.kind == SuppressionDirectiveKind::Line
@@ -180,21 +159,23 @@ pub fn sites(
                 facts,
                 (&finding.rule, &finding.file, line, &finding.reason),
                 span,
-                None,
             );
-            (source, digest)
+            let meta = sql.take_metadata(&finding.rule, &finding.file, line, &finding.reason);
+            (source, digest, meta)
         } else {
-            ("", None)
+            ("", None, (None, None))
         };
-        sites.push(site(
-            &finding.rule,
+        sites.push(site(SiteInput {
+            rule: &finding.rule,
             file,
             line,
             source,
-            &finding.reason,
-            reason,
-            sql_digest,
-        ));
+            message: &finding.reason,
+            target: meta.0.as_deref(),
+            import: meta.1.as_deref(),
+            exemption: reason,
+            sql: sql_digest,
+        }));
     }
     native::expand_findings(facts, sql.expand_owners(merged::expand(root, facts, sites)))
 }

@@ -4,13 +4,13 @@
     {
       "kind": "advisory:no-empty-or-comments-only-files",
       "file": "src/removed-advisory.ts",
-      "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+      "fingerprint": "e13744b5213723f155205f176aa34ac3",
       "count": 1
     },
     {
       "kind": "advisory:no-empty-or-comments-only-files",
       "file": "src/reserved.ts",
-      "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+      "fingerprint": "e13744b5213723f155205f176aa34ac3",
       "count": 1
     },
     {

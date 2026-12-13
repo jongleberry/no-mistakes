@@ -92,8 +92,13 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         helper_lines: Vec::new(),
         residual_reasons: Vec::new(),
     };
-    facts.record_baseline_advisory(&verdict, "ignored-when-disabled".to_string());
+    facts.record_baseline_advisory_owner(
+        &verdict,
+        (ts_path.clone(), (10, 40), None),
+        "ignored-when-disabled".to_string(),
+    );
     facts.enable_baseline_sql_gaps();
+    assert!(facts.baseline_advisory_owners(&verdict).is_empty());
 
     assert!(facts
         .baseline_native_statement(&root.join("missing.sql"), (1, 1))
@@ -103,26 +108,51 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         .baseline_native_statement(&sql_path, (99, 1))
         .is_none());
 
-    let whole_line = line_digest(&sql_path, &facts, 2, None, None).unwrap();
-    let by_offset = line_digest(&sql_path, &facts, 2, None, Some(0)).unwrap();
+    let whole_line = line_digest(&sql_path, &facts, 2, None).unwrap();
+    let offset_finding = crate::codebase::rules::RuleFinding {
+        rule: "postgres-no-offset".into(),
+        file: "db/query.sql".into(),
+        line: 2,
+        message: "offset".into(),
+        import: None,
+        target: Some("offset".into()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    };
+    let mut cursor = 0;
+    facts.record_baseline_native_offset(&offset_finding, &sql_path, (2, 23), &mut cursor);
+    let by_offset = facts
+        .baseline_sql_gaps
+        .as_ref()
+        .unwrap()
+        .offsets
+        .get(&("db/query.sql".into(), 2, "offset".into()))
+        .map(|set| crate::check_ratchet::fingerprint(set.iter()))
+        .unwrap();
     assert_ne!(whole_line, by_offset);
-    assert!(line_digest(&ts_path, &facts, 2, Some((15, 25)), None).is_some());
-    assert!(line_digest(&py_path, &facts, 2, Some((15, 25)), None).is_some());
-    assert!(line_digest(&py_path, &facts, 2, Some((100, 120)), None).is_none());
+    assert!(line_digest(&ts_path, &facts, 2, Some((15, 25))).is_some());
+    assert!(line_digest(&py_path, &facts, 2, Some((15, 25))).is_some());
+    assert!(line_digest(&py_path, &facts, 2, Some((100, 120))).is_none());
 
     assert!(advisory_digest(&root, &facts, &verdict).is_some());
     let mut overlap_verdict = verdict.clone();
     overlap_verdict.span = (15, 25);
     assert!(advisory_digest(&root, &facts, &overlap_verdict).is_some());
 
-    facts.record_baseline_advisory(&verdict, "digest-a".to_string());
-    assert_eq!(
-        advisory_digest(&root, &facts, &verdict).as_deref(),
-        Some("digest-a")
+    facts.record_baseline_advisory_owner(
+        &verdict,
+        (ts_path.clone(), (10, 40), Some(10)),
+        "digest-a".to_string(),
     );
-    facts.record_baseline_advisory(&verdict, "digest-b".to_string());
-    let combined = advisory_digest(&root, &facts, &verdict).unwrap();
-    assert_ne!(combined, "digest-a");
+    facts.record_baseline_advisory_owner(
+        &verdict,
+        (ts_path.clone(), (10, 40), Some(20)),
+        "digest-b".to_string(),
+    );
+    let owners = facts.baseline_advisory_owners(&verdict);
+    assert_eq!(owners.len(), 2);
+    assert_eq!(owners[0].1, "digest-a");
+    assert_eq!(owners[1].1, "digest-b");
 
     let mut variant_call = non_ts_call;
     variant_call.variants.push(EmbeddedSqlVariant {

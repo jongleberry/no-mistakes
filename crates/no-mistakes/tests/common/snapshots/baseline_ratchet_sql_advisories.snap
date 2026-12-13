@@ -133,7 +133,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "baselined": [
           {
             "file": "db/native-catalog.sql",
-            "fingerprint": "d8fe8c69080894547e5893578ca18e2f",
+            "fingerprint": "5e91f4d0a29f9ecd19f46bb1ce9b4bf4",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 1,
             "message": "db/native-catalog.sql:1: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -141,7 +141,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "db/queries.sql",
-            "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+            "fingerprint": "750327e6613f0a400dacfb0a16401895",
             "kind": "advisory:postgres-no-offset",
             "line": 3,
             "message": "db/queries.sql:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -149,7 +149,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "db/siblings.sql",
-            "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+            "fingerprint": "63e4816c43f5dfb05855020243e1338f",
             "kind": "advisory:postgres-no-offset",
             "line": 2,
             "message": "db/siblings.sql:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -157,7 +157,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "db/siblings.sql",
-            "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+            "fingerprint": "750327e6613f0a400dacfb0a16401895",
             "kind": "advisory:postgres-no-offset",
             "line": 1,
             "message": "db/siblings.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -165,7 +165,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "db/suppressed.sql",
-            "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+            "fingerprint": "63e4816c43f5dfb05855020243e1338f",
             "kind": "advisory:postgres-no-offset",
             "line": 3,
             "message": "db/suppressed.sql:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -173,7 +173,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "db/suppressed.sql",
-            "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+            "fingerprint": "750327e6613f0a400dacfb0a16401895",
             "kind": "advisory:postgres-no-offset",
             "line": 2,
             "message": "db/suppressed.sql:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -209,7 +209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/queries.ts",
-            "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
+            "fingerprint": "bcba8dc5430b87f5045b6db69b98519e",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 5,
             "message": "src/queries.ts:5: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -217,7 +217,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/same-line.ts",
-            "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
+            "fingerprint": "bcba8dc5430b87f5045b6db69b98519e",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 3,
             "message": "src/same-line.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -248,7 +248,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "bulk lookup accepts the cost",
             "file": "src/offset-origin.ts",
-            "fingerprint": "0bc72a6f49911968eb8439e0e34570cf",
+            "fingerprint": "3b577b5de59ba599d144167b1d6fc81e",
             "kind": "advisory:postgres-no-offset",
             "line": 8,
             "message": "src/offset-origin.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -257,7 +257,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "the report uses page numbers",
             "file": "src/offset-origin.ts",
-            "fingerprint": "6f12c4eb0c8464fcbf9672066bee79f0",
+            "fingerprint": "216fc170a752de20d3aee3b195395ebf",
             "kind": "advisory:postgres-no-offset",
             "line": 10,
             "message": "src/offset-origin.ts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -267,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "db/queries.sql",
-            "fingerprint": "84a032452a5a6a939b188abed68c7ac9",
+            "fingerprint": "5a4c3fb64990be6d6616f8b7c1df0a1c",
             "kind": "advisory:postgres-no-offset",
             "line": 6,
             "message": "db/queries.sql:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -275,7 +275,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "db/unicode.sql",
-            "fingerprint": "70a381275811df1a5150fb54cce15481",
+            "fingerprint": "571e8e0a7ec8b3c8b5b303e64b154d34",
             "kind": "advisory:postgres-no-offset",
             "line": 1,
             "message": "db/unicode.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -283,7 +283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/cross.ts",
-            "fingerprint": "f57cc9c67f71d0893eb40df0001ae557",
+            "fingerprint": "80d190a794ca70dad3a31537c9edb94a",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 3,
             "message": "src/cross.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -291,7 +291,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/offset-origin.ts",
-            "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+            "fingerprint": "63e4816c43f5dfb05855020243e1338f",
             "kind": "advisory:postgres-no-offset",
             "line": 4,
             "message": "src/offset-origin.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -299,7 +299,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/offset-origin.ts",
-            "fingerprint": "c675df1385afff22c375aab7a976ba1a",
+            "fingerprint": "f84d2d8eca4adabf0051d41b958ef0fd",
             "kind": "advisory:postgres-no-offset",
             "line": 7,
             "message": "src/offset-origin.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -307,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/offsets.py",
-            "fingerprint": "0bc72a6f49911968eb8439e0e34570cf",
+            "fingerprint": "3b577b5de59ba599d144167b1d6fc81e",
             "kind": "advisory:postgres-no-offset",
             "line": 4,
             "message": "src/offsets.py:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -315,7 +315,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/offsets.rs",
-            "fingerprint": "0bc72a6f49911968eb8439e0e34570cf",
+            "fingerprint": "3b577b5de59ba599d144167b1d6fc81e",
             "kind": "advisory:postgres-no-offset",
             "line": 2,
             "message": "src/offsets.rs:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -323,7 +323,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/offsets.ts",
-            "fingerprint": "0bc72a6f49911968eb8439e0e34570cf",
+            "fingerprint": "3b577b5de59ba599d144167b1d6fc81e",
             "kind": "advisory:postgres-no-offset",
             "line": 3,
             "message": "src/offsets.ts:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -366,7 +366,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/origin.ts",
-            "fingerprint": "99a6c963d6663bf0959a28b9420d693e",
+            "fingerprint": "2a41fc85e34e9607e5f71a704ebb15cb",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 4,
             "message": "src/origin.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -374,7 +374,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/queries.ts",
-            "fingerprint": "5762c88d39ae8019cd7ec0ce7e96e6ec",
+            "fingerprint": "79e2db96b6f650b0919bf417dd96142d",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 9,
             "message": "src/queries.ts:9: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -382,7 +382,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/same-line.ts",
-            "fingerprint": "5762c88d39ae8019cd7ec0ce7e96e6ec",
+            "fingerprint": "79e2db96b6f650b0919bf417dd96142d",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 4,
             "message": "src/same-line.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -438,43 +438,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "db/queries.sql",
-            "fingerprint": "c675df1385afff22c375aab7a976ba1a",
+            "fingerprint": "f84d2d8eca4adabf0051d41b958ef0fd",
             "kind": "advisory:postgres-no-offset"
           },
           {
             "count": 1,
             "file": "db/unicode.sql",
-            "fingerprint": "c10a449f522044b648efa6f4a6e97488",
+            "fingerprint": "9a5202d1b36ec06f9deacf0e408d5ef7",
             "kind": "advisory:postgres-no-offset"
           },
           {
             "count": 1,
             "file": "src/cross.ts",
-            "fingerprint": "2308824154f59f50b3bbcdc0663c6da7",
+            "fingerprint": "4b3ee31f12e29cff35a384cbac68db7f",
             "kind": "advisory:postgres-sql-shape-policy"
           },
           {
             "count": 1,
             "file": "src/offset-origin.ts",
-            "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+            "fingerprint": "750327e6613f0a400dacfb0a16401895",
             "kind": "advisory:postgres-no-offset"
           },
           {
             "count": 1,
             "file": "src/origin.ts",
-            "fingerprint": "d1c08c11f3e001bf5f867a059b56dd1f",
+            "fingerprint": "013d8297613669fa1c03f3808b77317e",
             "kind": "advisory:postgres-sql-shape-policy"
           },
           {
             "count": 1,
             "file": "src/queries.ts",
-            "fingerprint": "5579472710c488ee47f1d24874e3636d",
+            "fingerprint": "ee11edff14a362f30c355f74ae4d0bad",
             "kind": "advisory:postgres-sql-shape-policy"
           },
           {
             "count": 1,
             "file": "src/same-line.ts",
-            "fingerprint": "5579472710c488ee47f1d24874e3636d",
+            "fingerprint": "ee11edff14a362f30c355f74ae4d0bad",
             "kind": "advisory:postgres-sql-shape-policy"
           }
         ]

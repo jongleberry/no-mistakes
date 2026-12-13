@@ -4,91 +4,91 @@
     {
       "kind": "advisory:postgres-no-offset",
       "file": "db/queries.sql",
-      "fingerprint": "c675df1385afff22c375aab7a976ba1a",
+      "fingerprint": "750327e6613f0a400dacfb0a16401895",
       "count": 1
     },
     {
       "kind": "advisory:postgres-no-offset",
       "file": "db/queries.sql",
-      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "fingerprint": "f84d2d8eca4adabf0051d41b958ef0fd",
       "count": 1
     },
     {
       "kind": "advisory:postgres-no-offset",
       "file": "db/siblings.sql",
-      "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+      "fingerprint": "63e4816c43f5dfb05855020243e1338f",
       "count": 1
     },
     {
       "kind": "advisory:postgres-no-offset",
       "file": "db/siblings.sql",
-      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "fingerprint": "750327e6613f0a400dacfb0a16401895",
       "count": 1
     },
     {
       "kind": "advisory:postgres-no-offset",
       "file": "db/suppressed.sql",
-      "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+      "fingerprint": "63e4816c43f5dfb05855020243e1338f",
       "count": 1
     },
     {
       "kind": "advisory:postgres-no-offset",
       "file": "db/suppressed.sql",
-      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "fingerprint": "750327e6613f0a400dacfb0a16401895",
       "count": 1
     },
     {
       "kind": "advisory:postgres-no-offset",
       "file": "db/unicode.sql",
-      "fingerprint": "c10a449f522044b648efa6f4a6e97488",
+      "fingerprint": "9a5202d1b36ec06f9deacf0e408d5ef7",
       "count": 1
     },
     {
       "kind": "advisory:postgres-no-offset",
       "file": "src/offset-origin.ts",
-      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "fingerprint": "750327e6613f0a400dacfb0a16401895",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "db/native-catalog.sql",
-      "fingerprint": "d8fe8c69080894547e5893578ca18e2f",
+      "fingerprint": "5e91f4d0a29f9ecd19f46bb1ce9b4bf4",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/cross.ts",
-      "fingerprint": "2308824154f59f50b3bbcdc0663c6da7",
+      "fingerprint": "4b3ee31f12e29cff35a384cbac68db7f",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/origin.ts",
-      "fingerprint": "d1c08c11f3e001bf5f867a059b56dd1f",
+      "fingerprint": "013d8297613669fa1c03f3808b77317e",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
-      "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
+      "fingerprint": "bcba8dc5430b87f5045b6db69b98519e",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
-      "fingerprint": "5579472710c488ee47f1d24874e3636d",
+      "fingerprint": "ee11edff14a362f30c355f74ae4d0bad",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/same-line.ts",
-      "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
+      "fingerprint": "bcba8dc5430b87f5045b6db69b98519e",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/same-line.ts",
-      "fingerprint": "5579472710c488ee47f1d24874e3636d",
+      "fingerprint": "ee11edff14a362f30c355f74ae4d0bad",
       "count": 1
     },
     {

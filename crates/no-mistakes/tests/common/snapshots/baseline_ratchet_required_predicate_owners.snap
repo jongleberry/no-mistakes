@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "baselined": [
           {
             "file": "src/eligibility.mts",
-            "fingerprint": "c8155b73aa32e57f0b49f2faa66ce985",
+            "fingerprint": "3cfaafefe7044071d628842cb8d78dfd",
             "kind": "advisory:postgres-required-predicates",
             "line": 5,
             "message": "src/eligibility.mts:5: SELECT on view_active_plans does not constrain required column id",
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/eligibility.mts",
-            "fingerprint": "c8155b73aa32e57f0b49f2faa66ce985",
+            "fingerprint": "3cfaafefe7044071d628842cb8d78dfd",
             "kind": "advisory:postgres-required-predicates",
             "line": 5,
             "message": "src/eligibility.mts:5: SELECT on view_active_plans does not constrain required column id",

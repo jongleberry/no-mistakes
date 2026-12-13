@@ -3,6 +3,60 @@ use crate::check_ratchet::SQL_ADVISORY_OWNER_PROFILE;
 use std::path::{Path, PathBuf};
 
 impl SqlFingerprints {
+    pub fn remember(
+        &mut self,
+        finding: &RuleFinding,
+        parts: Option<impl IntoIterator<Item = impl AsRef<str>>>,
+    ) {
+        self.remember_digest(
+            finding,
+            parts.map(|parts| fingerprint([fingerprint(parts)])),
+        );
+    }
+
+    pub(super) fn remember_digest(&mut self, finding: &RuleFinding, digest: Option<String>) {
+        self.0
+            .entry((
+                finding.rule.clone(),
+                finding.file.clone(),
+                finding.line,
+                finding.message.clone(),
+            ))
+            .or_default()
+            .push_back(digest);
+    }
+
+    #[doc(hidden)]
+    pub fn remember_metadata<'a>(&mut self, findings: impl IntoIterator<Item = &'a RuleFinding>) {
+        for finding in findings {
+            if finding.target.is_none() && finding.import.is_none() {
+                continue;
+            }
+            self.2
+                .entry((
+                    finding.rule.clone(),
+                    finding.file.clone(),
+                    finding.line,
+                    finding.message.clone(),
+                ))
+                .or_default()
+                .push_back((finding.target.clone(), finding.import.clone()));
+        }
+    }
+
+    pub(super) fn take_metadata(
+        &mut self,
+        rule: &str,
+        file: &str,
+        line: usize,
+        message: &str,
+    ) -> (Option<String>, Option<String>) {
+        self.2
+            .get_mut(&(rule.into(), file.into(), line, message.into()))
+            .and_then(std::collections::VecDeque::pop_front)
+            .unwrap_or((None, None))
+    }
+
     pub fn remember_owners<'a>(
         &mut self,
         root: &Path,

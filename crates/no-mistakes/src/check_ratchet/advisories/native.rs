@@ -1,4 +1,4 @@
-use super::{detail, fingerprint, without_helper_lines, BaselineSite, CheckFactMap};
+use super::{fingerprint, BaselineSite, CheckFactMap};
 use std::collections::BTreeSet;
 
 pub(super) fn expand_findings(facts: &CheckFactMap, sites: Vec<BaselineSite>) -> Vec<BaselineSite> {
@@ -22,10 +22,8 @@ pub(super) fn expand_findings(facts: &CheckFactMap, sites: Vec<BaselineSite>) ->
             });
         match native {
             Some((statements, true)) => {
-                let message = site.message.as_deref().unwrap_or_default();
-                let detail = without_helper_lines(detail(&site.file, site.line, message));
                 resolved.extend(statements.values().map(|statement| BaselineSite {
-                    fingerprint: fingerprint([statement.as_str(), detail.as_ref()]),
+                    fingerprint: fingerprint([statement.as_str()]),
                     ..site.clone()
                 }));
             }

@@ -16,7 +16,7 @@ mod copied_columns;
 pub(crate) struct RatchetNativeFile {
     pub(crate) statements: Vec<(Span, String)>,
     pub(crate) statement_gap_keys: Vec<(Span, String)>,
-    reasons: BTreeMap<usize, String>,
+    reasons: Vec<copied_columns::ReasonDirective>,
     pub(crate) ddl_only: bool,
     pub(crate) check_copied_columns: bool,
 }
@@ -103,7 +103,7 @@ pub(crate) fn prepare(
         reasons: if has_failures || source.contains("no-mistakes-unanalyzable") {
             copied_columns::reasons(source, tokens)
         } else {
-            BTreeMap::new()
+            Vec::new()
         },
     }
 }
@@ -163,18 +163,31 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
         .flat_map(|(path, rows)| {
             let file = relative_slash_path(root, path);
             let prepared = postgres.ratchet_native_files.get(path);
+            let reasons = prepared
+                .map(|file| {
+                    copied_columns::resolve_reasons(
+                        file,
+                        rows.keys().map(|&(line, column, _)| (line, column)),
+                    )
+                })
+                .unwrap_or_default();
             rows.into_iter()
-                .map(move |((line, _, key), ddl_visible)| RatchetSqlSite {
-                    file: file.clone(),
-                    analysis_profiles: if ddl_visible {
-                        BTreeSet::new()
-                    } else {
-                        BTreeSet::from([crate::check_ratchet::NATIVE_FULL_PROFILE.to_owned()])
-                    },
-                    line,
-                    fingerprint: crate::check_ratchet::fingerprint([key]),
-                    unproven: false,
-                    exemption: prepared.and_then(|file| file.reasons.get(&line)).cloned(),
+                .map(move |((line, column, key), ddl_visible)| {
+                    let start = prepared.map_or((line, column), |file| {
+                        copied_columns::statement_start(file, (line, column))
+                    });
+                    RatchetSqlSite {
+                        file: file.clone(),
+                        analysis_profiles: if ddl_visible {
+                            BTreeSet::new()
+                        } else {
+                            BTreeSet::from([crate::check_ratchet::NATIVE_FULL_PROFILE.to_owned()])
+                        },
+                        line,
+                        fingerprint: crate::check_ratchet::fingerprint([key]),
+                        unproven: false,
+                        exemption: reasons.get(&start).cloned(),
+                    }
                 })
         })
         .collect()

@@ -46,17 +46,19 @@ fn prepare_handles_empty_tokens_and_sql_comment_exemptions() {
     let empty_fail = prepare("", &[], true);
     assert!(empty_fail.statements.is_empty());
 
-    let source = "-- no-mistakes-unanalyzable: migration syntax\nSELECT FROM ;\nSELECT 1; -- no-mistakes-unanalyzable: inline\n/* -- no-mistakes-unanalyzable: block */\n-- plain comment\n";
+    let source = "-- no-mistakes-unanalyzable: migration syntax\nSELECT FROM ; SELECT FROM ;\nSELECT 1; SELECT FROM ; -- no-mistakes-unanalyzable: inline\n/* -- no-mistakes-unanalyzable: block */\n-- plain comment\n";
     let tokens = no_mistakes_postgres_sql::parse::fingerprint_text::lex_native_with_prefix(source);
     let prepared = prepare(source, &tokens, true);
+    let resolved =
+        copied_columns::resolve_reasons(&prepared, [(2, 1), (2, 15), (3, 11)].into_iter());
     assert_eq!(
-        prepared.reasons.get(&2).map(String::as_str),
+        resolved.get(&(2, 1)).map(String::as_str),
         Some("migration syntax")
     );
-    assert_eq!(prepared.reasons.get(&3).map(String::as_str), Some("inline"));
-    assert!(!prepared.reasons.contains_key(&4));
-    assert!(!prepared.reasons.contains_key(&5));
-    assert!(!prepared.reasons.contains_key(&6));
+    assert_eq!(resolved.get(&(2, 15)), None);
+    assert_eq!(resolved.get(&(3, 1)), None);
+    assert_eq!(resolved.get(&(3, 11)).map(String::as_str), Some("inline"));
+    assert!(!resolved.keys().any(|(line, _)| *line >= 4));
 }
 
 #[test]

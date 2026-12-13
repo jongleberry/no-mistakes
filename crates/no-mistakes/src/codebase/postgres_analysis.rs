@@ -101,6 +101,8 @@ pub(crate) type SqlAdvisoryKey = (
     String,
     (u32, u32),
     String,
+    u8,
+    Vec<String>,
 );
 type DisplayFindingKey = (String, String, usize, String);
 type MergedFindingOwners = crate::fx::FxHashSet<(std::path::PathBuf, usize)>;
@@ -109,7 +111,7 @@ type ConsumedDirectives = std::collections::BTreeSet<
     crate::codebase::rules::disable_directive_audit::ConsumedDisableDirective,
 >;
 
-pub type SqlAdvisoryOwner = (std::path::PathBuf, (u32, u32));
+pub type SqlAdvisoryOwner = (std::path::PathBuf, (u32, u32), Option<u32>);
 type AdvisoryOwners = std::collections::BTreeMap<SqlAdvisoryOwner, String>;
 
 #[derive(Default)]
@@ -118,7 +120,6 @@ pub(crate) struct BaselineSqlEvidence {
     pub(crate) gaps: dashmap::DashMap<std::path::PathBuf, SqlGapSites>,
     pub(crate) offsets:
         dashmap::DashMap<(String, usize, String), std::collections::BTreeSet<String>>,
-    pub(crate) advisories: dashmap::DashMap<SqlAdvisoryKey, std::collections::BTreeSet<String>>,
     pub(crate) advisory_owners: dashmap::DashMap<SqlAdvisoryKey, AdvisoryOwners>,
     pub(crate) native_findings: dashmap::DashMap<DisplayFindingKey, NativeStatementDigests>,
     pub(crate) merged_finding_owners: dashmap::DashMap<DisplayFindingKey, MergedFindingOwners>,
@@ -126,8 +127,7 @@ pub(crate) struct BaselineSqlEvidence {
 pub(crate) type SqlGapSink = Arc<BaselineSqlEvidence>;
 type RatchetSites = fn(&Path, &SourceStore, &CheckFactMap) -> Vec<RatchetSqlSite>;
 type RatchetSqlDigest = fn(&Path, &CheckFactMap, &verdict::SqlObligationVerdict) -> Option<String>;
-type RatchetSqlLineDigest =
-    fn(&Path, &CheckFactMap, usize, Option<(u32, u32)>, Option<usize>) -> Option<String>;
+type RatchetSqlLineDigest = fn(&Path, &CheckFactMap, usize, Option<(u32, u32)>) -> Option<String>;
 
 pub struct Hooks {
     pub ratchet_sites: RatchetSites,

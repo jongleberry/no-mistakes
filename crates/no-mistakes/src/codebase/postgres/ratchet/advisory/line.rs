@@ -7,32 +7,18 @@ pub(crate) fn line_digest(
     facts: &CheckFactMap,
     line: usize,
     span: Option<super::super::Span>,
-    offset: Option<usize>,
 ) -> Option<String> {
     let postgres = facts.postgres();
     let mut parts = BTreeSet::new();
     if let Some(native) = postgres.ratchet_native_files.get(path) {
-        let position: Option<sqlparser::tokenizer::Location> = offset.and_then(|offset| {
-            let fact = postgres
-                .statements
-                .get(path)?
-                .as_ref()
-                .ok()?
-                .iter()
-                .flat_map(|statement| &statement.offset_uses)
-                .nth(offset)?;
-            (fact.line == line).then(|| (fact.line as u64, fact.column as u64).into())
-        });
+        let target = line as u64;
+        let start = native
+            .statements
+            .partition_point(|(range, _)| range.end.line < target);
         parts.extend(
-            native
-                .statements
+            native.statements[start..]
                 .iter()
-                .filter(|(range, _)| {
-                    position.map_or_else(
-                        || range.start.line <= line as u64 && (line as u64) <= range.end.line,
-                        |point| range.start <= point && point < range.end,
-                    )
-                })
+                .take_while(|(range, _)| range.start.line <= target)
                 .map(|(_, digest)| digest.clone()),
         );
     }
@@ -63,6 +49,70 @@ pub(crate) fn line_digest(
         }
     }
     (!parts.is_empty()).then(|| crate::check_ratchet::fingerprint(parts))
+}
+
+pub(super) fn statement_at_cursor<'a>(
+    statements: &'a [(sqlparser::tokenizer::Span, String)],
+    point: sqlparser::tokenizer::Location,
+    cursor: &mut usize,
+    mut visits: Option<&mut usize>,
+) -> Option<&'a (sqlparser::tokenizer::Span, String)> {
+    if statements
+        .get(*cursor)
+        .is_some_and(|(span, _)| point < span.start)
+    {
+        *cursor = statements.partition_point(|(span, _)| {
+            if let Some(count) = visits.as_deref_mut() {
+                *count += 1;
+            }
+            span.end <= point
+        });
+    } else {
+        while let Some((span, _)) = statements.get(*cursor) {
+            if let Some(count) = visits.as_deref_mut() {
+                *count += 1;
+            }
+            if span.end <= point {
+                *cursor += 1;
+            } else {
+                break;
+            }
+        }
+    }
+    let statement = statements.get(*cursor)?;
+    (statement.0.start <= point && point < statement.0.end).then_some(statement)
+}
+
+impl CheckFactMap {
+    pub(super) fn native_statement_at(
+        &self,
+        path: &Path,
+        (line, column): (usize, usize),
+    ) -> Option<&(sqlparser::tokenizer::Span, String)> {
+        let native = self.postgres().ratchet_native_files.get(path)?;
+        let point = (line as u64, column as u64).into();
+        let index = native
+            .statements
+            .partition_point(|(span, _)| span.end <= point);
+        let statement = native.statements.get(index)?;
+        (statement.0.start <= point && point < statement.0.end).then_some(statement)
+    }
+
+    pub(crate) fn record_baseline_native_offset(
+        &self,
+        finding: &crate::codebase::rules::RuleFinding,
+        path: &Path,
+        (line, column): (usize, usize),
+        cursor: &mut usize,
+    ) {
+        let Some(native) = self.postgres().ratchet_native_files.get(path) else {
+            return;
+        };
+        let point = (line as u64, column as u64).into();
+        if let Some((_, digest)) = statement_at_cursor(&native.statements, point, cursor, None) {
+            self.record_baseline_offset_digest(finding, digest.clone());
+        }
+    }
 }
 
 pub(super) fn overlaps(left: super::super::Span, right: super::super::Span) -> bool {

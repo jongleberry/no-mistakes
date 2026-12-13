@@ -13,7 +13,7 @@ type Span = (u32, u32);
 #[derive(Default)]
 pub(crate) struct CallFingerprints {
     pub(super) calls: BTreeMap<Span, String>,
-    pub(super) reasons: BTreeMap<usize, String>,
+    pub(super) reasons: BTreeMap<Span, String>,
 }
 
 pub(crate) fn fingerprints(
@@ -72,12 +72,26 @@ pub(crate) fn fingerprints(
         .iter()
         .filter(|comment| comment.is_line())
         .filter_map(|comment| {
-            let span = comment.content_span();
-            let reason = reason(source.get(span.start as usize..span.end as usize)?)?;
+            let content = comment.content_span();
+            let reason = reason(source.get(content.start as usize..content.end as usize)?)?;
             let line = lines.partition_point(|offset| *offset <= comment.span.end as usize);
             let start = lines[line - 1];
             let leading = source[start..comment.span.start as usize].trim().is_empty();
-            Some((line + usize::from(leading), reason.to_owned()))
+            let call = if leading {
+                let target_start = *lines.get(line)?;
+                let target_end = lines.get(line + 1).copied().unwrap_or(source.len());
+                spans
+                    .range((target_start as u32, 0)..)
+                    .next()
+                    .copied()
+                    .filter(|span| (span.0 as usize) < target_end)?
+            } else {
+                spans
+                    .range((start as u32, 0)..(comment.span.start, 0))
+                    .next_back()
+                    .copied()?
+            };
+            Some((call, reason.to_owned()))
         })
         .collect();
     let calls = crate::ast::with_cached_tokens(path, program, |tokens| {

@@ -1,10 +1,6 @@
 # Shrink-only baseline for no-raw-path-string-outside-platform-crate (#5824).
 # Each entry is `<repo-relative-path> <count>`; entries and counts can only shrink.
 crates/no-mistakes-coverage/src/normalize/clean.rs 1
-crates/no-mistakes-postgres-engine/src/catalog/findings.rs 1
-crates/no-mistakes-postgres-engine/src/catalog/paths.rs 1
-crates/no-mistakes-postgres-engine/src/embedded/scoped_bindings_tests/delayed.rs 1
-crates/no-mistakes-postgres-engine/src/embedded/walk/closed_values/fixture.rs 1
 crates/no-mistakes-postgres-rules/src/column_naming/require.rs 1
 crates/no-mistakes-postgres-rules/src/relational_storage/scan.rs 1
 crates/no-mistakes/src/codebase/postgres/check_analysis/map/sql_locations.rs 1

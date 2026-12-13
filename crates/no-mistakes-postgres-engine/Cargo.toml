@@ -37,6 +37,7 @@ test-instrumentation = [
 anyhow = "1"
 dashmap = "6.2.1"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+no-mistakes-invocation.workspace = true
 no-mistakes-postgres-sql.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-ts-analysis.workspace = true
@@ -54,5 +55,4 @@ sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 
 [dev-dependencies]
 insta = "1.49.0"
-no-mistakes-invocation.workspace = true
 oxc_parser = "0.161.0"

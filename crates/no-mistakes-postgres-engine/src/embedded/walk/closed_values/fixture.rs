@@ -4,9 +4,10 @@ use crate::embedded::{
 use std::path::PathBuf;
 
 fn load(file: &str) -> (PathBuf, String, Vec<EmbeddedSqlCall>) {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-bounded-statements/closed-identifier-correlation/fixture")
-        .join(file);
+    let root = crate::test_support::rule_fixture_root(
+        "postgres-bounded-statements/closed-identifier-correlation",
+    );
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(&root, file);
     let source = std::fs::read_to_string(&path).expect("fixture");
     let options =
         EmbeddedSqlOptions::configured("@example/db", &[]).with_raw_sql_tags(&[TrustedSqlTag {

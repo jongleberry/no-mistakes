@@ -91,7 +91,7 @@ fn relative_delayed_receivers_require_package_projection_and_keep_both_sql_heads
         let root = path.parent().unwrap();
         super::super::project_relative_scoped_facts(&mut facts, &source, Some(root), |_| {
             Some(if inside {
-                root.join("delayed-try-db.mts")
+                no_mistakes_invocation::RepoPath::resolve_os_path(root, "delayed-try-db.mts")
             } else {
                 root.parent().unwrap().join("outside-package.mts")
             })

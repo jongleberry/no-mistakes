@@ -20,5 +20,8 @@ pub fn normalize_catalog_path(raw_path: &str) -> Result<PathBuf> {
 }
 
 pub(super) fn catalog_path(root: &Path, raw_path: &str) -> Result<PathBuf> {
-    Ok(root.join(normalize_catalog_path(raw_path)?))
+    let path = normalize_catalog_path(raw_path)?;
+    Ok(no_mistakes_invocation::RepoPath::resolve_native_path(
+        root, &path,
+    ))
 }

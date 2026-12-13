@@ -189,5 +189,5 @@ impl AllowList {
 }
 
 fn slash_normalize(path: &str) -> String {
-    path.replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_portable_display(path.as_ref())
 }

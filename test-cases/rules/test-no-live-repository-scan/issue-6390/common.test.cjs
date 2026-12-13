@@ -1,0 +1,10 @@
+const disk = require("fs");
+const path = require("path");
+const os = require("os");
+const list = disk.glob;
+const root = disk.mkdtempSync(path.join(os.tmpdir(), "common-"));
+disk.symlinkSync(process.cwd(), path.join(root, "redirect"), "dir");
+disk.globSync("redirect/*.txt", { cwd: root });
+disk.globSync("*.txt", { cwd: root });
+list(["fixtures/*.txt"], () => {});
+list(["src/*.txt"], () => {});

@@ -4,6 +4,8 @@ rules:
     options:
       roots:
         - file: scan.test.mjs
+        - file: aliases.test.ts
+        - file: common.test.cjs
       runtimeAssets:
         - root: assets
           reason: shipped data

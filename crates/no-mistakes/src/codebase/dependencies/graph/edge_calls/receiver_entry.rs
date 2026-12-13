@@ -21,6 +21,28 @@ impl CallableFileIndex {
                 .is_some_and(|methods| methods.contains(caller))
     }
 
+    // Any instance method on the receiver can enter a base method via super.
+    // Use class identity so a sibling or a static method cannot lend evidence.
+    fn index_super_delegations(&mut self, file: &TsFileFacts) {
+        if !self.has_receiver_targets() {
+            return;
+        }
+        for call in &file.function_calls {
+            let Some(method) = call.callee.strip_prefix("super.") else {
+                continue;
+            };
+            let Some((class, false, _)) =
+                self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
+            else {
+                continue;
+            };
+            if call.invocation == InvocationKind::Call {
+                let id = class.class_id;
+                self.super_delegations.entry(id).or_default().insert(method.to_owned());
+            }
+        }
+    }
+
     fn exclusive_child(&self, owner: &ClassBindingTarget) -> Option<&ClassBindingTarget> {
         let receivers = owner.receiver.as_deref().filter(|r| r.exclusive)?;
         let (scope, name) = receivers.bindings.first()?;

@@ -2,7 +2,8 @@
 struct ConstructedReceivers {
     bindings: Vec<(usize, String)>,
     exclusive: bool,
-    has_unknown: bool,
+    exported: bool,
+    open_children: Vec<String>,
 }
 
 // An extends transition is synthetic and cannot itself prove instantiation.
@@ -19,7 +20,8 @@ fn constructed_receivers(
     let mut children: FxHashMap<_, Vec<_>> = fx_map();
     let mut parents = fx_map();
     let mut constructed = fx_map();
-    let mut open = exported_receiver_classes(file, bindings, classes, aliases);
+    let exported = exported_receiver_classes(file, bindings, classes, aliases);
+    let mut open = exported.clone();
     if open.is_empty() && file.abstract_classes.is_empty() {
         return fx_map();
     }
@@ -46,6 +48,16 @@ fn constructed_receivers(
     while let Some(child) = pending.pop() {
         if let Some(parent) = parents.get(&child).copied().filter(|id| open.insert(*id)) {
             pending.push(parent);
+        }
+    }
+    // A named class expression can have a display name different from its
+    // module binding (notably a parenthesized default export).
+    let mut open_children: FxHashMap<_, Vec<_>> = fx_map();
+    for (scope, name, id) in &file.callable_bindings {
+        if *scope == 0 && open.contains(id) {
+            if let Some(&parent) = parents.get(id) {
+                open_children.entry(parent).or_default().push(name.clone());
+            }
         }
     }
     // A named extends clause records the heritage reference on the child
@@ -83,7 +95,8 @@ fn constructed_receivers(
                 ConstructedReceivers {
                     bindings,
                     exclusive,
-                    has_unknown,
+                    exported: exported.contains(base),
+                    open_children: open_children.remove(base).unwrap_or_default(),
                 },
             ))
         })
@@ -104,28 +117,6 @@ impl CallableFileIndex {
             return None;
         }
         self.instance_member_id(child, member).map(|_| child)
-    }
-
-    // Any instance method on the receiver can enter a base method via super.
-    // Use class identity so a sibling or a static method cannot lend evidence.
-    fn index_super_delegations(&mut self, file: &TsFileFacts) {
-        if !self.has_receiver_targets() {
-            return;
-        }
-        for call in &file.function_calls {
-            let Some(method) = call.callee.strip_prefix("super.") else {
-                continue;
-            };
-            let Some((class, false, _)) =
-                self.enclosing_this_class(call.caller.as_deref(), call.caller_id)
-            else {
-                continue;
-            };
-            if call.invocation == InvocationKind::Call {
-                let id = class.class_id;
-                self.super_delegations.entry(id).or_default().insert(method.to_owned());
-            }
-        }
     }
 
     // An open hierarchy keeps its lexical edge as well as known constructed
@@ -175,7 +166,8 @@ impl CallableFileIndex {
                 node: Some(node),
             });
         }
-        if receivers.has_unknown || !known.is_empty() {
+        let has_unknown = self.open_receiver_enters(owner, caller);
+        if has_unknown || !known.is_empty() {
             known.push(ResolvedCallCandidate {
                 target: KnownCallTarget::RepositoryFunction {
                     file: file.clone(),
@@ -184,7 +176,7 @@ impl CallableFileIndex {
                 node: site.target_node.take(),
             });
             site.target = ResolvedCallTarget::Alternatives(
-                ResolvedCallAlternatives::new(known, receivers.has_unknown).into(),
+                ResolvedCallAlternatives::new(known, has_unknown).into(),
             );
         }
     }

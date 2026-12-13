@@ -13,6 +13,24 @@ assertion_line: 189
       "react": [],
       "rules": [
         {
+          "file": "src/abstract.ts",
+          "import": "this.publish",
+          "line": 5,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/abstract.ts",
+          "import": "this.send",
+          "line": 9,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "start() { return withTx(async () => this.send()) }",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/aliases.ts",
           "import": "<unknown>.push",
           "line": 12,
@@ -51,10 +69,37 @@ assertion_line: 189
         {
           "file": "src/aliases.ts",
           "import": "this.items",
+          "line": 17,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.items().push('receipt')) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/aliases.ts",
+          "import": "this.items",
           "line": 5,
           "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "run() { return withTx(async () => this.items().push('receipt')) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/anonymous.ts",
+          "import": "this.publish",
+          "line": 5,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/anonymous.ts",
+          "import": "this.send",
+          "line": 10,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "start() { return withTx(async () => this.send()) }",
           "target": "unanalyzable"
         },
         {
@@ -145,6 +190,60 @@ assertion_line: 189
           "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "run() { return withTx(async () => this.items().push('receipt')) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overrides.ts",
+          "import": "this.publish",
+          "line": 14,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overrides.ts",
+          "import": "this.publish",
+          "line": 22,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overrides.ts",
+          "import": "this.publish",
+          "line": 43,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overrides.ts",
+          "import": "this.publish",
+          "line": 52,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped.mjs",
+          "import": "this.publish",
+          "line": 5,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "run() { return withTx(async () => this.publish()) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/wrapped.mjs",
+          "import": "this.send",
+          "line": 9,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "start() { return withTx(async () => this.send()) }",
           "target": "unanalyzable"
         }
       ],

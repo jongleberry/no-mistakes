@@ -11,7 +11,7 @@ fn walk_default_expression<'a>(
         return;
     }
     if let Some(class) = parenthesized_default_class(&export.declaration) {
-        walk_default_class_with_scope(collector, class);
+        walk_default_class_with_scope(collector, class, true);
         return;
     }
     if default_expression_creates_own_scope(&export.declaration) {
@@ -166,40 +166,26 @@ fn walk_default_function_with_scope<'a>(
 }
 
 fn walk_default_class_declaration<'a>(collector: &mut ImportCollector, class: &Class<'a>) {
-    let class_id = CallableId(class.span.start);
-    let scope = class
-        .id
-        .as_ref()
-        .map_or_else(|| "default".to_string(), |id| id.name.to_string());
-    // Named `export default class Service` binds in the enclosing module
-    // scope. Record it before walk_class_with_scoped_methods pushes the
-    // class lexical scope, or `new Service()` is treated as unknown.
-    if class.id.is_some() {
-        collector.record_callable_binding_id(&scope, class_id);
-    }
-    walk_exported_default_class(collector, class, class_id, scope);
+    walk_default_class_with_scope(collector, class, false);
 }
 
-fn walk_default_class_with_scope<'a>(collector: &mut ImportCollector, class: &Class<'a>) {
-    let class_id = CallableId(class.span.start);
-    let scope = class
-        .id
-        .as_ref()
-        .map_or_else(|| "default".to_string(), |id| id.name.to_string());
-    // Export resolution uses a synthetic default spelling for this class.
-    collector.record_callable_binding_id("default", class_id);
-    if scope != "default" {
-        collector.push_callable_alias("default".to_string(), scope.clone(), class.span.start);
-    }
-    walk_exported_default_class(collector, class, class_id, scope);
-}
-
-fn walk_exported_default_class<'a>(
+fn walk_default_class_with_scope<'a>(
     collector: &mut ImportCollector,
     class: &Class<'a>,
-    class_id: CallableId,
-    scope: String,
+    expression: bool,
 ) {
+    let class_id = CallableId(class.span.start);
+    let scope = class
+        .id
+        .as_ref()
+        .map_or_else(|| "default".to_string(), |id| id.name.to_string());
+    // Named declarations bind their name in the enclosing scope. Anonymous
+    // declarations and class expressions use the synthetic export binding.
+    let binding = if expression { "default" } else { &scope };
+    collector.record_callable_binding_id(binding, class_id);
+    if expression && scope != "default" {
+        collector.push_callable_alias("default".to_string(), scope.clone(), class.span.start);
+    }
     collector.callable_scope_ids.insert((class_id, scope.clone()));
     let decorated_members = record_class_member_calls(collector, Some(&scope), class_id, class);
     record_class_base_construction(collector, &scope, class_id, class);

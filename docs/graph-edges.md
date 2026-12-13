@@ -39,7 +39,10 @@ non-exported abstract class has a single non-exported direct subclass with
 no descendants and an explicit construction. Concrete classes retain their
 own implementation even when only one local child is constructed. Exporting
 a subclass can expose inherited calls on a non-exported base unless a private
-constructor prevents further subclassing. In open hierarchies the graph
+constructor prevents further subclassing. A subclass that replaces a method
+without delegating to it hides that path. A sibling that inherits the method
+or calls it through `super` keeps its own path open. Anonymous default classes
+use their default export binding. In open hierarchies the graph
 keeps the lexical target alongside known direct overrides. When another
 subclass could supply an override, the call site also records an unknown
 target. TypeScript private methods keep their declared target because a

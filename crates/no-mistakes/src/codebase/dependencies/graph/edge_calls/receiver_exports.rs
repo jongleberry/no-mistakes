@@ -37,4 +37,35 @@ impl CallableFileIndex {
             .values()
             .any(|scope| scope.values().any(|class| class.receiver.is_some()))
     }
+
+    // A descendant exposes only the methods it can inherit or delegate to.
+    // Follow each branch separately so a sibling cannot restore a hidden path.
+    fn open_receiver_enters(&self, owner: &ClassBindingTarget, caller: &str) -> bool {
+        let Some(root) = owner.receiver.as_deref() else {
+            return false;
+        };
+        if root.exported || root.open_children.is_empty() {
+            return root.exported;
+        }
+        let mut pending = vec![owner];
+        let mut visited = fx_set();
+        while let Some(base) = pending.pop() {
+            let Some(receivers) = base.receiver.as_deref() else {
+                continue;
+            };
+            if receivers.exported {
+                return true;
+            }
+            for name in &receivers.open_children {
+                let Some(child) = scoped_name(&self.class_bindings, 0, name) else {
+                    return true;
+                };
+                if visited.insert(child.class_id) && self.can_enter_base_method(base, child, caller)
+                {
+                    pending.push(child);
+                }
+            }
+        }
+        false
+    }
 }

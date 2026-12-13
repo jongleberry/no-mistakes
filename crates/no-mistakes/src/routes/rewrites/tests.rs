@@ -406,3 +406,37 @@ fn contained_preserved_catchall_and_optional_server_patterns() {
         &["api", "team", ":version?", "profiles", ":id?"]
     ));
 }
+
+#[test]
+fn expand_narrows_catchall_source_for_single_segment_target() {
+    use crate::codebase::ts_routes::matcher;
+
+    let single = PathBuf::from("/app/users/[id]/page.tsx");
+    let catchall = PathBuf::from("/app/users/[...rest]/page.tsx");
+    let routes = vec![
+        Route {
+            file: single.clone(),
+            pattern: "/users/:id".to_string(),
+        },
+        Route {
+            file: catchall.clone(),
+            pattern: "/users/*".to_string(),
+        },
+    ];
+    let rewrites = vec![RewriteRule {
+        source: "/legacy/:rest+".to_string(),
+        destination: "/users/:rest+".to_string(),
+    }];
+    let virtual_routes = expand_rewrites(&rewrites, &routes);
+    let matched_files = |url: &str| -> Vec<PathBuf> {
+        virtual_routes
+            .iter()
+            .filter(|route| matcher::matches(url, &route.pattern))
+            .map(|route| route.file.clone())
+            .collect()
+    };
+    assert!(matched_files("/legacy/42").contains(&single));
+    assert!(matched_files("/legacy/42").contains(&catchall));
+    assert!(!matched_files("/legacy/42/orders").contains(&single));
+    assert!(matched_files("/legacy/42/orders").contains(&catchall));
+}

@@ -114,7 +114,7 @@ pub fn expand_rewrites(rewrites: &[RewriteRule], real_routes: &[Route]) -> Vec<R
             if destination_contained_by_route(&dest_segs, &route_segs) {
                 virtual_routes.push(Route {
                     file: real.file.clone(),
-                    pattern: norm_source.clone(),
+                    pattern: virtual_source_pattern(&norm_source, &dest_segs, &route_segs),
                 });
             }
         }
@@ -123,6 +123,18 @@ pub fn expand_rewrites(rewrites: &[RewriteRule], real_routes: &[Route]) -> Vec<R
     virtual_routes.sort_by(|a, b| a.pattern.cmp(&b.pattern).then_with(|| a.file.cmp(&b.file)));
     virtual_routes.dedup_by(|a, b| a.pattern == b.pattern && a.file == b.file);
     virtual_routes
+}
+
+fn virtual_source_pattern(norm_source: &str, dest_segs: &[&str], route_segs: &[&str]) -> String {
+    let single_segment_target = route_segs
+        .last()
+        .is_some_and(|segment| segment.starts_with(':') && !segment.ends_with(['*', '+']));
+    if dest_segs.last() == Some(&"*") && single_segment_target {
+        if let Some(prefix) = norm_source.strip_suffix("/*") {
+            return format!("{prefix}/:param");
+        }
+    }
+    norm_source.to_string()
 }
 
 pub fn expand_rewrites_as_tuples(

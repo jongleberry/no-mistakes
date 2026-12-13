@@ -276,3 +276,22 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     assert_eq!(incomplete[0]["consumer"], RULE);
     assert_eq!(incomplete[0]["file"], "src/order-lines.ts");
 }
+
+#[test]
+fn postgres_held_client_captured_write_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "captured-write");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_captured_write",
+        &[(
+            "captured_write",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let rules = reports["captured_write"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(rules.len(), 4);
+}

@@ -85,13 +85,20 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
                 .parameters
                 .iter()
                 .find(|p| p.owner == guard.owner && p.name == guard.name);
+            let written_at = match param {
+                Some(parameter) => parameter.invalidated_at,
+                None => flow
+                    .held_client
+                    .capture_writes
+                    .get(&guard.owner)
+                    .and_then(|writes| writes.get(guard.name.as_str()))
+                    .copied(),
+            };
             if flow
                 .bindings
                 .iter()
                 .any(|b| b.owner == Some(guard.owner) && b.name == guard.name)
-                || param
-                    .and_then(|p| p.invalidated_at)
-                    .is_some_and(|at| at < guard.last_release)
+                || written_at.is_some_and(|at| at < guard.last_release)
             {
                 return None;
             }

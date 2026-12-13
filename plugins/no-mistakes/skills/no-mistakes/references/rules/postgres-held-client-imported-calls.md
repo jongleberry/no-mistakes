@@ -33,6 +33,11 @@ report only a straight-line checkout in one statement list. Enable
 
 ## What it catches
 
+A helper that replaces a captured client before calling `release()` releases
+the replacement. The original checkout still counts as held during later
+pool or external calls. Reassigning the variable after release leaves the
+original checkout closed.
+
 While a client from a pool may still be checked out — inside a configured
 `transactionHelpers` callback, or after `const client = await pool.connect()`
 until every path has released that client — the rule reports a direct

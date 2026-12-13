@@ -1,0 +1,75 @@
+import { pool } from "./db";
+
+export async function replaced(replacement, url) {
+  let client = await pool.connect();
+  async function finish() {
+    client = replacement;
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function released(replacement, url) {
+  let client = await pool.connect();
+  async function finish() {
+    client.release();
+    client = replacement;
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function changed(flag, other) {
+  let client = await pool.connect();
+  async function finish() {
+    if (flag) client = other;
+    client.release();
+    await pool.query("select 1");
+  }
+  await finish();
+}
+
+export async function unrelated(other, url) {
+  let client = await pool.connect();
+  function replace() {
+    client = other;
+  }
+  async function finish() {
+    client.label = "done";
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function passed(other, url) {
+  const client = await pool.connect();
+  async function finish(value) {
+    value = other;
+    value.release();
+    await fetch(url);
+  }
+  await finish(client);
+}
+
+export async function destructured(other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    [client] = other;
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function aliasAfter(url, other) {
+  let client = await pool.connect();
+  async function finish() {
+    client.release();
+    client = other;
+    client = null;
+    await fetch(url);
+  }
+  await finish();
+}

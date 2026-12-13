@@ -32,6 +32,8 @@ pub struct HeldClosureGuard {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldClientFacts {
     pub enabled: bool,
+    /// Earliest direct write to an outer binding by each helper.
+    pub capture_writes: FxHashMap<CallableId, FxHashMap<String, u32>>,
     pub reassigned: FxHashSet<CallableId>,
     pub array_receivers: FxHashSet<(u32, u32)>,
     pub first_suspension: FxHashMap<CallableId, u32>,
@@ -49,6 +51,27 @@ pub struct HeldClientFacts {
 }
 
 impl ImportCollector {
+    pub(super) fn note_held_capture_write(&mut self, depth: usize, name: &str, offset: u32) {
+        // Parameters and local declarations belong to the current function.
+        // Parameter invalidation already accounts for their argument mapping.
+        if depth >= self.var_scope_stack.last().copied().unwrap_or(0) {
+            return;
+        }
+        if let Some(owner) = self.current_function_id() {
+            let writes = self
+                .value_flow
+                .held_client
+                .capture_writes
+                .entry(owner)
+                .or_default();
+            if let Some(first) = writes.get_mut(name) {
+                *first = (*first).min(offset);
+            } else {
+                writes.insert(name.to_owned(), offset);
+            }
+        }
+    }
+
     pub(super) fn note_held_client_binding(
         &mut self,
         pattern: &BindingPattern<'_>,

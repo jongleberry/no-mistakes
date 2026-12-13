@@ -179,6 +179,12 @@ impl ImportCollector {
             }
             return;
         };
+        if self.value_flow.held_client.enabled
+            && binding_name == name
+            && path.is_none_or(|p| p.is_empty())
+        {
+            self.note_held_capture_write(lexical_scope_depth, name, offset);
+        }
         self.insert_reassigned_callable_at(binding_scope, name.to_string());
         self.invalidate_value_write_with_path(binding_scope, name, offset, path, completed_at);
         if let Some(index) = self.callable_alias_index_at(binding_scope, name) {

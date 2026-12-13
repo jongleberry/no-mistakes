@@ -82,8 +82,16 @@ impl MemberPaths<'_, '_> {
             } else {
                 format!("{prefix}.{key}")
             };
+            let forwarded = origin.param.is_some() && !origin.inexact_components;
             self.members.push((self.index, key_path.clone(), origin));
             if let Some(value) = projector.member_initializer(expression, &key, depth + 1) {
+                if forwarded && projector.forwarded_glob(value, 0) {
+                    self.out.literal_path_args.insert((
+                        self.offset,
+                        self.index,
+                        Some(key_path.clone()),
+                    ));
+                }
                 if self.index == 1 && key_path == "cwd" && literal_child(projector, value) {
                     self.out.literal_child_cwds.insert(self.offset);
                 }

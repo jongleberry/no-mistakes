@@ -77,13 +77,17 @@ can accept a relative fixture pattern from every known caller. A native
 `join("scratch", "..", "fixtures", "*.json")` normalizes to `fixtures/*.json`.
 Raw parent steps and patterns that leave the fixture directory still report.
 
-When forwarding a glob pattern to another helper for Node, `glob`, or
-`fast-glob`, pass the parameter unchanged or use native
-`join(base, "data", "*.json")`. The first argument must be the plain parameter.
-Use only relative string literals after it, without braces, character classes,
-parent steps or other unsupported glob syntax. Even with an owned temporary
-base, `resolve(base, "*.json")`, `join(base, NAME)` for a constant `NAME`,
-and `join(base!, "*.json")` now produce advisories. These can fail a run
+For Node, `glob`, and `fast-glob`, a helper can forward an owned base unchanged
+or extend it with native `join` or `resolve`. For example, when every caller
+supplies an owned temporary directory, `path.resolve(base, "*.json")` and
+`join(base, NAME)` with `const NAME = "data"` stay bounded. The same proof
+applies to `join(base!, "*.json")`, an immutable alias of the result,
+and an options property such as `scan({ pattern: join(base, "*.json") })`.
+
+Each suffix must be a known relative string. A runtime child such as
+`join(base, process.argv[2], "*.json")` can redirect the scan. Use a fixed
+child and avoid braces, character classes, parent steps and other unsupported
+glob syntax. An unproven suffix produces an advisory that can fail a run
 under `baselineRatchet`.
 
 A local function named `dirname` cannot prove a fixture boundary. A native

@@ -171,28 +171,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/suffix.test.ts",
           "import": "globSync",
-          "line": 7,
-          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/suffix.test.ts:12 passes `resolve(base, \"*.json\")`, a transformed parameter whose glob suffix cannot be verified. Fix: pass the parameter unchanged or use native `join(base, \"*.json\")` with a plain parameter and only relative string literals. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "line": 23,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/suffix.test.ts:32 passes `join(base, child, \"*.json\")`, a transformed parameter whose glob suffix cannot be verified. Fix: pass the parameter unchanged or use native `join` or `resolve` with a plain parameter and verified relative strings such as `join(base, \"*.json\")`. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
-          "sourceLine": "const resolved = (pattern: string) => globSync(pattern);",
+          "sourceLine": "const byInput = (pattern: string) => globSync(pattern);",
           "target": "unresolved root"
         },
         {
           "file": "tests/suffix.test.ts",
           "import": "globSync",
-          "line": 8,
-          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/suffix.test.ts:13 passes `join(base, name)`, a transformed parameter whose glob suffix cannot be verified. Fix: pass the parameter unchanged or use native `join(base, \"*.json\")` with a plain parameter and only relative string literals. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "line": 24,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/suffix.test.ts:33 passes `join(base, unsafeChild)`, a glob whose syntax can escape its base, as property `pattern`. Fix: remove braces, character classes, `..` and other unsupported glob syntax from the suffix. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
-          "sourceLine": "const named = (pattern: string) => globSync(pattern);",
+          "sourceLine": "const byUnsafeProperty = ({ pattern }: { pattern: string }) => globSync(pattern);",
           "target": "unresolved root"
         },
         {
           "file": "tests/suffix.test.ts",
           "import": "globSync",
-          "line": 9,
-          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/suffix.test.ts:14 passes `join(base!, \"*.json\")`, a transformed parameter whose glob suffix cannot be verified. Fix: pass the parameter unchanged or use native `join(base, \"*.json\")` with a plain parameter and only relative string literals. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "line": 25,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/suffix.test.ts:35 passes `escape`, a glob whose syntax can escape its base. Fix: remove braces, character classes, `..` and other unsupported glob syntax from the suffix. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
-          "sourceLine": "const asserted = (pattern: string) => globSync(pattern);",
+          "sourceLine": "const byUnsafeAlias = (pattern: string) => globSync(pattern);",
           "target": "unresolved root"
         }
       ],

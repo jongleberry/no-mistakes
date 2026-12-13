@@ -102,14 +102,20 @@ pub(super) fn argument_paths<'a>(
                 .arguments
                 .get(index)
                 .and_then(Argument::as_expression)
-                .is_some_and(|value| literal_path(projector, value, origin.param.is_some()))
+                .is_some_and(|value| {
+                    if origin.param.is_some() {
+                        projector.forwarded_glob(value, 0)
+                    } else {
+                        literal_path(value)
+                    }
+                })
             && call
                 .arguments
                 .iter()
                 .take(index)
                 .all(|arg| arg.as_expression().is_some())
         {
-            out.literal_path_args.insert((call.span.start, index));
+            out.literal_path_args.insert((call.span.start, index, None));
         }
         if kept(&origin) {
             paths.push((index, origin));
@@ -154,11 +160,7 @@ pub(super) fn test_callback(call: &CallExpression<'_>) -> Option<(u32, u32)> {
 
 // Exact join projection already checks the Node binding. Restrict its inputs
 // to strings so a projected getter cannot stand in for an unawaited Promise.
-fn literal_path<'a>(
-    projector: &mut Projector<'a, '_>,
-    expression: &Expression<'a>,
-    forwarded: bool,
-) -> bool {
+fn literal_path(expression: &Expression<'_>) -> bool {
     match expression.get_inner_expression() {
         Expression::StringLiteral(_) => true,
         Expression::CallExpression(call) => {
@@ -167,23 +169,10 @@ fn literal_path<'a>(
                 Expression::StaticMemberExpression(member) => member.property.name == "join",
                 _ => false,
             };
-            let mut parts = call.arguments.iter();
-            if forwarded
-                && !matches!(parts.next().and_then(Argument::as_expression),
-                Some(Expression::Identifier(id)) if projector.param_origin(id).is_some())
-            {
-                return false;
-            }
-            join && parts.all(|arg| {
-                let Some(Expression::StringLiteral(text)) = arg.as_expression() else {
-                    return false;
-                };
-                let value = crate::ast::js_literal(text);
-                !forwarded
-                    || (!value.starts_with('/')
-                        && !value.contains(':')
-                        && PathOrigin::is_simple_glob(&value))
-            })
+            join && call
+                .arguments
+                .iter()
+                .all(|arg| matches!(arg.as_expression(), Some(Expression::StringLiteral(_))))
         }
         _ => false,
     }

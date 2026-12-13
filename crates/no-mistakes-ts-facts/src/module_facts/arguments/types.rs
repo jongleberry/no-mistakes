@@ -156,7 +156,7 @@ pub struct PathProvenance {
     pub resolved_import_spans: Vec<(u32, u32)>,
     /// Diagnostic text and locations for positional arguments and direct literal properties.
     pub arg_text: FxHashMap<u32, Vec<ArgumentText>>,
-    pub literal_path_args: crate::fx::FxHashSet<(u32, usize)>,
+    pub literal_path_args: crate::fx::FxHashSet<(u32, usize, Option<String>)>,
     pub arg_unproven: FxHashMap<u32, Vec<(usize, PathOrigin)>>,
     /// Imports and references that can make a callee's callers unknowable.
     pub route_sites: Vec<RouteSite>,

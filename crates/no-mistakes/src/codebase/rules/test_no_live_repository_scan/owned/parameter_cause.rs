@@ -176,7 +176,7 @@ fn fixture_pattern(
     let Some(path) = facts
         .get_ts_facts(&caller.file)
         .and_then(super::path_provenance)
-        .filter(|p| p.literal_path_args.contains(&(caller.offset, index)))
+        .filter(|p| p.literal_path_args.contains(&(caller.offset, index, None)))
         .and_then(|p| super::parameters::unproven_argument(p, caller.offset, index))
     else {
         return false;

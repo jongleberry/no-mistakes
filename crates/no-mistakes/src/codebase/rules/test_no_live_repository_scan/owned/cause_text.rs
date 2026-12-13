@@ -65,7 +65,7 @@ pub(super) fn fix(kind: CauseKind) -> &'static str {
     match kind {
         CauseKind::ModulePattern => super::super::super::provenance::GLOB_FIX,
         CauseKind::GlobSyntax => "remove braces, character classes, `..` and other unsupported glob syntax from the suffix",
-        CauseKind::GlobSuffix => r#"pass the parameter unchanged or use native `join(base, "*.json")` with a plain parameter and only relative string literals"#,
+        CauseKind::GlobSuffix => r#"pass the parameter unchanged or use native `join` or `resolve` with a plain parameter and verified relative strings such as `join(base, "*.json")`"#,
         CauseKind::LivePath | CauseKind::OmittedArgument | CauseKind::UnprovenVariable => {
             "pass a const fixture path or an owned mkdtemp root from that caller"
         }

@@ -15,3 +15,23 @@ const forward = (base: string) => {
   literalChild(join(base, "data", "*.json"));
 };
 forward(root);
+
+import * as path from "node:path";
+const byPath = (pattern: string) => globSync(pattern);
+const byProperty = ({ pattern }: { pattern: string }) => globSync(pattern);
+const byAlias = (pattern: string) => globSync(pattern);
+const byInput = (pattern: string) => globSync(pattern);
+const byUnsafeProperty = ({ pattern }: { pattern: string }) => globSync(pattern);
+const byUnsafeAlias = (pattern: string) => globSync(pattern);
+const unsafeChild = "{../src,ok}";
+const more = (base: string, child: string) => {
+  byPath(path.resolve(base, "*.json"));
+  byProperty({ pattern: join(base, "*.json") });
+  const pattern = join(base, "*.json");
+  byAlias(pattern);
+  byInput(join(base, child, "*.json"));
+  byUnsafeProperty({ pattern: join(base, unsafeChild) });
+  const escape = join(base, unsafeChild);
+  byUnsafeAlias(escape);
+};
+more(root, process.argv[2]);

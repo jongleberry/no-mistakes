@@ -82,6 +82,14 @@ impl VisiblePathSnapshot {
                 && contains_path(&view.visited_dirs, &normalize_discovery_path(child)))
     }
 
+    #[doc(hidden)]
+    pub fn has_visited_dir(&self, dir: &Path) -> bool {
+        contains_path(
+            &self.request_view.visited_dirs,
+            &normalize_discovery_path(dir),
+        )
+    }
+
     fn cached_scope_root(&self, root: &Path) -> PathBuf {
         let mut scopes = self
             .scope_roots

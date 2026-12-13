@@ -9,7 +9,11 @@ impl AnalyzeProjectContext {
     }
 
     fn prepare_with_cache(options: &AnalyzeProjectOptions) -> Result<Self> {
-        if options.reports.iter().all(|request| super::is_artifact_report(&request.report_type)) {
+        if options
+            .reports
+            .iter()
+            .all(|request| super::is_artifact_report(&request.report_type))
+        {
             return Ok(Self {
                 scopes: HashMap::new(),
                 scope_aliases: HashMap::new(),
@@ -19,8 +23,9 @@ impl AnalyzeProjectContext {
         // N-API workers normally have no observer, so this remains a
         // zero-instrumentation session. In-process benchmark/test callers may
         // explicitly scope one without changing the structured response.
-        let session =
-            no_mistakes::codebase::analysis_session::AnalysisSession::new(no_mistakes::diagnostics::current());
+        let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(
+            no_mistakes::diagnostics::current(),
+        );
         let master_snapshot = std::sync::Arc::new(
             no_mistakes::codebase::ts_source::VisiblePathSnapshot::new_observed(
                 &master_root,
@@ -33,12 +38,16 @@ impl AnalyzeProjectContext {
             EffectiveScopeKey,
             (EffectiveScope, Vec<AnalyzeReportRequest>),
         >::new();
-        for request in options.reports.iter().filter(|request| !super::is_artifact_report(&request.report_type)) {
+        for request in options
+            .reports
+            .iter()
+            .filter(|request| !super::is_artifact_report(&request.report_type))
+        {
             let raw = effective_scope(request, options)?;
             let visible_paths = visible_by_root
                 .entry(raw.root.clone())
                 .or_insert_with(|| {
-                    if raw.root.starts_with(&master_root) {
+                    if shares_batch_ignore_scope(&master_root, &raw.root, &master_snapshot) {
                         master_snapshot.clone()
                     } else {
                         std::sync::Arc::new(
@@ -98,11 +107,12 @@ impl AnalyzeProjectContext {
             .iter()
             .flat_map(|(_, scope)| scope.fact_requests())
             .collect();
-        let mut collected = no_mistakes::codebase::check_facts::collect_check_fact_batch_with_session(
-            &session,
-            fact_requests,
-        )
-        .into_iter();
+        let mut collected =
+            no_mistakes::codebase::check_facts::collect_check_fact_batch_with_session(
+                &session,
+                fact_requests,
+            )
+            .into_iter();
         let mut scopes = HashMap::new();
         for (key, plan) in scope_plans {
             let facts = collected.next().expect("primary scope facts are collected");
@@ -129,5 +139,36 @@ impl AnalyzeProjectContext {
             scope_aliases,
         })
     }
+}
 
+fn shares_batch_ignore_scope(
+    master_root: &std::path::Path,
+    report_root: &std::path::Path,
+    master_snapshot: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
+) -> bool {
+    if report_root == master_root {
+        return true;
+    }
+    if !report_root.starts_with(master_root) {
+        return false;
+    }
+    if master_snapshot.git_index_available_for(master_root) {
+        return true;
+    }
+    if !master_snapshot.has_visited_dir(report_root) {
+        return false;
+    }
+    // Standalone non-Git discovery sets `parents(false)`, so ignore files on
+    // ancestors between `master_root` and `report_root` do not apply to a
+    // report rooted at `report_root`.
+    report_root
+        .ancestors()
+        .skip(1)
+        .take_while(|dir| dir.starts_with(master_root))
+        .all(|dir| !has_local_ignore_file(dir))
+}
+
+fn has_local_ignore_file(dir: &std::path::Path) -> bool {
+    no_mistakes_invocation::RepoPath::resolve_os_path(dir, ".gitignore").exists()
+        || no_mistakes_invocation::RepoPath::resolve_os_path(dir, ".ignore").exists()
 }

@@ -198,6 +198,16 @@ fn fixture_boundaries_and_promise_exports() {
 }
 
 #[test]
+fn glob_temp_links_and_callback_options() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6390", "");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6390",
+        &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn glob_owned_literal_child() {
     let root =
         crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6351", "");

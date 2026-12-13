@@ -83,6 +83,15 @@ pub(super) fn collect(
                 }
                 consumers::from_call(&mut projector, call, &mut result);
                 if callee_root(&call.callee).is_some() && !call_args::rebinds_callee(&call.callee) {
+                    if let [_, callback] = call.arguments.as_slice() {
+                        if callback
+                            .as_expression()
+                            .and_then(|expr| concurrent::callback_span(semantic, expr))
+                            .is_some()
+                        {
+                            result.second_arg_callbacks.insert(call.span.start);
+                        }
+                    }
                     let (members, texts) =
                         member_paths::collect(&mut projector, call, &source, &mut result);
                     if !members.is_empty() {

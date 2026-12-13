@@ -9,6 +9,7 @@ pub(super) fn detail(cause: &Cause, root: &Path) -> String {
     let property = cause.property.as_deref();
     match cause.kind {
         CauseKind::ModulePattern => format!("{place} uses module directory `{expr}` as glob syntax, which can match sibling directories"),
+        CauseKind::LinkedDirectory => format!("{place} supplies a temporary directory whose symlink the glob can follow outside the tree"),
         CauseKind::LivePath => passed(&place, expr, "a live path", property),
         CauseKind::OmittedArgument => format!("{place} omits the root argument"),
         CauseKind::UnprovenVariable => passed(&place, expr, "an unproven variable", property),
@@ -63,6 +64,7 @@ pub(super) fn detail(cause: &Cause, root: &Path) -> String {
 
 pub(super) fn fix(kind: CauseKind) -> &'static str {
     match kind {
+        CauseKind::LinkedDirectory => "disable symlink following or supply a clean directory",
         CauseKind::ModulePattern => super::super::super::provenance::GLOB_FIX,
         CauseKind::GlobSyntax => "remove braces, character classes, `..` and other unsupported glob syntax from the suffix",
         CauseKind::GlobSuffix => r#"pass the parameter unchanged or use native `join` or `resolve` with a plain parameter and verified relative strings such as `join(base, "*.json")`"#,

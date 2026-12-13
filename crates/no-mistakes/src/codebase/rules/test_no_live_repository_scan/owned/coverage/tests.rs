@@ -104,6 +104,7 @@ fn restore_debug(previous: Option<std::ffi::OsString>) {
 
 pub(super) fn assemble(fixture: Fixture<'_>) -> Owners<'_> {
     Owners {
+        links: Default::default(),
         root: "/repo".into(),
         env_entries: std::cell::RefCell::new(crate::fx::FxHashMap::default()),
         related_files_cache: std::cell::RefCell::new(crate::fx::FxHashMap::default()),

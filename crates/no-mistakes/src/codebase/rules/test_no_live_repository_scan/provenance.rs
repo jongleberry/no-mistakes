@@ -9,6 +9,9 @@ pub(super) fn scan_origin<'a>(
 ) -> Option<&'a PathOrigin> {
     let arguments = super::super::call_policy::call_argument_values(facts, site.offset)?;
     let origin = arguments.path.as_ref()?;
+    if super::enumerators::node_callback_glob(site, facts) && arguments.spread_from.is_none() {
+        return raw_scan_origin(facts, site.offset);
+    }
     // Dynamic scope poisoning also marks a spread at argument zero.
     if super::enumerators::is_import_meta_glob(site)
         || super::enumerators::uses_glob_cwd(site)
@@ -72,13 +75,19 @@ pub(super) fn classify_scan(
 
 #[path = "module_pattern.rs"]
 mod pattern;
-pub(super) use pattern::{module_pattern, scan_directory, unsafe_glob_pattern, GlobWrite, GLOB_FIX};
+pub(super) use pattern::{
+    module_pattern, scan_directory, unsafe_glob_pattern, GlobWrite, GLOB_FIX,
+};
 
 pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Verdict {
     classify_path(origin, fixture_dirs, false)
 }
 
-pub(super) fn classify_path(origin: Option<&PathOrigin>, fixture_dirs: &[&str], glob: bool) -> Verdict {
+pub(super) fn classify_path(
+    origin: Option<&PathOrigin>,
+    fixture_dirs: &[&str],
+    glob: bool,
+) -> Verdict {
     let Some(origin) = origin else {
         return Verdict::Unresolved(
             "the path argument was not recorded (spread argument or unparsed module)",

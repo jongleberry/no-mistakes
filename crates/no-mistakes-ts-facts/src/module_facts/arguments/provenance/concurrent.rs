@@ -91,7 +91,10 @@ fn test_name(name: &str) -> bool {
     matches!(name, "it" | "test" | "describe" | "suite")
 }
 
-fn callback_span(semantic: &Semantic<'_>, expression: &Expression<'_>) -> Option<(u32, u32)> {
+pub(super) fn callback_span(
+    semantic: &Semantic<'_>,
+    expression: &Expression<'_>,
+) -> Option<(u32, u32)> {
     match expression.get_inner_expression() {
         Expression::ArrowFunctionExpression(function) => {
             Some((function.span.start, function.span.end))

@@ -41,7 +41,8 @@ impl Owners<'_> {
             return false;
         };
         let owned_cwd = if cwd.anchor == PathAnchor::Temp {
-            !cwd.dynamic
+            !self.links.escapes(&site.file, cwd, site, facts)
+                && !cwd.dynamic
                 && cwd.root_tails.is_empty()
                 && !cwd.segments.iter().any(|part| part == "..")
         } else {

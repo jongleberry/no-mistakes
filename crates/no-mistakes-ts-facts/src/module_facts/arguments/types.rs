@@ -42,6 +42,8 @@ pub struct PathOrigin {
     pub require_scalar: bool,
     pub relative: bool,
     pub nullish: bool,
+    /// File-local allocation site of an owned temporary directory.
+    pub temp_offset: Option<u32>,
     pub anchor: PathAnchor,
     /// Literal segments in source order, anchor excluded.
     pub segments: Vec<String>,
@@ -117,6 +119,7 @@ pub struct ArgumentText {
 /// Facts that let a rule trace a path through callers, env vars, and mocks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PathProvenance {
+    pub second_arg_callbacks: crate::fx::FxHashSet<u32>,
     pub literal_child_cwds: crate::fx::FxHashSet<u32>,
     pub arg_counts: FxHashMap<u32, Option<usize>>,
     pub arg_member_effects: FxHashMap<u32, Vec<(usize, MemberEffect)>>,
@@ -168,33 +171,5 @@ pub struct PathProvenance {
     pub call_derived_constructs: crate::fx::FxHashSet<u32>,
     pub dynamic_scope: bool,
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RouteSite {
-    pub start: u32,
-    pub line: u32,
-    pub kind: RouteKind,
-    pub detail: String,
-}
-pub fn line_in(source: &str, offset: u32) -> u32 {
-    crate::syntax_helpers::byte_offset_to_line(source, offset as usize)
-}
-impl RouteSite {
-    pub fn at(source: &str, start: u32, kind: RouteKind, detail: impl Into<String>) -> Self {
-        Self {
-            start,
-            line: line_in(source, start),
-            kind,
-            detail: detail.into(),
-        }
-    }
-}
-/// Why a route into a parameter root cannot be enumerated.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RouteKind {
-    Namespace,
-    Default,
-    Dynamic,
-    Require,
-    ViMock,
-    NonDirect,
-}
+mod route;
+pub use route::{line_in, RouteKind, RouteSite};

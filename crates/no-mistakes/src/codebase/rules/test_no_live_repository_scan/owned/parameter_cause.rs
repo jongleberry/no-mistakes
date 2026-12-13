@@ -98,6 +98,27 @@ impl Owners<'_> {
                     seeded = true;
                     continue;
                 }
+                if !relative
+                    && facts
+                        .get_ts_facts(&caller.file)
+                        .and_then(super::path_provenance)
+                        .and_then(|p| {
+                            super::parameters::argument_path(
+                                p,
+                                caller.offset,
+                                index,
+                                member.as_deref(),
+                            )
+                        })
+                        .is_some_and(|path| self.links.escapes(&caller.file, path, site, facts))
+                {
+                    return Err(Cause::new(
+                        CauseKind::LinkedDirectory,
+                        caller.file.clone(),
+                        caller.line,
+                        "",
+                    ));
+                }
                 let steps = self.caller_steps(
                     caller,
                     Parameter {
@@ -109,7 +130,8 @@ impl Owners<'_> {
                         require_scalar,
                         glob: (!require_exact
                             && origin.glob_cwd_len.is_none()
-                            && super::super::enumerators::is_glob(site)).then_some(site),
+                            && super::super::enumerators::is_glob(site))
+                        .then_some(site),
                         require_exact,
                     },
                     facts,
@@ -167,32 +189,5 @@ mod tests;
 #[path = "parameter_ownership.rs"]
 mod ownership;
 
-fn fixture_pattern(
-    caller: &ResolvedCallSite,
-    index: usize,
-    facts: &dyn TsFactLookup,
-    fixture_dirs: &[&str],
-) -> bool {
-    let Some(path) = facts
-        .get_ts_facts(&caller.file)
-        .and_then(super::path_provenance)
-        .filter(|p| p.literal_path_args.contains(&(caller.offset, index, None)))
-        .and_then(|p| super::parameters::unproven_argument(p, caller.offset, index))
-    else {
-        return false;
-    };
-    // Check normalized components directly. A native Windows join inserts
-    // separators that are not escapes in the individual literal arguments.
-    !path.dynamic
-        && !path.ambiguous_segments
-        && !path.raw_parent_steps
-        && path
-            .segments
-            .iter()
-            .all(|part| !part.contains(':') && PathOrigin::is_simple_node_glob(part))
-        && path
-            .segments
-            .iter()
-            .take_while(|part| !part.contains(['*', '?']))
-            .any(|part| fixture_dirs.contains(&part.as_str()))
-}
+mod fixture;
+use fixture::fixture_pattern;

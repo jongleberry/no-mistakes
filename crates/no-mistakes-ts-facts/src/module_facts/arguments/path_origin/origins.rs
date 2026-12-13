@@ -11,6 +11,7 @@ impl PathOrigin {
             relative: false,
             nullish: false,
             anchor: PathAnchor::Unknown,
+            temp_offset: None,
             segments: Vec::new(),
             dynamic: true,
             known_join_suffix: 0,
@@ -41,74 +42,20 @@ impl PathOrigin {
     pub(super) fn anchored(anchor: PathAnchor) -> Self {
         Self {
             value_kind: PathValueKind::Scalar,
-            require_scalar: false,
-            relative: false,
-            nullish: false,
-            anchor,
-            segments: Vec::new(),
             dynamic: false,
-            known_join_suffix: 0,
-            glob_cwd_len: None,
-            ambiguous_segments: false,
-            raw_parent_steps: false,
-            unsafe_glob_segments: false,
-            unsafe_node_glob_segments: false,
-            inexact_components: false,
-            parameter_parent: false,
-            glob_array_pattern: GlobArrayPattern::None,
-            env: None,
-            env_diagnostic: None,
-            captured_getter: None,
-            captured_env: None,
-            getter: None,
-            root_tails: Vec::new(),
-            param: None,
-            param_member: None,
-            param_owner: None,
-            owner_line: None,
-            reassigned_at: None,
-            alternatives: Vec::new(),
-            param_default: None,
+            anchor,
+            ..Self::unknown()
         }
     }
 
     pub(super) fn literal(text: &str) -> Self {
         let absolute = text.starts_with(['/', '\\']) || text.as_bytes().get(1) == Some(&b':');
-        let mut origin = Self {
-            value_kind: PathValueKind::Scalar,
-            require_scalar: false,
-            relative: false,
-            nullish: false,
-            anchor: if absolute {
-                PathAnchor::Absolute
-            } else {
-                PathAnchor::Relative
-            },
-            segments: Vec::new(),
-            dynamic: false,
-            known_join_suffix: 0,
-            glob_cwd_len: None,
-            ambiguous_segments: false,
-            raw_parent_steps: text.split(['/', '\\']).any(|part| part == ".."),
-            unsafe_glob_segments: false,
-            unsafe_node_glob_segments: false,
-            inexact_components: false,
-            parameter_parent: false,
-            glob_array_pattern: GlobArrayPattern::None,
-            env: None,
-            env_diagnostic: None,
-            captured_getter: None,
-            captured_env: None,
-            getter: None,
-            root_tails: Vec::new(),
-            param: None,
-            param_member: None,
-            param_owner: None,
-            owner_line: None,
-            reassigned_at: None,
-            alternatives: Vec::new(),
-            param_default: None,
-        };
+        let mut origin = Self::anchored(if absolute {
+            PathAnchor::Absolute
+        } else {
+            PathAnchor::Relative
+        });
+        origin.raw_parent_steps = text.split(['/', '\\']).any(|part| part == "..");
         let mut parts = text
             .split(['/', '\\'])
             .filter(|part| !part.is_empty() && *part != ".");

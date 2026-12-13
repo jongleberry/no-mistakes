@@ -3,6 +3,7 @@ mod assets;
 pub(in crate::codebase::rules) mod config;
 mod enumerators;
 mod findings;
+mod links;
 mod node_loaders;
 mod owned;
 pub(crate) use owned::Resolution;
@@ -74,6 +75,7 @@ pub(crate) fn check_with_graph(
                 findings::unresolved_dispatch(&root, application, site, &expression),
             );
         }
+        scope.links = std::sync::Arc::new(links::Links::collect(graph, &scope, facts));
         let reachable = &scope.sources;
         let fixture_dirs = options.fixture_dirs();
         let analyzers = subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
@@ -112,12 +114,7 @@ pub(crate) fn check_with_graph(
                     continue;
                 };
                 let origin = origin.as_deref();
-                let verdict = match scan {
-                    Scan::Unresolved => {
-                        Verdict::Unresolved("the receiver of this call is not resolved")
-                    }
-                    Scan::Resolved => provenance::classify_scan(origin, site, &fixture_dirs, &root),
-                };
+                let verdict = scope.verdict(scan, origin, site, &fixture_dirs, &root, facts);
                 let ownership = ((matches!(verdict, Verdict::Unresolved(_))
                     || origin.is_some_and(|origin| {
                         origin.anchor == PathAnchor::SharedTemp && origin.environment().is_some()

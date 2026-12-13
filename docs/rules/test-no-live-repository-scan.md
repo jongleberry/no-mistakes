@@ -49,6 +49,16 @@ bounded:
   Dynamic patterns and pattern arrays produce an unresolved-root
   advisory when their boundedness cannot be established.
 
+A temporary directory can still lead back to the checkout. For example,
+after `symlinkSync(process.cwd(), join(root, "checkout"), "dir")`, a recursive
+`fast-glob` scan of `root` can enumerate the repository. The rule tracks
+Node symlink writes to the same temporary allocation. A separate clean
+directory and a scan with `followSymbolicLinks: false` stay eligible.
+
+Node's callback form `fs.glob("fixtures/*.json", callback)` has no options
+when the second argument is a known function. A callback does not make
+`fs.glob("src/*.json", callback)` safe or change how `globSync` handles options.
+
 A glob must enter a configured fixture directory before its first wildcard
 to qualify for the fixture exemption. For example, `crates/**/fixtures/*.json`
 walks the live tree. Use `crates/sample/fixtures/**/*.json` to limit the walk.

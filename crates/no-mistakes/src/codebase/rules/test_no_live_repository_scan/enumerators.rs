@@ -2,7 +2,7 @@
 use super::config::Enumerator;
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
 mod traversal;
-pub(super) use traversal::has_flat_traversal;
+pub(super) use traversal::{has_flat_traversal, node_callback_glob};
 
 pub(super) const FS_MODULES: &[&str] = &["fs", "fs/promises", "fs-extra"];
 const FS_ENUMERATORS: &[&str] = &[

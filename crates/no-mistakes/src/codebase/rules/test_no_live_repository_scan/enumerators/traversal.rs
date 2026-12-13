@@ -67,3 +67,22 @@ pub(in super::super) fn has_flat_traversal(
                 }
             }))
 }
+
+pub(in super::super) fn node_callback_glob(
+    site: &ResolvedCallSite,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+) -> bool {
+    super::super::owned::path_provenance(facts)
+        .is_some_and(|p| p.second_arg_callbacks.contains(&site.offset))
+        && super::uses_glob_cwd(site)
+        && site.targets().all(|candidate| {
+            matches!(
+                candidate.target,
+                KnownCallTargetRef::ModuleExport {
+                    specifier: "fs" | "node:fs",
+                    export_path: "glob" | "default.glob",
+                    ..
+                }
+            )
+        })
+}

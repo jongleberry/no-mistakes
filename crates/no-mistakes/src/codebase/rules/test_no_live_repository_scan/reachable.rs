@@ -82,6 +82,7 @@ pub(super) fn sources(
         files.extend(graph_files.iter().cloned());
     }
     Ok(Scope {
+        links: Default::default(),
         sources,
         files,
         proof_files,
@@ -92,6 +93,7 @@ pub(super) fn sources(
 }
 
 pub(super) struct Scope {
+    pub(super) links: std::sync::Arc<super::links::Links>,
     pub(super) sources: FxHashSet<NodeId>,
     pub(super) files: FxHashSet<PathBuf>,
     /// Test execution sources before config evidence widens the env-write scope.

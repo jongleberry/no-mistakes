@@ -342,3 +342,50 @@ fn linked_test_and_implicit_attribute_lookup_stay_eligible() {
         assert!(test.get("kind").is_none(), "{test}");
     }
 }
+
+#[test]
+fn mixed_framework_discovery_and_project_edges_share_attribute_lookup() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/mixed-attributes");
+    let expected = [
+        "local/Alias.cs",
+        "local/Both.cs",
+        "local/LocalLookup.cs",
+        "local/Sibling.cs",
+        "shared/Escaped.cs",
+        "shared/GlobalAlias.cs",
+        "shared/GlobalLookup.cs",
+        "shared/Qualified.cs",
+    ];
+    for changes in [&["library/Clock.cs"][..], &expected[..]] {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ];
+        for path in changes {
+            args.extend(["--changed-file", path]);
+        }
+        let output = run(&args);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), expected.len(), "{plan}");
+        for path in expected {
+            assert!(
+                selected
+                    .iter()
+                    .any(|test| test["test_file"] == path && test.get("kind").is_none()),
+                "{path}: {plan}"
+            );
+        }
+    }
+}

@@ -92,7 +92,7 @@ fn dotnet_project_edges_emit_project_references_without_parseable_sources() {
         test_file.clone(),
         crate::codebase::dotnet::DotnetFileFacts {
             path: test_file.clone(),
-            has_xunit_tests: true,
+            has_test_methods: true,
             ..Default::default()
         },
     );

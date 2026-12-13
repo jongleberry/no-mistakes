@@ -1,0 +1,12 @@
+tests:
+  dotnet:
+    projects:
+      local:
+        project: local/Local.csproj
+        test: true
+      shared:
+        project: shared/Shared.csproj
+        test: true
+      library:
+        project: library/Library.csproj
+        test: false

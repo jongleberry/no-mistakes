@@ -448,14 +448,18 @@ and `@Suite` types. An extension with a `test…` method that takes no arguments
 unmarked because its XCTest base can live in another file.
 The .NET check recognizes test methods with xUnit, NUnit
 or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMethod]`.
-C# verbatim identifiers such as `[@Fact]` and `[@Test]` have the same meaning
-as their plain forms, including within qualified names and aliases.
-A method using `[Check]` with `using Check = NUnit.Framework.TestAttribute;` also stays
-eligible. Local aliases apply within their scope and `global using` aliases
-apply across the same project. Verbatim alias references require an exact
-match. Ordinary names can also match a test attribute with the `Attribute`
-suffix. A linked file stays eligible if any compiling project recognizes
-a test method.
+Without explicit includes, .NET discovery and project-reference selection
+recognize all three frameworks together. Recognizing an xUnit alias leaves
+sibling NUnit and MSTest methods eligible. Projects without a direct xUnit
+marker retain their existing project-wide C# fallback.
+
+For `[Fact]`, the planner looks up both `Fact` and `FactAttribute`. Each can
+resolve through a local or project-wide alias or namespace import. With
+the xUnit namespace imported, even `using Fact = System.String;` leaves the method eligible
+through the xUnit `FactAttribute`. A verbatim final identifier such as `[@Check]`
+uses only its exact spelling. Escapes on qualifiers such as `[@Suite.Fact]`
+leave both spellings available. A linked file stays eligible if any compiling
+project recognizes a test method.
 These are syntax checks. A helper named `MockTests.swift` can be marked even if it
 mentions `@Test` in a string. Indirect base classes and custom attributes
 may need separate handling. Missing or incomplete parses leave the field

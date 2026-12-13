@@ -24,7 +24,7 @@ fn collect_dotnet_project_edges(
                 facts
                     .files
                     .get(*path)
-                    .is_some_and(|file| file.has_xunit_tests)
+                    .is_some_and(|file| file.has_test_methods)
             })
             .collect();
         let assembly_files: std::collections::BTreeSet<PathBuf> = source_files

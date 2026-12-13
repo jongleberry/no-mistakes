@@ -122,18 +122,24 @@ fn project_includes(
     if !project.include.is_empty() {
         return prefix_globs(root, root, &project.include);
     }
-    let mut files = facts
-        .files
-        .values()
-        .filter(|file| file.project.as_ref() == Some(project_path))
-        .filter(|file| file.has_xunit_tests)
+    let members = facts
+        .files_by_project
+        .get(project_path)
+        .into_iter()
+        .flatten()
+        .filter_map(|path| facts.files.get(path));
+    // Preserve the old project glob where discovery had no direct xUnit
+    // marker. Learning a new alias must only add candidates.
+    let use_glob = !members.clone().any(|file| file.attributes.direct_xunit);
+    let mut files = members
+        .filter(|file| file.has_test_methods)
         .map(|file| {
             crate::codebase::test_discovery::literal_path_glob(
                 &crate::codebase::ts_source::relative_slash_path(root, &file.path),
             )
         })
         .collect::<Vec<_>>();
-    if files.is_empty() {
+    if use_glob {
         let project_dir = project_path.parent().unwrap_or(root);
         let rel = crate::codebase::ts_source::relative_slash_path(root, project_dir);
         files.push(format!("{rel}/**/*.cs"));

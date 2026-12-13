@@ -23,7 +23,7 @@ fn csharp_parser_extracts_usings_declarations_refs_and_xunit_tests() {
     assert!(facts.usings.contains(&"Company.App".to_string()));
     assert!(facts.declarations.contains(&"FeedServiceTests".to_string()));
     assert!(facts.references.contains(&"FeedService".to_string()));
-    assert!(facts.has_xunit_tests);
+    assert!(facts.has_test_methods);
 }
 
 #[test]
@@ -369,7 +369,7 @@ fn collect_dotnet_facts_indexes_declarations_and_test_files() {
     assert!(facts
         .files
         .values()
-        .any(|file| file.has_xunit_tests && file.path.ends_with("FeedServiceTests.cs")));
+        .any(|file| file.has_test_methods && file.path.ends_with("FeedServiceTests.cs")));
     assert_eq!(facts.projects.len(), 2);
 }
 

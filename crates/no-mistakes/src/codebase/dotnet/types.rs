@@ -32,9 +32,9 @@ pub(crate) struct DotnetFileFacts {
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
     pub references: Vec<String>,
-    pub has_xunit_tests: bool,
+    pub has_test_methods: bool,
     pub is_support: bool,
-    pub(crate) aliases: AttributeAliases,
+    pub(crate) attributes: AttributeFacts,
     pub has_assembly_attribute: bool,
     pub methods: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
@@ -54,14 +54,22 @@ pub(crate) struct DotnetFactMap {
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct AttributeAliases {
-    pub globals: Vec<(String, String)>,
-    pub pending: Vec<SimpleAttribute>,
+pub(crate) struct AttributeFacts {
+    pub globals: Vec<Import>,
+    pub local: Vec<(std::ops::Range<usize>, Import)>,
+    pub methods: Vec<MethodAttribute>,
+    pub direct_xunit: bool,
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct SimpleAttribute {
+pub(crate) struct Import {
+    pub alias: Option<String>,
+    pub target: String,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct MethodAttribute {
+    pub offset: usize,
     pub name: String,
     pub verbatim: bool,
-    pub method: bool,
 }

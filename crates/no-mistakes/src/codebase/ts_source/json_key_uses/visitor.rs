@@ -87,6 +87,9 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
             self.assets.reference(symbol, self.enclosing_accessor);
         }
         if self.direct_callee != Some(identifier.span) {
+            // Once passed or assigned as a value, the loader can be called
+            // under another name with no require call site to inspect.
+            self.uses.dynamic_require |= identifier.name == "require";
             self.escape_value(identifier);
         }
         if self.member_object != Some(identifier.span) {

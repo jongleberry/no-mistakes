@@ -357,3 +357,38 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
         }
     }
 }
+
+#[test]
+fn json_asset_loader_aliases_keep_transitive_reader_tests_across_runners() {
+    let fixture =
+        gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/loader-aliases");
+    let root = fixture.path();
+    for (runner, suffix) in [
+        ("vitest", "test.js"),
+        ("jest", "test.js"),
+        ("playwright", "spec.ts"),
+    ] {
+        let enabled = plan(root, Some(runner), &["--diff", "phrases.diff"]);
+        let disabled = plan(
+            root,
+            Some(runner),
+            &[
+                "--config",
+                "disabled.no-mistakes.yml",
+                "--diff",
+                "phrases.diff",
+            ],
+        );
+        assert_eq!(
+            selected(&disabled),
+            json!([format!("display.{suffix}"), format!("reader.{suffix}")]),
+            "{runner}"
+        );
+        assert_eq!(enabled["selected_tests"], disabled["selected_tests"], "{runner}");
+        assert_fallback(
+            &enabled,
+            "phrases.json",
+            "untraceable catalog namespace in reader.js",
+        );
+    }
+}

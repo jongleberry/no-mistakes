@@ -650,6 +650,7 @@ checks:
         - "test-cases/rules/query-reached-per-item/provenance-fixture/**"
         - test-cases/rules/queue-no-enqueue-in-transaction/fixture/review-gaps/src/class-field-edge-cases.ts
         - "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/**"
+        - test-cases/rules/test-no-duplicate-bodies/review/package-mode/new-target.test.js
         - "test-cases/rules/test-no-live-repository-scan/**"
         - "test-cases/typescript/builtin-receivers/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-ts-facts, --features, test-instrumentation]

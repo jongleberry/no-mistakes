@@ -61,6 +61,9 @@ enum ForeignServerUncertainty {
 /// Replayed PostgreSQL schema state across ordered migration files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaState {
+    /// First replay step of the current statement, shared by all ALTER actions.
+    #[serde(skip)]
+    type_lookup_step: Option<usize>,
     /// Slash-normalized migration paths in the exact `cmp_sql_rel` order replayed.
     pub migration_order: Vec<String>,
     /// Final search path after replay.

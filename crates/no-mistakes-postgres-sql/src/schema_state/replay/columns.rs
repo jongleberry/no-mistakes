@@ -58,11 +58,6 @@ pub(super) fn build_column(
         )
     };
     let binding = bind_type(state, col.type_name.as_ref());
-    // Keep the column line for diagnostics and the declaring event for shared type lookup.
-    let mut type_uncertainty = binding.uncertainty(&col_prov);
-    if let Some(uncertainty) = &mut type_uncertainty {
-        uncertainty.origin.replay_step = fallback.replay_step;
-    }
     let catalog_array = binding.catalog_array(col.catalog_array.as_deref());
     (
         SchemaColumn {
@@ -71,7 +66,7 @@ pub(super) fn build_column(
             catalog_text: binding.catalog_text(state, &col.data_type),
             catalog_array: catalog_array.map(str::to_owned),
             domain_type: binding.domain_name(&col.data_type),
-            type_uncertainty,
+            type_uncertainty: binding.uncertainty(&col_prov, state.type_lookup_step),
             enum_type: binding.enum_type,
             nullable: col.nullable,
             local_not_null: !col.nullable,

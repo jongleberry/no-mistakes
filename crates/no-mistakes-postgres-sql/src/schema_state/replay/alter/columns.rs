@@ -19,7 +19,7 @@ pub(super) fn set_type(
     let domain_type = binding.domain_name(data_type);
     let catalog_text = binding.catalog_text(state, data_type);
     let catalog_array = binding.catalog_array(catalog_array).map(str::to_owned);
-    let uncertainty = binding.uncertainty(provenance);
+    let uncertainty = binding.uncertainty(provenance, state.type_lookup_step);
     for target in targets {
         let relation = state.relations.get_mut(&target).expect("ALTER target");
         let columns = &mut relation.columns;

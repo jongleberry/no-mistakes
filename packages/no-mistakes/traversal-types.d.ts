@@ -230,7 +230,7 @@ export interface CheckOptions extends ProjectOptions {
    * Severity of catalog conflicts, defaulting to warn. Proven table column
    * domains are compared by schema, name, and scalar or array form.
    * Conflicting schema bindings for the same unqualified type in one
-   * CREATE TABLE report a dataType conflict on each affected column.
+   * CREATE TABLE or ALTER TABLE statement report a dataType conflict on each affected column.
    * View comparisons distinguish SQL value expressions from quoted columns.
    * Sort aliases resolve against the outputs of their own query, including nested CTEs.
    */

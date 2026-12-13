@@ -39,6 +39,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     state.routine_gap_index = Default::default();
     state.possible_view_renames.clear();
     state.fresh_type_schemas.clear();
+    state.type_lookup_step = None;
     state
 }
 
@@ -71,6 +72,7 @@ fn replay_file(
             pending.flush(state);
             type_inventory::prepare_defaults(state, &steps[ordinal..]);
             previous = Some(order);
+            state.type_lookup_step = Some(first_step + ordinal);
         }
         if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
             pending.flush(state);

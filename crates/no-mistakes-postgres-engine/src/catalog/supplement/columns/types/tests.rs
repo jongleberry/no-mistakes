@@ -173,3 +173,41 @@ fn repeated_unresolved_names_share_a_binding_across_scalars_and_arrays() {
         .collect();
     assert_eq!(retained, ["label_id", "version"]);
 }
+
+#[test]
+fn statement_bindings_follow_type_changes_aliases_and_renames() {
+    let supplement = load_public_fixture("statement-siblings.sql", "statement-siblings.json");
+    let mut conflicts: Vec<_> = supplement
+        .conflicts
+        .iter()
+        .map(|conflict| (conflict.object.as_str(), conflict.field))
+        .collect();
+    conflicts.sort_unstable();
+    assert_eq!(
+        conflicts,
+        [
+            ("column:public.added.first_id", "dataType"),
+            ("column:public.added.second_id", "dataType"),
+            ("column:public.aliases.owner_ids", "dataType"),
+            ("column:public.aliases.payer_ids", "dataType"),
+            ("column:public.generated.first_id", "dataType"),
+            ("column:public.generated.second_id", "dataType"),
+            ("column:public.phases.first_id", "dataType"),
+            ("column:public.phases.second_id", "dataType"),
+            ("column:public.renamed.first_id", "dataType"),
+            ("column:public.renamed.second_id", "dataType"),
+            ("column:public.retyped.first_id", "dataType"),
+            ("column:public.retyped.second_id", "dataType"),
+        ]
+    );
+    let sql = supplement.project(CatalogTreatment::Sql).unwrap();
+    for table in ["aliases", "generated", "phases", "renamed", "retyped"] {
+        let columns = &sql.table(table).unwrap().columns;
+        assert!(
+            columns
+                .iter()
+                .all(|column| column.type_uncertainty.is_some()),
+            "{table}"
+        );
+    }
+}

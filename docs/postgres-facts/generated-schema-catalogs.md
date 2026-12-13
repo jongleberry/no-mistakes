@@ -17,7 +17,7 @@ For migration-backed shape and naming rules, an unmatched migration scope
 produces a warning. A configured catalog can still supply the schema in that
 case.
 
-A single `CREATE TABLE` resolves repeated uses of an unqualified type name
+A single `CREATE TABLE` or `ALTER TABLE` resolves an unqualified type name
 in the same search path, even when its declaration is outside the migration
 set. For example, `owner_id member_key` and `payer_id member_key` can both
 refer to `audit.member_key`. A catalog that assigns one to `public.member_key`
@@ -25,7 +25,9 @@ and the other to `audit.member_key` contradicts the statement. Both columns
 receive a `dataType` conflict at their own source lines. Neither observation
 establishes which schema was intended.
 
-The same lookup binds a scalar and its array element type. A single observed
+The same lookup binds a scalar and its array element type. This includes
+array names such as `_member_key` reported as `member_key[]` and enums that
+an earlier schema on the search path could shadow. A single observed
 role-schema type is still possible. A later `ALTER COLUMN ... TYPE` has its
 own lookup context, even if the spelling stays the same.
 

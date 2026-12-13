@@ -55,7 +55,7 @@ compare its schema, name, and scalar or array form with the supplement.
 
 Both APIs report a `dataType` conflict for each participating column when
 a catalog assigns different schemas to repeated uses of an unresolved,
-unqualified type in one table declaration. The existing `catalogConflicts`
+unqualified type in one `CREATE TABLE` or `ALTER TABLE` statement. The existing `catalogConflicts`
 and `catalogConflictTreatment` settings apply.
 
 For a batched analysis, put these options on the check report request.

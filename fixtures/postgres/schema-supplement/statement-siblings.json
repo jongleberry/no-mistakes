@@ -1,0 +1,62 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "enums": {"item_phase": {"values": ["early", "late"]}},
+  "schema": "public",
+  "tables": {
+    "generated": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.item_key[]", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "phases": {
+      "columns": {
+        "first_id": {"dataType": "public.item_phase", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.item_phase", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "added": {
+      "columns": {
+        "seed": {"dataType": "integer", "nullable": true, "ordinalPosition": 1},
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 2},
+        "second_id": {"dataType": "audit.item_key", "nullable": true, "ordinalPosition": 3}
+      }
+    },
+    "retyped": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.item_key", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "aliases": {
+      "columns": {
+        "owner_ids": {"dataType": "public.item_key[]", "nullable": true, "ordinalPosition": 1},
+        "payer_ids": {"dataType": "audit._item_key", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "seeds": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 1}
+      }
+    },
+    "copied": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.item_key", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "distinct_names": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.\"Item_Key\"", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "renamed": {
+      "columns": {
+        "first_id": {"dataType": "public.item_key", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.item_key", "nullable": true, "ordinalPosition": 2}
+      }
+    }
+  }
+}

@@ -12,11 +12,6 @@ pub struct SchemaProvenance {
 }
 
 impl SchemaProvenance {
-    /// Identifies one replay event even when several statements share a line.
-    pub fn replay_step(&self) -> Option<usize> {
-        self.replay_step
-    }
-
     pub fn new(file: impl Into<String>, line: usize) -> Self {
         Self {
             file: file.into(),

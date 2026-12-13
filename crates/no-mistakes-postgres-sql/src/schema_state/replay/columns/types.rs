@@ -38,11 +38,13 @@ impl TypeBinding {
     pub(in crate::schema_state::replay) fn uncertainty(
         &self,
         origin: &SchemaProvenance,
+        statement_step: Option<usize>,
     ) -> Option<ColumnTypeUncertainty> {
         self.possible_schemas
             .clone()
             .map(|possible_schemas| ColumnTypeUncertainty {
                 origin: origin.clone(),
+                statement_step,
                 possible_schemas,
             })
     }

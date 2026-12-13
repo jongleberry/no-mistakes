@@ -78,6 +78,9 @@ impl SchemaColumn {
 /// The authored location and possible namespaces of a type whose binding replay cannot prove.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ColumnTypeUncertainty {
+    /// Statement that bound this type, independent of later column changes.
+    #[serde(skip)]
+    pub statement_step: Option<usize>,
     pub origin: SchemaProvenance,
     pub possible_schemas: PossibleTypeSchemas,
 }

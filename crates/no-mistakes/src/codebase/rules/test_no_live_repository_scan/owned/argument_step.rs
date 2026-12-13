@@ -26,13 +26,6 @@ impl Owners<'_> {
         if argument.relative && argument.environment().is_some() {
             return Step::Block(caller_cause(caller, ArgBlock::Variable, text));
         }
-        if glob
-            && argument.anchor == PathAnchor::Temp
-            && argument.root_tails.is_empty()
-            && argument.unsafe_node_glob_segments
-        {
-            return Step::Block(caller_cause(caller, ArgBlock::GlobSyntax, text));
-        }
         if let Some(block) = arg_block(argument, fixture_dirs) {
             return Step::Block(caller_cause(caller, block, text));
         }
@@ -53,6 +46,13 @@ impl Owners<'_> {
         }
         match classify_path(Some(argument), fixture_dirs, glob.is_some()) {
             Verdict::Allowed => return Step::Seed,
+            Verdict::Unresolved(_)
+                if glob
+                    && argument.anchor == PathAnchor::Temp
+                    && argument.unsafe_node_glob_segments =>
+            {
+                return Step::Block(caller_cause(caller, ArgBlock::GlobSyntax, text));
+            }
             Verdict::Live(_) if argument.param.is_none() && argument.environment().is_none() => {
                 return Step::Block(caller_cause(caller, ArgBlock::Live, text));
             }

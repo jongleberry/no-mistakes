@@ -57,5 +57,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "safe_check": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:public.deferred_items.item_count: public.deferred_items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "id integer, item_count integer,",
+          "target": "column:public.deferred_items.item_count"
+        },
+        {
+          "file": "schema.sql",
+          "line": 23,
+          "message": "schema.sql: column:public.immediate_items.item_count: public.immediate_items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "id integer, item_count integer,",
+          "target": "column:public.immediate_items.item_count"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

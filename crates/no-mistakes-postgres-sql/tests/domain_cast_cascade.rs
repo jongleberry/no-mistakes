@@ -138,3 +138,31 @@ fn fast_default_can_install_a_type_before_the_check_binds() {
     let relation = state.relation("public", "additions").unwrap();
     assert!(relation.check_constraints.contains_key("positive_id"));
 }
+
+#[test]
+fn check_calls_require_an_exact_builtin_and_safe_arguments() {
+    let sql = include_str!(
+        "../../../fixtures/postgres/schema-state/edge-cases/domain_cast_check_calls.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    let child = state.relation("public", "children").unwrap();
+    assert!(child.check_constraints["inherited_length"].validated);
+    for (table, expected) in [
+        ("direct_cast", Some("public.item_id")),
+        ("inherited_cast", Some("public.item_id")),
+        ("nested_cast", None),
+        ("converted_cast", None),
+        ("overloaded_cast", None),
+        ("sibling_cast", None),
+    ] {
+        let relation = state.relation("public", table).unwrap();
+        let check = relation.check_constraints.values().next().unwrap();
+        let report = serde_json::to_value(check).unwrap();
+        assert_eq!(
+            report["domain_casts"]["item_id"].as_str(),
+            expected,
+            "{table}"
+        );
+    }
+}

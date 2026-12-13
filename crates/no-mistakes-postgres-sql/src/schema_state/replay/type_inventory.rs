@@ -1,6 +1,8 @@
+mod checks;
+pub(super) use checks::check_calls_routine;
+
 use crate::schema_state::{
-    SchemaState, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaConstraintDef,
-    SqlSchemaEventKind as Kind,
+    SchemaState, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEventKind as Kind,
 };
 
 impl SchemaState {
@@ -89,7 +91,9 @@ pub(super) fn alter_may_create_type(state: &SchemaState, kind: &Kind) -> bool {
         return false;
     }
     let (table, column, constraints) = match kind {
-        Kind::AddConstraint { constraint, .. } => return executes_check(constraint),
+        Kind::AddConstraint {
+            table, constraint, ..
+        } => return checks::executes(state, table, constraint),
         Kind::AddColumn {
             table,
             column,
@@ -103,7 +107,9 @@ pub(super) fn alter_may_create_type(state: &SchemaState, kind: &Kind) -> bool {
         .default_expression
         .as_deref()
         .is_some_and(calls_routine)
-        || constraints.iter().any(executes_check))
+        || constraints
+            .iter()
+            .any(|check| checks::executes(state, table, check)))
         && !column_present(state, table, &column.name)
 }
 
@@ -123,20 +129,8 @@ fn column_present(
         })
 }
 
-fn executes_check(constraint: &SqlSchemaConstraintDef) -> bool {
-    matches!(constraint, SqlSchemaConstraintDef::Check { expression, validated: true, .. }
-        if calls_routine(expression))
-}
-
-pub(super) fn calls_routine(expr: &sqlparser::ast::Expr) -> bool {
-    use std::ops::ControlFlow;
-    // A built-in spelling alone cannot exclude user-defined overloads.
-    crate::erased_visit_fn::visit_expressions(expr, |node| match node {
-        sqlparser::ast::Expr::Function(_) => ControlFlow::Break(()),
-        _ if crate::routine_syntax::overloadable_builtin_form(node) => ControlFlow::Break(()),
-        _ => ControlFlow::Continue(()),
-    })
-    .is_break()
+fn calls_routine(expr: &sqlparser::ast::Expr) -> bool {
+    check_calls_routine(expr, &[])
 }
 
 // PostgreSQL can evaluate a nonvolatile default in the ADD COLUMN pass,

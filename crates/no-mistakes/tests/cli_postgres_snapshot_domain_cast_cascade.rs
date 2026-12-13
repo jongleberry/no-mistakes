@@ -10,12 +10,15 @@ fn postgres_column_check_constraints_domain_cast_cascade_check_json_snapshot() {
     let shadowing_config = shadowing.join(".no-mistakes.yml");
     let fresh = rules_path(RULE, "fixture", "domain-cast-fresh-schema");
     let fresh_config = fresh.join(".no-mistakes.yml");
+    let safe = rules_path(RULE, "fixture", "domain-cast-safe-check");
+    let safe_config = safe.join(".no-mistakes.yml");
     assert_saved_fixture(
         "postgres_column_check_constraints_domain_cast_cascade",
         &[
             ("routine_drop", fixture, config),
             ("partial_migrations", shadowing, shadowing_config),
             ("fresh_schema", fresh, fresh_config),
+            ("safe_check", safe, safe_config),
         ],
     );
 }

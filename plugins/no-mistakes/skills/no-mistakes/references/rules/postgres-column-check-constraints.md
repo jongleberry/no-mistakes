@@ -65,6 +65,10 @@ this source of uncertainty, but cannot restore evidence lost earlier.
 For a CHECK that casts to an unqualified domain before calling a dropped routine,
 include the migration that creates any earlier search-path schema unconditionally.
 Replay can then prove the type binding while that schema's type inventory is known.
+For a text column, use `pg_catalog.length(label)` or
+`pg_catalog.length(label::pg_catalog.text)` to make the exact signature clear.
+Both immediate and deferred CHECK validation keep the evidence for these forms.
+Replay remains conservative for nested calls, overloads and user-defined conversions.
 When the earlier schema is outside the selection, its creation is conditional or
 rolled back, or later unmodeled DDL may add types, supply a catalog or live connection.
 

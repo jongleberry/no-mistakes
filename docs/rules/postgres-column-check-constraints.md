@@ -16,6 +16,13 @@ at the CHECK's declaration. An unconditional schema creation in the selected SQL
 can prove that an earlier schema lacks a competing type. With incomplete evidence
 about an earlier schema, the rule withholds a missing-CHECK finding.
 
+Validating a CHECK can execute a routine that creates a competing type.
+Replay keeps the evidence for `pg_catalog.length(label::pg_catalog.text)`
+when `label` is a proven text column. The cast then leaves the value unchanged.
+A nested routine, an overload selected by an unqualified name, or a conversion
+from a user-defined type can still invalidate the evidence. This applies both
+when adding a CHECK and when validating it later.
+
 ## Valid example
 
 The schema permits NULL and enforces a non-negative bound for non-null values.

@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
   <ItemGroup>
-    <Compile Include="Specs/**/*.cs" />
+    <Compile Include="Specs/Archive/Keep.cs" />
+    <Compile Include="Specs/**/*.cs" Exclude="Specs/Archive/**/*.cs;Specs/Skip.cs" />
     <Compile Remove="Specs/sub/*.cs" />
     <Compile Include="Specs/sub/Case?.cs" />
   </ItemGroup>

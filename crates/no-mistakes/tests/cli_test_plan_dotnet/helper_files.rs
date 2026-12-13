@@ -447,7 +447,11 @@ fn static_compile_patterns_preserve_literal_brackets_and_operation_order() {
         "checks/Specs/Clock[net8].cs",
         "checks/Specs/Clock[open.cs",
         "checks/Specs/sub/Case1.cs",
+        "checks/Specs/Archive/Keep.cs",
+        "checks/Specs/sub/case2.cs",
         "checks/Specs/sub/Case12.cs",
+        "checks/Specs/Archive/Old.cs",
+        "checks/Specs/Skip.cs",
     ];
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
     cmd.env("PATH", &root)
@@ -465,8 +469,13 @@ fn static_compile_patterns_preserve_literal_brackets_and_operation_order() {
     );
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     let selected = report["selected_tests"].as_array().unwrap();
-    assert_eq!(selected.len(), 3, "{report}");
-    for path in &paths[..3] {
+    let count = if no_mistakes_invocation::platform::path::is_windows_host() {
+        5
+    } else {
+        4
+    };
+    assert_eq!(selected.len(), count, "{report}");
+    for path in &paths[..count] {
         assert!(
             selected.iter().any(|test| test["test_file"] == *path),
             "{report}"

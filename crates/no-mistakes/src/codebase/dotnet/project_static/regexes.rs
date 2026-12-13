@@ -53,6 +53,7 @@ const STATIC_ITEM_PAIRS: &[(&str, &str)] = &[
     ("Import", "Sdk"),
     ("PackageReference", "Include"),
     ("ProjectReference", "Include"),
+    ("Compile", "Exclude"),
 ];
 
 pub(super) fn xml_tag(source: &str, tag: &str) -> Option<String> {
@@ -87,8 +88,8 @@ fn xml_tag_regex(tag: &str) -> &'static Regex {
 }
 
 pub(super) fn static_item_regex(element: &str, attribute: &str) -> &'static Regex {
-    static ITEMS: OnceLock<[Regex; 5]> = OnceLock::new();
-    let items: &'static [Regex; 5] = ITEMS.get_or_init(|| {
+    static ITEMS: OnceLock<[Regex; 6]> = OnceLock::new();
+    let items: &'static [Regex; 6] = ITEMS.get_or_init(|| {
         std::array::from_fn(|index| {
             let (element, attribute) = STATIC_ITEM_PAIRS[index];
             Regex::new(&format!(

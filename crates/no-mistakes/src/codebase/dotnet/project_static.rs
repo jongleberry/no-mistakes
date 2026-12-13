@@ -58,14 +58,7 @@ fn static_compile_files(
     } else {
         BTreeSet::new()
     };
-    for (operation, path) in static_compile_operations(project_dir, source)
-        .into_iter()
-        .flat_map(|(operation, path)| {
-            compile_patterns::expand(path, all_files)
-                .into_iter()
-                .map(move |file| (operation, file))
-        })
-    {
+    for (operation, path) in static_compile_operations(project_dir, source, all_files) {
         match operation {
             StaticCompileOperation::Include => {
                 files.insert(path);
@@ -87,6 +80,7 @@ enum StaticCompileOperation {
 fn static_compile_operations(
     project_dir: &Path,
     source: &str,
+    all_files: &[PathBuf],
 ) -> Vec<(StaticCompileOperation, PathBuf)> {
     let conditional_item_groups: Vec<_> = conditional_item_group_regex()
         .find_iter(source)
@@ -112,11 +106,18 @@ fn static_compile_operations(
             {
                 return Vec::new();
             }
+            // Exclude belongs to this Include, so previous items survive.
+            let excluded = static_item_values(&captures[0], "Compile", "Exclude")
+                .iter()
+                .flat_map(|value| compile_patterns::expand(project_dir, value, all_files))
+                .collect::<BTreeSet<_>>();
             captures[2]
                 .split(';')
                 .map(str::trim)
                 .filter(|value| !value.is_empty())
-                .map(|value| (operation, resolve_msbuild_path(project_dir, value)))
+                .flat_map(|value| compile_patterns::expand(project_dir, value, all_files))
+                .filter(|path| !excluded.contains(path))
+                .map(|path| (operation, path))
                 .collect()
         })
         .collect()

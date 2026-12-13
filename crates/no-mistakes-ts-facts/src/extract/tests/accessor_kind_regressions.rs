@@ -316,6 +316,10 @@ fn static_spread_skips_proto_setter_and_marks_spread_getters_uncertain() {
          function computedProtoOverwrites() { ({ set ['__proto__'](_next: unknown) {}, ...{ ['__proto__']: null } })['__proto__'] = 1; }\n\
          function shorthandProtoOverwrites() { const __proto__ = null; ({ set ['__proto__'](_next: unknown) {}, ...{ __proto__ } })['__proto__'] = 1; }\n\
          function spreadGetter() { ({ get value() { return 0 }, ...{ get value() { return 1 } } })['value']; }\n\
+         function spreadUnusedObjectGetter() { const _obj = { ...{ get value() { return 1 } } }; }\n\
+         function spreadGetterBeforeLaterKey() { ({ ...{ get other() { return 1 } }, value: 0 })['value']; }\n\
+         function spreadGetterStaticRead() { ({ ...{ get other() { return 1 } } }).value; }\n\
+         function spreadShadowedGetterOverwrites() { ({ get value() { return 0 }, ...{ get value() { return 1 }, value: 0 } })['value']; }\n\
          function spreadPairedAccessor() { ({ set value(_next: number) {}, ...{ get value() { return 1 }, set value(_next: number) {} } })['value'] = 1; }\n\
          function spreadSetterOnlyOverwrites() { ({ set value(_next: number) {}, ...{ set value(_next: number) {} } })['value'] = 1; }\n\
          function nestedSpreadGetter() { ({ get value() { return 0 }, ...{ ...{ get other() { return 1 } }, value: 0 } })['value']; }\n\
@@ -333,7 +337,10 @@ fn static_spread_skips_proto_setter_and_marks_spread_getters_uncertain() {
             "nestedSpreadGetter",
             "protoUncertain",
             "spreadGetter",
+            "spreadGetterBeforeLaterKey",
+            "spreadGetterStaticRead",
             "spreadPairedAccessor",
+            "spreadUnusedObjectGetter",
         ])
     );
 }

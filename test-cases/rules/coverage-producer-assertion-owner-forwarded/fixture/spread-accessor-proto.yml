@@ -9,6 +9,10 @@ rules:
         - { file: spread-accessor-proto.mts, symbol: spreadComputedProtoOverwritesSetter }
         - { file: spread-accessor-proto.mts, symbol: spreadShorthandProtoOverwritesSetter }
         - { file: spread-accessor-proto.mts, symbol: spreadGetterIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadUnusedObjectGetterIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadGetterBeforeLaterKeyIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadGetterStaticReadIsUncertain }
+        - { file: spread-accessor-proto.mts, symbol: spreadShadowedGetterOverwrites }
         - { file: spread-accessor-proto.mts, symbol: spreadSetterOnlyOverwrites }
         - { file: spread-accessor-proto.mts, symbol: spreadPairedAccessorIsUncertain }
         - { file: spread-accessor-proto.mts, symbol: nestedSpreadGetterIsUncertain }

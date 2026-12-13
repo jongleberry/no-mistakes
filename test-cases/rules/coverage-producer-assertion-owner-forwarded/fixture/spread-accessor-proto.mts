@@ -19,6 +19,22 @@ export function spreadGetterIsUncertain() {
   ({ get value() { return 0 }, ...{ get value() { verify(); return 1 } } })['value']
 }
 
+export function spreadUnusedObjectGetterIsUncertain() {
+  return { ...{ get value() { verify(); return 1 } } }
+}
+
+export function spreadGetterBeforeLaterKeyIsUncertain() {
+  ({ ...{ get other() { verify(); return 1 } }, value: 0 })['value']
+}
+
+export function spreadGetterStaticReadIsUncertain() {
+  ({ ...{ get other() { verify(); return 1 } } }).value
+}
+
+export function spreadShadowedGetterOverwrites() {
+  ({ get value() { return 0 }, ...{ get value() { verify(); return 1 }, value: 0 } })['value']
+}
+
 export function spreadSetterOnlyOverwrites() {
   ({ set value(_next: number) { verify() }, ...{ set value(_next: number) {} } })['value'] = 1
 }

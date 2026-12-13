@@ -165,7 +165,7 @@ impl Flow<'_> {
     }
 }
 
-fn may_throw(stmt: &Statement<'_>) -> bool {
+pub(super) fn may_throw(stmt: &Statement<'_>) -> bool {
     match stmt {
         Statement::VariableDeclaration(decl) => decl.declarations.iter().any(|d| d.init.is_some()),
         Statement::ReturnStatement(ret) => ret.argument.is_some(),

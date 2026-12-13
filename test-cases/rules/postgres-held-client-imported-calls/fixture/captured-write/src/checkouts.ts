@@ -102,3 +102,37 @@ export async function oneReplaced(discard, other, url) {
   }
   await finish();
 }
+
+export async function rejected(other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    try {
+      try {
+        await client.query("select 1");
+        client.release();
+      } finally {
+        client = other;
+      }
+    } catch {
+      client.release();
+    }
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function caught(other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    try {
+      await client.query("select 2");
+      client.release();
+    } catch {
+      client.release();
+    } finally {
+      client = other;
+    }
+    await fetch(url);
+  }
+  await finish();
+}

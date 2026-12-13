@@ -1,8 +1,9 @@
 use super::extract_held_client::HeldClosureGuard;
 use super::extract_held_client_closure_scan::collect_release_names;
+use super::extract_held_client_flow::may_throw;
 use super::extract_held_client_flow_control::loop_body;
 use super::extract_held_client_flow_exits::Exit;
-use super::extract_held_client_release::release_statement_name;
+use super::extract_held_client_release::release_statement;
 use crate::extract::CallableId;
 use oxc_ast::ast::{CallExpression, Statement};
 use oxc_ast_visit::{walk, Visit};
@@ -57,6 +58,11 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
         CallFinder(&mut state.calls).visit_statement(stmt);
         return true;
     }
+    // A rejected operand can reach finally without completing the release.
+    let release = release_statement(stmt);
+    if release.map_or_else(|| may_throw(stmt), |(_, throws)| throws) {
+        state.pending.push(Exit::Throw);
+    }
     match stmt {
         Statement::BlockStatement(block) => walk_statements(&block.body, name, state),
         Statement::IfStatement(if_stmt) => {
@@ -76,6 +82,7 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
             let mut body = state.branch();
             walk_statements(&try_stmt.block.body, name, &mut body);
             if let Some(handler) = &try_stmt.handler {
+                body.pending.retain(|exit| *exit != Exit::Throw);
                 let mut catch_state = state.branch();
                 walk_statements(&handler.body.body, name, &mut catch_state);
                 body.merge(catch_state);
@@ -107,7 +114,7 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
                 state.absorb(arm);
             }
         }
-        Statement::ExpressionStatement(_) if release_statement_name(stmt) == Some(name) => {
+        Statement::ExpressionStatement(_) if release.is_some_and(|(target, _)| target == name) => {
             state.last_release = stmt.span().start;
             state.released = true;
         }

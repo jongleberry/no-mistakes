@@ -90,3 +90,10 @@ CREATE SCHEMA operator_effect;
 SET search_path TO operator_effect, public;
 ALTER TABLE public.labels VALIDATE CONSTRAINT possible_operator;
 CREATE TABLE public.operator_cast (id integer CHECK (id::item_id > 0));
+
+CREATE SCHEMA unknown_effect;
+SET search_path TO public;
+SELECT pg_catalog.set_config('search_path', 'custom' || ', pg_catalog, public', false);
+ALTER TABLE public.labels ADD CHECK (pg_catalog.length(label) > 0);
+SET search_path TO unknown_effect, public;
+CREATE TABLE public.unknown_cast (id integer CHECK (id::item_id > 0));

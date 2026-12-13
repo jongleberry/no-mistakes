@@ -100,11 +100,11 @@ pub(super) fn pending_alter(state: &SchemaState, kind: &Kind) -> bool {
             if column_present(state, table, &column.name))
 }
 
-pub(super) fn alter_may_create_type(state: &SchemaState, kind: &Kind) -> bool {
+pub(super) fn alter_may_create_type(state: &SchemaState, kind: &Kind, catalog_first: bool) -> bool {
     match kind {
         Kind::AddConstraint {
             table, constraint, ..
-        } => checks::executes(state, table, constraint),
+        } => checks::executes(state, table, constraint, catalog_first),
         Kind::AddColumn {
             table,
             column,
@@ -117,7 +117,7 @@ pub(super) fn alter_may_create_type(state: &SchemaState, kind: &Kind) -> bool {
                 .is_some_and(calls_routine)
                 || constraints
                     .iter()
-                    .any(|check| checks::executes(state, table, check))
+                    .any(|check| checks::executes(state, table, check, catalog_first))
         }
         _ => false,
     }

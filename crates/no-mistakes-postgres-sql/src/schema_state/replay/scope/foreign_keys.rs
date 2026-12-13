@@ -2,7 +2,7 @@ use super::{Kind, SqlQualifiedName, SqlSchemaConstraintDef};
 
 #[derive(Default)]
 pub(in crate::schema_state::replay) struct PendingAlterTable<'a> {
-    pending_effects: Vec<&'a Kind>,
+    pending_effects: Vec<(&'a Kind, bool)>,
     items: Vec<(
         &'a SqlQualifiedName,
         &'a SqlSchemaConstraintDef,
@@ -23,7 +23,8 @@ impl<'a> PendingAlterTable<'a> {
         use super::super::apply_table::{add_column, add_constraint, AddColumnOptions};
         // Check whether ADD COLUMN is skipped before installing its definition.
         if super::super::type_inventory::pending_alter(state, event) {
-            self.pending_effects.push(event);
+            let catalog_first = !unknown_path && state.catalog_first();
+            self.pending_effects.push((event, catalog_first));
         }
         let (table, constraints, only) = match event {
             Kind::AddColumn {
@@ -84,7 +85,9 @@ impl<'a> PendingAlterTable<'a> {
         if self
             .pending_effects
             .drain(..)
-            .any(|event| super::super::type_inventory::alter_may_create_type(state, event))
+            .any(|(event, catalog_first)| {
+                super::super::type_inventory::alter_may_create_type(state, event, catalog_first)
+            })
         {
             state.fresh_type_schemas.clear();
         }

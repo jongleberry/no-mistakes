@@ -9,6 +9,7 @@ pub(super) fn executes(
     state: &SchemaState,
     table: &SqlQualifiedName,
     constraint: &SqlSchemaConstraintDef,
+    catalog_first: bool,
 ) -> bool {
     let SqlSchemaConstraintDef::Check {
         expression,
@@ -20,7 +21,7 @@ pub(super) fn executes(
     };
     let columns = super::super::resolve::relation_key(state, table)
         .and_then(|key| state.relations.get(&key))
-        .filter(|relation| state.catalog_first() && relation.coverage.columns.is_proven())
+        .filter(|relation| catalog_first && relation.coverage.columns.is_proven())
         .map_or(&[][..], |relation| relation.columns.as_slice());
     check_calls_routine(expression, columns)
 }

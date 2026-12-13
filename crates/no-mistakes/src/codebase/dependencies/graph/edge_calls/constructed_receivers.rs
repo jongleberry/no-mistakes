@@ -15,13 +15,13 @@ fn constructed_receivers(
     }
     let mut children: FxHashMap<_, Vec<_>> = fx_map();
     let mut constructed = fx_map();
-    let exported: FxHashSet<_> = file
+    // Exports name module bindings, including aliases never used with new.
+    let open: FxHashSet<_> = file
         .exported_bindings
         .iter()
         .filter(|binding| binding.specifier.is_none())
-        .map(|binding| binding.local.as_str())
+        .filter_map(|binding| scoped_name(bindings, 0, &binding.local).copied())
         .collect();
-    let mut open = fx_set();
     for call in &file.function_calls {
         if call.invocation != InvocationKind::Construct {
             continue;
@@ -32,9 +32,6 @@ fn constructed_receivers(
         let Some(&id) = scoped_name(bindings, scope, &call.callee) else {
             continue;
         };
-        if exported.contains(call.callee.as_str()) {
-            open.insert(id);
-        }
         if let Some((child, _)) = class_base_owner(call) {
             children.entry(id).or_default().push(child);
         } else if !call.is_callback {

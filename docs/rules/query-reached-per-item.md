@@ -11,6 +11,7 @@ TypeScript-only.
 
 An inherited loop follows the instance override when a local abstract class
 has a single directly constructed leaf subclass and neither class is exported.
+Exporting a local alias of the subclass also lets importers extend it.
 A cached `read()` skips the base method's default argument and body. An override
 calling `super.read()` still reaches both, including a query in the default.
 For exported classes, multiple subclasses or an extra use of the base

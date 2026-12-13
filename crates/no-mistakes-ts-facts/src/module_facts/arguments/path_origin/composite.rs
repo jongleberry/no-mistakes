@@ -109,7 +109,22 @@ impl<'a> Projector<'a, '_> {
 
     fn dirname_has_lexical_dot(&mut self, inner: &Expression<'a>, depth: usize) -> bool {
         // Node removes the final lexical component before normalizing the path.
-        self.path_text(inner, depth + 1).is_some_and(|path| {
+        if depth >= 16 {
+            return true;
+        }
+        if let Expression::Identifier(id) = inner.get_inner_expression() {
+            if let Some(init) = self.const_init(id) {
+                return self.dirname_has_lexical_dot(init, depth + 1);
+            }
+        }
+        let path = self.path_text(inner, depth + 1).or_else(|| {
+            // A module anchor has no constant text, but its tail can still end in a dot.
+            let Expression::TemplateLiteral(template) = inner.get_inner_expression() else {
+                return None;
+            };
+            self.template_text(template, depth + 1, true)
+        });
+        path.is_some_and(|path| {
             matches!(
                 path.trim_end_matches(['/', '\\'])
                     .rsplit(['/', '\\'])

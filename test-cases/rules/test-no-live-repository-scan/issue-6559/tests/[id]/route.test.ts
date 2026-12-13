@@ -20,3 +20,7 @@ list(pattern, { cwd: join(__dirname, "fixtures") });
 it("reads fixtures", () => fromEnvironment());
 import { dirname } from "node:path";
 globSync(join(dirname(import.meta.dirname), "fixtures/*.json"));
+globSync(join(dirname(`${import.meta.dirname}/.`), "fixtures/*.json"));
+const dot = ".";
+const alias = `${import.meta.dirname}/${dot}`;
+globSync(join(dirname(alias), "fixtures/*.json"));

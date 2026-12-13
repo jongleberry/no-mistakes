@@ -69,6 +69,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/[id]/route.test.ts",
           "import": "globSync",
+          "line": 23,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(join(dirname(`${import.meta.dirname}/.`), \"fixtures/*.json\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 26,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(join(dirname(alias), \"fixtures/*.json\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
           "line": 5,
           "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",

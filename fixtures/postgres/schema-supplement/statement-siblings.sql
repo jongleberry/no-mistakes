@@ -39,3 +39,7 @@ CREATE TABLE public.legacy (
     value_12 _pg_proc,
     value_13 _pg_type
 );
+CREATE TABLE public.witness (first_id _xid8, second_id _xid8, proof pg_catalog._xid8);
+CREATE TABLE public.brackets (first_id _pg_snapshot, second_id _pg_snapshot, proof pg_catalog.pg_snapshot[]);
+CREATE TABLE public.quoted (first_id _regcollation, second_id _regcollation, proof "pg_catalog"."_regcollation");
+CREATE TABLE public.scalar_proof (first_id _xid8, second_id _xid8, proof pg_catalog.xid8);

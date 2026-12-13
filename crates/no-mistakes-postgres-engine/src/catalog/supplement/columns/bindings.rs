@@ -3,7 +3,7 @@ use crate::catalog::{enum_types::type_spelling_is_builtin, snapshot::SnapshotCol
 use no_mistakes_postgres_sql::{
     decoded_parts, idents::pg_quote_ident, schema_state::PossibleTypeSchemas, SchemaColumn,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A single lookup cannot bind the same unqualified element name to two schemas.
 /// Keep every participant unresolved on the SQL side rather than choosing the
@@ -13,9 +13,15 @@ pub(super) fn contradictions<'a>(
     supplied: &BTreeMap<String, SnapshotColumn>,
     schema: Option<&str>,
 ) -> BTreeMap<&'a str, String> {
+    let witnessed: BTreeSet<_> = columns.iter().filter_map(catalog_array).collect();
+    let mut conflicts = BTreeMap::new();
     let mut groups = BTreeMap::new();
     for column in columns {
         if let Some((step, name, owner, qualified)) = observation(column, supplied, schema) {
+            if witnessed.contains(&name) && excluded_by_catalog(column, &name, &owner) {
+                conflicts.insert(column.name.as_str(), qualified);
+                continue;
+            }
             groups
                 .entry((step, name))
                 .or_insert_with(Vec::new)
@@ -23,7 +29,6 @@ pub(super) fn contradictions<'a>(
         }
     }
 
-    let mut conflicts = BTreeMap::new();
     for observations in groups.into_values() {
         if !observations.windows(2).any(|pair| pair[0].1 != pair[1].1) {
             continue;
@@ -79,4 +84,35 @@ fn observation(
         }
     };
     possible.then_some((step, name, owner, qualified))
+}
+
+// Explicit SQL references establish array availability even when a snapshot
+// carries no server version. An observed catalog value alone cannot prove it.
+fn catalog_array(column: &SchemaColumn) -> Option<String> {
+    let ty = &column.data_type;
+    let base = ty.trim_end_matches("[]");
+    let parts = decoded_parts(base);
+    let [schema, name] = parts.as_slice() else {
+        return None;
+    };
+    if schema != "pg_catalog" {
+        return None;
+    }
+    let array = if name.starts_with('_') {
+        name.clone()
+    } else if base != ty
+        || matches!(name.as_str(), "xid8" | "pg_snapshot" | "regcollation")
+        || name.ends_with("multirange")
+    {
+        format!("_{name}")
+    } else {
+        return None;
+    };
+    no_mistakes_postgres_sql::schema_state::is_catalog_builtin_type_name(&array).then_some(array)
+}
+
+fn excluded_by_catalog(column: &SchemaColumn, name: &str, owner: &str) -> bool {
+    matches!(column.type_uncertainty.as_ref().map(|u| &u.possible_schemas),
+        Some(PossibleTypeSchemas::Unresolved(path))
+            if super::types::scope::visible(path.as_deref(), name, owner, true) == Some(false))
 }

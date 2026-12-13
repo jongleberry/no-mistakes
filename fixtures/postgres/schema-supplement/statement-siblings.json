@@ -63,6 +63,34 @@
         "value_13": {"dataType": "audit.pg_type[]", "nullable": true, "ordinalPosition": 13}
       }
     },
+    "witness": {
+      "columns": {
+        "first_id": {"dataType": "xid8[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.xid8[]", "nullable": true, "ordinalPosition": 2},
+        "proof": {"dataType": "xid8[]", "nullable": true, "ordinalPosition": 3}
+      }
+    },
+    "brackets": {
+      "columns": {
+        "first_id": {"dataType": "pg_snapshot[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.pg_snapshot[]", "nullable": true, "ordinalPosition": 2},
+        "proof": {"dataType": "pg_snapshot[]", "nullable": true, "ordinalPosition": 3}
+      }
+    },
+    "quoted": {
+      "columns": {
+        "first_id": {"dataType": "regcollation[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.regcollation[]", "nullable": true, "ordinalPosition": 2},
+        "proof": {"dataType": "regcollation[]", "nullable": true, "ordinalPosition": 3}
+      }
+    },
+    "scalar_proof": {
+      "columns": {
+        "first_id": {"dataType": "xid8[]", "nullable": true, "ordinalPosition": 1},
+        "second_id": {"dataType": "audit.xid8[]", "nullable": true, "ordinalPosition": 2},
+        "proof": {"dataType": "xid8", "nullable": true, "ordinalPosition": 3}
+      }
+    },
     "generated": {
       "columns": {
         "first_id": {"dataType": "public.item_key[]", "nullable": true, "ordinalPosition": 1},

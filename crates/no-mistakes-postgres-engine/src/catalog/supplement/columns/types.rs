@@ -7,7 +7,7 @@ use no_mistakes_postgres_sql::schema_state::{
 
 use no_mistakes_postgres_sql::{schema_state::PossibleTypeSchemas, SchemaColumn};
 
-mod scope;
+pub(super) mod scope;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::catalog::supplement) enum TypeComparison {
@@ -122,7 +122,8 @@ pub(super) fn compare_unresolved_type(
     else {
         return Different;
     };
-    let observed_scope = |schema: &str| scope::visible(authored_search_path, authored, schema);
+    let observed_scope =
+        |schema: &str| scope::visible(authored_search_path, authored, schema, false);
     // The catalog renders types with pg_catalog first on its search path.
     let observed_alias = catalog_name_for_display_type(observed_base);
     let observed_element = if observed_alias == observed_base {

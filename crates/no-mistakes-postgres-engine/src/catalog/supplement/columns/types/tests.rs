@@ -190,6 +190,7 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
             ("column:public.added.second_id", "dataType"),
             ("column:public.aliases.owner_ids", "dataType"),
             ("column:public.aliases.payer_ids", "dataType"),
+            ("column:public.brackets.second_id", "dataType"),
             ("column:public.builtin_change.first_id", "dataType"),
             ("column:public.builtin_change.second_id", "dataType"),
             ("column:public.builtin_flags.first_id", "dataType"),
@@ -201,11 +202,14 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
             ("column:public.late_owner.second_id", "dataType"),
             ("column:public.phases.first_id", "dataType"),
             ("column:public.phases.second_id", "dataType"),
+            ("column:public.quoted.second_id", "dataType"),
             ("column:public.renamed.first_id", "dataType"),
             ("column:public.renamed.second_id", "dataType"),
             ("column:public.retyped.first_id", "dataType"),
             ("column:public.retyped.second_id", "dataType"),
+            ("column:public.scalar_proof.second_id", "dataType"),
             ("column:public.suffixed.first_id", "dataType"),
+            ("column:public.witness.second_id", "dataType"),
         ]
     );
     let sql = supplement.project(CatalogTreatment::Sql).unwrap();
@@ -228,6 +232,14 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
     }
     let skipped = supplement.project(CatalogTreatment::Skip).unwrap();
     assert_eq!(skipped.table("legacy").unwrap().columns.len(), 13);
+    for table in ["brackets", "quoted", "scalar_proof", "witness"] {
+        let columns = &skipped.table(table).unwrap().columns;
+        assert_eq!(
+            columns.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(),
+            ["first_id", "proof"],
+            "{table}"
+        );
+    }
     for (table, retained) in [
         ("late_owner", "first_id"),
         ("late_flag", "first_id"),

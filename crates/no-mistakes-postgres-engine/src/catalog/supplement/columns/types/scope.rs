@@ -2,7 +2,12 @@ use no_mistakes_postgres_sql::{
     may_name_generated_array, schema_state::is_catalog_builtin_type_name,
 };
 
-pub(super) fn visible(path: Option<&[String]>, name: &str, schema: &str) -> Option<bool> {
+pub(in crate::catalog::supplement::columns) fn visible(
+    path: Option<&[String]>,
+    name: &str,
+    schema: &str,
+    witnessed: bool,
+) -> Option<bool> {
     let Some(path) = path else {
         // The default can also include the role's schema.
         return (schema == "public").then_some(true);
@@ -15,7 +20,7 @@ pub(super) fn visible(path: Option<&[String]>, name: &str, schema: &str) -> Opti
     }
     // A built-in always wins before a later application schema. When omitted,
     // pg_catalog implicitly precedes all application entries.
-    let candidates = if guaranteed_catalog_array(name) {
+    let candidates = if witnessed || guaranteed_catalog_array(name) {
         let end = path
             .iter()
             .position(|entry| entry == "pg_catalog")

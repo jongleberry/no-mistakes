@@ -23,7 +23,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     let declaration_lines = named_declarations(&declarations_source, csharp_declaration_regex());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let attributes = collect_attribute_flags(&source);
-    Some(DotnetFileFacts {
+    let mut file = DotnetFileFacts {
         path: path.to_path_buf(),
         project,
         namespace: extract_namespace(&stripped),
@@ -38,7 +38,11 @@ pub(crate) fn parse_csharp_file_with_sources(
         methods: extract_methods(&stripped),
         route_handlers: csharp_http::extract_http_routes(&kept),
         http_calls: crate::codebase::lang_frontends::extract_dotnet(&kept),
-    })
+    };
+    if file.project.is_none() {
+        super::csharp_attributes::resolve_pending(&mut file, &[]);
+    }
+    Some(file)
 }
 
 fn extract_namespace(source: &str) -> Option<String> {

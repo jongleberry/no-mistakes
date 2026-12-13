@@ -276,3 +276,37 @@ fn verbatim_attribute_components_keep_tests_eligible_and_discoverable() {
         );
     }
 }
+
+#[test]
+fn non_test_aliases_do_not_narrow_discovery_to_helpers() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/shadowed-attributes");
+    let args = [
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+        "--changed-file",
+    ];
+    for (path, support) in [
+        ("checks/Parser.cs", false),
+        ("checks/Helper.cs", true),
+        ("checks/Global.cs", true),
+    ] {
+        let mut request = args.to_vec();
+        request.push(path);
+        let output = run(&request);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = &plan["selected_tests"][0];
+        assert_eq!(selected["test_file"], path, "{plan}");
+        assert_eq!(selected["kind"].as_str(), support.then_some("support"));
+    }
+}

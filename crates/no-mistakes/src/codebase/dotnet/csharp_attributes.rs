@@ -1,4 +1,4 @@
-use super::types::AttributeAliases;
+use super::types::{AttributeAliases, SimpleAttribute};
 use tree_sitter::Node;
 
 pub(super) struct AttributeFlags {
@@ -21,18 +21,16 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
     let mut has_assembly = false;
     let mut aliases = AttributeAliases::default();
     let mut local = Vec::new();
+    let mut uses = Vec::new();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
         match node.kind() {
             "using_directive" => {
                 if let Some((alias, target)) = using_alias(node, source) {
-                    let is_test = is_test_method_attribute(&target);
                     if node.child(0).is_some_and(|token| token.kind() == "global") {
-                        if is_test {
-                            aliases.global_tests.push(alias.to_owned());
-                        }
+                        aliases.globals.push((alias.to_owned(), target));
                     } else if let Some(scope) = node.parent() {
-                        local.push((scope.byte_range(), alias, is_test));
+                        local.push((scope.byte_range(), alias, target));
                     }
                 }
             }
@@ -48,17 +46,22 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
             "attribute" => {
                 if let Some(name) = node.child_by_field_name("name") {
                     let normalized = attribute_name(name, source);
-                    has_xunit |= is_xunit_test_attribute(&normalized);
-                    if node
+                    let method = node
                         .parent()
                         .and_then(|list| list.parent())
-                        .is_some_and(|owner| owner.kind() == "method_declaration")
-                    {
-                        if is_test_method_attribute(&normalized) {
-                            is_support = false;
-                        } else if name.kind() == "identifier" {
-                            aliases.methods.push((node.start_byte(), normalized));
-                        }
+                        .is_some_and(|owner| owner.kind() == "method_declaration");
+                    if name.kind() == "identifier" {
+                        uses.push((
+                            node.start_byte(),
+                            SimpleAttribute {
+                                name: normalized,
+                                verbatim: source[name.byte_range()].starts_with('@'),
+                                method,
+                            },
+                        ));
+                    } else {
+                        has_xunit |= is_xunit_test_attribute(&normalized);
+                        is_support &= !(method && is_test_method_attribute(&normalized));
                     }
                 }
             }
@@ -69,16 +72,18 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
     }
     // The syntax walk visits attributes before their using directives. Match
     // the innermost visible alias before considering project-wide imports.
-    aliases.methods.retain(|(offset, name)| {
+    for (offset, usage) in uses {
         let binding = local
             .iter()
-            .filter(|(scope, alias, _)| scope.contains(offset) && matches_alias(alias, name))
-            .min_by_key(|(scope, _, _)| scope.len());
-        if let Some((_, _, test)) = binding {
-            is_support &= !test;
+            .filter(|(scope, alias, _)| scope.contains(&offset) && usage.matches(alias))
+            .min_by_key(|(scope, alias, _)| (scope.len(), *alias != usage.name));
+        if let Some((_, _, target)) = binding {
+            has_xunit |= is_xunit_test_attribute(target);
+            is_support &= !(usage.method && is_test_method_attribute(target));
+        } else {
+            aliases.pending.push(usage);
         }
-        binding.is_none()
-    });
+    }
     AttributeFlags {
         has_xunit,
         has_assembly,
@@ -121,8 +126,12 @@ fn using_alias<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, String)>
     ))
 }
 
-fn matches_alias(alias: &str, name: &str) -> bool {
-    alias == name || alias.strip_suffix("Attribute") == Some(name)
+impl SimpleAttribute {
+    // A verbatim attribute binds only its exact name, never the implicit suffix.
+    fn matches(&self, alias: &str) -> bool {
+        alias == self.name
+            || (!self.verbatim && alias.strip_suffix("Attribute") == Some(&self.name))
+    }
 }
 
 fn is_xunit_test_attribute(name: &str) -> bool {
@@ -159,26 +168,32 @@ fn is_test_method_attribute(raw: &str) -> bool {
 }
 
 pub(super) fn apply_global_aliases(facts: &mut super::DotnetFactMap) {
-    for paths in facts.files_by_project.values() {
-        let aliases: Vec<_> = paths
+    for (project, paths) in &facts.files_by_project {
+        let globals: Vec<_> = paths
             .iter()
             .filter_map(|path| facts.files.get(path))
-            .flat_map(|file| file.aliases.global_tests.iter().cloned())
+            .flat_map(|file| file.aliases.globals.iter().cloned())
             .collect();
-        if aliases.is_empty() {
-            continue;
-        }
         for path in paths {
-            if let Some(file) = facts.files.get_mut(path) {
-                if file
-                    .aliases
-                    .methods
-                    .iter()
-                    .any(|(_, name)| aliases.iter().any(|alias| matches_alias(alias, name)))
-                {
-                    file.is_support = false;
-                }
+            if let Some(file) = facts
+                .files
+                .get_mut(path)
+                .filter(|file| file.project.as_ref() == Some(project))
+            {
+                resolve_pending(file, &globals);
             }
         }
+    }
+}
+
+pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[(String, String)]) {
+    for usage in std::mem::take(&mut file.aliases.pending) {
+        let name = globals
+            .iter()
+            .filter(|(alias, _)| usage.matches(alias))
+            .min_by_key(|(alias, _)| *alias != usage.name)
+            .map_or(&usage.name, |(_, target)| target);
+        file.has_xunit_tests |= is_xunit_test_attribute(name);
+        file.is_support &= !(usage.method && is_test_method_attribute(name));
     }
 }

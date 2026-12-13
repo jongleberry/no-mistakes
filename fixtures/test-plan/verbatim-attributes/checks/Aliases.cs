@@ -1,1 +1,1 @@
-global using @VerifyAttribute = @NUnit.@Framework.@TestAttribute;
+global using @Verify = @NUnit.@Framework.@TestAttribute;

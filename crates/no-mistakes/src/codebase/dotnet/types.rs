@@ -55,6 +55,13 @@ pub(crate) struct DotnetFactMap {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct AttributeAliases {
-    pub global_tests: Vec<String>,
-    pub methods: Vec<(usize, String)>,
+    pub globals: Vec<(String, String)>,
+    pub pending: Vec<SimpleAttribute>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct SimpleAttribute {
+    pub name: String,
+    pub verbatim: bool,
+    pub method: bool,
 }

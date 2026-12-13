@@ -14,7 +14,10 @@ impl SchemaState {
             .is_none_or(|i| i == 0)
     }
 
-    pub(super) fn record_created_schema(&mut self, name: &str) {
+    pub(super) fn record_created_schema(&mut self, name: &str, step: Option<usize>) {
+        if let Some(step) = step {
+            self.comment_schema_start.insert(name.to_owned(), step);
+        }
         self.fresh_type_schemas
             .insert(name.to_owned(), Default::default());
         if let Some(order) = self.last_routine_inventory_drop {

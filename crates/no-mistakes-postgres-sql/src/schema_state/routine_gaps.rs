@@ -85,21 +85,20 @@ impl SchemaState {
         })
     }
 
-    /// Whether replay has an opaque statement other than a routine-only inventory drop.
+    /// Routine-only drops and comment writes cannot change relation presence.
     pub fn has_relation_opacity(&self) -> bool {
-        self.opaque_statements.len() > self.routine_only_gaps
+        self.relation_gap_count() > 0
     }
 
     /// Whether a replay gap can affect relation allowance audits. Label-only changes leave
     /// relation facts intact, even though later replay still treats them conservatively.
     pub fn has_relation_audit_opacity(&self) -> bool {
-        self.opaque_statements.len() > self.routine_only_gaps + self.enum_label_only_gaps
+        self.relation_gap_count() > self.enum_label_only_gaps
     }
 
     /// Creating an enum can shadow a column type without changing the table inventory.
     pub fn has_table_name_opacity(&self) -> bool {
-        self.opaque_statements.len()
-            > self.routine_only_gaps + self.enum_label_only_gaps + self.enum_creation_gaps
+        self.relation_gap_count() > self.enum_label_only_gaps + self.enum_creation_gaps
     }
 
     /// Exact routine replacement targets recorded for one opaque statement, or
@@ -166,6 +165,7 @@ impl SchemaState {
         let mut moved_inventory_gaps = BTreeMap::new();
         let mut old_index = 0;
         let mut new_index = 0;
+        self.comment_only_gaps = 0;
         self.opaque_statements.retain(|statement| {
             let routine = scopes.next_if(|(index, _)| *index == old_index);
             old_index += 1;
@@ -181,6 +181,7 @@ impl SchemaState {
             } else if !keep(statement) {
                 return false;
             }
+            self.comment_only_gaps += usize::from(statement.comments_only());
             new_index += 1;
             true
         });

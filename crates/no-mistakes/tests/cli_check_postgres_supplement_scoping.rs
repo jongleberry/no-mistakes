@@ -458,6 +458,12 @@ fn comment_bindings_check_json_snapshot() {
         "separate",
         "temp-unseen",
         "temp-away",
+        "cleanup-role",
+        "cleanup-temp",
+        "fresh",
+        "fresh-temp",
+        "guarded",
+        "prior",
     ]
     .map(|name| {
         let dir = if name == "separate" {
@@ -470,6 +476,9 @@ fn comment_bindings_check_json_snapshot() {
     });
     let output = assert_saved_fixture_report("comment_bindings", &cases, &[], &[]);
     for case in ["qualified", "later", "overwrite", "temp-away"] {
+        assert_eq!(output[case]["exitCode"], 0, "{case}: {}", output[case]);
+    }
+    for case in ["cleanup-role", "cleanup-temp", "fresh", "fresh-temp"] {
         assert_eq!(output[case]["exitCode"], 0, "{case}: {}", output[case]);
     }
     // Direct procedural DDL has its own parse gap. Neither COMMENT adds another.
@@ -493,6 +502,8 @@ fn comment_bindings_check_json_snapshot() {
     }
     for (case, lines) in [
         ("separate", vec![5]),
+        ("guarded", vec![2, 3]),
+        ("prior", vec![2, 3]),
         ("unseen", vec![2, 3, 6, 7]),
         ("temp-unseen", vec![8, 9]),
     ] {

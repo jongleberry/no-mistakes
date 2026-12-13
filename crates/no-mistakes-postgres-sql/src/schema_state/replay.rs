@@ -156,7 +156,7 @@ fn apply_event<'a>(
         Kind::CreateSchema {
             name,
             conditional: false,
-        } => state.record_created_schema(name),
+        } => state.record_created_schema(name, provenance.replay_step),
         Kind::OpaqueTypeInventory => state.fresh_type_schemas.clear(),
         Kind::Auxiliary(aux) => {
             auxiliary::apply(state, aux, &provenance, top_level, !tx.unknown_path)

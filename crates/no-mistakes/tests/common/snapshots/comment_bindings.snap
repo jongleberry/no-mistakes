@@ -2,6 +2,30 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "cleanup-role": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "cleanup-temp": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "copies": {
     "exitCode": 1,
     "report": {
@@ -65,6 +89,61 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "fresh": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fresh-temp": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "guarded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "early.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS 'stock';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "early.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "later": {
     "exitCode": 0,
     "report": {
@@ -118,6 +197,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": []
+    }
+  },
+  "prior": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "early.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS 'stock';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "early.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
     }
   },
   "qualified": {

@@ -90,6 +90,9 @@ pub(super) fn unresolved_in(
     };
     let mut gaps = BTreeSet::new();
     for (index, statement) in state.opaque_statements.iter().enumerate() {
+        if schema.is_some_and(|name| state.comment_predates_schema(statement, name)) {
+            continue;
+        }
         let target = statement.target.as_ref();
         let routine_applies = state.opaque_routine_applies_in(index, schema, database);
         if target.is_some_and(|(schema, _)| !in_scope(schema)) && routine_applies != Some(true) {

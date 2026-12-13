@@ -11,11 +11,14 @@ mod migration;
 pub(super) use migration::{record_view_migration_index, static_snapshot, withhold_index_state};
 
 pub(super) fn opaque_in_scope(
+    state: &SchemaState,
     statement: &OpaqueSchemaStatement,
     output_schema: Option<&str>,
 ) -> bool {
-    output_schema
-        .is_none_or(|selected| statement.target.as_ref().is_none_or(|(s, _)| s == selected))
+    output_schema.is_none_or(|selected| {
+        statement.target.as_ref().is_none_or(|(s, _)| s == selected)
+            && !state.comment_predates_schema(statement, selected)
+    })
 }
 
 pub(super) fn level(categories: &BTreeSet<Category>) -> CatalogCoverage {
@@ -111,7 +114,7 @@ pub(super) fn database(
             }
             None => !(database_projection.schema.is_none() && scope.is_some()),
         };
-        if opaque_in_scope(statement, database_projection.schema.as_deref()) && !covered {
+        if opaque_in_scope(state, statement, database_projection.schema.as_deref()) && !covered {
             for category in &statement.categories {
                 complete.remove(category);
             }

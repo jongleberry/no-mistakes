@@ -1,6 +1,9 @@
 use super::{reset_at, Exit, Exits, Flow, Hold};
 use crate::extract::extract_held_client_flow::lexical_names;
-use oxc_ast::ast::{ForStatementInit, ForStatementLeft, Statement, VariableDeclaration};
+use crate::extract::{assignment_target_names, extract_held_client_release::assignment_expression};
+use oxc_ast::ast::{
+    Expression, ForStatementInit, ForStatementLeft, Statement, VariableDeclaration,
+};
 use oxc_span::GetSpan;
 
 fn initializer<'a>(stmt: &'a Statement<'a>) -> Option<&'a VariableDeclaration<'a>> {
@@ -42,6 +45,9 @@ impl Flow<'_> {
         }
         let mut end = body_start;
         if let Statement::ForStatement(stmt) = stmt {
+            if let Some(init) = stmt.init.as_ref().and_then(ForStatementInit::as_expression) {
+                self.loop_expression(init, active);
+            }
             if self.track_throws && stmt.test.is_some() {
                 exits.add(Exit::Throw, active, stmt.span.start);
             }
@@ -68,7 +74,26 @@ impl Flow<'_> {
         }
         if let Some(update) = &stmt.update {
             *next = reset_at(std::mem::take(next), update.span().start);
-            self.cover_until(next, update.span().end);
+            self.loop_expression(update, next);
+        }
+    }
+
+    fn loop_expression(&mut self, expr: &Expression<'_>, active: &mut Vec<Hold>) {
+        let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
+        if let Expression::SequenceExpression(seq) = expr {
+            for item in &seq.expressions {
+                self.loop_expression(item, active);
+            }
+            return;
+        }
+        let end = expr.span().end;
+        self.cover_until(active, end);
+        if let Some((name, value)) = assignment_expression(expr) {
+            self.bind(active, name, value, end);
+        } else if let Expression::AssignmentExpression(assign) = expr {
+            for name in assignment_target_names(&assign.left) {
+                self.bind(active, &name, None, end);
+            }
         }
     }
 
@@ -87,10 +112,12 @@ impl Flow<'_> {
                     }
                 }
             }
-            Some(ForStatementLeft::AssignmentTargetIdentifier(id)) => {
-                self.bind(active, id.name.as_str(), None, at);
+            Some(left) => {
+                for name in assignment_target_names(left.to_assignment_target()) {
+                    self.bind(active, &name, None, at);
+                }
             }
-            _ => {}
+            None => {}
         }
     }
 }

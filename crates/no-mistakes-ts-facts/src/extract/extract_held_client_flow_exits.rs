@@ -58,21 +58,23 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
     ) -> bool {
-        let locals = statements
-            .iter()
-            .filter_map(|stmt| match stmt {
-                Statement::VariableDeclaration(decl) => Some(decl.as_ref()),
-                _ => None,
-            })
-            .flat_map(lexical_names)
-            .collect::<Vec<_>>();
-        self.scoped(
-            locals,
-            statements.last().map_or(0, |stmt| stmt.span().end),
-            active,
-            exits,
-            |flow, active, paths| flow.statements(statements, active, paths),
-        )
+        let mut locals = Vec::new();
+        for stmt in statements {
+            match stmt {
+                Statement::VariableDeclaration(decl) => locals.extend(lexical_names(decl)),
+                Statement::ClassDeclaration(class) => {
+                    locals.extend(class.id.iter().map(|id| id.name.as_str()))
+                }
+                Statement::FunctionDeclaration(func) => {
+                    locals.extend(func.id.iter().map(|id| id.name.as_str()))
+                }
+                _ => {}
+            }
+        }
+        let end = statements.last().map_or(0, |stmt| stmt.span().end);
+        self.scoped(locals, end, active, exits, |flow, holds, paths| {
+            flow.statements(statements, holds, paths)
+        })
     }
 
     pub(super) fn scoped(
@@ -91,12 +93,11 @@ impl Flow<'_> {
         let mut hidden = Vec::new();
         for hold in active.iter_mut() {
             hold.names.retain(|name| {
-                if locals.contains(&name.as_str()) {
+                let visible = !locals.contains(&name.as_str());
+                if !visible {
                     hidden.push((hold.connect_call_start, name.clone()));
-                    false
-                } else {
-                    true
                 }
+                visible
             });
         }
         let mut paths = Exits::default();
@@ -130,7 +131,15 @@ impl Flow<'_> {
         if let Some(handler) = &stmt.handler {
             if let Some(caught) = paths.take(Exit::Throw) {
                 let mut caught = reset_at(caught, handler.body.span.start);
-                if self.list(&handler.body.body, &mut caught, &mut paths) {
+                let locals = handler
+                    .param
+                    .iter()
+                    .flat_map(|param| param.pattern.get_binding_identifiers())
+                    .map(|id| id.name.as_str())
+                    .collect();
+                if self.scoped(locals, at, &mut caught, &mut paths, |flow, holds, exits| {
+                    flow.list(&handler.body.body, holds, exits)
+                }) {
                     *active = union_holds(std::mem::take(active), caught, at);
                     normal = true;
                 }

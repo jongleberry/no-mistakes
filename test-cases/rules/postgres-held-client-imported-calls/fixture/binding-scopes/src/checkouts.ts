@@ -164,3 +164,53 @@ export async function laterLabeledBreak() {
   await pool.query("select 23");
   client.release();
 }
+
+export async function shadows(other) {
+  const client = await pool.connect();
+  var alias = client;
+  {
+    class alias { static release() {} }
+    alias.release();
+  }
+  await pool.query("select 24");
+  try {
+    throw other;
+  } catch (alias) {
+    alias.release();
+    await pool.query("select 25");
+  }
+  alias.release();
+}
+
+export async function loopWrites(other, condition) {
+  const client = await pool.connect();
+  var alias = client;
+  for (alias = other; condition;) {
+    alias.release();
+    await pool.query("select 26");
+    break;
+  }
+  client.release();
+}
+
+export async function updateWrite(other, condition) {
+  const client = await pool.connect();
+  var alias = client;
+  for (let i = 0; i < 2; i++, alias = other) {
+    if (condition(i)) continue;
+    alias.release();
+    await pool.query("select 27");
+  }
+  client.release();
+}
+
+export async function patterns(rows) {
+  const client = await pool.connect();
+  var alias = client;
+  for ([alias] of rows) {
+    alias.release();
+    await pool.query("select 28");
+    break;
+  }
+  client.release();
+}

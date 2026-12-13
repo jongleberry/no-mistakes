@@ -35,7 +35,13 @@ pub(super) fn assignment_parts<'a>(
     let Statement::ExpressionStatement(expr_stmt) = stmt else {
         return None;
     };
-    let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(&expr_stmt.expression) else {
+    assignment_expression(&expr_stmt.expression)
+}
+
+pub(super) fn assignment_expression<'a>(
+    expr: &'a Expression<'a>,
+) -> Option<(&'a str, Option<&'a Expression<'a>>)> {
+    let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(expr) else {
         return None;
     };
     let name = assignment_name(&assign.left)?;

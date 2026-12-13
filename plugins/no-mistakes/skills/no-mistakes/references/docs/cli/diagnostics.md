@@ -190,7 +190,7 @@ whose receiver has no configured proof after relative-import resolution.
 They remain outside the SQL candidate set. The work counter is collected only
 with `--verbose-timings`. The same count is printed by default as one stderr
 warning, including when timings are off. Enabling the
-baseline ratchet omits this warning
+[baseline ratchet](../configuration/baseline-ratchet.md) omits this warning
 and reports the gate findings under `baselineRatchet`.
 
 ```text

@@ -37,7 +37,7 @@ out on each entry instead.
 `severity: error | advisory` defaults to `error`, which fails `check` when the
 rule reports findings. At `advisory` the findings are still reported, in the
 `advisories` list and the `advisory` lines of human output. New advisories can
-fail the check when the baseline ratchet is enabled. Use it to stage a rule on a repository that is not
+fail the check when the [baseline ratchet](baseline-ratchet.md) is enabled. Use it to stage a rule on a repository that is not
 clean yet: enable it as `advisory`, burn the findings down, then remove the key
 or set `error`. Any other value is a config error listing `error` and
 `advisory`.

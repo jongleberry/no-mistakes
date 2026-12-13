@@ -717,7 +717,7 @@ An in-scope `advisory:query-reached-per-item` baseline entry for an exempt
 call can become stale and fail the check. From the repository root, run
 `no-mistakes check --write-baseline --format json` with the same configuration
 and analysis scope as CI to prune stale entries. Review the baseline diff
-before committing it.
+before committing it. See [check baseline ratchet](../docs/configuration/baseline-ratchet.md).
 
 With `reportUnusedAllowEntries: report` or `advise`, `allow[].file` also
 produce `unused-allow-entry` when the literal path is absent from both the

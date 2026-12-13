@@ -48,6 +48,10 @@
     "kind": "pure"
   },
   {
+    "doc": "docs/configuration/baseline-ratchet.md",
+    "kind": "pure"
+  },
+  {
     "doc": "docs/configuration/changes.md",
     "kind": "pure"
   },

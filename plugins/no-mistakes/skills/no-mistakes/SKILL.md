@@ -40,7 +40,7 @@ no-mistakes check --format json
 ```
 
 Read [check](references/docs/cli/check.md) before using a `check` option:
-`baselineRatchet` and `--write-baseline`, `--only` / `--skip` selectors,
+[`baselineRatchet`](references/docs/configuration/baseline-ratchet.md) and `--write-baseline`, `--only` / `--skip` selectors,
 `--effort low`, and `--include-sql-verdicts` (grouped residual advice is in
 [SQL verdicts](references/docs/postgres-sql-verdicts.md)).
 

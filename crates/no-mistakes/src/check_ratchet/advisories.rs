@@ -46,12 +46,12 @@ impl SqlFingerprints {
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
         let statement = locate(&resolve(root, Path::new(file)), facts, line, span)?;
-        let target = detail::normalized_target(rule, target);
+        let target = detail::normalized_target(rule, target, import);
         let import = import.unwrap_or("");
         if target.is_empty() && import.is_empty() {
             Some(fingerprint([statement.as_str()]))
         } else {
-            Some(fingerprint([statement.as_str(), target, import]))
+            Some(fingerprint([statement.as_str(), target.as_ref(), import]))
         }
     }
 }

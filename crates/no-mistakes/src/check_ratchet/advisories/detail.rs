@@ -1,17 +1,43 @@
 use super::{fingerprint, BaselineSite};
 
-pub(super) fn normalized_target<'a>(rule: &str, target: Option<&'a str>) -> &'a str {
+pub(super) fn normalized_target<'a>(
+    rule: &str,
+    target: Option<&'a str>,
+    import: Option<&str>,
+) -> std::borrow::Cow<'a, str> {
     let Some(target) = target else {
-        return "";
+        return std::borrow::Cow::Borrowed("");
     };
     if rule == "postgres-no-offset" {
         if let Some(rest) = target.strip_prefix("offset#") {
             if !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit()) {
-                return "offset";
+                return std::borrow::Cow::Borrowed("offset");
             }
         }
     }
-    target
+    if rule == "query-reached-per-item" {
+        if let Some(identity) = callback_target_identity(target, import) {
+            return std::borrow::Cow::Owned(identity);
+        }
+    }
+    std::borrow::Cow::Borrowed(target)
+}
+
+// Preserve the original caller-to-sink identity. Forwarding helpers and
+// invocation coordinates explain that edge but can move independently.
+fn callback_target_identity(target: &str, import: Option<&str>) -> Option<String> {
+    let callee = import?;
+    let (kind, path) = target.split_once(": ")?;
+    let (before, sink) = path.split_once(") → ")?;
+    let (route, location) = before.rsplit_once(" (")?;
+    location.rsplit_once(':')?.1.parse::<u32>().ok()?;
+    let (first, _) = route.split_once(" → ")?;
+    let caller = if first == callee {
+        String::new()
+    } else {
+        format!("{first} → ")
+    };
+    Some(format!("{kind}: {caller}{callee} → {sink}"))
 }
 
 pub(super) struct SiteInput<'a> {
@@ -34,7 +60,7 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
     };
     let scope = if input.line.is_some() { "line" } else { "file" };
     let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-    let target = normalized_target(input.rule, input.target);
+    let target = normalized_target(input.rule, input.target, input.import);
     let import = input.import.unwrap_or("");
     BaselineSite {
         diagnostic_file: None,
@@ -44,7 +70,7 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
         line: input.line,
         fingerprint: input
             .sql
-            .unwrap_or_else(|| fingerprint([scope, text.as_str(), target, import])),
+            .unwrap_or_else(|| fingerprint([scope, text.as_str(), target.as_ref(), import])),
         exemption: input.exemption,
         message: Some(input.message.to_owned()),
     }

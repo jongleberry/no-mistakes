@@ -23,20 +23,35 @@ fn query_reached_per_item_baseline_survives_forwarded_helper_line_moves() {
         let suffix = line
             .map(|n| format!(" via load → assemble → execute (pages.mts:{n})"))
             .unwrap_or_default();
-        let messages = [
-            format!("batch: per-item callback argument `load` reaches `postgres` via replay → load → {path}write"),
-            format!("batch: per-item callback argument `load` reaches `postgres` via load → {path}write"),
-            format!("per-item callback argument to `load` has an unresolved target{suffix}"),
-            format!("per-item callback argument to `load` has an unresolved target{suffix} (occurrence 1)"),
-            format!("per-item callback argument to `load` has an unresolved target{suffix} (occurrence 2)"),
+        let cases = [
+            (
+                format!("batch: per-item callback argument `load` reaches `postgres` via replay → load → {path}write"),
+                Some(format!("postgres: replay → load → {path}write")),
+            ),
+            (
+                format!("batch: per-item callback argument `load` reaches `postgres` via load → {path}write"),
+                Some(format!("postgres: load → {path}write")),
+            ),
+            (
+                format!("per-item callback argument to `load` has an unresolved target{suffix}"),
+                None,
+            ),
+            (
+                format!("per-item callback argument to `load` has an unresolved target{suffix} (occurrence 1)"),
+                None,
+            ),
+            (
+                format!("per-item callback argument to `load` has an unresolved target{suffix} (occurrence 2)"),
+                None,
+            ),
         ];
-        let findings = messages.map(|message| RuleFinding {
+        let findings = cases.map(|(message, target)| RuleFinding {
             rule: "query-reached-per-item".into(),
             file: "entry.mts".into(),
             line: 1,
             message,
             import: Some("load".into()),
-            target: None,
+            target,
             causes: Vec::new(),
             uncovered_lines: Vec::new(),
         });

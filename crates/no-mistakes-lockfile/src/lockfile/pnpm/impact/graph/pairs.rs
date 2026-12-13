@@ -2,10 +2,12 @@ use super::{locator_from_dependency, LocatorGraph, PnpmLocator};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub(in super::super) type Importers = BTreeMap<PnpmLocator, Vec<(String, String)>>;
+pub(in super::super) type FixedPins = BTreeSet<(PnpmLocator, PnpmLocator)>;
 pub(super) type Matches = BTreeMap<PnpmLocator, BTreeSet<PnpmLocator>>;
 
 #[derive(Default)]
 pub(super) struct References {
+    pub(super) fixed: FixedPins,
     pub(super) forward: Matches,
     pub(super) backward: Matches,
 }
@@ -46,6 +48,10 @@ pub(super) fn references(
         // An upgraded parent remains a change root, but its dependency slots
         // still pair children whose only difference is a peer binding.
         if left.version == right.version {
+            if fixed_peer(old, new, &left, &right) {
+                pairs.fixed.insert((left, right));
+                continue;
+            }
             pairs
                 .forward
                 .entry(left.clone())
@@ -83,4 +89,41 @@ pub(super) fn references(
         }
     }
     pairs
+}
+
+// A suffix edit can contradict the actual snapshot dependency. Keep the
+// carrier as a change root when only one top-level version token differs
+// and the two identical records still pin that peer to one side.
+fn fixed_peer(old: &LocatorGraph, new: &LocatorGraph, a: &PnpmLocator, b: &PnpmLocator) -> bool {
+    let Some(records) = old.records.get(a) else {
+        return false;
+    };
+    if a == b || new.records.get(b) != Some(records) {
+        return false;
+    }
+    records.iter().any(|record| {
+        ["dependencies", "optionalDependencies"]
+            .into_iter()
+            .filter_map(|field| record.get(field)?.as_mapping())
+            .flatten()
+            .filter_map(|(name, pin)| Some((name.as_str()?, pin.as_str()?)))
+            .any(|(name, pin)| {
+                let (left, right) = (&a.peer_context, &b.peer_context);
+                changed_pin(left, right, name, pin) || changed_pin(right, left, name, pin)
+            })
+    })
+}
+
+// Compare the entire peer slot, including its nested context. An ordinary
+// dependency with the same name as a nested peer proves nothing about it.
+fn changed_pin(left: &str, right: &str, name: &str, pin: &str) -> bool {
+    let Some((prefix, suffix)) = left.split_once(&format!("({name}@{pin})")) else {
+        return false;
+    };
+    let context = &pin[pin.find('(').unwrap_or(pin.len())..];
+    prefix.matches('(').count() == prefix.matches(')').count()
+        && right
+            .strip_prefix(&format!("{prefix}({name}@"))
+            .and_then(|rest| rest.strip_suffix(&format!("{context}){suffix}")))
+            .is_some_and(|version| !version.is_empty() && !version.contains(['(', ')', '@']))
 }

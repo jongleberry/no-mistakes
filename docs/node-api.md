@@ -1573,7 +1573,9 @@ directly resolves at its old or new version supplies the dependency reason.
 Tests that reach the peer only
 through the carrying package stay out of the plan, even with an unchanged
 patch hash. An auto-installed peer or a changed patch hash keeps the carrying
-package's importers in scope.
+package's importers in scope. A suffix-only edit that contradicts an unchanged
+snapshot pin also keeps the carrying package in scope and leaves independent
+imports of the unchanged peer alone.
 
 ### Unaccounted changes
 

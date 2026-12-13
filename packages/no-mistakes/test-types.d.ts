@@ -42,7 +42,7 @@ export interface TestsPlanOptionsBase {
   config?: string;
   /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
   tsconfig?: string;
-  /** Baseline for dependency changes. pnpm peers without a matching direct resolution retain the carrier. */
+  /** Baseline for dependency changes. pnpm retains the carrier for unmatched peers or a suffix edit contradicted by a fixed snapshot pin. */
   base?: string;
   /** Head revision. Requires `base`. */
   head?: string;

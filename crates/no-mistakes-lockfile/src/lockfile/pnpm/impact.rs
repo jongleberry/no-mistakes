@@ -40,13 +40,14 @@ pub fn plan_impact(
     let before = importer_locator_index(&previous);
     let after = importer_locator_index(&current);
     let declared = importer_changes::Declared::new(&before, &after);
-    let changes = |names| importer_change_names(&previous, &current, &declared, names);
+    let (closures, fixed) = changed_locator_closures(old, new, &before, &after, &declared);
+    let changes = |names| importer_change_names(&previous, &current, &declared, &fixed, names);
     let mut names = BTreeSet::new();
     let mut covered_names = BTreeSet::new();
     let mut optional_candidates = BTreeSet::new();
     let mut paths: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
-    for entry in changed_locator_closures(old, new, &before, &after, &declared) {
+    for entry in closures {
         let index = if entry.is_new { &after } else { &before };
         let mut covered = false;
         for locator in &entry.closure {

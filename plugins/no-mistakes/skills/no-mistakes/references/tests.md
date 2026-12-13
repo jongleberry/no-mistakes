@@ -76,7 +76,9 @@ Key flags:
   For pnpm, inspect `selected_tests[].reasons[].path[0]` for the changed
   peer when only a resolved peer suffix differs and a workspace directly
   resolves the old or new peer version. Check the carrying package's
-  imports when neither version matches or the patch hash changes.
+  imports when neither version matches or the patch hash changes. If a
+  top-level peer version changes only in the suffix, compare the two
+  snapshot dependency maps. An unchanged pin keeps the carrier in scope.
   Also required as `--base <pre-change revision>` when changed files include
   dependency manifests or lockfiles. Without it, the plan does not invent old
   package versions. JSON then includes

@@ -270,6 +270,7 @@ fn peer_selection_distinguishes_auto_installs_from_patched_carriers() {
     for (case, expected) in [
         ("auto", "app/view.test.ts"),
         ("sibling", "app/view.test.ts"),
+        ("stale", "app/view.test.ts"),
         ("patched", "app/types.test.ts"),
     ] {
         let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(
@@ -293,6 +294,12 @@ fn peer_selection_distinguishes_auto_installs_from_patched_carriers() {
             assert!(plan.warnings.is_empty(), "{case}: {plan:#?}");
             assert_eq!(plan.selected_tests.len(), 1, "{case}: {plan:#?}");
             assert_eq!(plan.selected_tests[0].test_file, expected, "{case}");
+            if case == "stale" && !fallback {
+                insta::assert_snapshot!(
+                    "pnpm_fixed_peer_pin",
+                    serde_json::to_string_pretty(&plan).unwrap()
+                );
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 mod pairs;
+pub(super) use pairs::FixedPins;
 mod peers;
 #[cfg(test)]
 mod peers_tests;
@@ -19,7 +20,7 @@ pub(super) fn changed_locator_closures(
     before: &pairs::Importers,
     after: &pairs::Importers,
     declared: &super::importer_changes::Declared<'_>,
-) -> Vec<ChangedLocator> {
+) -> (Vec<ChangedLocator>, FixedPins) {
     let mut old = locator_graph(old);
     let mut new = locator_graph(new);
     let mut out = Vec::new();
@@ -33,7 +34,7 @@ pub(super) fn changed_locator_closures(
         &pairs.backward,
         &declared.reversed(),
     );
-    out
+    (out, pairs.fixed)
 }
 
 #[derive(Default)]

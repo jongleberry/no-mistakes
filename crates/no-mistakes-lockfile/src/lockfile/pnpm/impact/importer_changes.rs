@@ -7,6 +7,7 @@ pub(super) fn importer_change_names(
     old_importers: &[PnpmImpactImporter],
     new_importers: &[PnpmImpactImporter],
     declared: &Declared<'_>,
+    fixed: &super::graph::FixedPins,
     changed: impl IntoIterator<Item = String>,
 ) -> BTreeSet<String> {
     let mut impacted: BTreeSet<String> = changed.into_iter().collect();
@@ -27,7 +28,7 @@ pub(super) fn importer_change_names(
         let old = old_by_path.get(path).copied();
         let new = new_by_path.get(path).copied();
         if old != new {
-            add_changed_importer_dependency_names(&mut impacted, declared, old, new);
+            add_changed_importer_dependency_names(&mut impacted, declared, fixed, old, new);
         }
     }
     for importer in new_importers.iter().chain(old_importers) {
@@ -48,6 +49,7 @@ pub(super) fn importer_change_names(
 fn add_changed_importer_dependency_names(
     impacted: &mut BTreeSet<String>,
     declared: &Declared<'_>,
+    fixed: &super::graph::FixedPins,
     old: Option<&PnpmImpactImporter>,
     new: Option<&PnpmImpactImporter>,
 ) {
@@ -85,13 +87,14 @@ fn add_changed_importer_dependency_names(
             }),
         ),
     ] {
-        add_changed_dependency_group(impacted, declared, old, new);
+        add_changed_dependency_group(impacted, declared, fixed, old, new);
     }
 }
 
 fn add_changed_dependency_group(
     impacted: &mut BTreeSet<String>,
     declared: &Declared<'_>,
+    fixed: &super::graph::FixedPins,
     old: &[PnpmImporterDependency],
     new: &[PnpmImporterDependency],
 ) {
@@ -110,9 +113,13 @@ fn add_changed_dependency_group(
                 if let Some((peers, complete)) =
                     super::graph::changed_peers(&before.version, &after.version, declared)
                 {
-                    impacted.extend(peers);
-                    if complete {
-                        continue;
+                    let pair =
+                        super::dependency_locator(before).zip(super::dependency_locator(after));
+                    if !pair.is_some_and(|pair| fixed.contains(&pair)) {
+                        impacted.extend(peers);
+                        if complete {
+                            continue;
+                        }
                     }
                 }
             }

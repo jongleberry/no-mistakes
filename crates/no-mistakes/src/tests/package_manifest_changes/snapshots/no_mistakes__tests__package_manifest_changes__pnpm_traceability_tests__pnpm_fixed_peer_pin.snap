@@ -1,0 +1,77 @@
+---
+source: crates/no-mistakes/src/tests/package_manifest_changes/pnpm_traceability_tests.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "pnpm-lock.yaml"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "app/view.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "pnpm-lock.yaml",
+          "path": [
+            "adapter",
+            "app/view.test.ts"
+          ],
+          "via": [
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "app/view.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "dependencies",
+      "selected": [
+        "app/view.test.ts"
+      ],
+      "remaining": 1,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "execution_targets": [
+    {
+      "runner": "vitest",
+      "base_command": [
+        "vitest"
+      ],
+      "runner_args": [],
+      "test_files": [
+        "app/view.test.ts"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 9,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 9,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

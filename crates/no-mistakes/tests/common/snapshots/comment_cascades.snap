@@ -2,6 +2,29 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "ambiguous-drop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "z-repeat.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: DROP TABLE CASCADE on unknown target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "DROP TABLE IF EXISTS items CASCADE;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "column-drop": {
     "exitCode": 1,
     "report": {
@@ -23,6 +46,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
+    }
+  },
+  "discard": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "empty": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "empty-role": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
     }
   },
   "explicit-drop": {
@@ -61,6 +120,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "other-drop": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "repeat": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "repeat-role": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "repeat-unknown": {
     "exitCode": 0,
     "report": {
       "advisories": [],
@@ -116,6 +211,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
+    }
+  },
+  "temp-repeat": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
     }
   },
   "unknown-drop": {

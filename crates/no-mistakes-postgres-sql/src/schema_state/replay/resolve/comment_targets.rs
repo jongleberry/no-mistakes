@@ -33,6 +33,16 @@ pub(in crate::schema_state::replay) fn may_drop_commented_table(
         return false;
     };
     let possible = |schema: &str| {
+        let key = (schema.to_owned(), table.name.clone());
+        // A multi-schema lookup can still exclude an individual dropped
+        // candidate. Every PostgreSQL table also creates a row type, so an
+        // intact fresh schema inventory can rule out the name altogether.
+        if state.dropped_tables.contains_key(&key)
+            || (!state.relations.contains_key(&key)
+                && state.fresh_schema_excludes_type(schema, &table.name))
+        {
+            return false;
+        }
         let start = state
             .comment_schema_start
             .get(schema)
@@ -44,7 +54,7 @@ pub(in crate::schema_state::replay) fn may_drop_commented_table(
     if let Some(schema) = &table.schema {
         return possible(schema);
     }
-    state.search_path.iter().any(|schema| {
+    super::effective_search_path(state).iter().any(|schema| {
         possible(schema) || (schema == "$user" && targets.keys().any(|owner| possible(owner)))
     })
 }

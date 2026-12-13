@@ -1,0 +1,7 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [empty-role.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+unanalyzable: error

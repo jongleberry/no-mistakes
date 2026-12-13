@@ -75,6 +75,10 @@ pub(super) fn init_state(
 }
 
 pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
+    state.comment_targets.retain(|_, targets| {
+        targets.remove("pg_temp");
+        !targets.is_empty()
+    });
     state.attachment_coverage = None;
     state
         .relations

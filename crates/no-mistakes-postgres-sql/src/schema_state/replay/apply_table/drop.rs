@@ -23,6 +23,14 @@ pub(in crate::schema_state::replay) fn drop_table(
         };
         let target_may_exist = !is_proven_absent(state, table)
             && (state.has_relation_opacity() || resolve::may_drop_commented_table(state, table));
+        if table.schema.as_deref() == Some("pg_temp") {
+            if let Some(targets) = state
+                .comment_targets
+                .get_mut(crate::idents::stored_identifier(&table.name))
+            {
+                targets.remove("pg_temp");
+            }
+        }
         if let Some(schema) = dropped_schema {
             conditional::retire_unreplayed_drop(
                 state,

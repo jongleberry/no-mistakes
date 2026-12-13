@@ -13,12 +13,20 @@ fn comment_cascades_check_json_snapshot() {
         "fresh-drop",
         "explicit-drop",
         "unknown-drop",
+        "repeat",
+        "repeat-role",
+        "repeat-unknown",
+        "ambiguous-drop",
+        "discard",
+        "empty",
+        "empty-role",
+        "temp-repeat",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let output = assert_saved_fixture_report("comment_cascades", &cases, &[], &[]);
     for (case, _, _) in cases {
         let report = &output[case];
-        if matches!(case, "other-drop" | "fresh-drop") {
+        if matches!(case, "other-drop" | "fresh-drop") || !case.ends_with("-drop") {
             assert_eq!(report["exitCode"], 0, "{case}: {report}");
         } else {
             let rules = report["report"]["rules"].as_array().unwrap();

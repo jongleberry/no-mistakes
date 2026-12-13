@@ -2,7 +2,7 @@ use super::super::super::columns::{reconcile_type, TypeComparison};
 use super::super::super::table::Comparison;
 use crate::catalog::snapshot::{SnapshotColumn, SnapshotView};
 use crate::catalog::CatalogViewColumn;
-use no_mistakes_postgres_sql::schema_state::format_function_type;
+use no_mistakes_postgres_sql::schema_state::catalog_column_display;
 use no_mistakes_postgres_sql::{SchemaColumn, SchemaCoverageCategory as Category, SchemaRelation};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::Token};
 use std::collections::BTreeMap;
@@ -14,15 +14,17 @@ fn equivalent(proven: &str, observed: &str) -> bool {
 }
 
 fn catalog_display_type(rendered: &str) -> Option<String> {
-    // Function type formatting drops modifiers, so use it only on unmodified types.
-    if !rendered.starts_with("pg_catalog.") || rendered.contains('(') {
+    if !rendered.starts_with("pg_catalog.") {
         return None;
     }
     let mut parser = Parser::new(&PostgreSqlDialect {})
         .try_with_sql(rendered)
         .ok()?;
     let data_type = parser.parse_data_type().ok()?;
-    (parser.peek_token().token == Token::EOF).then(|| format_function_type(&data_type))
+    if parser.peek_token().token != Token::EOF {
+        return None;
+    }
+    catalog_column_display(&data_type)
 }
 
 pub(super) fn reconcile_columns(

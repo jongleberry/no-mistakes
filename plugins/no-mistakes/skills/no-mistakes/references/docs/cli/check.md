@@ -127,6 +127,9 @@ export, and codebase rules that are enabled in config.
 
 ## PostgreSQL schema supplements
 
+For views, `pg_catalog.varchar(5)` matches `character varying(5)` in a generated
+catalog. A different length still produces a column conflict.
+
 PostgreSQL schema preparation starts from the configured migration SQL. Supply a
 live database when a check needs database-only facts.
 

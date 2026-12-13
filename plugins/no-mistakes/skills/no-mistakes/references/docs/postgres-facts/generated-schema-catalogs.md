@@ -1,6 +1,6 @@
 <!-- Copied from docs/postgres-facts/generated-schema-catalogs.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
 
-<!-- cspell:ignore functiondef viewdef constraintdef triggerdef -->
+<!-- cspell:ignore bpchar functiondef viewdef constraintdef triggerdef -->
 
 ## Generated schema catalogs
 
@@ -54,6 +54,12 @@ to replace the replayed inventory wholesale; object shape differences produce
 conflicts and follow the configured treatment. Catalog-only objects remain
 catalog facts because migrations are not a complete inventory of objects created
 outside the migration source.
+
+View columns use PostgreSQL catalog spellings for built-in types. For example,
+`pg_catalog.varchar(5)[]` matches `character varying(5)[]`, while a different
+length, precision, scale, or element type still reports column drift. An
+unmodified `pg_catalog.bpchar` displays as `bpchar`. Routine identities continue
+to omit type modifiers.
 
 For a top-level view query with a single table source, the comparison ignores
 a redundant column qualifier even when the column name is a SQL keyword.

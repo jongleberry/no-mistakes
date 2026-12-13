@@ -2,6 +2,9 @@
 
 ## Schema supplements for checks
 
+View column comparisons preserve built-in type modifiers and array shape. See
+[generated catalogs](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
 Async `check()` accepts `connectionEnv`, the name of the environment variable
 holding a PostgreSQL connection URL. Live checks require the PostgreSQL client
 `psql` on `PATH` and use the generated catalog without writing a snapshot.

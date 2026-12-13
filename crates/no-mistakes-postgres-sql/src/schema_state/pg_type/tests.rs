@@ -155,3 +155,23 @@ fn format_pg_type_and_is_serial_type_cover_core_pg_type_helpers() {
     assert_eq!(array_element(&array), Some(&DataType::Text));
     assert_eq!(format_pg_type(&array), "text[]");
 }
+
+#[test]
+fn column_display_requires_an_explicit_catalog_builtin() {
+    let catalog = Ident::new("pg_catalog");
+    let varchar = Ident::new("varchar");
+    for data_type in [
+        DataType::Text,
+        custom_name(std::slice::from_ref(&varchar)),
+        custom_name(&[Ident::new("archive"), varchar]),
+        custom_name(&[catalog.clone(), Ident::new("custom_label")]),
+    ] {
+        assert_eq!(super::catalog_column_display(&data_type), None);
+    }
+    let bpchar = custom_name(&[catalog, Ident::new("bpchar")]);
+    assert_eq!(
+        super::catalog_column_display(&bpchar).as_deref(),
+        Some("bpchar")
+    );
+    assert_eq!(format_function_type(&bpchar), "character");
+}

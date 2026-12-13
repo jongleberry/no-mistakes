@@ -45,8 +45,8 @@ pub use objects::{
 };
 #[doc(hidden)]
 pub use pg_type::{
-    catalog_name_for_display_type, format_function_type, is_builtin_format_type,
-    is_catalog_builtin_type_name, may_name_generated_array,
+    catalog_column_display, catalog_name_for_display_type, format_function_type,
+    is_builtin_format_type, is_catalog_builtin_type_name, may_name_generated_array,
 };
 #[doc(hidden)]
 pub use type_identity::{object_type_identity, object_type_identity_parts};

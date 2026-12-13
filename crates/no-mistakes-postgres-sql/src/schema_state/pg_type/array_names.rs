@@ -63,12 +63,47 @@ pub(in crate::schema_state) fn catalog_array_display(
     }
     let physical = crate::migration::pg_catalog_type_alias(&name.name)?;
     let element = physical.strip_prefix("pg_catalog.")?.strip_suffix("[]")?;
+    display_column(element, modifiers, true)
+}
+
+/// A column keeps its type modifiers, unlike a routine identity. Only
+/// normalize explicitly qualified built-ins so user types keep their schema.
+pub fn catalog_column_display(mut data_type: &DataType) -> Option<String> {
+    let mut array = false;
+    while let Some(inner) = super::array_element(data_type) {
+        array = true;
+        data_type = inner;
+    }
+    let DataType::Custom(name, modifiers) = data_type else {
+        return None;
+    };
+    let [schema, base] = name.0.as_slice() else {
+        return None;
+    };
+    if crate::idents::ident_key(schema.as_ident()?) != "pg_catalog" {
+        return None;
+    }
+    let physical =
+        crate::migration::pg_catalog_type_alias(&crate::idents::ident_key(base.as_ident()?))?;
+    let base = physical.strip_prefix("pg_catalog.")?;
+    display_column(
+        base.trim_end_matches("[]"),
+        modifiers,
+        array || base.ends_with("[]"),
+    )
+}
+
+fn display_column(element: &str, modifiers: &[TypeModifier], array: bool) -> Option<String> {
     let element = if element == "interval" {
         interval::display(modifiers)?
     } else {
         format_element(element, modifiers)
     };
-    Some(format!("{element}[]"))
+    Some(if array {
+        format!("{element}[]")
+    } else {
+        element
+    })
 }
 
 fn format_element(element: &str, modifiers: &[TypeModifier]) -> String {

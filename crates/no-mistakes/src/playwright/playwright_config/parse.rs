@@ -85,11 +85,11 @@ fn parse_program_partial(
         return Ok((config, Vec::new()));
     };
     let unresolved = || UnresolvedProjects(path.to_owned(), projects_line(root_object, source));
-    let count = bindings.len();
-    super::exclude_written(program, &mut bindings);
-    if bindings.len() != count && default_export_object(program, &bindings).is_none() {
+    if super::writes::filter_invalidates_export(program, &mut bindings) {
         // Recovery from the initializer would reintroduce stale projects.
-        return Ok((empty(), vec![(None, unresolved().into())]));
+        let mut config = empty();
+        config.name = super::partial_identity::stable_name(program, source);
+        return Ok((config, vec![(None, unresolved().into())]));
     }
     let mut root_options = parse_options(root_object, source, path, &bindings)?;
     if graph

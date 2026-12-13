@@ -4,12 +4,19 @@ use std::path::Path;
 pub(crate) fn config_name_with_sources(path: &Path, sources: &SourceStore) -> Option<String> {
     let source = SourceStore::read_prepared_or_open(Some(sources), path).ok()?;
     crate::playwright::ast::with_program(path, &source, |program, source| {
-        let mut bindings = super::ast_nav::top_level_object_bindings(program);
-        super::exclude_written(program, &mut bindings);
-        let object = super::ast_nav::default_export_object(program, &bindings)?;
-        let value = super::ast_nav::property_expression(object, "name")?;
-        super::literals::optional_string(value, source)
+        stable_name(program, source)
     })
     .ok()
     .flatten()
+}
+
+pub(super) fn stable_name(program: &oxc_ast::ast::Program<'_>, source: &str) -> Option<String> {
+    use super::ast_nav::{default_export_object, lookup, top_level_object_bindings, Property};
+    let mut bindings = top_level_object_bindings(program);
+    super::writes::filter_writes(program, &mut bindings, true);
+    let object = default_export_object(program, &bindings)?;
+    let Property::Value(property, _) = lookup(object, &bindings, "name") else {
+        return None;
+    };
+    super::literals::optional_string(&property.value, source)
 }

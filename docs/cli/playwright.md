@@ -28,6 +28,8 @@ spread binding can also obscure the list. A final explicit list restores it
 when the effective test directory is known. If code later assigns
 `config.projects` on the exported object, standalone reports flag the list
 as unresolved because the initializer can describe obsolete projects.
+An unchanged config name still lets a named report skip that config.
+Adding a reporter leaves project selection intact.
 A project can supply its own
 `testDir` if a spread obscures the root directory. Accessors and opaque
 spreads affecting `testMatch` or `testIgnore` make file matching uncertain. The coverage

@@ -245,3 +245,22 @@ fn only_selected_configs_require_resolved_projects() {
     let error = load_many(&dir, &paths, Some("mobile")).err().unwrap();
     assert!(error.is::<super::super::UnresolvedProjects>());
 }
+
+#[test]
+fn project_writes_do_not_block_other_named_configs() {
+    let dir = fixture_path(&["ast-snippets", "playwright_config"]);
+    let configs = [dir.join("written-root.ts"), dir.join("reporter-push.ts")];
+    let parsed = load_many(&dir, &configs, Some("healthy")).unwrap();
+    assert_eq!(parsed.projects.len(), 1);
+    assert_eq!(parsed.projects[0].test_dir, "browser");
+    let error = load_many(&dir, &configs, Some("changed")).err().unwrap();
+    assert!(error.is::<super::super::UnresolvedProjects>());
+}
+
+#[test]
+fn rewritten_name_cannot_be_used_to_skip_a_config() {
+    let dir = fixture_path(&["ast-snippets", "playwright_config"]);
+    let configs = [dir.join("written-name.ts"), dir.join("reporter-push.ts")];
+    let error = load_many(&dir, &configs, Some("healthy")).err().unwrap();
+    assert!(error.is::<super::super::UnresolvedProjects>());
+}

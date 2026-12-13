@@ -40,3 +40,8 @@ const scan = (pattern: string) => globSync(pattern);
 const from = (base: string) => scan(join(base, "{../src,ok}/*.json"));
 scan("fixtures/*.json");
 from(join(import.meta.dirname, "fixtures"));
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+const files = (pattern: string) => globSync(pattern);
+const inside = (base: string) => files(join(base, "*.json"));
+inside(mkdtempSync(join(tmpdir(), "input-")));

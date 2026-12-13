@@ -156,7 +156,9 @@ impl Owners<'_> {
                 argument.require_scalar |= require_scalar && argument.value_kind != crate::codebase::ts_source::module_facts::arguments::PathValueKind::Scalar;
                 let step = self.argument_step(&argument, caller, facts, fixture_dirs, text, glob_site.map(|site| (site, caller.file.as_path())));
                 // Following the parameter would discard the path transformation.
-                if (require_exact || glob) && matches!(step, Step::Follow(..)) && !plain_parameter(&argument) {
+                let loses_pattern = glob && (member.is_some()
+                    || !provenance.literal_path_args.contains(&(caller.offset, index)));
+                if (require_exact || loses_pattern) && matches!(step, Step::Follow(..)) && !plain_parameter(&argument) {
                     return Step::Block(caller_cause(caller, ArgBlock::Forwarded, text));
                 }
                 if !present && matches!(step, Step::Block(_)) {

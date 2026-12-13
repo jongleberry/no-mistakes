@@ -145,7 +145,10 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
             ("src/shared-owner.ts", 21),
         ]
     );
-    assert_eq!(handle_unanalyzable, [("src/shared-owner.ts", 9)]);
+    assert_eq!(
+        handle_unanalyzable,
+        [("src/receivers.ts", 18), ("src/shared-owner.ts", 9)]
+    );
 
     let local_exports_report = &reports["local_exports"];
     assert_eq!(local_exports_report["exitCode"], 0);

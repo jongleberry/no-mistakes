@@ -127,7 +127,7 @@ struct ImportCollector {
     abstract_classes: Vec<CallableId>,
     /// Declaration lines of classes with a base.
     class_declaration_lines: Vec<(CallableId, u32)>,
-    /// Namespace declarations and uses.
+    erased_references: Vec<usize>,
     namespace: NamespaceState,
     /// Depth of TypeScript module blocks (`namespace`, `declare module`,
     /// `declare global`) the visitor is inside. Balanced around every block.

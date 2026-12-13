@@ -15,7 +15,7 @@ mod local;
 mod sets;
 
 pub(super) use sets::{
-    invalidated_locals, nested_member_writes, structural_params, written_members,
+    array_returns, invalidated_locals, nested_member_writes, structural_params, written_members,
 };
 
 pub(super) struct FileEnv<'a> {
@@ -25,6 +25,7 @@ pub(super) struct FileEnv<'a> {
     pub(super) imports: FxHashMap<&'a str, &'a ImportedBinding>,
     pub(super) calls_by_span: FxHashMap<(u32, u32), &'a ValueCall>,
     pub(super) sites_by_key: FxHashMap<CallKey<'a>, Vec<&'a ResolvedCallSite>>,
+    pub(super) array_returns: FxHashSet<CallableId>,
     pub(super) builtin_construct_offsets: FxHashSet<u32>,
     pub(super) params: FxHashSet<(usize, &'a str)>,
     pub(super) promise_settler_params: FxHashSet<(CallableId, usize, &'a str)>,
@@ -38,7 +39,6 @@ pub(super) struct FileEnv<'a> {
     pub(super) nested_member_writes: FxHashSet<(usize, &'a str, Option<&'a str>)>,
     pub(super) scoped_handle_calls: FxHashSet<(u32, u32)>,
 }
-
 impl FileEnv<'_> {
     pub(super) fn is_tagged(&self, call: &ValueCall) -> bool {
         self.file_facts

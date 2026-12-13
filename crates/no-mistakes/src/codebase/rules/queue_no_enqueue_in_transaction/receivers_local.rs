@@ -4,7 +4,7 @@ use super::{
 use crate::codebase::dependencies::extract::{
     CallableId, ImportedBinding, InvocationKind, ValueExpression,
 };
-use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallTarget};
+use crate::codebase::dependencies::graph::{NodeId, ResolvedCallTarget};
 use crate::codebase::rules::queue_no_enqueue_in_transaction::analyze::exact_target;
 use crate::codebase::rules::queue_no_enqueue_in_transaction::builtins;
 use crate::codebase::rules::queue_no_enqueue_in_transaction::reexports::{self, ResolvedApi};
@@ -113,8 +113,9 @@ pub(super) fn inner_call_is_clean(
                                             && !site.targets().is_empty()
                                             && site.targets().all(|candidate| {
                                                 matches!(
-                                                    candidate.target,
-                                                    KnownCallTargetRef::RepositoryFunction { .. }
+                                                    candidate.node,
+                                                    Some(NodeId::Symbol { file, callable_id: Some(id), .. })
+                                                        if file.as_ref() == env.file && env.array_returns.contains(id)
                                                 )
                                             })
                                     }

@@ -86,6 +86,8 @@ pub struct TsFileFacts {
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: Vec<FunctionCall>,
+    /// Sorted indices of type-only entries in symbol_references.
+    pub erased_references: Vec<usize>,
     pub exported_functions: Vec<String>,
     pub exported_resource_roots: Vec<String>,
     pub exported_resource_scopes: Vec<String>,

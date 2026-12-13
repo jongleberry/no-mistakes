@@ -106,6 +106,7 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         imports,
         calls_by_span,
         sites_by_key,
+        array_returns: super::receivers::array_returns(flow),
         builtin_construct_offsets,
         params: flow
             .parameters

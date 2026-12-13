@@ -4,6 +4,20 @@ use crate::codebase::dependencies::extract::{
 };
 use crate::fx::FxHashSet;
 
+pub(in super::super) fn array_returns(flow: &ValueFlowFacts) -> FxHashSet<CallableId> {
+    let mut arrays = FxHashSet::default();
+    let mut other = FxHashSet::default();
+    for (id, value) in &flow.returns {
+        if matches!(value, ValueExpression::Array(_)) {
+            arrays.insert(*id);
+        } else {
+            other.insert(*id);
+        }
+    }
+    arrays.retain(|id| !other.contains(id));
+    arrays
+}
+
 pub(in super::super) fn structural_params(
     parameters: &[ValueParameter],
 ) -> FxHashSet<(usize, &str)> {

@@ -10,6 +10,7 @@ export interface PostgresHeldClientImportedCallsTransactionHelper {
 /**
  * YAML options for the postgres-held-client-imported-calls rule.
  * Calls on a held path follow each known implementation of an instance method.
+ * Ambiguous factory calls do not prove a single pool identity.
  */
 export interface PostgresHeldClientImportedCallsOptions {
   /** Transaction helpers whose inline callback holds a client from the passed pool. */

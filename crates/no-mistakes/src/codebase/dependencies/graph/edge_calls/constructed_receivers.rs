@@ -45,7 +45,11 @@ fn constructed_receivers(
     // and the identifier in the enclosing scope. Any additional use may
     // expose the base to an alias, a mixin or an anonymous subclass.
     let mut references = fx_map();
-    for usage in &file.symbol_references {
+    let mut erased = file.erased_references.iter().copied().peekable();
+    for (index, usage) in file.symbol_references.iter().enumerate() {
+        if erased.next_if_eq(&index).is_some() {
+            continue;
+        }
         if let Some(id) = usage.callee_binding_scope
             .and_then(|scope| scoped_name(bindings, scope, &usage.callee))
             .filter(|id| children.contains_key(*id))

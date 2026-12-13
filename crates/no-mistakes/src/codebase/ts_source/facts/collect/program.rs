@@ -151,6 +151,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         resource_calls: resources.calls,
         resource_diagnostics: resources.diagnostics,
         symbol_references: import_facts.symbol_references,
+        erased_references: import_facts.erased_references,
         exported_functions: import_facts.exported_functions,
         exported_resource_roots: import_facts.exported_resource_roots,
         exported_resource_scopes: import_facts.exported_resource_scopes,

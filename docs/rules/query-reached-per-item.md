@@ -15,7 +15,8 @@ A cached `read()` skips the base method's default argument and body. An override
 calling `super.read()` still reaches both, including a query in the default.
 For exported classes, multiple subclasses or an extra use of the base
 such as passing it to a mixin, the check considers both the base implementation
-and known constructed overrides. A static accessor cannot replace an instance method.
+and known constructed overrides. A type annotation alone does not introduce
+another receiver. A static accessor cannot replace an instance method.
 A subclass replacing the loop contributes its override when it delegates to
 the inherited loop. This applies to nested callbacks such as `forEach` too.
 Each target of a call has its own parameter defaults,

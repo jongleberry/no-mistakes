@@ -90,11 +90,15 @@ pub(super) fn project_call_sites(
         };
         if site.alternatives.is_empty() {
             // Match arguments once per physical call, then follow each candidate.
-            for (index, candidate) in site.targets().enumerate() {
-                if index > 0 {
-                    call_sites.push(projected.clone());
-                }
+            let multiple = site.targets().len() > 1;
+            for candidate in site.targets() {
                 projected.target = project_call_target(candidate, path_to_id, facts);
+                // Pool identity is indexed by offset. Keep the physical call last
+                // without choosing an arbitrary factory among multiple targets.
+                if multiple {
+                    call_sites.push(projected.clone());
+                    projected.target = CallTarget::Unknown;
+                }
             }
         }
         call_sites.push(projected);

@@ -119,6 +119,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         .collect(),
         unknown_calls: collector.unknown_calls,
         symbol_references: collector.symbol_references,
+        erased_references: collector.erased_references,
         exported_functions,
         exported_resource_roots,
         exported_resource_scopes,

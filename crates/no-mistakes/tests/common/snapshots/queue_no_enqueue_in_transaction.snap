@@ -200,6 +200,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "@sample/jobs#enqueue"
         },
         {
+          "file": "src/receivers.ts",
+          "import": "<unknown>.add",
+          "line": 18,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.sink().add('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/shared-owner.ts",
           "import": "JSON.stringify",
           "line": 21,

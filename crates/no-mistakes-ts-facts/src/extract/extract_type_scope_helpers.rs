@@ -15,6 +15,7 @@ impl ImportCollector {
             name
         };
         let callee_binding_scope = self.callee_binding_scope(&name);
+        self.erased_references.push(self.symbol_references.len());
         self.symbol_references.push(FunctionCall {
             caller: self.current_function(),
             caller_id: self.current_function_id(),

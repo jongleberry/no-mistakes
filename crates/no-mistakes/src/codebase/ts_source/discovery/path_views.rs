@@ -2,6 +2,7 @@ struct DiscoveredClassifiedPathViews {
     visible: Vec<ClassifiedPath>,
     tracked: Vec<PathBuf>,
     git_index_paths: Vec<PathBuf>,
+    visited_dirs: Vec<PathBuf>,
     metadata_stats: usize,
     git_index_available: bool,
 }
@@ -11,6 +12,7 @@ fn discover_classified_path_views(root: &Path) -> DiscoveredClassifiedPathViews 
         visible: Vec::new(),
         tracked: Vec::new(),
         git_index_paths: Vec::new(),
+        visited_dirs: Vec::new(),
         metadata_stats: 0,
         git_index_available: false,
     })
@@ -22,12 +24,13 @@ fn try_discover_classified_path_views(
     Ok(match git_ls_path_views(root)? {
         Some(views) => classify_git_path_views(root, views),
         None => {
-            let visible = discover_fallback_classified_paths(root);
+            let (visible, visited_dirs) = discover_fallback_classified_paths(root);
             let tracked = visible.iter().map(|entry| entry.path.clone()).collect();
             DiscoveredClassifiedPathViews {
                 visible,
                 tracked,
                 git_index_paths: Vec::new(),
+                visited_dirs,
                 metadata_stats: 0,
                 git_index_available: false,
             }
@@ -35,7 +38,10 @@ fn try_discover_classified_path_views(
     })
 }
 
-fn classify_git_path_views(root: &Path, views: DiscoveredPathViews) -> DiscoveredClassifiedPathViews {
+fn classify_git_path_views(
+    root: &Path,
+    views: DiscoveredPathViews,
+) -> DiscoveredClassifiedPathViews {
     let tracked_membership = views
         .tracked
         .into_iter()
@@ -62,13 +68,17 @@ fn classify_git_path_views(root: &Path, views: DiscoveredPathViews) -> Discovere
             .into_iter()
             .map(|path| crate::config::resolve(root, &path))
             .collect(),
+        visited_dirs: Vec::new(),
         metadata_stats,
         git_index_available: true,
     }
 }
 
-fn discover_fallback_classified_paths(root: &Path) -> Vec<ClassifiedPath> {
-    let mut paths = ignore_walk_builder(root)
+fn discover_fallback_classified_paths(root: &Path) -> (Vec<ClassifiedPath>, Vec<PathBuf>) {
+    let mut paths = Vec::new();
+    let mut visited_dirs = Vec::new();
+    let mut walker_root = root.to_path_buf();
+    for entry in ignore_walk_builder(root)
         .hidden(false)
         .filter_entry(|entry| {
             if crate::invocation::check_timeout().is_err() {
@@ -82,22 +92,26 @@ fn discover_fallback_classified_paths(root: &Path) -> Vec<ClassifiedPath> {
         })
         .build()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
-        .scan(root.to_path_buf(), |walker_root, entry| {
-            Some(entry.ok().and_then(|entry| {
-                if entry.depth() == 0 {
-                    *walker_root = entry.path().to_path_buf();
-                }
-                entry.file_type().and_then(|file_type| {
-                    (file_type.is_file() || file_type.is_symlink()).then(|| ClassifiedPath {
-                        path: rebase_walk_path(root, walker_root, entry.path()),
-                        classification: FileClassification::from_file_type(entry.path(), file_type),
-                    })
-                })
-            }))
-        })
         .flatten()
-        .collect::<Vec<_>>();
+    {
+        if entry.depth() == 0 {
+            walker_root = entry.path().to_path_buf();
+            continue;
+        }
+        let Some(file_type) = entry.file_type() else {
+            continue;
+        };
+        let path = rebase_walk_path(root, &walker_root, entry.path());
+        if file_type.is_dir() {
+            visited_dirs.push(path);
+        } else if file_type.is_file() || file_type.is_symlink() {
+            paths.push(ClassifiedPath {
+                path,
+                classification: FileClassification::from_file_type(entry.path(), file_type),
+            });
+        }
+    }
     paths.sort_by(|left, right| left.path.cmp(&right.path));
     paths.dedup_by(|left, right| left.path == right.path);
-    paths
+    (paths, visited_dirs)
 }

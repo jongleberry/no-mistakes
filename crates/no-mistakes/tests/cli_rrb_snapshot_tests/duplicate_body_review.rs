@@ -398,3 +398,82 @@ fn test_no_duplicate_bodies_respects_parent_visibility_of_nested_literals() {
     assert_eq!(ignored["literal"]["exitCode"], 2, "{ignored}");
     assert_eq!(ignored["project"]["exitCode"], 1, "{ignored}");
 }
+
+#[test]
+fn test_no_duplicate_bodies_non_git_parent_respects_nested_checkout_visibility() {
+    use super::super::git_tracked_rule::git;
+    let (_, fixture, _) = c(
+        "nested",
+        "test-no-duplicate-bodies/review/include-scope/nested",
+        "literal-only.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let project = root.join("component");
+    fs::rename(
+        project.join(".gitignore.file-ignore"),
+        project.join(".gitignore"),
+    )
+    .unwrap();
+    git(&project, &["init", "-q"]);
+    git(
+        &project,
+        &[
+            "add",
+            "-f",
+            ".gitignore",
+            "placeholder.js",
+            "sample.test.js",
+        ],
+    );
+
+    let run = |config: &str| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(root)
+            .args(["--config", config, "--format", "json"])
+            .output()
+            .expect("run check");
+        (out.status.code().unwrap_or(-1), out.stdout, out.stderr)
+    };
+
+    let (code, stdout, _) = run("literal-only.yml");
+    assert_eq!(code, 1);
+    let report: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["rules"][0]["file"], "component/sample.test.js");
+
+    let (code, stdout, _) = run("glob-only.yml");
+    assert_eq!(code, 0);
+    let report: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+    assert_eq!(report["rules"], serde_json::json!([]), "{report}");
+
+    let (code, stdout, _) = run("project-only.yml");
+    assert_eq!(code, 1);
+    let report: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+    assert!(
+        report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|finding| finding["rule"] == "test-no-duplicate-bodies"
+                && finding["file"] == "component/sample.test.js"),
+        "{report}"
+    );
+
+    fs::rename(root.join(".gitignore.fixture"), root.join(".gitignore")).unwrap();
+
+    let (code, _, stderr) = run("literal-only.yml");
+    assert_eq!(code, 2);
+    assert!(
+        String::from_utf8_lossy(&stderr).contains("component/sample.test.js"),
+        "{}",
+        String::from_utf8_lossy(&stderr)
+    );
+
+    let (code, stdout, _) = run("project-only.yml");
+    assert_eq!(code, 1);
+    let report: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["rules"][0]["file"], "component/sample.test.js");
+}

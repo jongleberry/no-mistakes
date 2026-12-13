@@ -27,6 +27,7 @@ struct SnapshotPathView {
     extra_classifications: Option<Arc<FileInventory>>,
     tracked_paths: Arc<Vec<PathBuf>>,
     git_index_paths: Arc<Vec<PathBuf>>,
+    visited_dirs: Arc<Vec<PathBuf>>,
     git_index_available: bool,
 }
 
@@ -180,6 +181,7 @@ fn snapshot_path_view(
         extra_classifications: None,
         tracked_paths: Arc::new(tracked_paths),
         git_index_paths: normalized_index_paths(&paths.git_index_paths),
+        visited_dirs: normalized_index_paths(&paths.visited_dirs),
         git_index_available: paths.git_index_available,
     })
 }

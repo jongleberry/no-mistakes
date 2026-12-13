@@ -53,6 +53,7 @@ impl VisiblePathSnapshot {
             extra_classifications,
             tracked_paths: Arc::clone(&paths),
             git_index_paths: paths,
+            visited_dirs: Arc::new(Vec::new()),
             git_index_available: false,
         });
         Self {
@@ -100,6 +101,7 @@ fn snapshot_path_view_from_paths(
         extra_classifications: None,
         tracked_paths,
         git_index_paths: normalized_index_paths(paths),
+        visited_dirs: Arc::new(Vec::new()),
         git_index_available: false,
     })
 }

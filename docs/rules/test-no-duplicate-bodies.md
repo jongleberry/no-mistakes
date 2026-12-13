@@ -12,7 +12,8 @@ that a file is missing.
 An explicitly selected project inside a nested Git checkout uses that
 checkout’s inventory for both validation and comparison.
 A repository-relative literal can select one file in a nested checkout
-when each enclosing checkout lists the next one. An ignored local clone
+when each enclosing checkout lists the next one, or when a non-Git workspace's
+ignore-aware walk visits the nested checkout directory. An ignored local clone
 cannot satisfy a repository literal.
 In an `analyzeProject` batch, each check report uses its own root to
 determine visibility, just as a standalone check does.

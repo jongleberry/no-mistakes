@@ -62,12 +62,9 @@ impl VisiblePathSnapshot {
         let mut owner = root;
         for child in boundaries.iter().rev() {
             // Git uses forward slashes, including a trailing slash on
-            // untracked checkouts. Compare components at this boundary.
-            if !self
-                .source_store_for(owner)
-                .inventory()
-                .lists_checkout(child)
-            {
+            // untracked checkouts. Non-Git fallbacks preserve visited
+            // directories from the ignore-aware walk without widening globs.
+            if !self.lists_checkout_at(owner, child) {
                 return false;
             }
             owner = child;
@@ -76,6 +73,13 @@ impl VisiblePathSnapshot {
             && self
                 .classification_for(owner, path)
                 .is_some_and(|kind| kind.target_is_file())
+    }
+
+    fn lists_checkout_at(&self, owner: &Path, child: &Path) -> bool {
+        let view = self.path_view_for(owner);
+        view.sources.inventory().lists_checkout(child)
+            || (!view.git_index_available
+                && contains_path(&view.visited_dirs, &normalize_discovery_path(child)))
     }
 
     fn cached_scope_root(&self, root: &Path) -> PathBuf {

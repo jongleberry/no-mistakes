@@ -25,8 +25,9 @@ Select the project root explicitly for a nested Git checkout so the check
 uses its own inventory.
 To include a single nested test from a repository-scoped rule, name the
 exact path relative to the parent. The nested checkout must be visible to
-the parent. Broad repository globs stay within the
-parent inventory.
+the parent (listed by each enclosing Git checkout, or visited by the
+ignore-aware walk in a non-Git workspace; ignored clones stay excluded). Broad
+repository globs stay within the parent inventory.
 Set `root` on an `analyzeProject` check report to evaluate visibility
 from that directory, even when the batch root ignores it.
 

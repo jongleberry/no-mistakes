@@ -16,8 +16,10 @@ so other checks retain their distinct `require` and static-import projections.
 
 Test plans also use a `require` edge for a literal module path passed to a
 parameter named `require`. The nearest binding must be that parameter.
-This keeps injected loaders visible without classifying a shadowing local
-formatter as an import in the ordinary dependency graph.
+For direct calls to an exported helper, a required loader parameter can
+receive a callback from another directory. The caller owns the dependency.
+An inline callback resolves relative paths beside the caller, while a
+directly imported callback resolves them beside its defining module.
 
 Instance calls in inherited methods follow the constructed subclass when a
 non-exported abstract class has a single non-exported direct subclass with

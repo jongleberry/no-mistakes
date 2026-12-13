@@ -34,6 +34,10 @@ pub struct NamespaceSite {
 /// Namespace declarations and the uses of their names in one file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NamespaceFacts {
+    /// Exported helper and literal path resolved by a caller-provided loader.
+    pub injected_paths: Vec<(String, usize, String)>,
+    /// Call offset, parameter position and local name of an imported argument.
+    pub imported_arguments: Vec<(u32, usize, String)>,
     pub members: Vec<NamespaceMember>,
     pub roots: Vec<NamespaceRoot>,
     /// Every non-ambient namespace path, nested and dotted ones included.

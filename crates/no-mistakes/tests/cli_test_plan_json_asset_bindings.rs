@@ -429,7 +429,11 @@ fn json_asset_injected_loaders_respect_the_nearest_binding_without_other_imports
             install("playwright-disabled", "disabled.no-mistakes.yml");
         }
         for config in [".no-mistakes.yml", "disabled.no-mistakes.yml"] {
-            let report = plan(root, runner, &["--diff", "phrases.diff", "--config", config]);
+            let report = plan(
+                root,
+                runner,
+                &["--diff", "phrases.diff", "--config", config],
+            );
             assert_eq!(selected(&report), expected, "{reader} {config}: {report:#}");
             if reader == "local-formatter" || config == "disabled.no-mistakes.yml" {
                 assert_eq!(report["warnings"], json!([]), "{reader} {config}");
@@ -440,6 +444,45 @@ fn json_asset_injected_loaders_respect_the_nearest_binding_without_other_imports
                     "untraceable catalog namespace in reader.test.ts",
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn json_asset_loader_callbacks_resolve_paths_beside_the_caller() {
+    let fixture =
+        gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/injected-origin");
+    for runner in [Some("vitest"), None] {
+        for config in [".no-mistakes.yml", "disabled.no-mistakes.yml"] {
+            let report = plan(
+                fixture.path(),
+                runner,
+                &["--config", config, "--diff", "phrases.diff"],
+            );
+            assert_eq!(
+                selected(&report),
+                json!(["display.test.ts", "nested.test.ts", "quoted.test.ts"]),
+                "{runner:?} {config}: {report:#}"
+            );
+            if config == ".no-mistakes.yml" {
+                assert_fallback(&report, "phrases.json", "untraceable catalog namespace");
+            }
+            let imported = plan(
+                fixture.path(),
+                runner,
+                &["--config", config, "--changed-file", "reader/captions.ts"],
+            );
+            assert_eq!(
+                selected(&imported),
+                json!(["imported.test.ts"]),
+                "{imported:#}"
+            );
+            let decoy = plan(
+                fixture.path(),
+                runner,
+                &["--config", config, "--changed-file", "shared/captions.ts"],
+            );
+            assert_eq!(selected(&decoy), json!([]), "{decoy:#}");
         }
     }
 }

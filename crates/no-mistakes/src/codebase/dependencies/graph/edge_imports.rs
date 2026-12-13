@@ -41,10 +41,12 @@ fn collect_import_edges(
             merge_import_target(&mut pass.targets, &importer, specifier, target);
         }
     }
+    project_injected_paths(&mut pass, parsed_imports, resolver, workspace, graph_files, interner);
     pass
 }
 
 include!("edge_import_pass.rs");
+include!("edge_injected_paths.rs");
 
 fn collect_asset_edges(
     parsed_imports: &ParsedImports<'_>,

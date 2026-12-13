@@ -11,6 +11,7 @@ pub(crate) type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
 
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
+    injected: Vec<PathBuf>,
     records: FxHashMap<String, ImportTargetRecord>,
 }
 
@@ -85,6 +86,10 @@ pub(crate) fn merge_import_target(
 }
 
 impl DepGraph {
+    pub(crate) fn injected_targets(&self, file: &Path) -> &[PathBuf] {
+        self.import_targets.get(file).map_or(&[], |targets| &targets.injected)
+    }
+
     pub(crate) fn import_target(&self, importer: &Path, specifier: &str) -> Option<&ImportTarget> {
         self.import_targets.get(importer)?.get(specifier)
     }

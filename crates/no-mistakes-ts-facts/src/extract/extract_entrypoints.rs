@@ -52,7 +52,7 @@ fn extract_import_facts_with_plan_and_rhs_probe(
                 ..ImportCollector::default()
             };
             if plan.injected_require {
-                collector.created_requires.parameter_scopes = Some(FxHashSet::default());
+                collector.created_requires.parameter_scopes = Some(fx_map());
             }
             #[cfg(feature = "test-instrumentation")]
             {

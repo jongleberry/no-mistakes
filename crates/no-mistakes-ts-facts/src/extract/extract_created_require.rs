@@ -1,6 +1,6 @@
 #[derive(Default)]
 struct CreatedRequireState {
-    parameter_scopes: Option<FxHashSet<usize>>,
+    parameter_scopes: Option<LoaderScopes>,
     bindings: FxHashMap<usize, FxHashSet<String>>,
     factories: FxHashSet<String>,
     namespaces: FxHashSet<String>,

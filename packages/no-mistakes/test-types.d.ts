@@ -239,7 +239,8 @@ export interface TestPlanWarning {
    * nested object IDs and potentially exposed catalog readers. A require
    * parameter passed String can still load a reader through a replaced global
    * with a quoted path or a template literal without substitutions, even
-   * if the file has no other import of that module.
+   * if the file has no other import of that module. A shared helper can
+   * receive a loader that resolves paths from the calling test.
    */
   type: string;
   message: string;

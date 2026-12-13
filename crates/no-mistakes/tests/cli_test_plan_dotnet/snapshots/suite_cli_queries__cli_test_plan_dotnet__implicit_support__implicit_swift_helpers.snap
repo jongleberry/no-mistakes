@@ -1,0 +1,152 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_dotnet/implicit_support.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "clock/Custom/MoreChecks/Helper.swift",
+    "clock/Tests/ClockChecks/Helper.swift"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "clock/Custom/MoreChecks/Helper.swift",
+      "kind": "support",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "clock/Custom/MoreChecks/Helper.swift",
+          "path": [
+            "clock/Custom/MoreChecks/Helper.swift"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "swift",
+          "config": "clock",
+          "project": "MoreChecks",
+          "base_command": [
+            "swift",
+            "test"
+          ],
+          "runner_args": [
+            "--package-path",
+            "clock",
+            "--filter",
+            "MoreChecks"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "clock/Tests/ClockChecks/Helper.swift",
+      "kind": "support",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "clock/Tests/ClockChecks/Helper.swift",
+          "path": [
+            "clock/Tests/ClockChecks/Helper.swift"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "swift",
+          "config": "clock",
+          "project": "ClockChecks",
+          "base_command": [
+            "swift",
+            "test"
+          ],
+          "runner_args": [
+            "--package-path",
+            "clock",
+            "--filter",
+            "ClockChecks"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [
+        "clock/Custom/MoreChecks/Helper.swift",
+        "clock/Tests/ClockChecks/Helper.swift"
+      ],
+      "remaining": 2,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [],
+      "remaining": 2,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "execution_targets": [
+    {
+      "runner": "swift",
+      "config": "clock",
+      "project": "ClockChecks",
+      "name": "clock",
+      "base_command": [
+        "swift",
+        "test"
+      ],
+      "runner_args": [
+        "--package-path",
+        "clock",
+        "--filter",
+        "ClockChecks"
+      ],
+      "test_files": [
+        "clock/Tests/ClockChecks/Helper.swift"
+      ]
+    },
+    {
+      "runner": "swift",
+      "config": "clock",
+      "project": "MoreChecks",
+      "name": "clock",
+      "base_command": [
+        "swift",
+        "test"
+      ],
+      "runner_args": [
+        "--package-path",
+        "clock",
+        "--filter",
+        "MoreChecks"
+      ],
+      "test_files": [
+        "clock/Custom/MoreChecks/Helper.swift"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 20,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 20,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

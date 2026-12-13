@@ -245,7 +245,8 @@ discovered tests and reports `fallback_triggered`/`fallback_reason`.
 Dotnet test plans are configured under `tests.dotnet` and `testPlan.dotnet`.
 Projects are explicit; no `.csproj` or `.sln` is scanned unless it is configured.
 That explicit project or solution map is what `tests plan dotnet` uses for
-source-graph targeting.
+source-graph targeting. Without a project `include`, every compile member
+of a test project is eligible, subject to its configured exclusions.
 
 ```yaml
 tests:
@@ -292,7 +293,8 @@ Swift test plans are configured under `testPlan.swift` and support `direct`,
 `dependencies`, and `sample` groups. The `coverage` group is Playwright-only;
 Swift plans reject it with a framework-specific error.
 `tests.swift.packages` provides the explicit package roots used for
-source-graph targeting.
+source-graph targeting. Test target paths declared in the package manifest
+include support files alongside runnable tests.
 
 ```yaml
 test_plan:

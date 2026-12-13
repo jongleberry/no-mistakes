@@ -122,30 +122,15 @@ fn project_includes(
     if !project.include.is_empty() {
         return prefix_globs(root, root, &project.include);
     }
-    let members = facts
+    // Classification labels selected files. Every compile member can be
+    // changed directly, including linked helpers outside the project tree.
+    facts
         .files_by_project
         .get(project_path)
         .into_iter()
-        .flatten();
-    // A secondary membership must not suppress local helpers. Limit the
-    // fallback to compile items so a nested project cannot claim excluded tests.
-    let include_helpers = !members
-        .clone()
-        .filter_map(|path| facts.files.get(path))
-        .any(|file| file.project.as_ref() == Some(project_path) && file.attributes.direct_xunit);
-    let directory = project_path.parent().unwrap_or(root);
-    members
-        .filter(|path| {
-            (include_helpers && path.starts_with(directory))
-                || facts
-                    .files
-                    .get(*path)
-                    .is_some_and(|file| file.has_test_methods)
-        })
+        .flatten()
         .map(|path| {
-            crate::codebase::test_discovery::literal_path_glob(
-                &crate::codebase::ts_source::relative_slash_path(root, path),
-            )
+            super::literal_path_glob(&crate::codebase::ts_source::relative_slash_path(root, path))
         })
         .collect()
 }

@@ -58,7 +58,6 @@ pub(crate) struct AttributeFacts {
     pub globals: Vec<Import>,
     pub local: Vec<(std::ops::Range<usize>, Import)>,
     pub methods: Vec<MethodAttribute>,
-    pub direct_xunit: bool,
 }
 
 #[derive(Debug, Clone)]

@@ -37,8 +37,10 @@ fn partial_test_helper_selects_owning_csproj_without_bare_target() {
         .collect();
     assert_eq!(
         selected,
-        vec!["dotnet-clients/tests/Core.Tests/GreeterTests.cs"]
+        vec![changed, "dotnet-clients/tests/Core.Tests/GreeterTests.cs"]
     );
+    assert_eq!(plan["selected_tests"][0]["kind"], "support");
+    assert!(plan["selected_tests"][1].get("kind").is_none());
     assert_eq!(
         plan["selected_tests"][0]["targets"][0]["config"],
         "dotnet-clients/tests/Core.Tests/Core.Tests.csproj"
@@ -121,29 +123,9 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
         "dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore"
     );
 
-    for unreferenced_file in [
+    for file in [
         "dotnet-clients/tests/Core.Tests/UnusedHelper.cs",
         "dotnet-clients/tests/Core.Tests/IndexerHelper.cs",
-    ] {
-        let unreferenced = run(&[
-            "tests",
-            "plan",
-            "dotnet",
-            "--root",
-            root.to_str().unwrap(),
-            "--changed-file",
-            unreferenced_file,
-            "--format",
-            "commands",
-        ]);
-        assert!(unreferenced.status.success(), "{unreferenced_file}");
-        assert!(
-            stdout(&unreferenced).trim().is_empty(),
-            "{unreferenced_file}"
-        );
-    }
-
-    for file in [
         "dotnet-clients/tests/Core.Tests/CombinedTraitTests.cs",
         "dotnet-clients/tests/Core.Tests/QualifiedAttributeTests.cs",
         "dotnet-clients/tests/Core.Tests/SuffixedAttributeTests.cs",
@@ -261,7 +243,7 @@ fn verbatim_attribute_components_keep_tests_eligible_and_discoverable() {
         }
     }
 
-    // A plain Fact keeps discovery from falling back to the project-wide glob.
+    // Implicit discovery also retains every compiled helper.
     args.extend(["--config", "discovery.yml"]);
     let discovered = selected(&args);
     for file in [

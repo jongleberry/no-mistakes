@@ -1,0 +1,24 @@
+tests:
+  swift:
+    packages: ["clock"]
+  dotnet:
+    projects:
+      facts:
+        project: facts/Checks.csproj
+        test: true
+      cases:
+        project: cases/Checks.csproj
+        test: true
+      methods:
+        project: methods/Checks.csproj
+        test: true
+      mixed:
+        project: mixed/Checks.csproj
+        test: true
+testPlan:
+  swift:
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: dependencies

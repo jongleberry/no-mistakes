@@ -1,0 +1,240 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_dotnet/implicit_support.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "cases/Helper.cs",
+    "facts/Helper.cs",
+    "methods/Helper.cs",
+    "mixed/Helper.cs"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "cases/Helper.cs",
+      "kind": "support",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "cases/Helper.cs",
+          "path": [
+            "cases/Helper.cs"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "dotnet",
+          "config": "cases/Checks.csproj",
+          "project": "Checks",
+          "base_command": [
+            "dotnet",
+            "test"
+          ],
+          "runner_args": [
+            "cases/Checks.csproj",
+            "--no-restore"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "facts/Helper.cs",
+      "kind": "support",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "facts/Helper.cs",
+          "path": [
+            "facts/Helper.cs"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "dotnet",
+          "config": "facts/Checks.csproj",
+          "project": "Checks",
+          "base_command": [
+            "dotnet",
+            "test"
+          ],
+          "runner_args": [
+            "facts/Checks.csproj",
+            "--no-restore"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "methods/Helper.cs",
+      "kind": "support",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "methods/Helper.cs",
+          "path": [
+            "methods/Helper.cs"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "dotnet",
+          "config": "methods/Checks.csproj",
+          "project": "Checks",
+          "base_command": [
+            "dotnet",
+            "test"
+          ],
+          "runner_args": [
+            "methods/Checks.csproj",
+            "--no-restore"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "mixed/Helper.cs",
+      "kind": "support",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "mixed/Helper.cs",
+          "path": [
+            "mixed/Helper.cs"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "dotnet",
+          "config": "mixed/Checks.csproj",
+          "project": "Checks",
+          "base_command": [
+            "dotnet",
+            "test"
+          ],
+          "runner_args": [
+            "mixed/Checks.csproj",
+            "--no-restore"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [
+        "cases/Helper.cs",
+        "facts/Helper.cs",
+        "methods/Helper.cs",
+        "mixed/Helper.cs"
+      ],
+      "remaining": 6,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [],
+      "remaining": 6,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "execution_targets": [
+    {
+      "runner": "dotnet",
+      "config": "cases/Checks.csproj",
+      "project": "Checks",
+      "base_command": [
+        "dotnet",
+        "test"
+      ],
+      "runner_args": [
+        "cases/Checks.csproj",
+        "--no-restore"
+      ],
+      "test_files": [
+        "cases/Helper.cs"
+      ]
+    },
+    {
+      "runner": "dotnet",
+      "config": "facts/Checks.csproj",
+      "project": "Checks",
+      "base_command": [
+        "dotnet",
+        "test"
+      ],
+      "runner_args": [
+        "facts/Checks.csproj",
+        "--no-restore"
+      ],
+      "test_files": [
+        "facts/Helper.cs"
+      ]
+    },
+    {
+      "runner": "dotnet",
+      "config": "methods/Checks.csproj",
+      "project": "Checks",
+      "base_command": [
+        "dotnet",
+        "test"
+      ],
+      "runner_args": [
+        "methods/Checks.csproj",
+        "--no-restore"
+      ],
+      "test_files": [
+        "methods/Helper.cs"
+      ]
+    },
+    {
+      "runner": "dotnet",
+      "config": "mixed/Checks.csproj",
+      "project": "Checks",
+      "base_command": [
+        "dotnet",
+        "test"
+      ],
+      "runner_args": [
+        "mixed/Checks.csproj",
+        "--no-restore"
+      ],
+      "test_files": [
+        "mixed/Helper.cs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 20,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 20,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

@@ -49,15 +49,15 @@ fn test_plan_dotnet_project_reference_reaches_dependents_without_csharp_symbol_u
     // App is intentionally absent from Core.sln: discovery must still find its test project.
     replace_from_change(root, "app-central.props", "app/Directory.Packages.props");
     let app_central = semantic_plan(root, "app/Directory.Packages.props", false);
+    // Both the linked source and the local test consume the two-file budget.
+    assert_eq!(app_central["selected_tests"][0]["kind"], "support");
     assert_eq!(app_central["fallback_triggered"], false);
     assert_eq!(
         group(&app_central, "dependencies"),
-        vec!["app/tests/AppServiceTests.cs"]
+        vec!["app/AppService.cs", "app/tests/AppServiceTests.cs"]
     );
-    assert_eq!(
-        group(&app_central, "sample"),
-        vec!["core/tests/CoreServiceTests.cs"]
-    );
+    assert!(group(&app_central, "sample").is_empty());
+    assert_eq!(app_central["groups"][2]["truncated"], true);
     assert_eq!(
         app_central["selected_tests"][0]["targets"][0]["config"],
         "app/tests/App.Tests.csproj"
@@ -67,10 +67,19 @@ fn test_plan_dotnet_project_reference_reaches_dependents_without_csharp_symbol_u
     assert_eq!(core_central["fallback_triggered"], false);
     assert_eq!(
         group(&core_central, "dependencies"),
-        vec![
-            "core/tests/CoreServiceTests.cs",
-            "app/tests/AppServiceTests.cs"
-        ]
+        vec!["core/tests/CoreServiceTests.cs", "app/AppService.cs"]
+    );
+    assert_eq!(core_central["groups"][1]["truncated"], true);
+    assert_eq!(core_central["groups"][1]["candidate_count"], 3);
+    let projects: std::collections::BTreeSet<_> = core_central["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|target| target["config"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        projects,
+        ["app/tests/App.Tests.csproj", "core/tests/Core.Tests.csproj"].into()
     );
     assert!(group(&core_central, "sample").is_empty());
 }
@@ -163,13 +172,11 @@ fn test_plan_dotnet_semantic_project_and_lock_changes_select_only_owner_tests() 
         assert_eq!(plan["fallback_triggered"], false, "{target}: {plan:#}");
         assert_eq!(
             group(&plan, "dependencies"),
-            vec!["app/tests/AppServiceTests.cs"],
+            vec!["app/AppService.cs", "app/tests/AppServiceTests.cs"],
             "{target}: {plan:#}"
         );
-        assert_eq!(
-            group(&plan, "sample"),
-            vec!["core/tests/CoreServiceTests.cs"]
-        );
+        assert!(group(&plan, "sample").is_empty());
+        assert_eq!(plan["groups"][2]["truncated"], true);
     }
 }
 
@@ -275,7 +282,7 @@ fn test_plan_dotnet_untraceable_semantic_dependency_follows_global_fallback_poli
 
 #[test]
 fn plain_plan_dotnet_untraceable_semantic_dependency_obeys_global_fallback_policy() {
-    for (fallback, expected_fallback, expected_tests) in [(false, false, 0), (true, true, 2)] {
+    for (fallback, expected_fallback, expected_tests) in [(false, false, 0), (true, true, 3)] {
         let fixture = semantic_fixture();
         let root = fixture.path();
         git_init(root);
@@ -343,7 +350,11 @@ fn plain_plan_central_package_change_uses_only_semantic_dependency_seeds() {
         .iter()
         .map(|test| test["test_file"].as_str().unwrap())
         .collect();
-    assert_eq!(selected, vec!["app/tests/AppServiceTests.cs"], "{plan:#}");
+    assert_eq!(
+        selected,
+        vec!["app/AppService.cs", "app/tests/AppServiceTests.cs"],
+        "{plan:#}"
+    );
 }
 
 #[test]
@@ -356,12 +367,10 @@ fn test_plan_dotnet_mixed_and_native_configuration_files_remain_broad() {
     assert_eq!(mixed["fallback_triggered"], false);
     assert_eq!(
         group(&mixed, "dependencies"),
-        vec!["app/tests/AppServiceTests.cs"]
+        vec!["app/AppService.cs", "app/tests/AppServiceTests.cs"]
     );
-    assert_eq!(
-        group(&mixed, "sample"),
-        vec!["core/tests/CoreServiceTests.cs"]
-    );
+    assert!(group(&mixed, "sample").is_empty());
+    assert_eq!(mixed["groups"][2]["truncated"], true);
     for changed in [
         "Directory.Build.props",
         "Directory.Build.targets",

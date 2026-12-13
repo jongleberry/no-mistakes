@@ -132,14 +132,13 @@ pub(super) fn resolve_project_attributes(facts: &mut super::DotnetFactMap) {
 }
 
 pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[Import]) {
-    let facts = &mut file.attributes;
+    let facts = &file.attributes;
     for usage in &facts.methods {
         let targets = candidates(usage, &facts.local, globals);
         if targets.iter().any(|target| resolve::is_test(target)) {
             file.has_test_methods = true;
             file.is_support = false;
-            facts.direct_xunit |=
-                !usage.verbatim && resolve::is_xunit(&usage.name) && targets.contains(&usage.name);
+            break;
         }
     }
 }

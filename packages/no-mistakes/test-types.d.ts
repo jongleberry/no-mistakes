@@ -198,7 +198,7 @@ export type SelectedTestKind = "support";
 
 export interface SelectedTest {
   testFile: string;
-  /** Present only for confirmed Swift or .NET support files. */
+  /** Labels Swift or .NET helpers without removing their reasons or targets. */
   kind?: SelectedTestKind;
   confidence: "low" | "medium" | "high";
   reasons: ImpactReason[];

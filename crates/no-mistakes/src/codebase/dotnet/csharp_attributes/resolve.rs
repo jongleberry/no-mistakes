@@ -44,7 +44,7 @@ fn short_form(name: &str) -> &str {
     name.strip_suffix("Attribute").unwrap_or(name)
 }
 
-pub(super) fn is_xunit(name: &str) -> bool {
+fn is_xunit(name: &str) -> bool {
     matches!(
         short_form(name),
         "Fact" | "Theory" | "Xunit.Fact" | "Xunit.Theory"

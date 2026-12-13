@@ -442,23 +442,24 @@ A native test target can contain helpers alongside runnable tests. JSON marks
 a selected helper with `kind: "support"` so a consumer can skip it when
 assembling class filters. The file still counts toward selection limits and
 retains its reasons and execution targets, including when changed directly.
+A direct match can also lead to dependent tests, such as the other file of
+a partial test class. Swift discovery uses the declared test target path
+when a manifest overrides the default directory.
 
 Swift recognizes direct `XCTestCase` subclasses, Swift Testing `@Test` functions
 and `@Suite` types. An extension with a `test…` method that takes no arguments stays
 unmarked because its XCTest base can live in another file.
 The .NET check recognizes test methods with xUnit, NUnit
 or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMethod]`.
-Without explicit includes, .NET discovery and project-reference selection
-recognize all three frameworks together. Recognizing an xUnit alias leaves
-sibling NUnit and MSTest methods eligible. Projects without a direct xUnit
-marker of their own retain local C# helpers they compile, even when they
-link a test owned by another project. A nested project cannot claim a
-parent’s test through this fallback if it excludes that file from compilation.
+Without explicit includes, .NET discovery keeps every compile member of
+the configured test project, including linked helpers. Adding a recognized
+test method never removes a sibling file from discovery. Explicit includes
+and exclusions still control the configured scope.
 When MSBuild is unavailable, static discovery applies compile item includes
 and removals in declaration order against visible files. XML escapes are
 decoded before splitting file lists, so a directory such as `R&D` stays
-intact. Each `Exclude`
-filters only its own `Include`. Wildcards (`*`, `?` and `**`) ignore case on
+intact. Each `Exclude` filters only its own `Include`.
+Wildcards (`*`, `?` and `**`) ignore case on
 Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and
 transitive project references, including when there is no symbol reference.

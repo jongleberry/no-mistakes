@@ -82,7 +82,7 @@ impl Links {
         let Some(pattern) = super::provenance::scan_origin(ts, site) else {
             return false;
         };
-        let traversal = traversal::Traversal::new(site, ts);
+        let traversal = traversal::Traversal::new(site, ts, pattern);
         root.atoms().iter().any(|atom| {
             let Some(destinations) = atom.temp_offset.and_then(|id| links.get(&id)) else {
                 return false;

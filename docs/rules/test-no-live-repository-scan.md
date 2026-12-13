@@ -60,7 +60,9 @@ enumerating it. Basename matching can turn `*.json` into a recursive scan
 with `baseNameMatch` in fast-glob or `matchBase` in glob. An explicit
 `./*.json` keeps its directory scope. Tinyglobby can read a matching
 directory even when `expandDirectories: false` prevents returning its
-children. Its crawl root can itself be a symlink.
+children. Its crawl root can itself be a symlink. Array patterns share
+one crawl root. The depth limit applies from the working directory, and
+ignored or hidden child directories can be skipped before descent.
 
 Node's callback form `fs.glob("fixtures/*.json", callback)` has no options
 when the second argument is a known function. A callback does not make

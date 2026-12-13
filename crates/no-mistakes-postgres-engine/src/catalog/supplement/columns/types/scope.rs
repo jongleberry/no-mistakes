@@ -15,7 +15,7 @@ pub(super) fn visible(path: Option<&[String]>, name: &str, schema: &str) -> Opti
     }
     // A built-in always wins before a later application schema. When omitted,
     // pg_catalog implicitly precedes all application entries.
-    let candidates = if is_catalog_builtin_type_name(name) {
+    let candidates = if guaranteed_catalog_array(name) {
         let end = path
             .iter()
             .position(|entry| entry == "pg_catalog")
@@ -39,4 +39,24 @@ pub(super) fn array_name(name: &str, element: &str, catalog: bool) -> bool {
         return name.strip_prefix('_') == Some(element) && is_catalog_builtin_type_name(name);
     }
     may_name_generated_array(name, element)
+}
+
+// Snapshots carry no server version. Restrict precedence to arrays present
+// in PostgreSQL 12 pg_type.dat as well as the current replay inventory.
+fn guaranteed_catalog_array(name: &str) -> bool {
+    let Some(element) = name.strip_prefix('_') else {
+        return false;
+    };
+    is_catalog_builtin_type_name(name)
+        && !element.ends_with("multirange")
+        && !matches!(
+            element,
+            "pg_snapshot"
+                | "regcollation"
+                | "xid8"
+                | "pg_attribute"
+                | "pg_class"
+                | "pg_proc"
+                | "pg_type"
+        )
 }

@@ -24,3 +24,18 @@ CREATE TABLE public.suffixed (first_id _bool_1, second_id _bool_1);
 SET search_path TO tenant, pg_catalog, audit, public;
 CREATE TABLE public.late_owner (first_id _int4, second_id _int4);
 CREATE TABLE public.late_flag (first_id _bool, second_id _bool);
+CREATE TABLE public.legacy (
+    value_1 _int4multirange,
+    value_2 _int8multirange,
+    value_3 _datemultirange,
+    value_4 _nummultirange,
+    value_5 _tsmultirange,
+    value_6 _tstzmultirange,
+    value_7 _pg_snapshot,
+    value_8 _regcollation,
+    value_9 _xid8,
+    value_10 _pg_attribute,
+    value_11 _pg_class,
+    value_12 _pg_proc,
+    value_13 _pg_type
+);

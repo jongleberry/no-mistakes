@@ -37,6 +37,8 @@ For built-in arrays, `integer[]` has the exact catalog name `_int4`. A
 collision name such as `__int4` can belong to an application array. A schema
 after `pg_catalog` cannot supply `_int4`. Only the incompatible observation
 gets a conflict in these cases, so skipping it preserves the valid column.
+Snapshots omit the server version. A newer name like `_xid8` can
+still resolve to an application array on an older supported server.
 
 Migration replay gives confirmed PostgreSQL built-in array aliases the same
 column type as their bracket spelling. For example, `pg_catalog._uuid`

@@ -46,6 +46,23 @@
         "second_id": {"dataType": "audit.bool[]", "nullable": true, "ordinalPosition": 2}
       }
     },
+    "legacy": {
+      "columns": {
+        "value_1": {"dataType": "audit.int4multirange[]", "nullable": true, "ordinalPosition": 1},
+        "value_2": {"dataType": "audit.int8multirange[]", "nullable": true, "ordinalPosition": 2},
+        "value_3": {"dataType": "audit.datemultirange[]", "nullable": true, "ordinalPosition": 3},
+        "value_4": {"dataType": "audit.nummultirange[]", "nullable": true, "ordinalPosition": 4},
+        "value_5": {"dataType": "audit.tsmultirange[]", "nullable": true, "ordinalPosition": 5},
+        "value_6": {"dataType": "audit.tstzmultirange[]", "nullable": true, "ordinalPosition": 6},
+        "value_7": {"dataType": "audit.pg_snapshot[]", "nullable": true, "ordinalPosition": 7},
+        "value_8": {"dataType": "audit.regcollation[]", "nullable": true, "ordinalPosition": 8},
+        "value_9": {"dataType": "audit.xid8[]", "nullable": true, "ordinalPosition": 9},
+        "value_10": {"dataType": "audit.pg_attribute[]", "nullable": true, "ordinalPosition": 10},
+        "value_11": {"dataType": "audit.pg_class[]", "nullable": true, "ordinalPosition": 11},
+        "value_12": {"dataType": "audit.pg_proc[]", "nullable": true, "ordinalPosition": 12},
+        "value_13": {"dataType": "audit.pg_type[]", "nullable": true, "ordinalPosition": 13}
+      }
+    },
     "generated": {
       "columns": {
         "first_id": {"dataType": "public.item_key[]", "nullable": true, "ordinalPosition": 1},

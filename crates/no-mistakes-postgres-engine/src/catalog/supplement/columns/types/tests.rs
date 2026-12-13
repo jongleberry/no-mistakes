@@ -227,6 +227,7 @@ fn statement_bindings_follow_type_changes_aliases_and_renames() {
         );
     }
     let skipped = supplement.project(CatalogTreatment::Skip).unwrap();
+    assert_eq!(skipped.table("legacy").unwrap().columns.len(), 13);
     for (table, retained) in [
         ("late_owner", "first_id"),
         ("late_flag", "first_id"),

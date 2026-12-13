@@ -38,7 +38,11 @@ fn filtered_dispatch_uses_the_remaining_applications_selection() {
     );
     let mut config = load_v2_config(&root, None).unwrap();
     let files = ["first.test.js", "second.test.js"].map(|path| root.join(path));
-    let sources = super::super::source_store_for_files(&files);
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let sources = Arc::new(SourceStore::new_observed(
+        Arc::new(FileInventory::from_paths(&files)),
+        Some(observer.clone()),
+    ));
     let selection = TestBodySelection::prepare(&root, &config, &files, &sources).unwrap();
     let mut plan = CheckFactPlan::default();
     selection.configure_plan(&mut plan);
@@ -51,11 +55,25 @@ fn filtered_dispatch_uses_the_remaining_applications_selection() {
         Arc::clone(&sources),
     );
 
+    // analyzeProject resolves analysis settings after preparing the selection.
+    super::super::analysis_policy::prepare_rule_analysis(&root, &mut config, &files, &sources)
+        .unwrap();
+    let all = check_prepared(&root, &config, &files, Some(&facts), &sources, None, false).unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(
+        observer.snapshot().work["test_no_duplicate_bodies.selections"],
+        2
+    );
+
     config.rules.remove(0);
     let findings = check_prepared(&root, &config, &files, Some(&facts), &sources, None, false)
         .unwrap();
     assert!(findings.is_empty(), "{findings:?}");
 
+    assert_eq!(
+        observer.snapshot().work["test_no_duplicate_bodies.selections"],
+        2
+    );
     facts.test_body_selection = None;
     let fallback = check_prepared(&root, &config, &files, Some(&facts), &sources, None, false)
         .unwrap();

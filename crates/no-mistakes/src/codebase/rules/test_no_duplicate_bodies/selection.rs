@@ -1,6 +1,6 @@
 use super::{NoMistakesConfig, Path, PathBuf, Result, SourceStore, RULE_ID};
 use crate::codebase::check_facts::CheckFactPlan;
-use crate::config::v2::schema::RuleDef;
+use crate::config::v2::schema::{RuleDef, RuleScope, RuleTestTargets};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -8,7 +8,28 @@ use std::sync::Arc;
 #[derive(Default)]
 pub struct TestBodySelection {
     pub paths: Arc<BTreeSet<PathBuf>>,
-    applications: Vec<(RuleDef, Vec<PathBuf>)>,
+    applications: Vec<ApplicationSelection>,
+}
+
+// analyzeProject resolves runtime analysis settings between preparation and
+// dispatch. Only inputs to the file filter identify the reusable selection.
+struct ApplicationSelection {
+    include: Vec<String>,
+    exclude: Vec<String>,
+    projects: Vec<String>,
+    tests: RuleTestTargets,
+    scope: Option<RuleScope>,
+    paths: Vec<PathBuf>,
+}
+
+impl ApplicationSelection {
+    fn matches(&self, rule: &RuleDef) -> bool {
+        self.include == rule.include
+            && self.exclude == rule.exclude
+            && self.projects == rule.projects
+            && self.tests == rule.tests
+            && self.scope == rule.scope
+    }
 }
 
 impl TestBodySelection {
@@ -22,14 +43,20 @@ impl TestBodySelection {
             .rule_applications(RULE_ID)
             .into_iter()
             .map(|rule| {
-                let paths = selected(root, config, rule, files, sources)?;
-                Ok((rule.clone(), paths))
+                Ok(ApplicationSelection {
+                    include: rule.include.clone(),
+                    exclude: rule.exclude.clone(),
+                    projects: rule.projects.clone(),
+                    tests: rule.tests.clone(),
+                    scope: rule.scope.clone(),
+                    paths: selected(root, config, rule, files, sources)?,
+                })
             })
             .collect::<Result<Vec<_>>>()?;
         let paths = Arc::new(
             applications
                 .iter()
-                .flat_map(|(_, paths)| paths)
+                .flat_map(|application| &application.paths)
                 .cloned()
                 .collect(),
         );
@@ -39,13 +66,11 @@ impl TestBodySelection {
         }))
     }
 
-    // Dispatch can filter or reorder applications. Equal definitions select
-    // the same paths, even when the configuration repeats a rule verbatim.
     pub(super) fn paths_for(&self, rule: &RuleDef) -> Option<&[PathBuf]> {
         self.applications
             .iter()
-            .find(|(application, _)| application == rule)
-            .map(|(_, paths)| paths.as_slice())
+            .find(|application| application.matches(rule))
+            .map(|application| application.paths.as_slice())
     }
 
     pub fn configure_plan(self: &Arc<Self>, plan: &mut CheckFactPlan) {

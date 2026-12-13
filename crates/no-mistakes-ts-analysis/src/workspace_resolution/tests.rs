@@ -158,3 +158,56 @@ fn import_root_entry_preserves_the_package_entry_fallback() {
         Some(PathBuf::from("/repo/packages/api/missing.cjs"))
     );
 }
+
+#[test]
+fn deleted_workspace_candidates_scan_import_and_require_exports() {
+    let import_target = PathBuf::from("/repo/packages/api/dual.mjs");
+    let require_target = PathBuf::from("/repo/packages/api/dual.cjs");
+    let map = IndexedWorkspaceMap::from_packages(vec![WorkspacePackage {
+        name: "@x/api".to_string(),
+        dir: PathBuf::from("/repo/packages/api"),
+        entry: None,
+        exports: Some(serde_json::json!({
+            "./dual": {
+                "import": "./dual.mjs",
+                "require": "./dual.cjs"
+            }
+        })),
+        imports: None,
+    }]);
+    let importer = Path::new("/repo/src/consumer.ts");
+    let visible = std::collections::HashSet::new();
+
+    let mut visited = Vec::new();
+    map.visit_candidates_before_target(
+        "@x/api/dual",
+        importer,
+        &require_target,
+        &visible,
+        |candidate| visited.push(candidate.to_path_buf()),
+    );
+    assert!(visited.contains(&import_target));
+    assert!(!visited.contains(&require_target));
+
+    visited.clear();
+    map.visit_candidates_before_target(
+        "@x/api/dual",
+        importer,
+        &import_target,
+        &visible,
+        |candidate| visited.push(candidate.to_path_buf()),
+    );
+    assert!(visited.contains(&require_target));
+    assert!(!visited.contains(&import_target));
+
+    let visible = std::collections::HashSet::from([import_target.clone()]);
+    visited.clear();
+    map.visit_candidates_before_target(
+        "@x/api/dual",
+        importer,
+        &require_target,
+        &visible,
+        |candidate| visited.push(candidate.to_path_buf()),
+    );
+    assert!(visited.is_empty());
+}

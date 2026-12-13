@@ -1,3 +1,5 @@
+use no_mistakes_ts_facts::extract::ImportKind;
+
 impl ScopedImportResolver<'_> {
     pub fn classify_import(
         &self,

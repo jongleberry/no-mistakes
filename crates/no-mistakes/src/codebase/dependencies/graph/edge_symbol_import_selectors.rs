@@ -1,3 +1,5 @@
+include!("edge_symbol_import_selectors_unknown.rs");
+
 /// A syntactic selector projection for policies that count declared imports,
 /// including unused ones. It shares the canonical graph, facts, and resolver,
 /// while remaining distinct from legacy symbol execution reachability.

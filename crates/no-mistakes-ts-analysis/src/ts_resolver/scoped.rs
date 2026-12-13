@@ -9,6 +9,8 @@ mod facade;
 mod paths_alias;
 pub use facade::{ImportResolution, ImportResolverFacade, WorkspaceFallbackResolver};
 
+include!("scoped_classify.rs");
+
 /// Identity of one selected catalog resolver scope within this facade.
 ///
 /// The immutable catalog provides stable addresses for selected configurations.

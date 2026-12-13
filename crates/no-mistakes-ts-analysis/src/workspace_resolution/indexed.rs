@@ -177,3 +177,5 @@ impl IndexedWorkspaceMap {
             .find_map(|candidate| self.package_by_dir(candidate))
     }
 }
+
+include!("indexed_candidates.rs");

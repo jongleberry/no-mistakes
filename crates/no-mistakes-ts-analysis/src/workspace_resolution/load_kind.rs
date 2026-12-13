@@ -6,12 +6,6 @@ pub enum WorkspaceLoadKind {
     Require,
 }
 
-impl Default for WorkspaceLoadKind {
-    fn default() -> Self {
-        Self::Import
-    }
-}
-
 impl From<no_mistakes_ts_facts::extract::ImportKind> for WorkspaceLoadKind {
     fn from(kind: no_mistakes_ts_facts::extract::ImportKind) -> Self {
         match kind {

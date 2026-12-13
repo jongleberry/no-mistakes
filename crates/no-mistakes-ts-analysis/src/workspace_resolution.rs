@@ -4,10 +4,8 @@ use std::path::{Path, PathBuf};
 
 include!("workspace_resolution/models.rs");
 include!("workspace_resolution/indexed.rs");
-include!("workspace_resolution/indexed_candidates.rs");
 include!("workspace_resolution/projection_key.rs");
 include!("workspace_resolution/package_model.rs");
-include!("workspace_resolution/load_kind.rs");
 include!("workspace_resolution/exports.rs");
 include!("workspace_resolution/path.rs");
 

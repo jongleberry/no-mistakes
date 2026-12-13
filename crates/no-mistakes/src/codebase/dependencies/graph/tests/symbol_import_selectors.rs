@@ -377,3 +377,34 @@ fn barrel_reexport_selectors_cover_type_reexports_namespaces_and_inline_type_imp
         .iter()
         .any(|e| e.kind == EdgeKind::SymbolTypeImport));
 }
+
+#[test]
+fn vitest_barrel_runtime_skips_external_import_actual_targets() {
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = repo_root
+        .join("test-cases/codebase-analysis/vitest-barrel-by-export/fixture")
+        .canonicalize()
+        .unwrap();
+    let mut plan = GraphBuildPlan::imports_and_workspace();
+    plan.barrel_reexport_selectors = true;
+    plan.vitest_barrel_runtime = true;
+
+    let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), plan).unwrap();
+    let importer = NodeId::file(root.join("tests/import-actual.test.ts"));
+    let barrel = NodeId::file(root.join("ambient/index.ts"));
+    let edges = graph.traversal_edges().edges();
+    assert!(
+        edges.iter().any(|edge| {
+            edge.from == importer && edge.to == barrel && edge.kind == EdgeKind::DynamicImport
+        }),
+        "direct Vitest import must retain the local barrel runtime edge"
+    );
+    assert!(
+        !edges.iter().any(|edge| {
+            edge.from == importer
+                && edge.to == NodeId::module("node:path")
+                && edge.kind == EdgeKind::DynamicImport
+        }),
+        "external Vitest import targets must not become repository runtime edges"
+    );
+}

@@ -112,3 +112,5 @@ pub fn package_name_and_subpath(specifier: &str) -> Option<(String, Option<Strin
         .map(|rest| format!("./{rest}"));
     Some((first.to_string(), subpath))
 }
+
+include!("load_kind.rs");

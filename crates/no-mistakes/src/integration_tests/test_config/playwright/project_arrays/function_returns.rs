@@ -34,15 +34,16 @@ fn body_return_options_without_locals(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
-    Ok(
-        returned_projects(body, |argument| expression_options(argument, ctx).map(Some))?
-            .unwrap_or_default(),
-    )
+    Ok(returned_projects(body, ctx, |argument, ctx| {
+        expression_options(argument, ctx).map(Some)
+    })?
+    .unwrap_or_default())
 }
 
-pub(super) fn returned_projects(
+pub(super) fn returned_projects<'a, 'r>(
     body: &FunctionBody<'_>,
-    recover: impl FnOnce(&Expression<'_>) -> Result<Option<Vec<Options>>>,
+    ctx: &mut Ctx<'a, 'r>,
+    recover: impl FnOnce(&Expression<'_>, &mut Ctx<'a, 'r>) -> Result<Option<Vec<Options>>>,
 ) -> Result<Option<Vec<Options>>> {
     let mut uncertain = false;
     for statement in &body.statements {
@@ -55,7 +56,7 @@ pub(super) fn returned_projects(
                         binding
                             .init
                             .as_ref()
-                            .is_some_and(|init| !is_static_initializer(init))
+                            .is_some_and(|init| !is_static_initializer(init, &ctx.bindings))
                     })
                 }
                 Statement::TSTypeAliasDeclaration(_)
@@ -68,7 +69,7 @@ pub(super) fn returned_projects(
         let Some(argument) = &return_statement.argument else {
             continue;
         };
-        let Some(mut options) = recover(argument)? else {
+        let Some(mut options) = recover(argument, ctx)? else {
             return Ok(None);
         };
         if uncertain {

@@ -1,3 +1,4 @@
+use super::super::ExprMap;
 use super::{shared, unwrap_ts_wrappers, Ctx, Expression, ObjectPropertyKind};
 
 // Only prove absence. An opaque branch or a computed key can still override
@@ -72,15 +73,16 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
 // Calls and writes can change a previously bound list while the spread runs.
 pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_static_initializer(
     expression: &Expression<'_>,
+    bindings: &ExprMap<'_>,
 ) -> bool {
-    static_read(expression, true)
+    static_read(expression, Some(bindings))
 }
 
 fn is_static_read(expression: &Expression<'_>) -> bool {
-    static_read(expression, false)
+    static_read(expression, None)
 }
 
-fn static_read(expression: &Expression<'_>, allow_spreads: bool) -> bool {
+fn static_read(expression: &Expression<'_>, bindings: Option<&ExprMap<'_>>) -> bool {
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {
@@ -91,7 +93,13 @@ fn static_read(expression: &Expression<'_>, allow_spreads: bool) -> bool {
             Expression::ArrayExpression(array) => {
                 for element in &array.elements {
                     if let oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) = element {
-                        if !allow_spreads {
+                        // Iterating an opaque value can run a custom iterator.
+                        if !bindings.is_some_and(|map| {
+                            matches!(
+                                unwrap_ts_wrappers(shared::expression_value(&spread.argument, map)),
+                                Expression::ArrayExpression(_)
+                            )
+                        }) {
                             return false;
                         }
                         pending.push(&spread.argument);
@@ -107,7 +115,11 @@ fn static_read(expression: &Expression<'_>, allow_spreads: bool) -> bool {
                 for property in &object.properties {
                     let field = match property {
                         ObjectPropertyKind::ObjectProperty(field) => field,
-                        ObjectPropertyKind::SpreadProperty(spread) if allow_spreads => {
+                        ObjectPropertyKind::SpreadProperty(spread) => {
+                            // Copying a getter executes it even when its result is unused.
+                            if !bindings.is_some_and(|map| plain_object(&spread.argument, map)) {
+                                return false;
+                            }
                             pending.push(&spread.argument);
                             continue;
                         }
@@ -145,4 +157,16 @@ fn static_read(expression: &Expression<'_>, allow_spreads: bool) -> bool {
         }
     }
     true
+}
+
+fn plain_object(value: &Expression<'_>, bindings: &ExprMap<'_>) -> bool {
+    let Expression::ObjectExpression(object) =
+        unwrap_ts_wrappers(shared::expression_value(value, bindings))
+    else {
+        return false;
+    };
+    object
+        .properties
+        .iter()
+        .all(|property| !matches!(property, ObjectPropertyKind::MethodProperty(_)))
 }

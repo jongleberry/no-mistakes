@@ -1,6 +1,9 @@
+const defaults = { retries: 1 };
+
 function makeProjects() {
   const projects = [{ testDir: "browser" }];
-  const info = { ...projects["0"], count: projects.length };
+  const copy = [...projects];
+  const info = { ...defaults, count: projects.length };
   return projects;
 }
 

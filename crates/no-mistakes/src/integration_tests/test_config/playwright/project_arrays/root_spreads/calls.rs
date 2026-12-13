@@ -99,9 +99,7 @@ fn body_return_project_options_without_locals(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<Options>>> {
-    super::super::function_returns::returned_projects(body, |argument| {
-        helper_project_options(argument, ctx)
-    })
+    super::super::function_returns::returned_projects(body, ctx, helper_project_options)
 }
 
 // Follow aliases without executing factories or re-entering a helper scope.

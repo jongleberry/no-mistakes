@@ -333,7 +333,10 @@ branches. This includes a variable initializer such as
 `const count = projects.push(desktop)` before `return projects`. Previously
 the plan could show just the original projects without a warning. Now it
 keeps those projects and reports incomplete discovery. A simple read such
-as `const count = projects.length` leaves the selection complete.
+as `const count = projects.length` leaves the selection complete. A copy
+of a known array or plain data object can also be complete. Spreading an
+unknown source, an object with a getter, or a custom iterable can execute
+code. Use plain data in the factory to keep discovery complete.
 
 Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
 change also triggers full-suite fallback. In a generic plan, `--include-glob`

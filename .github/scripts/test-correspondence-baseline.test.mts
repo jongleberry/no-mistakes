@@ -8,10 +8,38 @@ import { addedEntries, readEntries, readRenames, run } from "./test-corresponden
 import { readWorkflow } from "./workflow-contract.mts";
 
 const fixture = resolve(import.meta.dirname, "../../test-cases/rules/test-correspondence/baseline");
+const rewordedFixture = resolve(
+  import.meta.dirname,
+  "../../test-cases/rules/test-correspondence/baseline-reworded",
+);
 const load = (file) => readEntries(readFileSync(resolve(fixture, file), "utf8"));
+const loadReworded = (file) => readEntries(readFileSync(resolve(rewordedFixture, file), "utf8"));
 
 test("test correspondence baseline permits deleting resolved findings", () => {
   assert.deepEqual(addedEntries(load("resolved.json"), load("existing.json")), []);
+});
+
+test("versioned test correspondence baseline matches legacy entries and rejects growth", () => {
+  const legacy = loadReworded("legacy.json");
+  const versioned = loadReworded("baseline.json");
+  assert.deepEqual(addedEntries(versioned, legacy), []);
+  assert.deepEqual(addedEntries(versioned, versioned), []);
+  const stale = loadReworded("stale.json");
+  assert.deepEqual(addedEntries(stale, versioned), stale.slice(1));
+  const renamed = [{ file: "existing.test.mts", check: "test-location", target: null }];
+  assert.deepEqual(
+    addedEntries(renamed, versioned, new Map([["existing.test.ts", "existing.test.mts"]])),
+    [],
+  );
+  assert.deepEqual(addedEntries(renamed, versioned), renamed);
+});
+
+test("versioned test correspondence baseline rejects unsupported version or unknown check id", () => {
+  assert.throws(
+    () => loadReworded("invalid-version.json"),
+    /unsupported test correspondence baseline version/,
+  );
+  assert.throws(() => loadReworded("invalid-entry.json"), /known check id/);
 });
 
 test("test correspondence baseline rejects new and duplicated entries", () => {
@@ -89,9 +117,7 @@ test("AST analysis compares the correspondence baseline to the PR, merge group, 
   assert.match(step.env.BASE_SHA, /github\.event\.pull_request\.base\.sha/);
   assert.match(step.env.BASE_SHA, /github\.event\.merge_group\.base_sha/);
   assert.match(step.env.BASE_SHA, /steps\.fixture-baseline\.outputs\.base-sha/);
-  const resolver = workflow.jobs["ast-analysis"].steps.find(
-    ({ id }) => id === "fixture-baseline",
-  );
+  const resolver = workflow.jobs["ast-analysis"].steps.find(({ id }) => id === "fixture-baseline");
   assert.match(resolver.run, /push-diff-base\.mts/);
   assert.match(resolver.run, /printf 'base-sha=%s\\n' "\$BASE_SHA" >> "\$GITHUB_OUTPUT"/);
   assert.match(step.run, /node \.github\/scripts\/test-correspondence-baseline\.mts "\$BASE_SHA"/);

@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["existing.test.ts", "new.spec.ts"]
+    message: "reworded test correspondence message"
+    options:
+      language: typescript
+      baselineFile: baseline.json

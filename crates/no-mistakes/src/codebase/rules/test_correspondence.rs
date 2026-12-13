@@ -16,6 +16,7 @@ mod options;
 mod profiles;
 mod subject;
 use layout::{Layout, TestLocation};
+use messages::{ClassifiedFinding, FindingKind};
 use options::{Check, Direction, Language, Options};
 
 pub const RULE_ID: &str = "test-correspondence";
@@ -89,12 +90,12 @@ pub(super) fn check(
         let raw = analysis.run();
         let audit = options.baseline_file.as_deref()
             .map(|path| (path, baseline_audit::classify(&analysis, &raw)));
-        let mut application = super::file_diagnostics::route_application(config, rule, raw, |_| true)?;
+        let mut routed = messages::route_classified(config, rule, raw)?;
         if let Some((path, audit)) = audit {
             let policy = config.effective_unused_allow_policy(rule);
-            baselines.apply(root, sources, (path, policy), audit, all_files, &mut application)?;
+            baselines.apply(root, sources, (path, policy), audit, all_files, &mut routed)?;
         }
-        diagnostics.append(application);
+        diagnostics.append(routed.into_diagnostics());
     }
     Ok(super::file_diagnostics::sorted(diagnostics))
 }
@@ -123,7 +124,7 @@ impl<'a> Application<'a> {
         }
     }
 
-    fn run(&self) -> Vec<RuleFinding> {
+    fn run(&self) -> Vec<ClassifiedFinding> {
         let tests: FxHashMap<&Path, TestLocation> = self.inventory.iter()
             .filter_map(|&file| Some((file, self.test_location(file, self.package(file)?)?)))
             .collect();
@@ -141,14 +142,14 @@ impl<'a> Application<'a> {
             for &file in &self.inventory {
                 if !tests.contains_key(file) && !covered.contains_key(file) && self.package(file).is_some()
                     && !self.graph.rust_test_facts.failed.contains(file) {
-                    findings.push(self.finding(file, 1, messages::SOURCE_LOCATION, None));
+                    findings.push(self.finding(file, 1, FindingKind::SourceLocation, messages::SOURCE_LOCATION, None));
                 }
             }
         }
         if self.layout.options.language == Language::Rust {
             for manifest in &self.graph.rust_test_facts.failed_manifests {
                 if manifest.parent().is_some_and(|dir| self.inventory.iter().any(|file| file.starts_with(dir))) {
-                    findings.push(self.unanalyzable(manifest, messages::MANIFEST_PARSE_FAILURE));
+                    findings.push(self.unanalyzable(manifest, FindingKind::ManifestParseFailure, messages::MANIFEST_PARSE_FAILURE));
                 }
             }
         }
@@ -159,10 +160,10 @@ impl<'a> Application<'a> {
         &self,
         file: &Path,
         tests: &FxHashMap<&Path, TestLocation>,
-    ) -> (Vec<PathBuf>, Vec<RuleFinding>) {
+    ) -> (Vec<PathBuf>, Vec<ClassifiedFinding>) {
         let mut findings = Vec::new();
         if self.layout.options.language == Language::Rust && self.graph.rust_test_facts.failed.contains(file) {
-            return (Vec::new(), vec![self.unanalyzable(file, "could not parse Rust test correspondence source")]);
+            return (Vec::new(), vec![self.unanalyzable(file, FindingKind::SourceParseFailure, messages::SOURCE_PARSE_FAILURE)]);
         }
         let test_location = tests.get(file);
         let mut coverage = Vec::new();
@@ -174,7 +175,7 @@ impl<'a> Application<'a> {
         {
             coverage.push(file.to_path_buf());
             if self.layout.options.checks(Check::Subject) && !test.uses_parent {
-                findings.push(self.finding(file, test.line, messages::INLINE_SUBJECT, None));
+                findings.push(self.finding(file, test.line, FindingKind::InlineSubject, messages::INLINE_SUBJECT, None));
             }
         }
         let Some(test) = test_location else { return (coverage, findings) };
@@ -184,7 +185,7 @@ impl<'a> Application<'a> {
         if expected.is_empty() && !test.integration && self.layout.options.checks(Check::Location)
             && self.layout.options.direction != Direction::SourceToTest
         {
-            findings.push(self.finding(file, 1, messages::TEST_LOCATION, None));
+            findings.push(self.finding(file, 1, FindingKind::TestLocation, messages::TEST_LOCATION, None));
         }
         if self.layout.options.checks(Check::Subject) {
             self.check_subject(file, &node, test, &expected, &mut findings);

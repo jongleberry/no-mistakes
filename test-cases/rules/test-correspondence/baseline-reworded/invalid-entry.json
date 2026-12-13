@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    {"file": "existing.test.ts", "check": "unknown-check", "target": null}
+  ]
+}

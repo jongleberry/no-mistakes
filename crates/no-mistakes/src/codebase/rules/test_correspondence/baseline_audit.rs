@@ -1,4 +1,7 @@
-use super::{messages, Application, Check, Direction, Language, Path, RuleFinding};
+use super::{
+    messages::{ClassifiedFinding, FindingKind},
+    Application, Check, Direction, Language, Path,
+};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::{FxHashMap, FxHashSet};
 
@@ -14,16 +17,16 @@ pub(super) struct AuditPaths {
     pub(super) coverage: FxHashMap<String, u8>,
 }
 
-pub(super) fn classify(analysis: &Application<'_>, raw: &[RuleFinding]) -> AuditPaths {
+pub(super) fn classify(analysis: &Application<'_>, raw: &[ClassifiedFinding]) -> AuditPaths {
     let mut subject_only_failures = FxHashMap::default();
-    for finding in raw
+    for entry in raw
         .iter()
-        .filter(|finding| finding.target.as_deref() == Some("unanalyzable"))
+        .filter(|entry| entry.finding.target.as_deref() == Some("unanalyzable"))
     {
-        let subject_only = finding.message.strip_prefix(finding.file.as_str())
-            .and_then(|message| message.strip_prefix(": "))
-            .is_some_and(|message| message.starts_with(messages::SUBJECT_PARSE_FAILURE));
-        *subject_only_failures.entry(finding.file.as_str()).or_insert(true) &= subject_only;
+        let subject_only = entry.kind == FindingKind::SubjectParseFailure;
+        *subject_only_failures
+            .entry(entry.finding.file.as_str())
+            .or_insert(true) &= subject_only;
     }
     let failed_crates: FxHashSet<_> = if analysis.layout.options.language == Language::Rust {
         analysis

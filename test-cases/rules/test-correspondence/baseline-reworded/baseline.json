@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "existing.test.ts",
+      "check": "test-location",
+      "target": null
+    }
+  ]
+}

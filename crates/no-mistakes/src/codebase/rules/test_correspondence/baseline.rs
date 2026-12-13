@@ -1,19 +1,15 @@
-use super::{baseline_audit::AuditPaths, AnalysisDiagnostics, RuleFinding};
+use super::{baseline_audit::AuditPaths, messages::RoutedFindings, RuleFinding};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::unused_allow_policies::UnusedAllowPolicies, DisableDirectivePolicy};
-use crate::fx::{fx_map, FxHashMap, FxHashSet};
+use crate::fx::{FxHashMap, FxHashSet};
 use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY;
-use serde_json::value::RawValue;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 
-struct Row {
-    message: String,
-    target: Option<String>,
-    line: usize,
-}
+mod parse;
+use parse::{read, Row};
 
 struct Loaded {
     root: PathBuf,
@@ -39,7 +35,7 @@ impl Baselines {
         (path, policy): (&str, DisableDirectivePolicy),
         audit: AuditPaths,
         universe: &[PathBuf],
-        application: &mut AnalysisDiagnostics,
+        application: &mut RoutedFindings,
     ) -> Result<()> {
         let path = normalize_path(&crate::config::resolve(root, Path::new(path)));
         let loaded = match self.files.entry(path) {
@@ -69,13 +65,11 @@ impl Baselines {
             *loaded.coverage.entry(file).or_default() |= coverage;
         }
         for findings in [&mut application.findings, &mut application.advisories] {
-            findings.retain(|finding| {
-                let Some(rows) = loaded.rows.get_mut(&finding.file) else {
+            findings.retain(|entry| {
+                let Some(rows) = loaded.rows.get_mut(&entry.finding.file) else {
                     return true;
                 };
-                let matched = rows
-                    .iter()
-                    .position(|row| row.message == finding.message && row.target == finding.target);
+                let matched = rows.iter().position(|row| row.matches(entry));
                 if let Some(index) = matched {
                     rows.swap_remove(index);
                 }
@@ -105,13 +99,14 @@ impl Baselines {
                     && !loaded.uncertain.contains(&file);
                 let coverage = loaded.coverage.get(&file).copied().unwrap_or_default();
                 findings.extend(rows.into_iter().filter(|row| {
-                    deleted || coverage & row_coverage(&file, row) != 0
+                    deleted || coverage & row.coverage(&file) != 0
                 }).map(|row| {
                     let finding = RuleFinding {
                         rule: UNUSED_ALLOW_ENTRY.to_owned(),
                         message: format!(
                             "{}: unused test-correspondence baselineFile row `{}` matches no current finding; remove it so it cannot suppress a new finding",
-                            loaded.display, row.message
+                            loaded.display,
+                            row.label(&file)
                         ),
                         file: loaded.display.clone(),
                         line: row.line,
@@ -132,56 +127,6 @@ impl Baselines {
     }
 }
 
-fn read(sources: &SourceStore, path: &Path) -> Result<FxHashMap<String, Vec<Row>>> {
-    let source = sources
-        .read_path(path)
-        .with_context(|| format!("read test correspondence baseline {}", path.display()))?;
-    let recorded: Vec<&RawValue> = serde_json::from_str(&source)
-        .with_context(|| format!("parse test correspondence baseline {}", path.display()))?;
-    let newlines: Vec<_> = source.match_indices('\n').map(|(offset, _)| offset).collect();
-    let mut rows = fx_map();
-    for raw in recorded {
-        let row = raw.get();
-        // Borrowed RawValue rows retain their original offset in the input buffer.
-        let offset = row.as_ptr().addr() - source.as_ptr().addr();
-        let line = newlines.partition_point(|&newline| newline < offset) + 1;
-        let (file, message, target): (String, String, Option<String>) =
-            serde_json::from_str(row).with_context(|| {
-                format!(
-                    "parse test correspondence baseline {} (row starts at line {line})",
-                    path.display()
-                )
-            })?;
-        rows.entry(file).or_insert_with(Vec::new).push(Row {
-            message,
-            target,
-            line,
-        });
-    }
-    Ok(rows)
-}
-
-fn row_coverage(file: &str, row: &Row) -> u8 {
-    use super::baseline_audit::{
-        EXISTING_SOURCE, MANIFEST, SOURCE_LOCATION, SUBJECT, TEST_LOCATION,
-    };
-    use super::messages;
-    let Some(message) = row
-        .message
-        .strip_prefix(file)
-        .and_then(|message| message.strip_prefix(": "))
-    else {
-        return EXISTING_SOURCE;
-    };
-    match message {
-        messages::INLINE_SUBJECT | messages::TEST_SUBJECT => SUBJECT,
-        message if message.starts_with(messages::FOREIGN_SUBJECT)
-            || message.starts_with(messages::SUBJECT_PARSE_FAILURE) => SUBJECT,
-        messages::TEST_LOCATION => TEST_LOCATION,
-        messages::SOURCE_LOCATION => SOURCE_LOCATION,
-        messages::MANIFEST_PARSE_FAILURE if row.target.as_deref() == Some("unanalyzable") => {
-            MANIFEST
-        }
-        _ => EXISTING_SOURCE,
-    }
-}
+#[cfg(test)]
+#[path = "baseline_tests.rs"]
+mod tests;

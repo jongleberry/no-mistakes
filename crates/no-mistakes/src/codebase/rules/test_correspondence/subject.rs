@@ -90,10 +90,14 @@ impl Application<'_> {
         node: &NodeId,
         test: &TestLocation,
         expected: &[&Path],
-        findings: &mut Vec<RuleFinding>,
+        findings: &mut Vec<ClassifiedFinding>,
     ) {
         if let Some(error) = self.graph.parse_error(file) {
-            findings.push(self.unanalyzable(file, &format!("{}{error}", messages::SUBJECT_PARSE_FAILURE)));
+            findings.push(self.unanalyzable(
+                file,
+                FindingKind::SubjectParseFailure,
+                &format!("{}{error}", messages::SUBJECT_PARSE_FAILURE),
+            ));
             return;
         }
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
@@ -105,11 +109,23 @@ impl Application<'_> {
             let target = foreign[0];
             let package = self.package(target).unwrap();
             let destination = relative_slash_path(self.root, self.subject_package(package, target));
-            findings.push(self.finding(file, 1, &format!("{}{destination}", messages::FOREIGN_SUBJECT), Some(target)));
+            findings.push(self.finding(
+                file,
+                1,
+                FindingKind::ForeignSubject,
+                &format!("{}{destination}", messages::FOREIGN_SUBJECT),
+                Some(target),
+            ));
         } else if (test.integration && local.is_empty())
             || (!expected.is_empty() && expected.iter().all(|source| !local.contains(source)))
         {
-            findings.push(self.finding(file, 1, messages::TEST_SUBJECT, expected.first().copied()));
+            findings.push(self.finding(
+                file,
+                1,
+                FindingKind::TestSubject,
+                messages::TEST_SUBJECT,
+                expected.first().copied(),
+            ));
         }
     }
 
@@ -141,22 +157,33 @@ fn subject_edge(language: Language, kind: EdgeKind) -> bool {
 }
 
 impl Application<'_> {
-    pub(super) fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
-        let mut finding = self.finding(file, 1, message, None);
-        finding.target = Some("unanalyzable".to_owned());
-        finding
+    pub(super) fn unanalyzable(&self, file: &Path, kind: FindingKind, message: &str) -> ClassifiedFinding {
+        let mut entry = self.finding(file, 1, kind, message, None);
+        entry.finding.target = Some("unanalyzable".to_owned());
+        entry
     }
 
-    pub(super) fn finding(&self, file: &Path, line: usize, message: &str, target: Option<&Path>) -> RuleFinding {
+    pub(super) fn finding(
+        &self,
+        file: &Path,
+        line: usize,
+        kind: FindingKind,
+        message: &str,
+        target: Option<&Path>,
+    ) -> ClassifiedFinding {
         let file = relative_slash_path(self.root, file);
-        RuleFinding {
-            rule: RULE_ID.to_owned(),
-            message: format!("{file}: {message}"),
-            file, line,
-            import: None,
-            target: target.map(|target| relative_slash_path(self.root, target)),
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
+        ClassifiedFinding {
+            kind,
+            finding: RuleFinding {
+                rule: RULE_ID.to_owned(),
+                message: format!("{file}: {message}"),
+                file,
+                line,
+                import: None,
+                target: target.map(|target| relative_slash_path(self.root, target)),
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+            },
         }
     }
 }

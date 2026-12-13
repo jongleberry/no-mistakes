@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["existing.test.ts"]
+    options:
+      language: typescript
+      baselineFile: invalid-version.json

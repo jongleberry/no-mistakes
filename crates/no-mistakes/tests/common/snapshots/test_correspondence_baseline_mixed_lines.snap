@@ -28,7 +28,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "test-correspondence",
-          "message": "parse test correspondence baseline invalid-document.json: invalid type: map, expected a sequence at line 1 column 0"
+          "message": "parse test correspondence baseline invalid-document.json: unknown field `rows`, expected `version` or `entries` at line 1 column 7"
         }
       ],
       "integration": [],

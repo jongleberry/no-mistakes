@@ -452,3 +452,52 @@ fn test_correspondence_baseline_locates_each_row_in_mixed_json() {
         assert!(message.as_str().unwrap().contains(expected), "{invalid}");
     }
 }
+
+#[test]
+fn test_correspondence_versioned_baseline_survives_reworded_messages() {
+    let root = "test-cases/rules/test-correspondence/baseline-reworded";
+    let report = assert_saved_fixture_report(
+        "test_correspondence_baseline_reworded",
+        &[
+            case("reworded", root, ".no-mistakes.yml"),
+            case("with-new", root, "with-new.yml"),
+            case("stale", root, "stale.yml"),
+            case("invalid-version", root, "invalid-version.yml"),
+            case("invalid-entry", root, "invalid-entry.yml"),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["reworded"]["exitCode"], 0, "{report}");
+    assert!(report["reworded"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert!(report["reworded"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert_eq!(report["with-new"]["exitCode"], 1, "{report}");
+    let new_findings = report["with-new"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(new_findings.len(), 1, "{report}");
+    assert_eq!(new_findings[0]["file"], "new.spec.ts", "{report}");
+    assert_eq!(report["stale"]["exitCode"], 0, "{report}");
+    let mut stale_lines: Vec<_> = report["stale"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|advisory| advisory["line"].as_u64().unwrap())
+        .collect();
+    stale_lines.sort_unstable();
+    assert_eq!(stale_lines, [8, 13], "{report}");
+    for (key, expected) in [
+        ("invalid-version", "unsupported baseline version 2"),
+        ("invalid-entry", "row starts at line 4"),
+    ] {
+        assert_eq!(report[key]["exitCode"], 1, "{report}");
+        let message = report[key]["report"]["incomplete"][0]["message"]
+            .as_str()
+            .unwrap();
+        assert!(message.contains(expected), "{key}: {report}");
+    }
+}

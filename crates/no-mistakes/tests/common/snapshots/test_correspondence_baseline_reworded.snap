@@ -1,0 +1,104 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "invalid-entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-correspondence",
+          "message": "parse test correspondence baseline invalid-entry.json (row starts at line 4): unknown variant `unknown-check`, expected one of `inline-subject`, `test-subject`, `foreign-subject`, `subject-parse-failure`, `test-location`, `source-location`, `manifest-parse-failure`, `source-parse-failure` at line 1 column 53"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid-version": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-correspondence",
+          "message": "parse test correspondence baseline invalid-version.json: unsupported baseline version 2 (expected 1)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "reworded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "stale.json",
+          "import": "test-correspondence",
+          "line": 13,
+          "message": "stale.json: unused test-correspondence baselineFile row `existing.test.ts: test-subject (existing.ts)` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{",
+          "target": "existing.test.ts"
+        },
+        {
+          "file": "stale.json",
+          "import": "test-correspondence",
+          "line": 8,
+          "message": "stale.json: unused test-correspondence baselineFile row `removed.test.ts: test-location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{",
+          "target": "removed.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "with-new": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "new.spec.ts",
+          "line": 1,
+          "message": "reworded test correspondence message",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -18,6 +18,7 @@ impl MapperReads<'_, '_> {
         let prev = self.parameter;
         self.parameter = false;
         self.visit_expression(&branch.test);
+        let guarded = self.parameter;
         let before = self.state.clone();
         self.parameter = false;
         self.visit_expression(&branch.consequent);
@@ -28,7 +29,12 @@ impl MapperReads<'_, '_> {
         self.visit_expression(&branch.alternate);
         let alt_param = self.parameter;
         self.state = join_provenance(&cons, &self.state);
-        self.parameter = prev || (cons_param && alt_param);
+        let cons_expr = branch.consequent.get_inner_expression();
+        let alt_expr = branch.alternate.get_inner_expression();
+        let cons_ok = cons_param || (guarded && self.scalar_fallback(cons_expr));
+        let alt_ok = alt_param || (guarded && self.scalar_fallback(alt_expr));
+        let varied = cons_param || alt_param || distinct_scalar_results(cons_expr, alt_expr);
+        self.parameter = prev || (cons_ok && alt_ok && varied);
     }
 
     fn handle_assignment<'a>(&mut self, assignment: &AssignmentExpression<'a>) {

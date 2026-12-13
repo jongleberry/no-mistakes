@@ -160,6 +160,10 @@ export async function exclusiveBranchProvenance(
       const result = flag ? id?.trim() : id?.toLowerCase();
       return result;
     }));
+    await read(chunk.map(id => {
+      const key = id === null ? 'unknown' : id.trim();
+      return key;
+    }));
   }
   for (let i = 0; i < rows.length; i += CAP) {
     const chunk = rows.slice(i, i + CAP);

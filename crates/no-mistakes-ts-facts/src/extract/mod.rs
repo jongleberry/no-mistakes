@@ -143,6 +143,7 @@ include!("extract_binding_helpers.rs");
 include!("extract_commonjs_bindings.rs");
 include!("extract_syntax_helpers.rs");
 include!("extract_created_require.rs");
+include!("extract_injected_require.rs");
 include!("extract_created_require_cjs.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

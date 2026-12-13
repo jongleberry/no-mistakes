@@ -23,6 +23,8 @@ pub struct TsFactContext {
     pub trpc_router_glob: Option<GlobSet>,
     pub fixture_reads: Option<Arc<FixtureReadIndex>>,
     #[doc(hidden)]
+    pub(crate) injected_require: bool,
+    #[doc(hidden)]
     pub json_key_uses: Option<Arc<JsonKeyUseIndex>>,
 }
 
@@ -143,6 +145,7 @@ impl TsFactContext {
             Arc::make_mut(&mut self.vitest_diff_files)
                 .extend(other.vitest_diff_files.iter().cloned());
         }
+        self.injected_require |= other.injected_require;
         self.json_key_uses = self.json_key_uses.take().or(other.json_key_uses);
         let mut visible = self
             .visible_files

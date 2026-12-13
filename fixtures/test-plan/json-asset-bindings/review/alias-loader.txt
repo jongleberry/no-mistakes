@@ -1,0 +1,10 @@
+import { expect, test, vi } from 'vitest';
+
+const load = (require = vi.importActual) => async () => {
+  const catalog = await (require)(`catalog-alias` as const);
+  return catalog.caption('kiln.banner');
+};
+
+test('the nested reader follows a module alias', async () => {
+  expect(await load()()).toBe('Old banner');
+});

@@ -238,7 +238,8 @@ export interface TestPlanWarning {
    * whole-file selection as the policy-disabled plan, including ambiguous
    * nested object IDs and potentially exposed catalog readers. A require
    * parameter passed String can still load a reader through a replaced global
-   * with a quoted path or a template literal without substitutions.
+   * with a quoted path or a template literal without substitutions, even
+   * if the file has no other import of that module.
    */
   type: string;
   message: string;

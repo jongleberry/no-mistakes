@@ -53,16 +53,6 @@ impl ImportCollector {
         });
     }
 
-    fn add_formal_parameters(&mut self, params: &FormalParameters<'_>) {
-        for param in &params.items {
-            self.add_binding_names(&param.pattern);
-        }
-        if let Some(rest) = &params.rest {
-            self.add_binding_names(&rest.rest.argument);
-        }
-        self.record_value_parameters(params);
-    }
-
     fn add_var_binding_names(&mut self, pattern: &BindingPattern<'_>) {
         for name in binding_names(pattern) {
             self.add_var_binding_name(&name);

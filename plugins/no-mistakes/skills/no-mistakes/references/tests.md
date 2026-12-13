@@ -511,7 +511,8 @@ explicit overrides. A namespace star can expose a default reader. Check
 for injected loaders and bare runtime aliases. Trace a `require` parameter
 even when every caller passes `String`. A test can replace that global
 with a loader. Check both quoted paths and template literals without
-substitutions before dismissing a warning.
+substitutions before dismissing a warning. A loader can be the only
+dependency on the catalog module.
 
 If the loader maps IDs to aliases, set `keyJoin` to an ordered list of
 `{ file, recordKey, select }` steps. Each JSON array maps matching string

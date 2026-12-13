@@ -52,8 +52,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
                 ),
             })
         });
-    let forwarders = if plan.needs_import_facts() {
-        module_bindings
+    let import_facts = if plan.needs_import_facts() {
+        let forwarders = module_bindings
             .as_ref()
             .map(|facts| Arc::clone(&facts.transparent_receiver_writes))
             .unwrap_or_else(|| match semantic {
@@ -61,14 +61,17 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
                     &built.semantic,
                 )),
                 None => module_facts::arguments::transparent_receiver_writes_from_program(program),
-            })
-    } else {
-        Default::default()
-    };
-    let import_facts = if plan.needs_import_facts() {
+            });
         crate::diagnostics::hot_files::with_file(path, || {
             let mapper_bindings = mapper::binding_spans(semantic, mapper_bindings_needed);
-            extract_import_facts_with_forwarders(program, source, plan, forwarders, mapper_bindings)
+            extract_import_facts_with_forwarders(
+                program,
+                source,
+                plan,
+                context.injected_require,
+                forwarders,
+                mapper_bindings,
+            )
         })
     } else {
         Default::default()

@@ -1,5 +1,6 @@
 #[derive(Default)]
 struct CreatedRequireState {
+    parameter_scopes: Option<FxHashSet<usize>>,
     bindings: FxHashMap<usize, FxHashSet<String>>,
     factories: FxHashSet<String>,
     namespaces: FxHashSet<String>,
@@ -190,6 +191,7 @@ fn record_require_import(collector: &mut ImportCollector, call: &CallExpression<
         record_runtime_require_import(collector, call, kind, true);
         return true;
     }
+    collector.record_injected_require(call);
     let Some(kind) = created_require_kind(collector, &call.callee) else {
         return false;
     };

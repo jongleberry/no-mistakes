@@ -1,0 +1,13 @@
+import { expect, test } from 'vitest';
+
+function format(require: typeof String) {
+  const label = require('node:path');
+  {
+    const require = (value: string) => value.toUpperCase();
+    return [label, require('./captions')];
+  }
+}
+
+test('a local formatter shadows the parameter', () => {
+  expect(format(String)).toEqual(['node:path', './CAPTIONS']);
+});

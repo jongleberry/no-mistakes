@@ -16,6 +16,11 @@ targets. See [live repository scans](../rules/test-no-live-repository-scan.md).
 CommonJS binding facts remain separate from ES-import facts until call indexing,
 so other checks retain their distinct `require` and static-import projections.
 
+Test plans also use a `require` edge for a literal module path passed to a
+parameter named `require`. The nearest binding must be that parameter.
+This keeps injected loaders visible without classifying a shadowing local
+formatter as an import in the ordinary dependency graph.
+
 Instance calls in inherited methods follow the constructed subclass when a
 non-exported abstract class has a single non-exported direct subclass with
 no descendants and an explicit construction. In open hierarchies the graph

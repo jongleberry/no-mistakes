@@ -8,11 +8,13 @@ pub(crate) fn extract_import_facts_with_forwarders(
     program: &Program<'_>,
     source: &str,
     plan: TsFactPlan,
+    injected_require: bool,
     forwarders: std::sync::Arc<FxHashSet<u32>>,
     mapper_bindings: FxHashMap<u32, u32>,
 ) -> ImportFacts {
     let demands = ExtractDemands {
         resources: plan.resources,
+        injected_require,
         per_item_calls: plan.per_item_calls,
         query_chunk_proofs: plan.query_chunk_proofs,
         value_flow: plan.needs_value_flow(),

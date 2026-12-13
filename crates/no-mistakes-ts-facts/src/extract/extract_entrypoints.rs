@@ -51,6 +51,9 @@ fn extract_import_facts_with_plan_and_rhs_probe(
                     && !program.has_use_strict_directive(),
                 ..ImportCollector::default()
             };
+            if plan.injected_require {
+                collector.created_requires.parameter_scopes = Some(FxHashSet::default());
+            }
             #[cfg(feature = "test-instrumentation")]
             {
                 collector.fresh_receiver_effects.rhs_probe = probe;

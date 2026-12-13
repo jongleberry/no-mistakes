@@ -760,7 +760,9 @@ can expose a catalog reader. An explicit export can hide a reader from a
 plain star export, allowing unrelated tests to drop out of the plan.
 Passing `String` to a parameter named `require` does not rule out a catalog
 load. A replaced global can load the reader through either a quoted path
-or a template literal without substitutions, so those tests stay in the plan.
+or a template literal without substitutions. Test plans follow the loader
+even when the test has no other import of that module. A nearer local
+binding shadows the parameter.
 With `--symbols`, an exported accessor can still narrow the plan when its
 local binding reads the changed catalog and all reads are accounted for.
 A type query adds no runtime use. An exported arrow function can provide

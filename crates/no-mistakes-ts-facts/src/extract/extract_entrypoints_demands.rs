@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ExtractDemands {
     pub resources: bool,
+    pub injected_require: bool,
     pub per_item_calls: bool,
     pub query_chunk_proofs: bool,
     pub value_flow: bool,
@@ -90,6 +91,7 @@ fn extract_import_facts_with_rhs_probe(
             call_eligibility: collect_call_eligibility,
             scoped_transaction_handles: false,
             held_client_facts: false,
+            injected_require: false,
         },
         None,
         None,

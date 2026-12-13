@@ -38,7 +38,8 @@ pub struct ExtractedImport {
     /// an exported binding initializer, where the enclosing callback is never
     /// statically called (e.g. `next/dynamic(() => import('./Foo'))`). Such
     /// imports are reachable through the exported binding even though no static
-    /// call reaches their anonymous scope.
+    /// call reaches their anonymous scope. Test plans also retain injected
+    /// loader dependencies because the runner can invoke callbacks externally.
     pub runtime_reachable: bool,
     /// Non-literal `import()`/`require()` specifier. Literal-only consumers skip
     /// these; `resolve-check` reports them unresolved instead of omitting them.

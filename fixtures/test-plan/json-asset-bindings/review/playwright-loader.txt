@@ -1,0 +1,10 @@
+import { expect, test } from 'playwright/test';
+
+function load(require: (path: string) => Promise<{ caption(key: string): string }>) {
+  return require('./captions');
+}
+
+test('loads the banner through a parameter', async () => {
+  const catalog = await load(path => import(path));
+  expect(catalog.caption('kiln.banner')).toBe('Old banner');
+});

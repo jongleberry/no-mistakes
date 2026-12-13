@@ -51,6 +51,7 @@ pub(super) fn build_prepared_graph(
             .as_ref()
             .and_then(super::super::plan::changes::ChangesInput::fixture_reads),
     );
+    fact_context.injected_require = true;
     fact_context.json_key_uses = request.json_assets.uses.clone();
     if !request.seed_inventory.needs_import_closure {
         return build_repository_graph(request, fact_plan, fact_context);

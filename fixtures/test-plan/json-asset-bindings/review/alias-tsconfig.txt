@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {
+    "paths": { "catalog-alias": ["./captions.ts"] }
+  }
+}

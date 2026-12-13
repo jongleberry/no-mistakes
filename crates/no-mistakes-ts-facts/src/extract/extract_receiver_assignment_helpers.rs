@@ -1,10 +1,16 @@
 fn assignment_target_member_span(target: &AssignmentTarget<'_>) -> Option<oxc_span::Span> {
+    assignment_target_member(target).map(|(span, _)| span)
+}
+
+fn assignment_target_member<'a>(
+    target: &'a AssignmentTarget<'a>,
+) -> Option<(oxc_span::Span, &'a Expression<'a>)> {
     match target {
-        AssignmentTarget::StaticMemberExpression(member) => Some(member.span),
-        AssignmentTarget::ComputedMemberExpression(member) => Some(member.span),
+        AssignmentTarget::StaticMemberExpression(member) => Some((member.span, &member.object)),
+        AssignmentTarget::ComputedMemberExpression(member) => Some((member.span, &member.object)),
         _ => match target.get_expression().map(Expression::get_inner_expression) {
-            Some(Expression::StaticMemberExpression(member)) => Some(member.span),
-            Some(Expression::ComputedMemberExpression(member)) => Some(member.span),
+            Some(Expression::StaticMemberExpression(member)) => Some((member.span, &member.object)),
+            Some(Expression::ComputedMemberExpression(member)) => Some((member.span, &member.object)),
             _ => None,
         },
     }

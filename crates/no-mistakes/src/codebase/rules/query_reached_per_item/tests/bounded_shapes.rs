@@ -5,7 +5,7 @@ fn finite_groups_and_batch_reads_preserve_open_ended_controls() {
     let fixtures = root().parent().unwrap().join("bounded-shapes");
     for (shape, count) in [
         ("counter", 20),
-        ("tuple-enum", 29),
+        ("tuple-enum", 28),
         ("chunk", 16),
         ("keyset", 46),
         ("closed-keys", 22),

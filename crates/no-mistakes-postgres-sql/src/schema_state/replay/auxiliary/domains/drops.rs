@@ -52,12 +52,7 @@ pub(in crate::schema_state::replay::auxiliary) fn drop(
             } else {
                 targets
             };
-            for key in uncertain {
-                if let Some(proven) = state.domains.get_mut(&key) {
-                    *proven = false;
-                    state.uncertain_domains.insert(key);
-                }
-            }
+            mark_uncertain_domains(state, uncertain);
             if ambiguous {
                 return;
             }
@@ -74,6 +69,54 @@ pub(in crate::schema_state::replay::auxiliary) fn drop(
             at,
         );
         invalidate_drop(state, name, cascade);
+    }
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_relation_bases_in(
+    state: &mut SchemaState,
+    roots: &BTreeSet<DomainKey>,
+    at: &SchemaProvenance,
+    visited: &mut named::CascadeVisited,
+) {
+    let direct: BTreeSet<_> = state
+        .domain_bases
+        .iter()
+        .filter(|(_, base)| roots.contains(*base))
+        .map(|(domain, _)| domain)
+        .chain(
+            state
+                .domain_base_candidates
+                .iter()
+                .filter(|(_, bases)| !bases.is_disjoint(roots))
+                .map(|(domain, _)| domain),
+        )
+        .filter(|domain| visited.domains.insert((*domain).clone()))
+        .cloned()
+        .collect();
+    let Some(first) = direct.first() else {
+        return;
+    };
+    let possible = possible_cascade_targets(state, &direct);
+    visited.domains.extend(possible.iter().cloned());
+    named::invalidate_domain_type_routines_in(state, &possible, true, at, visited);
+    type_references::invalidate_domain_view_removals_in(
+        state,
+        std::iter::empty(),
+        &possible,
+        None,
+        at,
+        visited,
+    );
+    named::invalidate_possible_domain_cascade(state, first, &possible, None, at);
+    mark_uncertain_domains(state, possible);
+}
+
+fn mark_uncertain_domains(state: &mut SchemaState, domains: BTreeSet<DomainKey>) {
+    for key in domains {
+        if let Some(proven) = state.domains.get_mut(&key) {
+            *proven = false;
+            state.uncertain_domains.insert(key);
+        }
     }
 }
 

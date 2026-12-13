@@ -1,0 +1,75 @@
+{
+  "coverage": "complete",
+  "enums": {},
+  "extensions": {
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    }
+  },
+  "formatVersion": 2,
+  "functions": {
+    "read_archive(events_archive)": {
+      "definition": "CREATE FUNCTION public.read_archive(row events_archive) RETURNS integer LANGUAGE sql AS $$ SELECT row.id $$",
+      "returnsSet": false
+    }
+  },
+  "schema": "public",
+  "tables": {
+    "events_archive": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "primaryKey": null,
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    }
+  },
+  "views": {
+    "archive_report": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT id\n   FROM events_archive;",
+      "indexes": {},
+      "materialized": false
+    },
+    "domain_report": {
+      "columns": {
+        "payload": {
+          "dataType": "archive_row",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT NULL::archive_row AS payload;",
+      "indexes": {},
+      "materialized": false
+    }
+  }
+}

@@ -16,8 +16,9 @@ pub(super) use resolve_names::{builtin_argument_display, explicit_builtin_displa
 pub(super) use resolve_names::{canonical_arguments, catalog_type_is_first};
 mod routine_dependencies;
 pub(super) use routine_dependencies::{
-    cascade_function, cascade_relations_in, invalidate_domain_type_routines, invalidate_functions,
-    invalidate_relation_cascade, invalidate_relation_cascade_in, invalidate_untracked_function,
+    cascade_function, cascade_relations_in, invalidate_domain_type_routines,
+    invalidate_domain_type_routines_in, invalidate_functions, invalidate_relation_cascade,
+    invalidate_relation_cascade_in, invalidate_untracked_function,
     invalidate_untracked_type_routines, rename_relation, view_function_dependencies,
     CascadeVisited,
 };

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod candidates;
 pub(super) use candidates::{possible_bases, RoleDomain};
 mod drops;
-pub(super) use drops::drop;
+pub(super) use drops::{drop, invalidate_possible_relation_bases_in};
 
 pub(super) fn create(
     state: &mut SchemaState,

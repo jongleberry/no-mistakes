@@ -171,7 +171,14 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
                 .force_unknown(Cat::Columns, reason, at);
         }
     }
-    if cascade && !possible.is_empty() {
-        super::named::invalidate_relation_cascade_in(state, &possible, at, visited);
+    if cascade {
+        let cascade_roots: BTreeSet<_> = roots.iter().chain(&possible).cloned().collect();
+        super::named::invalidate_relation_cascade_in(state, &cascade_roots, at, visited);
+        super::super::domains::invalidate_possible_relation_bases_in(
+            state,
+            &cascade_roots,
+            at,
+            visited,
+        );
     }
 }

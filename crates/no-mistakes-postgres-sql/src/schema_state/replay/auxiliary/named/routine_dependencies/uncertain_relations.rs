@@ -66,6 +66,22 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_domain_type_routine
     include_bound: bool,
     at: &SchemaProvenance,
 ) {
+    invalidate_domain_type_routines_in(
+        state,
+        domains,
+        include_bound,
+        at,
+        &mut CascadeVisited::default(),
+    );
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_domain_type_routines_in(
+    state: &mut SchemaState,
+    domains: &BTreeSet<RelationKey>,
+    include_bound: bool,
+    at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
+) {
     if domains.is_empty() {
         return;
     }
@@ -82,7 +98,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_domain_type_routine
         })
         .map(|(key, _)| key.clone())
         .collect();
-    invalidate_functions(state, roots, at);
+    effects::invalidate_functions_in(state, roots, at, visited);
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_role_domain_routines(

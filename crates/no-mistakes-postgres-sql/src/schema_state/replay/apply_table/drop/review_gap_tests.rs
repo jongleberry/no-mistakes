@@ -119,3 +119,45 @@ fn view_schema_moves_retarget_targeted_opaque_statements() {
         .iter()
         .any(|statement| { statement.target == Some(("public".into(), "account_view".into())) }));
 }
+
+#[test]
+fn caught_detach_cascade_invalidates_qualified_row_type_domains_and_routines() {
+    let state = replay(
+        "
+        CREATE TABLE public.events (id int) PARTITION BY RANGE (id);
+        CREATE TABLE public.events_archive PARTITION OF public.events FOR VALUES FROM (0) TO (100);
+        CREATE DOMAIN public.archive_row AS public.events_archive;
+        CREATE DOMAIN public.archive_row_copy AS public.archive_row;
+        CREATE FUNCTION public.read_copy(payload public.archive_row_copy) RETURNS int LANGUAGE sql AS $$ SELECT (payload).id $$;
+        CREATE VIEW public.copy_report AS SELECT public.read_copy(NULL::public.archive_row_copy) AS id;
+        DO $$
+        BEGIN
+            ALTER TABLE public.events DETACH PARTITION public.events_archive;
+            IF current_setting('app.rollback_detach', true) = 'yes' THEN
+                RAISE EXCEPTION 'restore';
+            END IF;
+        EXCEPTION
+            WHEN raise_exception THEN NULL;
+        END $$;
+        DROP TABLE public.events CASCADE;
+        ",
+    );
+    for domain in ["archive_row", "archive_row_copy"] {
+        let key = ("public".into(), domain.into());
+        assert_eq!(state.domains.get(&key), Some(&false), "{domain}");
+        assert!(state.uncertain_domains.contains(&key), "{domain}");
+    }
+    let read_copy = state
+        .functions
+        .values()
+        .find(|function| function.definition.contains("read_copy"))
+        .expect("read_copy should stay uncertain");
+    assert!(!read_copy.has_proven_identity());
+    assert!(!state
+        .relation("public", "copy_report")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap()
+        .has_proven_presence());
+}

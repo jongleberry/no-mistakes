@@ -9,6 +9,24 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_domain_view_removal
     role_domain: Option<&RoleDomain>,
     at: &SchemaProvenance,
 ) {
+    invalidate_domain_view_removals_in(
+        state,
+        dropped,
+        possible,
+        role_domain,
+        at,
+        &mut super::super::named::CascadeVisited::default(),
+    );
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_domain_view_removals_in<'a>(
+    state: &mut SchemaState,
+    dropped: impl Iterator<Item = &'a DomainKey> + Clone,
+    possible: &'a BTreeSet<DomainKey>,
+    role_domain: Option<&RoleDomain>,
+    at: &SchemaProvenance,
+    visited: &mut super::super::named::CascadeVisited,
+) {
     let targets: Vec<_> = state
         .relations
         .iter()
@@ -27,12 +45,13 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_domain_view_removal
             .then(|| key.clone())
         })
         .collect();
-    super::super::views::invalidate_possible_removals(
+    super::super::views::invalidate_possible_removals_in(
         state,
         &targets,
         true,
         "view may be removed by a named type cascade",
         at,
+        visited,
     );
 }
 

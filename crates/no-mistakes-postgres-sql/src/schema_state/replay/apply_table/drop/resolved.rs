@@ -54,21 +54,23 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     dropped.extend(replacements);
     let renamed = renamed::possible_cascades(state, &dropped);
     let sequences = remove_dropped_tables(state, &dropped, provenance);
+    let uncertain_children: Vec<_> = descendants
+        .uncertain
+        .into_iter()
+        .filter(|key| !dropped.contains(key))
+        .collect();
     if cascade {
         invalidate_possible_dependents(
             state,
-            &descendants.uncertain,
+            &uncertain_children,
             true,
             "DROP TABLE CASCADE may remove partition dependents",
             provenance,
         );
     }
-    for key in descendants.uncertain {
-        if !dropped.contains(&key) {
-            state.possibly_removed_tables.insert(key.clone());
-            possible.insert(key.clone());
-            uncertain::retain_surviving_child(state, key, &dropped, cascade, provenance);
-        }
+    for key in &uncertain_children {
+        state.possibly_removed_tables.insert(key.clone());
+        uncertain::retain_surviving_child(state, key.clone(), &dropped, cascade, provenance);
     }
     if cascade {
         let tables = dropped
@@ -77,7 +79,12 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
         let other_roots = sequences.into_iter().chain(indexes);
         cascade_proven_dependents(state, tables, other_roots, provenance, proven_roots);
         possible.extend(renamed);
-        dependencies::invalidate_possible_relation_dependencies(state, &possible, provenance);
+        let possible_deps: BTreeSet<_> = possible
+            .iter()
+            .chain(&uncertain_children)
+            .cloned()
+            .collect();
+        dependencies::invalidate_possible_relation_dependencies(state, &possible_deps, provenance);
         let possible: Vec<_> = possible.into_iter().collect();
         auxiliary::invalidate_possible_relation_removals(
             state,

@@ -1,0 +1,13 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [detach-view-cascade.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: detach-view-cascade-detached.json
+      shapes:
+        - name: retention
+          tablePattern: '^events$'
+          commentReasonTokens: ['owner:retention']

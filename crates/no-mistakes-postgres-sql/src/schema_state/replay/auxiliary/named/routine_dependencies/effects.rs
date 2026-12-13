@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 pub(in crate::schema_state::replay::auxiliary) struct CascadeVisited {
     pub(in crate::schema_state::replay::auxiliary) views: BTreeSet<(String, String)>,
     pub(in crate::schema_state::replay::auxiliary) functions: BTreeSet<SchemaFunctionKey>,
+    pub(in crate::schema_state::replay::auxiliary) domains: BTreeSet<(String, String)>,
 }
 
 pub(super) fn drop_function_in(

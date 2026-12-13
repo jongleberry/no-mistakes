@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { it } from "vitest";
-import { cli, fixtureFile, require, withArgv } from "./async-source-session-shared.mjs";
+import { cli, fixtureFile, require, targets, withArgv } from "./async-source-session-shared.mjs";
 
+const plugin = require("../src/index");
 const {
   oneShotCli,
   sourceOwner,
@@ -98,4 +99,60 @@ it("releases an association when creating the file visitor throws", () => {
   }).createOnce(context);
   assert.throws(() => hooks.before(), /Invalid file configuration/);
   assert.equal(sourceOwner(context), null);
+});
+
+it("keeps Oxlint createOnce visitor keys aligned with active rule.create visitors", () => {
+  const activeRuleOptions = {
+    "async-call-disposition": [{ targets }],
+    "test-no-unfailable-assertion": [
+      {
+        severities: {
+          "defined-by-type": "off",
+          "truthy-by-type": "off",
+          "discarded-locator": "off",
+        },
+      },
+    ],
+  };
+  const createOnceRules = Object.entries(plugin.rules).filter(
+    ([, rule]) => typeof rule.createOnce === "function",
+  );
+  assert.deepEqual(
+    createOnceRules.map(([name]) => name).sort(),
+    Object.keys(activeRuleOptions).sort(),
+  );
+
+  const sourceCode = { ast: { tokens: [] }, getAllComments: () => [] };
+  withArgv(cli, [], () => {
+    for (const [name, rule] of createOnceRules) {
+      const context = {};
+      const hooks = rule.createOnce(context);
+      const createOnceKeys = Object.keys(hooks)
+        .filter((key) => key !== "before" && key !== "after")
+        .sort();
+
+      context.filename = fixtureFile("typed-targets.ts");
+      context.options = activeRuleOptions[name];
+      context.sourceCode = sourceCode;
+      const createKeys = Object.keys(rule.create(context)).sort();
+      assert.ok(createKeys.length > 0, `${name} should register active visitor handlers`);
+      assert.deepEqual(createOnceKeys, createKeys, name);
+      assert.equal(hooks.before(), undefined, name);
+      if (name === "async-call-disposition") {
+        assert.notEqual(sourceOwner(context), null, name);
+      }
+      hooks.after();
+      assert.equal(sourceOwner(context), null, name);
+    }
+
+    const disposition = plugin.rules["async-call-disposition"];
+    const inactiveContext = {};
+    const inactiveHooks = disposition.createOnce(inactiveContext);
+    inactiveContext.filename = fixtureFile("typed-targets.ts");
+    inactiveContext.options = [{}];
+    inactiveContext.sourceCode = sourceCode;
+    assert.deepEqual(Object.keys(disposition.create(inactiveContext)), []);
+    assert.equal(inactiveHooks.before(), false);
+    assert.equal(sourceOwner(inactiveContext), null);
+  });
 });

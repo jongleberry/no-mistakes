@@ -63,8 +63,9 @@ pub(crate) fn merge_sql(
                 baselines.remember(&finding, parts);
             } else {
                 baselines.remember_owners(
+                    root,
                     &finding,
-                    owners.into_values(),
+                    owners.into_iter().map(|((path, _), digest)| (path, digest)),
                     reasons.into_iter().chain(&checks).map(String::as_str),
                 );
             }
@@ -72,13 +73,8 @@ pub(crate) fn merge_sql(
         advisories.push(finding);
     }
     if added {
-        advisories.sort_by(|left, right| {
-            (&left.file, left.line, &left.rule, &left.message).cmp(&(
-                &right.file,
-                right.line,
-                &right.rule,
-                &right.message,
-            ))
+        advisories.sort_by(|a, b| {
+            (&a.file, a.line, &a.rule, &a.message).cmp(&(&b.file, b.line, &b.rule, &b.message))
         });
     }
 }

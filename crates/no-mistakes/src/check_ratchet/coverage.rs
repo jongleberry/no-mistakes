@@ -42,6 +42,7 @@ use test_no_duplicate_bodies::project_paths::ProjectPaths;
 mod advisory_scope;
 mod profile;
 mod runner_scope;
+mod sql_scopes;
 pub(crate) use profile::{annotation_head_profile_id, profile_id};
 impl BaselineCoverage {
     pub fn planned(root: &Path, config: &NoMistakesConfig, plan: &CheckFactPlan) -> Result<Self> {
@@ -102,7 +103,7 @@ impl BaselineCoverage {
             return entry
                 .analysis_profiles
                 .iter()
-                .all(|profile| scopes.profile_covers(profile, &path, &entry.file));
+                .all(|profile| scopes.profile_covers(&entry.kind, profile, &path, &entry.file));
         }
         let kind = entry.kind.as_str();
         let advisory = kind.strip_prefix("advisory:");
@@ -115,14 +116,11 @@ impl BaselineCoverage {
             return true;
         }
         let postgres_advisory = kind.starts_with("advisory:postgres-");
-        if (kind == "unanalyzable" || postgres_advisory)
-            && Path::new(&entry.file)
-                .extension()
-                .is_some_and(|ext| ext == "sql")
-        {
-            *native_sql && scopes.native_covers(advisory, &path, &entry.file, false)
-        } else if matches!(kind, "unanalyzable" | "unproven-query") || postgres_advisory {
-            scopes.embedded_covers(advisory, &path, &entry.file)
+        if matches!(kind, "unanalyzable" | "unproven-query") || postgres_advisory {
+            let native = kind != "unproven-query"
+                && *native_sql
+                && scopes.native_covers(advisory, &path, &entry.file, false);
+            native || scopes.embedded_covers(advisory, &path, &entry.file)
         } else if let Some(rule) = advisory {
             scopes.rule_covers(rule, &path)
         } else {
@@ -139,7 +137,8 @@ impl Coverage for BaselineCoverage {
     fn retain_unchecked_profiles(&self, site: &BaselineSite, profiles: &mut BTreeSet<String>) {
         if let Self::Complete { scopes, .. } = self {
             let path = scopes.root.join(&site.file);
-            profiles.retain(|profile| !scopes.profile_covers(profile, &path, &site.file));
+            profiles
+                .retain(|profile| !scopes.profile_covers(&site.kind, profile, &path, &site.file));
         }
     }
 
@@ -151,56 +150,8 @@ impl Coverage for BaselineCoverage {
             let path = scopes.root.join(&entry.file);
             entry
                 .analysis_profiles
-                .retain(|profile| !scopes.profile_covers(profile, &path, &entry.file));
+                .retain(|profile| !scopes.profile_covers(&entry.kind, profile, &path, &entry.file));
         }
         true
-    }
-}
-
-impl SqlScopes {
-    fn profile_covers(&self, profile: &str, path: &Path, relative: &str) -> bool {
-        if let Some(covered) = self.covers_advisory_profile(profile) {
-            return covered;
-        }
-        if profile == super::NATIVE_FULL_PROFILE {
-            return self.native_covers(None, path, relative, true);
-        }
-        self.max.get(profile).is_some_and(|(options, scans)| {
-            scans
-                .iter()
-                .any(|scan| scan.includes_ratchet_site(options, path, relative))
-        }) || (is_indexable(path)
-            && self.low.get(profile).is_some_and(|scans| {
-                scans
-                    .iter()
-                    .any(|scan| scan.covers_ratchet(&self.root, path))
-            }))
-    }
-
-    fn embedded_covers(&self, rule: Option<&str>, path: &Path, relative: &str) -> bool {
-        self.max.values().any(|(options, scans)| {
-            scans.iter().any(|scan| {
-                rule.is_none_or(|rule| scan.rule_id == rule)
-                    && scan.includes_ratchet_site(options, path, relative)
-            })
-        }) || (is_indexable(path)
-            && self.low.values().flatten().any(|scan| {
-                rule.is_none_or(|rule| scan.rule == rule) && scan.covers_ratchet(&self.root, path)
-            }))
-    }
-
-    fn rule_covers(&self, rule: &str, path: &Path) -> bool {
-        if let Some(covered) = self.observed_advisories.covers(rule, path) {
-            return covered;
-        }
-        if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
-            return self.no_empty.includes(&self.root, path);
-        }
-        if rule == crate::codebase::rules::github_actions_runner_policy::RULE_ID {
-            return self.runner_policy.includes(&self.root, path);
-        }
-        self.rules
-            .get(rule)
-            .is_some_and(|filters| filters.iter().any(|filter| filter.is_match(path)))
     }
 }

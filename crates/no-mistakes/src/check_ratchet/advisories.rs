@@ -24,7 +24,7 @@ type FindingKey = (String, String, usize, String);
 #[derive(Default)]
 pub struct SqlFingerprints(
     BTreeMap<FindingKey, VecDeque<Option<String>>>,
-    BTreeMap<FindingKey, Vec<String>>,
+    BTreeMap<FindingKey, Vec<(Option<String>, String)>>,
 );
 
 impl SqlFingerprints {

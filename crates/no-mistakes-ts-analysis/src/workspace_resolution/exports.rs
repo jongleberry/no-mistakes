@@ -21,6 +21,7 @@ fn runtime_export_entry(exports: &serde_json::Value, load: WorkspaceLoadKind) ->
                     || match load {
                         WorkspaceLoadKind::Import => key == "import",
                         WorkspaceLoadKind::Require => key == "require",
+                        WorkspaceLoadKind::Type => key == "types" || key == "import",
                     };
                 if applies {
                     if let Some(resolved) = runtime_export_entry(value, load) {
@@ -55,6 +56,7 @@ fn condition_order(load: WorkspaceLoadKind) -> [&'static str; 4] {
     match load {
         WorkspaceLoadKind::Import => ["import", "default", "require", "types"],
         WorkspaceLoadKind::Require => ["require", "default", "import", "types"],
+        WorkspaceLoadKind::Type => ["types", "import", "default", "require"],
     }
 }
 
@@ -100,8 +102,10 @@ pub fn resolve_export_subpath_for_load(
         let Some(target) = exports_to_entry_path_for_load(value, load) else {
             continue;
         };
-        if target.matches('*').count() == 1 {
-            return Some(target.replacen('*', capture, 1));
+        match target.matches('*').count() {
+            0 => return Some(target),
+            1 => return Some(target.replacen('*', capture, 1)),
+            _ => {}
         }
     }
 

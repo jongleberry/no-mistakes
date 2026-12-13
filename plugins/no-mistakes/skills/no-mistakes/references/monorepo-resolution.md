@@ -48,10 +48,9 @@ The binaries load the root `package.json#workspaces` field (array or `{ packages
 
 Each workspace directory's `package.json` is read for `name`, `exports`, `module`, `main`, and `types`. When an import matches a workspace package name, it resolves to that package's entry point.
 
-**Resolution chain:** static imports, type-only imports, and dynamic `import()` match the `import` and `default` export conditions; literal `require()` and `require.resolve()` match `require` and `default`. Applicable conditions are evaluated in package-manifest declaration order, matching Node. When neither the operation's condition nor `default` resolves, no-mistakes retains the compatibility fallback to the other runtime condition and then `types`. Package entry fallback then uses `module` → `main` → `types` → `src/index.mts` → `index.mts`.
+**Resolution chain:** static imports and dynamic `import()` match the `import` and `default` export conditions; type-only imports and re-exports use import mode with `types` also applicable; literal `require()` and `require.resolve()` match `require` and `default`. Applicable conditions are evaluated in package-manifest declaration order, matching Node and TypeScript. When neither the operation's applicable condition nor `default` resolves, no-mistakes retains the compatibility fallback to the other runtime condition and then `types`. Package entry fallback then uses `module` → `main` → `types` → `src/index.mts` → `index.mts`.
 
-**Subpath exports:** exact subpaths and single-`*` export patterns are resolved with the same import/require condition split.
-More complex export maps are not.
+**Subpath exports:** exact subpaths and single-`*` export patterns use the same import/type/require condition selection. A fixed target selected for a wildcard key resolves every matching subpath to that file; a target with one `*` receives the captured subpath text. Targets with multiple `*` are ignored.
 
 ## Extension fallback
 

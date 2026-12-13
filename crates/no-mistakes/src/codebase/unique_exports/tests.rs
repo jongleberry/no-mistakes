@@ -51,6 +51,52 @@ fn standalone_unique_exports_honors_same_line_suppression_in_static_fixture() {
 }
 
 #[test]
+fn type_reexport_source_uses_the_types_condition() {
+    let root = PathBuf::from("/repo");
+    let importer = root.join("packages/app/src/entry.ts");
+    let runtime = root.join("packages/core/src/runtime.ts");
+    let types = root.join("packages/core/src/types.d.ts");
+    let visible: crate::fx::PathSet = [importer.clone(), runtime.clone(), types.clone()]
+        .into_iter()
+        .collect();
+    let tsconfig = crate::codebase::ts_resolver::TsConfig {
+        dir: root.join("packages/app"),
+        paths: Vec::new(),
+        paths_dir: root.join("packages/app"),
+        base_url: None,
+    };
+    let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
+    let workspace =
+        WorkspaceMap::from_packages(vec![crate::codebase::workspaces::WorkspacePackage {
+            name: "@fixture/core".to_string(),
+            dir: root.join("packages/core"),
+            entry: Some(runtime.clone()),
+            exports: Some(serde_json::json!({
+                ".": {
+                    "import": { "types": "./src/types.d.ts" },
+                    "default": "./src/runtime.ts"
+                }
+            })),
+            imports: None,
+        }]);
+    let remapper =
+        crate::codebase::ts_source::FrozenPathRemapper::from_paths(visible.iter().cloned());
+    for (type_only, expected) in [(false, runtime), (true, types)] {
+        assert_eq!(
+            super::origin::resolve_export_source(
+                "@fixture/core",
+                &importer,
+                &resolver,
+                &workspace,
+                &remapper,
+                type_only,
+            ),
+            Some(expected)
+        );
+    }
+}
+
+#[test]
 fn pass4b_unique_origin_skips_ignored_local_and_workspace_candidates() {
     let fixture = crate::test_support::materialize_gitignore_fixture("pass4b-shadow");
     crate::test_support::git_init(fixture.path());
@@ -78,6 +124,7 @@ fn pass4b_unique_origin_skips_ignored_local_and_workspace_candidates() {
             &resolver,
             &workspace,
             &remapper,
+            false,
         ),
         Some(root.join("unique/target.ts"))
     );
@@ -88,6 +135,7 @@ fn pass4b_unique_origin_skips_ignored_local_and_workspace_candidates() {
             &resolver,
             &workspace,
             &remapper,
+            false,
         ),
         Some(root.join("packages/pkg/src/feature.ts"))
     );

@@ -1,5 +1,5 @@
 use super::*;
-use crate::ts_resolver::{ImportResolver, TsConfig};
+use crate::ts_resolver::{ImportResolutionCache, ImportResolver, TsConfig};
 use crate::workspace_resolution::{IndexedWorkspaceMap, WorkspacePackage};
 use std::path::PathBuf;
 
@@ -112,4 +112,55 @@ fn workspace_fallback_delegates_resolver_metadata_and_classification() {
         ImportKind::Static,
     );
     assert_eq!(classified.resolver_path(), Some(sibling.as_path()));
+}
+
+#[test]
+fn type_import_classification_is_cached_separately_and_uses_types_conditions() {
+    let importer = PathBuf::from("/repo/apps/web/src/entry.ts");
+    let runtime_entry = PathBuf::from("/repo/packages/core/runtime.ts");
+    let types_entry = PathBuf::from("/repo/packages/core/types.d.ts");
+    let visible = visible(&[importer.clone(), runtime_entry.clone(), types_entry.clone()]);
+    let config = config();
+    let inner = ImportResolver::new(&config).with_visible(&visible);
+    let mut core = package(serde_json::json!({
+        ".": {
+            "import": {
+                "types": "./types.d.ts"
+            },
+            "default": "./runtime.ts"
+        }
+    }));
+    core.entry = Some(runtime_entry.clone());
+    let workspace = IndexedWorkspaceMap::from_packages(vec![core]);
+    let cache = ImportResolutionCache::default();
+
+    let runtime = inner.classify_with_cache(
+        "@fixture/core",
+        &importer,
+        &workspace,
+        &visible,
+        ImportKind::Static,
+        Some(&cache),
+    );
+    let types = inner.classify_with_cache(
+        "@fixture/core",
+        &importer,
+        &workspace,
+        &visible,
+        ImportKind::Type,
+        Some(&cache),
+    );
+    let types_again = inner.classify_with_cache(
+        "@fixture/core",
+        &importer,
+        &workspace,
+        &visible,
+        ImportKind::Type,
+        Some(&cache),
+    );
+
+    assert_eq!(runtime.workspace_path(), Some(runtime_entry.as_path()));
+    assert_eq!(types.workspace_path(), Some(types_entry.as_path()));
+    assert_eq!(types_again.workspace_path(), Some(types_entry.as_path()));
+    assert_eq!(cache.classification_count(), 2);
 }

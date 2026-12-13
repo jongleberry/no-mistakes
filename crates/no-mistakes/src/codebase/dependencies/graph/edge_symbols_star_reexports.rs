@@ -173,7 +173,9 @@ fn resolve_star_source(
     } else {
         inputs
             .workspace
-            .resolve_specifier_from_file_visible(source, from, inputs.visible_files)
+            .resolve_specifier_from_file_visible_for_load(
+                source, from, inputs.visible_files, selector_load_kind(is_type_only),
+            )
             .and_then(|target| inputs.graph_files.visible_path(&target).map(Path::to_path_buf))
             .map(|target| (target, workspace_symbol_edge_kind(is_type_only)))
     }

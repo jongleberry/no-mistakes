@@ -146,6 +146,7 @@ fn deferred_reexports_keep_named_reexports_lexically_visible() {
             &resolver,
             &workspace,
             &remapper,
+            false,
         ),
         Some(root.join("src/source.ts"))
     );

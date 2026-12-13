@@ -132,6 +132,26 @@ fn conditional_exports_follow_manifest_declaration_order() {
         resolve_export_subpath_for_load(exports, "./nested-outer", WorkspaceLoadKind::Require),
         Some("./nested-outer-default.js".to_string())
     );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./features/star", WorkspaceLoadKind::Import),
+        Some("./features/index.mjs".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./features/star", WorkspaceLoadKind::Require),
+        Some("./features/index.mjs".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./type-conditional", WorkspaceLoadKind::Type),
+        Some("./type-conditional.d.ts".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./type-conditional", WorkspaceLoadKind::Import),
+        Some("./type-conditional-runtime.ts".to_string())
+    );
+    assert_eq!(
+        resolve_export_subpath_for_load(exports, "./type-conditional", WorkspaceLoadKind::Require),
+        Some("./type-conditional-runtime.ts".to_string())
+    );
 }
 
 #[test]
@@ -151,6 +171,10 @@ fn conditional_exports_keep_the_single_condition_fallback() {
     assert_eq!(
         exports_to_entry_path_for_load(&types_only, WorkspaceLoadKind::Require),
         Some("./types.d.ts".to_string())
+    );
+    assert_eq!(
+        exports_to_entry_path_for_load(&require_only, WorkspaceLoadKind::Type),
+        Some("./cjs.cjs".to_string())
     );
     assert_eq!(
         exports_to_entry_path_for_load(&serde_json::Value::Null, WorkspaceLoadKind::Import),
@@ -175,6 +199,12 @@ fn export_subpath_patterns_resolve_through_the_legacy_import_wrapper() {
         resolve_export_subpath_for_load(&exports, "./feature", WorkspaceLoadKind::Require),
         Some("./cjs/feature.cjs".to_string())
     );
+
+    let multi_star_target = serde_json::json!({"./*": "./dist/*/*.mjs"});
+    assert_eq!(
+        resolve_export_subpath_for_load(&multi_star_target, "./feature", WorkspaceLoadKind::Import),
+        None
+    );
 }
 
 #[test]
@@ -187,9 +217,12 @@ fn import_kinds_map_to_their_module_load_condition() {
         WorkspaceLoadKind::from(no_mistakes_ts_facts::extract::ImportKind::RequireResolve),
         WorkspaceLoadKind::Require
     );
+    assert_eq!(
+        WorkspaceLoadKind::from(no_mistakes_ts_facts::extract::ImportKind::Type),
+        WorkspaceLoadKind::Type
+    );
     for kind in [
         no_mistakes_ts_facts::extract::ImportKind::Static,
-        no_mistakes_ts_facts::extract::ImportKind::Type,
         no_mistakes_ts_facts::extract::ImportKind::Dynamic,
     ] {
         assert_eq!(WorkspaceLoadKind::from(kind), WorkspaceLoadKind::Import);

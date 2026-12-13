@@ -44,9 +44,14 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
         match &export.kind {
             ExportKind::Default => {}
             ExportKind::ReExport { source, imported } if export.name == "*" && imported == "*" => {
-                let Some(target) =
-                    resolve_export_source(source, &file.path, resolver, workspace, remapper)
-                else {
+                let Some(target) = resolve_export_source(
+                    source,
+                    &file.path,
+                    resolver,
+                    workspace,
+                    remapper,
+                    export.is_type_only,
+                ) else {
                     continue;
                 };
                 for mut occurrence in collect_file_exports(
@@ -71,8 +76,14 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
                 }
             }
             ExportKind::ReExport { source, imported } => {
-                let resolved =
-                    resolve_export_source(source, &file.path, resolver, workspace, remapper);
+                let resolved = resolve_export_source(
+                    source,
+                    &file.path,
+                    resolver,
+                    workspace,
+                    remapper,
+                    export.is_type_only,
+                );
                 let resolved_origin = resolved.as_ref().and_then(|target| {
                     find_target_export_origin(
                         target, imported, files, resolver, workspace, remapper, visiting,

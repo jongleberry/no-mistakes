@@ -98,7 +98,11 @@ fn collect_pure_barrel_consumer(
         ));
     };
     for import in &inputs.symbols.imports {
-        let Some(target) = selector_target(&inputs, &import.source, WorkspaceLoadKind::Import) else {
+        let Some(target) = selector_target(
+            &inputs,
+            &import.source,
+            selector_load_kind(import.is_type_only),
+        ) else {
             continue;
         };
         if pure_barrel_set.contains(target.as_path()) {
@@ -107,7 +111,11 @@ fn collect_pure_barrel_consumer(
     }
     for export in &inputs.symbols.exports {
         if let ExportKind::ReExport { source, imported } = &export.kind {
-            let Some(target) = selector_target(&inputs, source, WorkspaceLoadKind::Import) else {
+            let Some(target) = selector_target(
+                &inputs,
+                source,
+                selector_load_kind(export.is_type_only),
+            ) else {
                 continue;
             };
             if pure_barrel_set.contains(target.as_path()) {

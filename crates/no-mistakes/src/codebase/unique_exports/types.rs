@@ -132,3 +132,13 @@ impl Ord for ExportOrigin {
         self.identity().cmp(&other.identity())
     }
 }
+
+pub(super) fn export_source_load_kind(
+    type_only: bool,
+) -> crate::codebase::workspace_resolution::WorkspaceLoadKind {
+    if type_only {
+        crate::codebase::workspace_resolution::WorkspaceLoadKind::Type
+    } else {
+        crate::codebase::workspace_resolution::WorkspaceLoadKind::Import
+    }
+}

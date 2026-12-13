@@ -7,6 +7,10 @@
       "require": "./require.cjs",
       "import": "./import.mjs"
     },
+    "./features/*": {
+      "default": "./features/index.mjs",
+      "import": "./features/*.mjs"
+    },
     "./nested": {
       "default": {
         "require": "./nested-require.cjs",
@@ -20,6 +24,12 @@
         "import": "./nested-inner-import.mjs"
       },
       "default": "./nested-outer-default.js"
+    },
+    "./type-conditional": {
+      "import": {
+        "types": "./type-conditional.d.ts"
+      },
+      "default": "./type-conditional-runtime.ts"
     },
     "./require-first": {
       "require": "./require-first.cjs",

@@ -109,6 +109,7 @@ fn selector_target(
         WorkspaceLoadKind::Require => {
             crate::codebase::dependencies::extract::ImportKind::Require
         }
+        WorkspaceLoadKind::Type => crate::codebase::dependencies::extract::ImportKind::Type,
     };
     let classification =
         inputs
@@ -133,6 +134,28 @@ fn selector_target(
         return None;
     }
     workspace
+}
+
+fn selector_load_kind(is_type_only: bool) -> WorkspaceLoadKind {
+    if is_type_only {
+        WorkspaceLoadKind::Type
+    } else {
+        WorkspaceLoadKind::Import
+    }
+}
+
+fn workspace_import_target(
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    path: &Path,
+    visible_files: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    import: &crate::codebase::ts_symbols::NamedImport,
+) -> Option<PathBuf> {
+    workspace.resolve_specifier_from_file_visible_for_load(
+        &import.source,
+        path,
+        visible_files,
+        selector_load_kind(import.is_type_only),
+    )
 }
 
 fn visible_selector_path(inputs: &ExportEdgeInputs<'_>, path: Option<&Path>) -> Option<PathBuf> {

@@ -1,3 +1,4 @@
+use super::types::export_source_load_kind;
 use super::{ExportBucket, ExportOrigin, SourceFile};
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::codebase::ts_symbols::{Export, ExportKind};
@@ -90,6 +91,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
                 self.resolver,
                 self.workspace,
                 self.remapper,
+                export.is_type_only,
             )
             .and_then(|resolved| self.find(&resolved, imported))
             .map(|origin| self.with_current_suppression(file, export, origin)),
@@ -115,6 +117,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
             self.resolver,
             self.workspace,
             self.remapper,
+            export.is_type_only,
         ) {
             Some(resolved) => self.find(&resolved, reimported),
             None => None,
@@ -177,18 +180,20 @@ pub(super) fn resolve_export_source<R: ImportResolverFacade>(
     resolver: &R,
     workspace: &WorkspaceMap,
     remapper: &crate::codebase::ts_source::FrozenPathRemapper,
+    type_only: bool,
 ) -> Option<PathBuf> {
     if let Some(path) = resolver.resolve(source, importing_file) {
         return remapper.remap(&path);
     }
+    let load = export_source_load_kind(type_only);
     let workspace_path = match resolver.visible_files() {
-        Some(visible) => {
-            workspace.resolve_specifier_from_file_visible(source, importing_file, visible)
-        }
-        None => workspace.resolve_specifier(source),
+        Some(visible) => workspace.resolve_specifier_from_file_visible_for_load(
+            source,
+            importing_file,
+            visible,
+            load,
+        ),
+        None => workspace.resolve_specifier_for_load(source, load),
     };
-    if let Some(path) = workspace_path {
-        return remapper.remap(&path);
-    }
-    None
+    workspace_path.and_then(|path| remapper.remap(&path))
 }

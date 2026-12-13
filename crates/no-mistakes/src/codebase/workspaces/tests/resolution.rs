@@ -195,7 +195,7 @@ fn resolve_export_subpath_rejects_non_object_and_multi_star_patterns() {
     );
     assert_eq!(
         resolve_export_subpath(&serde_json::json!({"./*": "./src/file.mts"}), "./a"),
-        None
+        Some("./src/file.mts".to_string())
     );
 }
 

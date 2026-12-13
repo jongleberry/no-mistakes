@@ -250,7 +250,10 @@ fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators()
 fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers() {
     for (reader, helper, normalize, fallback) in [
         ("hidden-reader", "hidden-star", "normalize", false),
-        ("shadow-reader", "hidden-star", "normalize", false),
+        ("shadow-reader", "hidden-star", "normalize", true),
+        ("replaced-string", "hidden-star", "normalize", true),
+        ("dynamic-reader", "wide-star", "normalize", false),
+        ("dynamic-reader", "split-star", "normalize", true),
         ("dynamic-reader", "external-star", "normalize", false),
         ("dynamic-reader", "repeated-binding", "normalize", false),
         ("require-reader", "hidden-star", "normalize", true),
@@ -266,7 +269,24 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
             gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");
         let root = fixture.path();
         if reader == "runtime-reader" {
-            std::fs::copy(root.join("runtime-config.txt"), root.join("vitest.config.ts")).unwrap();
+            std::fs::copy(
+                root.join("runtime-config.txt"),
+                root.join("vitest.config.ts"),
+            )
+            .unwrap();
+        }
+        if helper == "wide-star" {
+            for stem in ["first", "second", "third", "fourth"] {
+                std::fs::copy(
+                    root.join(format!("{stem}.txt")),
+                    root.join(format!("{stem}.ts")),
+                )
+                .unwrap();
+            }
+        }
+        if helper == "split-star" {
+            std::fs::copy(root.join("hidden-star.txt"), root.join("masked.ts")).unwrap();
+            std::fs::copy(root.join("open-star.txt"), root.join("open.ts")).unwrap();
         }
         for (source, target) in [
             (reader, "reader.test.ts"),
@@ -292,6 +312,12 @@ fn json_asset_bindings_only_fall_back_for_visible_or_uncertain_namespace_readers
             json!(["display.test.ts", "reader.test.ts"])
         );
         if fallback {
+            if reader == "replaced-string" {
+                insta::assert_snapshot!(
+                    "replaced_string_loader",
+                    enabled["selected_tests"].to_string()
+                );
+            }
             assert_eq!(
                 selected(&enabled),
                 selected(&disabled),

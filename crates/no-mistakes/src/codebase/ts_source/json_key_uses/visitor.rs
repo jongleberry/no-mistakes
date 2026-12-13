@@ -11,7 +11,6 @@ use std::path::Path;
 mod calls;
 mod definitions;
 mod exports;
-mod loader;
 
 pub(super) fn collect<'a>(
     index: &JsonKeyUseIndex,
@@ -154,8 +153,8 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         let callee = call.callee.get_inner_expression();
-        if matches!(callee, Expression::Identifier(id) if id.name == "require" && !self.string_formatter(id))
-        {
+        // Even a parameter passed the unbound name String can receive a replaced global.
+        if matches!(callee, Expression::Identifier(id) if id.name == "require") {
             self.escape_module(
                 call.arguments
                     .first()

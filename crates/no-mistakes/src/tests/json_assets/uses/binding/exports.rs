@@ -1,5 +1,5 @@
 use super::{Binding, DepGraph, HashSet, JsonKeyUseIndex, Path};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Search only unshadowed named exports. A plain star cannot supply default
 /// and an explicit export ends the search along its branch.
@@ -48,14 +48,15 @@ fn extend_stars<'a>(
     complete
 }
 
-/// Discover names across plain stars, then resolve each through the same
-/// precedence rules as a named import. Namespace stars are explicit bindings.
+/// Resolve each star once. A name with one origin is visible by construction.
+/// Only competing declarations need a check for shadowing along the paths back.
 pub(super) fn visible_exports<'a>(
     graph: &'a DepGraph,
     index: &JsonKeyUseIndex,
     target: &'a Path,
 ) -> (Vec<(&'a Path, Binding)>, bool) {
-    let mut names = BTreeSet::new();
+    let mut names = BTreeMap::new();
+    let mut parents: HashMap<_, Vec<_>> = HashMap::new();
     let mut pending = vec![target];
     let mut seen = HashSet::new();
     let mut complete = true;
@@ -65,21 +66,62 @@ pub(super) fn visible_exports<'a>(
         }
         complete &= index
             .with_uses(file, |uses| {
-                names.extend(
-                    uses.exports
-                        .keys()
-                        .filter(|name| file == target || *name != "default")
-                        .cloned(),
-                );
-                extend_stars(graph, file, &uses.star_exports, &mut pending)
+                for (name, binding) in &uses.exports {
+                    if file == target || name != "default" {
+                        names
+                            .entry(name.clone())
+                            .or_insert_with(BTreeMap::new)
+                            .insert(file, binding.clone());
+                    }
+                }
+                let start = pending.len();
+                let resolved = extend_stars(graph, file, &uses.star_exports, &mut pending);
+                for &child in &pending[start..] {
+                    parents.entry(child).or_default().push(file);
+                }
+                resolved
             })
             .unwrap_or(false);
     }
     let mut visible = Vec::new();
-    for name in names {
-        let (bindings, resolved) = export_candidates(graph, index, target, &name);
-        complete &= resolved;
-        visible.extend(bindings);
+    for origins in names.into_values() {
+        if origins.len() == 1 {
+            visible.extend(origins);
+        } else {
+            for (&origin, binding) in &origins {
+                if reaches_namespace(origin, target, &origins, &parents) {
+                    visible.push((origin, binding.clone()));
+                }
+            }
+        }
     }
     (visible, complete)
+}
+
+// A competing declaration blocks only its own branch. Another path through
+// a diamond can still expose the same origin, even in a cyclic barrel.
+fn reaches_namespace<'a>(
+    origin: &'a Path,
+    target: &Path,
+    origins: &BTreeMap<&Path, Binding>,
+    parents: &HashMap<&Path, Vec<&'a Path>>,
+) -> bool {
+    let mut pending = vec![origin];
+    let mut seen = HashSet::new();
+    while let Some(file) = pending.pop() {
+        if file == target {
+            return true;
+        }
+        if seen.insert(file) {
+            pending.extend(
+                parents
+                    .get(file)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .filter(|parent| !origins.contains_key(parent)),
+            );
+        }
+    }
+    false
 }

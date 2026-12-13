@@ -677,6 +677,8 @@ name containing dots. Ambiguous object IDs keep whole-file selection.
 A namespace that escapes static analysis keeps whole-file selection if it
 can expose a catalog reader. An explicit export can hide a reader from a
 plain star export, allowing unrelated tests to drop out of the plan.
+Passing `String` to a parameter named `require` does not rule out a catalog
+load. A replaced global can load the reader, so those tests stay in the plan.
 With `--symbols`, an exported accessor can still narrow the plan when its
 local binding reads the changed catalog and all reads are accounted for.
 A type query adds no runtime use. An exported arrow function can provide

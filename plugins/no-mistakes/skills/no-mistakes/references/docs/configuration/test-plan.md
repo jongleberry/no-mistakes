@@ -382,8 +382,9 @@ Erased TypeScript declarations cannot hide runtime readers. A star from
 an external `node:` builtin or repeated aliases of a known non-reader can
 still allow narrowing. Unresolved cycles and bare names that may be runtime
 aliases keep whole-file selection. A parameter called `require` can receive
-a loader, so the planner only discounts it when all calls to its local
-function pass the global `String` formatter.
+a loader even when callers pass `String`, because the runtime can replace
+that global. If the loaded module can expose a reader, the planner keeps
+whole-file selection even when the caller intended to pass a formatter.
 
 Symbol-level planning checks the exported binding against the specific
 catalog it reads. A matching name alone cannot establish ownership.

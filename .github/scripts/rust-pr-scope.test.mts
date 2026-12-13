@@ -218,6 +218,7 @@ function gate(name, results, required, event = "pull_request") {
       ...process.env,
       RESULTS: JSON.stringify(results),
       RUST_REQUIRED: required,
+      DOCS_ONLY: results.changes?.outputs?.["docs-only"] ?? "false",
       MACOS_REQUIRED: required,
       WINDOWS_REQUIRED: required,
       MACOS_EVENT: event,
@@ -344,7 +345,7 @@ test("docs contracts replace coverage only for Rust-visible docs on PRs", () => 
   );
   assert.match(job("docs-tests"), /--test suite_contracts -E 'test\(\/\^docs_\/\)'/);
   const results = {
-    changes: { result: "success", outputs: { "docs-contracts": "true" } },
+    changes: { result: "success", outputs: { "docs-contracts": "true", "docs-only": "true" } },
     tests: { result: "skipped" },
     "docs-tests": { result: "success" },
   };
@@ -355,11 +356,18 @@ test("docs contracts replace coverage only for Rust-visible docs on PRs", () => 
 
 test("only PR scope emits the docs contract override", () => {
   const args = [path.join(import.meta.dirname, "rust-pr-scope.mts")];
-  const result = spawnSync(process.execPath, args, {
-    input: "M\0docs/rules/test-no-duplicate-bodies.md\0",
-    env: { ...process.env, PR_VALIDATION: "true" },
-    encoding: "utf8",
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^rust-source=false\ndocs-contracts=true\n/);
+  for (const value of ["true", "false"]) {
+    const result = spawnSync(process.execPath, args, {
+      input: "M\0docs/rules/test-no-duplicate-bodies.md\0",
+      env: { ...process.env, PR_VALIDATION: value },
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^rust=true$/m);
+    if (value === "true") {
+      assert.match(result.stdout, /^rust-source=false\ndocs-contracts=true\n/m);
+    } else {
+      assert.doesNotMatch(result.stdout, /^(rust-source|docs-contracts)=/m);
+    }
+  }
 });

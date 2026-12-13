@@ -71,7 +71,7 @@ fn parse_program_partial(
     };
     let unresolved =
         |cause| UnresolvedProjects(path.to_owned(), projects_line(root_object, source), cause);
-    let (lost, opaque_name) = super::writes::filter_export(program, root_object, &mut bindings);
+    let (lost, opaque_name) = super::writes::filter_writes(program, &mut bindings, false);
     let invalid = merged
         .then_some(Cause::Merged)
         .or_else(|| lost.map(Cause::Mutation))

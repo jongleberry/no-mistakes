@@ -27,19 +27,6 @@ pub(crate) fn exclude_written<'a>(
     filter_writes(program, bindings, false);
 }
 
-pub(super) fn filter_export<'a>(
-    program: &'a Program<'a>,
-    object: &'a oxc_ast::ast::ObjectExpression<'a>,
-    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
-) -> (Option<Mutation>, bool) {
-    let (lost, opaque) = filter_writes(program, bindings, false);
-    let named = !matches!(
-        super::ast_nav::lookup(object, bindings, "name"),
-        super::ast_nav::Property::Absent
-    );
-    (lost, opaque && named)
-}
-
 pub(super) fn filter_writes<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
@@ -82,20 +69,21 @@ fn filter_bindings<'a>(
         pending: Vec::new(),
         aliases: BTreeMap::new(),
     };
-    let opaque =
-        super::ast_nav::export_value(program, bindings, |callee| writes.config_wrapper(callee))
-            .is_some_and(|(_, uncertain)| uncertain);
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
-    let invalid = writes.invalidated(exported, profiles);
+    writes.invalidate(exported, profiles);
+    let opaque =
+        super::ast_nav::export_value(program, bindings, |callee| writes.config_wrapper(callee))
+            .is_some_and(|(_, uncertain)| uncertain);
+
     // Remove writes before possible mutations so an unrelated call cannot
     // take credit for invalidating the exported object.
     let mut lost = None;
     for cause in [Mutation::Write, Mutation::Call] {
         let count = bindings.len();
         for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
-            if invalid.get(&symbol) == Some(&cause) {
+            if writes.invalid.get(&symbol) == Some(&cause) {
                 bindings.remove(scope.symbol_name(symbol));
             }
         }

@@ -267,6 +267,11 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "written-profile-member.config.ts",
         "written-import.config.ts",
         "written-workers.config.ts",
+        "written-timeout.config.ts",
+        "written-timeout-array.config.ts",
+        "written-namespace-array.config.ts",
+        "written-namespace.config.ts",
+        "written-namespace-alias.config.ts",
         "written-alias.config.ts",
         "written-default.config.ts",
         "unknown-directory.config.ts",
@@ -397,6 +402,11 @@ fn named_selection_needs_a_proven_config_identity() {
     let graph = GraphProjects::new(&tsconfig, sources.clone());
     for file in [
         "local-wrapper.config.ts",
+        "reassigned.config.cjs",
+        "reassigned-ns.config.cjs",
+        "patched-ns.config.cjs",
+        "unnamed-collision.config.ts",
+        "unbound-collision.config.ts",
         "rewrite.config.ts",
         "duplicate.config.ts",
         "missing.config.ts",
@@ -419,7 +429,13 @@ fn named_selection_needs_a_proven_config_identity() {
         assert!(failures[0].1.is::<super::UnresolvedProjects>(), "{file}");
         assert_eq!(super::config_name_with_sources(&path, &sources), None);
     }
-    for file in ["child-collision.config.ts", "child-collision.config.cjs"] {
+    for file in [
+        "child-collision.config.ts",
+        "child-collision.config.cjs",
+        "unnamed-collision.config.ts",
+        "unbound-collision.config.ts",
+        "unnamed-collision.config.cjs",
+    ] {
         let paths = [root.join(file)];
         let loaded = super::load_configs_with_sources(&root, &paths, Some(&sources)).unwrap();
         assert_eq!(

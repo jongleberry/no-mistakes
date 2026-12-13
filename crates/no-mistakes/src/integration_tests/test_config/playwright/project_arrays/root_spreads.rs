@@ -146,7 +146,8 @@ fn exported_project_options(
     path: &Path,
     parent: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<Options>>> {
-    let bindings = shared::top_level_object_bindings(program);
+    let mut bindings = shared::top_level_object_bindings(program);
+    crate::playwright::playwright_config::exclude_written_profiles(program, &mut bindings);
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
             .or_else(|| named_export_object(program, exported, &bindings))

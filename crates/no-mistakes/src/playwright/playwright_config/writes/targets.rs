@@ -1,6 +1,6 @@
 use super::{Expression, IdentifierReference, Mutation, SymbolId, Writes};
 use oxc_ast::ast::{BindingPattern, MemberExpression};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 /// None within a path means a computed key that might name any property.
 #[derive(Clone)]
@@ -11,11 +11,16 @@ pub(super) struct Target {
 
 impl Target {
     fn affects_selection(&self, name_only: bool, exported: bool) -> bool {
+        // Deadline analysis handles timeout writes, but profile maps may use
+        // any key and bypass this selection-only filter.
+        if self.path.last().and_then(Option::as_deref) == Some("timeout") {
+            return false;
+        }
         let Some(Some(field)) = self.path.first() else {
             return true;
         };
         if name_only {
-            return field == "name";
+            return matches!(field.as_str(), "name" | "defineConfig");
         }
         // A field on a profile map can itself hold an entire config.
         if !exported && self.path.len() > 1 {
@@ -29,11 +34,7 @@ impl Target {
 }
 
 impl Writes<'_, '_> {
-    pub(super) fn invalidated(
-        mut self,
-        exported: Option<oxc_span::Span>,
-        profiles: bool,
-    ) -> BTreeMap<SymbolId, Mutation> {
+    pub(super) fn invalidate(&mut self, exported: Option<oxc_span::Span>, profiles: bool) {
         let mut seen = BTreeSet::new();
         while let Some((target, cause)) = self.pending.pop() {
             // Only the first property distinguishes the selection fields at
@@ -63,7 +64,6 @@ impl Writes<'_, '_> {
                 }
             }
         }
-        self.invalid
     }
 
     pub(super) fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
@@ -153,10 +153,6 @@ impl Writes<'_, '_> {
     }
 
     pub(super) fn member_write(&mut self, member: &MemberExpression<'_>) {
-        // Deadline analysis tracks these writes independently of project selection.
-        if member.static_property_name().and_then(|key| key.as_str()) == Some("timeout") {
-            return;
-        }
         if let Some(mut target) = self.root(member.object()) {
             target.path.push(
                 member

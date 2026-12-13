@@ -1,10 +1,9 @@
+use super::super::root_spreads::{imported_reexport, named_export_object, sourced_reexport};
 use super::super::{
-    import_bindings, shared, top_level_function_bodies, Ctx, ExprMap, ImportBinding, Options,
+    import_bindings, shared, top_level_function_bodies, Ctx, ImportBinding, Options,
 };
-use super::expression_object;
-use crate::ast::module_export_name as js_name;
 use anyhow::Result;
-use oxc_ast::ast::{Declaration, ObjectExpression, Statement};
+use oxc_ast::ast::Statement;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -48,46 +47,16 @@ fn exported_object_options(
     path: &Path,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Options>> {
-    let mut export_all_sources = Vec::new();
-    for statement in &program.body {
-        match statement {
-            Statement::ExportNamedDeclaration(export) => {
-                if export.export_kind.is_type() {
-                    continue;
-                }
-                for specifier in &export.specifiers {
-                    if specifier.export_kind.is_type() || js_name(&specifier.exported) != exported {
-                        continue;
-                    }
-                }
-            }
-            Statement::ExportFromDeclaration(export) if !export.export_kind.is_type() => {
-                for specifier in &export.specifiers {
-                    if !specifier.export_kind.is_type() && js_name(&specifier.exported) == exported
-                    {
-                        return imported_object_options_from(
-                            &ImportBinding {
-                                source: crate::ast::js_literal(&export.source).into_owned(),
-                                imported: js_name(&specifier.local).into_owned(),
-                            },
-                            path,
-                            ctx,
-                        );
-                    }
-                }
-            }
-            Statement::ExportAllDeclaration(export)
-                if exported != "default"
-                    && export.exported.is_none()
-                    && !export.export_kind.is_type() =>
-            {
-                export_all_sources.push(crate::ast::js_literal(&export.source).into_owned());
-            }
-            _ => {}
-        }
+    if let Some(import) = sourced_reexport(program, exported) {
+        return imported_object_options_from(&import, path, ctx);
     }
-    let bindings = shared::top_level_object_bindings(program);
-    if let Some(object) = named_export_object(program, exported, &bindings) {
+    let mut bindings = shared::top_level_object_bindings(program);
+    crate::playwright::playwright_config::exclude_written_profiles(program, &mut bindings);
+    let object = (exported == "default")
+        .then(|| shared::default_export_object(program, &bindings))
+        .flatten()
+        .or_else(|| named_export_object(program, exported, &bindings));
+    if let Some(object) = object {
         let mut local_seen = BTreeSet::new();
         let mut object_seen = BTreeSet::new();
         let mut child = Ctx {
@@ -111,7 +80,14 @@ fn exported_object_options(
         return imported_object_options_from(&import, path, ctx);
     }
     let mut resolved = None;
-    for source in export_all_sources {
+    for statement in &program.body {
+        let Statement::ExportAllDeclaration(export) = statement else {
+            continue;
+        };
+        if exported == "default" || export.exported.is_some() || export.export_kind.is_type() {
+            continue;
+        }
+        let source = crate::ast::js_literal(&export.source).into_owned();
         let options = imported_object_options_from(
             &ImportBinding {
                 source,
@@ -130,71 +106,4 @@ fn exported_object_options(
         resolved = Some(options);
     }
     Ok(resolved)
-}
-
-fn imported_reexport(program: &oxc_ast::ast::Program<'_>, exported: &str) -> Option<ImportBinding> {
-    let imports = import_bindings(program);
-    for statement in &program.body {
-        let Statement::ExportNamedDeclaration(export) = statement else {
-            continue;
-        };
-        if export.export_kind.is_type() {
-            continue;
-        }
-        for specifier in &export.specifiers {
-            if specifier.export_kind.is_type() || js_name(&specifier.exported) != exported {
-                continue;
-            }
-            if let Some(import) = imports.get(js_name(&specifier.local).as_ref()) {
-                return Some(import.clone());
-            }
-        }
-    }
-    None
-}
-
-fn named_export_object<'a>(
-    program: &'a oxc_ast::ast::Program<'a>,
-    exported: &str,
-    bindings: &ExprMap<'a>,
-) -> Option<&'a ObjectExpression<'a>> {
-    if exported == "default" {
-        if let Some(object) = shared::default_export_object(program, bindings) {
-            return Some(object);
-        }
-    }
-    for statement in &program.body {
-        let Statement::ExportDeclaration(export) = statement else {
-            continue;
-        };
-        let Declaration::VariableDeclaration(declaration) = &export.declaration else {
-            continue;
-        };
-        for declarator in &declaration.declarations {
-            let oxc_ast::ast::BindingPattern::BindingIdentifier(identifier) = &declarator.id else {
-                continue;
-            };
-            if identifier.name == exported {
-                return expression_object(declarator.init.as_ref()?, bindings);
-            }
-        }
-    }
-    for statement in &program.body {
-        let Statement::ExportNamedDeclaration(export) = statement else {
-            continue;
-        };
-        for specifier in &export.specifiers {
-            if specifier.export_kind.is_type() || js_name(&specifier.exported) != exported {
-                continue;
-            }
-            let local = js_name(&specifier.local);
-            if let Some(object) = bindings
-                .get(local.as_ref())
-                .and_then(|expression| expression_object(expression, bindings))
-            {
-                return Some(object);
-            }
-        }
-    }
-    None
 }

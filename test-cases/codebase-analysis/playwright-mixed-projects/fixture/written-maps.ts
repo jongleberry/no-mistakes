@@ -7,3 +7,6 @@ export { edited as renamed }
 export default edited
 export const scheduling = {}
 scheduling.workers = { projects: [{ testDir: 'new' }] }
+const base = { timeout: { testDir: 'old' } }
+base.timeout = { testDir: 'new' }
+export { base as seed }

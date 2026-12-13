@@ -1,3 +1,5 @@
+import { defineConfig } from "@playwright/test";
+
 const root = { baseURL: 'ignored' };
 
 export default defineConfig({

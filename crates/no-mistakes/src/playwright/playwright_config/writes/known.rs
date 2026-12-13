@@ -22,7 +22,14 @@ impl<'a> Writes<'_, 'a> {
         let Some(symbol) = self.symbol(id) else {
             return false;
         };
-        let declaration = self.semantic.scoping().symbol_declaration(symbol);
+        let scope = self.semantic.scoping();
+        if scope.symbol_is_mutated(symbol)
+            || !scope.symbol_redeclarations(symbol).is_empty()
+            || self.invalid.contains_key(&symbol)
+        {
+            return false;
+        }
+        let declaration = scope.symbol_declaration(symbol);
         let nodes = self.semantic.nodes();
         if let AstKind::VariableDeclarator(decl) = nodes.kind(declaration) {
             let Some(Expression::CallExpression(call)) = &decl.init else {

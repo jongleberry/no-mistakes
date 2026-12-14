@@ -23,35 +23,27 @@ pub(super) fn apply(
         sources,
         files,
         seen: BTreeSet::new(),
+        props: Some(true),
+        targets: Some(true),
     };
     let Ok(project) = Document::parse(xml) else {
         items.fallback();
         return;
     };
-    if enabled(&project, "ImportDirectoryBuildProps") {
-        items.inherited("Directory.Build.props");
+    // Only implicit SDK imports wrap the project body.
+    let root = project.root_element();
+    let implicit = attribute(root, "Sdk").is_some()
+        || !root.children().any(|node| {
+            node.tag_name().name().eq_ignore_ascii_case("Import")
+                && attribute(node, "Sdk").is_some()
+        });
+    if implicit {
+        items.inherited("Directory.Build.props", items.props, false);
     }
     items.document(&project, directory, false);
-    if enabled(&project, "ImportDirectoryBuildTargets") {
-        items.inherited("Directory.Build.targets");
+    if implicit {
+        items.inherited("Directory.Build.targets", items.targets, false);
     }
-}
-
-// Only unconditional project properties can prove an implicit import is off.
-fn enabled(project: &Document<'_>, property: &str) -> bool {
-    project
-        .root_element()
-        .children()
-        .filter(|node| node.tag_name().name().eq_ignore_ascii_case("PropertyGroup"))
-        .flat_map(|group| group.children())
-        .rev()
-        .find(|node| node.tag_name().name().eq_ignore_ascii_case(property))
-        .is_none_or(|node| {
-            uncertain_scope(node)
-                || !node
-                    .text()
-                    .is_some_and(|value| value.trim().eq_ignore_ascii_case("false"))
-        })
 }
 
 // An item in a Target runs only at execution time. Choose branches (including
@@ -71,21 +63,29 @@ struct Items<'a> {
     sources: Option<&'a SourceStore>,
     files: &'a mut BTreeSet<PathBuf>,
     seen: BTreeSet<PathBuf>,
+    // Unknown switches allow inherited additions but cannot prove removals.
+    props: Option<bool>,
+    targets: Option<bool>,
 }
 
 impl Items<'_> {
-    fn inherited(&mut self, name: &str) {
+    fn inherited(&mut self, name: &str, enabled: Option<bool>, conditional: bool) {
+        if enabled == Some(false) {
+            return;
+        }
         if let Some(path) = self
             .directory
             .ancestors()
             .map(|dir| dir.join(name))
             .find(|p| self.inventory.contains(p))
         {
-            self.import(path, false);
+            self.import(path, conditional || enabled.is_none());
         }
     }
 
     fn fallback(&mut self) {
+        self.props = None;
+        self.targets = None;
         // A later import may add an earlier removal back into Compile.
         self.files
             .extend(super::default_compile_files(self.inventory, self.directory));
@@ -111,14 +111,47 @@ impl Items<'_> {
         }
     }
 
+    fn setting(&mut self, item: Node<'_, '_>, uncertain: bool) {
+        let name = item.tag_name().name();
+        let switch = if name.eq_ignore_ascii_case("ImportDirectoryBuildProps") {
+            &mut self.props
+        } else if name.eq_ignore_ascii_case("ImportDirectoryBuildTargets") {
+            &mut self.targets
+        } else {
+            return;
+        };
+        let value = item
+            .text()
+            .and_then(|text| text.trim().to_ascii_lowercase().parse().ok());
+        *switch = value.filter(|_| !uncertain || *switch == value);
+    }
+
+    fn import_item(&mut self, item: Node<'_, '_>, base: &Path, uncertain: bool) {
+        if let Some(value) = attribute(item, "Project") {
+            let sdk = attribute(item, "Sdk").is_some();
+            if sdk && value.eq_ignore_ascii_case("Sdk.props") {
+                self.inherited("Directory.Build.props", self.props, uncertain);
+            } else if sdk && value.eq_ignore_ascii_case("Sdk.targets") {
+                self.inherited("Directory.Build.targets", self.targets, uncertain);
+            } else {
+                self.import(super::resolve_msbuild_path(base, value), uncertain);
+            }
+        }
+    }
+
     fn document(&mut self, document: &Document<'_>, base: &Path, conditional: bool) {
         for item in document.descendants().filter(Node::is_element) {
             let name = item.tag_name().name();
             let uncertain = conditional || uncertain_scope(item);
             if name.eq_ignore_ascii_case("Import") {
-                if let Some(value) = attribute(item, "Project") {
-                    self.import(super::resolve_msbuild_path(base, value), uncertain);
-                }
+                self.import_item(item, base, uncertain);
+            } else if item.parent_element().is_some_and(|parent| {
+                parent
+                    .tag_name()
+                    .name()
+                    .eq_ignore_ascii_case("PropertyGroup")
+            }) {
+                self.setting(item, uncertain);
             } else if name.eq_ignore_ascii_case("Compile")
                 && item.parent_element().is_some_and(|parent| {
                     parent.tag_name().name().eq_ignore_ascii_case("ItemGroup")

@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="../Targets.cs" />
+    <Compile Remove="Local.cs" />
+  </ItemGroup>
+</Project>

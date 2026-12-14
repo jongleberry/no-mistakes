@@ -1,0 +1,12 @@
+tests:
+  dotnet:
+    projects:
+      implicit:
+        project: implicit/Early.csproj
+        test: true
+      explicit:
+        project: explicit/Late.csproj
+        test: true
+      maybe:
+        project: maybe/Conditional.csproj
+        test: true

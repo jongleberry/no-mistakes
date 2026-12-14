@@ -14,6 +14,12 @@ owner. When only a referenced library changes, the plan runs the owners that
 depend on that library, including through intermediate projects. Independent
 changes can select different owners of the same file.
 
+Without MSBuild, the planner follows the order of SDK imports. A property
+set in the project body cannot undo a linked file already added by
+`Directory.Build.props`. A later settings import can still enable
+`Directory.Build.targets`. If that import is conditional, the planner keeps
+tests that could run in either configuration.
+
 Swift plans keep helper files in the dependency paths while marking them as
 support so class filters can skip them. A static factory such as
 `static func testInput() -> String` is a helper. An instance method such as

@@ -501,16 +501,20 @@ shared helper selects each compiling test project even when their directories
 are nested. For a linked test selected solely by project dependency edges,
 the plan combines the owners reached by each change. A direct edit or a
 reason that cannot be attributed to a project keeps every discovered owner.
-Adding a recognized test method never removes a sibling file from discovery. Explicit includes
-and exclusions still control the configured scope.
+Adding a recognized test method never removes a sibling file from discovery.
+Explicit includes and exclusions still control the configured scope.
 When MSBuild is unavailable, static discovery applies compile item includes
 and removals in declaration order against visible files. XML escapes are
 decoded before splitting file lists, so a directory such as `R&D` stays
 intact. Each `Exclude` filters only its own `Include`.
 Static analysis follows visible literal imports, including the nearest
-`Directory.Build.props` and `Directory.Build.targets`. Property-only imports
-leave compile membership alone. An unresolved import or compile expression
-can add files even when default
+`Directory.Build.props` and `Directory.Build.targets`. With a root `Sdk`
+attribute, props load before the project body and targets load after it.
+With explicit SDK imports, check the value of `ImportDirectoryBuildProps` or
+`ImportDirectoryBuildTargets` at the corresponding import. A later settings
+file can re-enable targets. If the setting is uncertain, static discovery
+keeps possible additions without applying uncertain removals.
+An unresolved import or compile expression can add files even when default
 compile items are disabled. Static analysis keeps visible C# candidates under
 that project, excluding build directories. This can select extra files.
 An unconditional removal after an import still takes effect. A later

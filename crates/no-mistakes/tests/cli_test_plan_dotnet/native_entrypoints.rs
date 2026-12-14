@@ -180,3 +180,45 @@ fn static_removals_require_an_active_unconditional_item_and_respect_later_additi
         ]
     );
 }
+
+#[test]
+fn directory_build_imports_respect_sdk_order_and_later_settings() {
+    let report = static_plan(
+        "sdk-import-order",
+        &[
+            "plan",
+            "dotnet",
+            "--changed-file",
+            "Props.cs",
+            "--changed-file",
+            "Targets.cs",
+            "--changed-file",
+            "implicit/Local.cs",
+            "--changed-file",
+            "maybe/Local.cs",
+        ],
+    );
+    let selected = report["selected_tests"].as_array().unwrap();
+    let targets: Vec<_> = selected
+        .iter()
+        .map(|file| {
+            let owners: Vec<_> = file["targets"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|t| t["config"].as_str().unwrap())
+                .collect();
+            (file["test_file"].as_str().unwrap(), owners)
+        })
+        .collect();
+    let both = vec!["implicit/Early.csproj", "maybe/Conditional.csproj"];
+    assert_eq!(
+        targets,
+        [
+            ("Props.cs", both.clone()),
+            ("Targets.cs", both),
+            ("maybe/Local.cs", vec!["maybe/Conditional.csproj"]),
+        ],
+        "{report}"
+    );
+}

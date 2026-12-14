@@ -2,7 +2,7 @@
 // Only paths supplied to an exported loader need cross-file binding resolution.
 pub(crate) fn injected_dependencies<'a>(
     inputs: impl Iterator<Item = (&'a Path, &'a TsFileFacts)> + Clone,
-    module: impl Fn(&Path, &str) -> Option<PathBuf>,
+    module: impl Fn(&Path, &str, ImportKind) -> Option<PathBuf>,
     resolve: impl Fn(&Path, &str) -> Option<PathBuf>,
 ) -> Vec<(PathBuf, PathBuf)> {
     use crate::codebase::dependencies::extract::CallTargetIdentity;
@@ -62,7 +62,10 @@ pub(crate) fn injected_dependencies<'a>(
 
 type LoaderFiles<'a> = HashMap<&'a Path, &'a TsFileFacts>;
 
-fn loader_import<'a>(facts: &'a TsFileFacts, name: &'a str) -> Option<(&'a str, &'a str)> {
+fn loader_import<'a>(
+    facts: &'a TsFileFacts,
+    name: &'a str,
+) -> Option<(&'a str, &'a str, ImportKind)> {
     use crate::codebase::dependencies::extract::ImportedBindingKind;
     let (head, member) = name.split_once('.').unwrap_or((name, ""));
     let binding = facts
@@ -74,7 +77,7 @@ fn loader_import<'a>(facts: &'a TsFileFacts, name: &'a str) -> Option<(&'a str, 
         _ if member.is_empty() => &binding.imported,
         _ => return None,
     };
-    Some((&binding.specifier, export))
+    Some((&binding.specifier, export, ImportKind::Static))
 }
 
 enum LoaderRole {
@@ -86,24 +89,24 @@ enum LoaderRole {
 // visit a (module, export) pair only once, even through a barrel cycle.
 fn loader_providers<'a>(
     files: &LoaderFiles<'a>,
-    module: &impl Fn(&Path, &str) -> Option<PathBuf>,
+    module: &impl Fn(&Path, &str, ImportKind) -> Option<PathBuf>,
     path: &'a Path,
     name: &'a str,
     role: LoaderRole,
 ) -> Vec<(&'a Path, &'a str)> {
-    let Some((source, export)) = loader_import(files[path], name) else {
+    let Some((source, export, kind)) = loader_import(files[path], name) else {
         return Vec::new();
     };
     // None requests the whole CommonJS value. Some("default") requests
     // its literal property, as in require("./reader").default.
     let esm = |key: &'a str| (key != "default" && !key.is_empty()).then_some(key);
-    let mut pending = vec![(path, source, esm(export))];
+    let mut pending = vec![(path, source, esm(export), kind)];
     let mut seen = HashSet::new();
     let mut providers = Vec::new();
     let mut opaque = Vec::new();
-    while let Some((from, source, request)) = pending.pop() {
+    while let Some((from, source, request, kind)) = pending.pop() {
         let name = request.unwrap_or("default");
-        let Some(target) = module(from, source) else {
+        let Some(target) = module(from, source, kind) else {
             continue;
         };
         let Some((&file, &facts)) = files.get_key_value(target.as_path()) else {
@@ -114,9 +117,9 @@ fn loader_providers<'a>(
         }
         if let Some(item) = facts.exported_bindings.iter().find(|e| e.exported == name) {
             if let Some(source) = &item.specifier {
-                pending.push((file, source, esm(&item.local)));
-            } else if let Some((source, imported)) = loader_import(facts, &item.local) {
-                pending.push((file, source, esm(imported)));
+                pending.push((file, source, esm(&item.local), ImportKind::Static));
+            } else if let Some((source, imported, kind)) = loader_import(facts, &item.local) {
+                pending.push((file, source, esm(imported), kind));
             } else {
                 providers.push((file, item.local.as_str()));
             }
@@ -135,13 +138,13 @@ fn loader_providers<'a>(
                 } else {
                     member.as_deref()
                 };
-                pending.push((file, source, next));
+                pending.push((file, source, next, ImportKind::Require));
             } else if matches!(role, LoaderRole::Callback) {
                 opaque.push((file, name));
             }
         } else {
             for source in &facts.star_reexport_specifiers {
-                pending.push((file, source, request));
+                pending.push((file, source, request, ImportKind::Static));
             }
         }
     }
@@ -164,7 +167,7 @@ fn project_injected_paths(
         parsed
             .iter()
             .map(|(path, facts, _)| (path.as_path(), *facts)),
-        |path, source| match pass.targets.get(path)?.get_for_kind(source, ImportKind::Static)? {
+        |path, source, kind| match pass.targets.get(path)?.get_for_kind(source, kind)? {
             ImportTarget::File(file) => Some(file.clone()),
             _ => None,
         },

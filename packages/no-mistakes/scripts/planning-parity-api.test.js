@@ -164,3 +164,32 @@ test(
     }
   },
 );
+
+test(
+  "Swift extension helpers keep their selection paths and target",
+  { skip: !compiled },
+  async () => {
+    const { testsPlan } = require("../index.js");
+    const helpers = ["Factories", "ClassFactory", "Values"];
+    const names = [...helpers, "Annotated", "Qualified", "Unknown", "Parsing", "Mixed"];
+    const changedFiles = names.map((name) => `clock/Tests/QuartzChecks/${name}.swift`);
+    const plan = await testsPlan({
+      root: join(repository, "fixtures/test-plan/native-support-methods"),
+      framework: "swift",
+      changedFiles,
+    });
+    for (const [index, file] of changedFiles.entries()) {
+      const selected = plan.selectedTests.find(({ testFile }) => testFile === file);
+      assert.ok(selected, file);
+      assert.equal(selected.kind, helpers.includes(names[index]) ? "support" : undefined, file);
+      assert.ok(
+        selected.reasons.some(({ path }) => path.length === 1 && path[0] === file),
+        file,
+      );
+      assert.deepEqual(
+        selected.targets.map(({ project }) => project),
+        ["QuartzChecks"],
+      );
+    }
+  },
+);

@@ -1,0 +1,3 @@
+extension Legacy {
+    func testEmpty() -> () {}
+}

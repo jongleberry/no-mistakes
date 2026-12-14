@@ -441,12 +441,27 @@ fn swift_marks_dependency_support_without_losing_xctest_suite_or_test_functions(
 }
 
 #[test]
-fn swift_extension_and_dotnet_sta_method_are_not_support_files() {
+fn native_support_requires_a_complete_parse_without_possible_tests() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/native-support-methods");
-    for (framework, changed) in [
-        ("swift", "clock/Tests/QuartzChecks/Parsing.swift"),
-        ("dotnet", "checks/Clipboard.cs"),
+    for (framework, changed, support) in [
+        ("swift", "clock/Tests/QuartzChecks/Parsing.swift", false),
+        ("swift", "clock/Tests/QuartzChecks/Annotated.swift", false),
+        ("swift", "clock/Tests/QuartzChecks/Qualified.swift", false),
+        ("swift", "clock/Tests/QuartzChecks/Mixed.swift", false),
+        ("swift", "clock/Tests/QuartzChecks/Unknown.swift", false),
+        (
+            "swift",
+            "clock/Tests/QuartzChecks/ExplicitVoid.swift",
+            false,
+        ),
+        ("swift", "clock/Tests/QuartzChecks/EmptyTuple.swift", false),
+        ("swift", "clock/Tests/QuartzChecks/Incomplete.swift", false),
+        ("swift", "clock/Tests/QuartzChecks/Factories.swift", true),
+        ("swift", "clock/Tests/QuartzChecks/ClassFactory.swift", true),
+        ("swift", "clock/Tests/QuartzChecks/Values.swift", true),
+        ("dotnet", "checks/Clipboard.cs", false),
+        ("dotnet", "checks/Incomplete.cs", false),
     ] {
         let output = run(&[
             "tests",
@@ -456,14 +471,9 @@ fn swift_extension_and_dotnet_sta_method_are_not_support_files() {
             root.to_str().unwrap(),
             "--changed-file",
             changed,
-            "--format",
-            "json",
+            "--json",
         ]);
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        assert!(output.status.success(), "{output:?}");
         let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
         let test = json["selected_tests"]
             .as_array()
@@ -471,6 +481,10 @@ fn swift_extension_and_dotnet_sta_method_are_not_support_files() {
             .iter()
             .find(|test| test["test_file"] == changed)
             .unwrap();
-        assert!(test.get("kind").is_none(), "{test}");
+        assert_eq!(
+            test.get("kind").and_then(|k| k.as_str()),
+            support.then_some("support"),
+            "{test}"
+        );
     }
 }

@@ -99,8 +99,62 @@ fn possible_extension_test(node: Node<'_>, source: &str) -> bool {
         return false;
     }
     let mut cursor = node.walk();
-    let has_parameters = node
-        .named_children(&mut cursor)
-        .any(|child| child.kind() == "parameter");
-    !has_parameters
+    // Swift's grammar also exposes class as a bare token and can label
+    // the result type as another name. Inspect direct children after ->.
+    let mut result = false;
+    for child in node.children(&mut cursor) {
+        match child.kind() {
+            "parameter" | "class" | "static" => return false,
+            "modifiers" if type_method(child, source) => return false,
+            "->" => result = true,
+            _ if result && clearly_non_void(child, source) => return false,
+            _ => {}
+        }
+    }
+    true
+}
+
+fn type_method(node: Node<'_>, source: &str) -> bool {
+    let mut cursor = node.walk();
+    let mut modifiers = node.named_children(&mut cursor);
+    modifiers.any(|modifier| {
+        modifier.kind() == "property_modifier"
+            && matches!(&source[modifier.byte_range()], "static" | "class")
+    })
+}
+
+fn clearly_non_void(ty: Node<'_>, source: &str) -> bool {
+    match ty.kind() {
+        "array_type" | "dictionary_type" | "optional_type" | "!" | "function_type" | "metatype"
+        | "existential_type" => true,
+        "tuple_type" => {
+            let mut cursor = ty.walk();
+            let mut elements = ty.children_by_field_name("element", &mut cursor);
+            elements.nth(1).is_some()
+        }
+        // An arbitrary local name can be a typealias for Void.
+        "user_type" => {
+            let name = &source[ty.byte_range()];
+            name.ends_with(".Type")
+                || matches!(
+                    name.strip_prefix("Swift.").unwrap_or(name),
+                    "String"
+                        | "Character"
+                        | "Bool"
+                        | "Int"
+                        | "UInt"
+                        | "Double"
+                        | "Float"
+                        | "Int8"
+                        | "Int16"
+                        | "Int32"
+                        | "Int64"
+                        | "UInt8"
+                        | "UInt16"
+                        | "UInt32"
+                        | "UInt64"
+                )
+        }
+        _ => false,
+    }
 }

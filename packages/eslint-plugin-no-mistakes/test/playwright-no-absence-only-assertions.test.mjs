@@ -86,3 +86,11 @@ it("matches Oxlint findings on the saved absence-only fixture", () => {
     eslint.map(({ line, message }) => [line, message]),
   );
 });
+
+it("recognizes computed keys, unreassigned let aliases, and optional expect modifiers", () => {
+  const validPath = `${rule}/computed-alias-optional-valid.spec.ts`;
+  const invalidPath = `${rule}/computed-alias-optional-invalid.spec.ts`;
+  expect(pluginFindings(fixture(validPath), rule, undefined, validPath)).toEqual([]);
+  const messages = pluginFindings(fixture(invalidPath), rule, undefined, invalidPath);
+  expect(messages).toHaveLength(1);
+});

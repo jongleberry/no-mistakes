@@ -1,0 +1,7 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [removed.sql, resumed.sql, z-multi.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+unanalyzable: error

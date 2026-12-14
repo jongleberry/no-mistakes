@@ -120,7 +120,7 @@ pub struct SchemaState {
     comment_schema_start: BTreeMap<String, usize>,
     /// Unreplayed COMMENT targets by stored name and possible schema, with last replay step.
     #[serde(skip)]
-    comment_targets: BTreeMap<String, BTreeMap<String, usize>>,
+    comment_targets: BTreeMap<String, BTreeMap<String, model::CommentTarget>>,
     #[serde(default, skip_serializing_if = "is_zero")]
     enum_label_only_gaps: usize,
     #[serde(default, skip_serializing_if = "is_zero")]

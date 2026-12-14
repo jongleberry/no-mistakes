@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS public.items;
+DROP TABLE IF EXISTS public.items CASCADE;

@@ -105,6 +105,12 @@ pub struct OpaqueSchemaStatement {
     pub(crate) preserves_namespace: bool,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct CommentTarget {
+    pub last: usize,
+    pub qualified: Option<usize>,
+}
+
 impl OpaqueSchemaStatement {
     pub(super) fn comments_only(&self) -> bool {
         use SchemaCoverageCategory::{ColumnComments, TableComments};

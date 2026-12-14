@@ -21,8 +21,8 @@ pub(in crate::schema_state::replay) fn drop_table(
             None => dropped_possible_schema(state, table)
                 .or_else(|| unambiguous_persistent_schema(state, &table.name).map(str::to_owned)),
         };
-        let target_may_exist = !is_proven_absent(state, table)
-            && (state.has_relation_opacity() || resolve::may_drop_commented_table(state, table));
+        let target_may_exist = (state.has_relation_opacity() && !is_proven_absent(state, table))
+            || resolve::may_drop_commented_table(state, table);
         if table.schema.as_deref() == Some("pg_temp") {
             if let Some(targets) = state
                 .comment_targets

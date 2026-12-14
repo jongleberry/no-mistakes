@@ -28,13 +28,18 @@ impl<'a> KeyVisitor<'a, '_> {
                     self.escape(self.bindings.member(&member.object, literal));
                 }
             }
-            if string_literal(&member.expression).is_some()
-                || self
-                    .loaders
-                    .origin(self.bindings.semantic, &member.object)
-                    .is_some()
-            {
+            if string_literal(&member.expression).is_some() {
                 self.with_member_object(&member.object, |visitor| {
+                    walk::walk_computed_member_expression(visitor, member);
+                });
+                return;
+            }
+            if self
+                .loaders
+                .origin(self.bindings.semantic, &member.object)
+                .is_some()
+            {
+                self.with_loader_member_object(&member.object, |visitor| {
                     walk::walk_computed_member_expression(visitor, member);
                 });
                 return;
@@ -84,6 +89,18 @@ impl<'a> KeyVisitor<'a, '_> {
             .replace(object.get_inner_expression().span());
         visit(self);
         self.member_object = outer;
+    }
+
+    pub(super) fn with_loader_member_object(
+        &mut self,
+        object: &Expression<'a>,
+        visit: impl FnOnce(&mut Self),
+    ) {
+        let outer = self
+            .loader_member_object
+            .replace(object.get_inner_expression().span());
+        visit(self);
+        self.loader_member_object = outer;
     }
 
     pub(super) fn escape_namespace(&mut self, identifier: &IdentifierReference<'a>) {

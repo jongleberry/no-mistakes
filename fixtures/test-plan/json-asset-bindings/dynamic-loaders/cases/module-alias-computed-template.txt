@@ -1,0 +1,6 @@
+import { expect, test } from 'vitest';
+import * as captions from 'module';
+
+test('retains a local module path-alias computed template member', () => {
+  expect(captions[`caption`]('kiln.banner')).toBe('Old banner');
+});

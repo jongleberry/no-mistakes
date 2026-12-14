@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import * as captions from 'module';
+
+test('retains a local module path-alias namespace destructuring', () => {
+  const { caption: read } = captions;
+  expect(read('kiln.banner')).toBe('Old banner');
+});

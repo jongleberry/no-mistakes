@@ -189,6 +189,60 @@ fn json_asset_dynamic_import_and_loader_cases_compare_ordinary_and_filtered_plan
 }
 
 #[test]
+fn json_asset_local_module_path_alias_preserves_namespace_escapes() {
+    for case in [
+        "cases/module-alias-namespace-var.txt",
+        "cases/module-alias-namespace-destructure.txt",
+        "cases/module-alias-computed-template.txt",
+    ] {
+        let fixture = gitignore_fixture::materialize_saved(DYNAMIC_FIXTURE);
+        let root = fixture.path();
+        for (source, target) in [
+            ("cases/module-alias-tsconfig.txt", "tsconfig.json"),
+            (case, "reader.test.ts"),
+        ] {
+            std::fs::copy(
+                no_mistakes_invocation::RepoPath::resolve_native_path(
+                    root,
+                    std::path::Path::new(source),
+                ),
+                no_mistakes_invocation::RepoPath::resolve_native_path(
+                    root,
+                    std::path::Path::new(target),
+                ),
+            )
+            .unwrap();
+        }
+        let enabled = plan(root, Some("vitest"), &["--diff", "phrases.diff"]);
+        let disabled = plan(
+            root,
+            Some("vitest"),
+            &[
+                "--config",
+                "disabled.no-mistakes.yml",
+                "--diff",
+                "phrases.diff",
+            ],
+        );
+        assert_eq!(
+            selected(&disabled),
+            json!(["display.test.ts", "reader.test.ts"]),
+            "{case}: ordinary plan must select both tests: {disabled:#}"
+        );
+        assert_eq!(
+            selected(&enabled),
+            selected(&disabled),
+            "{case}: local module alias must not drop reader.test.ts: {enabled:#}"
+        );
+        assert_fallback(
+            &enabled,
+            "phrases.json",
+            "untraceable catalog namespace in reader.test.ts",
+        );
+    }
+}
+
+#[test]
 fn json_asset_dynamic_loaders_keep_transitive_reader_tests_across_runners() {
     for case in [
         "cases/runner-computed-import.txt",

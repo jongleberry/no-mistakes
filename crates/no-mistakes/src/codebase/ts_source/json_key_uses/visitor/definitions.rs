@@ -53,7 +53,7 @@ impl<'a> KeyVisitor<'a, '_> {
                 if object_pattern_escapes_node_module(pattern) {
                     self.uses.dynamic_loader = true;
                 } else if matches!(init.get_inner_expression(), Expression::Identifier(_)) {
-                    self.with_member_object(init, |visitor| {
+                    self.with_loader_member_object(init, |visitor| {
                         walk::walk_variable_declarator(visitor, variable);
                     });
                     return;
@@ -88,7 +88,7 @@ impl<'a> KeyVisitor<'a, '_> {
         if origin == Some(LoaderOrigin::ModuleNamespace)
             && matches!(init.get_inner_expression(), Expression::Identifier(_))
         {
-            self.with_member_object(init, |visitor| {
+            self.with_loader_member_object(init, |visitor| {
                 walk::walk_variable_declarator(visitor, variable);
             });
             return true;

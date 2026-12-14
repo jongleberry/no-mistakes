@@ -32,6 +32,7 @@ pub(super) fn collect<'a>(
         accessor_initializer: None,
         direct_callee: None,
         member_object: None,
+        loader_member_object: None,
         captured_factory_call: None,
         captured_factory_member: None,
         uses: JsonKeyUses::default(),
@@ -50,6 +51,7 @@ struct KeyVisitor<'a, 's> {
     accessor_initializer: Option<Span>,
     direct_callee: Option<Span>,
     member_object: Option<Span>,
+    loader_member_object: Option<Span>,
     captured_factory_call: Option<Span>,
     captured_factory_member: Option<Span>,
     uses: JsonKeyUses,
@@ -107,7 +109,9 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
             self.escape_value(identifier);
         }
         if self.member_object != Some(identifier.span) {
-            self.uses.dynamic_loader |= origin == Some(LoaderOrigin::ModuleNamespace);
+            if self.loader_member_object != Some(identifier.span) {
+                self.uses.dynamic_loader |= origin == Some(LoaderOrigin::ModuleNamespace);
+            }
             self.escape_namespace(identifier);
         }
     }

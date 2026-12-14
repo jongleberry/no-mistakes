@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import * as captions from 'module';
+
+test('retains a local module path-alias namespace alias', () => {
+  const dict = captions;
+  expect(dict.caption('kiln.banner')).toBe('Old banner');
+});

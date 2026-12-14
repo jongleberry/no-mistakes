@@ -8,8 +8,8 @@ use std::sync::Arc;
 #[test]
 fn prepared_catalog_is_used_instead_of_loading_a_missing_file() {
     let root = fixture("columns");
-    let sql = root.join("sql/fail-kind.sql");
-    let schema = root.join("schema.json");
+    let sql = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "sql/fail-kind.sql");
+    let schema = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "schema.json");
     let sources = super::super::super::source_store_for_files(&[schema.clone(), sql.clone()]);
     let catalog = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
     let mut facts = crate::codebase::postgres::prepare_rule_sql_facts(&root, std::slice::from_ref(&sql), Arc::clone(&sources), &config_yaml("sqlInclude: [sql/**/*.sql]\nrelations: [{table: events, requireColumns: [account_id]}]\n"), &[RULE_ID]).unwrap();

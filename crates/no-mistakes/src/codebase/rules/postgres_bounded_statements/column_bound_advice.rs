@@ -19,7 +19,11 @@ pub(in crate::codebase::rules::postgres_bounded_statements) fn advise_unverified
         return;
     };
     let file = anchor.file();
-    let source = sources.read_source_path(&root.join(file)).ok();
+    let source = sources
+        .read_source_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            root, file,
+        ))
+        .ok();
     bodies::advise(
         facts,
         options,

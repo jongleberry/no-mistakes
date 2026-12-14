@@ -107,8 +107,12 @@ pub(crate) fn check_with_graph(
             sources,
             resolution.map(|projection| projection as &dyn import_resolution::FragmentResolver),
         );
-        next.findings
-            .retain(|finding| filter.is_match(&root.join(&finding.file)));
+        next.findings.retain(|finding| {
+            filter.is_match(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                &root,
+                &finding.file,
+            ))
+        });
         next.gaps
             .retain(|gap| gap.file.as_ref().is_none_or(|file| filter.is_match(file)));
         findings.extend(next.findings);

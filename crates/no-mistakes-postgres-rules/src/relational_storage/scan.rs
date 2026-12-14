@@ -10,7 +10,7 @@ use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
-    let path = path.replace('\\', "/");
+    let path = no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(path));
     let (raw, unresolved) = raw_columns(compiled, catalog);
     let shaped = shaped_aliases(compiled, catalog, &raw);
     let audit_aliases = [

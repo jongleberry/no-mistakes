@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn missing_prepared_inputs_fail_while_cached_parser_errors_remain_authoritative() {
     let (cfg, files, sources, mut facts) = prepared(load(".no-mistakes.low-ignore.yml"));
-    let path = root().join("src/query.ts");
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(&root(), "src/query.ts");
     let file = facts.ts.remove(&path).unwrap();
     let missing =
         check_with_files_sources_and_facts(&root(), &cfg, &files, &sources, &facts).unwrap_err();
@@ -81,7 +81,7 @@ fn mixed_invalid_sql_abstains_and_unavailable_max_statements_fall_back_to_litera
 #[test]
 fn stale_application_override_cannot_outlive_its_prepared_owner() {
     let (_, _, sources, mut facts) = prepared(load(".no-mistakes.low-ignore.yml"));
-    let path = root().join("src/query.ts");
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(&root(), "src/query.ts");
     let source = sources.read_path(&path).unwrap();
     let helper_call = source.find("query(build())").unwrap() as u32;
     let file = std::sync::Arc::get_mut(facts.ts.get_mut(&path).unwrap()).unwrap();

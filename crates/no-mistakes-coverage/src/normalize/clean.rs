@@ -24,9 +24,13 @@ impl CleanedPath {
     }
 }
 
+fn is_sep(byte: u8) -> bool {
+    matches!(byte, b'/' | b'\\')
+}
+
 fn clean_segments(rest: &str, allow_pop_at_root: bool) -> Result<Vec<&str>, PathNormalizeError> {
     let mut stack = Vec::new();
-    for seg in rest.split('/') {
+    for seg in rest.split(['/', '\\']) {
         match seg {
             "" | "." => {}
             ".." => {
@@ -41,35 +45,38 @@ fn clean_segments(rest: &str, allow_pop_at_root: bool) -> Result<Vec<&str>, Path
 }
 
 pub(super) fn clean_path(raw: &str) -> Result<CleanedPath, PathNormalizeError> {
-    let slashed = raw.replace('\\', "/");
-    let bytes = slashed.as_bytes();
+    let bytes = raw.as_bytes();
 
-    if slashed.starts_with("//") && !slashed.starts_with("///") {
-        return clean_unc_path(&slashed[2..]);
+    if bytes.len() >= 2
+        && is_sep(bytes[0])
+        && is_sep(bytes[1])
+        && !bytes.get(2).is_some_and(|&b| is_sep(b))
+    {
+        return clean_unc_path(&raw[2..]);
     }
 
     if bytes.len() >= 2
         && bytes[0].is_ascii_alphabetic()
         && bytes[1] == b':'
-        && (bytes.len() == 2 || bytes[2] == b'/')
+        && (bytes.len() == 2 || is_sep(bytes[2]))
     {
         let drive_char = bytes[0].to_ascii_uppercase() as char;
-        let segs = clean_segments(&slashed[2..], true)?;
+        let segs = clean_segments(&raw[2..], true)?;
         return Ok(CleanedPath {
             kind: PathKind::WindowsDrive(bytes[0].to_ascii_lowercase()),
             text: format!("{drive_char}:/{}", segs.join("/")),
         });
     }
 
-    if slashed.starts_with('/') {
-        let segs = clean_segments(&slashed, true)?;
+    if bytes.first().is_some_and(|&b| is_sep(b)) {
+        let segs = clean_segments(raw, true)?;
         return Ok(CleanedPath {
             kind: PathKind::PosixAbs,
             text: format!("/{}", segs.join("/")),
         });
     }
 
-    let segs = clean_segments(&slashed, false)?;
+    let segs = clean_segments(raw, false)?;
     Ok(CleanedPath {
         kind: PathKind::Relative,
         text: segs.join("/"),
@@ -77,10 +84,10 @@ pub(super) fn clean_path(raw: &str) -> Result<CleanedPath, PathNormalizeError> {
 }
 
 fn clean_unc_path(after_slashes: &str) -> Result<CleanedPath, PathNormalizeError> {
-    let Some((server, rest)) = after_slashes.split_once('/') else {
+    let Some((server, rest)) = after_slashes.split_once(['/', '\\']) else {
         return Err(PathNormalizeError::Empty);
     };
-    let (share, tail) = rest.split_once('/').unwrap_or((rest, ""));
+    let (share, tail) = rest.split_once(['/', '\\']).unwrap_or((rest, ""));
     if server.is_empty() || share.is_empty() {
         return Err(PathNormalizeError::Empty);
     }

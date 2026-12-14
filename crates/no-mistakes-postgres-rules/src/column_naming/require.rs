@@ -52,7 +52,7 @@ pub(super) fn stale_exempt(
     let Some(require) = &compiled.require else {
         return Vec::new();
     };
-    let path = path.replace('\\', "/");
+    let path = no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(path));
     require
         .exempt
         .iter()

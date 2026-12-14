@@ -64,7 +64,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                     let selected = globs.as_ref().is_ok_and(|globs| {
                         crate::codebase::postgres::matches_sql_include(
                             root,
-                            &root.join(&entry.path),
+                            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &entry.path),
                             globs,
                         )
                     });

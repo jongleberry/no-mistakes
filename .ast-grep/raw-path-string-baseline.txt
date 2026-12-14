@@ -1,20 +1,2 @@
 # Shrink-only baseline for no-raw-path-string-outside-platform-crate (#5824).
 # Each entry is `<repo-relative-path> <count>`; entries and counts can only shrink.
-crates/no-mistakes-coverage/src/normalize/clean.rs 1
-crates/no-mistakes-postgres-rules/src/column_naming/require.rs 1
-crates/no-mistakes-postgres-rules/src/relational_storage/scan.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/bodies.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/column_bound_advice.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/scan/groups.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids/fingerprint.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_no_add_column.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_no_generated_column_writes/catalog/live.rs 4
-crates/no-mistakes/src/codebase/rules/postgres_no_offset/effort_tests/helper_recovery.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_no_offset/effort_tests/line_endings.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_no_offset/effort_tests/prepared_contracts.rs 2
-crates/no-mistakes/src/codebase/rules/postgres_no_transformed_uuid_predicates/groups.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests/catalog.rs 2
-crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests/mod.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests/options.rs 2
-crates/no-mistakes/src/codebase/rules/postgres_sql_cross_file.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_sql_fragment_escape/mod.rs 1

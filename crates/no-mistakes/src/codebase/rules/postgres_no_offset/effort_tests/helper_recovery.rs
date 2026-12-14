@@ -20,7 +20,12 @@ fn verdicts_and_advisories_preserve_low_demand_and_call_spans() {
             .filter(|record| record.advisory)
             .collect::<Vec<_>>();
         assert_eq!(residuals.len(), 2, "{records:#?}");
-        let source = sources.read_path(&root().join("src/query.ts")).unwrap();
+        let source = sources
+            .read_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                &root(),
+                "src/query.ts",
+            ))
+            .unwrap();
         let residual_sql = residuals
             .iter()
             .map(|record| &source[record.span.0 as usize..record.span.1 as usize])

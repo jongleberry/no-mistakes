@@ -94,6 +94,11 @@ pub(crate) fn check_application(
     let compiled = compile(rule_id, &opts)?;
     let filter = super::path_filter::RulePathFilter::new(root, config, application)?;
     let mut next = visit(root, &compiled, graph, facts)?;
-    next.retain(|finding| filter.is_match(&root.join(&finding.file)));
+    next.retain(|finding| {
+        filter.is_match(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            root,
+            &finding.file,
+        ))
+    });
     Ok(next)
 }

@@ -15,7 +15,7 @@ pub(super) fn scan(
     let Some(pattern) = &opts.fingerprint_name_pattern else {
         return Vec::new();
     };
-    let path = path.replace('\\', "/");
+    let path = no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(path));
     let mut findings = Vec::new();
     for table in catalog.tables() {
         for column in &table.columns {

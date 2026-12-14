@@ -81,7 +81,7 @@ pub(super) fn finish(
             let finding = &located.finding;
             let source = no_mistakes_rule_kernel::source_access::read_language_source(
                 sources,
-                &root.join(&finding.file),
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, &finding.file),
             );
             let prefix = format!("{}:{}: ", finding.file, finding.line);
             advise(

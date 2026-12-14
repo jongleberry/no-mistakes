@@ -138,8 +138,8 @@ pub(super) fn ordered_schema<'a>(schema: &[&'a SqlSchemaFileFacts]) -> Vec<&'a S
     let mut ordered = schema.to_vec();
     ordered.sort_by(|left, right| {
         crate::codebase::postgres::cmp_sql_rel(
-            &left.path.to_string_lossy().replace('\\', "/"),
-            &right.path.to_string_lossy().replace('\\', "/"),
+            &no_mistakes_invocation::RepoPath::slash_portable_cow(&left.path),
+            &no_mistakes_invocation::RepoPath::slash_portable_cow(&right.path),
         )
     });
     ordered

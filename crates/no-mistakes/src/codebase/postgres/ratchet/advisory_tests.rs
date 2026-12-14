@@ -114,7 +114,14 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
     assert!(line_digest(&py_path, &facts, 2, Some((15, 25))).is_some());
     assert!(line_digest(&py_path, &facts, 2, Some((100, 120))).is_none());
 
-    assert!(advisory_digest(&root, &facts, &verdict).is_some());
+    let expected_digest = advisory_digest(&root, &facts, &verdict);
+    assert!(expected_digest.is_some());
+    let mut backslash_verdict = verdict.clone();
+    backslash_verdict.file = r"src\query.ts".to_string();
+    assert_eq!(
+        advisory_digest(&root, &facts, &backslash_verdict),
+        expected_digest
+    );
     let mut overlap_verdict = verdict.clone();
     overlap_verdict.span = (15, 25);
     assert!(advisory_digest(&root, &facts, &overlap_verdict).is_some());

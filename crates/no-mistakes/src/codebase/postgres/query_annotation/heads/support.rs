@@ -4,7 +4,14 @@ use crate::codebase::postgres::EmbeddedSqlOptions;
 use crate::codebase::ts_source::facts::{
     collect_file_facts_from_program, TsFactContext, TsFactPlan, TsFileFacts,
 };
+use no_mistakes_invocation::RepoPath;
 use std::path::PathBuf;
+
+fn fixture_path(dir: &str, name: &str) -> PathBuf {
+    let root = crate::test_support::rule_fixture_root("postgres-require-query-annotation");
+    let dir_path = RepoPath::resolve_os_path(&root, dir);
+    RepoPath::resolve_os_path(&dir_path, name)
+}
 pub(super) fn fixture(name: &str) -> (String, TsFileFacts, AnnotationHeads) {
     fixture_with_append_candidates(name, false)
 }
@@ -36,10 +43,7 @@ fn fixture_in(
     append_candidates: bool,
     collect_helper_heads: bool,
 ) -> (String, TsFileFacts, AnnotationHeads) {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-require-query-annotation/fixture")
-        .join(dir)
-        .join(name);
+    let path = fixture_path(dir, name);
     let source = std::fs::read_to_string(&path).unwrap();
     let (ts, heads) = crate::ast::with_program(&path, &source, |program, _| {
         let ts = collect_file_facts_from_program(
@@ -76,9 +80,7 @@ fn fixture_in(
     (source, ts, heads)
 }
 pub(super) fn recollect(name: &str, ts: &TsFileFacts) -> AnnotationHeads {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-require-query-annotation/fixture/low-heads")
-        .join(name);
+    let path = fixture_path("low-heads", name);
     let source = std::fs::read_to_string(&path).unwrap();
     crate::ast::with_program(&path, &source, |program, _| {
         collect_with_helpers(

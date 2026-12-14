@@ -198,6 +198,12 @@ fn low_display_locations_require_the_exact_rule_local_application() {
     // The preceding other-rule application makes the low scan global index 1,
     // while its public verdict application index remains rule-local index 0.
     assert_eq!(facts.prepared_low_sql_display_line(&root, &low), Some(3));
+    let mut backslash_low = low.clone();
+    backslash_low.file = r"src\mixed.mts".into();
+    assert_eq!(
+        facts.prepared_low_sql_display_line(&root, &backslash_low),
+        Some(3)
+    );
     assert_eq!(facts.prepared_low_sql_display_line(&root, &max), None);
     let mut wrong = low.clone();
     wrong.rule = "postgres-no-unbounded-sql-identifier".into();

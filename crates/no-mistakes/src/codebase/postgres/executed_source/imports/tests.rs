@@ -50,4 +50,18 @@ fn supplied_node_next_imports_prefer_source_and_support_commonjs() {
         resolve_supplied_relative(from, "./helper.js", &literal_and_jsx),
         Some(PathBuf::from("src/helper.js"))
     );
+    let nested = [
+        PathBuf::from("src/dir/index.mts"),
+        PathBuf::from("shared/util.ts"),
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(
+        resolve_supplied_relative(from, "./dir", &nested),
+        Some(PathBuf::from("src/dir/index.mts"))
+    );
+    assert_eq!(
+        resolve_supplied_relative(from, "../shared/util", &nested),
+        Some(PathBuf::from("shared/util.ts"))
+    );
 }

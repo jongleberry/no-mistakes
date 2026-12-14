@@ -6,6 +6,7 @@ use crate::codebase::ts_source::facts::{
     collect_file_facts_from_program, TsFactContext, TsFactPlan,
 };
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -14,7 +15,10 @@ pub(super) fn resolve_supplied_relative(
     specifier: &str,
     supplied: &crate::fx::PathSet,
 ) -> Option<PathBuf> {
-    let base = crate::codebase::ts_resolver::normalize_path(&from.parent()?.join(specifier));
+    let base = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        from.parent()?,
+        specifier,
+    ));
     if let Some(extension) = base.extension().and_then(|value| value.to_str()) {
         let source_extensions: &[&str] = match extension {
             "js" => &["ts", "tsx"],
@@ -36,18 +40,19 @@ pub(super) fn resolve_supplied_relative(
             .then(|| base.with_extension("jsx"))
             .filter(|path| supplied.contains(path));
     }
-    let path = base.to_string_lossy();
     if supplied.contains(&base) {
         return Some(base);
     }
     for extension in [".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".cjs", ".cts"] {
-        let candidate = PathBuf::from(format!("{path}{extension}"));
+        let mut candidate = base.as_os_str().to_os_string();
+        candidate.push(extension);
+        let candidate = PathBuf::from(candidate);
         if supplied.contains(&candidate) {
             return Some(candidate);
         }
     }
     for extension in [".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".cjs", ".cts"] {
-        let candidate = base.join(format!("index{extension}"));
+        let candidate = RepoPath::resolve_os_path(&base, &format!("index{extension}"));
         if supplied.contains(&candidate) {
             return Some(candidate);
         }

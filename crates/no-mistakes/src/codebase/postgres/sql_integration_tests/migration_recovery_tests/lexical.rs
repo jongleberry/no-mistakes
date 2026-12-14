@@ -2,12 +2,14 @@ use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };
 use crate::codebase::postgres::extract_sql_statement_facts;
-use std::path::PathBuf;
+use no_mistakes_invocation::RepoPath;
 
 #[test]
 fn lexical_body_failures_share_canonical_records_without_duplicate_projection_sites() {
-    let path = crate::codebase::ts_resolver::normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-ddl-unanalyzable/fixture/procedural/migrations/lexical-command-error.sql"));
+    let path = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        &crate::test_support::rule_fixture_root("postgres-ddl-unanalyzable"),
+        "procedural/migrations/lexical-command-error.sql",
+    ));
     let source = std::fs::read_to_string(&path).unwrap();
     let parsed =
         crate::codebase::postgres::parse::parse_postgres_sql_with_function_sources(&source);
@@ -80,8 +82,10 @@ fn lexical_body_failures_share_canonical_records_without_duplicate_projection_si
 
 #[test]
 fn recursive_heads_preserve_canonical_failures_and_valid_sibling_asts() {
-    let path = crate::test_support::rule_fixture_root("postgres-ddl-unanalyzable")
-        .join("recursive-heads/migrations/001.sql");
+    let path = RepoPath::resolve_os_path(
+        &crate::test_support::rule_fixture_root("postgres-ddl-unanalyzable"),
+        "recursive-heads/migrations/001.sql",
+    );
     let source = std::fs::read_to_string(path).unwrap();
     let parsed =
         crate::codebase::postgres::parse::parse_postgres_sql_with_function_sources(&source);

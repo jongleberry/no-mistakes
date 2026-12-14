@@ -1,5 +1,6 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::SqlObligationVerdict;
+use no_mistakes_invocation::RepoPath;
 use std::path::Path;
 
 impl CheckFactMap {
@@ -12,7 +13,10 @@ impl CheckFactMap {
         verdict: &SqlObligationVerdict,
     ) -> Option<usize> {
         let application = verdict.application.as_ref()?;
-        let path = crate::codebase::ts_resolver::normalize_path(&root.join(&verdict.file));
+        let path = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+            root,
+            &verdict.file,
+        ));
         let syntax = &self.ts.get(&path)?.postgres().sql_identifier_syntax;
         if !syntax
             .low_applications

@@ -708,6 +708,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "factories.test.ts",
           "import": "fast",
+          "line": 412,
+          "message": "live repository scan: `fast` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await fast(\"**/*.txt\", { cwd: literalRoot, ignore: [\"./live/\"] });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "fast",
           "line": 61,
           "message": "live repository scan: `fast` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",
@@ -937,6 +946,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "live repository scan: `globby` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await globby(\"other*/*.txt\", { cwd: nestedRoot, gitignore: true, deep: 3 });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "globby",
+          "line": 409,
+          "message": "live repository scan: `globby` enumerates an absolute path outside any fixtures directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await globby([\"/sample/src/*.txt\", \"other*/*.txt\"], { cwd: literalRoot, gitignore: true, deep: 1 });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "globby",
+          "line": 410,
+          "message": "live repository scan: `globby` enumerates an absolute path outside any fixtures directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await globby([\"other*/*.txt\", \"/sample/src/*.txt\"], { cwd: literalRoot, gitignore: true, followSymbolicLinks: false });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "globby",
+          "line": 415,
+          "message": "live repository scan: `globby` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await globby(\"**/*.txt\", { cwd: literalRoot, ignore: [\"live/\"], expandDirectories: false });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "globby",
+          "line": 416,
+          "message": "live repository scan: `globby` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await globby(\"**/*.txt\", { cwd: literalRoot, ignore: [\"live/\"], gitignore: true });",
           "target": "live repository scan"
         },
         {

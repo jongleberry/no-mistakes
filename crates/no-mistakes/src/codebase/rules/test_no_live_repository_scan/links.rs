@@ -166,10 +166,14 @@ impl Scope {
                 false,
             );
         }
+        let classify = || super::provenance::classify_scan(origin, site, dirs, root);
         match origin.map(|path| self.links.exposure(&site.file, path, site, facts, None)) {
             Some(Exposure::Live) => (Verdict::Live("a glob that can follow a symlink outside the temporary directory"), false),
-            Some(Exposure::Possible) => (Verdict::Unresolved("globby versions differ on whether ignore-file discovery follows this directory link"), false),
-            _ => (super::provenance::classify_scan(origin, site, dirs, root), true),
+            Some(Exposure::Possible) => match classify() {
+                live @ Verdict::Live(_) => (live, false),
+                _ => (Verdict::Unresolved("globby versions differ on whether ignore-file discovery follows this directory link"), false),
+            },
+            _ => (classify(), true),
         }
     }
 }

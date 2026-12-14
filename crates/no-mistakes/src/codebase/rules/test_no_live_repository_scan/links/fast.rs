@@ -8,6 +8,7 @@ pub(super) struct Fast {
     pub(super) bypass: bool,
     deep: Option<f64>,
     ignored: Vec<Vec<String>>,
+    expanded: Vec<Vec<String>>,
     discovery: Vec<Vec<String>>,
     exclusions: Vec<Vec<String>>,
 }
@@ -24,10 +25,22 @@ impl Fast {
         if let Some(ArgumentValue::Scalar(Value::Number(depth))) = map.get("deep") {
             walk.deep = depth.as_f64();
         }
+        let expand = globby
+            && matches!(
+                map.get("expandDirectories"),
+                None | Some(ArgumentValue::Scalar(Value::Bool(true)))
+                    | Some(ArgumentValue::Object(_) | ArgumentValue::Array(_))
+            );
         if let Some(ArgumentValue::Array(ignored)) = map.get("ignore") {
             for item in ignored {
                 if let ArgumentValue::Scalar(Value::String(text)) = item {
                     walk.ignored.extend(exclusion(text));
+                    // Globby expands directory ignores for the result scan
+                    // only. Its ignore-file search receives the raw strings.
+                    if expand {
+                        walk.expanded
+                            .extend(text.strip_suffix('/').and_then(exclusion));
+                    }
                 }
             }
         }
@@ -69,7 +82,13 @@ impl Fast {
 
     pub(super) fn allows(&self, tail: &[String], relative: Option<&[String]>) -> bool {
         self.deep.is_none_or(|depth| (tail.len() as f64) < depth)
-            && relative.is_none_or(|path| !self.ignored.iter().any(|dir| path.starts_with(dir)))
+            && relative.is_none_or(|path| {
+                !self
+                    .ignored
+                    .iter()
+                    .chain(&self.expanded)
+                    .any(|dir| path.starts_with(dir))
+            })
     }
 
     pub(super) fn has_discovery(&self) -> bool {
@@ -128,6 +147,7 @@ impl Fast {
 // Fast-glob tests directory entries without a trailing slash. Only
 // canonical literal directory names and their subtree forms prove pruning.
 fn exclusion(text: &str) -> Option<Vec<String>> {
+    let text = text.strip_prefix("./").unwrap_or(text);
     let dir = text.strip_suffix("/**").unwrap_or(text);
     if dir.contains(['*', '?']) || !PathOrigin::is_simple_glob(dir) {
         return None;

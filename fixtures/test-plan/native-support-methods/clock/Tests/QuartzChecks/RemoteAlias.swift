@@ -1,3 +1,3 @@
 extension Variant {
-    func testRemote() -> Bool {}
+    func testRemote() -> Bool { true }
 }

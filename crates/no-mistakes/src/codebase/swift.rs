@@ -48,6 +48,8 @@ pub(crate) struct SwiftFileFacts {
     pub path: PathBuf,
     pub target: Option<String>,
     pub is_support: bool,
+    pub result_names: Vec<String>,
+    pub aliases: Vec<String>,
     pub imports: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
@@ -158,6 +160,7 @@ pub(crate) fn collect_projected_swift_facts(
         }
         facts.files.insert(file.path.clone(), file);
     }
+    source::retain_shadowed_tests(&mut facts);
     facts
 }
 

@@ -450,6 +450,7 @@ fn native_support_requires_a_complete_parse_without_possible_tests() {
         ("swift", "clock/Tests/QuartzChecks/Qualified.swift", false),
         ("swift", "clock/Tests/QuartzChecks/Mixed.swift", false),
         ("swift", "clock/Tests/QuartzChecks/Unknown.swift", false),
+        ("swift", "clock/Tests/QuartzChecks/Discarded.swift", false),
         ("swift", "clock/Tests/QuartzChecks/Shadow.swift", false),
         ("swift", "clock/Tests/QuartzChecks/RemoteAlias.swift", false),
         (

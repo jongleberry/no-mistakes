@@ -1,4 +1,4 @@
 extension Variant {
     typealias Int = Swift.Void
-    func testAlias() -> Int {}
+    func testAlias() -> Int { 42 }
 }

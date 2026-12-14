@@ -180,6 +180,7 @@ test(
       "Mixed",
       "Shadow",
       "RemoteAlias",
+      "Discarded",
     ];
     const changedFiles = names.map((name) => `clock/Tests/QuartzChecks/${name}.swift`);
     const plan = await testsPlan({

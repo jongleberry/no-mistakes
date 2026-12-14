@@ -1,6 +1,7 @@
 extension Legacy {
     func testInput() -> String { "sample" }
-    func testExplicit() -> String { return "sample" }
+    func testExplicit() -> String { let text = "sample"; return text }
+    func testSetupValue() -> String { print("setup"); return "sample" }
     func testCount() async throws -> Swift.Int { 1 }
     func testItems() -> [String] { [] }
     func testOptional() -> Int? { nil }

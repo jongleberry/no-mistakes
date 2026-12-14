@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "projects": { "relationKind": "table" },
+    "tasks": { "relationKind": "table" }
+  },
+  "views": {
+    "filtered_project_counts": {
+      "definition": " SELECT project_id AS grouped_project_id, count(*) AS total FROM public.tasks GROUP BY project_id;"
+    },
+    "unfiltered_project_counts": {
+      "definition": " SELECT project_id AS grouped_project_id, count(*) AS total FROM public.tasks GROUP BY project_id;"
+    }
+  }
+}

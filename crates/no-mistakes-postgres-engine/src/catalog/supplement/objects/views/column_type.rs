@@ -7,10 +7,33 @@ use no_mistakes_postgres_sql::{SchemaColumn, SchemaCoverageCategory as Category,
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::Token};
 use std::collections::BTreeMap;
 
-fn equivalent(proven: &str, observed: &str) -> bool {
-    super::super::super::columns::equivalent_type(proven, observed)
-        || catalog_display_type(proven).as_deref() == Some(observed)
-        || catalog_display_type(observed).as_deref() == Some(proven)
+#[derive(Default)]
+pub(super) struct TypeNormalizer {
+    cache: BTreeMap<String, Option<String>>,
+}
+
+impl TypeNormalizer {
+    pub(super) fn normalize(&mut self, rendered: &str) -> Option<&str> {
+        if !rendered.starts_with("pg_catalog.") {
+            return None;
+        }
+        if !self.cache.contains_key(rendered) {
+            self.cache
+                .insert(rendered.to_owned(), catalog_display_type(rendered));
+        }
+        self.cache.get(rendered).and_then(Option::as_deref)
+    }
+
+    #[cfg(test)]
+    pub(super) fn cache_len(&self) -> usize {
+        self.cache.len()
+    }
+
+    fn equivalent(&mut self, proven: &str, observed: &str) -> bool {
+        super::super::super::columns::equivalent_type(proven, observed)
+            || self.normalize(proven) == Some(observed)
+            || self.normalize(observed) == Some(proven)
+    }
 }
 
 fn catalog_display_type(rendered: &str) -> Option<String> {
@@ -32,6 +55,7 @@ pub(super) fn reconcile_columns(
     baseline: &mut SnapshotView,
     candidate: &SnapshotView,
     scopes: (Option<&str>, Option<&str>),
+    normalizer: &mut TypeNormalizer,
     context: &mut Comparison<'_>,
 ) {
     let Some(observed) = &candidate.columns else {
@@ -41,7 +65,7 @@ pub(super) fn reconcile_columns(
         baseline.columns = Some(observed.clone());
         return;
     };
-    if let Some(reconciled) = reconcile_layout(relation, proven, observed, scopes) {
+    if let Some(reconciled) = reconcile_layout(relation, proven, observed, scopes, normalizer) {
         *proven = reconciled;
     } else {
         context.record(
@@ -60,6 +84,7 @@ fn reconcile_layout(
     replayed: &BTreeMap<String, CatalogViewColumn>,
     observed: &BTreeMap<String, CatalogViewColumn>,
     scopes: (Option<&str>, Option<&str>),
+    normalizer: &mut TypeNormalizer,
 ) -> Option<BTreeMap<String, CatalogViewColumn>> {
     if replayed.len() != observed.len() {
         return None;
@@ -73,8 +98,13 @@ fn reconcile_layout(
             if authored.ordinal_position != supplied.ordinal_position {
                 return None;
             }
-            let data_type =
-                reconcile_column(column, &authored.data_type, &supplied.data_type, scopes)?;
+            let data_type = reconcile_column(
+                column,
+                &authored.data_type,
+                &supplied.data_type,
+                scopes,
+                normalizer,
+            )?;
             Some((
                 column.name.clone(),
                 CatalogViewColumn {
@@ -91,9 +121,12 @@ fn reconcile_column(
     authored: &str,
     observed: &str,
     scopes: (Option<&str>, Option<&str>),
+    normalizer: &mut TypeNormalizer,
 ) -> Option<String> {
     if column.type_uncertainty.is_none() {
-        return equivalent(authored, observed).then(|| authored.to_owned());
+        return normalizer
+            .equivalent(authored, observed)
+            .then(|| authored.to_owned());
     }
     let mut replayed = SnapshotColumn {
         data_type: authored.to_owned(),
@@ -107,3 +140,7 @@ fn reconcile_column(
     (reconcile_type(column, &mut replayed, &supplied, scopes) != TypeComparison::Different)
         .then_some(replayed.data_type)
 }
+
+#[cfg(test)]
+#[path = "column_type/tests.rs"]
+mod tests;

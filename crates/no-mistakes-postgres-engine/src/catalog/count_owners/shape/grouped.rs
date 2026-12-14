@@ -4,7 +4,7 @@ use sqlparser::ast::{
     Expr, FunctionArg, FunctionArgExpr, FunctionArguments, GroupByExpr, Query, SelectItem, SetExpr,
 };
 
-pub(in crate::catalog::count_owners) fn grouped_count(query: &Query) -> Option<(String, String)> {
+pub(in crate::catalog) fn grouped_count(query: &Query) -> Option<(String, String)> {
     if query.with.is_some() || query.limit_clause.is_some() || query.fetch.is_some() {
         return None;
     }

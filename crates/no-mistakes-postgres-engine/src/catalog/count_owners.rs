@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod hierarchy;
 mod shape;
+pub(in crate::catalog) use shape::grouped_count;
 mod writers;
 
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -32,7 +33,7 @@ impl SchemaCatalog {
         let mut analysis = CatalogCountOwnerAnalysis::default();
         let mut computed = BTreeMap::<_, Vec<_>>::new();
         for view in self.views().filter(|view| !view.materialized) {
-            let Ok(query) = self.try_view_query(&view.name) else {
+            let Ok(query) = self.count_owner_view_query(&view.name) else {
                 analysis.unanalyzable.push((
                     super::CatalogObjectRef::View(view.name.clone()),
                     "view definition could not be parsed as a query".into(),

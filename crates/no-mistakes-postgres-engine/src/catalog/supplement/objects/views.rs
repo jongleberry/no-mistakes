@@ -19,6 +19,7 @@ pub(super) fn reconcile(
     pg_catalog_relations: Option<&BTreeSet<String>>,
 ) -> ReconciledObjects {
     let mut reconciled = ReconciledObjects::default();
+    let mut normalizer = column_type::TypeNormalizer::default();
     for ((relation_schema, name), relation) in &state.relations {
         if relation.temporary || relation_schema == "pg_temp" {
             continue;
@@ -106,6 +107,7 @@ pub(super) fn reconcile(
                     baseline,
                     candidate,
                     (scope, sql.schema.as_deref()),
+                    &mut normalizer,
                     &mut context,
                 );
             }

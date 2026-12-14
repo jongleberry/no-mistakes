@@ -22,6 +22,7 @@ pub(super) struct ProjectionCache {
 pub(super) struct RecoveredView {
     pub query: Box<Query>,
     pub reads: SqlCatalogUsage,
+    pub count_owner_safe: bool,
 }
 
 impl SchemaCatalog {

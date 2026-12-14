@@ -1,11 +1,12 @@
-use crate::catalog::names::split_name;
 use crate::catalog::projection_cache::RecoveredView;
 use crate::catalog::snapshot::Snapshot;
+use count_owner::wildcard_reads;
 use no_mistakes_postgres_sql::schema_state::view_query_evidence;
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_postgres_sql::{SchemaRelation, SchemaView};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod count_owner;
 mod renamed;
 
 #[cfg(test)]
@@ -69,6 +70,12 @@ pub(super) fn recovered_definition(
             snapshot,
         )?
     };
+    let count_owner_safe = count_owner::count_owner_safe(
+        &authored.query,
+        &observed.query,
+        &relation.schema,
+        &bindings,
+    );
     let only_system_relations = !observed_relations.is_empty()
         && observed_relations
             .iter()
@@ -87,6 +94,7 @@ pub(super) fn recovered_definition(
             RecoveredView {
                 query: observed.query,
                 reads: observed.usage,
+                count_owner_safe,
             },
         )
     })
@@ -172,28 +180,4 @@ fn match_unqualified_source<'a>(
         }
     }
     None
-}
-
-fn wildcard_reads(
-    usage: &SqlCatalogUsage,
-    schema: &str,
-    bindings: &Bindings<'_>,
-) -> BTreeSet<(String, String)> {
-    usage
-        .wildcard_relations
-        .iter()
-        .map(|source| {
-            let (owner, name) = split_name(source);
-            let owner = owner.unwrap_or_else(|| {
-                bindings
-                    .schemas
-                    .get(name.as_str())
-                    .copied()
-                    .unwrap_or(schema)
-                    .to_owned()
-            });
-            let key = (owner, name);
-            bindings.renames.get(&key).cloned().unwrap_or(key)
-        })
-        .collect()
 }

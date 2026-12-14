@@ -14,6 +14,9 @@ The rule parses `.github/workflows/**` (`.yml` and `.yaml`) and
 `.github/actions/**/action.{yml,yaml}` through the shared YAML workflow parser
 and collects every `uses: owner/repo[/path]@<40-char-sha>` reference across
 workflow jobs, steps, `parallel` steps, and composite action `runs.steps`.
+When jobs share steps through YAML aliases, each authored `uses:` declaration
+counts once. Findings point to that declaration so reusing steps cannot change
+the recommended SHA.
 
 Local action references (`./`, `../`), `docker://` references, and non-SHA refs
 (tags or branches) are excluded.

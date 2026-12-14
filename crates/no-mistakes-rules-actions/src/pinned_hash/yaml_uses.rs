@@ -9,6 +9,7 @@ use resolve::push_use;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct ActionUse<'doc> {
+    pub(super) key_id: usize,
     pub(super) value: &'doc str,
     pub(super) line: usize,
     pub(super) comment_line: usize,
@@ -17,6 +18,7 @@ pub(super) struct ActionUse<'doc> {
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct CollectedActionUse<'a> {
+    pub(crate) key_id: usize,
     pub(crate) value: &'a str,
     pub(crate) line: usize,
     pub(crate) comment: &'a str,
@@ -46,6 +48,7 @@ pub(crate) fn collect_action_uses<'a>(
                 }
             });
             CollectedActionUse {
+                key_id: action.key_id,
                 value: action.value,
                 line: action.line,
                 comment,

@@ -160,3 +160,12 @@ fn breaks_exact_ties_deterministically_by_earliest_location() {
         .message
         .contains("tied on frequency; earliest pin at .github/workflows/a.yml:4"));
 }
+
+#[test]
+fn distinct_flow_steps_on_one_line_each_count_once_across_aliases() {
+    let yaml = include_str!("../../fixtures/consistent-action-pins/flow.yml");
+    let collected = collect(".github/workflows/flow.yml", yaml);
+    assert!(collected.findings.is_empty());
+    assert_eq!(collected.pins.len(), 2);
+    assert!(collected.pins.iter().all(|pin| pin.line == 3));
+}

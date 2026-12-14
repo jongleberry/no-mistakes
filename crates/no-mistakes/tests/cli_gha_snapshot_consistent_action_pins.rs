@@ -4,12 +4,14 @@ const RULE: &str = "github-actions-consistent-action-pins";
 
 #[test]
 fn github_actions_consistent_action_pins_json_matches_snapshot() {
+    let aliases = rules_path(RULE, "fixture", "aliases");
     let fail = rules_path(RULE, "fixture", "fail");
     let pass = rules_path(RULE, "fixture", "pass");
     let suppression = rules_path(RULE, "fixture", "suppression");
     let suppressed_higher_split = rules_path(RULE, "fixture", "suppressed-higher-split");
     let unresolved = rules_path(RULE, "fixture", "unresolved");
     let cases = [
+        ("aliases", aliases.clone(), aliases.join(".no-mistakes.yml")),
         ("fail", fail.clone(), fail.join(".no-mistakes.yml")),
         (
             "exclude-paths",

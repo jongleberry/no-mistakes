@@ -23,6 +23,7 @@ pub(super) fn push_use<'doc>(
         alias_line,
     );
     out.push(ActionUse {
+        key_id,
         value,
         line,
         comment_line,

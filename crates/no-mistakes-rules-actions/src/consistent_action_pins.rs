@@ -2,6 +2,7 @@ use crate::pinned_hash::yaml_uses::collect_action_uses;
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::unanalyzable_source;
+use rustc_hash::FxHashSet;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -112,7 +113,12 @@ fn collect_slice(
         import: None,
         target: Some("unanalyzable".to_string()),
     }));
+    // Aliased containers revisit the same key. Distinct flow steps can share a line.
+    let mut declarations = FxHashSet::default();
     for item in actions {
+        if !declarations.insert(item.key_id) {
+            continue;
+        }
         let Some((action, sha)) = parse_action_pin(item.value) else {
             continue;
         };
@@ -121,7 +127,7 @@ fn collect_slice(
             action,
             sha,
             file: file.to_string(),
-            line: item.line,
+            line: doc.nodes[item.key_id].line,
             version_comment,
             suppressed: false,
         });

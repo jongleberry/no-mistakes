@@ -2,6 +2,26 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 7,
+          "message": "`actions/checkout` is pinned to 2 different SHAs; standardize on `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb` (most frequent: 2 of 3 pins). Pins: .github/workflows/ci.yml:7 (`aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`, # v4); .github/workflows/ci.yml:16 (`bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`, # v4); .github/workflows/ci.yml:17 (`bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`, # v4)",
+          "rule": "github-actions-consistent-action-pins",
+          "sourceLine": "- uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v4"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "exclude-paths": {
     "exitCode": 0,
     "report": {

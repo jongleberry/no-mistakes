@@ -14,6 +14,9 @@ The rule parses `.github/workflows/**` (`.yml` and `.yaml`) and
 `.github/actions/**/action.{yml,yaml}` through the shared YAML workflow parser
 and collects every `uses: owner/repo[/path]@<40-char-sha>` reference across
 workflow jobs, steps, `parallel` steps, and composite action `runs.steps`.
+When jobs share steps through YAML aliases, each authored `uses:` declaration
+counts once. Findings point to that declaration so reusing steps cannot change
+the recommended SHA.
 
 Local action references (`./`, `../`), `docker://` references, and non-SHA refs
 (tags or branches) are excluded.
@@ -129,6 +132,9 @@ Definite SHA mismatches across the remaining parseable files remain failures
 under every policy.
 
 ## Suppression
+
+For shared steps, put the suppression on the original `uses:` declaration or
+directly above it. It covers every alias of those steps.
 
 Suppress a single divergent pin inline when the line has no preceding `# vN`
 comment:

@@ -1,0 +1,17 @@
+version: 2
+postgresCatalog:
+  sqlInclude: [schema.sql]
+  runtimeTables:
+    - pattern: 'public\.mix_[0-9]{2}'
+      template: public.mix_template
+    - pattern: public[.]mix_08
+      template: public.mix_template
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      include: [queries.ts]
+      sqlInclude: [writes.sql]
+      idKeyPattern: 'Id$'

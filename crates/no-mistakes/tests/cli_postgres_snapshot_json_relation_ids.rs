@@ -104,3 +104,15 @@ fn postgres_json_relation_ids_check_json_snapshot() {
     }
     assert_saved_fixture("postgres_json_relation_ids", &cases);
 }
+
+#[test]
+fn postgres_json_relation_ids_runtime_table_check_json_snapshot() {
+    let root = rules_path("postgres-json-relation-ids", "fixture", "runtime-tables");
+    assert_saved_fixture(
+        "postgres_json_relation_ids_runtime_tables",
+        &[
+            ("mapped", root.clone(), root.join(".no-mistakes.yml")),
+            ("pattern", root.clone(), root.join("pattern.yml")),
+        ],
+    );
+}

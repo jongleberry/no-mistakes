@@ -146,6 +146,12 @@ its parent. For positional `INSERT`s, the
 catalog must supply column ordinals to prove that write. Use an explicit column
 list when ordinals are unavailable.
 
+For a table declared in `postgresCatalog.runtimeTables`, use the generated
+name in `allow`, for example `column:public.mix_02.details`. The template
+supplies column positions only. A foreign key or allowance on the template
+does not exempt the generated table. When a wildcard hides the position or
+several declarations match, use an explicit target list to identify the column.
+
 ```sql
 -- db/invoices.sql
 CREATE TABLE invoices (

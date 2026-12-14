@@ -1,0 +1,167 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "mapped": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.ts",
+          "line": 3,
+          "message": "queries.ts:3: key \"pigmentId\" written into public.mix_05.details has no same-row foreign key column; write pigment_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "query(\"INSERT INTO public.mix_05 VALUES (6, jsonb_build_object('pigmentId', 6))\");",
+          "target": "column:public.mix_05.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 1,
+          "message": "writes.sql:1: key \"pigmentId\" written into public.mix_01.details has no same-row foreign key column; write pigment_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_01 VALUES (1, jsonb_build_object('pigmentId', 1));",
+          "target": "column:public.mix_01.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 3,
+          "message": "writes.sql:3: key \"pigmentId\" written into public.mix_03.details has no same-row foreign key column; write pigment_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_03 (pigment_id, details) VALUES (3, '{\"pigmentId\":3}'::jsonb);",
+          "target": "column:public.mix_03.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 4,
+          "message": "writes.sql:4: key \"pigmentId\" written into public.mix_04.notes has no same-row foreign key column; write pigment_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_04 VALUES (4, '{\"pigmentId\":4}'::jsonb);",
+          "target": "column:public.mix_04.notes"
+        },
+        {
+          "file": "writes.sql",
+          "line": 5,
+          "message": "writes.sql:5: key \"pigmentId\" written into positional column 2 of public.archive has no same-row foreign key column; write pigment_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.archive VALUES (5, '{\"pigmentId\":5}'::jsonb);",
+          "target": "table:public.archive"
+        },
+        {
+          "file": "writes.sql",
+          "line": 6,
+          "message": "writes.sql:6: key \"pigmentId\" written into public.mix_06.details has no same-row foreign key column; write pigment_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO \"public\".\"mix_06\" SELECT 7, '{\"pigmentId\":7}'::jsonb;",
+          "target": "column:public.mix_06.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 7,
+          "message": "writes.sql:7: key \"pigmentId\" written into an unresolved column of public.mix_07 has no same-row foreign key column; write pigment_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_07 SELECT *, '{\"pigmentId\":8}'::jsonb FROM public.pigments;",
+          "target": "table:public.mix_07"
+        },
+        {
+          "file": "writes.sql",
+          "line": 8,
+          "message": "writes.sql:8: key \"pigmentId\" written into positional column 2 of public.mix_08 has no same-row foreign key column; write pigment_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_08 VALUES (9, '{\"pigmentId\":9}'::jsonb);",
+          "target": "table:public.mix_08"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "pattern": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.ts",
+          "line": 3,
+          "message": "queries.ts:3: key \"pigmentId\" written into public.mix_05.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "query(\"INSERT INTO public.mix_05 VALUES (6, jsonb_build_object('pigmentId', 6))\");",
+          "target": "column:public.mix_05.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 1,
+          "message": "writes.sql:1: key \"pigmentId\" written into public.mix_01.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_01 VALUES (1, jsonb_build_object('pigmentId', 1));",
+          "target": "column:public.mix_01.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 2,
+          "message": "writes.sql:2: key \"pigmentId\" written into public.mix_02.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_02 AS m VALUES (2, '{\"pigmentId\":2}'::jsonb);",
+          "target": "column:public.mix_02.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 3,
+          "message": "writes.sql:3: key \"pigmentId\" written into public.mix_03.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_03 (pigment_id, details) VALUES (3, '{\"pigmentId\":3}'::jsonb);",
+          "target": "column:public.mix_03.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 4,
+          "message": "writes.sql:4: key \"pigmentId\" written into public.mix_04.notes has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_04 VALUES (4, '{\"pigmentId\":4}'::jsonb);",
+          "target": "column:public.mix_04.notes"
+        },
+        {
+          "file": "writes.sql",
+          "line": 5,
+          "message": "writes.sql:5: key \"pigmentId\" written into positional column 2 of public.archive has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.archive VALUES (5, '{\"pigmentId\":5}'::jsonb);",
+          "target": "table:public.archive"
+        },
+        {
+          "file": "writes.sql",
+          "line": 6,
+          "message": "writes.sql:6: key \"pigmentId\" written into public.mix_06.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO \"public\".\"mix_06\" SELECT 7, '{\"pigmentId\":7}'::jsonb;",
+          "target": "column:public.mix_06.details"
+        },
+        {
+          "file": "writes.sql",
+          "line": 7,
+          "message": "writes.sql:7: key \"pigmentId\" written into an unresolved column of public.mix_07 has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_07 SELECT *, '{\"pigmentId\":8}'::jsonb FROM public.pigments;",
+          "target": "table:public.mix_07"
+        },
+        {
+          "file": "writes.sql",
+          "line": 8,
+          "message": "writes.sql:8: key \"pigmentId\" written into positional column 2 of public.mix_08 has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.mix_08 VALUES (9, '{\"pigmentId\":9}'::jsonb);",
+          "target": "table:public.mix_08"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

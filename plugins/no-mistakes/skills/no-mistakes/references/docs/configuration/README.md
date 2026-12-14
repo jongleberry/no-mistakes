@@ -230,6 +230,8 @@ and `ignore` are non-failing options.
 Declare only tables that share the template's columns.
 
 `postgres-explicit-columns` uses the declared column count.
+`postgres-json-relation-ids` uses column positions to identify the destination
+of positional inserts and match exceptions on the generated table.
 `postgres-no-transformed-uuid-predicates` uses declared column types.
 Missing runtime index evidence follows `unanalyzableSql`. Checks for indexes,
 constraints, triggers, or database state require evidence for the generated table.

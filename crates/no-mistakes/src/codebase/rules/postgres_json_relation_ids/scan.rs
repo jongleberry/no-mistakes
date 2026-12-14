@@ -1,7 +1,9 @@
 use super::{CompiledOptions, SourceStore, RULE_ID};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::statements::{SqlFactSite, SqlJsonWriteFact};
-use crate::codebase::postgres::{AllowList, CatalogTable, SchemaCatalog, SqlWriteColumns};
+use crate::codebase::postgres::{
+    AllowList, CatalogColumn, CatalogTable, SchemaCatalog, SqlWriteColumns,
+};
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
@@ -56,14 +58,34 @@ pub(super) fn scan(
                 Some(columns.iter().map(move |column| (table, column.as_str())))
             })
             .flatten();
-        allow.bind_column_candidates(catalog_columns.chain(written_columns))
+        // A positional write has no column_keys. Include its declared target in
+        // ambiguity checks under the generated table name, never the template.
+        let runtime_columns = selected
+            .iter()
+            .flat_map(|(_, _, statements)| statements.iter())
+            .flat_map(|statement| &statement.json_writes)
+            .filter_map(|write| {
+                let index = write.column_index?;
+                let columns = catalog?.runtime_table_columns(&write.table)?;
+                Some((write.table.as_str(), positional_column(columns, index)?))
+            });
+        allow.bind_column_candidates(
+            catalog_columns
+                .chain(written_columns)
+                .chain(runtime_columns),
+        )
     } else {
         allow
     };
     let allowed = |table: &str, column: &str| allows(&allow, table, column);
     let mut findings = PostgresFindings::default();
     if let Some(catalog) = catalog {
-        findings.extend(super::fingerprint::scan(opts, catalog, facts.catalog_report_path(&opts.schema_catalog_path), &allowed));
+        findings.extend(super::fingerprint::scan(
+            opts,
+            catalog,
+            facts.catalog_report_path(&opts.schema_catalog_path),
+            &allowed,
+        ));
     }
     // Literal JSON documents give every key the same SQL token origin. Keep
     // separate key identities while still deduplicating repeated branch variants.
@@ -104,11 +126,9 @@ fn json_finding(
     let table = catalog.and_then(|catalog| catalog.relation(&write.table));
     let table_name = table.map_or(write.table.as_str(), |table| table.name.as_str());
     let column = write.column.as_deref().or_else(|| {
-        table.and_then(|table| {
-            write
-                .column_index
-                .and_then(|index| positional_column(table, index))
-        })
+        let index = write.column_index?;
+        // A template supplies ordinals but cannot prove a foreign key on this table.
+        positional_column(catalog?.relation_columns(&write.table)?, index)
     });
     let mapped = opts.key_column_map.get(&write.key);
     if mapped.is_some()
@@ -159,9 +179,8 @@ fn json_finding(
     })
 }
 
-fn positional_column(table: &CatalogTable, index: usize) -> Option<&str> {
-    table
-        .columns
+fn positional_column(columns: &[CatalogColumn], index: usize) -> Option<&str> {
+    columns
         .iter()
         .find(|column| column.ordinal_position as usize == index + 1)
         .map(|column| column.name.as_str())

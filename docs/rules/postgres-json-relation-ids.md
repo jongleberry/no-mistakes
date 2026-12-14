@@ -19,6 +19,14 @@ its mapped foreign-key column for the same table, or an `allow` entry covers
 the table or JSON column. Duplicating an ID in JSON and in its mapped foreign
 key column is allowed.
 
+A positional insert into a declared runtime table can still identify the
+JSON column. If the second template column is `details`, the second value in
+`INSERT INTO public.mix_01 VALUES (1, '{"pigmentId":1}'::jsonb)` targets
+`public.mix_01.details`. Only a matching exception on the generated table
+or its column covers that write. A foreign key on the template alone cannot
+prove that the generated table enforces it. Without a known column position,
+the rule still reports the literal key against the table.
+
 Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
 embedded SQL that cannot be analyzed produces no finding. This rule does not
 infer a JSON document format. Only `jsonb_build_object` and literal objects

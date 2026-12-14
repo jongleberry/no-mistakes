@@ -16,7 +16,7 @@ export interface PostgresJsonRelationIdsOptions {
   keyColumnMap?: Record<string, string>;
   /** Regex for unique `bytea` or `text` fingerprint column names; unset disables this check. */
   fingerprintNamePattern?: string;
-  /** Explicit exceptions, each with a nonempty reason. */
+  /** Explicit exceptions, each with a nonempty reason. Use the generated table name for positional writes resolved through runtimeTables. */
   allow?: PostgresJsonRelationIdsAllowEntry[];
   include?: string[];
   exclude?: string[];

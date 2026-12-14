@@ -339,6 +339,8 @@ opt-in advisory. It has no naming conventions enabled by default. Set
 `idKeyPattern` to inspect JSON identifier keys and `fingerprintNamePattern`
 to inspect unique fingerprint columns. Mapping JSON keys to foreign keys with
 `keyColumnMap` uses replayed migrations or an optional schema supplement.
+A `postgresCatalog.runtimeTables` declaration supplies positional column names
+for advisories and exceptions. Foreign keys require evidence on the target.
 
 Helper and callback tracing still checks every recovered leading prefix.
 Grouped advice, including a `target` that may list several checks, is described

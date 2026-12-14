@@ -365,7 +365,8 @@ once, on that entry in the rules file.
 
 Declare generated tables in `postgresCatalog.runtimeTables` and include the
 migration that defines their parent or template. `postgres-explicit-columns`
-uses the template's column count. `postgres-no-transformed-uuid-predicates`
+uses the template's column count. For positional JSON inserts,
+`postgres-json-relation-ids` uses template ordinals to identify target columns. `postgres-no-transformed-uuid-predicates`
 uses its column types. Missing index evidence on a generated table is reported
 by default: the common `unanalyzable` policy defaults to `report` (equivalent
 to `unanalyzableSql: fail`), while `advise` and `ignore` are non-failing

@@ -723,7 +723,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "budget": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -746,11 +746,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "limits.ts",
+          "import": "OptionsError",
+          "line": 99,
+          "message": "queue-rate-limit-error-delay could not verify delay (analysis limit reached while checking delay argument 0); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw new OptionsError({ delay: undefined as unknown as number, other: [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "limits.ts",
           "import": "RetryError",
           "line": 32,
           "message": "queue-rate-limit-error-delay could not verify delay (analysis limit reached while checking delay argument 1); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "throw new RetryError([",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "limits.ts",
+          "import": "Worker.RateLimitError",
+          "line": 125,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw Object.assign(new Worker.RateLimitError(), { delayMs: 100 }, { delayMs: d16 });",
           "target": "unanalyzable"
         },
         {
@@ -767,7 +785,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "limits.ts",
+          "import": "RetryError",
+          "line": 76,
+          "message": "`RetryError` (./errors#RetryError) delay argument 1 must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw new RetryError([",
+          "target": "./errors#RetryError"
+        }
+      ],
       "warnings": []
     }
   },

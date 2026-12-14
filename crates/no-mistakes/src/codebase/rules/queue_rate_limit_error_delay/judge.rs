@@ -6,7 +6,7 @@ use crate::codebase::ts_source::module_facts::arguments::{
 use serde_json::Value;
 
 pub(super) type AbsentSlot = (usize, Option<String>);
-
+#[derive(Default)]
 pub(super) struct CallDelayArgs<'a> {
     pub(super) values: Option<&'a ArgumentValues>,
     pub(super) absent: Option<&'a [AbsentSlot]>,
@@ -25,15 +25,7 @@ pub(super) enum DelayVerdict {
 }
 
 pub(super) fn call_arguments(facts: &TsFileFacts, offset: u32) -> CallDelayArgs<'_> {
-    let empty = CallDelayArgs {
-        values: None,
-        absent: None,
-        non_numeric: None,
-        incomplete: None,
-        instance: None,
-        call_derived_construct: false,
-        dynamic_scope: false,
-    };
+    let empty = CallDelayArgs::default();
     if facts.operational_error.is_some() || facts.parse_error.is_some() || facts.fatal_parse_error {
         return empty;
     }
@@ -108,7 +100,15 @@ fn judge_argument_delay(
             None => format!("omits delay argument at position {pos}"),
         });
     };
-    if has_slot(args.incomplete, pos, property) || has_slot(args.incomplete, pos, None) {
+    // A later pass running out of budget cannot undo a projected literal.
+    let unknown = match (value, property) {
+        (ArgumentValue::Object(map), Some(key)) => {
+            matches!(map.get(key), Some(ArgumentValue::Unknown))
+        }
+        _ => matches!(value, ArgumentValue::Unknown),
+    };
+    if unknown && (has_slot(args.incomplete, pos, property) || has_slot(args.incomplete, pos, None))
+    {
         return DelayVerdict::Unanalyzable(format!(
             "analysis limit reached while checking delay argument {pos}"
         ));

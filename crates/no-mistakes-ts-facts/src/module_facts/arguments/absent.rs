@@ -43,6 +43,9 @@ impl<'a> Projector<'a, '_> {
                 for (key, state) in states {
                     record(Some(key), state);
                 }
+            } else if self.remaining == 0 {
+                // The object itself was classified, but its fields were skipped.
+                record(None, DelayFlag::Incomplete);
             }
         }
         (absent, non_numeric, incomplete)

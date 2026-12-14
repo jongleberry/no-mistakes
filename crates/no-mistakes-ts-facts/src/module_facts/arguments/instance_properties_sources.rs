@@ -8,6 +8,8 @@ use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
 use serde_json::Value;
 
+type DelayEntry = (String, Option<InstancePropertyValue>);
+
 impl<'a> Projector<'a, '_> {
     pub(super) fn fold_assign_chain(
         &mut self,
@@ -84,7 +86,10 @@ impl<'a> Projector<'a, '_> {
                 continue;
             };
             for (key, value) in entries {
-                ev.record_write(key, value);
+                match value {
+                    Some(value) => ev.record_write(key, value),
+                    None => ev.invalidate_key(Some(&key)),
+                }
             }
         }
     }
@@ -92,7 +97,7 @@ impl<'a> Projector<'a, '_> {
     fn closed_object_delay_entries(
         &mut self,
         object: &'a ObjectExpression<'a>,
-    ) -> Option<Vec<(String, InstancePropertyValue)>> {
+    ) -> Option<Vec<DelayEntry>> {
         let mut entries = Vec::with_capacity(object.properties.len());
         for property in &object.properties {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
@@ -102,10 +107,7 @@ impl<'a> Projector<'a, '_> {
                 .then(|| crate::ast::property_key_name(&property.key))
                 .flatten()
                 .filter(|k| k != "__proto__" && k.len() <= 128)?;
-            entries.push((
-                key.into_owned(),
-                self.classify_delay_value(&property.value)?,
-            ));
+            entries.push((key.into_owned(), self.classify_delay_value(&property.value)));
         }
         Some(entries)
     }

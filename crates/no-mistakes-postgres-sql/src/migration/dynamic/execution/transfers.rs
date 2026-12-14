@@ -54,6 +54,9 @@ impl Scope {
                 self.return_from_body(rest);
             }
         } else if unquoted_word(first, "RAISE") {
+            if !skipped {
+                self.mark_begin_executable();
+            }
             if !skipped
                 && self.unconditional()
                 && rest
@@ -77,6 +80,7 @@ impl Scope {
             .first()
             .is_some_and(|next| unquoted_word(next, "NEXT") || unquoted_word(next, "QUERY"))
         {
+            self.mark_begin_executable();
             return;
         }
         if self.unconditional() {
@@ -89,6 +93,9 @@ impl Scope {
 
     fn transfer_to_block(&mut self, rest: &[&TokenWithSpan], loop_only: bool) {
         let (label, condition) = jump_target(rest);
+        if !condition.is_empty() {
+            self.mark_begin_executable();
+        }
         let Some(position) = self.blocks.iter().rposition(|block| match &label {
             Some(label) => {
                 (!loop_only || block.kind == "LOOP") && block.label.as_ref() == Some(label)

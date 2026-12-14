@@ -123,7 +123,7 @@ impl Scope {
                 }
                 break;
             }
-            if !skipped && !non_executable_token(token, state.pending_loop) {
+            if !skipped && !non_executable_token(token) {
                 self.mark_begin_executable();
             }
             let (next_at, stop) = self.step_block_token(code, at, statement, &mut state);
@@ -177,17 +177,17 @@ fn unquoted_word(token: &TokenWithSpan, expected: &str) -> bool {
     matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }
 
-fn non_executable_token(token: &TokenWithSpan, pending_loop: bool) -> bool {
+fn non_executable_token(token: &TokenWithSpan) -> bool {
     [
         "BEGIN",
         "DECLARE",
         "END",
         "ELSE",
         "EXCEPTION",
+        "LOOP",
         "WHEN",
         "NULL",
     ]
     .into_iter()
     .any(|word| unquoted_word(token, word))
-        || (pending_loop && unquoted_word(token, "LOOP"))
 }

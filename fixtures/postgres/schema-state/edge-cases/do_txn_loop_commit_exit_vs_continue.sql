@@ -102,5 +102,23 @@ BEGIN
     CREATE TABLE public.p_handler_reachable PARTITION OF public.handler_parent
       FOR VALUES FROM (100) TO (200);
   END done_reachable;
+
+  <<done_notice>>
+  BEGIN
+    RAISE NOTICE '%', 1 / 0;
+    EXIT done_notice;
+  EXCEPTION WHEN division_by_zero THEN
+    CREATE TABLE public.p_handler_notice PARTITION OF public.handler_parent
+      FOR VALUES FROM (200) TO (300);
+  END done_notice;
+
+  <<done_guard>>
+  BEGIN
+    EXIT done_guard WHEN 1 / 0 = 1;
+    EXIT done_guard;
+  EXCEPTION WHEN division_by_zero THEN
+    CREATE TABLE public.p_handler_guard PARTITION OF public.handler_parent
+      FOR VALUES FROM (300) TO (400);
+  END done_guard;
 END;
 $$;

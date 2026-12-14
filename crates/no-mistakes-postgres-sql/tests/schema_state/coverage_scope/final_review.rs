@@ -217,6 +217,8 @@ fn loop_exit_drops_post_commit_partitions_on_rollback_while_continue_preserves_t
         "p_cond_continue_exit",
         "p_exception_bypass_exit",
         "p_handler_reachable",
+        "p_handler_notice",
+        "p_handler_guard",
     ] {
         let part = state
             .relation("public", surviving)

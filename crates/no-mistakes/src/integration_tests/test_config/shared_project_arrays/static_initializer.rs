@@ -1,13 +1,13 @@
 use super::ExprMap;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrayExpressionElement, BindingPattern, Expression, FunctionBody, ObjectPropertyKind,
-    Statement, UnaryOperator,
+    ArrayExpressionElement, BindingPattern, Expression, FunctionBody, ObjectMethodKind,
+    ObjectPropertyKind, Statement, UnaryOperator,
 };
 use std::collections::BTreeSet;
 
 pub(in crate::integration_tests::test_config) mod source;
-use source::{resolve_source, Scope};
+use source::{resolve_source, safe_read, Scope};
 
 /// Returns `true` when statements preceding the factory's `return` may mutate
 /// bindings, run arbitrary code, or exit early on another branch.
@@ -58,7 +58,11 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
 fn is_static_initializer(expression: &Expression<'_>, scope: Scope<'_, '_>) -> bool {
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
-        match unwrap_ts_wrappers(value) {
+        let value = unwrap_ts_wrappers(value);
+        if !safe_read(value, scope) {
+            return false;
+        }
+        match value {
             Expression::Identifier(_)
             | Expression::ArrowFunctionExpression(_)
             | Expression::FunctionExpression(_) => {}
@@ -81,21 +85,13 @@ fn is_static_initializer(expression: &Expression<'_>, scope: Scope<'_, '_>) -> b
             }
             Expression::BinaryExpression(binary) => pending.extend([&binary.left, &binary.right]),
             Expression::TemplateLiteral(template) => pending.extend(template.expressions.iter()),
-            Expression::StaticMemberExpression(member) => {
-                if has_accessor_property(&member.object, scope) {
-                    return false;
-                }
-                pending.push(&member.object);
-            }
+            Expression::StaticMemberExpression(member) => pending.push(&member.object),
             Expression::ComputedMemberExpression(member)
                 if matches!(
                     unwrap_ts_wrappers(&member.expression),
                     Expression::StringLiteral(_) | Expression::NumericLiteral(_)
                 ) =>
             {
-                if has_accessor_property(&member.object, scope) {
-                    return false;
-                }
                 pending.push(&member.object);
             }
             Expression::UnaryExpression(unary) if unary.operator != UnaryOperator::Delete => {
@@ -145,6 +141,7 @@ fn push_object_properties<'a>(
             ObjectPropertyKind::ObjectProperty(field) if !field.key.is_computed() => {
                 pending.push(&field.value);
             }
+            ObjectPropertyKind::MethodProperty(method) if !method.key.is_computed() => {}
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if !plain_object(&spread.argument, scope, &mut BTreeSet::new()) {
                     return false;
@@ -155,16 +152,6 @@ fn push_object_properties<'a>(
         }
     }
     true
-}
-
-fn has_accessor_property(object: &Expression<'_>, scope: Scope<'_, '_>) -> bool {
-    let Some(Expression::ObjectExpression(object)) = resolve_source(object, scope) else {
-        return false;
-    };
-    object
-        .properties
-        .iter()
-        .any(|property| matches!(property, ObjectPropertyKind::MethodProperty(_)))
 }
 
 fn plain_object(value: &Expression<'_>, scope: Scope<'_, '_>, seen: &mut BTreeSet<usize>) -> bool {
@@ -178,7 +165,9 @@ fn plain_object(value: &Expression<'_>, scope: Scope<'_, '_>, seen: &mut BTreeSe
     let result = object.properties.iter().all(|property| match property {
         ObjectPropertyKind::ObjectProperty(field) => !field.key.is_computed(),
         ObjectPropertyKind::SpreadProperty(spread) => plain_object(&spread.argument, scope, seen),
-        ObjectPropertyKind::MethodProperty(_) => false,
+        ObjectPropertyKind::MethodProperty(method) => {
+            !method.key.is_computed() && method.kind != ObjectMethodKind::Get
+        }
     });
     seen.remove(&address);
     result

@@ -68,6 +68,31 @@ fn static_vitest_factory_controls_stay_complete() {
             vec!["plain", "mocks"],
         ),
         ("siblings", "static-empty-override.config.mts", vec![]),
+        (
+            "siblings",
+            "static-method-object-read.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "static-unrelated-getter-read.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "static-setter-object-read.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "static-other-class-accessor.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "static-shadowed-same-name.config.mts",
+            vec!["plain"],
+        ),
     ] {
         let root = fixture_dir(dir);
         let (projects, unresolved) = parse_with_unresolved(&root, file);
@@ -132,6 +157,36 @@ fn mutating_vitest_factory_siblings_report_unresolved_projects() {
         (
             "siblings",
             "mutating-spread-shift.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-imported-member.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-local-getter-read.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-method-computed.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-getter-with-setter.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-shadowed-getter.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-class-accessor.config.mts",
             vec!["plain"],
         ),
     ];

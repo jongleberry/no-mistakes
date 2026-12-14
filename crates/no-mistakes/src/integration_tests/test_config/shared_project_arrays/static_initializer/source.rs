@@ -1,7 +1,7 @@
 use super::ExprMap;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectMethodKind, ObjectPropertyKind};
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy)]
@@ -64,6 +64,67 @@ pub(in crate::integration_tests::test_config) fn resolve_source<'a>(
     }
 }
 
+pub(in crate::integration_tests::test_config) fn safe_read(
+    value: &Expression<'_>,
+    scope: Scope<'_, '_>,
+) -> bool {
+    let (object, key) = match value {
+        Expression::StaticMemberExpression(member) => {
+            (&member.object, member.property.name.to_string())
+        }
+        Expression::ComputedMemberExpression(member) => {
+            let Some(key) = literal_key(&member.expression) else {
+                return false;
+            };
+            (&member.object, key)
+        }
+        _ => return true,
+    };
+    // Reading a stored value does not evaluate its initializer again.
+    let Some(receiver) = resolve_source(object, scope) else {
+        return false;
+    };
+    match receiver {
+        Expression::ArrayExpression(_) if key == "length" => true,
+        Expression::ObjectExpression(object) => object_member(object, &key).is_some(),
+        _ => static_data_property(receiver, &key).is_some(),
+    }
+}
+
+enum ObjectMember<'a> {
+    Data(&'a Expression<'a>),
+    Method,
+}
+
+fn object_member<'a>(
+    object: &'a oxc_ast::ast::ObjectExpression<'a>,
+    key: &str,
+) -> Option<ObjectMember<'a>> {
+    for field in object.properties.iter().rev() {
+        match field {
+            ObjectPropertyKind::MethodProperty(method) => {
+                if method.key.is_computed() {
+                    return None;
+                }
+                if shared::property_key_name(&method.key)? == key {
+                    return (method.kind == ObjectMethodKind::Method)
+                        .then_some(ObjectMember::Method);
+                }
+            }
+            ObjectPropertyKind::ObjectProperty(data) => {
+                if data.key.is_computed() {
+                    return None;
+                }
+                if shared::property_key_name(&data.key)? == key {
+                    return Some(ObjectMember::Data(&data.value));
+                }
+            }
+            ObjectPropertyKind::SpreadProperty(_) => return None,
+        }
+    }
+    None
+}
+
 pub(in crate::integration_tests::test_config) fn static_data_property<'a>(
     value: &'a Expression<'a>,
     key: &str,
@@ -81,26 +142,10 @@ pub(in crate::integration_tests::test_config) fn static_data_property<'a>(
             }
             Some(item)
         }
-        Expression::ObjectExpression(object) => {
-            for field in object.properties.iter().rev() {
-                if let ObjectPropertyKind::MethodProperty(method) = field {
-                    if method.key.is_computed() || shared::property_key_name(&method.key)? == key {
-                        return None;
-                    }
-                    continue;
-                }
-                let ObjectPropertyKind::ObjectProperty(data) = field else {
-                    return None;
-                };
-                if data.key.is_computed() {
-                    return None;
-                }
-                if shared::property_key_name(&data.key)? == key {
-                    return Some(&data.value);
-                }
-            }
-            None
-        }
+        Expression::ObjectExpression(object) => match object_member(object, key) {
+            Some(ObjectMember::Data(value)) => Some(value),
+            _ => None,
+        },
         _ => None,
     }
 }

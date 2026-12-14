@@ -134,8 +134,8 @@ fn collect_from_ts_facts(
         .iter()
         .map(|decl| DeclarationSpan {
             name: decl.name.clone(),
-            start_line: decl.start_line,
-            end_line: decl.end_line,
+            start_line: decl.start_line as usize,
+            end_line: decl.end_line as usize,
         })
         .collect())
 }

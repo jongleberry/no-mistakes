@@ -5,27 +5,15 @@ mod condition;
 #[path = "declarations_naming.rs"]
 mod naming;
 
+use crate::model::{DeclarationSpan, LineIndex};
 use naming::{is_anonymous_callable_or_class, property_key_name};
 use oxc_ast::ast::{Expression, FunctionBody, Program, PropertyKey};
 use oxc_ast_visit::{walk, Visit};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct TsDeclarationSpan {
-    pub(crate) name: String,
-    pub(crate) start_line: usize,
-    pub(crate) end_line: usize,
-}
-
-pub(crate) fn collect_ts_declarations(
-    program: &Program<'_>,
-    source: &str,
-) -> Vec<TsDeclarationSpan> {
-    let line_starts = std::iter::once(0)
-        .chain(crate::text::js_line_breaks(source).map(|(_, end)| end))
-        .collect();
+pub fn collect_ts_declarations(program: &Program<'_>, source: &str) -> Vec<DeclarationSpan> {
     let mut collector = Collector {
         source,
-        line_starts,
+        lines: LineIndex::new(source),
         scope: Vec::new(),
         branches: Vec::new(),
         comments: &program.comments,
@@ -38,31 +26,25 @@ pub(crate) fn collect_ts_declarations(
 
 struct Collector<'s, 'a> {
     source: &'s str,
-    line_starts: Vec<usize>,
+    lines: LineIndex,
     scope: Vec<String>,
     branches: Vec<(&'static str, Option<&'a Expression<'a>>)>,
     comments: &'s [oxc_ast::ast::Comment],
     pending_name: Option<String>,
-    spans: Vec<TsDeclarationSpan>,
+    spans: Vec<DeclarationSpan>,
 }
 
 impl<'a> Collector<'_, 'a> {
-    fn line_of(&self, offset: u32) -> usize {
-        self.line_starts
-            .partition_point(|&start| start <= (offset as usize).min(self.source.len()))
-    }
-
     fn record(&mut self, local: String, start: u32, end: u32, walk_body: impl FnOnce(&mut Self)) {
         let name = if self.scope.is_empty() {
             local.clone()
         } else {
             format!("{}::{local}", self.scope.join("::"))
         };
-        let end_offset = end.saturating_sub(1).max(start);
-        self.spans.push(TsDeclarationSpan {
+        self.spans.push(DeclarationSpan {
             name,
-            start_line: self.line_of(start),
-            end_line: self.line_of(end_offset),
+            start_line: self.lines.line_of(start),
+            end_line: self.lines.end_line_of(start, end),
         });
         self.with_scope(Some(local), walk_body);
     }
@@ -104,7 +86,3 @@ impl<'a> Collector<'_, 'a> {
 
 #[path = "declarations_visit.rs"]
 mod visitor;
-
-#[cfg(test)]
-#[path = "declarations_tests.rs"]
-mod tests;

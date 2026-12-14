@@ -5,20 +5,21 @@ use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_metrics::{collect_ts_complexity, ComplexityOptions, FunctionComplexity};
+use no_mistakes_metrics::{
+    collect_ts_complexity, collect_ts_declarations, ComplexityOptions, FunctionComplexity,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod api;
-mod declarations;
 mod evaluate;
 mod options;
 mod report;
 
 pub use api::{analyze_complexity, ComplexityApiOptions};
-pub(crate) use declarations::TsDeclarationSpan;
+pub(crate) use no_mistakes_metrics::DeclarationSpan as TsDeclarationSpan;
 pub(super) use evaluate::collect_inputs;
 pub use evaluate::{diagnostics_prepared, diagnostics_with_files};
 pub(super) use options::validate_options;
@@ -105,7 +106,7 @@ pub(crate) fn collect_for_plan(
         .flatten();
     let declarations = demand
         .declarations
-        .then(|| declarations::collect_ts_declarations(program, source));
+        .then(|| collect_ts_declarations(program, source));
     CollectedComplexity {
         duplication,
         standard,

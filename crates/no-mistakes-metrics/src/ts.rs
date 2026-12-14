@@ -1,5 +1,6 @@
 //! Per-function McCabe cyclomatic complexity walk over an already-parsed `oxc` AST.
 
+pub mod declarations;
 mod naming;
 mod visit;
 

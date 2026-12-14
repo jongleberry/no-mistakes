@@ -11,3 +11,4 @@ pub use rust::{
     RustComplexityReport,
 };
 pub use ts::collect_ts_complexity;
+pub use ts::declarations::collect_ts_declarations;

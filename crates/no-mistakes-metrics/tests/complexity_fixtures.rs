@@ -496,3 +496,5 @@ fn outer_sig(_: [(); { fn hidden(x: bool) { if x {} } 0 }]) {
 
 #[path = "complexity_fixtures/symbol_keys.rs"]
 mod symbol_keys;
+#[path = "complexity_fixtures/ts_declarations.rs"]
+mod ts_declarations;

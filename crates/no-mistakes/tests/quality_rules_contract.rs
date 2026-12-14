@@ -80,3 +80,81 @@ fn standalone_rust_source_rules_emit_findings_in_file_order() {
         assert_eq!(locations, expected, "{rule}");
     }
 }
+
+#[test]
+fn metrics_and_quality_edits_route_to_crates_and_contract_without_workspace_fallback() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let cargo_checks = |files: &[&str]| {
+        let args = no_mistakes::impacted_checks::ImpactedChecksArgs {
+            files: files.iter().map(|f| (*f).into()).collect(),
+            root: repo_root.clone(),
+            config: None,
+            tsconfig: None,
+            base: None,
+            head: None,
+            changed_file: Vec::new(),
+            changed_files: None,
+            diff: None,
+            diff_stdin: false,
+            diff_command: None,
+            diff_content: None,
+            format: None,
+            json: false,
+            environment: "pre-push".to_string(),
+            generic_only: true,
+            skip_always: false,
+            timings: false,
+            diagnose_empty: false,
+        };
+        let report = no_mistakes::impacted_checks::generate_impacted_checks(&args).unwrap();
+        assert!(!report.fallback_triggered, "{files:?}");
+        let mut names: Vec<String> = report
+            .checks
+            .into_iter()
+            .filter(|check| check.command.first().map(String::as_str) == Some("cargo"))
+            .map(|check| check.name)
+            .collect();
+        names.sort();
+        names
+    };
+
+    assert_eq!(
+        cargo_checks(&[
+            "crates/no-mistakes-metrics/src/ts/declarations.rs",
+            "crates/no-mistakes-rules-quality/src/complexity/evaluate.rs",
+        ]),
+        vec!["rust-complexity-contract", "rust-complexity-validation"],
+    );
+
+    assert_eq!(
+        cargo_checks(&["crates/no-mistakes-rules-quality/src/coverage_patch/options.rs"]),
+        vec![
+            "rust-complexity-contract",
+            "rust-complexity-validation",
+            "rust-coverage-contract",
+        ],
+    );
+
+    assert_eq!(
+        cargo_checks(&[
+            "fixtures/metrics/complexity/ts_decision_points.ts",
+            "test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/branches.js",
+        ]),
+        vec!["rust-complexity-validation"],
+    );
+
+    assert_eq!(
+        cargo_checks(&[
+            "crates/no-mistakes/src/codebase/rules/complexity.rs",
+            "crates/no-mistakes/src/codebase/rules/coverage_patch.rs",
+            "crates/no-mistakes/src/codebase/rules/crap.rs",
+            "crates/no-mistakes/src/codebase/rules/duplication.rs",
+        ]),
+        vec!["rust-architecture-validation", "rust-complexity-contract"],
+    );
+
+    assert_eq!(
+        cargo_checks(&["crates/no-mistakes/tests/quality_rules_contract.rs"]),
+        vec!["rust-complexity-contract"],
+    );
+}

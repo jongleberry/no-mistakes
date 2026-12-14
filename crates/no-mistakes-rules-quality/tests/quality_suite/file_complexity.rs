@@ -35,7 +35,7 @@ fn limits_are_positive_and_independent() {
 #[test]
 fn file_ratchet_counts_every_callable_and_reports_only_three_contributors() {
     let doc = parse_complexity_baseline(include_str!(
-        "../../../test-cases/rules/complexity/fixture/file-total/baseline.json"
+        "../../../../test-cases/rules/complexity/fixture/file-total/baseline.json"
     ))
     .unwrap();
     let baseline = BaselineIndex::build(RULE_ID, Some(&doc.functions), &[]).unwrap();

@@ -414,7 +414,7 @@ checks:
       include:
         - "crates/no-mistakes-coverage/**"
         - "fixtures/coverage/**"
-        - crates/no-mistakes-rules-quality/src/coverage_patch.rs
+        - "crates/no-mistakes-rules-quality/src/coverage_patch{.rs,/**}"
         - crates/no-mistakes-rules-quality/src/crap/coverage.rs
         - crates/no-mistakes-rules-quality/tests/coverage_contract.rs
       command: [cargo, test, --locked, -p, no-mistakes-rules-quality, --test, coverage_contract]
@@ -444,6 +444,7 @@ checks:
         - "test-cases/rules/rust-no-inline-tests/fixture/unit/path_cfg.rs"
         - "test-cases/rules/rust-no-inline-tests/fixture/unit/whitespace_cfg.rs"
         - "test-cases/rules/file-input-analysis/fixture/rust-allows/**"
+        - "test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/**"
       command: [cargo, test, --locked, -p, no-mistakes-metrics, -p, no-mistakes-rules-quality]
       fileArgs: none
     - name: rust-complexity-contract
@@ -453,6 +454,8 @@ checks:
         - crates/no-mistakes/tests/quality_rules_contract.rs
         - crates/no-mistakes/src/codebase/rules/complexity.rs
         - "crates/no-mistakes/src/codebase/rules/complexity/**"
+        - crates/no-mistakes/src/codebase/rules/coverage_patch.rs
+        - "crates/no-mistakes/src/codebase/rules/coverage_patch/**"
         - crates/no-mistakes/src/codebase/rules/crap.rs
         - "crates/no-mistakes/src/codebase/rules/crap/**"
         - crates/no-mistakes/src/codebase/rules/duplication.rs

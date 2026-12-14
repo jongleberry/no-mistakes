@@ -153,6 +153,41 @@ fn crap_line_coverage_consumes_saved_lcov_and_rejects_orphan_records() {
 }
 
 #[test]
+fn crap_line_coverage_keeps_valid_records_around_invalid_utf8_record() {
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(&repo_file("fixtures/coverage/invalid_utf8.lcov"));
+    let options = CompiledCrapOptions::compile(CrapRuleOptions {
+        max: Some(1),
+        ..Default::default()
+    })
+    .unwrap();
+    let baseline = BaselineIndex::build(CRAP_RULE_ID, None, &[]).unwrap();
+    let files = [FileComplexityInput {
+        file: "src/before.ts".to_owned(),
+        functions: vec![no_mistakes_metrics::FunctionComplexity {
+            file: "src/before.ts".to_owned(),
+            name: "before".to_owned(),
+            start_line: 1,
+            end_line: 2,
+            complexity: 2,
+        }],
+        unanalyzable: Vec::new(),
+    }];
+    let output = evaluate(EvaluateRequest {
+        files: &files,
+        coverage: &coverage,
+        options: &options,
+        baseline: &baseline,
+        unanalyzable: Unanalyzable::Report,
+        message: None,
+        includes: &|_| true,
+    });
+    assert_eq!(output.findings.len(), 1, "{:#?}", output.findings);
+    assert_eq!(output.findings[0].target.as_deref(), Some("before"));
+    assert!(output.findings[0].message.contains("100.0% line coverage"));
+}
+
+#[test]
 fn patch_coverage_excuses_only_uncovered_lines_and_keeps_covered_ones_counted() {
     let mut coverage = PatchCoverage::new("/repository");
     assert!(coverage

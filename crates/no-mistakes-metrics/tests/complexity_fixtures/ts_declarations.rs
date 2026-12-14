@@ -1,6 +1,25 @@
-use super::collect_ts_declarations;
+use no_mistakes_metrics::collect_ts_declarations;
+use oxc_allocator::Allocator;
+use oxc_parser::Parser;
+use oxc_span::SourceType;
+use std::collections::BTreeSet;
 use std::path::Path;
-use std::sync::Arc;
+
+fn collect(path: &Path, source: &str) -> Vec<String> {
+    let allocator = Allocator::default();
+    let source_type = SourceType::from_path(path).expect("valid TS/JS extension");
+    let parsed = Parser::new(&allocator, source, source_type).parse();
+    assert!(
+        parsed.diagnostics.is_empty(),
+        "parse errors in {}: {:?}",
+        path.display(),
+        parsed.diagnostics
+    );
+    collect_ts_declarations(&parsed.program, source)
+        .into_iter()
+        .map(|span| span.name)
+        .collect()
+}
 
 #[test]
 fn collects_distinct_accessors_namespaces_fields_and_skips_inline_callbacks() {
@@ -60,14 +79,7 @@ export default class {
   }
 }
 "#;
-    let spans = crate::ast::with_program_observed(
-        Path::new("virtual.ts"),
-        Arc::<str>::from(source),
-        || {},
-        collect_ts_declarations,
-    )
-    .unwrap();
-    let names: Vec<&str> = spans.iter().map(|span| span.name.as_str()).collect();
+    let names = collect(Path::new("virtual.ts"), source);
     assert_eq!(
         names,
         vec![
@@ -93,33 +105,20 @@ export default class {
 
 #[test]
 fn anonymous_class_branches_survive_unrelated_insertions_and_body_edits() {
+    let siblings = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings");
     let names = |file: &str| {
-        let path = crate::test_support::rule_fixture_root("coverage-patch")
-            .join("advisory-declarations/siblings")
-            .join(file);
+        let path = siblings.join(file);
         let source = std::fs::read_to_string(&path).unwrap();
-        crate::ast::with_program_observed(
-            &path,
-            Arc::<str>::from(source),
-            || {},
-            collect_ts_declarations,
-        )
-        .unwrap()
-        .into_iter()
-        .map(|span| span.name)
-        .filter(|name| name.ends_with("::read"))
-        .collect::<Vec<_>>()
+        collect(&path, &source)
+            .into_iter()
+            .filter(|name| name.ends_with("::read"))
+            .collect::<Vec<_>>()
     };
     let before = names("branches.js");
     assert_eq!(before.len(), 2);
     assert_ne!(before[0], before[1]);
     assert_eq!(before, names("inserted.js"));
     let guards = names("literal-guards.js");
-    assert_eq!(
-        guards
-            .into_iter()
-            .collect::<std::collections::BTreeSet<_>>()
-            .len(),
-        6
-    );
+    assert_eq!(guards.into_iter().collect::<BTreeSet<_>>().len(), 6);
 }

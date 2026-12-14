@@ -4,7 +4,7 @@ use serde_json::Value;
 #[test]
 fn default_and_folder_similarity_respect_detector_floor() {
     let cases: Value = serde_json::from_str(include_str!(
-        "../../../fixtures/metrics/duplication/similarity-options.json"
+        "../../../../fixtures/metrics/duplication/similarity-options.json"
     ))
     .unwrap();
     for name in ["belowFloor", "folderBelowFloor"] {
@@ -28,7 +28,7 @@ fn default_and_folder_similarity_respect_detector_floor() {
 #[test]
 fn rejects_invalid_limits_and_baseline_configuration() {
     let cases: Value = serde_json::from_str(include_str!(
-        "../../../fixtures/metrics/duplication/invalid-options.json"
+        "../../../../fixtures/metrics/duplication/invalid-options.json"
     ))
     .unwrap();
     for (name, diagnostic) in [

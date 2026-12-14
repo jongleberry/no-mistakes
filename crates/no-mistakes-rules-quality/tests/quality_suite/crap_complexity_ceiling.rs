@@ -1,10 +1,11 @@
+use crate::CRAP_RULE_ID as RULE_ID;
 use no_mistakes_metrics::collect_rust_complexity;
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rules_quality::complexity::FileComplexityInput;
 use no_mistakes_rules_quality::crap::{
     evaluate, parse_crap_baseline_json, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest,
-    LineCoverage, RULE_ID,
+    LineCoverage,
 };
 use std::path::Path;
 

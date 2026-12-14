@@ -1,7 +1,7 @@
-#[path = "cli_check_baseline_ratchet/json_lines.rs"]
-mod json_lines;
 #[path = "cli_check_baseline_ratchet/allow_growth.rs"]
 mod allow_growth;
+#[path = "cli_check_baseline_ratchet/json_lines.rs"]
+mod json_lines;
 #[path = "cli_check_baseline_ratchet/validation.rs"]
 mod validation;
 use serde_json::{json, Value};

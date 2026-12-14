@@ -76,12 +76,7 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
             }
             path.clear();
         }
-        if !path.is_empty() && migrations.is_empty() {
-            input.facts.validate_saved_catalog_version(&path)?;
-            if rule.rule == "postgres-status-with-lifecycle-timestamps" {
-                let catalog = input.facts.postgres_schema_catalog(&path)?;
-                super::report_lifecycle_storage(catalog, rule, reports);
-            }
+        if saved_catalog_only(input, rule, &path, migrations.is_empty(), reports)? {
             return Ok(None);
         }
     }
@@ -93,4 +88,24 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
         },
         strict_writes,
     }))
+}
+
+// A saved catalog without replay is already in the prepared facts. It
+// bypasses projection, so report storage gaps before returning to the caller.
+fn saved_catalog_only(
+    input: &CatalogCheckInputs<'_>,
+    rule: &RuleDef,
+    path: &str,
+    without_migrations: bool,
+    reports: &mut Reports,
+) -> Result<bool> {
+    if path.is_empty() || !without_migrations {
+        return Ok(false);
+    }
+    input.facts.validate_saved_catalog_version(path)?;
+    if rule.rule == "postgres-status-with-lifecycle-timestamps" {
+        let catalog = input.facts.postgres_schema_catalog(path)?;
+        super::report_lifecycle_storage(catalog, rule, reports);
+    }
+    Ok(true)
 }

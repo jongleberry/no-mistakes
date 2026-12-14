@@ -36,7 +36,11 @@ fn fixture_dir(sub: &str) -> PathBuf {
 fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec<(PathBuf, u32)>) {
     let path = dir.join(filename);
     let source = std::fs::read_to_string(&path).unwrap();
-    let visible = vec![path.clone(), dir.join("mutating-helper.mts")];
+    let visible = vec![
+        path.clone(),
+        dir.join("mutating-helper.mts"),
+        dir.join("cjs-named-projects-helper.mjs"),
+    ];
     let runner_configs = prepare(
         dir,
         &NoMistakesConfig::default(),
@@ -283,4 +287,15 @@ fn conditional_spread_omits_key_rejects_reassigned_bindings() {
     assert_eq!(projects.len(), 1);
     assert_ne!(projects[0].policy_name.as_deref(), Some("local"));
     assert_ne!(projects[0].include, vec!["backend/good.test.mts"]);
+}
+
+#[test]
+fn vitest_commonjs_named_require_factory_call_resolves_projects() {
+    let dir = fixture_dir("siblings");
+    let (projects, unresolved) = parse_with_unresolved(&dir, "cjs-named-require-call.config.cjs");
+    assert!(unresolved.is_empty(), "{unresolved:?}");
+    assert_eq!(projects.len(), 1);
+    assert_eq!(projects[0].policy_name.as_deref(), Some("unit"));
+    assert_eq!(projects[0].include, vec!["unit/**/*.test.ts"]);
+}
 }

@@ -74,6 +74,19 @@ impl<'a, 'r> Context<'a, 'r> {
         run(&mut scoped)
     }
 
+    pub(in crate::integration_tests::test_config) fn module_require_import(
+        &self,
+        name: &str,
+        expr: &Expression<'_>,
+    ) -> Option<ImportBinding> {
+        let is_module = self.module.is_none() || self.is_module_binding(name, expr);
+        if !is_module || !is_literal_require_expr(expr) {
+            return None;
+        }
+        let imports = self.module.map_or(&self.imports, |m| m.imports);
+        imports.get(name).cloned()
+    }
+
     pub(in crate::integration_tests::test_config) fn is_module_binding(
         &self,
         name: &str,
@@ -130,6 +143,20 @@ fn is_primitive_literal(expression: &Expression<'_>) -> bool {
         | Expression::NullLiteral(_)
         | Expression::BigIntLiteral(_) => true,
         Expression::TemplateLiteral(template) => template.expressions.is_empty(),
+        _ => false,
+    }
+}
+
+fn is_literal_require_expr(expression: &Expression<'_>) -> bool {
+    match crate::codebase::ts_source::unwrap_ts_wrappers(expression) {
+        Expression::StaticMemberExpression(member) => is_literal_require_expr(&member.object),
+        Expression::CallExpression(call) => {
+            matches!(&call.callee, Expression::Identifier(id) if id.name == "require")
+                && matches!(
+                    call.arguments.as_slice(),
+                    [oxc_ast::ast::Argument::StringLiteral(_)]
+                )
+        }
         _ => false,
     }
 }

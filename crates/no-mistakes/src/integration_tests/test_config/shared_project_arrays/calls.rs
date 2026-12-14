@@ -52,6 +52,15 @@ fn call_identifier_options<T>(
     imported_options: ImportedOptions<T>,
 ) -> Result<Vec<T>> {
     if let Some(expression) = ctx.bindings.get(name).copied() {
+        if let Some(import) = ctx.module_require_import(name, expression) {
+            let key = format!("call-import:{name}");
+            if !ctx.local_seen.insert(key.clone()) {
+                return Ok(Vec::new());
+            }
+            let result = ctx.with_module_scope(|module_ctx| imported_options(&import, module_ctx));
+            ctx.local_seen.remove(&key);
+            return result;
+        }
         let span = expression.span();
         let key = format!("call-binding:{}:{}", span.start, span.end);
         if !ctx.local_seen.insert(key.clone()) {

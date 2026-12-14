@@ -342,6 +342,14 @@ which verifies the `no-mistakes` `SourceStore` and re-export seam. The rule
 kernel step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`,
 and scoped PR coverage collects `no-mistakes-rule-kernel`.
 
+Changes under `crates/no-mistakes-impacted-checks/` select
+`cargo test --locked -p no-mistakes-impacted-checks` plus
+`cargo test --locked -p no-mistakes --test suite_contracts impacted_checks_contract::`,
+which verifies `generate_impacted_checks` consumer integration and `.no-mistakes.yml`
+routing without workspace fallback. The impacted-checks step of `Rust crate tests`
+(`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects
+`no-mistakes-impacted-checks`.
+
 Changes under `crates/no-mistakes-napi/` select
 `cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation`
 plus `node --test crates/no-mistakes/tests/napi-contract.cjs`, which verifies

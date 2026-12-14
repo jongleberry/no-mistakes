@@ -64,7 +64,7 @@ const runTestsGate = (results, extraEnv = {}) =>
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-impacted-checks no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -88,6 +88,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
       withNapi(
         "rust-actions-rules",
         "rust-complexity",
+        "rust-impacted-checks",
         "rust-invocation",
         "rust-lockfile",
         "rust-postgres",
@@ -103,6 +104,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
       withNapi(
         "rust-actions-rules",
         "rust-complexity",
+        "rust-impacted-checks",
         "rust-postgres",
         "rust-queues-rules",
         "rust-rule-kernel",
@@ -114,12 +116,14 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
       withNapi(
         "rust-actions-rules",
         "rust-complexity",
+        "rust-impacted-checks",
         "rust-postgres",
         "rust-queues-rules",
         "rust-rule-kernel",
       ),
     ],
     ["crates/no-mistakes-rules-queues/src/priority_mix.rs", withNapi("rust-queues-rules")],
+    ["crates/no-mistakes-impacted-checks/src/generic.rs", withNapi("rust-impacted-checks")],
     ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
     ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
@@ -131,6 +135,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
       withNapi(
         "rust-actions-rules",
         "rust-complexity",
+        "rust-impacted-checks",
         "rust-invocation",
         "rust-lockfile",
         "rust-postgres",
@@ -157,6 +162,7 @@ test("workspace inputs, shared fixtures, and unknown paths fail open to every cr
     withNapi(
       "rust-actions-rules",
       "rust-complexity",
+      "rust-impacted-checks",
       "rust-invocation",
       "rust-lockfile",
       "rust-postgres",
@@ -187,6 +193,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     withNapi(
       "rust-actions-rules",
       "rust-complexity",
+      "rust-impacted-checks",
       "rust-invocation",
       "rust-lockfile",
       "rust-postgres",
@@ -320,6 +327,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
       withNapi(
         "rust-actions-rules",
         "rust-complexity",
+        "rust-impacted-checks",
         "rust-postgres",
         "rust-queues-rules",
         "rust-rule-kernel",
@@ -331,6 +339,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
       withNapi(
         "rust-actions-rules",
         "rust-complexity",
+        "rust-impacted-checks",
         "rust-postgres",
         "rust-queues-rules",
         "rust-rule-kernel",
@@ -586,7 +595,7 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       .map(({ id }) => id)
       .filter(Boolean)
       .join(","),
-    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules",
+    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules,impacted-checks",
   );
   for (const { job, stepId, output, env } of CRATE_JOBS) {
     assert.equal(

@@ -62,6 +62,7 @@ no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-queues.workspace = true
 no-mistakes-invocation.workspace = true
+no-mistakes-impacted-checks.workspace = true
 no-mistakes-lockfile.workspace = true
 no-mistakes-postgres-engine.workspace = true
 no-mistakes-postgres-rules.workspace = true

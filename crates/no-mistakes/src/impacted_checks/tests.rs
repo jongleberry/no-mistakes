@@ -1,19 +1,14 @@
 use super::frameworks::framework_present;
-use super::generate::generic::dedupe_checks;
-use super::generate::{
-    dedupe_warnings, generate_impacted_checks_with_stats, generic_checks, merge_generic_checks,
-    plan_args_for,
-};
+use super::generate::{generate_impacted_checks_with_stats, plan_args_for};
 use super::*;
 use crate::config::v2::schema::NoMistakesConfig;
-use crate::tests::{TestFramework, Warning};
+use crate::tests::TestFramework;
 use std::collections::BTreeSet;
 use std::path::Path;
 
 mod coverage;
 mod generic_checks;
 mod lang_frameworks;
-mod repository_checks;
 mod runner_isolation;
 mod swift_runner;
 mod timeout;
@@ -257,44 +252,10 @@ fn empty_result_diagnosis_does_not_add_analysis_work() {
 }
 
 #[test]
-fn renders_empty_warnings_and_fallback() {
-    let report = ImpactedChecksReport {
-        changed_files: Vec::new(),
-        checks: Vec::new(),
-        warnings: vec![Warning {
-            r#type: "dynamic-import".to_string(),
-            message: "uncertain".to_string(),
-            file: "a.ts".to_string(),
-            line: None,
-        }],
-        fallback_triggered: true,
-        empty_result: None,
-    };
-    let human = render(&report, Format::Human).unwrap();
-    assert!(human.contains("No checks for the changed files"));
-    // Warnings are surfaced in human/md output, not just JSON/YAML.
-    assert!(human.contains("warning: a.ts: uncertain"));
-    assert!(human.contains("fallback triggered"));
-}
-
-#[test]
 fn run_executes() {
     let mut a = args(&["src/foo.ts"]);
     a.json = true;
     assert_eq!(run(a).unwrap(), ExitCode::SUCCESS);
-}
-
-#[test]
-fn dedupe_checks_merges_files_for_same_command() {
-    let mk = |files: &[&str]| CheckCommand {
-        name: "tsc".to_string(),
-        kind: CheckKind::Generic,
-        command: vec!["tsc".to_string()],
-        files: files.iter().map(|f| f.to_string()).collect(),
-    };
-    let out = dedupe_checks(vec![mk(&["b.ts"]), mk(&["a.ts"])]);
-    assert_eq!(out.len(), 1);
-    assert_eq!(out[0].files, vec!["a.ts".to_string(), "b.ts".to_string()]);
 }
 
 #[test]
@@ -378,29 +339,6 @@ fn framework_present_ignores_ignored_auto_configs_but_keeps_explicit_config_auth
 }
 
 #[test]
-fn shell_quote_escapes_unsafe_tokens() {
-    assert_eq!(shell_quote("vitest"), "vitest");
-    assert_eq!(shell_quote("src/a b.ts"), "'src/a b.ts'");
-    assert_eq!(shell_quote("it's"), "'it'\\''s'");
-    assert_eq!(shell_quote(""), "''");
-}
-
-#[test]
-fn dedupe_warnings_collapses_and_sorts() {
-    let warn = |file: &str| Warning {
-        r#type: "dynamic-import".to_string(),
-        message: "x".to_string(),
-        file: file.to_string(),
-        line: None,
-    };
-    // Two distinct warnings (out of order) plus a duplicate: the dup collapses
-    // and the remainder is sorted, exercising the comparator.
-    let deduped = dedupe_warnings(vec![warn("b.ts"), warn("a.ts"), warn("b.ts")]);
-    assert_eq!(deduped.len(), 2);
-    assert_eq!(deduped[0].file, "a.ts");
-}
-
-#[test]
 fn multi_framework_fanout_matches_direct_framework_plans() {
     let fixture = fanout_fixture();
     let args = fanout_args(fixture.path());
@@ -450,48 +388,6 @@ fn timing_tracker_emits_progress_without_diagnostics_observer() {
 
     assert_eq!(error.to_string(), "expected failure");
     assert!(failed.into_timings().is_none());
-}
-
-#[test]
-fn repository_rust_source_fixtures_select_the_suite_that_reads_them() {
-    for (file, in_crate_suite, in_snapshots) in [
-        (
-            "test-cases/rules/rust-no-inline-tests/fixture/unit/extra_attrs.rs",
-            true,
-            true,
-        ),
-        (
-            "test-cases/rules/rust-no-inline-tests/fixture/unit/simple_inline.rs",
-            false,
-            true,
-        ),
-        (
-            "test-cases/rules/rust-max-lines-per-file/fixture/line-counts/simple.rs",
-            true,
-            true,
-        ),
-        (
-            "test-cases/rules/rust-max-lines-per-file/fixture/over-src-limit/big.rs",
-            false,
-            true,
-        ),
-    ] {
-        let report = repository_checks::repository_report(&[file]);
-        assert!(!report.fallback_triggered, "{file}");
-        let cmds: Vec<Vec<String>> = report
-            .checks
-            .into_iter()
-            .map(|c| c.command)
-            .filter(|c| c.first().is_some_and(|p| p == "cargo"))
-            .collect();
-        let has = |needle: &str| cmds.iter().any(|c| c.iter().any(|a| a == needle));
-        assert_eq!(has("no-mistakes-rules-quality"), in_crate_suite, "{file}");
-        assert_eq!(
-            has("cli_mrf_snapshot_rust_") && has("suite_cli_postgres"),
-            in_snapshots,
-            "{file}"
-        );
-    }
 }
 
 #[path = "architecture_tests.rs"]

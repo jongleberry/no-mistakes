@@ -15,6 +15,7 @@ members = [
     "crates/no-mistakes-rules-quality",
     "crates/no-mistakes-rules-actions",
     "crates/no-mistakes-rules-queues",
+    "crates/no-mistakes-impacted-checks",
 ]
 resolver = "2"
 
@@ -39,6 +40,7 @@ no-mistakes-ts-facts = { version = "=0.109.138", path = "crates/no-mistakes-ts-f
 no-mistakes-ts-analysis = { version = "=0.109.138", path = "crates/no-mistakes-ts-analysis" }
 no-mistakes-postgres-engine = { version = "=0.109.138", path = "crates/no-mistakes-postgres-engine" }
 no-mistakes-postgres-rules = { version = "=0.109.138", path = "crates/no-mistakes-postgres-rules" }
+no-mistakes-impacted-checks = { version = "=0.109.138", path = "crates/no-mistakes-impacted-checks" }
 
 [workspace.lints.cargo]
 unused_dependencies = "warn"

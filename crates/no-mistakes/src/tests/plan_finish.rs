@@ -116,47 +116,11 @@ pub(crate) fn split_runner_file_arg(
     target: &TestExecutionTarget,
     test_file: &str,
 ) -> (Vec<String>, Option<String>) {
-    let mut args = target.runner_args.clone();
-    if matches!(
-        target.runner.as_str(),
-        "dotnet" | "swift" | "cargo" | "java" | "kotlin"
-    ) {
-        return (args, None);
-    }
-    let file_arg = if args
-        .last()
-        .is_some_and(|last| last_arg_selects_test_file(last, test_file))
-    {
-        args.pop()
-    } else {
-        None
-    };
-    (args, file_arg)
-}
-
-fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
-    let file =
-        no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(test_file));
-    if last == file || last == regex_escape(&file) {
-        return true;
-    }
-    let last = no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(last));
-    if last == file {
-        return true;
-    }
-    let as_module = file.strip_suffix(".py").unwrap_or(&file).replace('/', ".");
-    if last == as_module {
-        return true;
-    }
-    if file.ends_with(&format!("/{last}")) {
-        return true;
-    }
-    if let Some(dir) = file.rsplit_once('/').map(|(dir, _)| dir) {
-        if last == format!("./{dir}") || last.trim_start_matches("./") == dir {
-            return true;
-        }
-    }
-    false
+    no_mistakes_impacted_checks::split_runner_file_arg(
+        &target.runner,
+        &target.runner_args,
+        test_file,
+    )
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -166,17 +130,3 @@ mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "plan_finish/dotnet_incomplete_tests.rs"]
 mod dotnet_incomplete_tests;
-
-fn regex_escape(value: &str) -> String {
-    let mut escaped = String::with_capacity(value.len());
-    for ch in value.chars() {
-        if matches!(
-            ch,
-            '\\' | '.' | '+' | '*' | '?' | '(' | ')' | '|' | '[' | ']' | '{' | '}' | '^' | '$'
-        ) {
-            escaped.push('\\');
-        }
-        escaped.push(ch);
-    }
-    escaped
-}

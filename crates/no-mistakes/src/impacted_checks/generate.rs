@@ -1,7 +1,7 @@
 //! Report generation for `impacted-checks`: reuse one prepared test-plan
 //! request across frameworks and apply the configured generic checks.
 
-use super::{CheckCommand, ImpactedChecksArgs, ImpactedChecksEmptyResult, ImpactedChecksReport};
+use super::{CheckCommand, ImpactedChecksArgs, ImpactedChecksReport};
 use crate::tests::Warning;
 use anyhow::Result;
 
@@ -94,31 +94,15 @@ fn generate_impacted_checks_with_timing_and_cache(
 
     let stats = prepared.stats();
     debug_assert_eq!(stats.graph_builds, graph_builds);
-    let report = ImpactedChecksReport {
+    let mut report = ImpactedChecksReport {
         changed_files: prepared.changed_files,
         checks,
         warnings: dedupe_warnings(warnings),
         fallback_triggered,
         empty_result: None,
     };
-    let mut report = report;
-    report.empty_result = empty_result(&report);
+    report.empty_result = no_mistakes_impacted_checks::empty_result(&report);
     Ok((report, stats))
-}
-
-fn empty_result(report: &ImpactedChecksReport) -> Option<ImpactedChecksEmptyResult> {
-    if !report.checks.is_empty() {
-        return None;
-    }
-    let (code, message) = if report.changed_files.is_empty() {
-        ("no-changed-files", "No changed files were provided.")
-    } else {
-        ("no-impacted-checks", "No checks matched the changed files.")
-    };
-    Some(ImpactedChecksEmptyResult {
-        code: code.to_string(),
-        message: message.to_string(),
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

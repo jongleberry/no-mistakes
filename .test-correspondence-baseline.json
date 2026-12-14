@@ -1746,7 +1746,6 @@
     {"file":"crates/no-mistakes/src/impacted_checks/tests/coverage.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/impacted_checks/tests/generic_checks.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/impacted_checks/tests/lang_frameworks.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/impacted_checks/tests/repository_checks.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/impacted_checks/tests/runner_isolation.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/impacted_checks/tests/swift_runner.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/impacted_checks/tests/timeout.rs","check":"test-location","target":null},

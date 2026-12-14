@@ -131,18 +131,7 @@ fn publish_rendered_with_deadline_check(
     Ok(())
 }
 
-pub fn shell_quote(token: &str) -> String {
-    let safe = !token.is_empty()
-        && token.chars().all(|c| {
-            c.is_ascii_alphanumeric()
-                || matches!(c, '_' | '-' | '.' | '/' | ':' | '=' | '@' | ',' | '+')
-        });
-    if safe {
-        token.to_string()
-    } else {
-        format!("'{}'", token.replace('\'', "'\\''"))
-    }
-}
+pub use no_mistakes_impacted_checks::shell_quote;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

@@ -32,6 +32,7 @@ const CRATE_JOBS = [
   ],
   ["rule-kernel", ["no-mistakes-rule-kernel"]],
   ["queues-rules", ["no-mistakes-rules-queues"]],
+  ["impacted-checks", ["no-mistakes-impacted-checks"]],
   ["napi", ["no-mistakes-napi"]],
   ["ts-facts", ["no-mistakes-ts-facts"]],
 ].map(([scope, crates]) => ({

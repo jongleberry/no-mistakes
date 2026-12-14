@@ -1,0 +1,71 @@
+{
+  "empty": [
+    [],
+    ["fixtures/node-api/executed-postgres-sql/public.mts"],
+    ["packages/no-mistakes/node_modules/dependency/index.js"],
+    ["packages/no-mistakes/coverage/index.html"]
+  ],
+  "lockfile": [
+    "crates/no-mistakes-lockfile/src/lockfile/npm.rs",
+    "crates/no-mistakes-lockfile/Cargo.toml",
+    "fixtures/lockfile/pnpm-parser/sample.yaml"
+  ],
+  "postgresSql": [
+    "crates/no-mistakes-postgres-sql/src/dml.rs",
+    "crates/no-mistakes-postgres-sql/Cargo.toml",
+    "fixtures/postgres/function-call-clauses/queries.sql",
+    "test-cases/rules/postgres-no-offset/fixture/fail-sql/db/views.sql"
+  ],
+  "postgresEngine": [
+    "crates/no-mistakes-postgres-engine/src/catalog.rs",
+    "crates/no-mistakes-postgres-engine/Cargo.toml",
+    "crates/no-mistakes/fixtures/postgres-lock-inventory-core/before/locks.sql"
+  ],
+  "qualityMetrics": [
+    "crates/no-mistakes-metrics/src/ts.rs",
+    "crates/no-mistakes-rules-quality/Cargo.toml",
+    "crates/no-mistakes-metrics/tests/snapshots/complexity_fixtures__rust_decision_points.snap",
+    "fixtures/metrics/complexity/rust_decision_points.rs",
+    "crates/no-mistakes-rules-quality/src/crap.rs",
+    "fixtures/metrics/crap/first.lcov",
+    "fixtures/metrics/duplication/send.ts",
+    "crates/no-mistakes-metrics/src/duplication.rs",
+    "crates/no-mistakes/tests/quality_rules_contract.rs"
+  ],
+  "coverage": [
+    "crates/no-mistakes-coverage/src/parse.rs",
+    "crates/no-mistakes-coverage/Cargo.toml",
+    "crates/no-mistakes-coverage/tests/snapshots/lcov_parse_edge_cases__standard_records.snap",
+    "fixtures/coverage/standard_records.lcov",
+    "fixtures/coverage/invalid_utf8.lcov"
+  ],
+  "invocation": [
+    "crates/no-mistakes-invocation/src/invocation/lock.rs",
+    "crates/no-mistakes-invocation/Cargo.toml",
+    "fixtures/invocation/deadline-json/unicode.json",
+    "fixtures/invocation/not-a-directory/not-a-directory",
+    "crates/no-mistakes/tests/invocation_contract.rs"
+  ],
+  "rustSourceFixtures": [
+    {
+      "file": "test-cases/rules/rust-no-inline-tests/fixture/unit/extra_attrs.rs",
+      "inCrateSuite": true,
+      "inSnapshots": true
+    },
+    {
+      "file": "test-cases/rules/rust-no-inline-tests/fixture/unit/simple_inline.rs",
+      "inCrateSuite": false,
+      "inSnapshots": true
+    },
+    {
+      "file": "test-cases/rules/rust-max-lines-per-file/fixture/line-counts/simple.rs",
+      "inCrateSuite": true,
+      "inSnapshots": true
+    },
+    {
+      "file": "test-cases/rules/rust-max-lines-per-file/fixture/over-src-limit/big.rs",
+      "inCrateSuite": false,
+      "inSnapshots": true
+    }
+  ]
+}

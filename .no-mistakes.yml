@@ -694,12 +694,27 @@ checks:
         - test-cases/codebase-analysis/mixed-type-import/fixture/importer.mts
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "ts_facts_contract::"]
       fileArgs: none
+    - name: rust-impacted-checks-validation
+      include:
+        - "crates/no-mistakes-impacted-checks/**"
+        - fixtures/impacted-checks/repository-routes.json
+      command: [cargo, test, --locked, -p, no-mistakes-impacted-checks]
+      fileArgs: none
+    - name: rust-impacted-checks-contract
+      include:
+        - "crates/no-mistakes-impacted-checks/**"
+        - "crates/no-mistakes/src/impacted_checks/**"
+        - crates/no-mistakes/tests/impacted_checks_contract.rs
+        - "test-cases/impacted-checks/basic/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "impacted_checks_contract::"]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
         - "crates/no-mistakes/tests/**/*.rs"
         - crates/no-mistakes/Cargo.toml
       exclude:
+        - crates/no-mistakes/tests/impacted_checks_contract.rs
         - crates/no-mistakes/tests/invocation_contract.rs
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - crates/no-mistakes/tests/postgres_rules_contract.rs

@@ -16,6 +16,8 @@ mod docs_queue_declines;
 mod docs_rule_pages;
 #[path = "docs_rule_snippet_execution.rs"]
 mod docs_rule_snippet_execution;
+#[path = "impacted_checks_contract.rs"]
+mod impacted_checks_contract;
 #[path = "support/integration_suites.rs"]
 mod integration_suites;
 #[path = "invocation_contract.rs"]

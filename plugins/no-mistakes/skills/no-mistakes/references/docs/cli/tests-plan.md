@@ -493,7 +493,9 @@ leave compile membership alone. An unresolved import or compile expression
 can add files even when default
 compile items are disabled. Static analysis keeps visible C# candidates under
 that project, excluding build directories. This can select extra files.
-An unconditional removal after an import still takes effect. Successful
+An unconditional removal after an import still takes effect. A later
+include can restore the file. A removal in a build target, a conditional
+branch or a disabled import cannot prove that the file is absent. Successful
 MSBuild evaluation remains authoritative, including an empty compile list.
 Wildcards (`*`, `?` and `**`) ignore case on
 Windows. Brackets in filenames remain literal.

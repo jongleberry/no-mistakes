@@ -1,0 +1,13 @@
+<Project>
+  <Target Name="PackOnly">
+    <ItemGroup><Compile Remove="Build.cs" /></ItemGroup>
+  </Target>
+  <Choose>
+    <When Condition="'$(Configuration)' == 'Debug'">
+      <PropertyGroup><Label>debug</Label></PropertyGroup>
+    </When>
+    <Otherwise>
+      <ItemGroup><Compile Remove="Branch.cs" /></ItemGroup>
+    </Otherwise>
+  </Choose>
+</Project>

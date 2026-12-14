@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <Restored>Again.cs</Restored>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Again.cs" />
+    <Compile Include="$(Restored)" />
+  </ItemGroup>
+  <Import Project="Build.targets" />
+  <ItemGroup><Compile Remove="Gone.cs" /></ItemGroup>
+</Project>

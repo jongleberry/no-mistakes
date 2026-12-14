@@ -144,3 +144,39 @@ fn uncertain_alias_cannot_mask_a_known_test_attribute() {
     assert_eq!(selected.len(), 1, "{plan}");
     assert!(selected[0].get("kind").is_none());
 }
+
+#[test]
+fn static_removals_require_an_active_unconditional_item_and_respect_later_additions() {
+    let report = static_plan(
+        "imported-compile",
+        &[
+            "plan",
+            "dotnet",
+            "--changed-file",
+            "order/Again.cs",
+            "--changed-file",
+            "order/Build.cs",
+            "--changed-file",
+            "order/Branch.cs",
+            "--changed-file",
+            "order/Disabled.cs",
+            "--changed-file",
+            "order/Gone.cs",
+        ],
+    );
+    let files: Vec<_> = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        [
+            "order/Again.cs",
+            "order/Branch.cs",
+            "order/Build.cs",
+            "order/Disabled.cs"
+        ]
+    );
+}

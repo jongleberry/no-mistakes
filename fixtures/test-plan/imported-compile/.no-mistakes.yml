@@ -3,6 +3,9 @@ tests:
     packages: [orbit]
   dotnet:
     projects:
+      order:
+        project: order/Order.csproj
+        test: true
       uncertain:
         project: uncertain/Checks.csproj
         test: true

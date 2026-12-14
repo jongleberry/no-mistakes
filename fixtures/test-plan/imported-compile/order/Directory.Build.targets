@@ -1,0 +1,1 @@
+<Project><ItemGroup><Compile Remove="Disabled.cs" /></ItemGroup></Project>

@@ -23,11 +23,46 @@ pub(super) fn apply(
         sources,
         files,
         seen: BTreeSet::new(),
-        removed: BTreeSet::new(),
     };
-    items.inherited("Directory.Build.props");
-    items.document(xml, directory, false);
-    items.inherited("Directory.Build.targets");
+    let Ok(project) = Document::parse(xml) else {
+        items.fallback();
+        return;
+    };
+    if enabled(&project, "ImportDirectoryBuildProps") {
+        items.inherited("Directory.Build.props");
+    }
+    items.document(&project, directory, false);
+    if enabled(&project, "ImportDirectoryBuildTargets") {
+        items.inherited("Directory.Build.targets");
+    }
+}
+
+// Only unconditional project properties can prove an implicit import is off.
+fn enabled(project: &Document<'_>, property: &str) -> bool {
+    project
+        .root_element()
+        .children()
+        .filter(|node| node.tag_name().name().eq_ignore_ascii_case("PropertyGroup"))
+        .flat_map(|group| group.children())
+        .rev()
+        .find(|node| node.tag_name().name().eq_ignore_ascii_case(property))
+        .is_none_or(|node| {
+            uncertain_scope(node)
+                || !node
+                    .text()
+                    .is_some_and(|value| value.trim().eq_ignore_ascii_case("false"))
+        })
+}
+
+// An item in a Target runs only at execution time. Choose branches (including
+// Otherwise) and conditional imports cannot establish definite removals.
+fn uncertain_scope(item: Node<'_, '_>) -> bool {
+    item.ancestors().any(|node| {
+        attribute(node, "Condition").is_some()
+            || ["Target", "Choose"]
+                .iter()
+                .any(|tag| node.tag_name().name().eq_ignore_ascii_case(tag))
+    })
 }
 
 struct Items<'a> {
@@ -36,7 +71,6 @@ struct Items<'a> {
     sources: Option<&'a SourceStore>,
     files: &'a mut BTreeSet<PathBuf>,
     seen: BTreeSet<PathBuf>,
-    removed: BTreeSet<PathBuf>,
 }
 
 impl Items<'_> {
@@ -52,10 +86,9 @@ impl Items<'_> {
     }
 
     fn fallback(&mut self) {
-        // A possible addition cannot undo a definite removal. A concrete
-        // later Include can still reintroduce the file.
-        let local = super::default_compile_files(self.inventory, self.directory);
-        self.files.extend(local.difference(&self.removed).cloned());
+        // A later import may add an earlier removal back into Compile.
+        self.files
+            .extend(super::default_compile_files(self.inventory, self.directory));
     }
 
     fn import(&mut self, path: PathBuf, conditional: bool) {
@@ -66,24 +99,22 @@ impl Items<'_> {
         if !self.seen.insert(path.clone()) {
             return;
         }
-        if let Some(xml) = SourceStore::read_optional(self.sources, &path) {
-            self.document(&xml, path.parent().unwrap_or(self.directory), conditional);
+        let xml = SourceStore::read_optional(self.sources, &path);
+        if let Some(document) = xml.as_deref().and_then(|xml| Document::parse(xml).ok()) {
+            self.document(
+                &document,
+                path.parent().unwrap_or(self.directory),
+                conditional,
+            );
         } else {
             self.fallback();
         }
     }
 
-    fn document(&mut self, xml: &str, base: &Path, conditional: bool) {
-        let Ok(document) = Document::parse(xml) else {
-            self.fallback();
-            return;
-        };
+    fn document(&mut self, document: &Document<'_>, base: &Path, conditional: bool) {
         for item in document.descendants().filter(Node::is_element) {
             let name = item.tag_name().name();
-            let uncertain = conditional
-                || item
-                    .ancestors()
-                    .any(|node| attribute(node, "Condition").is_some());
+            let uncertain = conditional || uncertain_scope(item);
             if name.eq_ignore_ascii_case("Import") {
                 if let Some(value) = attribute(item, "Project") {
                     self.import(super::resolve_msbuild_path(base, value), uncertain);
@@ -119,9 +150,8 @@ impl Items<'_> {
         {
             files.extend(
                 super::default_compile_files(inventory, directory)
-                    .difference(&self.removed)
-                    .filter(|file| !excluded.contains(*file))
-                    .cloned(),
+                    .into_iter()
+                    .filter(|file| !excluded.contains(file)),
             );
         }
         files.extend(paths("Include").filter(|file| !excluded.contains(file)));
@@ -129,7 +159,6 @@ impl Items<'_> {
         if !uncertain {
             for path in paths("Remove") {
                 files.remove(&path);
-                self.removed.insert(path);
             }
         }
     }

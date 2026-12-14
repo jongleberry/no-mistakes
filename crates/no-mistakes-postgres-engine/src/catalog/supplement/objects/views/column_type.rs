@@ -24,11 +24,6 @@ impl TypeNormalizer {
         self.cache.get(rendered).and_then(Option::as_deref)
     }
 
-    #[cfg(test)]
-    pub(super) fn cache_len(&self) -> usize {
-        self.cache.len()
-    }
-
     fn equivalent(&mut self, proven: &str, observed: &str) -> bool {
         super::super::super::columns::equivalent_type(proven, observed)
             || self.normalize(proven) == Some(observed)

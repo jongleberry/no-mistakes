@@ -75,6 +75,7 @@ pub(super) fn recovered_definition(
         &observed.query,
         &relation.schema,
         &bindings,
+        view.direct_column_reads(),
     );
     let only_system_relations = !observed_relations.is_empty()
         && observed_relations

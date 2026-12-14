@@ -32,14 +32,17 @@ pub(super) fn count_owner_safe(
     observed: &Query,
     schema: &str,
     bindings: &Bindings<'_>,
+    direct_columns: Option<&BTreeSet<String>>,
 ) -> bool {
     match (
-        count_owners::grouped_count(authored),
-        count_owners::grouped_count(observed),
+        count_owners::grouped_count_equivalent(authored),
+        count_owners::grouped_count_equivalent(observed),
     ) {
         (Some((authored_table, authored_key)), Some((observed_table, observed_key))) => {
-            authored_key == observed_key
-                && same_table(&authored_table, &observed_table, schema, bindings)
+            same_table(&authored_table, &observed_table, schema, bindings)
+                && (authored_key == observed_key
+                    || direct_columns
+                        .is_some_and(|cols| cols.len() == 1 && cols.contains(&observed_key)))
         }
         (None, None) => true,
         _ => false,

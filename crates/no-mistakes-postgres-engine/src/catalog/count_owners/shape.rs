@@ -9,7 +9,7 @@ use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
 
 mod grouped;
-pub(in crate::catalog) use grouped::grouped_count;
+pub(in crate::catalog) use grouped::{grouped_count, grouped_count_equivalent};
 #[cfg(test)]
 mod tests;
 

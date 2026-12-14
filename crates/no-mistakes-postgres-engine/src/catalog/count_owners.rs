@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod hierarchy;
 mod shape;
-pub(in crate::catalog) use shape::grouped_count;
+pub(in crate::catalog) use shape::grouped_count_equivalent;
 mod writers;
 
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]

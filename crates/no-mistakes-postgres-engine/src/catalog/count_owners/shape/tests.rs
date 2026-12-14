@@ -1,4 +1,4 @@
-use super::{grouped_count, increment, plain_block};
+use super::{grouped_count, grouped_count_equivalent, increment, plain_block};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 
 fn counter(body: &str) -> Option<(String, String, String, String)> {
@@ -23,6 +23,15 @@ fn grouped(sql: &str) -> Option<(String, String)> {
         .parse_query()
         .unwrap();
     grouped_count(&query)
+}
+
+fn grouped_equivalent(sql: &str) -> Option<(String, String)> {
+    let query = Parser::new(&PostgreSqlDialect {})
+        .try_with_sql(sql)
+        .unwrap()
+        .parse_query()
+        .unwrap();
+    grouped_count_equivalent(&query)
 }
 
 const UPDATE: &str =
@@ -174,5 +183,24 @@ fn grouped_count_rejects_filtered_or_different_shapes() {
         "SELECT project_id, count(*) FROM generate_series(1, 2) GROUP BY project_id",
     ] {
         assert_eq!(grouped(sql), None, "{sql}");
+    }
+}
+
+#[test]
+fn grouped_count_equivalent_accepts_ordinals_and_pg_catalog_count() {
+    let expected = Some(("public.tasks".to_string(), "project_id".to_string()));
+    for sql in [
+        "SELECT project_id, pg_catalog.count(*) FROM public.tasks GROUP BY project_id",
+        "SELECT project_id, count(*) FROM public.tasks GROUP BY 1 ORDER BY 1",
+        "SELECT project_id, pg_catalog.count(*) FROM public.tasks GROUP BY 1 ORDER BY 1",
+    ] {
+        assert_eq!(grouped_equivalent(sql), expected, "{sql}");
+    }
+    for sql in [
+        "SELECT project_id, custom.count(*) FROM public.tasks GROUP BY project_id",
+        "SELECT project_id, count(*) FROM public.tasks GROUP BY 2",
+        "SELECT project_id, count(*) FROM public.tasks GROUP BY 0",
+    ] {
+        assert_eq!(grouped_equivalent(sql), None, "{sql}");
     }
 }

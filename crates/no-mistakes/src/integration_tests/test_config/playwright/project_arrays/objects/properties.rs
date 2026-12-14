@@ -113,7 +113,7 @@ pub(super) fn merge_property(
         Some("baseURL") | Some("testIdAttribute") => {
             let (value, _) = resolve_browser_value(value, ctx);
             let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
-            let literal = Some(BrowserSetting::read(
+            let literal = Some(BrowserSetting::read_direct(
                 value,
                 ctx.source,
                 is_undefined(value, ctx),

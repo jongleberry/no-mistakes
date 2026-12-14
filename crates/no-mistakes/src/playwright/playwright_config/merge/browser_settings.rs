@@ -1,5 +1,4 @@
 use super::super::ast_nav::{lookup_skipping, Property};
-use super::super::literals::optional_string;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::{omitted_spread_starts, BrowserSetting};
 use oxc_ast::ast::{Expression, ObjectExpression};
@@ -11,8 +10,8 @@ pub(super) fn read_browser_settings<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> (BrowserSetting, BrowserSetting) {
     let (use_base, use_id) = read_use_settings(object, source, bindings);
-    let direct_base = read_lookup(object, source, bindings, "baseURL");
-    let direct_id = read_lookup(object, source, bindings, "testIdAttribute");
+    let direct_base = read_lookup(object, source, bindings, "baseURL", true);
+    let direct_id = read_lookup(object, source, bindings, "testIdAttribute", true);
     (
         use_base.combine(Some(direct_base)),
         use_id.combine(Some(direct_id)),
@@ -34,8 +33,8 @@ fn read_use_settings<'a>(
             let value = resolve_alias(&property.value, bindings);
             match unwrap_ts_wrappers(value) {
                 Expression::ObjectExpression(use_object) => (
-                    read_lookup(use_object, source, bindings, "baseURL"),
-                    read_lookup(use_object, source, bindings, "testIdAttribute"),
+                    read_lookup(use_object, source, bindings, "baseURL", false),
+                    read_lookup(use_object, source, bindings, "testIdAttribute", false),
                 ),
                 expr if is_undefined(expr, bindings) => {
                     (BrowserSetting::Missing, BrowserSetting::Missing)
@@ -51,6 +50,7 @@ fn read_lookup<'a>(
     source: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     key: &str,
+    direct_compat: bool,
 ) -> BrowserSetting {
     let missing = omitted_spread_starts(object, key, bindings);
     match lookup_skipping(object, bindings, key, &missing, &mut None) {
@@ -58,10 +58,11 @@ fn read_lookup<'a>(
         Property::Unknown(_) | Property::Accessor(_) => BrowserSetting::unknown(),
         Property::Value(property, _) => {
             let value = unwrap_ts_wrappers(resolve_alias(&property.value, bindings));
-            if is_undefined(value, bindings) {
-                BrowserSetting::Inherit
+            let undefined = is_undefined(value, bindings);
+            if direct_compat {
+                BrowserSetting::read_direct(value, source, undefined)
             } else {
-                BrowserSetting::Override(optional_string(value, source))
+                BrowserSetting::read(value, source, undefined)
             }
         }
     }

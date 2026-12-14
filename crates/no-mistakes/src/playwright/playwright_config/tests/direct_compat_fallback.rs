@@ -1,0 +1,204 @@
+use super::super::parse::parse_from_path;
+use super::super::{load_selected, GraphProjects};
+use crate::codebase::analysis_session::PathInterner;
+use crate::codebase::dependencies::graph::EdgeKind;
+use crate::codebase::playwright_hooks::{PlaywrightGraphScope, PlaywrightSelectorEdgeInputs};
+use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+use crate::codebase::ts_source::{discover_files, VisiblePathSnapshot};
+use crate::integration_tests::BrowserSetting;
+use crate::playwright::config::test_support::load_settings;
+use crate::playwright::graph::{
+    collect_playwright_route_edges_from_snapshot, collect_playwright_selector_edges_with_graph,
+};
+use std::path::Path;
+
+fn fixture_root() -> std::path::PathBuf {
+    normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-direct-compat-fallback/fixture"),
+    )
+}
+
+#[test]
+fn non_string_direct_compat_fields_inherit_root_while_runtime_expressions_do_not() {
+    let root = fixture_root();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+
+    let inline_path = root.join("inline.config.ts");
+    let inline_source = std::fs::read_to_string(&inline_path).unwrap();
+    let inline_parsed = parse_from_path(&inline_source, &inline_path, &root).unwrap();
+    let recovered = load_selected(
+        &root,
+        &["playwright.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    let recovered_inline = load_selected(
+        &root,
+        &["inline.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+
+    let expected = [
+        (
+            "non-string-number",
+            Some("https://root.invalid"),
+            Some("data-root"),
+        ),
+        (
+            "non-string-null-unary",
+            Some("https://root.invalid"),
+            Some("data-root"),
+        ),
+        ("opaque-runtime-expr", None, None),
+        (
+            "non-string-with-use-override",
+            Some("https://nested.invalid"),
+            Some("data-nested"),
+        ),
+        ("string-with-opaque-use", None, None),
+        ("nested-non-string-use", None, None),
+    ];
+
+    for projects in [
+        &inline_parsed.projects,
+        &recovered.projects,
+        &recovered_inline.projects,
+    ] {
+        let actual: Vec<_> = projects
+            .iter()
+            .map(|p| {
+                (
+                    p.name.as_deref().unwrap_or(""),
+                    p.base_url.as_deref(),
+                    p.test_id_attribute.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(actual, expected);
+    }
+
+    assert_eq!(
+        BrowserSetting::Inherit.resolve(None, Some("https://root.invalid".into())),
+        Some("https://root.invalid".into())
+    );
+}
+
+#[test]
+fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
+    let root = fixture_root();
+    let all_files = discover_files(&root, &[]);
+    let snapshot = VisiblePathSnapshot::from_paths(&root, &all_files);
+    let tsconfig = TsConfig::default();
+    let settings = load_settings(&root, None, &[], None).unwrap();
+    let interner = PathInterner::new();
+    let scope = PlaywrightGraphScope {
+        settings: std::slice::from_ref(&settings),
+        unresolved: None,
+    };
+
+    let route_edges = collect_playwright_route_edges_from_snapshot(
+        &root,
+        None,
+        &all_files,
+        None,
+        (&snapshot, &tsconfig, None),
+        scope,
+        &interner,
+    );
+    let selector_edges = collect_playwright_selector_edges_with_graph(
+        &root,
+        None,
+        PlaywrightSelectorEdgeInputs {
+            all_files: &all_files,
+            facts: None,
+            partial_graph: None,
+            catalog: None,
+            graph_tsconfig: Some(&tsconfig),
+            snapshot: &snapshot,
+            prepared_settings: scope,
+            interner: &interner,
+        },
+    )
+    .unwrap();
+
+    let mut routed_specs: Vec<String> = route_edges
+        .iter()
+        .filter(|edge| edge.2 == EdgeKind::RouteTest)
+        .map(|edge| {
+            edge.0
+                .as_file()
+                .unwrap()
+                .strip_prefix(&root)
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    routed_specs.sort();
+    routed_specs.dedup();
+    assert_eq!(
+        routed_specs,
+        vec![
+            "e2e/non-string-null-unary/route.spec.ts",
+            "e2e/non-string-number/route.spec.ts",
+            "e2e/non-string-with-use-override/route.spec.ts",
+        ]
+    );
+
+    let targets_for = |spec: &str| {
+        let mut targets: Vec<String> = selector_edges
+            .iter()
+            .filter(|edge| edge.2 == EdgeKind::Selector)
+            .filter(|edge| {
+                edge.0.as_file().unwrap().strip_prefix(&root).unwrap() == Path::new(spec)
+            })
+            .map(|edge| {
+                edge.1
+                    .as_file()
+                    .unwrap()
+                    .strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        targets.sort();
+        targets.dedup();
+        targets
+    };
+    assert_eq!(
+        targets_for("e2e/non-string-number/route.spec.ts"),
+        vec!["app/components/RootBtn.tsx"]
+    );
+    assert_eq!(
+        targets_for("e2e/non-string-null-unary/route.spec.ts"),
+        vec!["app/components/RootBtn.tsx"]
+    );
+    assert_eq!(
+        targets_for("e2e/non-string-with-use-override/route.spec.ts"),
+        vec!["app/components/NestedBtn.tsx"]
+    );
+    for unknown_spec in [
+        "e2e/opaque-runtime-expr/route.spec.ts",
+        "e2e/string-with-opaque-use/route.spec.ts",
+        "e2e/nested-non-string-use/route.spec.ts",
+    ] {
+        assert_eq!(
+            targets_for(unknown_spec),
+            vec![
+                "app/components/DirectBtn.tsx",
+                "app/components/FallbackBtn.tsx",
+                "app/components/NestedBtn.tsx",
+                "app/components/RootBtn.tsx",
+            ]
+        );
+    }
+}

@@ -26,6 +26,24 @@ impl BrowserSetting {
         }
     }
 
+    // Direct project-level `baseURL` and `testIdAttribute` are a compatibility
+    // extension for literal strings. Definitely non-string literals cannot
+    // override them dynamically and safely inherit root, whereas opaque runtime
+    // expressions stay unknown so callers never infer root defaults.
+    pub(crate) fn read_direct(value: &Expression<'_>, source: &str, undefined: bool) -> Self {
+        if undefined {
+            return Self::Inherit;
+        }
+        if let Some(value) = shared::optional_string(value, source) {
+            return Self::Override(Some(value));
+        }
+        if is_non_string_literal(value) {
+            Self::Inherit
+        } else {
+            Self::Override(None)
+        }
+    }
+
     pub(crate) fn combine(self, direct: Option<Self>) -> Self {
         match self {
             Self::Missing => direct.unwrap_or_default(),
@@ -47,5 +65,33 @@ impl BrowserSetting {
             Self::Missing | Self::Inherit => root,
             Self::Override(value) => value,
         }
+    }
+}
+
+fn is_non_string_literal(expression: &Expression<'_>) -> bool {
+    use crate::codebase::ts_source::unwrap_ts_wrappers;
+    use oxc_ast::ast::UnaryOperator;
+
+    match unwrap_ts_wrappers(expression) {
+        Expression::NullLiteral(_)
+        | Expression::BooleanLiteral(_)
+        | Expression::NumericLiteral(_)
+        | Expression::BigIntLiteral(_)
+        | Expression::RegExpLiteral(_)
+        | Expression::ObjectExpression(_)
+        | Expression::ArrayExpression(_)
+        | Expression::FunctionExpression(_)
+        | Expression::ArrowFunctionExpression(_)
+        | Expression::ClassExpression(_) => true,
+        Expression::UnaryExpression(unary) => {
+            matches!(
+                unary.operator,
+                UnaryOperator::LogicalNot
+                    | UnaryOperator::UnaryPlus
+                    | UnaryOperator::UnaryNegation
+                    | UnaryOperator::BitwiseNot
+            ) && is_non_string_literal(&unary.argument)
+        }
+        _ => false,
     }
 }

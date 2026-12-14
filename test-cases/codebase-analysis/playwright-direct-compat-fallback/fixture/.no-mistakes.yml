@@ -1,0 +1,11 @@
+projects:
+  shop:
+    type: nextjs
+    root: .
+tests:
+  playwright:
+    frontendRoot: app
+    configs: playwright.config.ts
+    selectorRoots: [app]
+    selectors:
+      testIds: [data-fallback, data-root, data-nested, data-direct]

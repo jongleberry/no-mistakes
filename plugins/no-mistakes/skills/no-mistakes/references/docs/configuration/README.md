@@ -179,6 +179,10 @@ the live database schema, defaulting to `public`. To supply a connection, pass
 `check --connection-env <NAME>`. Set `schemaCatalogPath` on the project
 PostgreSQL scope or the rule to supply a saved catalog. [Project PostgreSQL scope](projects.md#postgresql-scope)
 
+When the configured file is absent, a rule with matching migration files
+uses those files alone and reports a warning. Remove `schemaCatalogPath` for
+a migration-only configuration or regenerate the catalog to restore its evidence.
+
 `conflicts` accepts `warn` (default) or `error`. `conflictTreatment` accepts
 `sql` (default), `skip`, `both`, or `database`. Explicit CLI or Node
 invocation options override these configured values. PostgreSQL shape and naming

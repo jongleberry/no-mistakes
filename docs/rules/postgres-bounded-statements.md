@@ -16,6 +16,10 @@ With migration-only evidence, the rule still checks unrelated relations when
 replay proves the dependencies of a conditional index drop. The scoped warning
 identifies each omitted relation and its available migration locations.
 
+When a configured catalog file is missing, matching migrations can still
+prove a primary key lookup is bounded. A lookup on a nonunique column can
+still produce a finding. The report names the missing file in a warning.
+
 A subquery's row cap can bound an outer key lookup when its bare column reads
 resolve locally. A partial column alias list preserves the remaining names
 from a table or view. Qualify the relation with its schema when the proof

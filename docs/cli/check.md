@@ -7,4 +7,7 @@ distinguishable from confirmed violations.
 A JSON Lines baseline keeps each allowance on its own line so reviewers
 can see which sites changed.
 
+PostgreSQL checks retain findings backed by matching migrations when a
+saved catalog is missing. A warning identifies the missing path.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md)

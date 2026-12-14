@@ -1,0 +1,11 @@
+projects:
+  parcels:
+    root: .
+    postgres:
+      sqlInclude: [schema.sql, query.sql]
+      executors:
+        importSpecifier: "@example/data"
+        executorNames: []
+rules:
+  - rule: postgres-bounded-statements
+    projects: [parcels]

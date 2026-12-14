@@ -44,6 +44,12 @@ still resolve to an application array on an older supported server. An explicit
 `pg_catalog._xid8` column in the same statement establishes that this array exists
 and rules out a later application schema.
 
+A missing saved supplement leaves matching migration files available.
+The check warns once per missing path and uses the same evidence as a run
+without that file configured. Database-only checks still report their skips.
+A catalog-only rule has no migration evidence to fall back on. An invalid
+file follows the rule's existing format checks.
+
 Migration replay gives confirmed PostgreSQL built-in array aliases the same
 column type as their bracket spelling. For example, `pg_catalog._uuid`
 supplies `uuid[]` to array checks and catalog reconciliation. Table shapes

@@ -3,6 +3,7 @@ use crate::codebase::rules::catalog_rule::{
     catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec,
 };
 use std::collections::btree_map::Entry;
+mod optional;
 #[derive(Default)]
 pub(super) struct Projections {
     pub(super) primary: Catalogs,
@@ -41,10 +42,8 @@ impl Projections {
         let state = migration_state(input.root, facts, &mut self.states, &scope.migrations)?;
         let key = project(state, scope, input, reports)?.map(|mut projection| {
             projection.bind_runtime_tables(&self.runtime_tables);
-            let key = format!(
-                ".no-mistakes/catalog-projections/{}.json",
-                self.primary.len()
-            );
+            let index = self.primary.len();
+            let key = format!(".no-mistakes/catalog-projections/{index}.json");
             let path = (projection.source.migration_anchor().is_none()
                 && input.live.is_none()
                 && !scope.path.is_empty())

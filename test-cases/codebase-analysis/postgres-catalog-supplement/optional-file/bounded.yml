@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [bounded.sql]
+      schemaCatalogPath: absent.json

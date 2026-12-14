@@ -415,3 +415,52 @@ fn postgres_supplement_skip_scopes_to_conflicting_objects() {
 
 #[path = "cli_check_postgres_supplement/drift.rs"]
 mod drift;
+
+#[test]
+fn postgres_supplement_missing_file_check_json_snapshot() {
+    let root = fixture().parent().unwrap().join("optional-file");
+    let cases = [
+        "missing",
+        "static",
+        "bounded",
+        "project",
+        "project-static",
+        "mixed",
+        "mixed-static",
+        "old",
+        "invalid",
+        "unmatched",
+        "only",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_missing_supplement",
+        &cases,
+        &[],
+        &[],
+    );
+    for (name, control) in [
+        ("missing", "static"),
+        ("project", "project-static"),
+        ("mixed", "mixed-static"),
+    ] {
+        assert_eq!(reports[name]["exitCode"], 1, "{name}");
+        assert_eq!(
+            reports[name]["report"]["rules"], reports[control]["report"]["rules"],
+            "{name}"
+        );
+        let warnings = reports[name]["report"]["warnings"].as_array().unwrap();
+        assert_eq!(
+            warnings
+                .iter()
+                .filter(|warning| warning.as_str().unwrap().contains("absent.json"))
+                .count(),
+            1
+        );
+    }
+    assert_eq!(reports["bounded"]["exitCode"], 0);
+    for name in ["old", "invalid", "unmatched"] {
+        assert_eq!(reports[name]["exitCode"], 2, "{name}");
+    }
+    assert_eq!(reports["only"]["exitCode"], 1);
+}

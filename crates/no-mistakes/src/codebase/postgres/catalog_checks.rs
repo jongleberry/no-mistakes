@@ -90,7 +90,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             }
             continue;
         }
-        let Some(scope) = projection_scope(
+        let Some(mut scope) = projection_scope(
             root,
             config,
             rule,
@@ -102,6 +102,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         else {
             continue;
         };
+        projections.omit_missing_supplement(&mut scope, &input, &mut reports)?;
         changed = true;
         if live.is_none() && scope.path.is_empty() && spec.requires_database {
             effective.rules[index].enabled = false;

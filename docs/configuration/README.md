@@ -2,6 +2,9 @@
 
 Repository settings define the scope of analysis and the policies that govern findings.
 
+PostgreSQL checks can use migration SQL alone. A saved catalog or live
+database can supply facts the migrations leave unknown.
+
 ## Topics
 
 - [Suppression hygiene](suppressions.md)

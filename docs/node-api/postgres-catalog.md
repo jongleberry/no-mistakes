@@ -36,6 +36,11 @@ unknown migration facts and report disagreements with proven facts. By default,
 checks keep judging the proven migration facts. PostgreSQL query, predicate,
 index, and ordering rules can run with only a migration scope configured.
 Checks that need observed index state skip that work and warn.
+
+If a saved file is missing and migration files matched, `check()` and
+`analyzeProject()` list the path once in `CheckReport.warnings` and keep
+migration-backed results. An unmatched migration scope cannot supply this
+fallback.
 [Migration-backed checks](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks)
 
 Async `check()` and batched `analyzeProject()` check reports use the same

@@ -178,6 +178,11 @@ generated catalog directly without writing a snapshot. A saved catalog configure
 the same kind of evidence. Neither source silently overwrites a proven migration
 fact.
 
+If the saved file is missing and the rule's migration scope matched SQL
+files, `check` warns once per missing path and runs with migration evidence.
+Checks that need database-only facts still warn when skipped. Without matching
+migrations, a missing catalog can still fail the check.
+
 `--catalog-conflicts <warn|error>` selects the conflict level and defaults to
 `warn`. Each conflict identifies the object, migration file and line, and supplied
 catalog value for structural fields. Free-form values such as definitions and

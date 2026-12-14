@@ -79,3 +79,34 @@ fn prepared_postgres_schema_gap_policy_matches_standalone() {
         assert_eq!(aggregate["reports"][0]["result"], standalone, "{config}");
     }
 }
+
+#[test]
+fn prepared_postgres_missing_supplement_matches_standalone() {
+    let root = repo_fixture(&[
+        "test-cases",
+        "codebase-analysis",
+        "postgres-catalog-supplement",
+        "optional-file",
+    ]);
+    for (config, expected) in [("bounded.yml", 0), ("missing.yml", 1), ("mixed.yml", 2)] {
+        let standalone = parse_json(
+            crate::check_json_impl(crate::options::test_json_arg(
+                json!({"root": root, "config": config}),
+            ))
+            .unwrap(),
+        );
+        let aggregate = parse_json(
+            analyze_project_json_impl(crate::options::test_json_arg(json!({
+                "root": root, "config": config, "reports": [{"type": "check"}]
+            })))
+            .unwrap(),
+        );
+        assert_eq!(standalone["rules"].as_array().unwrap().len(), expected);
+        assert!(standalone["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| { warning.as_str().unwrap().contains("absent.json") }));
+        assert_eq!(aggregate["reports"][0]["result"], standalone, "{config}");
+    }
+}

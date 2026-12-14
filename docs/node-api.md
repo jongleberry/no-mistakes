@@ -17,5 +17,8 @@ and `possibleEdges`.
 Standalone and batched checks report the same baseline counts for JSON
 and JSON Lines storage.
 
+Standalone and batched checks retain PostgreSQL migration evidence when
+an optional catalog is absent. Both reports identify the missing file.
+
 The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md)
 contains the CLI mapping, runtime exports, call examples and report fields.

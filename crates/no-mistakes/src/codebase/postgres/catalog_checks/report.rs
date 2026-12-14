@@ -21,6 +21,12 @@ pub(super) struct Reports {
 }
 
 impl Reports {
+    pub(super) fn missing_supplement(&mut self, path: &str) {
+        self.warnings.insert(escape_controls(&format!(
+            "PostgreSQL schemaCatalogPath {path} was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+        )));
+    }
+
     pub(super) fn new(entries: &[CatalogConflictAllowance]) -> Result<Self> {
         let mut allowances = BTreeMap::new();
         for entry in entries {

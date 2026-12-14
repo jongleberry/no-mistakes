@@ -18,10 +18,10 @@ pub fn parse(source: &str, config_dir: &Path) -> Result<PlaywrightConfig> {
 
 pub fn parse_from_path(source: &str, path: &Path, config_dir: &Path) -> Result<PlaywrightConfig> {
     let (config, failures) = parse_partial(source, path, config_dir)?;
-    if let Some((_, error)) = failures.into_iter().next() {
-        return Err(error);
-    }
-    Ok(config)
+    failures
+        .into_iter()
+        .next()
+        .map_or(Ok(config), |(_, error)| Err(error))
 }
 
 pub(super) type ProjectFailures = Vec<(Option<String>, anyhow::Error)>;
@@ -30,7 +30,6 @@ pub(super) fn parse_partial(
     path: &Path,
     config_dir: &Path,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
-    // Partial callers select later. Preserve the projects and uncertainty marker.
     parse_selection(source, path, config_dir, None, true)
 }
 
@@ -83,7 +82,12 @@ fn parse_program_partial(
         config.name = super::partial_identity::stable_name(program, source);
         return Ok((config, vec![(None, unresolved(cause).into())]));
     }
-    let mut root_options = parse_options(root_object, source, path, &bindings)?;
+    let mut root_options = match parse_options(root_object, source, path, &bindings) {
+        Err(_) if opaque_name => {
+            return Ok((empty(), vec![(None, unresolved(Cause::Directory).into())]))
+        }
+        result => result?,
+    };
     if opaque_name {
         root_options.name = None;
         root_options.uncertain_config_line = Some(projects_line(root_object, source));
@@ -106,7 +110,6 @@ fn parse_program_partial(
         // A spread or computed key can replace even a literal project list.
         project_objects.push(None);
     }
-
     let unknown_dir = |object| {
         matches!(
             super::ast_nav::lookup(object, &bindings, "testDir"),
@@ -127,7 +130,6 @@ fn parse_program_partial(
             Vec::new(),
         ));
     }
-
     let mut projects = Vec::new();
     let mut failures = ProjectFailures::new();
     // A resolved list can still inherit an obscured directory, including
@@ -159,6 +161,7 @@ fn parse_program_partial(
                 failures.push((options.name, unresolved(Cause::Directory).into()));
             }
             Ok(options) => projects.push(merge_project(config_dir, &root_options, Some(options))),
+            Err(_) if opaque_name => failures.push((None, unresolved(Cause::Directory).into())),
             Err(error) => {
                 let name = super::ast_nav::property_expression(project_object, "name")
                     .and_then(|value| super::literals::optional_string(value, source));

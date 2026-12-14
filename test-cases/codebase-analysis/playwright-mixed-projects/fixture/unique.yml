@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: playwright-unique-html-ids
+    scope: repository
+  - rule: playwright-unique-test-ids
+    scope: repository

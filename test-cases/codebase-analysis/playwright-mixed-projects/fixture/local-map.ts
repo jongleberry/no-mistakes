@@ -1,0 +1,10 @@
+const map = { workers: { testDir: 'old' } }
+map.workers = { testDir: 'new' }
+export const worker = { ...map.workers }
+const settings = { timeout: { projects: [{ testDir: 'old' }] } }
+settings.timeout = { projects: [{ testDir: 'new' }] }
+export const suite = { ...settings.timeout }
+const options = { metadata: { projects: [{ testDir: 'old' }] } }
+const alias = options
+options.metadata = { projects: [{ testDir: 'new' }] }
+export const aliased = { ...alias.metadata }

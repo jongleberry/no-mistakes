@@ -68,6 +68,7 @@ fn filter_bindings<'a>(
         name_only,
         pending: Vec::new(),
         aliases: BTreeMap::new(),
+        maps: Default::default(),
     };
     writes.visit_program(program);
     let exported =
@@ -103,10 +104,37 @@ struct Writes<'s, 'a> {
     invalid: BTreeMap<SymbolId, Mutation>,
     pending: Vec<(Target, Mutation)>,
     aliases: BTreeMap<SymbolId, Vec<Target>>,
+    maps: std::collections::BTreeSet<SymbolId>,
     name_only: bool,
 }
 
+impl Writes<'_, '_> {
+    fn profile_read(&mut self, expression: &Expression<'_>) {
+        if let Expression::StaticMemberExpression(member) = expression.get_inner_expression() {
+            if let Expression::Identifier(id) = member.object.get_inner_expression() {
+                self.maps.extend(self.symbol(id));
+            }
+        }
+    }
+}
+
 impl<'a> Visit<'a> for Writes<'_, '_> {
+    fn visit_object_property_kind(&mut self, property: &oxc_ast::ast::ObjectPropertyKind<'a>) {
+        if let oxc_ast::ast::ObjectPropertyKind::SpreadProperty(spread) = property {
+            self.profile_read(&spread.argument);
+        }
+        walk::walk_object_property_kind(self, property);
+    }
+
+    fn visit_array_expression(&mut self, array: &oxc_ast::ast::ArrayExpression<'a>) {
+        for element in &array.elements {
+            if let Some(expression) = element.as_expression() {
+                self.profile_read(expression);
+            }
+        }
+        walk::walk_array_expression(self, array);
+    }
+
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
             if let (Some(alias), Some(target)) = (self.symbol(id), self.root(&assignment.right)) {

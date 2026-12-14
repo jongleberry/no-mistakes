@@ -30,27 +30,35 @@ impl Target {
 
 impl Writes<'_, '_> {
     pub(super) fn invalidate(&mut self, exported: Option<oxc_span::Span>, profiles: bool) {
+        // Trace reads through local aliases before classifying writes.
+        let mut maps: Vec<_> = self.maps.iter().copied().collect();
+        while let Some(symbol) = maps.pop() {
+            for alias in self.aliases.get(&symbol).into_iter().flatten() {
+                if alias.path.is_empty() && self.maps.insert(alias.symbol) {
+                    maps.push(alias.symbol);
+                }
+            }
+        }
         let mut seen = BTreeSet::new();
         while let Some((target, cause)) = self.pending.pop() {
-            // Discard deadline writes before deduplication. They must not
-            // consume the slot of a project directory write on the same path.
-            if !profiles && target.path.last().and_then(Option::as_deref) == Some("timeout") {
-                continue;
-            }
-            // Only the first property distinguishes the selection fields at
-            // each alias boundary. Bound cycles without discarding sibling paths.
+            // Deadline writes and directory writes can share the same prefix.
+            let deadline = target.path.last().and_then(Option::as_deref) == Some("timeout");
             if !seen.insert((
                 target.symbol,
                 cause,
                 target.path.first().cloned(),
                 target.path.len().min(2),
+                deadline,
             )) {
                 continue;
             }
             let direct = matches!(self.semantic.symbol_declaration(target.symbol).kind(),
                 oxc_ast::AstKind::VariableDeclarator(decl) if matches!(decl.init.as_ref().map(Expression::get_inner_expression),
                     Some(Expression::ObjectExpression(object)) if Some(object.span) == exported));
-            if profiles || target.affects_selection(self.name_only, direct) {
+            if profiles
+                || self.maps.contains(&target.symbol)
+                || (!deadline && target.affects_selection(self.name_only, direct))
+            {
                 self.invalid
                     .entry(target.symbol)
                     .and_modify(|prior| *prior = (*prior).min(cause))

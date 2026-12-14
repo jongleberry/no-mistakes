@@ -433,3 +433,44 @@ fn interrupted_execution_marks_the_prepared_flow_scope() {
         RepoPath::resolve_os_path(&root, "other/outside.spec.ts"),
     )));
 }
+
+#[test]
+fn wrapped_directory_uncertainty_keeps_frontend_uniqueness_checks() {
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-mixed-projects",
+    ]);
+    let config: NoMistakesConfig = serde_yaml::from_str(include_str!(
+        "../../../../../../test-cases/codebase-analysis/playwright-mixed-projects/fixture/unique.yml"
+    )).unwrap();
+    for file in ["wrapped-dir.config.ts", "wrapped-child-dir.config.ts"] {
+        let path = root.join(file);
+        let snapshot = Arc::new(VisiblePathSnapshot::from_paths(
+            &root,
+            &[path.clone(), root.join("app/page.tsx")],
+        ));
+        let prepared = prepare_with_settings(
+            &root,
+            &config,
+            snapshot,
+            Default::default(),
+            Default::default(),
+            PreparationOptions {
+                partial: true,
+                ..Default::default()
+            },
+            &mut |_, _, _| {
+                let mut settings = settings(None);
+                settings.playwright_configs = vec![path.clone()];
+                Ok(settings)
+            },
+        )
+        .unwrap()
+        .unwrap();
+        assert!(prepared.failures().is_empty(), "{file}");
+        assert!(
+            matches!(prepared.selections[0].settings, Prerequisite::Ready(_)),
+            "{file}"
+        );
+    }
+}

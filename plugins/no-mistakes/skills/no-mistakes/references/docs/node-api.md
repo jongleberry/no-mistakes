@@ -1619,6 +1619,18 @@ A sibling with its own unrelated direct pin stays out of that optional
 search. The [saved pnpm comparisons](../pnpm-plan-examples.md)
 show both selections.
 
+### Native test support files
+
+`testsPlan()` marks selected Swift and .NET helpers with
+`selectedTests[].kind === "support"` (`SelectedTestKind`). Consumers building
+class filters can skip those entries without dropping the plan's reasons
+or changing its execution targets. Other entries omit the field, including
+older saved plans and files that could not be classified. Classification
+only labels entries. Without explicit includes, .NET discovery keeps every
+test project compile member. Swift discovery includes helpers under both
+default and custom test target paths, subject to literal SwiftPM source and
+exclusion lists. A shared .NET helper can have multiple execution targets.
+
 ### Unaccounted changes
 
 For every framework, `testsPlan()` returns `unaccountedChangedFiles` when a

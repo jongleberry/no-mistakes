@@ -117,6 +117,7 @@ fn extract_queue_facts<'a>(
         scoping,
         wait_aliases: Default::default(),
         claimed_processors: Vec::new(),
+        active_processor: None,
         current_case: None,
         namespace_imports: HashMap::new(),
         processor_spans: index.processor_spans,

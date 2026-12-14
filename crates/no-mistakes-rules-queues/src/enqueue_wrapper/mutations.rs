@@ -37,16 +37,23 @@ impl Mutations {
         origins.follow(expr, bindings, 0);
         self.accepts(&origins)
     }
+
     pub(super) fn stable_job_token<'a>(
         &self,
         expr: &'a Expression<'a>,
         bindings: &ObjectBindings<'a>,
+        processor: u32,
     ) -> bool {
-        // The worker frame proves the scalar's origin even though the job
-        // parameter has no initializer. Still reject writes along its path.
-        let mut origins = Origins::default();
+        // Job frames also track nested callbacks named job. Require the
+        // scalar's alias chain to reach the actual processor parameter.
+        let mut origins = Origins {
+            follow_destructured_token: true,
+            ..Origins::default()
+        };
         origins.follow(expr, bindings, 0);
-        self.unmodified(&origins)
+        origins.locals.contains(&processor)
+            && self.unmodified(&origins)
+            && !origins.locals.iter().any(|&at| bindings.is_mutated(at))
     }
 
     pub(super) fn stable_local(&self, name: &str, at: u32, bindings: &ObjectBindings<'_>) -> bool {

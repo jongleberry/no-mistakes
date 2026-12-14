@@ -143,6 +143,20 @@ fn enqueue_wrapper_controls_keep_exact_sites_and_abstain_on_unknown_evidence() {
 }
 
 #[test]
+fn returned_wrapper_requires_an_unmodified_processor_token() {
+    let report = analyze_project(&wrapper_fixture(), None, &[]).unwrap();
+    let lines: Vec<_> = report
+        .check
+        .iter()
+        .filter(|finding| {
+            finding.file == "token-origins.ts" && finding.kind == "self-dedup-enqueue"
+        })
+        .map(|finding| finding.line)
+        .collect();
+    assert_eq!(lines, [13, 15, 44]);
+}
+
+#[test]
 fn returned_wrapper_preserves_worker_job_deduplication() {
     let report = analyze_project(&wrapper_fixture(), None, &[]).unwrap();
     assert!(report

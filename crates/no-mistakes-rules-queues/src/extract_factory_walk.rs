@@ -27,8 +27,9 @@ pub(crate) fn visit_function<'a>(
     crate::number_scope::hide_params(visitor, &func.params);
     let worker = enter_worker(visitor, func.span);
     visitor.note_rate_limit_function(func);
-    enter_job(visitor, &func.params, func.span);
+    let previous = enter_job(visitor, &func.params, func.span);
     walk::walk_function(visitor, func, flags);
+    visitor.active_processor = previous;
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
     if worker {
@@ -48,8 +49,9 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     crate::number_scope::hide_params(visitor, &arrow.params);
     let worker = enter_worker(visitor, arrow.span);
     visitor.note_rate_limit_parameters(arrow.span, &arrow.params);
-    enter_job(visitor, &arrow.params, arrow.span);
+    let previous = enter_job(visitor, &arrow.params, arrow.span);
     walk::walk_arrow_function_expression(visitor, arrow);
+    visitor.active_processor = previous;
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
     if worker {
@@ -108,13 +110,14 @@ fn enter_job(
     visitor: &mut QueueVisitor<'_>,
     params: &FormalParameters<'_>,
     span: oxc_span::Span,
-) -> bool {
+) -> Option<u32> {
+    let previous = visitor.active_processor;
     let processor = claim_processor(visitor, span);
-    let Some(frame) = job_frame(params, processor) else {
-        return false;
-    };
-    visitor.job_frames.push(frame);
-    true
+    if processor {
+        visitor.active_processor = Some(span.start);
+    }
+    visitor.job_frames.extend(job_frame(params, processor));
+    previous
 }
 
 /// The outermost function inside a processor argument is the processor, so a
@@ -138,9 +141,8 @@ fn claim_processor(visitor: &mut QueueVisitor<'_>, span: oxc_span::Span) -> bool
     true
 }
 
-/// A parameter named `job` is the job in any function. The first-parameter
-/// fallback applies only to the processor itself, so a nested callback such as
-/// `items.map((item) => queue.add(..., { jobId: item.id }))` is not a self-dedup.
+/// A named `job` parameter creates a frame in any function. Only a processor
+/// can use the first parameter as a fallback.
 fn job_frame(params: &FormalParameters<'_>, processor: bool) -> Option<JobFrame> {
     let named = params
         .items

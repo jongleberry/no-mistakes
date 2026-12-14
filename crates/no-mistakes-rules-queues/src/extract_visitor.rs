@@ -50,6 +50,8 @@ pub(super) struct QueueVisitor<'a> {
     /// `(processor span start, end, worker index)` for factory and `new Worker` processors.
     pub processor_spans: Vec<(u32, u32, usize)>,
     pub claimed_processors: Vec<usize>,
+    /// Function start used by ObjectBindings for the active processor parameters.
+    pub active_processor: Option<u32>,
     pub worker_stack: Vec<usize>,
     pub dispatch_jobs: HashMap<usize, Vec<String>>,
     pub dispatch_dynamic_workers: HashSet<usize>,

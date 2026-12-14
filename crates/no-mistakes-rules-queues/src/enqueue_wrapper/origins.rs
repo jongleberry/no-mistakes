@@ -11,6 +11,7 @@ pub(super) struct Origins {
     pub locals: FxHashSet<u32>,
     pub imports: FxHashSet<String>,
     pub unknown: bool,
+    pub follow_destructured_token: bool,
 }
 
 impl Origins {
@@ -23,6 +24,11 @@ impl Origins {
     ) -> Option<&'a Expression<'a>> {
         if let Some(binding) = bindings.lookup(name, at) {
             self.locals.insert(binding.resolve_at);
+            if self.follow_destructured_token {
+                if let Some((_, source)) = binding.destructuring {
+                    return self.follow(source, bindings, depth + 1);
+                }
+            }
             let Some(init) = binding.init else {
                 self.unknown = true;
                 return None;

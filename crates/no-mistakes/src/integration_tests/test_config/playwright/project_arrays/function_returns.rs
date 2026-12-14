@@ -7,6 +7,8 @@ use anyhow::Result;
 use oxc_ast::ast::BindingPattern;
 use std::collections::BTreeSet;
 
+mod fresh_literal;
+
 pub(super) fn body_return_options(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
@@ -23,33 +25,45 @@ pub(super) fn returned_projects(
     recover: impl FnOnce(&Expression<'_>, &mut Ctx<'_, '_>) -> Result<Option<Vec<Options>>>,
 ) -> Result<Option<Vec<Options>>> {
     let body_bindings = shared::function_body_bindings(body);
-    let mut uncertain = false;
+    let mut may_branch = false;
+    let mut may_mutate = false;
     for statement in &body.statements {
         let Statement::ReturnStatement(return_statement) = statement else {
-            // A preceding statement can mutate the returned binding or exit
-            // through a different branch. Keep known candidates as partial.
-            uncertain |= match statement {
+            // Track branching separately from straight-line side effects so a
+            // self-contained fresh literal returned after logging stays complete.
+            match statement {
                 Statement::VariableDeclaration(declaration) => {
-                    declaration.declarations.iter().any(|binding| {
+                    may_mutate |= declaration.declarations.iter().any(|binding| {
                         // Only simple names enter the factory binding map. Patterns
                         // can run getters, iterators, defaults or computed keys.
                         !matches!(binding.id, BindingPattern::BindingIdentifier(_))
                             || binding.init.as_ref().is_none_or(|init| {
                                 !is_static_initializer(init, &body_bindings, &ctx.bindings)
                             })
-                    })
+                    });
                 }
-                Statement::TSTypeAliasDeclaration(_)
+                Statement::ExpressionStatement(_) => may_mutate = true,
+                Statement::FunctionDeclaration(_)
+                | Statement::TSTypeAliasDeclaration(_)
                 | Statement::TSInterfaceDeclaration(_)
-                | Statement::EmptyStatement(_) => false,
-                _ => true,
-            };
+                | Statement::EmptyStatement(_) => {}
+                _ => may_branch = true,
+            }
             continue;
         };
         let Some(argument) = &return_statement.argument else {
             continue;
         };
         let declared = shared::declared_body_binding_names(body);
+        let fresh = !may_branch
+            && may_mutate
+            && fresh_literal::is_fresh_literal(argument, &|name| {
+                body_bindings.contains_key(name)
+                    || (!declared.contains(name)
+                        && (ctx.bindings.contains_key(name)
+                            || ctx.functions.contains_key(name)
+                            || ctx.imports.contains_key(name)))
+            });
         let recovered = if body_bindings.is_empty() && declared.is_empty() {
             recover(argument, ctx)?
         } else {
@@ -88,6 +102,10 @@ pub(super) fn returned_projects(
         let Some(mut options) = recovered else {
             return Ok(None);
         };
+        let absent = options
+            .first()
+            .is_some_and(|option| matches!(option.list_entry, super::Entry::Absent));
+        let uncertain = may_branch || (may_mutate && (absent || !fresh));
         if uncertain {
             options.push(Options {
                 list_entry: super::Entry::Unresolved,

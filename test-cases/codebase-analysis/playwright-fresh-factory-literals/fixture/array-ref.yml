@@ -1,0 +1,8 @@
+projects:
+  shop:
+    type: nextjs
+    root: .
+tests:
+  playwright:
+    frontendRoot: app
+    configs: array-ref-log.config.ts

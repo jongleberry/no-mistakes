@@ -408,3 +408,62 @@ fn playwright_explicit_directories_skip_the_root_getter() {
         assert_eq!(files, ["browser/orders.spec.ts", "mobile/pay.spec.ts"]);
     }
 }
+
+#[test]
+fn playwright_fresh_factory_literals_resolve_strict_plans_across_array_and_spread_helpers() {
+    let root = common::fixture("playwright-fresh-factory-literals");
+    for config in [".no-mistakes.yml", "spread-fresh.yml"] {
+        let plan = run_plan(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--changed-file",
+            "app/orders/page.tsx",
+            "--unresolved-config",
+            "error",
+            "--json",
+        ]);
+        assert_eq!(plan["fallback_triggered"], false, "{config}: {plan}");
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{config}: {plan}");
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"],
+            "fresh/orders.spec.ts",
+            "{config}: {plan}"
+        );
+    }
+    for config in [
+        "array-ref.yml",
+        "spread-ref.yml",
+        "array-branch.yml",
+        "spread-branch.yml",
+        "array-mutation.yml",
+        "spread-mutation.yml",
+    ] {
+        let strict = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--changed-file",
+            "app/orders/page.tsx",
+            "--unresolved-config",
+            "error",
+            "--json",
+        ]);
+        assert_eq!(strict.status.code(), Some(2), "{config}");
+        assert!(strict.stdout.is_empty(), "{config}");
+        assert!(
+            String::from_utf8_lossy(&strict.stderr)
+                .contains("Cannot determine all Playwright projects"),
+            "{config}: {}",
+            String::from_utf8_lossy(&strict.stderr)
+        );
+    }
+}

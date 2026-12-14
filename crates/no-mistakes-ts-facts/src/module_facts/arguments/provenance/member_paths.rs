@@ -147,22 +147,7 @@ fn literal_child<'a>(projector: &mut Projector<'a, '_>, value: &Expression<'a>) 
     let Expression::CallExpression(call) = value.get_inner_expression() else {
         return false;
     };
-    let join = match call.callee.get_inner_expression() {
-        Expression::Identifier(id) => id.name == "join",
-        Expression::StaticMemberExpression(member) => member.property.name == "join",
-        _ => false,
-    };
-    join && call.arguments.len() > 1
-        && matches!(
-            call.arguments[0].as_expression(),
-            Some(Expression::Identifier(id)) if projector.param_origin(id).is_some()
-        )
-        && call.arguments[1..].iter().all(|part| {
-            let Some(Expression::StringLiteral(text)) = part.as_expression() else {
-                return false;
-            };
-            let text = crate::ast::js_literal(text);
-            !text.contains([':', '\\'])
-                && text.split('/').all(|name| !matches!(name, "" | "." | ".."))
-        })
+    projector.literal_join(call, true, true, |text| {
+        !text.contains([':', '\\']) && text.split('/').all(|name| !matches!(name, "" | "." | ".."))
+    })
 }

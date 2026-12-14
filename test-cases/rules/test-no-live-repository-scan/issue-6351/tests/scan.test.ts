@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { glob } from "fast-glob";
 
 function visit(root: string, pattern: string) {
-  return glob(pattern, { cwd: join(root, "nested") });
+  const base = root;
+  return glob(pattern, { cwd: join(base, "nested") });
 }
 function opaque(root: string, pattern: string) {
   return glob(pattern, { cwd: join(root, process.argv[2]) });
@@ -13,14 +14,31 @@ function opaque(root: string, pattern: string) {
 function escape(root: string, pattern: string) {
   return glob(pattern, { cwd: join(root, "..") });
 }
+function chained(root: string, pattern: string) {
+  const base = root;
+  const copy = base;
+  return glob(pattern, { cwd: join(copy, "nested") });
+}
+function mutated(root: string, pattern: string) {
+  let base = root;
+  base = join(base, "other");
+  return glob(pattern, { cwd: join(base, "nested") });
+}
+function unmodified(root: string, pattern: string) {
+  const base = root;
+  return glob(pattern, { cwd: join(base) });
+}
 function absolute(root: string, pattern: string) {
   return glob(pattern, { cwd: join(root, "nested") });
 }
 test("nested fixture", async () => {
   const root = await mkdtemp(join(tmpdir(), "scan-"));
   await visit(root, "**/*.txt");
+  await chained(root, "**/*.txt");
   await opaque(root, "**/*.txt");
   await escape(root, "**/*.txt");
+  await mutated(root, "**/*.txt");
+  await unmodified(root, "**/*.txt");
   await absolute(root, "/src/**");
 });
 

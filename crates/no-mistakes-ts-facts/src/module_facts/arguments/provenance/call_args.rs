@@ -106,7 +106,7 @@ pub(super) fn argument_paths<'a>(
                     if origin.param.is_some() {
                         projector.forwarded_glob(value, 0)
                     } else {
-                        literal_path(value)
+                        literal_path(projector, value)
                     }
                 })
             && call
@@ -160,20 +160,10 @@ pub(super) fn test_callback(call: &CallExpression<'_>) -> Option<(u32, u32)> {
 
 // Exact join projection already checks the Node binding. Restrict its inputs
 // to strings so a projected getter cannot stand in for an unawaited Promise.
-fn literal_path(expression: &Expression<'_>) -> bool {
+fn literal_path<'a>(projector: &mut Projector<'a, '_>, expression: &Expression<'a>) -> bool {
     match expression.get_inner_expression() {
         Expression::StringLiteral(_) => true,
-        Expression::CallExpression(call) => {
-            let join = match call.callee.get_inner_expression() {
-                Expression::Identifier(id) => id.name == "join",
-                Expression::StaticMemberExpression(member) => member.property.name == "join",
-                _ => false,
-            };
-            join && call
-                .arguments
-                .iter()
-                .all(|arg| matches!(arg.as_expression(), Some(Expression::StringLiteral(_))))
-        }
+        Expression::CallExpression(call) => projector.literal_join(call, false, false, |_| true),
         _ => false,
     }
 }

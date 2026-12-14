@@ -107,6 +107,9 @@ fn check_amplification(
         return;
     };
     if s.partial.missing_visible_rows && s.evaluated_items > 0 {
+        if s.visible_rows > 0 && s.evaluated_items as f64 / s.visible_rows as f64 <= limit {
+            return;
+        }
         let msg = format!(
             "Scenario `{}` omitted `visibleRows` while evaluating {} items under `maxScanToVisibleRatio` ({limit:.2}).",
             s.scenario, s.evaluated_items

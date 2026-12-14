@@ -55,6 +55,7 @@ fn member_ops() -> MemberOps<Options> {
         expression_object: objects::expression_object,
         import_bindings,
         default_identifier_reexport: false,
+        exclude_written_objects: true,
     }
 }
 

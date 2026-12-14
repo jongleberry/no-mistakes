@@ -168,6 +168,11 @@ fn exported_member_options<T>(
     };
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
+    let reassigned = if ops.exclude_written_objects {
+        super::written_binding_names(program, &bindings)
+    } else {
+        crate::integration_tests::test_config::shared::reassigned_program_names(program)
+    };
     let mut ctx = Context {
         is_test_object: parent.is_test_object,
         source,
@@ -179,9 +184,7 @@ fn exported_member_options<T>(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
-            program,
-        ),
+        reassigned,
     };
     (ops.expression_options)(expression, &mut ctx)
 }

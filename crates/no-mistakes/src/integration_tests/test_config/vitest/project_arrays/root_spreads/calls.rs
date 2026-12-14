@@ -44,6 +44,7 @@ fn imported_project_options(
         base_path,
         ctx,
         import_bindings,
+        false,
         |body, scoped| body_return_project_options(body, scoped, scope),
     )
 }

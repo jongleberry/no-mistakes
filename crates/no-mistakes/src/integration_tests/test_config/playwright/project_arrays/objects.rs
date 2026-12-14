@@ -22,6 +22,7 @@ fn object_call_ops() -> ObjectCallOps<Options> {
         expression_object_options,
         import_bindings: super::import_bindings,
         mark_uncertain: None,
+        exclude_written_objects: true,
     }
 }
 

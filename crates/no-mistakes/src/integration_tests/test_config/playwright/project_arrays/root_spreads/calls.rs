@@ -40,6 +40,7 @@ fn imported_project_options(
         base_path,
         ctx,
         import_bindings,
+        true,
         body_return_project_options,
     )
 }

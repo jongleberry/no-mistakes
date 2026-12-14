@@ -480,15 +480,17 @@ fn read_browser_settings_reads_direct_and_nested_use_overrides() {
     let snapshot = VisiblePathSnapshot::new(&root);
     let tsconfig = TsConfig::default();
     let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
-    let parsed_cfg = load_selected(
-        &root,
-        &["reassigned-project-use.config.ts".into()],
-        None,
-        Some(&graph.sources),
-        Some(&graph),
-    )
-    .unwrap();
-    assert_eq!(parsed_cfg.projects.len(), 2);
-    assert_eq!(parsed_cfg.projects[0].test_id_attribute, None);
-    assert_eq!(parsed_cfg.projects[1].test_id_attribute, None);
+    for (file, want) in [
+        ("reassigned-project-use.config.ts", [None, None]),
+        ("logged-alias-factory.config.ts", [Some("data-pw"), None]),
+    ] {
+        let srcs = Some(&*graph.sources);
+        let cfg = load_selected(&root, &[file.into()], None, srcs, Some(&graph)).unwrap();
+        let got: Vec<_> = cfg
+            .projects
+            .iter()
+            .map(|p| p.test_id_attribute.as_deref())
+            .collect();
+        assert_eq!(got, want, "{file}");
+    }
 }

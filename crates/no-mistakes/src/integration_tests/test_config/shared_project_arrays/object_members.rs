@@ -20,6 +20,7 @@ pub(in crate::integration_tests::test_config) struct ObjectMemberOps<T> {
     pub imported_options: ImportedOptions<T>,
     pub import_bindings: fn(&Program<'_>) -> BTreeMap<String, ImportBinding>,
     pub default_identifier_reexport: bool,
+    pub exclude_written_objects: bool,
 }
 
 pub(in crate::integration_tests::test_config) fn namespace_member_options<T>(
@@ -124,6 +125,11 @@ fn exported_member_options<T>(
     };
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
+    let reassigned = if ops.exclude_written_objects {
+        super::written_binding_names(program, &bindings)
+    } else {
+        crate::integration_tests::test_config::shared::reassigned_program_names(program)
+    };
     let mut ctx = Context {
         is_test_object: parent.is_test_object,
         source,
@@ -135,9 +141,7 @@ fn exported_member_options<T>(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
-            program,
-        ),
+        reassigned,
     };
     (ops.project_options)(object, &mut ctx).map(Some)
 }

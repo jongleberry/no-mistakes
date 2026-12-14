@@ -13,6 +13,7 @@ pub(in crate::integration_tests::test_config) struct ObjectCallOps<T> {
     pub expression_object_options: ExpressionObjectOptions<T>,
     pub import_bindings: fn(&Program<'_>) -> BTreeMap<String, ImportBinding>,
     pub mark_uncertain: Option<fn(Option<T>) -> T>,
+    pub exclude_written_objects: bool,
 }
 
 pub(in crate::integration_tests::test_config) fn call_object_options<T>(
@@ -52,6 +53,7 @@ fn imported_object_options<T>(
         base_path,
         ctx,
         ops.import_bindings,
+        ops.exclude_written_objects,
         |body, ctx| body_return_object_options(body, ctx, ops),
     )
 }

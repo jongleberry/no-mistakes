@@ -29,16 +29,35 @@ pub(in crate::integration_tests::test_config) fn written_binding_names(
     program: &oxc_ast::ast::Program<'_>,
     bindings: &ExprMap<'_>,
 ) -> BTreeSet<String> {
-    let mut written =
+    let reassigned =
         crate::integration_tests::test_config::shared::reassigned_program_names(program);
+    let mut written = reassigned.clone();
     let mut filtered = bindings.clone();
     crate::playwright::playwright_config::exclude_written(program, &mut filtered);
-    for (name, expr) in bindings {
-        if !filtered.contains_key(name) && !is_primitive_literal(expr) {
+    for name in bindings.keys() {
+        if !filtered.contains_key(name) && !is_stable_primitive(name, bindings, &reassigned) {
             written.insert(name.clone());
         }
     }
     written
+}
+
+fn is_stable_primitive(name: &str, bindings: &ExprMap<'_>, reassigned: &BTreeSet<String>) -> bool {
+    let mut seen = BTreeSet::new();
+    let mut current = name;
+    while seen.insert(current) {
+        if reassigned.contains(current) {
+            return false;
+        }
+        let Some(expr) = bindings.get(current) else {
+            return false;
+        };
+        match crate::codebase::ts_source::unwrap_ts_wrappers(expr) {
+            Expression::Identifier(id) => current = id.name.as_str(),
+            other => return is_primitive_literal(other),
+        }
+    }
+    false
 }
 
 fn is_primitive_literal(expression: &Expression<'_>) -> bool {

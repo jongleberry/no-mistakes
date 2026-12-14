@@ -48,6 +48,7 @@ fn object_call_ops() -> ObjectCallOps<Options> {
             }
             None => super::function_returns::unresolved_entry(),
         }),
+        exclude_written_objects: false,
     }
 }
 
@@ -58,6 +59,7 @@ fn object_member_ops() -> ObjectMemberOps<Options> {
         imported_options,
         import_bindings: super::import_bindings,
         default_identifier_reexport: true,
+        exclude_written_objects: false,
     }
 }
 

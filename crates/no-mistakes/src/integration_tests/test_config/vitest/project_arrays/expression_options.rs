@@ -98,5 +98,6 @@ pub(super) fn member_ops() -> members::MemberOps<Options> {
         expression_object: objects::expression_object,
         import_bindings: super::import_bindings,
         default_identifier_reexport: true,
+        exclude_written_objects: false,
     }
 }

@@ -18,4 +18,5 @@ pub(in crate::integration_tests::test_config) struct MemberOps<T> {
     pub expression_object: ExpressionObject,
     pub import_bindings: fn(&Program<'_>) -> BTreeMap<String, ImportBinding>,
     pub default_identifier_reexport: bool,
+    pub exclude_written_objects: bool,
 }

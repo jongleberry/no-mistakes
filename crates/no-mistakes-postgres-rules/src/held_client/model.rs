@@ -85,6 +85,7 @@ pub struct ClosureGuard {
     pub properties: Vec<String>,
     pub owner: u32,
     pub name: String,
+    pub immediate_call: Option<u32>,
     pub after_release: Vec<u32>,
 }
 

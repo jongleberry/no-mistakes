@@ -84,7 +84,7 @@ impl<'a> SummaryIndex<'a> {
             .cloned()
             .unwrap_or_default();
 
-        let (summary, hit_cycle) = self.summarize_sites(key, sites, waited, active);
+        let (summary, hit_cycle) = self.summarize_sites(key, sites, waited, None, active);
         active.remove(&key);
         if !hit_cycle {
             self.cache.insert((key, waited), summary.clone());
@@ -95,12 +95,14 @@ impl<'a> SummaryIndex<'a> {
     fn summarize_sites(
         &mut self,
         key: CallableKey,
-        sites: Vec<&CallSite>,
+        sites: Vec<&'a CallSite>,
         waited: bool,
+        immediate_release: Option<u32>,
         active: &mut FxHashSet<CallableKey>,
     ) -> (CallableSummary, bool) {
         let mut summary = CallableSummary::default();
         let mut hit_cycle = false;
+        let partial_joins = self.partial_joins(key, &sites);
         for site in sites {
             if let ArgExpr::Member(receiver, prop) = &site.callee_expr {
                 if prop == "query" || prop == "connect" {
@@ -128,12 +130,17 @@ impl<'a> SummaryIndex<'a> {
             if let Some((target, joined)) =
                 super::local_sites::callback_run(self.pools, key.file, site, waits_for_site)
             {
+                // A mapper yielding does not release its caller's client. Keep
+                // its continuation unless the matching release runs immediately.
+                let eager_only = !joined
+                    && (immediate_release == Some(site.offset)
+                        || partial_joins.contains(&site.offset));
                 let cutoff = self
                     .project
                     .file(target.file)
                     .first_suspension
                     .get(&target.callable_id);
-                let (effects, cycle) = if let (false, Some(end)) = (joined, cutoff) {
+                let (effects, cycle) = if let (true, Some(end)) = (eager_only, cutoff) {
                     if !active.insert(target) {
                         hit_cycle = true;
                         continue;
@@ -146,7 +153,7 @@ impl<'a> SummaryIndex<'a> {
                         .filter(|call| call.offset < *end)
                         .copied()
                         .collect();
-                    let result = self.summarize_sites(target, prefix, false, active);
+                    let result = self.summarize_sites(target, prefix, false, None, active);
                     active.remove(&target);
                     result
                 } else {

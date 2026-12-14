@@ -76,3 +76,40 @@ export async function callee(prepare, left, right, wrap) {
   }
   await finish();
 }
+
+export async function pendingCommit(wrap) {
+  const client = await pool.connect();
+  async function finish() {
+    const tasks = [1].map(async () => {
+      await wrap((await { value: 1 })?.value, pool.query("select 7"));
+    });
+    await client.query("COMMIT");
+    client.release();
+    return { tasks };
+  }
+  await finish();
+}
+
+export async function cacheHit(flag, cached, left, right, wrap) {
+  const client = await pool.connect();
+  async function finish() {
+    const tasks = [1].map(async () => {
+      await wrap(flag ? (cached ??= await left()) : await right(), pool.query("select 8"));
+    });
+    client.release();
+    await Promise.all(tasks);
+  }
+  await finish();
+}
+
+export async function destructuring(out, getKey, wrap) {
+  const client = await pool.connect();
+  async function finish() {
+    const tasks = [1].map(async () => {
+      await wrap(([out[await getKey()]] = [pool.query("select 9")])?.length);
+    });
+    client.release();
+    await Promise.all(tasks);
+  }
+  await finish();
+}

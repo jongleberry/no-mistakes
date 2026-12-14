@@ -2,7 +2,7 @@ use super::extract_held_client::HeldClosureGuard;
 use super::extract_held_client_closure_scan::{collect_release_names, CallFinder, Guard};
 use super::extract_held_client_flow_control::loop_body;
 use super::extract_held_client_flow_exits::Exit;
-use super::extract_held_client_release::release_statement;
+use super::extract_held_client_release::{call_before_release, release_statement};
 use super::ImportCollector;
 use crate::extract::CallableId;
 use oxc_ast::ast::Statement;
@@ -30,17 +30,15 @@ pub(super) fn record_closure_guards(
             },
             &mut state,
         );
-        collector
-            .value_flow
-            .held_client
-            .closure_guards
-            .push(HeldClosureGuard {
-                owner,
-                name,
-                last_release: state.last_release,
-                after_release: state.calls,
-                released_regions: state.regions,
-            });
+        let guards = &mut collector.value_flow.held_client.closure_guards;
+        guards.push(HeldClosureGuard {
+            owner,
+            immediate_call: call_before_release(statements, &name),
+            name,
+            last_release: state.last_release,
+            after_release: state.calls,
+            released_regions: state.regions,
+        });
     }
 }
 

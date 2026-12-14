@@ -6,18 +6,24 @@ impl SummaryIndex<'_> {
     pub(in super::super) fn before_release(
         &mut self,
         key: CallableKey,
-        offsets: &[u32],
+        guard: &ClosureGuard,
     ) -> CallableSummary {
         let sites: Vec<_> = self
             .calls_by_callable
             .get(&key)
             .into_iter()
             .flatten()
-            .filter(|site| !offsets.contains(&site.offset))
+            .filter(|site| !guard.after_release.contains(&site.offset))
             .copied()
             .collect();
-        self.summarize_sites(key, sites, true, &mut FxHashSet::default())
-            .0
+        self.summarize_sites(
+            key,
+            sites,
+            true,
+            guard.immediate_call,
+            &mut FxHashSet::default(),
+        )
+        .0
     }
 
     /// A captured release inside a continuation only protects that continuation.
@@ -42,17 +48,45 @@ impl SummaryIndex<'_> {
         if !matched {
             return false;
         }
-        let (outside, _) = self.summarize_sites(key, other, true, &mut FxHashSet::default());
+        let (outside, _) = self.summarize_sites(key, other, true, None, &mut FxHashSet::default());
         let inside = self.before_release(
             CallableKey {
                 file: key.file,
                 callable_id: guard.owner,
             },
-            &guard.after_release,
+            guard,
         );
         match pool {
             Some(id) => !outside.queried_pools.contains(&id) && !inside.queried_pools.contains(&id),
             None => !outside.has_external_call && !inside.has_external_call,
         }
+    }
+}
+
+// Race and any may settle without waiting for the mapped promise. Both
+// the combinator and its underlying mapper appear as independent call sites.
+impl<'a> SummaryIndex<'a> {
+    pub(super) fn partial_joins(
+        &self,
+        key: CallableKey,
+        sites: &[&'a super::CallSite],
+    ) -> FxHashSet<u32> {
+        let mut offsets = FxHashSet::default();
+        for site in sites {
+            let ArgExpr::Member(receiver, method) = &site.callee_expr else {
+                continue;
+            };
+            if !site.awaited || !matches!(method.as_str(), "race" | "any") {
+                continue;
+            }
+            let resolve =
+                |arg: &'a ArgExpr| super::super::local_sites::argument(self.pools, key.file, arg);
+            if matches!(resolve(receiver), ArgExpr::Local { scope: 0, name } if name == "Promise") {
+                if let Some(ArgExpr::Call(offset)) = site.arguments.first().map(resolve) {
+                    offsets.extend([site.offset, *offset]);
+                }
+            }
+        }
+        offsets
     }
 }

@@ -116,6 +116,17 @@ impl<'a> Visit<'a> for FirstAwait {
         self.visit_expression(&expr.left);
     }
 
+    fn visit_assignment_expression(&mut self, expr: &oxc_ast::ast::AssignmentExpression<'a>) {
+        // Destructuring evaluates its RHS first. An await in a target key
+        // cannot bound RHS calls by source offset, and defaults can be skipped.
+        if expr.left.is_simple_assignment_target() {
+            self.visit_assignment_target(&expr.left);
+        }
+        if !expr.operator.is_logical() {
+            self.visit_expression(&expr.right);
+        }
+    }
+
     fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
         self.visit_expression(&expr.test);
         // Start both paths at the same cutoff. The later cutoff keeps calls

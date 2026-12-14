@@ -131,3 +131,26 @@ fn release_helper<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, Release<'a>)>
     let client = release_statement(stmt)?;
     Some((name, client))
 }
+
+// A direct call followed immediately by release leaves no intervening await.
+// Destructured bindings can run arbitrary defaults after the call returns.
+pub(super) fn call_before_release(statements: &[Statement<'_>], name: &str) -> Option<u32> {
+    statements.windows(2).find_map(|pair| {
+        if release_statement(&pair[1]) != Some((name, false)) {
+            return None;
+        }
+        let init = match &pair[0] {
+            Statement::ExpressionStatement(stmt) => &stmt.expression,
+            Statement::VariableDeclaration(decl) if decl.declarations.len() == 1 => {
+                let item = &decl.declarations[0];
+                item.id.get_binding_identifier()?;
+                item.init.as_ref()?
+            }
+            _ => return None,
+        };
+        let Expression::CallExpression(call) = unwrap_ts_wrappers(init) else {
+            return None;
+        };
+        Some(call.span.start)
+    })
+}

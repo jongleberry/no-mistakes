@@ -25,6 +25,7 @@ pub struct HeldClosureGuard {
     pub owner: CallableId,
     pub name: String,
     pub last_release: u32,
+    pub immediate_call: Option<u32>,
     pub after_release: Vec<u32>,
     /// Disjoint statement spans reached only after release, in source order.
     pub released_regions: Vec<(u32, u32)>,

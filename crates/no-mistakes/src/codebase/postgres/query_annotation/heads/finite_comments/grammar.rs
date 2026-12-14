@@ -1,6 +1,8 @@
 use super::{Domain, Root, Span};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, ForOfStatement, ForStatementLeft};
+use oxc_ast::ast::{
+    ArrayPatternElement, BindingPattern, Expression, ForOfStatement, ForStatementLeft,
+};
 
 pub(in crate::codebase::postgres::query_annotation::heads) fn loop_domain(
     value: &ForOfStatement<'_>,
@@ -23,7 +25,7 @@ pub(in crate::codebase::postgres::query_annotation::heads) fn loop_domain(
     let BindingPattern::ArrayPattern(pattern) = &declaration.id else {
         return None;
     };
-    let [Some(BindingPattern::BindingIdentifier(first)), Some(BindingPattern::BindingIdentifier(_))] =
+    let [ArrayPatternElement::BindingIdentifier(first), ArrayPatternElement::BindingIdentifier(_)] =
         pattern.elements.as_slice()
     else {
         return None;

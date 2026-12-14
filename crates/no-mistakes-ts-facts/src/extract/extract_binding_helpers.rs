@@ -24,7 +24,7 @@ fn visit_binding_defaults_for_name<'a>(
             }
         }
         BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().flatten() {
+            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 visit_binding_defaults_for_name(collector, element, name);
             }
         }

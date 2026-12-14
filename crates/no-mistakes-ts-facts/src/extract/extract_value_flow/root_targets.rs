@@ -14,7 +14,11 @@ fn walk_roots<'a, F: FnMut(&'a str, u32)>(target: &AssignmentTarget<'a>, visit: 
             visit(identifier.name.as_str(), target.span().start);
         }
         AssignmentTarget::ArrayAssignmentTarget(array) => {
-            for element in array.elements.iter().flatten() {
+            for element in array
+                .elements
+                .iter()
+                .filter_map(|e| e.as_assignment_target_maybe_default())
+            {
                 maybe_default(element, visit);
             }
             if let Some(rest) = &array.rest {

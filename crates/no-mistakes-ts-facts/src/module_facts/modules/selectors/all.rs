@@ -53,7 +53,7 @@ pub(super) fn selected(
     if pattern.rest.is_some() {
         return None;
     }
-    match pattern.elements.get(index)? {
+    match pattern.elements.get(index)?.as_binding_pattern() {
         None => Some(Vec::new()),
         Some(BindingPattern::ObjectPattern(object)) => object_names(object),
         _ => None,

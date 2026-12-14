@@ -87,7 +87,9 @@ impl ImportCollector {
             }
             (BindingPattern::ArrayPattern(pattern), Expression::ArrayExpression(array)) => {
                 for (pattern, value) in pattern.elements.iter().zip(&array.elements) {
-                    let (Some(pattern), Some(value)) = (pattern, value.as_expression()) else {
+                    let (Some(pattern), Some(value)) =
+                        (pattern.as_binding_pattern(), value.as_expression())
+                    else {
                         continue;
                     };
                     self.record_callable_alias_from_pattern(pattern, value, declared_at);

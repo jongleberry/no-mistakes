@@ -44,7 +44,7 @@ pub(in super::super) fn targets(target: &AssignmentTarget<'_>) -> Vec<WriteTarge
         AssignmentTarget::ArrayAssignmentTarget(array) => array
             .elements
             .iter()
-            .flatten()
+            .filter_map(|element| element.as_assignment_target_maybe_default())
             .flat_map(maybe_default)
             .chain(array.rest.iter().flat_map(|rest| targets(&rest.target)))
             .collect(),

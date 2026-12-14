@@ -132,7 +132,7 @@ impl<'a> Collector<'a> {
                 }
             }
             BindingPattern::ArrayPattern(array) => {
-                for element in array.elements.iter().flatten() {
+                for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                     self.mask_pattern(element, visible_from);
                 }
                 if let Some(rest) = &array.rest {

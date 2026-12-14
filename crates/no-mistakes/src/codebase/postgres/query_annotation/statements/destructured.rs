@@ -89,7 +89,11 @@ fn plain(pattern: &BindingPattern<'_>) -> bool {
                     .is_none_or(|rest| plain_target(&rest.argument))
         }
         BindingPattern::ArrayPattern(array) => {
-            array.elements.iter().flatten().all(plain)
+            array
+                .elements
+                .iter()
+                .filter_map(|e| e.as_binding_pattern())
+                .all(plain)
                 && array
                     .rest
                     .as_ref()

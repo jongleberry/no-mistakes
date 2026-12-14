@@ -9,7 +9,7 @@ pub(super) fn assignment_target_names(target: &AssignmentTarget<'_>) -> Vec<Stri
             let mut names = array
                 .elements
                 .iter()
-                .flatten()
+                .filter_map(|e| e.as_assignment_target_maybe_default())
                 .flat_map(maybe_default_names)
                 .collect();
             extend_rest_names(&mut names, array.rest.as_deref());
@@ -34,7 +34,7 @@ fn maybe_default_names(target: &AssignmentTargetMaybeDefault<'_>) -> Vec<String>
             let mut names = array
                 .elements
                 .iter()
-                .flatten()
+                .filter_map(|e| e.as_assignment_target_maybe_default())
                 .flat_map(maybe_default_names)
                 .collect();
             extend_rest_names(&mut names, array.rest.as_deref());

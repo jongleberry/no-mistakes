@@ -56,7 +56,7 @@ impl ImportCollector {
             }
             BindingPattern::ArrayPattern(array) => {
                 for (position, element) in array.elements.iter().enumerate() {
-                    if let Some(element) = element {
+                    if let Some(element) = element.as_binding_pattern() {
                         let mut steps = projection.clone();
                         steps.push(ValueProjection::Element(position.to_string()));
                         self.record_parameter_pattern(element, slot, default, default_order, steps);

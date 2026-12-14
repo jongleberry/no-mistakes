@@ -5,7 +5,11 @@ use oxc_ast_visit::Visit;
 pub(super) fn visit_target<'a>(visitor: &mut ScopeVisitor<'a>, target: &AssignmentTarget<'a>) {
     match target {
         AssignmentTarget::ArrayAssignmentTarget(array) => {
-            for element in array.elements.iter().flatten() {
+            for element in array
+                .elements
+                .iter()
+                .filter_map(|e| e.as_assignment_target_maybe_default())
+            {
                 visit_default(visitor, element);
             }
             if let Some(rest) = &array.rest {

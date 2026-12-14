@@ -60,7 +60,7 @@ pub fn collect_names<'a>(pattern: &BindingPattern<'a>, names: &mut Vec<&'a str>)
             }
         }
         BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().flatten() {
+            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 collect_names(element, names);
             }
             if let Some(rest) = &array.rest {

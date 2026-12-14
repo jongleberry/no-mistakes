@@ -50,7 +50,11 @@ pub(in crate::embedded::walk) fn for_each_assigned_name<'a>(
     match target {
         AssignmentTarget::AssignmentTargetIdentifier(ident) => on_name(ident.name.as_str()),
         AssignmentTarget::ArrayAssignmentTarget(array) => {
-            for element in array.elements.iter().flatten() {
+            for element in array
+                .elements
+                .iter()
+                .filter_map(|e| e.as_assignment_target_maybe_default())
+            {
                 for_each_assigned_name_maybe_default(element, on_name);
             }
             if let Some(rest) = &array.rest {

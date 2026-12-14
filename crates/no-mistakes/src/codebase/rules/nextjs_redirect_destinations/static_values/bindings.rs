@@ -19,7 +19,7 @@ pub(super) fn bind(pattern: &BindingPattern<'_>, value: Value, env: &mut Environ
                 Arc::new(Vec::new())
             };
             for (index, element) in array.elements.iter().enumerate() {
-                if let Some(pattern) = element {
+                if let Some(pattern) = element.as_binding_pattern() {
                     bind(
                         pattern,
                         values.get(index).cloned().unwrap_or(Value::Unknown),

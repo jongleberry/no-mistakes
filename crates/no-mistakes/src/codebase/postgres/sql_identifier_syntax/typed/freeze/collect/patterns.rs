@@ -24,7 +24,7 @@ pub(super) fn lower_pattern(
         }
         BindingPattern::ArrayPattern(array) => {
             for (index, value) in array.elements.iter().enumerate() {
-                if let Some(value) = value {
+                if let Some(value) = value.as_binding_pattern() {
                     let mut path = path.clone();
                     path.push(Some(index.to_string()));
                     lower_pattern(tracker, value, source, path, ids);

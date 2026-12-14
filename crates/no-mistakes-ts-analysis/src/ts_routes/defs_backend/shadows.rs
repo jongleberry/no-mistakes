@@ -149,7 +149,7 @@ fn binding_pattern_contains_name(pattern: &BindingPattern, name: &str) -> bool {
         BindingPattern::ArrayPattern(arr) => {
             arr.elements
                 .iter()
-                .flatten()
+                .filter_map(|e| e.as_binding_pattern())
                 .any(|element| binding_pattern_contains_name(element, name))
                 || arr
                     .rest

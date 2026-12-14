@@ -55,7 +55,7 @@ pub(super) fn for_each_bound_identifier<'a>(
             }
         }
         BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().flatten() {
+            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 for_each_bound_identifier(element, on_name);
             }
             if let Some(rest) = &array.rest {

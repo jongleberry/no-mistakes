@@ -26,7 +26,7 @@ impl Typed {
                 }
             }
             BindingPattern::ArrayPattern(array) => {
-                for element in array.elements.iter().flatten() {
+                for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                     self.unknown_bindings(element);
                 }
                 if let Some(rest) = &array.rest {

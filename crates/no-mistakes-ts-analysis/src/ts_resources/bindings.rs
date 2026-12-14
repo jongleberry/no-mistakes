@@ -77,7 +77,7 @@ pub(super) fn binding_names(pattern: &BindingPattern<'_>) -> Vec<String> {
         BindingPattern::ArrayPattern(array) => array
             .elements
             .iter()
-            .flatten()
+            .filter_map(|e| e.as_binding_pattern())
             .flat_map(binding_names)
             .collect(),
         BindingPattern::AssignmentPattern(assignment) => binding_names(&assignment.left),

@@ -147,7 +147,7 @@ impl ImportCollector {
         match target {
             AssignmentTarget::StaticMemberExpression(member) => self.has_early_receiver(&member.object),
             AssignmentTarget::ComputedMemberExpression(member) => self.has_early_receiver(&member.object),
-            AssignmentTarget::ArrayAssignmentTarget(array) => array.elements.iter().flatten().any(|target| self.has_early_default(target))
+            AssignmentTarget::ArrayAssignmentTarget(array) => array.elements.iter().filter_map(|e| e.as_assignment_target_maybe_default()).any(|target| self.has_early_default(target))
                 || array.rest.as_ref().is_some_and(|rest| self.has_early_assignment_target(&rest.target)),
             AssignmentTarget::ObjectAssignmentTarget(object) => object.properties.iter().any(|property| {
                 matches!(property, AssignmentTargetProperty::AssignmentTargetPropertyProperty(property)

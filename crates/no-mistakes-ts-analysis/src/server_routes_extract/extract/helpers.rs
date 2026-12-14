@@ -33,7 +33,7 @@ pub(super) fn binding_names(pattern: &BindingPattern<'_>) -> Vec<String> {
         }
         BindingPattern::ArrayPattern(array) => {
             let mut names = Vec::new();
-            for element in array.elements.iter().flatten() {
+            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 names.extend(binding_names(element));
             }
             if let Some(rest) = &array.rest {

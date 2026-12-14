@@ -43,7 +43,7 @@ fn collect_binding_names(pattern: &BindingPattern<'_>, out: &mut BTreeSet<String
             }
         }
         BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().flatten() {
+            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 collect_binding_names(element, out);
             }
             if let Some(rest) = &array.rest {

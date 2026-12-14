@@ -130,7 +130,7 @@ impl MapperReads<'_, '_> {
                 }
             }
             BindingPattern::ArrayPattern(array) => {
-                for element in array.elements.iter().flatten() {
+                for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                     self.record_projected_bindings(element);
                 }
                 if let Some(rest) = &array.rest {

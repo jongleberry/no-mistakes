@@ -44,7 +44,7 @@ fn remove_shadowed_binding(pattern: &BindingPattern, bindings: &mut RouterBindin
             }
         }
         BindingPattern::ArrayPattern(arr) => {
-            for element in arr.elements.iter().flatten() {
+            for element in arr.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 remove_shadowed_binding(element, bindings);
             }
             if let Some(rest) = &arr.rest {

@@ -63,7 +63,7 @@ impl ImportCollector {
                 if immutable {
                     // Retain iterable provenance without introducing runtime
                     // receiver bindings or assuming an iterable's element value.
-                    for element in array.elements.iter().flatten() {
+                    for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                         for name in binding_names(element) {
                             let scope = self
                                 .callee_binding_scope(&name)

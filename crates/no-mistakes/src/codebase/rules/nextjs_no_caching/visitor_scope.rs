@@ -153,7 +153,7 @@ impl<'a> NextjsCachingVisitor<'a> {
                 }
             }
             BindingPattern::ArrayPattern(pattern) => {
-                for element in pattern.elements.iter().flatten() {
+                for element in pattern.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                     self.record_pattern_unknown(element);
                 }
                 if let Some(rest) = &pattern.rest {

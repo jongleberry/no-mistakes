@@ -96,7 +96,7 @@ fn collect_binding_names(
             }
         }
         BindingPattern::ArrayPattern(arr) => {
-            for elem in arr.elements.iter().flatten() {
+            for elem in arr.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 collect_binding_names(elem, kind.clone(), line, is_type_only, out);
             }
         }

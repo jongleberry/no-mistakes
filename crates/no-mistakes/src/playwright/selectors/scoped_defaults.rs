@@ -86,7 +86,7 @@ pub(super) fn collect_static_defaults_from_binding(
             }
         }
         oxc_ast::ast::BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().flatten() {
+            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 collect_static_defaults_from_binding(element, None, scope, defaults);
             }
         }

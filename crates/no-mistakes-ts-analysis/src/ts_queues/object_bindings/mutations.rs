@@ -23,7 +23,11 @@ fn record_assignment_target<'a>(bindings: &mut ObjectBindings<'a>, target: &Assi
         return;
     }
     if let AssignmentTarget::ArrayAssignmentTarget(array) = target {
-        for element in array.elements.iter().flatten() {
+        for element in array
+            .elements
+            .iter()
+            .filter_map(|e| e.as_assignment_target_maybe_default())
+        {
             record_maybe_default(bindings, element);
         }
         if let Some(rest) = &array.rest {

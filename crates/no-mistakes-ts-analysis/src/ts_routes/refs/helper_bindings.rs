@@ -62,7 +62,7 @@ fn remove_shadowed_helper_binding(pattern: &BindingPattern, bindings: &mut Route
             }
         }
         BindingPattern::ArrayPattern(arr) => {
-            for element in arr.elements.iter().flatten() {
+            for element in arr.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 remove_shadowed_helper_binding(element, bindings);
             }
             if let Some(rest) = &arr.rest {

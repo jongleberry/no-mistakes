@@ -25,7 +25,7 @@ fn walk<'a>(
         AssignmentTarget::ArrayAssignmentTarget(array) => {
             let shared = std::sync::Arc::new(value);
             for (index, element) in array.elements.iter().enumerate() {
-                if let Some(element) = element {
+                if let Some(element) = element.as_assignment_target_maybe_default() {
                     maybe_default(
                         element,
                         project(&shared, &index.to_string()),

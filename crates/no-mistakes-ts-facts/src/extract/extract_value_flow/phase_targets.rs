@@ -15,7 +15,11 @@ impl PhaseWalk<'_> {
         }
         match target {
             AssignmentTarget::ArrayAssignmentTarget(array) => {
-                for element in array.elements.iter().flatten() {
+                for element in array
+                    .elements
+                    .iter()
+                    .filter_map(|e| e.as_assignment_target_maybe_default())
+                {
                     self.maybe_default(element);
                 }
                 if let Some(rest) = &array.rest {

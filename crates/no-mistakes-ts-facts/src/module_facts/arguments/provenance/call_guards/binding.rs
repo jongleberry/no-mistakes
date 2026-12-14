@@ -71,7 +71,7 @@ fn first_destructure<'s, 'a>(
     if pattern
         .elements
         .iter()
-        .flatten()
+        .filter_map(|e| e.as_binding_pattern())
         .any(|element| !matches!(element, BindingPattern::BindingIdentifier(_)))
     {
         return None;
@@ -118,7 +118,7 @@ fn selected_index(
     length: bool,
 ) -> Option<usize> {
     if !length {
-        return pattern.elements.iter().position(|element| matches!(element, Some(BindingPattern::BindingIdentifier(binding)) if binding.symbol_id.get() == Some(symbol)));
+        return pattern.elements.iter().position(|element| matches!(element.as_binding_pattern(), Some(BindingPattern::BindingIdentifier(binding)) if binding.symbol_id.get() == Some(symbol)));
     }
     let BindingPattern::BindingIdentifier(rest) = &pattern.rest.as_ref()?.argument else {
         return None;

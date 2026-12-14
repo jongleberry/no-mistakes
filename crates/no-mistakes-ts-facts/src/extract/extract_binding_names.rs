@@ -14,7 +14,7 @@ pub(super) fn binding_names(pattern: &BindingPattern<'_>) -> Vec<String> {
         BindingPattern::ArrayPattern(array) => array
             .elements
             .iter()
-            .flatten()
+            .filter_map(|e| e.as_binding_pattern())
             .flat_map(binding_names)
             .collect(),
         BindingPattern::AssignmentPattern(assignment) => binding_names(&assignment.left),
@@ -30,7 +30,7 @@ pub(super) fn assignment_target_names(target: &AssignmentTarget<'_>) -> Vec<Stri
         AssignmentTarget::ArrayAssignmentTarget(array) => array
             .elements
             .iter()
-            .flatten()
+            .filter_map(|e| e.as_assignment_target_maybe_default())
             .flat_map(assignment_target_maybe_default_names)
             .chain(
                 array
@@ -88,7 +88,7 @@ pub(super) fn assignment_target_maybe_default_names(
         AssignmentTargetMaybeDefault::ArrayAssignmentTarget(array) => array
             .elements
             .iter()
-            .flatten()
+            .filter_map(|e| e.as_assignment_target_maybe_default())
             .flat_map(assignment_target_maybe_default_names)
             .chain(
                 array

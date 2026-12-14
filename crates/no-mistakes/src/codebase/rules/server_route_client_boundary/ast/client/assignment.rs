@@ -2,8 +2,8 @@ use super::{
     client_module_expr, is_client_method_name, modules::is_client_factory_member, ClientHttpVisitor,
 };
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, AssignmentTargetMaybeDefault, AssignmentTargetProperty,
-    AssignmentTargetRest,
+    ArrayAssignmentTargetElement, AssignmentExpression, AssignmentTarget,
+    AssignmentTargetMaybeDefault, AssignmentTargetProperty, AssignmentTargetRest,
 };
 use oxc_ast_visit::Visit;
 
@@ -122,7 +122,7 @@ pub(super) fn assignment_target_names(target: &AssignmentTarget<'_>) -> Vec<Stri
         AssignmentTarget::AssignmentTargetIdentifier(id) => vec![id.name.to_string()],
         AssignmentTarget::ArrayAssignmentTarget(array) => {
             let rest = array.rest.as_deref().map(assignment_rest_target);
-            array_assignment_target_names(array.elements.iter().flatten(), rest)
+            array_assignment_target_names(&array.elements, rest)
         }
         AssignmentTarget::ObjectAssignmentTarget(object) => {
             let rest = object.rest.as_deref().map(assignment_rest_target);
@@ -140,7 +140,7 @@ fn assignment_target_maybe_default_names(target: &AssignmentTargetMaybeDefault<'
         AssignmentTargetMaybeDefault::AssignmentTargetIdentifier(id) => vec![id.name.to_string()],
         AssignmentTargetMaybeDefault::ArrayAssignmentTarget(array) => {
             let rest = array.rest.as_deref().map(assignment_rest_target);
-            array_assignment_target_names(array.elements.iter().flatten(), rest)
+            array_assignment_target_names(&array.elements, rest)
         }
         AssignmentTargetMaybeDefault::ObjectAssignmentTarget(object) => {
             let rest = object.rest.as_deref().map(assignment_rest_target);
@@ -150,11 +150,13 @@ fn assignment_target_maybe_default_names(target: &AssignmentTargetMaybeDefault<'
     }
 }
 
-fn array_assignment_target_names<'a>(
-    elements: impl Iterator<Item = &'a AssignmentTargetMaybeDefault<'a>>,
-    rest: Option<&'a AssignmentTarget<'a>>,
+fn array_assignment_target_names(
+    elements: &[ArrayAssignmentTargetElement<'_>],
+    rest: Option<&AssignmentTarget<'_>>,
 ) -> Vec<String> {
     let mut names = elements
+        .iter()
+        .filter_map(|e| e.as_assignment_target_maybe_default())
         .flat_map(assignment_target_maybe_default_names)
         .collect();
     extend_assignment_rest_names(&mut names, rest);

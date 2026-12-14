@@ -76,7 +76,7 @@ fn binds_symbol(pattern: &BindingPattern<'_>, symbol: oxc_semantic::SymbolId) ->
             pattern
                 .elements
                 .iter()
-                .flatten()
+                .filter_map(|e| e.as_binding_pattern())
                 .any(|element| binds_symbol(element, symbol))
                 || pattern
                     .rest

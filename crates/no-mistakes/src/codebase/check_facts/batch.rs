@@ -150,4 +150,9 @@ pub(super) fn collect_demand(
 }
 
 mod demands;
-use demands::demands_by_path;
+
+pub(super) fn demands_by_path(
+    requests: &[BatchCheckFactRequest],
+) -> std::collections::BTreeMap<PathBuf, Vec<FactDemand>> {
+    demands::demands_by_path(requests)
+}

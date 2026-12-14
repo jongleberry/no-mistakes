@@ -1,7 +1,7 @@
-use super::{LookupHook, LOOKUP_HOOK};
+use super::collect_with_lookup_observer;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::batch::{
-    collect_check_fact_batch_with_session, BatchCheckFactRequest,
+    collect_check_fact_batch_with_session, demands_by_path, BatchCheckFactRequest,
 };
 use crate::codebase::check_facts::{
     CheckFactPlan, FamilyPathScope, PlaywrightFactPlan, PlaywrightFactSelection,
@@ -13,23 +13,6 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
-
-static HOOK_TEST_LOCK: Mutex<()> = Mutex::new(());
-
-struct HookGuard;
-
-impl Drop for HookGuard {
-    fn drop(&mut self) {
-        *LOOKUP_HOOK.lock().unwrap() = None;
-    }
-}
-
-fn with_lookup_hook<T>(hook: Option<LookupHook>, run: impl FnOnce() -> T) -> T {
-    let _serial = HOOK_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    *LOOKUP_HOOK.lock().unwrap() = hook;
-    let _guard = HookGuard;
-    run()
-}
 
 fn flow_scope_fixture() -> (tempfile::TempDir, PathBuf) {
     let saved =
@@ -102,20 +85,28 @@ fn support_lookup_runs_once_per_importer_projection_and_specifier() {
         batch_request(&session, &root, &spec, &files),
     ];
 
+    let observer_requests = vec![
+        batch_request(&session, &root, &spec, &files),
+        batch_request(&session, &root, &spec, &files),
+    ];
+    let mut demands = demands_by_path(&observer_requests);
     let recorded = Arc::new(Mutex::new(Vec::<(PathBuf, usize, String)>::new()));
     let hook_log = Arc::clone(&recorded);
     let scope_root = root.clone();
-    let maps = with_lookup_hook(
-        Some(Arc::new(move |path, request, specifier| {
+    collect_with_lookup_observer(
+        &session,
+        &observer_requests,
+        &mut demands,
+        &move |path, request, specifier| {
             if path.starts_with(&scope_root) {
                 hook_log
                     .lock()
                     .unwrap()
                     .push((path.to_path_buf(), request, specifier.to_string()));
             }
-        })),
-        || collect_check_fact_batch_with_session(&session, requests),
+        },
     );
+    let maps = collect_check_fact_batch_with_session(&session, requests);
 
     let mut wave_lookups = recorded.lock().unwrap().clone();
     wave_lookups.sort();
@@ -166,37 +157,35 @@ fn independent_lookups_overlap_on_multi_worker_pool() {
     let hook_state = Arc::clone(&state);
     let spec_path = spec.clone();
 
-    let no_hook_maps = with_lookup_hook(None, || {
-        collect_check_fact_batch_with_session(
+    let mut demands = demands_by_path(std::slice::from_ref(&request));
+    pool.install(|| {
+        collect_with_lookup_observer(
             &session,
-            vec![batch_request(&session, &root, &spec, &files)],
-        )
-    });
-    assert_eq!(no_hook_maps.len(), 1);
-
-    with_lookup_hook(
-        Some(Arc::new(move |path, _request, specifier| {
-            if path != spec_path || !matches!(specifier, "../support/shared" | "../support/other") {
-                return;
-            }
-            let (lock, cvar) = &*hook_state;
-            let mut counts = lock.lock().unwrap();
-            counts.0 += 1;
-            counts.1 = counts.1.max(counts.0);
-            cvar.notify_all();
-            while counts.1 < 2 {
-                let (next, timeout) = cvar.wait_timeout(counts, Duration::from_secs(2)).unwrap();
-                counts = next;
-                if timeout.timed_out() {
-                    break;
+            std::slice::from_ref(&request),
+            &mut demands,
+            &move |path, _request, specifier| {
+                if path != spec_path
+                    || !matches!(specifier, "../support/shared" | "../support/other")
+                {
+                    return;
                 }
-            }
-            counts.0 -= 1;
-        })),
-        || {
-            pool.install(|| collect_check_fact_batch_with_session(&session, vec![request]));
-        },
-    );
+                let (lock, cvar) = &*hook_state;
+                let mut counts = lock.lock().unwrap();
+                counts.0 += 1;
+                counts.1 = counts.1.max(counts.0);
+                cvar.notify_all();
+                while counts.1 < 2 {
+                    let (next, timeout) =
+                        cvar.wait_timeout(counts, Duration::from_secs(2)).unwrap();
+                    counts = next;
+                    if timeout.timed_out() {
+                        break;
+                    }
+                }
+                counts.0 -= 1;
+            },
+        );
+    });
 
     let (_, max_concurrent) = *state.0.lock().unwrap();
     assert_eq!(

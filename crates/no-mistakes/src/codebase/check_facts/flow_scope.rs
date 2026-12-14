@@ -2,7 +2,7 @@ use super::batch::{collect_demand, BatchCheckFactRequest, CollectedDemand, FactD
 use crate::codebase::analysis_session::AnalysisSession;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 mod references;
 use references::Key;
@@ -11,6 +11,15 @@ pub(super) fn collect(
     session: &AnalysisSession,
     requests: &[BatchCheckFactRequest],
     demands: &mut BTreeMap<PathBuf, Vec<FactDemand>>,
+) -> Vec<CollectedDemand> {
+    collect_with_lookup_observer(session, requests, demands, &|_, _, _| {})
+}
+
+pub(super) fn collect_with_lookup_observer(
+    session: &AnalysisSession,
+    requests: &[BatchCheckFactRequest],
+    demands: &mut BTreeMap<PathBuf, Vec<FactDemand>>,
+    on_lookup: &(dyn Fn(&Path, usize, &str) + Sync),
 ) -> Vec<CollectedDemand> {
     if !requests
         .iter()
@@ -89,8 +98,7 @@ pub(super) fn collect(
             .into_par_iter()
             .filter_map(|((path, request, specifier), keys)| {
                 crate::diagnostics::with_observer(observer.clone(), || {
-                    #[cfg(test)]
-                    notify_lookup(&path, request, &specifier);
+                    on_lookup(&path, request, &specifier);
                     let resolver = requests[request].playwright.as_ref()?.module_resolution()?;
                     let target = resolver.support_path(&specifier, &path)?;
                     Some((target, request, keys))
@@ -112,20 +120,6 @@ pub(super) fn collect(
         }
     }
     collected
-}
-
-#[cfg(test)]
-type LookupHook = std::sync::Arc<dyn Fn(&std::path::Path, usize, &str) + Send + Sync>;
-
-#[cfg(test)]
-static LOOKUP_HOOK: std::sync::Mutex<Option<LookupHook>> = std::sync::Mutex::new(None);
-
-#[cfg(test)]
-fn notify_lookup(path: &std::path::Path, request: usize, specifier: &str) {
-    let hook = LOOKUP_HOOK.lock().unwrap().clone();
-    if let Some(hook) = hook {
-        hook(path, request, specifier);
-    }
 }
 
 #[cfg(test)]

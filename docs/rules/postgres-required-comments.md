@@ -43,6 +43,9 @@ that replay proves on a known column. For example, a missing `LIKE` source
 leaves the inventory incomplete, but a later `COMMENT ON COLUMN ... IS NULL`
 still removes an older catalog comment. A column known only from the catalog
 keeps its observed comment.
+A conditional drop or rename can leave a different column under the same
+name. The replacement uses its observed comment until a later unconditional
+comment establishes a new value. A type change alone preserves the comment.
 
 A conditional `COMMENT ON COLUMN` makes the targeted comment uncertain
 only when it could change the recorded value.

@@ -92,3 +92,56 @@ fn mark_change(
         }
     }
 }
+
+// A conditional drop or rename can leave a different column under the same
+// name. A later unconditional COMMENT can establish its value again.
+pub(in crate::schema_state::replay) fn invalidate_displaced_comments(
+    state: &mut SchemaState,
+    kind: &super::Kind,
+    unknown_path: bool,
+    provenance: &SchemaProvenance,
+) {
+    use crate::idents::stored_identifier;
+    let super::Kind::OpaqueAlter {
+        table,
+        only,
+        displaced_columns,
+        ..
+    } = kind
+    else {
+        return;
+    };
+    if displaced_columns.is_empty() {
+        return;
+    }
+    let targets = if unknown_path && table.schema.is_none() {
+        state
+            .relations
+            .keys()
+            .filter(|key| key.1 == table.name)
+            .cloned()
+            .collect()
+    } else {
+        super::super::possible_tables::bindings(state, table)
+    };
+    for target in targets {
+        let keys = if *only {
+            vec![target]
+        } else {
+            descendant_closure(state, target, true)
+        };
+        for key in keys {
+            let Some(relation) = state.relations.get_mut(&key) else {
+                continue;
+            };
+            for column in &mut relation.columns {
+                if displaced_columns
+                    .iter()
+                    .any(|name| stored_identifier(name) == stored_identifier(&column.name))
+                {
+                    column.comment_uncertain = Some(Box::new(provenance.clone()));
+                }
+            }
+        }
+    }
+}

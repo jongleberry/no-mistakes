@@ -59,6 +59,7 @@ fn opaque_alter_marks_only_non_only_descendants_mutation_unknown() {
         invalidate_incoming_foreign_keys: false,
         rename_target: None,
         attaches_partition: false,
+        displaced_columns: Vec::new(),
         preserves_namespace: false,
     };
     opaque_alter(
@@ -80,4 +81,27 @@ fn opaque_alter_marks_only_non_only_descendants_mutation_unknown() {
         .coverage("public", "child", Category::Columns)
         .expect("child coverage");
     assert!(!child.is_mutation_unknown(), "ONLY alter: {child:?}");
+}
+
+#[test]
+fn displaced_comments_follow_only_and_search_path_scope() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/postgres-catalog-supplement/",
+        "schema-gap-policy/comment-overlay/scope.sql"
+    ));
+    let state = replay(sql);
+    for (table, expected) in [
+        ("bins", vec![true, true, false]),
+        ("small_bins", vec![false, true, false]),
+        ("other", vec![true]),
+    ] {
+        let relation = state.relation("public", table).unwrap();
+        let uncertain: Vec<_> = relation
+            .columns
+            .iter()
+            .map(|column| column.comment_uncertain.is_some())
+            .collect();
+        assert_eq!(uncertain, expected, "{table}");
+    }
 }

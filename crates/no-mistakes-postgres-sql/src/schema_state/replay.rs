@@ -119,6 +119,7 @@ fn apply_event<'a>(
     if guards::skip_event(state, &event.kind, tx.unknown_path, &provenance) {
         return;
     }
+    scope::invalidate_displaced_comments(state, &event.kind, tx.unknown_path, &provenance);
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
         state.attachment_coverage = None;
         if steps::drop_unqualified_temp(state, tx, &event.kind, &provenance) {

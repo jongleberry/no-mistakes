@@ -9,7 +9,7 @@ mod foreign_keys;
 mod partition;
 pub(super) mod partition_rename;
 mod search_path;
-pub(super) use coverage::{mark_index_change, mark_table_change};
+pub(super) use coverage::{invalidate_displaced_comments, mark_index_change, mark_table_change};
 pub(super) use foreign_keys::PendingAlterTable;
 pub(super) use partition::{
     allow_detached_replacement, mark_opaque_partition, scope_conditional_attachment,

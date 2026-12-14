@@ -56,9 +56,15 @@ fn complete_catalog_comment_overlay_check_json_snapshot() {
     let root = coverage_scoping_root()
         .with_file_name("schema-gap-policy")
         .join("comment-overlay");
-    let cases = [("complete", root.clone(), root.join("check.yml"))];
+    let cases = [
+        ("complete", root.clone(), root.join("check.yml")),
+        ("replacement", root.clone(), root.join("replacement.yml")),
+    ];
     let output = assert_saved_fixture_report("comment_overlay", &cases, &[], &[]);
     let rules = output["complete"]["report"]["rules"].as_array().unwrap();
     assert_eq!(rules.len(), 1, "{output}");
     assert_eq!(rules[0]["target"], "column:parcels.removed");
+    let rules = output["replacement"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{output}");
+    assert_eq!(rules[0]["target"], "column:parcels.added");
 }

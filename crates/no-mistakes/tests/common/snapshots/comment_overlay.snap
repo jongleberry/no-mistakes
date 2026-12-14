@@ -26,5 +26,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "PostgreSQL catalog conflict column:public.parcels.removed (comment), inventory.sql:9: migration value null, catalog value [redacted]"
       ]
     }
+  },
+  "replacement": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replacement.sql",
+          "line": 1,
+          "message": "replacement.sql: column:parcels.added: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.parcels (added text, removed text, changed text, observed text, inherited integer);",
+          "target": "column:parcels.added"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.parcels.changed (comment), replacement.sql:16: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict column:public.parcels.observed (comment), replacement.sql:6: migration value [redacted], catalog value [redacted]",
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
   }
 }

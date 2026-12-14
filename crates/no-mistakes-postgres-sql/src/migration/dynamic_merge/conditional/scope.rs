@@ -124,6 +124,7 @@ pub(super) fn conditional_table_change(
         attaches_partition: false,
         invalidate_incoming_foreign_keys: false,
         rename_target: None,
+        displaced_columns: Vec::new(),
         preserves_namespace,
     }
 }

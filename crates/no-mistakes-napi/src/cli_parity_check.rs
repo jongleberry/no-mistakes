@@ -66,3 +66,7 @@ fn run_check(options: serde_json::Value, write_baseline: bool) -> napi::Result<S
 #[cfg(test)]
 #[path = "cli_parity_check_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "cli_parity_check_tests/ratchet.rs"]
+mod ratchet_tests;

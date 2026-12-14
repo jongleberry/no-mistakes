@@ -1,0 +1,17 @@
+rules:
+  - rule: no-single-enqueue-in-loop
+    scope: repository
+    options:
+      single:
+        - { module: ./index, export: One.send }
+      bulk:
+        - { module: ./index, export: Many.send }
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      traversal: transitive
+      unknownCalls: ignore
+      roots:
+        - file: publish.ts
+      targets:
+        - function: { file: queues.ts, symbol: deliver }

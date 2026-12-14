@@ -1,0 +1,18 @@
+rules:
+  - rule: no-single-enqueue-in-loop
+    scope: repository
+    options:
+      single:
+        - { module: ./queues, export: Single.send }
+      bulk:
+        - { module: ./queues, export: Batch.send }
+      singleExportPattern: '[.]send$'
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      traversal: transitive
+      unknownCalls: ignore
+      roots:
+        - file: publish.ts
+      targets:
+        - function: { file: queues.ts, symbol: deliver }

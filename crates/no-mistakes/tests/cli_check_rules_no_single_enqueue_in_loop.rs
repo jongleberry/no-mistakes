@@ -94,6 +94,29 @@ fn no_single_enqueue_in_loop_patterns_check_json_snapshot() {
     }
 }
 
+#[test]
+fn no_single_enqueue_in_loop_inherited_receivers_check_json_snapshot() {
+    let root = fixture("inherited-receivers");
+    let cases = [
+        (
+            "direct_with_pattern",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        ),
+        ("barrel", root.clone(), root.join("barrel.yml")),
+    ];
+    crate::check_json_snapshot::assert_saved_fixture(
+        "enqueue_inherited_receivers_combined",
+        &cases,
+    );
+    crate::check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "enqueue_inherited_receivers_queue_only",
+        &cases,
+        &[],
+        &["--skip", "forbidden-calls"],
+    );
+}
+
 fn chunk_review_fixture() -> PathBuf {
     crate::check_json_snapshot::rules_path(
         "query-reached-per-item",

@@ -1,0 +1,90 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "barrel": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "publish.ts",
+          "import": "One.send",
+          "line": 8,
+          "message": "single enqueue `One.send` (`./index#One.send`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "One.send(group);",
+          "target": "./index#One.send"
+        },
+        {
+          "file": "publish.ts",
+          "import": "Single.send",
+          "line": 6,
+          "message": "single enqueue `Single.send` (`./index#One.send`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "Single.send(group);",
+          "target": "./index#One.send"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "matched-skip",
+          "rule": "forbidden-calls",
+          "selector": "forbidden-calls"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "direct_with_pattern": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "publish.ts",
+          "import": "One.send",
+          "line": 8,
+          "message": "single enqueue `One.send` (`./queues#Single.send`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "One.send(group);",
+          "target": "./queues#Single.send"
+        },
+        {
+          "file": "publish.ts",
+          "import": "Single.send",
+          "line": 6,
+          "message": "single enqueue `Single.send` (`./queues#Single.send`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "Single.send(group);",
+          "target": "./queues#Single.send"
+        },
+        {
+          "file": "publish.ts",
+          "import": "Unlisted.send",
+          "line": 10,
+          "message": "single enqueue `Unlisted.send` (`./queues#Unlisted.send`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "Unlisted.send(group);",
+          "target": "./queues#Unlisted.send"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "matched-skip",
+          "rule": "forbidden-calls",
+          "selector": "forbidden-calls"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

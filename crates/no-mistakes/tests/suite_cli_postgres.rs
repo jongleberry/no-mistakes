@@ -2,6 +2,17 @@
 
 include!("suite_cli_postgres_part1.rs");
 
+#[test]
+fn projected_view_types_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/schema-supplement/view-bindings");
+    check_json_snapshot::assert_saved_fixture(
+        "projected_view_types",
+        &["bindings", "skip", "temporal"]
+            .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+    );
+}
+
 include!("suite_cli_postgres_part2.rs");
 
 #[path = "cli_check_postgres_supplement_views.rs"]

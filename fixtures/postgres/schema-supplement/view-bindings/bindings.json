@@ -1,0 +1,72 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "views": {
+    "direct": {
+      "columns": {
+        "a": {
+          "dataType": "audit.job_status",
+          "ordinalPosition": 1
+        },
+        "b": {
+          "dataType": "other.job_status",
+          "ordinalPosition": 2
+        }
+      },
+      "definition": "SELECT a, b FROM archive.jobs"
+    },
+    "aliased": {
+      "columns": {
+        "x": {
+          "dataType": "audit.job_status",
+          "ordinalPosition": 1
+        },
+        "y": {
+          "dataType": "other.job_status",
+          "ordinalPosition": 2
+        }
+      },
+      "definition": "SELECT a AS x, b AS y FROM archive.jobs"
+    },
+    "nested": {
+      "columns": {
+        "a": {
+          "dataType": "audit.job_status",
+          "ordinalPosition": 1
+        },
+        "b": {
+          "dataType": "other.job_status",
+          "ordinalPosition": 2
+        }
+      },
+      "definition": "WITH j AS (SELECT a, b FROM archive.jobs) SELECT a, b FROM j"
+    },
+    "independent": {
+      "columns": {
+        "a": {
+          "dataType": "audit.job_status",
+          "ordinalPosition": 1
+        },
+        "b": {
+          "dataType": "other.job_status",
+          "ordinalPosition": 2
+        }
+      },
+      "definition": "SELECT jobs.a, history.b FROM archive.jobs CROSS JOIN archive.history"
+    },
+    "matching": {
+      "columns": {
+        "a": {
+          "dataType": "audit.job_status",
+          "ordinalPosition": 1
+        },
+        "b": {
+          "dataType": "audit.job_status",
+          "ordinalPosition": 2
+        }
+      },
+      "definition": "SELECT a, b FROM archive.jobs"
+    }
+  }
+}

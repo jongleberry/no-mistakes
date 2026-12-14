@@ -1,0 +1,49 @@
+{
+  "coverage": "complete",
+  "currentDatabase": "voucha_tmp_nm1_view_6859",
+  "enums": {},
+  "extensions": {
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    }
+  },
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "public",
+  "tables": {},
+  "views": {
+    "event_times": {
+      "columns": {
+        "boundary": {
+          "dataType": "timestamp(6) without time zone",
+          "ordinalPosition": 5
+        },
+        "clock_time": {
+          "dataType": "time(6) without time zone",
+          "ordinalPosition": 3
+        },
+        "clocks": {
+          "dataType": "time(6) with time zone[]",
+          "ordinalPosition": 4
+        },
+        "ended": {
+          "dataType": "timestamp(6) with time zone",
+          "ordinalPosition": 2
+        },
+        "precise": {
+          "dataType": "time(3) without time zone",
+          "ordinalPosition": 6
+        },
+        "started": {
+          "dataType": "timestamp(6) without time zone",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT started,\n    ended,\n    clock_time,\n    clocks,\n    boundary,\n    precise\n   FROM archive.events;",
+      "indexes": {},
+      "materialized": false
+    }
+  }
+}

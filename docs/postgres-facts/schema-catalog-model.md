@@ -234,3 +234,16 @@ foreign key on the id column.
 defaults, generated expressions, check constraints, and enums from the prepared
 complete catalog to flag unknown types, `uuid[]` columns, identifiers without a
 foreign key, JSON columns that have not been reviewed, and stale exceptions.
+
+### Type identity in projected view columns
+
+Two columns declared with the same unqualified type in one statement share
+a single type lookup. Projecting them through aliases or a common table
+expression preserves that relationship. A catalog that assigns those columns
+to different type owners conflicts with the view layout. Separate declarations
+can resolve independently.
+
+PostgreSQL limits fractional seconds to six digits for time and timestamp
+columns, including arrays and time zone variants. Comparing the effective
+precision avoids a false conflict when a declaration requests more than six
+digits. A difference between three and four digits still matters.

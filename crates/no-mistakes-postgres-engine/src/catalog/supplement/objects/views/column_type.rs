@@ -64,6 +64,15 @@ fn reconcile_layout(
     if replayed.len() != observed.len() {
         return None;
     }
+    // Projected aliases and CTEs retain the originating type lookup step.
+    let contradictions = super::super::super::columns::bindings::contradictions(
+        &relation.columns,
+        |name| observed.get(name).map(|column| column.data_type.as_str()),
+        scopes.0,
+    );
+    if !contradictions.is_empty() {
+        return None;
+    }
     relation
         .columns
         .iter()

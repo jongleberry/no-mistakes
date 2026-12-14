@@ -125,6 +125,10 @@ fn format_element(element: &str, modifiers: &[TypeModifier]) -> String {
     match element {
         "timestamp" | "timestamptz" | "time" | "timetz" => {
             let (base, zone) = display.split_once(' ').expect("temporal display name");
+            // PostgreSQL clamps fractional seconds in column typmods.
+            if let Ok(precision) = modifiers.parse::<u32>() {
+                return format!("{base}({}) {zone}", precision.min(6));
+            }
             format!("{base}({modifiers}) {zone}")
         }
         "numeric" if single_modifier => format!("numeric({modifiers},0)"),

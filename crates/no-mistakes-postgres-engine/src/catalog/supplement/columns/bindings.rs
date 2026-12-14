@@ -1,5 +1,5 @@
 use super::types::{compare_unresolved_type, TypeComparison};
-use crate::catalog::{enum_types::type_spelling_is_builtin, snapshot::SnapshotColumn};
+use crate::catalog::enum_types::type_spelling_is_builtin;
 use no_mistakes_postgres_sql::{
     decoded_parts, idents::pg_quote_ident, schema_state::PossibleTypeSchemas, SchemaColumn,
 };
@@ -8,9 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 /// A single lookup cannot bind the same unqualified element name to two schemas.
 /// Keep every participant unresolved on the SQL side rather than choosing the
 /// first catalog column as the authority.
-pub(super) fn contradictions<'a>(
+pub(in crate::catalog::supplement) fn contradictions<'a, 'b>(
     columns: &'a [SchemaColumn],
-    supplied: &BTreeMap<String, SnapshotColumn>,
+    supplied: impl Fn(&str) -> Option<&'b str>,
     schema: Option<&str>,
 ) -> BTreeMap<&'a str, String> {
     let witnessed: BTreeSet<_> = columns
@@ -20,7 +20,9 @@ pub(super) fn contradictions<'a>(
     let mut conflicts = BTreeMap::new();
     let mut groups = BTreeMap::new();
     for column in columns {
-        if let Some((step, name, owner, qualified)) = observation(column, supplied, schema) {
+        if let Some((step, name, owner, qualified)) =
+            observation(column, supplied(&column.name), schema)
+        {
             let key = (step, name);
             if witnessed.contains(&key) && excluded_by_catalog(column, &key.1, &owner) {
                 conflicts.insert(column.name.as_str(), qualified);
@@ -46,23 +48,23 @@ pub(super) fn contradictions<'a>(
 
 fn observation(
     column: &SchemaColumn,
-    supplied: &BTreeMap<String, SnapshotColumn>,
+    supplied: Option<&str>,
     schema: Option<&str>,
 ) -> Option<(usize, String, String, String)> {
     let uncertainty = column.type_uncertainty.as_ref()?;
     let step = column.statement_step?;
     let authored = &column.data_type;
     let [name] = <[String; 1]>::try_from(decoded_parts(authored.trim_end_matches("[]"))).ok()?;
-    let actual = &supplied.get(&column.name)?.data_type;
+    let actual = supplied?;
     let base = actual.trim_end_matches("[]");
     let parts = decoded_parts(base);
     let (owner, qualified) = match parts.as_slice() {
-        [owner, _] => (owner.clone(), actual.clone()),
+        [owner, _] => (owner.clone(), actual.to_owned()),
         [_] if type_spelling_is_builtin(base) => {
             let value = if actual == authored {
                 format!("pg_catalog.{actual}")
             } else {
-                actual.clone()
+                actual.to_owned()
             };
             ("pg_catalog".to_owned(), value)
         }

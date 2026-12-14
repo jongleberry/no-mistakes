@@ -1,4 +1,4 @@
-mod bindings;
+pub(super) mod bindings;
 mod comments;
 mod defaults;
 mod generated;
@@ -31,7 +31,15 @@ pub(super) fn merge(
         .columns
         .as_mut()
         .expect("proven columns have a static inventory");
-    let contradictions = bindings::contradictions(&relation.columns, supplied_columns, scopes.0);
+    let contradictions = bindings::contradictions(
+        &relation.columns,
+        |name| {
+            supplied_columns
+                .get(name)
+                .map(|column| column.data_type.as_str())
+        },
+        scopes.0,
+    );
     for column in &relation.columns {
         let name = pg_quote_ident(&column.name);
         let name = Some(name.as_str());

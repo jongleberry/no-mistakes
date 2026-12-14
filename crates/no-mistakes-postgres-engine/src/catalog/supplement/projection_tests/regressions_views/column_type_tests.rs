@@ -1,3 +1,4 @@
+use super::super::super::CatalogTreatment;
 use super::load;
 
 #[test]
@@ -73,4 +74,59 @@ fn view_catalog_aliases_preserve_unmodified_column_identity() {
             }
         }
     }
+}
+
+#[test]
+fn projected_columns_share_the_original_type_lookup() {
+    let result = load("view-bindings/bindings.sql", "view-bindings/bindings.json");
+    let mut views: Vec<_> = result
+        .conflicts
+        .iter()
+        .map(|conflict| {
+            assert_eq!(conflict.field, "columns");
+            conflict.relation.as_str()
+        })
+        .collect();
+    views.sort_unstable();
+    assert_eq!(views, ["public.aliased", "public.direct", "public.nested"]);
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let skip = result.project(CatalogTreatment::Skip).unwrap();
+    for name in views {
+        let columns = sql.view_relation(name).unwrap().columns.as_ref().unwrap();
+        assert!(columns
+            .values()
+            .all(|column| column.data_type == "job_status"));
+        assert!(skip
+            .view_relation(name)
+            .is_none_or(|view| view.columns.is_none()));
+    }
+    assert!(skip
+        .view_relation("public.matching")
+        .unwrap()
+        .columns
+        .is_some());
+}
+
+#[test]
+fn projected_temporal_precision_matches_the_generated_catalog() {
+    let result = load("view-bindings/temporal.sql", "view-bindings/temporal.json");
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+}
+
+#[test]
+fn lower_temporal_precision_is_distinct() {
+    let root = super::fixture_root().join("view-bindings");
+    let facts = super::extract_migration_facts(
+        &std::fs::read_to_string(root.join("temporal.sql")).unwrap(),
+    );
+    let state = super::SchemaState::from_named_files(&[("temporal.sql", &facts)]);
+    let mut observed: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(root.join("temporal.json")).unwrap()).unwrap();
+    observed["views"]["event_times"]["columns"]["precise"]["dataType"] =
+        "time(4) without time zone".into();
+    let result =
+        crate::catalog::supplement::supplement_from_value(&state, Some("public"), observed)
+            .unwrap();
+    assert_eq!(result.conflicts.len(), 1);
+    assert_eq!(result.conflicts[0].field, "columns");
 }

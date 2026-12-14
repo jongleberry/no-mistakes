@@ -1,0 +1,49 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bindings": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL catalog conflict view:public.aliased (columns), bindings.sql:6: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict view:public.direct (columns), bindings.sql:5: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict view:public.nested (columns), bindings.sql:7: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  },
+  "skip": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL catalog conflict view:public.aliased (columns), bindings.sql:6: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict view:public.direct (columns), bindings.sql:5: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict view:public.nested (columns), bindings.sql:7: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  },
+  "temporal": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

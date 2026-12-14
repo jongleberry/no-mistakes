@@ -36,8 +36,7 @@ pub(super) fn create_table(
     if !create.temporary {
         drop::invalidate_created_table(state, &create.table, false);
     }
-    if create_guard::skip_conditional_create(state, ctx, tx.unknown_path, create, &key, provenance)
-    {
+    if create_guard::skip_conditional_create(state, ctx, tx, create, &key, provenance) {
         return;
     }
     state.possible_tables.remove(&key);
@@ -145,12 +144,39 @@ pub(super) fn create_table(
     inherited_constraint_names::clear_collisions(state.relations.get_mut(&key).expect("new table"));
     if create.on_commit_drop {
         if tx.is_active() {
-            tx.record_commit_drop(key, provenance.clone());
+            tx.record_commit_drop(key, provenance.clone(), false);
         } else {
             drop_resolved_key(state, key, false, provenance);
         }
     } else {
         tx.clear_commit_drop(&key);
+    }
+}
+
+pub(super) fn apply_commit_drop(
+    state: &mut SchemaState,
+    ctx: &mut ReplayContext,
+    key: (String, String),
+    possible: bool,
+    provenance: &SchemaProvenance,
+) {
+    if possible {
+        let target = crate::schema_state::SqlQualifiedName {
+            schema: Some(key.0),
+            name: key.1,
+        };
+        let reason = "ON COMMIT DROP may remove a conditionally created temporary table at commit";
+        record_conditional_drop(
+            state,
+            ctx,
+            &target,
+            false,
+            &SchemaCoverageCategory::ALL,
+            reason,
+            provenance,
+        );
+    } else {
+        drop_resolved_key(state, key, false, provenance);
     }
 }
 

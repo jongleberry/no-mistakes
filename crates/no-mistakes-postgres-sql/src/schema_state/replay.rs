@@ -1,7 +1,7 @@
 use super::{SchemaProvenance, SchemaState, SqlSchemaEvent, SqlSchemaEventKind as Kind};
 use crate::migration_order::cmp_sql_rel;
 use crate::types::SqlSchemaFileFacts;
-use steps::Step;
+use steps::{invalidate_uncertain_temp_shadow, Step};
 mod alter;
 mod apply_constraints;
 mod apply_table;
@@ -113,7 +113,7 @@ fn apply_event<'a>(
         }
     );
     if !ctx.uncertain_temp_names.is_empty() {
-        steps::invalidate_uncertain_temp_shadow(state, ctx, &event.kind, &provenance);
+        invalidate_uncertain_temp_shadow(state, ctx, &event.kind, tx.is_active(), &provenance);
     }
     if guards::skip_event(state, &event.kind, tx.unknown_path, &provenance) {
         return;

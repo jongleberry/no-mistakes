@@ -7,9 +7,10 @@ pub(in crate::schema_state::replay) fn invalidate_uncertain_temp_shadow(
     state: &mut SchemaState,
     ctx: &mut super::super::columns::ReplayContext,
     kind: &Kind,
+    tx_active: bool,
     provenance: &SchemaProvenance,
 ) {
-    if let Some(name) = cleared_temp_name(kind) {
+    if let Some(name) = cleared_temp_name(kind, tx_active) {
         ctx.uncertain_temp_names.remove(name);
     }
     if let Some(bare) = unqualified_target_name(kind) {
@@ -63,9 +64,14 @@ pub(in crate::schema_state::replay) fn invalidate_uncertain_temp_shadow(
     }
 }
 
-fn cleared_temp_name(kind: &Kind) -> Option<&str> {
+fn cleared_temp_name(kind: &Kind, tx_active: bool) -> Option<&str> {
     match kind {
-        Kind::CreateTable(c) if c.temporary || c.table.schema.as_deref() == Some("pg_temp") => {
+        Kind::CreateTable(c)
+            if (c.temporary || c.table.schema.as_deref() == Some("pg_temp"))
+                && !c.conditional
+                && c.catalog_guard.is_none()
+                && (!c.on_commit_drop || tx_active) =>
+        {
             Some(c.table.name.as_str())
         }
         Kind::DropTable {

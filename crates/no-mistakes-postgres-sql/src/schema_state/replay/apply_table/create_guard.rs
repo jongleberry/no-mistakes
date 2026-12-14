@@ -6,8 +6,10 @@ use crate::schema_state::{
 
 fn record_same_name_replacement(
     state: &mut SchemaState,
+    tx: &mut super::super::columns::TxState,
     key: &(String, String),
     create: &SqlSchemaCreateTable,
+    provenance: &SchemaProvenance,
 ) {
     if !state
         .relations
@@ -41,9 +43,15 @@ fn record_same_name_replacement(
         .get_mut(key)
         .expect("possibly removed relation");
     // A definite CREATE IF NOT EXISTS establishes the name on every path.
-    if !create.conditional && create.catalog_guard.is_none() {
+    if !create.conditional
+        && create.catalog_guard.is_none()
+        && (!create.on_commit_drop || tx.is_active())
+    {
         relation.possibly_absent = false;
         state.possibly_removed_tables.remove(key);
+        if create.on_commit_drop {
+            tx.record_commit_drop(key.clone(), provenance.clone(), true);
+        }
     }
     if !relation.possible_replacements.contains(&replacement) {
         relation.possible_replacements.push(replacement);
@@ -53,14 +61,14 @@ fn record_same_name_replacement(
 pub(super) fn skip_conditional_create(
     state: &mut SchemaState,
     ctx: &ReplayContext,
-    unknown_path: bool,
+    tx: &mut super::super::columns::TxState,
     create: &SqlSchemaCreateTable,
     key: &(String, String),
     provenance: &SchemaProvenance,
 ) -> bool {
     let schema = key.0.as_str();
     let shadowed_guard = create.catalog_guard == Some(CatalogGuardBinding::SearchPath)
-        && (unknown_path || !guards::bare_catalog_is_visible(state, "pg_class"));
+        && (tx.unknown_path || !guards::bare_catalog_is_visible(state, "pg_class"));
     let conditional = create.if_not_exists || create.conditional || create.catalog_guard.is_some();
     let occupied = conditional && resolve::schema_name_taken(state, schema, &key.1);
     let uncertain_occupant = occupied
@@ -89,14 +97,14 @@ pub(super) fn skip_conditional_create(
         state.fresh_type_schemas.clear();
     }
     if typed_replacement || skipped {
-        record_same_name_replacement(state, key, create);
+        record_same_name_replacement(state, tx, key, create, provenance);
         return true;
     }
     if shadowed_guard
         || uncertain_occupant
         || (conditional && names::possibly_occupied(state, schema, &key.1))
     {
-        record_uncertain_create(state, create, key, shadowed_guard, provenance);
+        record_uncertain_create(state, tx, create, key, shadowed_guard, provenance);
         return true;
     }
     conditional && ctx.blocks_conditional_create(state, schema, create, provenance)
@@ -104,6 +112,7 @@ pub(super) fn skip_conditional_create(
 
 fn record_uncertain_create(
     state: &mut SchemaState,
+    tx: &mut super::super::columns::TxState,
     create: &SqlSchemaCreateTable,
     key: &(String, String),
     shadowed_guard: bool,
@@ -131,7 +140,11 @@ fn record_uncertain_create(
         && !create.conditional
         && create.catalog_guard.is_none()
         && create.if_not_exists
+        && (!create.on_commit_drop || tx.is_active())
     {
         state.possibly_removed_tables.remove(key);
+        if create.on_commit_drop {
+            tx.record_commit_drop(key.clone(), provenance.clone(), true);
+        }
     }
 }

@@ -131,3 +131,39 @@ fn conditional_drop_table_against_temp_view_preserves_temp_shadowing() {
     );
     assert!(dropped(&state, "public", "items"));
 }
+
+#[test]
+fn on_commit_drop_if_not_exists_preserves_temp_absence_after_commit() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/temp_if_not_exists_on_commit_drop.sql"
+    ));
+    let before_commit = sql.split("-- before_commit").next().unwrap();
+    let mid = replay(before_commit);
+    assert!(!mid
+        .relation("public", "items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    assert!(mid
+        .relation("public", "tx_items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+
+    let after = replay(sql);
+    assert!(!after
+        .relation("public", "items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    assert!(!after
+        .relation("public", "tx_items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+}

@@ -37,7 +37,7 @@ pub(in crate::schema_state::replay) struct TxState {
     saved_search_path: Option<SavedSearchPath>,
     rollback_snapshot: Option<(SchemaState, ReplayContext, bool)>,
     pub(in crate::schema_state::replay) unknown_path: bool,
-    commit_drop_tables: BTreeMap<(String, String), SchemaProvenance>,
+    commit_drop_tables: BTreeMap<(String, String), (bool, SchemaProvenance)>,
 }
 
 impl TxState {
@@ -49,8 +49,15 @@ impl TxState {
         &mut self,
         key: (String, String),
         provenance: SchemaProvenance,
+        possible: bool,
     ) {
-        self.commit_drop_tables.insert(key, provenance);
+        if possible {
+            self.commit_drop_tables
+                .entry(key)
+                .or_insert((true, provenance));
+        } else {
+            self.commit_drop_tables.insert(key, (false, provenance));
+        }
     }
 
     pub(in crate::schema_state::replay) fn clear_commit_drop(&mut self, key: &(String, String)) {
@@ -84,7 +91,7 @@ impl TxState {
     pub(in crate::schema_state::replay) fn end_implicit_do(
         &mut self,
         state: &mut SchemaState,
-        ctx: &ReplayContext,
+        ctx: &mut ReplayContext,
     ) {
         if self.implicit_do {
             self.commit(state, ctx, false);
@@ -94,13 +101,19 @@ impl TxState {
     pub(in crate::schema_state::replay) fn commit(
         &mut self,
         state: &mut SchemaState,
-        ctx: &ReplayContext,
+        ctx: &mut ReplayContext,
         chain: bool,
     ) {
         self.restore_local_path(state);
-        for (key, provenance) in std::mem::take(&mut self.commit_drop_tables) {
+        for (key, (possible, provenance)) in std::mem::take(&mut self.commit_drop_tables) {
             if state.relations.contains_key(&key) {
-                super::super::apply_table::drop_resolved_key(state, key, false, &provenance);
+                super::super::apply_table::apply_commit_drop(
+                    state,
+                    ctx,
+                    key,
+                    possible,
+                    &provenance,
+                );
             }
         }
         self.active = chain;

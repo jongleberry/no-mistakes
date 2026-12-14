@@ -115,7 +115,11 @@ pub(super) fn collect(
                 }
             })
             .collect();
-        let (absent, non_numeric) = projector.collect_delay_slot_flags(arguments, spread_from);
+        let (absent, non_numeric, incomplete) =
+            projector.collect_delay_slot_flags(arguments, spread_from);
+        if !incomplete.is_empty() {
+            provenance.incomplete_delay_args.insert(offset, incomplete);
+        }
         if !absent.is_empty() {
             provenance.absent_or_non_finite_args.insert(offset, absent);
         }
@@ -141,6 +145,7 @@ pub(super) fn collect(
         provenance.call_guards.clear();
         provenance.absent_or_non_finite_args.clear();
         provenance.non_numeric_args.clear();
+        provenance.incomplete_delay_args.clear();
         provenance.instance_properties.clear();
         provenance.call_derived_constructs.clear();
         for call in result.values_mut() {

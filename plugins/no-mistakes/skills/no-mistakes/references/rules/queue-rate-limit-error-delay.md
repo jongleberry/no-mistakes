@@ -112,6 +112,9 @@ inputs the rule cannot prove are never silently treated as clean; they route
 through `options.unanalyzable` (default `report`, or `advise` / `ignore`) with
 target `unanalyzable`:
 
+- A long chain of constant aliases or a large earlier argument exhausts the
+  analysis budget before the delay can be checked. Shorten the alias chain or
+  move the large expression out of the call, then rerun the check.
 - When `instanceDelayProperty` is set: `Object.assign(new Target(), opts)` or
   `Object.assign(new Target(), { ...opts })` with a non-closed source object, a
   conditional or nested assignment (`if (cond) err.delayMs = 5000`), or a

@@ -47,6 +47,10 @@ expression (such as `retryAfterMs` or `parseRetryAfter(headers)`) satisfies the
 delay check. Unrelated local error classes and imports from non-configured
 modules are ignored.
 
+A long chain of constants or a large earlier argument can exhaust the analysis
+budget before the rule reaches the delay. The rule reports that it could not
+verify the delay because the skipped expression could still be an invalid literal.
+
 ## Valid example
 
 ```ts

@@ -14,10 +14,12 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
     let glide_mq_root = base.join("glide-mq-worker-rate-limit/fixture");
     let cycles_root = base.join("cycles");
     let assign_escapes_root = base.join("assign-escapes");
+    let budget = base.join("budget");
     let followups_root = base.join("followups");
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_rate_limit_error_delay",
         &[
+            ("budget", budget.clone(), budget.join(".no-mistakes.yml")),
             ("default-off", root.clone(), configs.join("default-off.yml")),
             ("advise", root.clone(), configs.join("advise.yml")),
             ("report", root.clone(), configs.join("report.yml")),

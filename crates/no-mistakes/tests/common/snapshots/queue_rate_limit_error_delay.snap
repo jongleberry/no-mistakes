@@ -722,6 +722,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "budget": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "limits.ts",
+          "import": "GroupRateLimitError",
+          "line": 22,
+          "message": "queue-rate-limit-error-delay could not verify delay (analysis limit reached while checking delay argument 0); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "export function scalar() { throw new GroupRateLimitError(d16); }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "limits.ts",
+          "import": "OptionsError",
+          "line": 23,
+          "message": "queue-rate-limit-error-delay could not verify delay (analysis limit reached while checking delay argument 0); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "export function property() { throw new OptionsError({ delay: d16 }); }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "limits.ts",
+          "import": "RetryError",
+          "line": 32,
+          "message": "queue-rate-limit-error-delay could not verify delay (analysis limit reached while checking delay argument 1); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw new RetryError([",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "limits.ts",
+          "import": "Worker.RateLimitError",
+          "line": 26,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "cycles": {
     "exitCode": 0,
     "report": {

@@ -1,10 +1,9 @@
 mod array_guard;
 mod path_default;
+pub use self::{array_guard::ArrayGuard, path_default::PathDefault};
 pub use super::path_value::{MemberEffect, PathValueKind};
 use super::ConditionalPlace;
 use crate::fx::FxHashMap;
-pub use array_guard::ArrayGuard;
-pub use path_default::PathDefault;
 use serde_json::Value;
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArgumentValue {
@@ -163,6 +162,7 @@ pub struct PathProvenance {
     pub namespace_selectors: FxHashMap<u32, (Vec<String>, crate::fx::FxHashSet<String>)>,
     pub registry_dispatches: Vec<(u32, String, Option<String>, String)>,
     pub absent_or_non_finite_args: FxHashMap<u32, Vec<(usize, Option<String>)>>,
+    pub incomplete_delay_args: FxHashMap<u32, Vec<(usize, Option<String>)>>,
     pub non_numeric_args: FxHashMap<u32, Vec<(usize, Option<String>)>>,
     pub instance_properties: FxHashMap<u32, super::instance_properties::InstancePropertyEvidence>,
     pub call_derived_constructs: crate::fx::FxHashSet<u32>,

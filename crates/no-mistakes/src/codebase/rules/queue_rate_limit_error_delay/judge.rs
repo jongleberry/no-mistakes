@@ -11,6 +11,7 @@ pub(super) struct CallDelayArgs<'a> {
     pub(super) values: Option<&'a ArgumentValues>,
     pub(super) absent: Option<&'a [AbsentSlot]>,
     pub(super) non_numeric: Option<&'a [AbsentSlot]>,
+    pub(super) incomplete: Option<&'a [AbsentSlot]>,
     pub(super) instance: Option<&'a InstancePropertyEvidence>,
     pub(super) call_derived_construct: bool,
     pub(super) dynamic_scope: bool,
@@ -28,6 +29,7 @@ pub(super) fn call_arguments(facts: &TsFileFacts, offset: u32) -> CallDelayArgs<
         values: None,
         absent: None,
         non_numeric: None,
+        incomplete: None,
         instance: None,
         call_derived_construct: false,
         dynamic_scope: false,
@@ -64,6 +66,9 @@ pub(super) fn call_arguments(facts: &TsFileFacts, offset: u32) -> CallDelayArgs<
         values,
         absent,
         non_numeric,
+        incomplete: provenance
+            .and_then(|p| p.incomplete_delay_args.get(&offset))
+            .map(Vec::as_slice),
         instance,
         call_derived_construct,
         dynamic_scope,
@@ -75,25 +80,19 @@ mod instance;
 
 pub(super) fn judge_arguments(args: &CallDelayArgs<'_>, target: &Target) -> DelayVerdict {
     match &target.delay {
-        DelaySpec::Argument { index, property } => judge_argument_delay(
-            args.values,
-            args.absent,
-            args.non_numeric,
-            *index,
-            property.as_deref(),
-        ),
+        DelaySpec::Argument { index, property } => {
+            judge_argument_delay(args, *index, property.as_deref())
+        }
         DelaySpec::InstanceProperty(prop) => instance::judge_instance_property(args, prop),
     }
 }
 
 fn judge_argument_delay(
-    arguments: Option<&ArgumentValues>,
-    absent_slots: Option<&[AbsentSlot]>,
-    non_numeric_slots: Option<&[AbsentSlot]>,
+    args: &CallDelayArgs<'_>,
     pos: usize,
     property: Option<&str>,
 ) -> DelayVerdict {
-    let Some(arguments) = arguments else {
+    let Some(arguments) = args.values else {
         return DelayVerdict::Unanalyzable(
             "call arguments could not be statically analyzed".to_string(),
         );
@@ -109,7 +108,12 @@ fn judge_argument_delay(
             None => format!("omits delay argument at position {pos}"),
         });
     };
-    if has_absent_slot(absent_slots, pos, None) {
+    if has_slot(args.incomplete, pos, property) || has_slot(args.incomplete, pos, None) {
+        return DelayVerdict::Unanalyzable(format!(
+            "analysis limit reached while checking delay argument {pos}"
+        ));
+    }
+    if has_slot(args.absent, pos, None) {
         return DelayVerdict::Missing(match property {
             Some(prop) => format!(
                 "options argument {pos} is undefined instead of providing a positive `{prop}` delay"
@@ -118,8 +122,8 @@ fn judge_argument_delay(
         });
     }
     match property {
-        None => judge_scalar_delay(value, non_numeric_slots, pos),
-        Some(prop) => judge_property_delay(value, absent_slots, non_numeric_slots, pos, prop),
+        None => judge_scalar_delay(value, args.non_numeric, pos),
+        Some(prop) => judge_property_delay(value, args.absent, args.non_numeric, pos, prop),
     }
 }
 
@@ -128,7 +132,7 @@ fn judge_scalar_delay(
     non_numeric_slots: Option<&[AbsentSlot]>,
     pos: usize,
 ) -> DelayVerdict {
-    if has_absent_slot(non_numeric_slots, pos, None) {
+    if has_slot(non_numeric_slots, pos, None) {
         return DelayVerdict::Missing(format!("delay argument {pos} must be a positive duration"));
     }
     match value {
@@ -156,12 +160,12 @@ fn judge_property_delay(
                     "options argument {pos} omits required `{prop}` delay"
                 ));
             };
-            if has_absent_slot(absent_slots, pos, Some(prop)) {
+            if has_slot(absent_slots, pos, Some(prop)) {
                 return DelayVerdict::Missing(format!(
                     "options property `{prop}` is undefined or non-finite"
                 ));
             }
-            if has_absent_slot(non_numeric_slots, pos, Some(prop)) {
+            if has_slot(non_numeric_slots, pos, Some(prop)) {
                 return DelayVerdict::Missing(format!(
                     "options property `{prop}` must be a positive duration"
                 ));
@@ -187,7 +191,7 @@ fn judge_property_delay(
     }
 }
 
-fn has_absent_slot(absent_slots: Option<&[AbsentSlot]>, pos: usize, prop: Option<&str>) -> bool {
+fn has_slot(absent_slots: Option<&[AbsentSlot]>, pos: usize, prop: Option<&str>) -> bool {
     absent_slots.is_some_and(|slots| {
         slots
             .iter()

@@ -3,47 +3,56 @@ use oxc_syntax::symbol::SymbolId;
 
 type DelaySlots = Vec<(usize, Option<String>)>;
 
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum DelayFlag {
+    Absent,
+    NonNumeric,
+    Incomplete,
+    Other,
+}
+
 impl<'a> Projector<'a, '_> {
     pub(super) fn collect_delay_slot_flags(
         &mut self,
         arguments: &'a [Argument<'a>],
         spread_from: Option<usize>,
-    ) -> (DelaySlots, DelaySlots) {
+    ) -> (DelaySlots, DelaySlots, DelaySlots) {
         let mut absent = Vec::new();
         let mut non_numeric = Vec::new();
+        let mut incomplete = Vec::new();
         let limit = spread_from.unwrap_or(arguments.len()).min(32);
         for (index, argument) in arguments.iter().take(limit).enumerate() {
             let Some(expr) = argument.as_expression() else {
                 continue;
             };
-            if self.is_absent_or_non_finite(expr, 0) {
-                absent.push((index, None));
+            let mut record = |key, flag| match flag {
+                DelayFlag::Absent => absent.push((index, key)),
+                DelayFlag::NonNumeric => non_numeric.push((index, key)),
+                DelayFlag::Incomplete => incomplete.push((index, key)),
+                DelayFlag::Other => {}
+            };
+            let flag = self.delay_flag(expr, 0);
+            record(None, flag);
+            if flag != DelayFlag::NonNumeric {
                 continue;
             }
-            if self.is_known_non_numeric(expr, 0) {
-                non_numeric.push((index, None));
-            }
-            if let Some((bad_absent, bad_non_numeric)) = self
+            if let Some(states) = self
                 .closed_object_expr(expr, 0)
                 .and_then(|object| self.closed_object_flag_keys(object))
             {
-                for key in bad_absent {
-                    absent.push((index, Some(key)));
-                }
-                for key in bad_non_numeric {
-                    non_numeric.push((index, Some(key)));
+                for (key, state) in states {
+                    record(Some(key), state);
                 }
             }
         }
-        (absent, non_numeric)
+        (absent, non_numeric, incomplete)
     }
 
     fn closed_object_flag_keys(
         &mut self,
         object: &'a ObjectExpression<'a>,
-    ) -> Option<(Vec<String>, Vec<String>)> {
-        let mut absent_states: FxHashMap<String, bool> = FxHashMap::default();
-        let mut non_numeric_states: FxHashMap<String, bool> = FxHashMap::default();
+    ) -> Option<std::collections::BTreeMap<String, DelayFlag>> {
+        let mut states = std::collections::BTreeMap::new();
         for property in &object.properties {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return None;
@@ -52,26 +61,14 @@ impl<'a> Projector<'a, '_> {
                 .then(|| crate::ast::property_key_name(&property.key))
                 .flatten()
                 .filter(|key| key != "__proto__" && key.len() <= 128)?;
-            let name = key.into_owned();
-            let is_absent = self.is_absent_or_non_finite(&property.value, 0);
-            let is_non_numeric = !is_absent && self.is_known_non_numeric(&property.value, 0);
-            absent_states.insert(name.clone(), is_absent);
-            non_numeric_states.insert(name, is_non_numeric);
+            states.insert(key.into_owned(), self.delay_flag(&property.value, 0));
         }
-        let collect = |states: FxHashMap<String, bool>| {
-            let mut keys: Vec<String> = states
-                .into_iter()
-                .filter_map(|(k, bad)| bad.then_some(k))
-                .collect();
-            keys.sort();
-            keys
-        };
-        Some((collect(absent_states), collect(non_numeric_states)))
+        Some(states)
     }
 
-    pub(super) fn is_known_non_numeric(&mut self, expr: &Expression<'a>, depth: usize) -> bool {
+    pub(super) fn delay_flag(&mut self, expr: &Expression<'a>, depth: usize) -> DelayFlag {
         if depth >= 16 || !self.take() {
-            return false;
+            return DelayFlag::Incomplete;
         }
         match expr.get_inner_expression() {
             Expression::ArrayExpression(_)
@@ -84,37 +81,30 @@ impl<'a> Projector<'a, '_> {
             | Expression::StringLiteral(_)
             | Expression::BooleanLiteral(_)
             | Expression::NullLiteral(_)
-            | Expression::TemplateLiteral(_) => true,
-            Expression::Identifier(id) => self
-                .immutable_const_init(id)
-                .is_some_and(|init| self.is_known_non_numeric(init, depth + 1)),
-            _ => false,
-        }
-    }
-
-    pub(super) fn is_absent_or_non_finite(&mut self, expr: &Expression<'a>, depth: usize) -> bool {
-        if depth >= 16 || !self.take() {
-            return false;
-        }
-        match expr.get_inner_expression() {
+            | Expression::TemplateLiteral(_) => DelayFlag::NonNumeric,
             Expression::UnaryExpression(unary) => match unary.operator {
-                UnaryOperator::Void => true,
-                UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus => {
-                    matches!(
+                UnaryOperator::Void => DelayFlag::Absent,
+                UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus
+                    if matches!(
                         unary.argument.get_inner_expression(),
                         Expression::Identifier(id) if self.is_unshadowed_ident(id, &["Infinity", "NaN"])
-                    )
+                    ) =>
+                {
+                    DelayFlag::Absent
                 }
-                _ => false,
+                _ => DelayFlag::Other,
             },
             Expression::Identifier(id) => {
                 if self.is_unshadowed_ident(id, &["undefined", "NaN", "Infinity"]) {
-                    return true;
+                    return DelayFlag::Absent;
                 }
-                self.immutable_const_init(id)
-                    .is_some_and(|init| self.is_absent_or_non_finite(init, depth + 1))
+                match self.immutable_const_init(id) {
+                    Some(init) => self.delay_flag(init, depth + 1),
+                    None if self.remaining == 0 => DelayFlag::Incomplete,
+                    None => DelayFlag::Other,
+                }
             }
-            _ => false,
+            _ => DelayFlag::Other,
         }
     }
 

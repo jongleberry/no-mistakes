@@ -1,3 +1,4 @@
+use super::super::absent::DelayFlag;
 use super::super::{ArgumentValue, Projector};
 use super::ast::{InstancePropertyEvidence, InstancePropertyValue};
 use super::{scope, InstanceWalk};
@@ -113,20 +114,11 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         expr: &Expression<'a>,
     ) -> Option<InstancePropertyValue> {
-        if self.remaining == 0 {
-            return None;
-        }
-        if self.is_absent_or_non_finite(expr, 0) {
-            return Some(InstancePropertyValue::AbsentOrNonFinite);
-        }
-        if self.remaining == 0 {
-            return None;
-        }
-        if self.is_known_non_numeric(expr, 0) {
-            return Some(InstancePropertyValue::Invalid);
-        }
-        if self.remaining == 0 {
-            return None;
+        match self.delay_flag(expr, 0) {
+            DelayFlag::Absent => return Some(InstancePropertyValue::AbsentOrNonFinite),
+            DelayFlag::NonNumeric => return Some(InstancePropertyValue::Invalid),
+            DelayFlag::Incomplete => return None,
+            DelayFlag::Other => {}
         }
         match self.value(expr, 0) {
             ArgumentValue::Scalar(Value::Number(num))

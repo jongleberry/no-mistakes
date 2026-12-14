@@ -59,15 +59,8 @@ fn parse_program_partial(
         projects: Vec::new(),
     };
     let Some((root_object, merged)) = default_export_object(program, &bindings) else {
-        if let Some(line) = super::imported_default_line(program, &bindings, source) {
-            let error = UnresolvedProjects(path.to_owned(), line, Cause::Import);
-            return Ok((empty(), vec![(None, error.into())]));
-        }
-        let mut config = empty();
-        config
-            .projects
-            .push(merge_project(config_dir, &ParsedOptions::default(), None)?);
-        return Ok((config, Vec::new()));
+        let line = super::imported_default_line(program, &bindings, source);
+        return recovery::missing_export(path, config_dir, line);
     };
     let unresolved =
         |cause| UnresolvedProjects(path.to_owned(), projects_line(root_object, source), cause);
@@ -135,13 +128,9 @@ fn parse_program_partial(
         );
     for project_object in project_objects {
         let Some(project_object) = project_object else {
-            if !failures
-                .iter()
-                .any(|(_, error)| error.is::<UnresolvedProjects>())
-            {
-                let cause = Cause::missing_project(default_dir_unknown);
-                failures.push((None, unresolved(cause).into()));
-            }
+            recovery::record_missing(&mut failures, || {
+                unresolved(Cause::missing_project(default_dir_unknown))
+            });
             continue;
         };
         match parse_options(project_object, source, path, &bindings) {

@@ -43,3 +43,35 @@ pub(super) fn validate_shared<'a>(
     }
     Ok(())
 }
+
+pub(super) fn missing_export(
+    path: &Path,
+    config_dir: &Path,
+    imported_line: Option<u32>,
+) -> anyhow::Result<(super::PlaywrightConfig, ProjectFailures)> {
+    let mut config = super::PlaywrightConfig {
+        name: None,
+        projects: Vec::new(),
+    };
+    if let Some(line) = imported_line {
+        let error = UnresolvedProjects(path.to_owned(), line, super::Cause::Import);
+        return Ok((config, vec![(None, error.into())]));
+    }
+    config
+        .projects
+        .push(merge_project(config_dir, &ParsedOptions::default(), None)?);
+    Ok((config, Vec::new()))
+}
+
+// Multiple opaque entries share one diagnostic for the project list.
+pub(super) fn record_missing(
+    failures: &mut ProjectFailures,
+    error: impl FnOnce() -> UnresolvedProjects,
+) {
+    if !failures
+        .iter()
+        .any(|(_, error)| error.is::<UnresolvedProjects>())
+    {
+        failures.push((None, error().into()));
+    }
+}

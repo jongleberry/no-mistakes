@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [flags.sql]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [counts.sql]
+      bannedShapes: [count-boolean-expression]
+      schemaCatalogPath: absent.json

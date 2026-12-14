@@ -291,7 +291,7 @@ passes this check.
 `count-boolean-expression` flags `COUNT` of a provably boolean SQL
 expression such as `COUNT(state = 'open')`. It counts both true and false
 values. Use `COUNT(*) FILTER (WHERE state = 'open')` to count true values.
-With `schemaCatalogPath` configured, `COUNT(is_calibrated)` also reports when
+With migration or supplemental schema evidence, `COUNT(is_calibrated)` also reports when
 the SELECT has one direct base table and the catalog resolves the argument to
 a boolean column. The same check recognizes a table-qualified column or a
 column qualified by the table alias, including in that SELECT's `ORDER BY`.

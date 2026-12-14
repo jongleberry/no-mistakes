@@ -1,0 +1,11 @@
+unanalyzable: error
+postgresCatalog:
+  sqlInclude: [trigger.sql]
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      include: [insert.sql]
+      sqlInclude: [trigger.sql]
+      executorNames: []
+      schemaCatalogPath: absent.json

@@ -1,0 +1,1 @@
+CREATE TABLE measures AS SELECT 1 AS id;

@@ -5,6 +5,10 @@
 Use this rule when PostgreSQL generated columns are maintained by the database
 and application writes must not try to supply their computed values.
 
+With `unanalyzable: error`, migration replay reports unresolved column evidence
+and, when `triggerMaintainedColumns` is configured, unresolved trigger evidence.
+This also applies when a saved catalog is absent.
+
 ## What it catches/requires
 
 `UPDATE`, `INSERT`, or `MERGE` statements must omit generated columns discovered

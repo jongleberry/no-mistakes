@@ -82,7 +82,11 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         let mut options: RuleInput = rule.try_rule_options()?;
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
         let migrations = scope::migration_scope(config, rule, &options);
-        if !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty())
+        let strict_writes = rule.rule == "postgres-no-generated-column-writes"
+            && !migrations.is_empty()
+            && config.strict_schema_analysis(rule)?;
+        if (!strict_writes
+            && !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty()))
             || (live.is_none() && !scope::needs_saved_catalog(root, config, rule, files)?)
         {
             if options.schema_catalog_path.trim().is_empty() {
@@ -108,7 +112,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             unbind_catalog(&mut effective.rules[index]);
             // SQL-only scanners can use their own migration history even
             // when a shared catalog projection has incomplete coverage.
-            if !options.uses_catalog(&rule.rule, false, true) {
+            if !strict_writes && !options.uses_catalog(&rule.rule, false, true) {
                 reports.warn_without_catalog(rule, spec.warning_without_catalog);
                 continue;
             }
@@ -118,6 +122,9 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
+        // A strict write scan needs replay gaps, but the scanner still
+        // derives its table history from SQL when no supplement exists.
+        let gaps_only = strict_writes && live.is_none() && scope.path.is_empty();
         let patterns = gaps::migration_patterns(rule, live.is_some(), &scope);
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
         gaps::collect(
@@ -129,6 +136,9 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             &mut reports,
             &mut unresolved,
         )?;
+        if gaps_only {
+            continue;
+        }
         bind::apply_projection(
             &mut effective.rules[index],
             &mut alternate.rules[index],

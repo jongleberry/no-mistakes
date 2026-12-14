@@ -41,7 +41,8 @@ Checks that need observed index state skip that work and warn.
 
 If a saved file is missing and migration files matched, `check()` and
 `analyzeProject()` list the path once in `CheckReport.warnings` and keep
-migration-backed results. An unmatched migration scope cannot supply this
+migration-backed results, including boolean column counts and strict checks
+for unresolved generated-write evidence. An unmatched migration scope cannot supply this
 fallback.
 [Migration-backed checks](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks)
 

@@ -123,6 +123,10 @@ pub(crate) fn configure_embedded_profile(
         .any(|shape| shape.eq_ignore_ascii_case(LOOKUP_INSERT_BEFORE_READ));
 }
 
+pub(crate) fn uses_schema_evidence(shapes: &[String]) -> bool {
+    banned_shapes(shapes).is_ok_and(|shapes| shapes.uses_configured_catalog())
+}
+
 pub(crate) fn catalog_shapes_configured(shapes: &[String]) -> bool {
     shapes.iter().any(|shape| {
         [UPDATED_AT_SWEEP, DISJOINT_TARGET_OR, VACUOUS_NOT_NULL_OR, UPSERT_OVERWRITES_ALL]

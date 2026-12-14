@@ -8,6 +8,9 @@ Schema preparation replays the configured migration SQL. A live database passed
 with `check --connection-env <NAME>` or a saved `schemaCatalogPath` provides
 additional evidence for categories that remain unknown. Known migration facts
 retain their source provenance when a supplement disagrees with them.
+Migration facts alone can establish a boolean column type for `COUNT(column)`.
+Strict generated-column write checks also report unresolved column evidence
+and any required trigger evidence when a supplement is absent.
 For table columns with a proven domain type, the comparison uses the domain's
 schema, name, and scalar or array form. The saved catalog may omit the schema
 qualifier for a domain in its selected schema. Rule options still match the

@@ -28,7 +28,7 @@ findings. Lowercase quoted built-ins (`"count"` or `pg_catalog."count"`) are
 recognized; quoted uppercase or custom-schema functions are excluded.
 
 When `count-boolean-expression` is banned, `COUNT` of a boolean expression
-counts false values as well as true. With `schemaCatalogPath` configured, the
+counts false values as well as true. With migration or supplemental schema evidence, the
 rule also checks bare column arguments that resolve to a boolean column in a
 SELECT with one direct base table. Use `COUNT(*) FILTER (WHERE ...)` to count
 true values.

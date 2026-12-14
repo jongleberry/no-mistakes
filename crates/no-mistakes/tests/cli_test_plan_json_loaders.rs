@@ -137,7 +137,9 @@ fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
                     "cjs-alias-preserve.test.ts",
                     "cjs-alias-restore.test.ts",
                     "cjs-alias-reverse.test.ts",
+                    "cjs-alias-saved.test.ts",
                     "cjs-alias-self.test.ts",
+                    "cjs-alias-target.test.ts",
                     "cjs-bridge.test.ts",
                     "cjs-direct.test.ts",
                     "cjs-named.test.ts",
@@ -147,6 +149,7 @@ fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
                     "cjs-relay-chain.test.ts",
                     "cjs-relay-member.test.ts",
                     "cjs-relay-named.test.ts",
+                    "cjs-replace-discard.test.ts",
                     "cjs-replace-pick.test.ts"
                 ]),
                 "{report:#}"
@@ -156,6 +159,8 @@ fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
                 selected(&local),
                 json!([
                     "cjs-replace-detached.test.ts",
+                    "cjs-replace-group-alias.test.ts",
+                    "cjs-replace-group.test.ts",
                     "cjs-replace-named.test.ts",
                     "cjs-replace-override.test.ts",
                     "cjs-replace-property.test.ts",

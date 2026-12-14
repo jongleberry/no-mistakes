@@ -244,7 +244,7 @@ export interface TestPlanWarning {
    * the module defining an imported callback, including through re-exports.
    * CommonJS callbacks keep their defining file through static require forwarding.
    * Node default imports use the final module.exports value, including writes
-   * through aliases of that object.
+   * through aliases of that object. Nested callbacks retain their group origin.
    */
   type: string;
   message: string;

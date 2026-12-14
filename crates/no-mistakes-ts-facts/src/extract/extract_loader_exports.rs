@@ -67,7 +67,26 @@ impl ImportCollector {
     }
 }
 
+enum LoaderTarget {
+    Module,
+    Exports,
+    Member(usize, String),
+}
+
 impl LoaderExports {
+    fn target(&self, target: &AssignmentTarget<'_>) -> Option<LoaderTarget> {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            return (id.name == "exports").then_some(LoaderTarget::Exports);
+        }
+        let member = target.as_member_expression()?;
+        let key = member.static_property_name()?.as_str()?;
+        let base = member.object().get_inner_expression();
+        if key == "exports" && matches!(base, Expression::Identifier(id) if id.name == "module") {
+            return Some(LoaderTarget::Module);
+        }
+        Some(LoaderTarget::Member(self.object(base)?, key.to_owned()))
+    }
+
     fn allocate(&mut self, origin: Option<(String, Option<String>)>) -> usize {
         let index = self.objects.len();
         self.objects.push(LoaderObject {
@@ -93,29 +112,18 @@ impl LoaderExports {
             if a.operator != oxc_syntax::operator::AssignmentOperator::Assign {
                 break;
             }
-            targets.push(&a.left);
+            // Capture the receiver before a nested assignment can rebind it.
+            if let Some(target) = self.target(&a.left) {
+                targets.push(target);
+            }
             expr = a.right.get_inner_expression();
         }
         let value = self.value(expr);
         for target in targets.into_iter().rev() {
-            if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
-                if id.name == "exports" {
-                    self.exports = value;
-                }
-                continue;
-            }
-            let Some(member) = target.as_member_expression() else {
-                continue;
-            };
-            let Some(key) = member.static_property_name().and_then(|key| key.as_str()) else {
-                continue;
-            };
-            if key == "exports"
-                && matches!(member.object().get_inner_expression(), Expression::Identifier(id) if id.name == "module")
-            {
-                self.module = value;
-            } else if let Some(object) = self.object(member.object()) {
-                self.objects[object].members.push((key.to_owned(), value));
+            match target {
+                LoaderTarget::Exports => self.exports = value,
+                LoaderTarget::Module => self.module = value,
+                LoaderTarget::Member(index, key) => self.objects[index].members.push((key, value)),
             }
         }
         value
@@ -139,7 +147,14 @@ impl LoaderExports {
                     origin = object
                         .origin
                         .as_ref()
-                        .map(|(source, _)| (source.clone(), Some(key.to_owned())));
+                        // A nested read belongs to the selected group. Only
+                        // a whole module can supply a new top-level name.
+                        .map(|(source, group)| {
+                            (
+                                source.clone(),
+                                Some(group.clone().unwrap_or_else(|| key.to_owned())),
+                            )
+                        });
                 } else {
                     origin =
                         loader_require_source(base).map(|source| (source, Some(key.to_owned())));

@@ -518,6 +518,8 @@ star re-exports to the declaring file. For CommonJS callbacks, check the
 path beside the defining module. Follow top-level `module.exports` and
 `exports.name` assignments through literal `require` calls or their const
 aliases. Track which object `exports` refers to after each assignment.
+For chained assignments, identify each receiver before applying writes
+from right to left. Trace nested callbacks through the enclosing group.
 Check for later replacements and distinguish a Node default import
 from an explicit `.default` property read. Check whether a local binding
 shadows the helper and whether the reader is visible to the repository.

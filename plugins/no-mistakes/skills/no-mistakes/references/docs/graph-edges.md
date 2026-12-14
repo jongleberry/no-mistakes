@@ -27,6 +27,9 @@ resolved callback file as the origin. A top-level assignment such as
 `module.exports = require("./reader.cjs")` forwards that origin to the reader.
 Member assignments stay with their object across replacement, alias
 detachment and reattachment. Only the final exported object supplies edges.
+In a chained assignment, the receiver of each member write is captured
+before any inner assignment runs. A nested callback retains the origin
+of its group even if a top-level export shares its name.
 Node default imports read the whole value, while an explicit `.default`
 reads the property.
 Test planning follows named and star re-exports of helpers and callbacks.

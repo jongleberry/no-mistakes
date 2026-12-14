@@ -771,7 +771,8 @@ original module as the base. For a CommonJS callback assigned to
 to the file defining the callback. Later top-level assignments replace earlier
 forwards. Reassigning the same object preserves its members, including
 when the `exports` alias reconnects to `module.exports`. A Node default import uses the whole CommonJS value even when
-that value has a separate `default` property. Project-scoped plans follow those paths
+that value has a separate `default` property. Chained assignments keep the
+original receiver and nested reads retain the enclosing group. Project-scoped plans follow those paths
 outside the project root when the files are visible to the repository.
 With `--symbols`, an exported accessor can still narrow the plan when its
 local binding reads the changed catalog and all reads are accounted for.

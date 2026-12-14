@@ -1,6 +1,92 @@
-use super::super::TestProject;
+use super::super::{GraphProjects, TestProject};
 use super::{merge_project, ParsedOptions, ProjectFailures, UnresolvedProjects};
+use anyhow::Result;
+use oxc_ast::ast::{ObjectExpression, Program};
 use std::path::Path;
+
+pub(super) struct RecoveryTarget<'a> {
+    pub(super) graph: Option<&'a GraphProjects<'a>>,
+    pub(super) program: &'a Program<'a>,
+    pub(super) root_object: &'a ObjectExpression<'a>,
+    pub(super) source: &'a str,
+    pub(super) path: &'a Path,
+    pub(super) config_dir: &'a Path,
+}
+
+pub(super) fn target<'a>(
+    graph: Option<(&'a GraphProjects<'a>, Option<&str>)>,
+    program: &'a Program<'a>,
+    root_object: &'a ObjectExpression<'a>,
+    source: &'a str,
+    path: &'a Path,
+    config_dir: &'a Path,
+) -> RecoveryTarget<'a> {
+    RecoveryTarget {
+        graph: graph.map(|(graph, _)| graph),
+        program,
+        root_object,
+        source,
+        path,
+        config_dir,
+    }
+}
+
+pub(super) fn recover_root_browser(
+    target: &RecoveryTarget<'_>,
+    root_options: &mut ParsedOptions,
+) -> Result<()> {
+    let Some(graph) = target.graph.filter(|_| {
+        root_options.base_url.is_unknown() || root_options.test_id_attribute.is_unknown()
+    }) else {
+        return Ok(());
+    };
+    let _ = graph.resolve(
+        target.program,
+        target.root_object,
+        target.source,
+        target.path,
+        target.config_dir,
+        root_options,
+    )?;
+    Ok(())
+}
+
+pub(super) fn apply_or_recover(
+    target: &RecoveryTarget<'_>,
+    root_options: &mut ParsedOptions,
+    browser_unknown: bool,
+    projects: &mut Vec<TestProject>,
+    failures: &mut ProjectFailures,
+) -> Result<()> {
+    let discovery_unresolved = failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>());
+    let Some(graph) = target
+        .graph
+        .filter(|_| discovery_unresolved || browser_unknown)
+    else {
+        return Ok(());
+    };
+    let (recovered, complete) = graph.resolve(
+        target.program,
+        target.root_object,
+        target.source,
+        target.path,
+        target.config_dir,
+        root_options,
+    )?;
+    if discovery_unresolved {
+        apply(
+            target.config_dir,
+            root_options,
+            projects,
+            failures,
+            recovered,
+            complete,
+        )?;
+    } else {
+        apply_browser_settings(projects, &recovered);
+    }
+    Ok(())
+}
 
 pub(super) fn apply(
     config_dir: &Path,
@@ -73,5 +159,28 @@ pub(super) fn record_missing(
         .any(|(_, error)| error.is::<UnresolvedProjects>())
     {
         failures.push((None, error().into()));
+    }
+}
+
+fn apply_browser_settings(projects: &mut [TestProject], recovered: &[TestProject]) {
+    for project in projects.iter_mut() {
+        let mut matches = recovered.iter().filter(|rec| {
+            rec.name == project.name
+                && rec.test_dir == project.test_dir
+                && rec.test_match == project.test_match
+                && rec.test_ignore == project.test_ignore
+        });
+        if let (Some(rec), None) = (matches.next(), matches.next()) {
+            copy_missing_browser_settings(project, rec);
+        }
+    }
+}
+
+fn copy_missing_browser_settings(project: &mut TestProject, rec: &TestProject) {
+    if project.base_url.is_none() {
+        project.base_url = rec.base_url.clone();
+    }
+    if project.test_id_attribute.is_none() {
+        project.test_id_attribute = rec.test_id_attribute.clone();
     }
 }

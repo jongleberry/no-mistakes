@@ -3,8 +3,10 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::deadlines;
 use crate::integration_tests::types::DeadlineUnknownReason;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectMethodKind, ObjectPropertyKind};
-use oxc_span::GetSpan;
+use oxc_ast::ast::{
+    Expression, ObjectExpression, ObjectMethodKind, ObjectPropertyKind, PropertyKey,
+};
+use oxc_span::{GetSpan, Span};
 use std::collections::BTreeSet;
 
 use crate::integration_tests::test_config::shared_project_arrays::object_calls::{
@@ -52,49 +54,13 @@ pub(super) fn project_object_options(
                 )?;
             }
             ObjectPropertyKind::MethodProperty(property) => {
-                let warning = |key| {
-                    Some(super::super::Patterns::opaque_spread(
-                        property.span(),
-                        ctx.source,
-                        ctx.path,
-                        key,
-                    ))
-                };
-                match crate::ast::property_key_name(&property.key).as_deref() {
-                    Some("testMatch") => options.test_match = warning("testMatch"),
-                    Some("testIgnore") => options.test_ignore = warning("testIgnore"),
-                    Some("testDir") => {
-                        options.directory_unknown = false;
-                        options.test_dir = None;
-                        options.directory_error = None;
-                        options.directory_accessor = Some(ctx.path.to_owned());
-                    }
-                    Some("use") => {
-                        options.browser_use = Some((
-                            super::super::BrowserSetting::unknown(),
-                            super::super::BrowserSetting::unknown(),
-                        ));
-                    }
-                    Some("baseURL") => {
-                        options.base_url = Some(super::super::BrowserSetting::unknown());
-                    }
-                    Some("testIdAttribute") => {
-                        options.test_id_attribute = Some(super::super::BrowserSetting::unknown());
-                    }
-                    None if property.key.is_computed() => {
-                        obscure_selection(&mut options, ctx, property.span())
-                    }
-                    _ => {}
-                }
-                if property.kind != ObjectMethodKind::Method
-                    && crate::ast::property_key_name(&property.key).as_deref() == Some("timeout")
-                {
-                    options.deadlines.case = Some(deadlines::unknown(
-                        DeadlineUnknownReason::Accessor,
-                        ctx.path,
-                        Some(property.span()),
-                    ));
-                }
+                apply_method_property(
+                    &property.key,
+                    property.span(),
+                    property.kind,
+                    &mut options,
+                    ctx,
+                );
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(imported) = spread_options(&spread.argument, ctx)? {
@@ -116,6 +82,50 @@ pub(super) fn project_object_options(
         }
     }
     Ok(options)
+}
+
+fn apply_method_property(
+    key: &PropertyKey<'_>,
+    span: Span,
+    kind: ObjectMethodKind,
+    options: &mut Options,
+    ctx: &Ctx<'_, '_>,
+) {
+    let warning = |name| {
+        Some(super::super::Patterns::opaque_spread(
+            span, ctx.source, ctx.path, name,
+        ))
+    };
+    let key_name = crate::ast::property_key_name(key);
+    match key_name.as_deref() {
+        Some("testMatch") => options.test_match = warning("testMatch"),
+        Some("testIgnore") => options.test_ignore = warning("testIgnore"),
+        Some("testDir") => {
+            options.directory_unknown = false;
+            options.test_dir = None;
+            options.directory_error = None;
+            options.directory_accessor = Some(ctx.path.to_owned());
+        }
+        Some("use") => {
+            options.browser_use = Some((
+                super::super::BrowserSetting::unknown(),
+                super::super::BrowserSetting::unknown(),
+            ));
+        }
+        Some("baseURL") => options.base_url = Some(super::super::BrowserSetting::unknown()),
+        Some("testIdAttribute") => {
+            options.test_id_attribute = Some(super::super::BrowserSetting::unknown());
+        }
+        None if key.is_computed() => obscure_selection(options, ctx, span),
+        _ => {}
+    }
+    if kind != ObjectMethodKind::Method && key_name.as_deref() == Some("timeout") {
+        options.deadlines.case = Some(deadlines::unknown(
+            DeadlineUnknownReason::Accessor,
+            ctx.path,
+            Some(span),
+        ));
+    }
 }
 
 fn spread_options(expression: &Expression<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Option<Options>> {

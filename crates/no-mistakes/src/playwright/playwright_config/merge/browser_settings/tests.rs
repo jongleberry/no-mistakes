@@ -1,8 +1,7 @@
-use super::super::parse::parse_from_path;
-use super::super::{load_selected, GraphProjects};
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::dependencies::graph::EdgeKind;
-use crate::codebase::playwright_hooks::{PlaywrightGraphScope, PlaywrightSelectorEdgeInputs};
+use crate::codebase::playwright_hooks::PlaywrightGraphScope;
+use crate::codebase::playwright_hooks::PlaywrightSelectorEdgeInputs;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::{discover_files, VisiblePathSnapshot};
 use crate::integration_tests::BrowserSetting;
@@ -10,14 +9,22 @@ use crate::playwright::config::test_support::load_settings;
 use crate::playwright::graph::{
     collect_playwright_route_edges_from_snapshot, collect_playwright_selector_edges_with_graph,
 };
-use std::path::Path;
+use crate::playwright::playwright_config::parse::parse_from_path;
+use crate::playwright::playwright_config::{load_selected, GraphProjects};
+use std::path::{Path, PathBuf};
 
-fn overrides_fixture_root() -> std::path::PathBuf {
+fn overrides_fixture_root() -> PathBuf {
     normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join(
             "../../test-cases/codebase-analysis/playwright-browser-setting-overrides/fixture",
         ),
     )
+}
+
+fn recovery_fixture_root() -> PathBuf {
+    normalize_path(&Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/codebase-analysis/playwright-browser-setting-overrides-recovery/fixture",
+    ))
 }
 
 #[test]
@@ -242,5 +249,199 @@ export default {
     assert_eq!(
         BrowserSetting::Missing.resolve(Some(BrowserSetting::unknown()), Some("x".into())),
         None
+    );
+}
+
+#[test]
+fn property_order_and_inline_browser_recovery_and_trace_spreads() {
+    let root = recovery_fixture_root();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+
+    let groups_err = load_selected(
+        &root,
+        &["groups.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .err()
+    .expect("trailing opaque spread after explicit key must not fall back to defaults.web");
+    assert!(groups_err
+        .to_string()
+        .contains("cannot determine Playwright projects"));
+
+    let overridden = load_selected(
+        &root,
+        &["groups-override.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(overridden.projects.len(), 1);
+    assert_eq!(overridden.projects[0].name.as_deref(), Some("override-web"));
+    assert_eq!(
+        overridden.projects[0].base_url.as_deref(),
+        Some("https://override.invalid")
+    );
+
+    let inline = load_selected(
+        &root,
+        &["inline-spread.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(inline.projects.len(), 2);
+    assert_eq!(inline.projects[0].name.as_deref(), Some("web"));
+    assert_eq!(
+        inline.projects[0].base_url.as_deref(),
+        Some("https://root.invalid")
+    );
+    assert_eq!(
+        inline.projects[0].test_id_attribute.as_deref(),
+        Some("data-root")
+    );
+    assert_eq!(inline.projects[1].name.as_deref(), Some("preserved"));
+    assert_eq!(inline.projects[1].base_url, None);
+
+    let trace_path = root.join("trace-conditional.config.ts");
+    let trace_source = std::fs::read_to_string(&trace_path).unwrap();
+    let standalone_trace = parse_from_path(&trace_source, &trace_path, &root).unwrap();
+    let graph_trace = load_selected(
+        &root,
+        &["trace-conditional.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    for config in [&standalone_trace, &graph_trace] {
+        let actual: Vec<_> = config
+            .projects
+            .iter()
+            .map(|p| {
+                (
+                    p.name.as_deref().unwrap_or(""),
+                    p.base_url.as_deref(),
+                    p.test_id_attribute.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            actual,
+            vec![
+                (
+                    "literal-with-trace",
+                    Some("https://root.invalid"),
+                    Some("data-qa"),
+                ),
+                (
+                    "inherit-with-trace",
+                    Some("https://root.invalid"),
+                    Some("data-root"),
+                ),
+                (
+                    "local-alias-trace",
+                    Some("https://root.invalid"),
+                    Some("data-root"),
+                ),
+            ]
+        );
+    }
+
+    let root_trace_path = root.join("root-trace.config.ts");
+    let root_trace_source = std::fs::read_to_string(&root_trace_path).unwrap();
+    let standalone_root = parse_from_path(&root_trace_source, &root_trace_path, &root).unwrap();
+    assert_eq!(
+        standalone_root.projects[0].test_id_attribute.as_deref(),
+        Some("data-root-qa")
+    );
+    let graph_root = load_selected(
+        &root,
+        &["root-trace.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(
+        graph_root.projects[0].test_id_attribute.as_deref(),
+        Some("data-root-qa")
+    );
+
+    let graph_accessors = load_selected(
+        &root,
+        &["accessors.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(graph_accessors.projects.len(), 4);
+    for project in &graph_accessors.projects {
+        assert_eq!(project.base_url, None, "project {:?}", project.name);
+        assert_eq!(
+            project.test_id_attribute, None,
+            "project {:?}",
+            project.name
+        );
+    }
+}
+
+#[test]
+fn non_pure_or_key_bearing_conditional_spreads_remain_unknown() {
+    let source = r#"
+const cyc = { ...cyc };
+const unsafeTest = hasCI() ? { trace: "on" } : {};
+const unsafeAnd = hasCI() && { trace: "on" };
+const badKey = process.env.CI ? { testIdAttribute: "data-ci" } : {};
+const badVal = process.env.CI ? { trace: getTrace() } : {};
+const dynObj = process.env.CI ? { [getKey()]: 1 } : {};
+const badMethod = process.env.CI ? { trace() { return "on"; } } : {};
+const okOps = !process.env.CI && typeof process.env.X === "string" ? { trace: "on" } : false;
+export default {
+  use: { baseURL: "https://root.invalid", testIdAttribute: "data-root" },
+  projects: [
+    { name: "ok-ops", testDir: "e2e", use: { ...okOps, ...cyc } },
+    { name: "unsafe-test", testDir: "e2e", use: { ...unsafeTest } },
+    { name: "unsafe-and", testDir: "e2e", use: { ...unsafeAnd } },
+    { name: "bad-key", testDir: "e2e", use: { ...badKey } },
+    { name: "bad-val", testDir: "e2e", use: { ...badVal } },
+    { name: "dyn-obj", testDir: "e2e", use: { ...dynObj } },
+    { name: "bad-method", testDir: "e2e", use: { ...badMethod } },
+  ],
+};
+"#;
+    let parsed = parse_from_path(
+        source,
+        Path::new("playwright.config.ts"),
+        Path::new("/repo"),
+    )
+    .unwrap();
+    let results: Vec<_> = parsed
+        .projects
+        .iter()
+        .map(|p| {
+            (
+                p.name.as_deref().unwrap_or(""),
+                p.test_id_attribute.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        results,
+        vec![
+            ("ok-ops", None),
+            ("unsafe-test", None),
+            ("unsafe-and", None),
+            ("bad-key", None),
+            ("bad-val", None),
+            ("dyn-obj", None),
+            ("bad-method", None),
+        ]
     );
 }

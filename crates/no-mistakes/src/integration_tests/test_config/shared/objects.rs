@@ -4,7 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::property_key_name;
 
+mod conditional;
 mod exports;
+pub(crate) use conditional::omitted_spread_starts;
 pub(in crate::integration_tests) use exports::default_export_object;
 
 pub(in crate::integration_tests) fn expression_config_object<'a>(
@@ -149,6 +151,7 @@ fn property_expression_deep_inner<'a>(
                     }
                 }
                 if key_name.as_deref() == Some(name) {
+                    last_invalidated = Some(index);
                     found = PropertyLookup::Value(&property.value);
                 }
             }
@@ -169,6 +172,7 @@ fn property_expression_deep_inner<'a>(
                     {
                         PropertyLookup::Missing => {}
                         PropertyLookup::Value(expression) => {
+                            last_invalidated = Some(index);
                             found = PropertyLookup::Value(expression);
                         }
                         PropertyLookup::Invalidated(_) => {
@@ -179,6 +183,8 @@ fn property_expression_deep_inner<'a>(
                             found = PropertyLookup::OpaqueSpread(last_invalidated);
                         }
                     }
+                } else if conditional::spread_omits_key(&spread.argument, name, bindings, seen) {
+                    continue;
                 } else {
                     found = PropertyLookup::OpaqueSpread(last_invalidated);
                 }

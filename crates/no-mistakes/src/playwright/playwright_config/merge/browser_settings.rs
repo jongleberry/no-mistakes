@@ -1,7 +1,7 @@
-use super::super::ast_nav::{lookup, Property};
+use super::super::ast_nav::{lookup_skipping, Property};
 use super::super::literals::optional_string;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use crate::integration_tests::BrowserSetting;
+use crate::integration_tests::{omitted_spread_starts, BrowserSetting};
 use oxc_ast::ast::{Expression, ObjectExpression};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,7 +24,8 @@ fn read_use_settings<'a>(
     source: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> (BrowserSetting, BrowserSetting) {
-    match lookup(object, bindings, "use") {
+    let missing = omitted_spread_starts(object, "use", bindings);
+    match lookup_skipping(object, bindings, "use", &missing, &mut None) {
         Property::Absent => (BrowserSetting::Missing, BrowserSetting::Missing),
         Property::Unknown(_) | Property::Accessor(_) => {
             (BrowserSetting::unknown(), BrowserSetting::unknown())
@@ -51,7 +52,8 @@ fn read_lookup<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     key: &str,
 ) -> BrowserSetting {
-    match lookup(object, bindings, key) {
+    let missing = omitted_spread_starts(object, key, bindings);
+    match lookup_skipping(object, bindings, key, &missing, &mut None) {
         Property::Absent => BrowserSetting::Missing,
         Property::Unknown(_) | Property::Accessor(_) => BrowserSetting::unknown(),
         Property::Value(property, _) => {
@@ -86,3 +88,6 @@ fn resolve_alias<'a>(
 fn is_undefined(expression: &Expression<'_>, bindings: &BTreeMap<String, &Expression<'_>>) -> bool {
     expression.is_void() || (expression.is_undefined() && !bindings.contains_key("undefined"))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

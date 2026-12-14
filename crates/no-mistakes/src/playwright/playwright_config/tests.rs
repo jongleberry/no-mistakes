@@ -1,4 +1,3 @@
-mod browser_overrides;
 mod load;
 mod parse;
 mod parse_more;

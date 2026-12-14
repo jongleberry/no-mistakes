@@ -1,3 +1,4 @@
+mod implicit_coercion;
 mod load;
 mod parse;
 mod parse_more;
@@ -226,7 +227,6 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("imported-retries.config.ts", "."),
         ("nested-retries.config.ts", "desktop"),
         ("conditional.config.ts", "browser"),
-        ("conditional-options.config.ts", "."),
         ("type-only.config.ts", "desktop"),
         ("initializer-copy.config.ts", "browser"),
         ("initializer-shadow.config.ts", "browser"),
@@ -251,6 +251,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "hidden-profile.config.ts",
         "imported-member.config.ts",
         "conditional-list.config.ts",
+        "conditional-options.config.ts",
         "conditional-directory.config.ts",
         "computed-spread.config.ts",
         "computed-direct.config.ts",

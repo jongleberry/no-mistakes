@@ -467,3 +467,48 @@ fn playwright_fresh_factory_literals_resolve_strict_plans_across_array_and_sprea
         );
     }
 }
+
+#[test]
+fn playwright_implicit_coercion_and_getters_fail_strict_plans_while_controls_pass() {
+    let root = common::fixture("playwright-implicit-coercion");
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "app/orders/page.tsx",
+        "--unresolved-config",
+        "error",
+        "--json",
+    ]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+    assert_eq!(plan["selected_tests"][0]["test_file"], "browser/orders.spec.ts");
+
+    for config in ["template-coercion.yml", "getter-in-guard.yml"] {
+        let strict = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--changed-file",
+            "app/orders/page.tsx",
+            "--unresolved-config",
+            "error",
+            "--json",
+        ]);
+        assert_eq!(strict.status.code(), Some(2), "{config}");
+        assert!(strict.stdout.is_empty(), "{config}");
+        assert!(
+            String::from_utf8_lossy(&strict.stderr)
+                .contains("Cannot determine all Playwright projects"),
+            "{config}: {}",
+            String::from_utf8_lossy(&strict.stderr)
+        );
+    }
+}

@@ -1,21 +1,25 @@
 use super::super::ExprMap;
 use super::{shared, unwrap_ts_wrappers, Ctx, Expression, ObjectPropertyKind};
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::{
+    self, Scope,
+};
+use oxc_ast::ast::ObjectMethodKind;
 
-mod literals;
-mod source;
-use source::{safe_read, Scope};
-
-// Only prove absence. An opaque branch or a computed key can still override
-// inherited selection options, so do not evaluate either branch or guess which one will run.
+// Only prove absence. An opaque branch, local getter, coercion side effect, or
+// computed key can still override inherited selection options.
 pub(in crate::integration_tests::test_config::playwright::project_arrays) fn preserves_selection(
     expression: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
 ) -> bool {
+    let scope = Scope::new(&ctx.bindings, &ctx.bindings).with_extra_shadows(
+        ctx.functions.contains_key("process") || ctx.imports.contains_key("process"),
+        ctx.functions.contains_key("undefined") || ctx.imports.contains_key("undefined"),
+    );
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {
             Expression::ConditionalExpression(choice) => {
-                if !is_static_read(&choice.test) {
+                if !static_initializer::is_static_initializer(&choice.test, scope) {
                     return false;
                 }
                 pending.extend([&choice.consequent, &choice.alternate]);
@@ -24,28 +28,30 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
                 if logical.operator == oxc_ast::ast::LogicalOperator::And =>
             {
                 // A falsy left operand cannot contribute selection properties.
-                if !is_static_read(&logical.left) {
+                if !static_initializer::is_static_initializer(&logical.left, scope) {
                     return false;
                 }
                 pending.push(&logical.right);
             }
             Expression::NullLiteral(_) => {}
             Expression::BooleanLiteral(value) if !value.value => {}
-            Expression::Identifier(id)
-                if id.name == "undefined"
-                    && !ctx.bindings.contains_key("undefined")
-                    && !ctx.functions.contains_key("undefined")
-                    && !ctx.imports.contains_key("undefined") => {}
+            Expression::Identifier(id) if id.name == "undefined" && !scope.shadows("undefined") => {
+            }
             Expression::ObjectExpression(object) => {
                 for property in &object.properties {
                     let key = match property {
                         ObjectPropertyKind::ObjectProperty(p) => {
-                            if !is_static_read(&p.value) {
+                            if !static_initializer::is_static_initializer(&p.value, scope) {
                                 return false;
                             }
                             &p.key
                         }
-                        ObjectPropertyKind::MethodProperty(p) => &p.key,
+                        ObjectPropertyKind::MethodProperty(p)
+                            if p.kind != ObjectMethodKind::Get =>
+                        {
+                            &p.key
+                        }
+                        ObjectPropertyKind::MethodProperty(_) => return false,
                         ObjectPropertyKind::SpreadProperty(p) => {
                             pending.push(&p.argument);
                             continue;
@@ -80,63 +86,5 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_
     local: &ExprMap<'_>,
     outer: &ExprMap<'_>,
 ) -> bool {
-    static_read(expression, Some(Scope { local, outer }))
-}
-
-fn is_static_read(expression: &Expression<'_>) -> bool {
-    static_read(expression, None)
-}
-
-fn static_read(expression: &Expression<'_>, bindings: Option<Scope<'_, '_>>) -> bool {
-    let mut pending = vec![expression];
-    while let Some(value) = pending.pop() {
-        let value = unwrap_ts_wrappers(value);
-        if bindings.is_some_and(|scope| !safe_read(value, scope)) {
-            return false;
-        }
-        match value {
-            Expression::Identifier(_)
-            | Expression::ArrowFunctionExpression(_)
-            | Expression::FunctionExpression(_) => {}
-            literal if literal.is_literal() => {}
-            Expression::ArrayExpression(array) => {
-                if !literals::array_reads(array, bindings, &mut pending) {
-                    return false;
-                }
-            }
-            Expression::ObjectExpression(object) => {
-                if !literals::object_reads(object, bindings, &mut pending) {
-                    return false;
-                }
-            }
-            Expression::ConditionalExpression(choice) => {
-                pending.extend([&choice.test, &choice.consequent, &choice.alternate])
-            }
-            Expression::TemplateLiteral(template) => pending.extend(template.expressions.iter()),
-            Expression::ComputedMemberExpression(member)
-                if matches!(
-                    unwrap_ts_wrappers(&member.expression),
-                    Expression::StringLiteral(_)
-                ) || (bindings.is_some()
-                    && matches!(
-                        unwrap_ts_wrappers(&member.expression),
-                        Expression::NumericLiteral(_)
-                    )) =>
-            {
-                pending.push(&member.object)
-            }
-            Expression::StaticMemberExpression(member) => pending.push(&member.object),
-            Expression::LogicalExpression(logical) => {
-                pending.extend([&logical.left, &logical.right])
-            }
-            Expression::BinaryExpression(binary) => pending.extend([&binary.left, &binary.right]),
-            Expression::UnaryExpression(unary)
-                if unary.operator != oxc_ast::ast::UnaryOperator::Delete =>
-            {
-                pending.push(&unary.argument)
-            }
-            _ => return false,
-        }
-    }
-    true
+    static_initializer::is_static_initializer(expression, Scope::new(local, outer))
 }

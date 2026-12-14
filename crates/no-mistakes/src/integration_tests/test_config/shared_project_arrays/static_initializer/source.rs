@@ -1,24 +1,9 @@
+use super::scope::{is_process_env_prop, literal_key, Scope};
 use super::ExprMap;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectMethodKind, ObjectPropertyKind};
 use std::collections::BTreeSet;
-
-#[derive(Clone, Copy)]
-pub(in crate::integration_tests::test_config) struct Scope<'s, 'a> {
-    pub(in crate::integration_tests::test_config) local: &'s ExprMap<'a>,
-    pub(in crate::integration_tests::test_config) outer: &'s ExprMap<'a>,
-}
-
-pub(in crate::integration_tests::test_config) fn literal_key(
-    value: &Expression<'_>,
-) -> Option<String> {
-    match unwrap_ts_wrappers(value) {
-        Expression::StringLiteral(key) => Some(key.value.as_str()?.to_owned()),
-        Expression::NumericLiteral(key) => Some(key.value.to_string()),
-        _ => None,
-    }
-}
 
 // Resolve only static data properties. Accessors and unknown keys can execute
 // user code, and a spread before an array index shifts which element it reads.
@@ -68,6 +53,9 @@ pub(in crate::integration_tests::test_config) fn safe_read(
     value: &Expression<'_>,
     scope: Scope<'_, '_>,
 ) -> bool {
+    if is_process_env_prop(value, scope) {
+        return true;
+    }
     let (object, key) = match value {
         Expression::StaticMemberExpression(member) => {
             (&member.object, member.property.name.to_string())
@@ -130,10 +118,7 @@ pub(in crate::integration_tests::test_config) fn spread_has_getter(
     bindings: &ExprMap<'_>,
 ) -> bool {
     let empty = ExprMap::new();
-    let scope = Scope {
-        local: &empty,
-        outer: bindings,
-    };
+    let scope = Scope::new(&empty, bindings);
     object_has_getter(value, scope, &mut BTreeSet::new())
 }
 

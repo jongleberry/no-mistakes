@@ -318,3 +318,16 @@ fn vitest_commonjs_named_require_factory_call_resolves_projects() {
     assert_eq!(excl_projects.len(), 1);
     assert_eq!(excl_projects[0].policy_name.as_deref(), Some("kept"));
 }
+
+#[test]
+fn vitest_factory_initializer_flags_implicit_coercion_and_keeps_primitive_control() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-implicit-coercion/fixture"),
+    );
+    let (_, static_unresolved) = parse_with_unresolved(&root, "vitest-static.config.ts");
+    assert!(static_unresolved.is_empty(), "{static_unresolved:?}");
+
+    let (_, coercion_unresolved) = parse_with_unresolved(&root, "vitest-coercion.config.ts");
+    assert_eq!(coercion_unresolved.len(), 1);
+}

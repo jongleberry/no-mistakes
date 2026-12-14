@@ -1,13 +1,16 @@
 use super::ExprMap;
-use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrayExpressionElement, BindingPattern, Expression, FunctionBody, ObjectMethodKind,
-    ObjectPropertyKind, Statement, UnaryOperator,
+    ObjectPropertyKind, Statement,
 };
 use std::collections::BTreeSet;
 
+mod coercion;
+mod primitive;
+mod scope;
 pub(in crate::integration_tests::test_config) mod source;
-use source::{resolve_source, safe_read, Scope};
+pub(in crate::integration_tests::test_config) use scope::Scope;
+use source::resolve_source;
 
 /// Returns `true` when statements preceding the factory's `return` may mutate
 /// bindings, run arbitrary code, or exit early on another branch.
@@ -17,6 +20,8 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
 ) -> bool {
     let mut local = ExprMap::new();
     let mut outer = outer_bindings.clone();
+    let mut shadows_process = false;
+    let mut shadows_undefined = false;
     for statement in &body.statements {
         match statement {
             Statement::ReturnStatement(_) => return false,
@@ -26,15 +31,15 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
                         return true;
                     };
                     if let Some(init) = &binding.init {
-                        let scope = Scope {
-                            local: &local,
-                            outer: &outer,
-                        };
-                        if !is_static_initializer(init, scope) {
+                        let scope = Scope::new(&local, &outer)
+                            .with_extra_shadows(shadows_process, shadows_undefined);
+                        if !is_static_read_with_sparse(init, scope, true) {
                             return true;
                         }
                         local.insert(id.name.to_string(), init);
                     } else {
+                        shadows_process |= id.name == "process";
+                        shadows_undefined |= id.name == "undefined";
                         local.remove(id.name.as_str());
                         outer.remove(id.name.as_str());
                     }
@@ -42,6 +47,8 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
             }
             Statement::FunctionDeclaration(function) => {
                 if let Some(id) = &function.id {
+                    shadows_process |= id.name == "process";
+                    shadows_undefined |= id.name == "undefined";
                     local.remove(id.name.as_str());
                     outer.remove(id.name.as_str());
                 }
@@ -55,62 +62,30 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
     false
 }
 
-fn is_static_initializer(expression: &Expression<'_>, scope: Scope<'_, '_>) -> bool {
-    let mut pending = vec![expression];
-    while let Some(value) = pending.pop() {
-        let value = unwrap_ts_wrappers(value);
-        if !safe_read(value, scope) {
-            return false;
-        }
-        match value {
-            Expression::Identifier(_)
-            | Expression::ArrowFunctionExpression(_)
-            | Expression::FunctionExpression(_) => {}
-            literal if literal.is_literal() => {}
-            Expression::ArrayExpression(array) => {
-                if !push_array_elements(array, scope, &mut pending) {
-                    return false;
-                }
-            }
-            Expression::ObjectExpression(object) => {
-                if !push_object_properties(object, scope, &mut pending) {
-                    return false;
-                }
-            }
-            Expression::ConditionalExpression(choice) => {
-                pending.extend([&choice.test, &choice.consequent, &choice.alternate]);
-            }
-            Expression::LogicalExpression(logical) => {
-                pending.extend([&logical.left, &logical.right]);
-            }
-            Expression::BinaryExpression(binary) => pending.extend([&binary.left, &binary.right]),
-            Expression::TemplateLiteral(template) => pending.extend(template.expressions.iter()),
-            Expression::StaticMemberExpression(member) => pending.push(&member.object),
-            Expression::ComputedMemberExpression(member)
-                if matches!(
-                    unwrap_ts_wrappers(&member.expression),
-                    Expression::StringLiteral(_) | Expression::NumericLiteral(_)
-                ) =>
-            {
-                pending.push(&member.object);
-            }
-            Expression::UnaryExpression(unary) if unary.operator != UnaryOperator::Delete => {
-                pending.push(&unary.argument);
-            }
-            _ => return false,
-        }
-    }
-    true
+pub(in crate::integration_tests::test_config) fn is_static_initializer(
+    expression: &Expression<'_>,
+    scope: Scope<'_, '_>,
+) -> bool {
+    coercion::is_static_read(expression, scope, false)
+}
+
+fn is_static_read_with_sparse(
+    expression: &Expression<'_>,
+    scope: Scope<'_, '_>,
+    allow_sparse: bool,
+) -> bool {
+    coercion::is_static_read(expression, scope, allow_sparse)
 }
 
 fn push_array_elements<'a>(
     array: &'a oxc_ast::ast::ArrayExpression<'a>,
     scope: Scope<'_, 'a>,
+    allow_sparse: bool,
     pending: &mut Vec<&'a Expression<'a>>,
 ) -> bool {
     for element in &array.elements {
         match element {
-            ArrayExpressionElement::Elision(_) => {}
+            ArrayExpressionElement::Elision(_) if allow_sparse => {}
             ArrayExpressionElement::SpreadElement(spread) => {
                 if !matches!(
                     resolve_source(&spread.argument, scope),

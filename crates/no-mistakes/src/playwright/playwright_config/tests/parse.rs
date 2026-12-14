@@ -7,6 +7,9 @@ fn shadowed_writes_and_reads_preserve_exported_projects() {
     for file in [
         "shadow-parameter.ts",
         "read-import.ts",
+        "read-use-timeout.ts",
+        "read-use-workers.ts",
+        "read-use-array.ts",
         "read-namespace.ts",
         "read-reporters.ts",
         "read-array.ts",

@@ -32,22 +32,23 @@ pub(super) fn filter_writes<'a>(
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
 ) -> (Option<Mutation>, bool) {
-    filter_bindings(program, bindings, name_only, false)
+    filter_bindings(program, bindings, name_only, None)
 }
 
-// Even "workers" may be a profile name, so check all keys in imported maps.
+// Even "workers" may be a profile name, so preserve the key selected by the caller.
 pub(crate) fn exclude_written_profiles<'a>(
+    member: &str,
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
-    filter_bindings(program, bindings, false, true);
+    filter_bindings(program, bindings, false, Some(member));
 }
 
 fn filter_bindings<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
-    profiles: bool,
+    profile: Option<&str>,
 ) -> (Option<Mutation>, bool) {
     if bindings.is_empty()
         && !matches!(
@@ -73,7 +74,7 @@ fn filter_bindings<'a>(
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
-    writes.invalidate(exported, profiles);
+    writes.invalidate(exported, profile);
     let opaque =
         super::ast_nav::export_value(program, bindings, |callee| writes.config_wrapper(callee))
             .is_some_and(|(_, uncertain)| uncertain);
@@ -104,18 +105,8 @@ struct Writes<'s, 'a> {
     invalid: BTreeMap<SymbolId, Mutation>,
     pending: Vec<(Target, Mutation)>,
     aliases: BTreeMap<SymbolId, Vec<Target>>,
-    maps: std::collections::BTreeSet<SymbolId>,
+    maps: std::collections::BTreeSet<(SymbolId, String)>,
     name_only: bool,
-}
-
-impl Writes<'_, '_> {
-    fn profile_read(&mut self, expression: &Expression<'_>) {
-        if let Expression::StaticMemberExpression(member) = expression.get_inner_expression() {
-            if let Expression::Identifier(id) = member.object.get_inner_expression() {
-                self.maps.extend(self.symbol(id));
-            }
-        }
-    }
 }
 
 impl<'a> Visit<'a> for Writes<'_, '_> {

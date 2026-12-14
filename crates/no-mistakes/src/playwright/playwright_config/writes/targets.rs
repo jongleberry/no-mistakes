@@ -29,13 +29,25 @@ impl Target {
 }
 
 impl Writes<'_, '_> {
-    pub(super) fn invalidate(&mut self, exported: Option<oxc_span::Span>, profiles: bool) {
+    pub(super) fn profile_read(&mut self, expression: &Expression<'_>) {
+        let Expression::StaticMemberExpression(member) = expression.get_inner_expression() else {
+            return;
+        };
+        let Expression::Identifier(id) = member.object.get_inner_expression() else {
+            return;
+        };
+        if let Some(symbol) = self.symbol(id) {
+            self.maps.insert((symbol, member.property.name.to_string()));
+        }
+    }
+
+    pub(super) fn invalidate(&mut self, exported: Option<oxc_span::Span>, profile: Option<&str>) {
         // Trace reads through local aliases before classifying writes.
-        let mut maps: Vec<_> = self.maps.iter().copied().collect();
-        while let Some(symbol) = maps.pop() {
+        let mut maps: Vec<_> = self.maps.iter().cloned().collect();
+        while let Some((symbol, key)) = maps.pop() {
             for alias in self.aliases.get(&symbol).into_iter().flatten() {
-                if alias.path.is_empty() && self.maps.insert(alias.symbol) {
-                    maps.push(alias.symbol);
+                if alias.path.is_empty() && self.maps.insert((alias.symbol, key.clone())) {
+                    maps.push((alias.symbol, key.clone()));
                 }
             }
         }
@@ -55,10 +67,9 @@ impl Writes<'_, '_> {
             let direct = matches!(self.semantic.symbol_declaration(target.symbol).kind(),
                 oxc_ast::AstKind::VariableDeclarator(decl) if matches!(decl.init.as_ref().map(Expression::get_inner_expression),
                     Some(Expression::ObjectExpression(object)) if Some(object.span) == exported));
-            if profiles
-                || self.maps.contains(&target.symbol)
-                || (!deadline && target.affects_selection(self.name_only, direct))
-            {
+            let replaces_profile = matches!(target.path.as_slice(), [Some(key)]
+                if profile == Some(key.as_str()) || self.maps.contains(&(target.symbol, key.clone())));
+            if replaces_profile || (!deadline && target.affects_selection(self.name_only, direct)) {
                 self.invalid
                     .entry(target.symbol)
                     .and_modify(|prior| *prior = (*prior).min(cause))

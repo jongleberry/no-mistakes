@@ -130,7 +130,7 @@ fn exported_member_project_options<T: Profile>(
     member: &str,
 ) -> Result<Option<Option<T>>> {
     let mut bindings = shared::top_level_object_bindings(program);
-    crate::playwright::playwright_config::exclude_written_profiles(program, &mut bindings);
+    crate::playwright::playwright_config::exclude_written_profiles(member, program, &mut bindings);
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
             .or_else(|| named_export_object(program, exported, &bindings))

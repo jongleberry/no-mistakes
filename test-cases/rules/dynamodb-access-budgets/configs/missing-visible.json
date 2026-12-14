@@ -1,0 +1,17 @@
+{
+  "scenarios": [
+    {
+      "scenario": "missing-visible-telemetry",
+      "source": "measured",
+      "events": [
+        {
+          "operation": "query",
+          "requests": 1,
+          "pages": 1,
+          "scannedCount": 12,
+          "count": 12
+        }
+      ]
+    }
+  ]
+}

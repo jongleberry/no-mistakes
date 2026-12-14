@@ -69,9 +69,13 @@ fn evaluate_application(
     let (inputs, mut diagnostics) =
         load_metrics_inputs(root, &candidate_paths, sources, session, unanalyzable)?;
     let report = evaluate_metrics_report(&inputs, &options)?;
-    diagnostics
-        .findings
-        .extend(violations_to_findings(RULE_ID, &report));
+    for finding in violations_to_findings(RULE_ID, &report) {
+        if finding.target.as_deref() == Some("unknown-visible-rows") {
+            diagnostics.unanalyzable(unanalyzable, finding);
+        } else {
+            diagnostics.findings.push(finding);
+        }
+    }
     Ok(diagnostics)
 }
 
@@ -83,31 +87,41 @@ fn resolve_candidate_paths(
     files: &[PathBuf],
     sources: &SourceStore,
 ) -> Result<Vec<PathBuf>> {
-    if !options.metrics_paths.is_empty() {
-        return Ok(options
+    let mut scoped = if !options.metrics_paths.is_empty() {
+        let explicit: Vec<PathBuf> = options
             .metrics_paths
             .iter()
             .map(|p| crate::config::resolve(root, Path::new(p)))
-            .collect());
-    }
-    if options.include.is_empty() && options.exclude.is_empty() {
+            .collect();
+        super::selected_rule_files_matching_with_sources(
+            root,
+            config,
+            rule,
+            &explicit,
+            sources,
+            |_| true,
+        )?
+    } else if !options.include.is_empty() || !options.exclude.is_empty() {
+        super::selected_rule_files_matching_with_sources(
+            root,
+            config,
+            rule,
+            files,
+            sources,
+            is_metrics_file,
+        )?
+    } else {
         return Ok(Vec::new());
+    };
+    if !options.include.is_empty() || !options.exclude.is_empty() {
+        super::path_filter::retain_scoped(
+            root,
+            RULE_ID,
+            &options.include,
+            &options.exclude,
+            &mut scoped,
+        )?;
     }
-    let mut scoped = super::selected_rule_files_matching_with_sources(
-        root,
-        config,
-        rule,
-        files,
-        sources,
-        is_metrics_file,
-    )?;
-    super::path_filter::retain_scoped(
-        root,
-        RULE_ID,
-        &options.include,
-        &options.exclude,
-        &mut scoped,
-    )?;
     Ok(scoped)
 }
 

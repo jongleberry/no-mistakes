@@ -174,3 +174,59 @@ fn yaml_metrics_and_invalid_budget_thresholds_are_handled() {
         serde_yaml::from_str("defaultBudget:\n  maxWriteCapacityUnits: -1.0\n").unwrap();
     assert!(bad_wcu.validate().is_err());
 }
+
+#[test]
+fn partial_capacity_empty_faults_and_omitted_visible_rows_are_handled() {
+    let partial_input = parse_sanitized_metrics(
+        &PathBuf::from("partial.json"),
+        r#"{"scenarios":[
+            {"scenario":"partial-rcu","source":"measured","events":[
+                {"operation":"query","requests":1,"scannedCount":10,"count":5,"visibleRows":5,"readCapacityUnits":12.0},
+                {"operation":"putItem","requests":1,"scannedCount":0,"count":0,"visibleRows":0}
+            ]},
+            {"scenario":"missing-visible","source":"measured","events":[
+                {"operation":"query","requests":1,"scannedCount":12,"count":12}
+            ]}
+        ]}"#,
+    )
+    .unwrap();
+    let opts: DynamodbAccessBudgetsOptions = serde_yaml::from_str(
+        "defaultBudget:\n  maxReadCapacityUnits: 10.0\n  maxScanToVisibleRatio: 5.0\n",
+    )
+    .unwrap();
+    let report = evaluate_metrics_report(&[("partial.json".into(), partial_input)], &opts).unwrap();
+    let partial = report
+        .scenarios
+        .iter()
+        .find(|s| s.scenario == "partial-rcu")
+        .unwrap();
+    assert_eq!(partial.read_capacity_units, DynamoCapacityTotal::Unknown);
+    assert!(report
+        .violations
+        .iter()
+        .any(|v| v.scenario == "partial-rcu" && v.target == "budget-read-capacity"));
+    assert!(report
+        .violations
+        .iter()
+        .any(|v| v.scenario == "missing-visible" && v.target == "unknown-visible-rows"));
+    assert!(!report
+        .violations
+        .iter()
+        .any(|v| v.scenario == "missing-visible" && v.target == "budget-amplification"));
+
+    let empty =
+        parse_sanitized_metrics(&PathBuf::from("empty.json"), r#"{"scenarios":[]}"#).unwrap();
+    let fault_opts: DynamodbAccessBudgetsOptions =
+        serde_yaml::from_str("defaultBudget:\n  requiredFaults: [throttling]\n").unwrap();
+    let empty_fail =
+        evaluate_metrics_report(&[("empty.json".into(), empty.clone())], &fault_opts).unwrap();
+    assert!(empty_fail
+        .violations
+        .iter()
+        .any(|v| v.target == "missing-fault-scenario"));
+
+    let noop_opts: DynamodbAccessBudgetsOptions =
+        serde_yaml::from_str("defaultBudget:\n  maxRequests: 5\n").unwrap();
+    let empty_ok = evaluate_metrics_report(&[("empty.json".into(), empty)], &noop_opts).unwrap();
+    assert!(empty_ok.violations.is_empty());
+}

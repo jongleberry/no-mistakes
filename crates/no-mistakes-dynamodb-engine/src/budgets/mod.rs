@@ -12,6 +12,13 @@ use model::{
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(super) struct DynamoPartialTelemetry {
+    pub read_capacity_min: Option<f64>,
+    pub write_capacity_min: Option<f64>,
+    pub missing_visible_rows: bool,
+}
+
 /// Aggregate sanitized DynamoDB runtime/synthetic metrics and check budgets.
 pub fn evaluate_metrics_report(
     inputs: &[(String, DynamoMetricsInput)],
@@ -36,8 +43,12 @@ pub fn evaluate_metrics_report(
     });
 
     let mut violations = Vec::new();
-    for summary in &scenarios {
-        evaluate_scenario(summary, options, &mut violations);
+    if scenarios.is_empty() {
+        faults::check_empty_required_faults(inputs, options, &mut violations);
+    } else {
+        for summary in &scenarios {
+            evaluate_scenario(summary, options, &mut violations);
+        }
     }
     violations.sort_by(|a, b| {
         a.file

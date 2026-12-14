@@ -46,7 +46,7 @@ pub struct DynamoMetricEvent {
     #[serde(default, alias = "returnedItems")]
     pub count: u64,
     #[serde(default)]
-    pub visible_rows: u64,
+    pub visible_rows: Option<u64>,
     #[serde(default)]
     pub read_capacity_units: Option<f64>,
     #[serde(default)]
@@ -177,6 +177,8 @@ pub struct DynamoScenarioSummary {
     pub unbounded_retry_faults: u64,
     pub lost_updates: u64,
     pub duplicate_effects: u64,
+    #[serde(skip)]
+    pub(super) partial: super::DynamoPartialTelemetry,
 }
 
 /// One structured budget or contention invariant violation.

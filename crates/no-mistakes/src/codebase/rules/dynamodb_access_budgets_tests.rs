@@ -135,3 +135,64 @@ fn dynamodb_api_budgets_validates_inputs_and_applies_budget_overrides() {
     assert_eq!(report.scenarios.len(), 4);
     assert!(!report.violations.is_empty());
 }
+
+#[test]
+fn explicit_metrics_honor_exclusions_unanalyzable_visible_rows_and_inline_budget_config() {
+    let root = fixture_dir("cost-amplification");
+    let excluded_cfg = parse_config(
+        r#"
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    exclude:
+      - "metrics/cost.json"
+    options:
+      metricsPaths:
+        - metrics/cost.json
+      defaultBudget:
+        maxRequests: 5
+"#,
+    );
+    let findings = check_with_files(&root, &excluded_cfg, &[]).expect("excluded metrics skipped");
+    assert!(findings.is_empty(), "{findings:?}");
+
+    let configs_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-budgets/configs");
+    let inline_report = budgets(&DynamodbBudgetsApiOptions {
+        root: Some(configs_root.clone()),
+        budget_config: Some(PathBuf::from("inline-budget.yml")),
+        ..Default::default()
+    })
+    .expect("budgetConfig inline metrics preserved");
+    assert_eq!(inline_report.scenarios.len(), 1);
+    assert!(inline_report
+        .violations
+        .iter()
+        .any(|v| v.scenario == "inline-config-scenario" && v.target == "budget-requests"));
+
+    let advise_cfg = parse_config(
+        r#"
+unanalyzable: advise
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metricsPaths:
+        - missing-visible.json
+      defaultBudget:
+        maxScanToVisibleRatio: 5.0
+"#,
+    );
+    let session = AnalysisSession::new(None);
+    let _ = session.visible_paths(&configs_root);
+    let sources = session
+        .existing_sources_for(&configs_root)
+        .expect("configs root sources");
+    let diag = diagnostics_prepared(&configs_root, &advise_cfg, &[], &sources, None, false)
+        .expect("unknown visibleRows routed through unanalyzable");
+    assert!(diag.findings.is_empty(), "{:?}", diag.findings);
+    assert!(diag
+        .advisories
+        .iter()
+        .any(|f| f.target.as_deref() == Some("unknown-visible-rows")));
+}

@@ -65,14 +65,14 @@ export interface DynamoScenarioSummary {
   file: string;
   scenario: string;
   source: DynamoMetricSource;
-  cardinality?: number;
+  cardinality: number | null;
   requests: number;
   pages: number;
   retries: number;
   evaluatedItems: number;
   returnedItems: number;
   visibleRows: number;
-  scanToVisibleRatio?: number;
+  scanToVisibleRatio: number | null;
   readCapacityUnits: DynamoCapacityTotal;
   writeCapacityUnits: DynamoCapacityTotal;
   observedFaults: DynamoFaultKind[];
@@ -89,6 +89,7 @@ export interface DynamoBudgetViolation {
 }
 
 export interface DynamodbBudgetsOptions {
+  /** Project root. Defaults to the current working directory. */
   root?: string;
   metricsPaths?: string[];
   metrics?: DynamoMetricsInput;

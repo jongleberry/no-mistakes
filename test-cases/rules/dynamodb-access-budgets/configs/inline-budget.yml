@@ -1,0 +1,13 @@
+metrics:
+  scenarios:
+    - scenario: inline-config-scenario
+      source: simulated
+      events:
+        - operation: scan
+          requests: 9
+          pages: 9
+          scannedCount: 90
+          count: 9
+          visibleRows: 9
+defaultBudget:
+  maxRequests: 5

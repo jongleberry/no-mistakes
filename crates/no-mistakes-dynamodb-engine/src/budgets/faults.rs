@@ -1,5 +1,37 @@
 use super::evaluate::push_violation;
-use super::model::{DynamoBudgetViolation, DynamoScenarioBudget, DynamoScenarioSummary};
+use super::model::{
+    DynamoBudgetViolation, DynamoMetricsInput, DynamoScenarioBudget, DynamoScenarioSummary,
+    DynamodbAccessBudgetsOptions,
+};
+
+pub(super) fn check_empty_required_faults(
+    inputs: &[(String, DynamoMetricsInput)],
+    options: &DynamodbAccessBudgetsOptions,
+    violations: &mut Vec<DynamoBudgetViolation>,
+) {
+    let file = inputs
+        .first()
+        .map_or("<inline-options>", |(f, _)| f.as_str());
+    for budget in options.budgets.iter().chain(options.default_budget.iter()) {
+        for req in &budget.required_faults {
+            let fault_name = serde_json::to_value(req)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_owned))
+                .unwrap_or_default();
+            violations.push(DynamoBudgetViolation {
+                file: file.to_owned(),
+                scenario: budget
+                    .scenario
+                    .clone()
+                    .unwrap_or_else(|| "<none>".to_owned()),
+                target: "missing-fault-scenario".to_owned(),
+                message: format!(
+                    "No DynamoDB metrics scenarios were recorded; required contention fault `{fault_name}` did not run."
+                ),
+            });
+        }
+    }
+}
 
 pub(super) fn check_fault_invariants(
     summary: &DynamoScenarioSummary,

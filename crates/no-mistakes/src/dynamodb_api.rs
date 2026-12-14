@@ -179,7 +179,9 @@ pub fn budgets(options: &DynamodbBudgetsApiOptions) -> Result<DynamodbBudgetsRep
     if options.default_budget.is_some() {
         eval_opts.default_budget = options.default_budget.clone();
     }
-    eval_opts.metrics = options.metrics.clone();
+    if options.metrics.is_some() {
+        eval_opts.metrics = options.metrics.clone();
+    }
 
     let mut metric_paths = options.metrics_paths.clone();
     if metric_paths.is_empty() {

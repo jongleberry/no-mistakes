@@ -74,6 +74,16 @@ pub(super) fn init_state(
     }
 }
 
+pub(super) fn discard_temp_in_tx(
+    state: &mut crate::schema_state::SchemaState,
+    ctx: &mut super::columns::ReplayContext,
+    tx: &mut super::columns::TxState,
+) {
+    discard_temporary(state);
+    ctx.uncertain_temp_names.clear();
+    tx.retain_live_commit_drops(state);
+}
+
 pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
     state.comment_targets.retain(|_, targets| {
         targets.remove("pg_temp");
@@ -137,8 +147,8 @@ pub(super) fn drop_unqualified_temp(
         {
             let temp_key = ("pg_temp".to_string(), table.name.clone());
             if state.relations.contains_key(&temp_key) {
-                tx.clear_commit_drop(&temp_key);
                 super::apply_table::drop_resolved_key(state, temp_key, *cascade, provenance);
+                tx.retain_live_commit_drops(state);
                 return true;
             }
         }

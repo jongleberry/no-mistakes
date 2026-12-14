@@ -167,3 +167,24 @@ fn on_commit_drop_if_not_exists_preserves_temp_absence_after_commit() {
         .columns
         .is_proven());
 }
+
+#[test]
+fn on_commit_drop_clears_on_drop_and_relocates_across_temp_rename() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/temp_on_commit_drop_reused_name.sql"
+    ));
+    let state = replay(sql);
+    assert!(state
+        .relation("public", "items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    assert!(!state
+        .relation("public", "moved_items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+}

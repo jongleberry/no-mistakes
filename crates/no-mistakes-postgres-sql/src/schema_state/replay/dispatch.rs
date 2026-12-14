@@ -2,14 +2,18 @@ use super::super::events::{SqlSchemaEvent, SqlSchemaEventKind as Kind};
 use super::super::model::SchemaProvenance;
 use super::super::SchemaState;
 use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
+use crate::schema_state::SqlSchemaTableMutation;
+
+mod opaque;
 
 pub(super) fn apply_object_event(
     state: &mut SchemaState,
     event: &SqlSchemaEvent,
-    ctx: &mut super::columns::ReplayContext,
+    ctx: &mut columns::ReplayContext,
+    tx: &mut columns::TxState,
     provenance: &SchemaProvenance,
-    unknown_path: bool,
 ) {
+    let unknown_path = tx.unknown_path;
     let kind = &event.kind;
     match kind {
         Kind::AlterTable {
@@ -18,7 +22,17 @@ pub(super) fn apply_object_event(
             only,
             mutation,
         } => {
+            let rename_old = matches!(mutation, SqlSchemaTableMutation::RenameTable { .. })
+                .then(|| resolve::relation_key(state, table))
+                .flatten();
             alter::apply(state, table, *if_exists, *only, mutation, provenance);
+            if let (Some(old), SqlSchemaTableMutation::RenameTable { new }) = (rename_old, mutation)
+            {
+                let new_key = (old.0.clone(), new.clone());
+                if !state.relations.contains_key(&old) && state.relations.contains_key(&new_key) {
+                    tx.relocate_commit_drop(&old, new_key);
+                }
+            }
         }
         Kind::SetColumnDefault {
             table,
@@ -73,6 +87,7 @@ pub(super) fn apply_object_event(
                 state.unmodeled_temp_names.remove(&table.name);
             }
             apply_table::drop_table(state, table, *if_exists, *cascade, provenance);
+            tx.retain_live_commit_drops(state);
         }
         Kind::ForeignServer {
             change,
@@ -105,88 +120,7 @@ pub(super) fn apply_object_event(
         Kind::CommentTable { .. } | Kind::CommentColumn { .. } => {
             scope::apply_comment(state, kind, provenance.clone());
         }
-        Kind::Opaque {
-            target,
-            categories,
-            reason,
-            table_presence,
-            opaque_query,
-        } => {
-            if super::guards::skip_opaque_table_creation(
-                state,
-                table_presence,
-                event.search_path.as_ref(),
-                *opaque_query,
-            ) {
-                return;
-            }
-            use crate::schema_state::OpaqueTablePresence;
-            match table_presence {
-                OpaqueTablePresence::All => state.routine_schema_start.clear(),
-                OpaqueTablePresence::Schema(schema) => {
-                    state.routine_schema_start.remove(schema);
-                }
-                _ => {}
-            }
-            apply_table::invalidate_opaque_presence(state, table_presence, false);
-            if matches!(table_presence, OpaqueTablePresence::TempTable(_)) {
-                if let Some(target) = target.as_ref() {
-                    let temp = crate::schema_state::SqlQualifiedName {
-                        schema: Some("pg_temp".to_string()),
-                        name: target.name.clone(),
-                    };
-                    if resolve::relation_key(state, &temp).is_some() {
-                        resolve::apply_opaque(state, Some(&temp), categories, reason, provenance);
-                    }
-                }
-            } else if let crate::schema_state::OpaqueTablePresence::CreatedTable {
-                table,
-                inherits,
-                partition_of,
-                ..
-            } = table_presence
-            {
-                let reconciled = table
-                    .schema
-                    .is_none()
-                    .then(|| {
-                        let schema = event.search_path.as_ref()?.schema(None)?;
-                        Some(crate::schema_state::SqlQualifiedName {
-                            schema: Some(schema.to_owned()),
-                            name: table.name.clone(),
-                        })
-                    })
-                    .flatten();
-                super::possible_tables::record_create(
-                    state,
-                    reconciled.as_ref().unwrap_or(table),
-                    inherits,
-                    partition_of.as_ref(),
-                    categories,
-                    reason,
-                    provenance,
-                );
-            } else if let Some(target) = target {
-                if matches!(
-                    table_presence,
-                    crate::schema_state::OpaqueTablePresence::DroppedTable
-                ) {
-                    apply_table::record_conditional_drop(
-                        state,
-                        ctx,
-                        target,
-                        ctx.uncertain_temp_names.contains(&target.name),
-                        categories,
-                        reason,
-                        provenance,
-                    );
-                    return;
-                }
-                resolve::apply_scoped_opaque(state, target, categories, reason, provenance);
-            } else {
-                resolve::poison_all_defined(state, categories, reason, provenance);
-            }
-        }
+        Kind::Opaque { .. } => opaque::apply_opaque(state, event, ctx, provenance),
         Kind::ConditionalDropIndex { name, cascade } => {
             indexes_sequences::conditional_drop_index(state, name, *cascade, provenance)
         }

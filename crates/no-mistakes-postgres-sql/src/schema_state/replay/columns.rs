@@ -11,7 +11,28 @@ mod types;
 pub(super) use types::{bind_type, domain_casts, unresolved_type_search_path};
 mod tx;
 pub(super) use context::ReplayContext;
-pub(super) use tx::{sync_do_scope, TxState};
+pub(super) use tx::TxState;
+
+pub(in crate::schema_state::replay) fn sync_do_scope(
+    active_do: &mut Option<usize>,
+    order: &[usize],
+    state: &mut SchemaState,
+    ctx: &mut ReplayContext,
+    tx: &mut TxState,
+) -> bool {
+    let step_do = (order.len() >= 2 && order[0] != usize::MAX).then(|| order[0]);
+    if *active_do == step_do {
+        return false;
+    }
+    if active_do.take().is_some() {
+        tx.end_implicit_do(state, ctx);
+    }
+    if let Some(do_ordinal) = step_do {
+        *active_do = Some(do_ordinal);
+        tx.begin_implicit_do(state, ctx);
+    }
+    true
+}
 
 pub(super) fn build_column(
     state: &SchemaState,

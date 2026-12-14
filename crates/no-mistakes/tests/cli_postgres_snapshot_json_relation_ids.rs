@@ -113,6 +113,7 @@ fn postgres_json_relation_ids_runtime_table_check_json_snapshot() {
         &[
             ("mapped", root.clone(), root.join(".no-mistakes.yml")),
             ("pattern", root.clone(), root.join("pattern.yml")),
+            ("existing_baseline", root.clone(), root.join("ratchet.yml")),
         ],
     );
 }

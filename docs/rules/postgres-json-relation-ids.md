@@ -25,7 +25,8 @@ JSON column. If the second template column is `details`, the second value in
 `public.mix_01.details`. Only a matching exception on the generated table
 or its column covers that write. A foreign key on the template alone cannot
 prove that the generated table enforces it. Without a known column position,
-the rule still reports the literal key against the table.
+a column exception cannot cover the write. A positional runtime advisory
+keeps its table target and position so a previously reviewed baseline still matches.
 
 Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
 embedded SQL that cannot be analyzed produces no finding. This rule does not

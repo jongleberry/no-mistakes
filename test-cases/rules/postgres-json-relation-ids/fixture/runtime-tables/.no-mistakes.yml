@@ -6,6 +6,8 @@ postgresCatalog:
       template: public.mix_template
     - pattern: public[.]mix_08
       template: public.mix_template
+    - pattern: paints[.]shade
+      template: public.shade_template
 rules:
   - rule: postgres-json-relation-ids
     scope: repository
@@ -19,3 +21,6 @@ rules:
       allow:
         - {object: "column:public.mix_02.details", reason: reviewed snapshot}
         - {object: "column:public.mix_08.details", reason: duplicate template declaration}
+        - {object: 'column:"paints".shade.tone', reason: dotted field}
+        - {object: 'column:public.mix_05.details', reason: embedded snapshot}
+        - {object: 'column:public.mix_06.details', reason: selected snapshot}

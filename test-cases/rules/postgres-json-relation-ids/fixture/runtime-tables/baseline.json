@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "queries.ts",
+      "fingerprint": "b388e1db2592525053e0043d0ea3bc48",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "02359ee154f5b0de271875a9eb10a3b3",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "08c59776175fe5ca1c64273b02952feb",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "1270f8d78ecbbd2faf95ecca1552a622",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "178e0ec249cfffe6e6faeaa069529491",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "1cb40c7b6024df24d813db43138a501c",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "3d2a3024c5c0a1e578ca7d3c29d6a64f",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "5bce52251f071224505d2f9c6b94aaf0",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "7897ff1d9e695656e44dcc3c5edf3bb5",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "9de3e521f5854b951c95636518bb271b",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "b550cf3af9d24a7d37299e0c09999395",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "bda5f57f200d9b6f20eb018a6bcac294",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-json-relation-ids",
+      "file": "writes.sql",
+      "fingerprint": "d0f08ce189045ea12755cd1c5c9fce37",
+      "count": 1
+    }
+  ]
+}

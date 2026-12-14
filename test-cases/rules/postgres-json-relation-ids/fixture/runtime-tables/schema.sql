@@ -4,3 +4,4 @@ CREATE TABLE public.mix_template (
   details jsonb
 );
 CREATE TABLE public.mix_04 (pigment_id integer, notes jsonb);
+CREATE TABLE public.shade_template (tone integer, details jsonb);

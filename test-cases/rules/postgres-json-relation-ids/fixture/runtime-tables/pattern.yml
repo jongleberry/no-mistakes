@@ -6,6 +6,8 @@ postgresCatalog:
       template: public.mix_template
     - pattern: public[.]mix_08
       template: public.mix_template
+    - pattern: paints[.]shade
+      template: public.shade_template
 rules:
   - rule: postgres-json-relation-ids
     scope: repository

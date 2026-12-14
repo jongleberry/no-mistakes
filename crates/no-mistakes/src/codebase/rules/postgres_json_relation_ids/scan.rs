@@ -1,12 +1,12 @@
+mod columns;
 use super::{CompiledOptions, SourceStore, RULE_ID};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::statements::{SqlFactSite, SqlJsonWriteFact};
-use crate::codebase::postgres::{
-    AllowList, CatalogColumn, CatalogTable, SchemaCatalog, SqlWriteColumns,
-};
+use crate::codebase::postgres::{AllowList, SchemaCatalog};
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
+use columns::{positional_column, runtime_column, writes_column};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
@@ -65,9 +65,7 @@ pub(super) fn scan(
             .flat_map(|(_, _, statements)| statements.iter())
             .flat_map(|statement| &statement.json_writes)
             .filter_map(|write| {
-                let index = write.column_index?;
-                let columns = catalog?.runtime_table_columns(&write.table)?;
-                Some((write.table.as_str(), positional_column(columns, index)?))
+                runtime_column(catalog?, write).map(|name| (write.table.as_str(), name))
             });
         allow.bind_column_candidates(
             catalog_columns
@@ -128,7 +126,7 @@ fn json_finding(
     let column = write.column.as_deref().or_else(|| {
         let index = write.column_index?;
         // A template supplies ordinals but cannot prove a foreign key on this table.
-        positional_column(catalog?.relation_columns(&write.table)?, index)
+        positional_column(&table?.columns, index)
     });
     let mapped = opts.key_column_map.get(&write.key);
     if mapped.is_some()
@@ -149,7 +147,9 @@ fn json_finding(
     }) {
         return None;
     }
-    if allows(table_name, column.unwrap_or_default()) {
+    // Keep the diagnostic target and message stable for existing advisory baselines.
+    let allowed_column = column.or_else(|| runtime_column(catalog?, write));
+    if allows(table_name, allowed_column.unwrap_or_default()) {
         return None;
     }
     let mapped = mapped.map_or("a mapped column", String::as_str);
@@ -177,23 +177,4 @@ fn json_finding(
         import: None,
         target: Some(target), uncovered_lines: Vec::new()
     })
-}
-
-fn positional_column(columns: &[CatalogColumn], index: usize) -> Option<&str> {
-    columns
-        .iter()
-        .find(|column| column.ordinal_position as usize == index + 1)
-        .map(|column| column.name.as_str())
-}
-
-fn writes_column(write: &SqlJsonWriteFact, table: &CatalogTable, mapped: &str) -> bool {
-    match &write.written_columns {
-        SqlWriteColumns::Named(columns) => columns.iter().any(|column| column == mapped),
-        SqlWriteColumns::Positional(Some(width)) => table.columns.iter().any(|column| {
-            column.name == mapped
-                && column.ordinal_position > 0
-                && column.ordinal_position as usize <= *width
-        }),
-        _ => false,
-    }
 }

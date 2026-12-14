@@ -6,3 +6,7 @@ INSERT INTO public.archive VALUES (5, '{"pigmentId":5}'::jsonb);
 INSERT INTO "public"."mix_06" SELECT 7, '{"pigmentId":7}'::jsonb;
 INSERT INTO public.mix_07 SELECT *, '{"pigmentId":8}'::jsonb FROM public.pigments;
 INSERT INTO public.mix_08 VALUES (9, '{"pigmentId":9}'::jsonb);
+INSERT INTO paints ("shade.tone") VALUES ('{"pigmentId":10}'::jsonb);
+INSERT INTO paints.shade (details) VALUES ('{"pigmentId":11}'::jsonb);
+INSERT INTO paints.shade (details) SELECT '{"pigmentId":12}'::jsonb;
+UPDATE paints.shade SET details = '{"pigmentId":13}'::jsonb;

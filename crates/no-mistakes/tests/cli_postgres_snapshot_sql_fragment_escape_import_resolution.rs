@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
 #[test]

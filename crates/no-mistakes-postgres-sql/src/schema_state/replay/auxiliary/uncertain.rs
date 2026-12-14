@@ -106,7 +106,12 @@ fn invalidate_enum(
             .map(|(key, _)| key.clone())
             .collect();
         named::invalidate_functions(state, routines, at);
-        views::invalidate_possible_removals(state, &views, true, "conditional enum drop", at);
+        super::type_columns::invalidate_conditional_enum_dependents(
+            state,
+            &views,
+            |column| column.enum_type.as_ref().is_some_and(matches),
+            at,
+        );
     }
 }
 

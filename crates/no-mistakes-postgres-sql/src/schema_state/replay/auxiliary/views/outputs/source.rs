@@ -1,12 +1,27 @@
-use super::{Ctes, Output, OutputType};
+use super::{OutputType, Projected};
 use crate::idents::ident_key;
 use crate::schema_state::SchemaState;
 use sqlparser::ast::{Ident, TableFactor};
 use std::collections::{btree_map::Entry, BTreeMap};
 
+#[derive(Default)]
+pub(super) struct Ctes<'a> {
+    pub(super) parent: Option<&'a Ctes<'a>>,
+    pub(super) local: BTreeMap<String, Vec<Projected>>,
+}
+
+impl Ctes<'_> {
+    fn get(&self, name: &str) -> Option<&[Projected]> {
+        self.local
+            .get(name)
+            .map(Vec::as_slice)
+            .or_else(|| self.parent?.get(name))
+    }
+}
+
 pub(super) struct Source {
     qualifier: Vec<String>,
-    columns: BTreeMap<String, Option<Output>>,
+    columns: BTreeMap<String, Option<Projected>>,
 }
 
 impl Source {
@@ -44,16 +59,16 @@ impl Source {
                 relation
                     .columns
                     .iter()
-                    .map(|column| Output {
+                    .map(|column| Projected {
                         name: column.name.clone(),
-                        kind: OutputType {
+                        kind: Some(OutputType {
                             statement_step: column.statement_step,
                             data_type: column.data_type.clone(),
                             catalog_array: column.catalog_array.clone(),
                             enum_type: column.enum_type.clone(),
                             domain_type: column.domain_type.clone(),
                             type_uncertainty: column.type_uncertainty.clone(),
-                        },
+                        }),
                     })
                     .collect()
             }
@@ -80,7 +95,7 @@ impl Source {
         })
     }
 
-    pub(super) fn column(&self, qualifier: &[Ident], name: &Ident) -> Option<&Output> {
+    pub(super) fn column(&self, qualifier: &[Ident], name: &Ident) -> Option<&Projected> {
         if !self
             .qualifier
             .ends_with(&qualifier.iter().map(ident_key).collect::<Vec<_>>())

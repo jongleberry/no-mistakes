@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod casts;
 mod source;
-use source::Source;
+use source::{Ctes, Source};
 
 pub(super) fn replay(
     state: &SchemaState,
@@ -31,6 +31,12 @@ pub(super) fn replay(
         .into_iter()
         .map(|output| names.insert(output.name.clone()).then(|| output.column(at)))
         .collect()
+}
+
+#[derive(Clone)]
+struct Projected {
+    name: String,
+    kind: Option<OutputType>,
 }
 
 #[derive(Clone)]
@@ -88,27 +94,29 @@ impl Output {
     }
 }
 
-#[derive(Default)]
-struct Ctes<'a> {
-    parent: Option<&'a Ctes<'a>>,
-    local: BTreeMap<String, Vec<Output>>,
-}
-
-impl Ctes<'_> {
-    fn get(&self, name: &str) -> Option<&[Output]> {
-        self.local
-            .get(name)
-            .map(Vec::as_slice)
-            .or_else(|| self.parent?.get(name))
-    }
-}
-
 fn project(
     state: &SchemaState,
     query: &Query,
     outer: &Ctes<'_>,
     known_path: bool,
 ) -> Option<Vec<Output>> {
+    project_query(state, query, outer, known_path)?
+        .into_iter()
+        .map(|column| {
+            Some(Output {
+                name: column.name,
+                kind: column.kind?,
+            })
+        })
+        .collect()
+}
+
+fn project_query(
+    state: &SchemaState,
+    query: &Query,
+    outer: &Ctes<'_>,
+    known_path: bool,
+) -> Option<Vec<Projected>> {
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;
     };
@@ -121,7 +129,7 @@ fn project(
             return None;
         }
         for cte in &with.cte_tables {
-            let mut columns = project(state, &cte.query, &ctes, known_path)?;
+            let mut columns = project_query(state, &cte.query, &ctes, known_path)?;
             for (output, alias) in columns.iter_mut().zip(&cte.alias.columns) {
                 output.name = ident_key(&alias.name);
             }
@@ -144,8 +152,8 @@ fn project(
                 SelectItem::UnnamedExpr(expr) => (expr, implicit_output_label(expr)?),
                 _ => return None,
             };
-            let kind = output_type(state, expr, source.as_ref(), known_path)?;
-            Some(Output { name, kind })
+            let kind = output_type(state, expr, source.as_ref(), known_path);
+            Some(Projected { name, kind })
         })
         .collect()
 }
@@ -158,10 +166,10 @@ fn output_type(
 ) -> Option<OutputType> {
     let expr = unwrap_expr(expr);
     let scalar = match expr {
-        Expr::Identifier(name) => return Some(source?.column(&[], name)?.kind.clone()),
+        Expr::Identifier(name) => return source?.column(&[], name)?.kind.clone(),
         Expr::CompoundIdentifier(parts) => {
             let (name, qualifier) = parts.split_last()?;
-            return Some(source?.column(qualifier, name)?.kind.clone());
+            return source?.column(qualifier, name)?.kind.clone();
         }
         Expr::Cast { data_type, .. } => casts::builtin_type(state, data_type, known_path)?,
         Expr::Function(call) if count_star(call).is_some() => "bigint".to_string(),

@@ -1,5 +1,44 @@
 use super::super::{alter, apply_table};
 use crate::schema_state::{SchemaColumn, SchemaProvenance, SchemaState, SqlQualifiedName};
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) fn invalidate_conditional_enum_dependents(
+    state: &mut SchemaState,
+    views: &[(String, String)],
+    matches_type: impl Fn(&SchemaColumn) -> bool,
+    at: &SchemaProvenance,
+) {
+    let mut visited = super::named::CascadeVisited::default();
+    super::views::invalidate_possible_removals_in(
+        state,
+        views,
+        true,
+        "conditional enum drop",
+        at,
+        &mut visited,
+    );
+    let affected = matching_columns(state, matches_type);
+    super::views::columns::column_dependents_in(state, &affected, false, at, &mut visited);
+}
+
+fn matching_columns(
+    state: &SchemaState,
+    matches_type: impl Fn(&SchemaColumn) -> bool,
+) -> BTreeMap<(String, String), BTreeSet<String>> {
+    let mut columns = BTreeMap::new();
+    for (key, relation) in &state.relations {
+        let matched: BTreeSet<String> = relation
+            .columns
+            .iter()
+            .filter(|column| matches_type(column))
+            .map(|column| column.name.clone())
+            .collect();
+        if !matched.is_empty() {
+            columns.insert(key.clone(), matched);
+        }
+    }
+    columns
+}
 
 pub(super) fn drop(
     state: &mut SchemaState,

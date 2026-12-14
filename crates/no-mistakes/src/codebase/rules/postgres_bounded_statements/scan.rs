@@ -6,9 +6,8 @@ use std::path::{Path, PathBuf};
 mod emit;
 mod groups;
 mod judge;
-mod messages;
 mod verdicts;
-use messages::finding;
+use no_mistakes_postgres_rules::bounded_statements::messages::finding;
 
 pub(super) fn scan(
     root: &Path,

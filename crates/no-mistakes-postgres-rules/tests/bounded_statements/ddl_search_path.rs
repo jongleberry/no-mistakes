@@ -1,0 +1,68 @@
+use no_mistakes_postgres_engine::{extract_sql_statement_facts, statements::SqlBoundItemKind};
+
+fn assert_candidates(sql: &str, expected: &[bool]) {
+    let facts = extract_sql_statement_facts(sql);
+    assert!(!facts.parse_failed);
+    let candidates = facts
+        .bounds
+        .iter()
+        .map(|fact| {
+            let item = &fact.query.items[0];
+            item.possible_temporary.is_some() || matches!(item.kind, SqlBoundItemKind::Opaque)
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(candidates, expected);
+}
+
+#[test]
+fn ddl_search_path_excludes_unreachable_qualified_dependencies() {
+    assert_candidates(
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-ddl-search-path.sql"
+        )),
+        &[
+            false, true, true, true, false, true, false, false, true, false, false,
+        ],
+    );
+}
+
+#[test]
+fn ddl_search_path_proof_restores_at_commit_and_rollback() {
+    assert_candidates(
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-ddl-search-path-local.sql"
+        )),
+        &[true, false, true, false],
+    );
+}
+
+#[test]
+fn ddl_search_path_does_not_guess_default_numeric_or_empty_values() {
+    let facts = extract_sql_statement_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-ddl-search-path-unknown.sql"
+    )));
+    assert!(!facts.parse_failed);
+    let candidates = facts
+        .bounds
+        .iter()
+        .map(|fact| {
+            let item = &fact.query.items[0];
+            item.possible_temporary.is_some() || matches!(item.kind, SqlBoundItemKind::Opaque)
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(candidates, [false, false, false, false, true, true]);
+}
+
+#[test]
+fn ddl_search_path_targets_do_not_filter_cascaded_graph_nodes() {
+    assert_candidates(
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-ddl-search-path-chain.sql"
+        )),
+        &[true, true, false, false],
+    );
+}

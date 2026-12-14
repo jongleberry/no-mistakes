@@ -1,7 +1,7 @@
 use super::groups::Groups;
-use super::messages::{append_domain_over, finding, message};
-use crate::codebase::postgres::{SqlBoundFact, SqlBoundKind, SqlStatementFileFacts};
+use crate::codebase::postgres::{SqlBoundFact, SqlStatementFileFacts};
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
+use no_mistakes_postgres_rules::bounded_statements::messages::{finding, offender_message};
 
 pub(super) struct Offenders<'a, 'src> {
     pub(super) output: &'a mut PostgresFindings,
@@ -47,23 +47,7 @@ pub(super) fn offenders(input: Offenders<'_, '_>) {
                 offender.line
             })
             .max(1);
-        let mut text = match bound.body.as_deref() {
-            Some(body) => super::super::bodies::message(body, &offender.table),
-            None if offender.complete_set_input => format!(
-                "{} can read unbounded rows from {}; bound the input with a row cap or a primary or unique key",
-                if bound.kind == SqlBoundKind::Delete { "DELETE" } else { "UPDATE" },
-                offender.table
-            ),
-            None => {
-                let kind = if bound.target.is_none() {
-                    SqlBoundKind::Select
-                } else {
-                    bound.kind
-                };
-                message(kind, &offender.table, &offender.object)
-            }
-        };
-        append_domain_over(&mut text, offender.domain_over, domain_rows);
+        let text = offender_message(bound, &offender, domain_rows);
         let site = facts
             .variant_locations
             .as_ref()

@@ -208,13 +208,21 @@ checks:
       include:
         - "crates/no-mistakes-postgres-rules/**"
         - "fixtures/performance/postgres-bounds/**"
+        - "fixtures/postgres-facts/source/ddl-compat/**"
+        - "test-cases/rules/postgres-bounded-statements/domain-rows/**"
+        - "test-cases/rules/postgres-bounded-statements/domain-rows-alias/**"
+        - "test-cases/rules/postgres-bounded-statements/domain-rows-alias-shapes/**"
+        - "test-cases/rules/postgres-bounded-statements/domain-rows-tail/**"
         - "test-cases/rules/postgres-bounded-statements/fixture/catalog/**"
+        - test-cases/rules/postgres-bounded-statements/fixture/catalog-resolution/sql/builtin-verdict.sql
         - "test-cases/rules/postgres-bounded-statements/fixture/column-bound-regions/{star,orders-count,count-id,blank}.yml"
         - "test-cases/rules/postgres-bounded-statements/fixture/column-policy/sql/{column-bounds*,recursive-depth*}.sql"
         - test-cases/rules/postgres-bounded-statements/fixture/column-policy/schema-column-bounds.json
         - "test-cases/rules/postgres-bounded-statements/domain-rows-{precedence,redundant-allow}/**"
         - test-cases/rules/postgres-bounded-statements/fixture/schema.json
+        - test-cases/rules/postgres-bounded-statements/fixture/schema-qualified.json
         - test-cases/rules/postgres-bounded-statements/fixture/finite-builtin-scalar-types.json
+        - "test-cases/rules/postgres-bounded-statements/fixture/sql/**"
         - "test-cases/rules/postgres-bounded-statements/fixture/view-key-evidence/**"
         - "test-cases/rules/postgres-bounded-statements/fixture/view-key-regions/**"
         - "test-cases/rules/postgres-bounded-statements/issue-3114-{coverage,exact}/fixture/**"

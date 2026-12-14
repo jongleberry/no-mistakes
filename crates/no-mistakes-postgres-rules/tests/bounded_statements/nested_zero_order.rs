@@ -1,0 +1,14 @@
+use super::extract_sql_statement_facts;
+
+#[test]
+fn nested_zero_caps_survive_outer_order_expansion() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/nested-zero-order.sql"
+    ));
+    let parsed = no_mistakes_postgres_engine::parse_postgres_sql(sql).unwrap();
+    assert_eq!(parsed.len(), 8);
+    let facts = extract_sql_statement_facts(sql);
+    assert!(!facts.parse_failed);
+    assert_eq!(facts.bounds.len(), 8);
+}

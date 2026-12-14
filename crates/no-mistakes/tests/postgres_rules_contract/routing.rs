@@ -39,6 +39,9 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     for file in [
         "crates/no-mistakes-postgres-rules/src/array_columns/scan.rs",
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
+        "crates/no-mistakes-postgres-rules/src/bounded_statements/messages.rs",
+        "crates/no-mistakes-postgres-rules/src/bounded_statements/options.rs",
+        "crates/no-mistakes-postgres-rules/src/bounded_statements/verdict.rs",
         "crates/no-mistakes-postgres-rules/src/column_check_constraints/proof.rs",
         "crates/no-mistakes-postgres-rules/src/column_naming/scan.rs",
         "crates/no-mistakes-postgres-rules/src/column_requires_trigger/scan.rs",
@@ -121,6 +124,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         vec!["rust-postgres-rules-contract"]
     );
     for file in [
+        "crates/no-mistakes/src/codebase/rules/postgres_bounded_statements.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs",
@@ -165,6 +169,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "test-cases/rules/postgres-bounded-statements/issue-3151/fixture/schema.json",
         "test-cases/rules/postgres-bounded-statements/domain-rows-precedence/sql/lookups.sql",
         "test-cases/rules/postgres-bounded-statements/fixture/column-policy/sql/column-bounds.sql",
+        "test-cases/rules/postgres-bounded-statements/fixture/sql/boolean-keys.sql",
         "test-cases/rules/postgres-bounded-statements/fixture/view-key-evidence/open.sql",
         "fixtures/postgres/identifier-length/max-bytes.sql",
         "fixtures/postgres/key-column-types/catalogs/missing-primary-index.json",

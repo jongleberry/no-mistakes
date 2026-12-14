@@ -3,10 +3,10 @@ use super::super::evaluate::{judgment_with_views, variant_judgment_with_views, J
 use super::super::view_bounds::ViewBounds;
 use super::super::CompiledOptions;
 use super::groups::Groups;
-use super::messages::finding;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{SchemaCatalog, SqlBoundFact, SqlStatementFileFacts};
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
+use no_mistakes_postgres_rules::bounded_statements::messages::finding;
 use std::collections::HashSet;
 
 #[path = "judge_declared.rs"]

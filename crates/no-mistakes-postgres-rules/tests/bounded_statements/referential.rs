@@ -1,0 +1,25 @@
+use super::fixture_root;
+use no_mistakes_postgres_engine::extract_sql_statement_facts;
+
+#[test]
+fn referential_actions_do_not_expand_the_direct_statement_scope() {
+    let root = fixture_root();
+    let catalog = super::load_catalog(&root.join("referential-actions.json"));
+    for (table, parent, action) in [
+        ("orders", "accounts", "cascade"),
+        ("order_lines", "orders", "cascade"),
+        ("profiles", "accounts", "set null"),
+        ("labels", "accounts", "no action"),
+        ("restrictions", "accounts", "restrict"),
+    ] {
+        let key = &catalog.table(table).unwrap().foreign_keys[0];
+        assert_eq!(key.referenced_table, parent);
+        assert_eq!(key.on_delete, action);
+        assert_eq!(key.on_update, action);
+    }
+    let sql = std::fs::read_to_string(root.join("sql/referential-actions.sql")).unwrap();
+    let facts = extract_sql_statement_facts(&sql);
+    // Parent pins stay bounded even with CASCADE, SET NULL, NO ACTION, RESTRICT and a
+    // two-level cascade in the catalog. This deliberately judges explicit rows.
+    assert_eq!(facts.bounds.len(), 4);
+}

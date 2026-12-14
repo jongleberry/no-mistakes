@@ -3,7 +3,12 @@ mod arrays;
 pub mod column_bounds;
 pub mod complete_sets;
 pub mod evaluate;
+pub mod messages;
+pub mod options;
+pub mod verdict;
 pub mod view_bounds;
+
+pub use options::{compile_options, BodyPolicy, CompiledOptions, RuleOptions};
 
 use no_mistakes_postgres_engine::{CatalogView, PostgresParseError, SchemaCatalog, SqlSelectFact};
 

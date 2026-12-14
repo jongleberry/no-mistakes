@@ -1,25 +1,24 @@
-use crate::codebase::postgres::{
-    AllowEntry, AllowList, EmbeddedSqlOptions, PostgresSchemaOptions, SqlBoundKind,
-};
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
+use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod bodies;
-mod declared;
-pub(in crate::codebase) use bodies::{body_advice_requested, body_bounds_requested};
 mod column_bound_advice;
+mod declared;
+mod redundant_allow;
+mod scan;
+
+pub(in crate::codebase) use bodies::{body_advice_requested, body_bounds_requested};
 use no_mistakes_postgres_rules::bounded_statements::{
     column_bounds, complete_sets, evaluate, view_bounds,
 };
-mod redundant_allow;
-mod scan;
-use std::collections::BTreeMap;
-use view_bounds::ViewBoundMode;
 
+pub(crate) use no_mistakes_postgres_rules::bounded_statements::CompiledOptions;
 pub use no_mistakes_postgres_rules::bounded_statements::RULE_ID;
+pub(in crate::codebase::rules) use no_mistakes_postgres_rules::bounded_statements::{
+    compile_options, RuleOptions as Options,
+};
 
 pub(in crate::codebase) fn application_advice_requested(options: &serde_yaml::Value) -> bool {
     body_advice_requested(options)
@@ -27,49 +26,6 @@ pub(in crate::codebase) fn application_advice_requested(options: &serde_yaml::Va
             .get("reportUnverifiedColumnBounds")
             .and_then(serde_yaml::Value::as_bool)
             == Some(true)
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    include: Vec<String>,
-    exclude: Vec<String>,
-    sql_include: Vec<String>,
-    import_specifier: String,
-    executor_names: Vec<String>,
-    extra_executor_names: Option<Vec<String>>,
-    exclude_executor_names: Vec<String>,
-    executor_factory_names: Vec<String>,
-    executor_type_names: Vec<String>,
-    trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    raw_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    sql_identifier_assertions: Vec<crate::codebase::postgres::SqlIdentifierAssertion>,
-    unanalyzable_sql: String,
-    schema_catalog_path: String,
-    statements: Option<Vec<String>>,
-    allow: Vec<AllowEntry>,
-    view_bounds: BTreeMap<String, ViewBoundMode>,
-    column_bounds: BTreeMap<String, column_bounds::ColumnBound>,
-    report_unverified_column_bounds: bool,
-    complete_set_writes: BTreeMap<String, String>,
-    materialized_bodies: bodies::Policy,
-    max_domain_rows: Option<u64>,
-}
-
-pub(crate) struct CompiledOptions {
-    schema: PostgresSchemaOptions,
-    embedded: EmbeddedSqlOptions,
-    fail_unanalyzable: bool,
-    advise_unanalyzable: bool,
-    schema_catalog_path: String,
-    statements: Vec<SqlBoundKind>,
-    allow: AllowList,
-    view_bounds: BTreeMap<String, ViewBoundMode>,
-    column_bounds: BTreeMap<String, column_bounds::ColumnBound>,
-    report_unverified_column_bounds: bool,
-    complete_set_writes: BTreeMap<String, String>,
-    materialized_bodies: bodies::Policy,
-    max_domain_rows: Option<u64>,
 }
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
@@ -98,66 +54,8 @@ pub(crate) fn check_with_files_sources_and_facts(
     )
 }
 
-pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    Ok(CompiledOptions {
-        schema: PostgresSchemaOptions {
-            sql_include: opts.sql_include.clone(),
-        },
-        embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
-            .with_extra_executor_names(opts.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&opts.exclude_executor_names)
-            .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
-            .with_trusted_sql_tags(&opts.trusted_sql_tags)
-            .with_sql_identifier_assertions(&opts.sql_identifier_assertions)
-            .with_raw_sql_tags(&opts.raw_sql_tags),
-        fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
-            RULE_ID,
-            &opts.unanalyzable_sql,
-        )?,
-        advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
-        schema_catalog_path: opts.schema_catalog_path.clone(),
-        statements: statement_kinds(opts.statements.as_deref())?,
-        allow: AllowList::compile(RULE_ID, opts.allow.clone())?,
-        view_bounds: opts.view_bounds.clone(),
-        column_bounds: opts.column_bounds.clone(),
-        report_unverified_column_bounds: opts.report_unverified_column_bounds,
-        complete_set_writes: opts.complete_set_writes.clone(),
-        materialized_bodies: opts.materialized_bodies,
-        max_domain_rows: opts.max_domain_rows,
-    })
-}
-
-fn statement_kinds(configured: Option<&[String]>) -> Result<Vec<SqlBoundKind>> {
-    let Some(configured) = configured else {
-        return Ok(vec![
-            SqlBoundKind::Select,
-            SqlBoundKind::Update,
-            SqlBoundKind::Delete,
-        ]);
-    };
-    if configured.is_empty() {
-        bail!("{RULE_ID} option statements: must name at least one of select, update, delete");
-    }
-    let mut kinds = Vec::new();
-    for name in configured {
-        let kind = match name.trim().to_ascii_lowercase().as_str() {
-            "select" => SqlBoundKind::Select,
-            "update" => SqlBoundKind::Update,
-            "delete" => SqlBoundKind::Delete,
-            _ => bail!("{RULE_ID} option statements: unknown statement {name}; use select, update or delete"),
-        };
-        if kinds.contains(&kind) {
-            bail!("{RULE_ID} option statements: duplicate entry {name}");
-        }
-        kinds.push(kind);
-    }
-    Ok(kinds)
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod catalog_scalar_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod options_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 

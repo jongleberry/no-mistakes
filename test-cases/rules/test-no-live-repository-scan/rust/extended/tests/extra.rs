@@ -49,8 +49,23 @@ mod extra_cases {
             .args(["check", "--root", "."]);
         let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .current_dir(repo_root())
+            .args(["check", "--root=."]);
+        let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(repo_root())
+            .args(["check", "--root=./fixtures/sample/../.."]);
+        let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(repo_root())
             .args(["check", "--root"])
             .arg(&p);
+        let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(repo_root())
+            .args(["check", "--root", "./fixtures/sample"]);
+        let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(repo_root())
+            .args(["check", "--root=./fixtures/sample"]);
+        let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(repo_root())
+            .args(["check", "--root", "/tmp/fixture"]);
     }
 
     struct WalkDir;

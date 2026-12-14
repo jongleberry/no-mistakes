@@ -2,24 +2,36 @@ use super::super::config::AnalyzerCommand;
 use syn::punctuated::Punctuated;
 use syn::{Expr, ExprCall, ExprMethodCall, Lit, Token};
 
+pub(super) enum RootArg {
+    Unset,
+    NonLive,
+    Literal(String),
+}
+
 pub(super) struct CommandTrack {
     pub(super) name: String,
     pub(super) args: Vec<String>,
     pub(super) live_origins: Vec<(usize, &'static str)>,
     pub(super) cwd_live_origin: Option<(usize, &'static str)>,
     pub(super) expect_root_value: bool,
-    pub(super) explicit_non_live_root: bool,
+    pub(super) root_arg: RootArg,
 }
 
 pub(super) fn matched_analyzer<'a>(
     track: &CommandTrack,
     analyzers: &'a [AnalyzerCommand],
+    fixture_dirs: &[&str],
 ) -> Option<(&'a AnalyzerCommand, usize, &'static str)> {
+    let explicit_non_live = match &track.root_arg {
+        RootArg::Unset => false,
+        RootArg::NonLive => true,
+        RootArg::Literal(val) => super::eval::is_non_live_root_literal(val, fixture_dirs),
+    };
     let (line, origin) = track
         .live_origins
         .first()
         .copied()
-        .or_else(|| (!track.explicit_non_live_root).then_some(track.cwd_live_origin).flatten())?;
+        .or_else(|| (!explicit_non_live).then_some(track.cwd_live_origin).flatten())?;
     let analyzer = analyzers.iter().find(|analyzer| {
         analyzer.command == track.name
             && track.args.len() >= analyzer.args.len()
@@ -43,7 +55,7 @@ pub(super) fn extract_chain(
             live_origins: Vec::new(),
             cwd_live_origin: None,
             expect_root_value: false,
-            explicit_non_live_root: false,
+            root_arg: RootArg::Unset,
         }),
         Expr::MethodCall(call) => extract_chain_method(call, find_live),
         _ => None,
@@ -115,31 +127,19 @@ fn record_single_arg(
     if let Some(hit) = live {
         track.live_origins.push(hit);
     }
+    let root = |kind| if live.is_none() { kind } else { RootArg::Unset };
     if let Some(s) = literal_str(arg) {
-        if track.expect_root_value {
-            track.explicit_non_live_root |= live.is_none() && !literal_stays_cwd(&s);
-            track.expect_root_value = false;
+        if std::mem::take(&mut track.expect_root_value) {
+            track.root_arg = root(RootArg::Literal(s.clone()));
         } else if s == "--root" {
             track.expect_root_value = true;
         } else if let Some(val) = s.strip_prefix("--root=") {
-            track.explicit_non_live_root |= live.is_none() && !literal_stays_cwd(val);
+            track.root_arg = root(RootArg::Literal(val.to_string()));
         }
         track.args.push(s);
-    } else if track.expect_root_value {
-        track.explicit_non_live_root |= live.is_none();
-        track.expect_root_value = false;
+    } else if std::mem::take(&mut track.expect_root_value) {
+        track.root_arg = root(RootArg::NonLive);
     }
-}
-
-fn literal_stays_cwd(value: &str) -> bool {
-    let trimmed = value.trim_end_matches(['/', '\\']);
-    trimmed.is_empty()
-        || trimmed == "."
-        || trimmed == ".."
-        || trimmed.starts_with("./")
-        || trimmed.starts_with(".\\")
-        || trimmed.starts_with("../")
-        || trimmed.starts_with("..\\")
 }
 
 fn command_new_name(call: &ExprCall) -> Option<String> {

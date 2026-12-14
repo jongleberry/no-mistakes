@@ -107,7 +107,10 @@ fn expr_names_fixture(expr: &Expr, fixture_dirs: &[&str]) -> bool {
     let Lit::Str(s) = &lit.lit else {
         return false;
     };
-    let value = s.value();
+    path_str_names_fixture(&s.value(), fixture_dirs)
+}
+
+pub(super) fn path_str_names_fixture(value: &str, fixture_dirs: &[&str]) -> bool {
     let mut segments = Vec::new();
     for seg in value.split(['/', '\\']) {
         match seg {
@@ -119,4 +122,8 @@ fn expr_names_fixture(expr: &Expr, fixture_dirs: &[&str]) -> bool {
         }
     }
     segments.into_iter().any(|seg| fixture_dirs.contains(&seg))
+}
+
+pub(super) fn is_non_live_root_literal(value: &str, fixture_dirs: &[&str]) -> bool {
+    std::path::Path::new(value).is_absolute() || path_str_names_fixture(value, fixture_dirs)
 }

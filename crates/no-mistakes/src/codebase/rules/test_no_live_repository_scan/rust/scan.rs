@@ -62,7 +62,9 @@ impl Scanner<'_> {
     }
 
     fn emit_analyzer(&mut self, track: &CommandTrack) {
-        if let Some((a, line, origin)) = matched_analyzer(track, &self.options.analyzers) {
+        if let Some((a, line, origin)) =
+            matched_analyzer(track, &self.options.analyzers, self.file_env.fixture_dirs)
+        {
             let cmd = &a.command;
             self.emit(line, format!("analyzer:{cmd}"), origin, &format!("subprocess analyzer `{cmd}`"));
         }

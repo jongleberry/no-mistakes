@@ -2,11 +2,13 @@ use super::{
     expression_options, import_bindings, objects, shared, top_level_function_bodies, Ctx,
     ImportBinding, Options,
 };
+use crate::codebase::playwright_hooks::UnresolvedPlaywrightCause;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::runner_config::{read_request_source, with_program};
 use anyhow::Result;
 use deadline_projection::spread_project_options;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program, Statement};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
+use oxc_span::GetSpan;
 use std::path::Path;
 
 mod calls;
@@ -15,32 +17,60 @@ mod deadline_projection;
 mod exports;
 mod members;
 pub(super) use exports::{imported_reexport, named_export_object, shadows_star, sourced_reexport};
+pub(super) use members::namespace_member_project_options;
+
+pub(super) fn root_project_options(
+    object: &ObjectExpression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Vec<Options>> {
+    project_options_with_site(object, ctx, true)
+}
 
 pub(super) fn project_options(
     object: &ObjectExpression<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
+    project_options_with_site(object, ctx, false)
+}
+
+fn project_options_with_site(
+    object: &ObjectExpression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+    record_site: bool,
+) -> Result<Vec<Options>> {
     // Skip superseded declarations, retaining uncertainty from later opaque keys.
     let mut selection = super::entries::Selection::default();
+    let line = |span: oxc_span::Span| super::super::projects::source_line(ctx.source, span.start);
     for property in object.properties.iter().rev() {
-        let projects = match property {
+        let (projects, site) = match property {
             ObjectPropertyKind::ObjectProperty(p) => {
                 match crate::ast::property_key_name(&p.key).as_deref() {
-                    Some("projects") => Some(expression_options(&p.value, ctx)?),
-                    None if p.key.is_computed() => None,
+                    Some("projects") => (Some(expression_options(&p.value, ctx)?), None),
+                    None if p.key.is_computed() => (
+                        None,
+                        record_site
+                            .then(|| (line(p.span()), UnresolvedPlaywrightCause::ComputedKey)),
+                    ),
                     _ => continue,
                 }
             }
             ObjectPropertyKind::MethodProperty(p) => {
                 match crate::ast::property_key_name(&p.key).as_deref() {
-                    Some("projects") => Some(Vec::new()),
-                    None if p.key.is_computed() => None,
+                    Some("projects") => (Some(Vec::new()), None),
+                    None if p.key.is_computed() => (
+                        None,
+                        record_site
+                            .then(|| (line(p.span()), UnresolvedPlaywrightCause::ComputedKey)),
+                    ),
                     _ => continue,
                 }
             }
-            ObjectPropertyKind::SpreadProperty(p) => spread_project_options(&p.argument, ctx)?,
+            ObjectPropertyKind::SpreadProperty(p) => (
+                spread_project_options(&p.argument, ctx)?,
+                record_site.then(|| (line(p.span()), UnresolvedPlaywrightCause::SpreadOverride)),
+            ),
         };
-        if selection.accept(projects) {
+        if selection.accept(projects, site) {
             break;
         }
     }
@@ -85,36 +115,6 @@ fn spread_project_options_inner(
         }
         _ => Ok(None),
     }
-}
-
-pub(super) fn namespace_member_project_options<T: members::Profile>(
-    member: &oxc_ast::ast::StaticMemberExpression<'_>,
-    ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<T>> {
-    let Expression::Identifier(object) = &member.object else {
-        return Ok(None);
-    };
-    let Some(import) = ctx.imports.get(object.name.as_str()).cloned() else {
-        return members::local_member_project_options(
-            object.name.as_str(),
-            member.property.name.as_str(),
-            ctx,
-        );
-    };
-    if import.imported != "*" {
-        return members::imported_member_project_options(
-            &import,
-            member.property.name.as_str(),
-            ctx.path,
-            ctx,
-        )
-        .map(Option::flatten);
-    }
-    let binding = ImportBinding {
-        source: import.source,
-        imported: member.property.name.to_string(),
-    };
-    T::namespace(&binding, ctx)
 }
 
 fn imported_project_options(
@@ -164,17 +164,7 @@ fn exported_project_options(
         if shadows_star(program, exported) {
             return Ok(None);
         }
-        for statement in &program.body {
-            let Statement::ExportAllDeclaration(export) = statement else {
-                continue;
-            };
-            if export.export_kind.is_type() || export.exported.is_some() {
-                continue;
-            }
-            let binding = ImportBinding {
-                source: crate::ast::js_literal(&export.source).into_owned(),
-                imported: exported.to_string(),
-            };
+        for binding in exports::star_reexport_bindings(program, exported) {
             if let Some(result) = imported_project_options(&binding, path, parent)? {
                 return Ok(Some(result));
             }

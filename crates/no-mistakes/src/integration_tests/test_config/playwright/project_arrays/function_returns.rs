@@ -129,7 +129,7 @@ pub(super) fn returned_projects(
             .is_some_and(|option| matches!(option.list_entry, super::Entry::Absent));
         if has_unsafe_effect || (has_safe_logging && (absent || !fresh)) {
             options.push(Options {
-                list_entry: super::Entry::Unresolved,
+                list_entry: super::Entry::Unresolved(None),
                 ..Default::default()
             });
         }

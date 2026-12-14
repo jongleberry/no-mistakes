@@ -1,5 +1,6 @@
 use super::{FileAnalysis, PreparedIntegrationRunnerConfigs, RunnerConfigFactPlan};
 use crate::ast::ParsedProgramCache;
+use crate::codebase::playwright_hooks::UnresolvedPlaywrightProject;
 use anyhow::Result;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -9,7 +10,10 @@ struct AnalysisCollector {
     analyses: BTreeMap<PathBuf, FileAnalysis>,
 }
 
+mod playwright_projects;
 mod vitest_json;
+pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
+pub(crate) use playwright_projects::take_unresolved_projects;
 pub(crate) use vitest_json::take_unresolved_vitest_projects;
 pub(in crate::integration_tests) use vitest_json::{
     record_plain_config, record_unresolved_vitest_projects,
@@ -17,7 +21,7 @@ pub(in crate::integration_tests) use vitest_json::{
 
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,
-    unresolved_projects: BTreeMap<PathBuf, u32>,
+    unresolved_projects: BTreeMap<PathBuf, UnresolvedPlaywrightProject>,
     unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
     programs: ParsedProgramCache,
     fact_plan: Option<RunnerConfigFactPlan>,
@@ -80,32 +84,16 @@ impl RequestCache {
         }
         self.helper_facts
     }
+
+    fn record_unresolved(&mut self, entry: UnresolvedPlaywrightProject) {
+        self.unresolved_projects.insert(entry.path.clone(), entry);
+    }
 }
 
 thread_local! {
     static ANALYSIS_COLLECTORS: RefCell<Vec<AnalysisCollector>> =
         const { RefCell::new(Vec::new()) };
     static REQUEST_CACHES: RefCell<Vec<RequestCache>> = const { RefCell::new(Vec::new()) };
-}
-
-pub(crate) fn take_unresolved_projects() -> Vec<(PathBuf, u32)> {
-    REQUEST_CACHES.with(|caches| {
-        let mut caches = caches.borrow_mut();
-        let cache = caches
-            .last_mut()
-            .expect("runner discovery owns a request cache");
-        std::mem::take(&mut cache.unresolved_projects)
-            .into_iter()
-            .collect()
-    })
-}
-
-pub(in crate::integration_tests) fn record_unresolved_projects(path: &Path, line: u32) {
-    REQUEST_CACHES.with(|caches| {
-        if let Some(cache) = caches.borrow_mut().last_mut() {
-            cache.unresolved_projects.insert(path.to_owned(), line);
-        }
-    });
 }
 
 mod source;

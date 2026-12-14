@@ -167,7 +167,9 @@ impl PreparedTestPlanRequest {
         self.graph_builds.load(Ordering::Relaxed)
     }
 
-    pub(in crate::tests) fn unresolved_playwright_projects(&self) -> Vec<(PathBuf, u32)> {
+    pub(in crate::tests) fn unresolved_playwright_projects(
+        &self,
+    ) -> Vec<no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject> {
         if self.graph_is_initialized() {
             self.prepared_graph_config.unresolved_projects()
         } else {

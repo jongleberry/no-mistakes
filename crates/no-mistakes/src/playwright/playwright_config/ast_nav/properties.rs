@@ -1,31 +1,12 @@
-use super::elements::{array_element_object, element_identifier_name};
-use crate::ast::js_literal;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKey};
+use super::elements::{
+    array_element_object, element_identifier_name, override_cause_at, property_expression,
+};
+use crate::codebase::playwright_hooks::UnresolvedPlaywrightCause;
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 
-pub fn property_expression<'a>(
-    object: &'a ObjectExpression<'a>,
-    name: &str,
-) -> Option<&'a Expression<'a>> {
-    for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            continue;
-        };
-        if property.key.is_computed() {
-            continue;
-        }
-        if property_key_name(&property.key).as_deref() == Some(name) {
-            return Some(&property.value);
-        }
-    }
-    None
-}
-
-fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {
-    match key {
-        PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.to_string()),
-        PropertyKey::StaticStringLiteral(literal) => Some(js_literal(literal).into_owned()),
-        _ => None,
-    }
+pub(crate) enum ProjectsLookup<'a> {
+    Binding(&'a str),
+    Override(u32, UnresolvedPlaywrightCause),
 }
 
 // An empty list inherits root options. Keep unknown entries so partial callers
@@ -34,7 +15,10 @@ pub fn project_objects<'a>(
     root: &'a ObjectExpression<'a>,
     bindings: &std::collections::BTreeMap<String, &'a Expression<'a>>,
     graph: bool,
-) -> (Vec<Option<&'a ObjectExpression<'a>>>, Option<&'a str>) {
+) -> (
+    Vec<Option<&'a ObjectExpression<'a>>>,
+    Option<ProjectsLookup<'a>>,
+) {
     let mut unresolved = None;
     let (value, inherited) = match lookup_skipping(
         root,
@@ -45,13 +29,20 @@ pub fn project_objects<'a>(
     ) {
         Property::Value(p, inherited) => (&p.value, inherited),
         Property::Absent => return (Vec::new(), None),
-        Property::Unknown(_) | Property::Accessor(_) => return (vec![None], unresolved),
+        Property::Accessor(_) => return (vec![None], unresolved.map(ProjectsLookup::Binding)),
+        Property::Unknown(span) => {
+            let info = unresolved.map(ProjectsLookup::Binding).or_else(|| {
+                override_cause_at(root, property_expression(root, "projects"), span)
+                    .map(|(offset, cause)| ProjectsLookup::Override(offset, cause))
+            });
+            return (vec![None], info);
+        }
     };
     let Expression::ArrayExpression(array) = value.get_inner_expression() else {
         if let Expression::Identifier(id) = value.get_inner_expression() {
             unresolved = Some(id.name.as_str());
         }
-        return (vec![None], unresolved);
+        return (vec![None], unresolved.map(ProjectsLookup::Binding));
     };
     let objects = array
         .elements
@@ -72,7 +63,7 @@ pub fn project_objects<'a>(
             Some(object)
         })
         .collect();
-    (objects, unresolved)
+    (objects, unresolved.map(ProjectsLookup::Binding))
 }
 
 pub enum Property<'a> {

@@ -387,3 +387,31 @@ fn array_spread_copy_push_keeps_inline_array_advice() {
         "{error}"
     );
 }
+
+#[test]
+fn trailing_overrides_point_to_static_rewrite() {
+    for (variant, expected_line, expected_snippet) in [
+        ("conditional-testdir", 3, "spread after projects"),
+        ("computed-key", 4, "computed key after projects"),
+    ] {
+        let source = fixture_source(&[
+            "codebase-analysis",
+            "playwright-override-diagnostics",
+            variant,
+            "playwright.config.ts",
+        ]);
+        let error = parse(&source, Path::new("/repo")).err().expect(variant);
+        let unresolved = error
+            .downcast_ref::<super::super::UnresolvedProjects>()
+            .unwrap();
+        assert_eq!(unresolved.1, expected_line, "{variant}: {error}");
+        assert!(
+            error.to_string().contains(expected_snippet),
+            "{variant}: {error}"
+        );
+        assert!(
+            !error.to_string().contains("inline array"),
+            "{variant}: {error}"
+        );
+    }
+}

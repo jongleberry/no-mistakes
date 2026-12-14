@@ -497,3 +497,4 @@ fn run_all_uses_discovered_config_paths_for_globs() {
     }
 }
 include!("cli_test_plan_playwright_route_scope/root_order.rs");
+include!("cli_test_plan_playwright_route_scope/override_diagnostics.rs");

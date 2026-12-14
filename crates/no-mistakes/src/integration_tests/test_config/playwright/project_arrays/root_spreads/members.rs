@@ -31,6 +31,38 @@ impl Profile for Vec<Options> {
     }
 }
 
+pub(in super::super) fn namespace_member_project_options<T: Profile>(
+    member: &oxc_ast::ast::StaticMemberExpression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Option<T>> {
+    let oxc_ast::ast::Expression::Identifier(object) = &member.object else {
+        return Ok(None);
+    };
+    let Some(import) = ctx.imports.get(object.name.as_str()).cloned() else {
+        return local_member_project_options(
+            object.name.as_str(),
+            member.property.name.as_str(),
+            ctx,
+        );
+    };
+    if import.imported != "*" {
+        return imported_member_project_options(
+            &import,
+            member.property.name.as_str(),
+            ctx.path,
+            ctx,
+        )
+        .map(Option::flatten);
+    }
+    T::namespace(
+        &ImportBinding {
+            source: import.source,
+            imported: member.property.name.to_string(),
+        },
+        ctx,
+    )
+}
+
 pub(super) fn local_member_project_options<T: Profile>(
     object: &str,
     member: &str,

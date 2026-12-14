@@ -65,5 +65,14 @@ fn playwright_imported_default_records_the_selection_failure() {
         .unwrap();
         take_unresolved_projects()
     });
-    assert_eq!(issues, [(path, 2)]);
+    assert_eq!(
+        issues,
+        [
+            crate::codebase::playwright_hooks::UnresolvedPlaywrightProject {
+                path,
+                line: 2,
+                cause: crate::codebase::playwright_hooks::UnresolvedPlaywrightCause::Import,
+            }
+        ]
+    );
 }

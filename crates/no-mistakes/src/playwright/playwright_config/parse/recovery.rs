@@ -65,7 +65,7 @@ pub(super) fn apply_or_recover(
     else {
         return Ok(());
     };
-    let (recovered, complete) = graph.resolve(
+    let resolved = graph.resolve(
         target.program,
         target.root_object,
         target.source,
@@ -75,29 +75,41 @@ pub(super) fn apply_or_recover(
     )?;
     if discovery_unresolved {
         apply(
+            target.path,
             target.config_dir,
             root_options,
             projects,
             failures,
-            recovered,
-            complete,
+            resolved.projects,
+            resolved.unresolved,
         )?;
     } else {
-        apply_browser_settings(projects, &recovered);
+        super::entries::apply_browser_settings(projects, &resolved.projects);
     }
     Ok(())
 }
 
 pub(super) fn apply(
+    path: &Path,
     config_dir: &Path,
     root_options: &ParsedOptions,
     projects: &mut Vec<TestProject>,
     failures: &mut ProjectFailures,
     recovered: Vec<TestProject>,
-    complete: bool,
+    unresolved: Option<(
+        u32,
+        crate::codebase::playwright_hooks::UnresolvedPlaywrightCause,
+    )>,
 ) -> anyhow::Result<()> {
+    let complete = unresolved.is_none();
     if complete && (!recovered.is_empty() || !root_options.directory_unknown) {
         failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
+    } else if let Some((line, cause)) = unresolved {
+        failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
+        failures.push((
+            None,
+            UnresolvedProjects(path.to_owned(), line, cause.into()).into(),
+        ));
     }
     // Runner resolution visits the whole list in source order, including
     // literals. Matching by name and globs would collapse distinct regexes.
@@ -152,35 +164,12 @@ pub(super) fn missing_export(
 // Multiple opaque entries share one diagnostic for the project list.
 pub(super) fn record_missing(
     failures: &mut ProjectFailures,
-    error: impl FnOnce() -> UnresolvedProjects,
+    error: impl FnOnce() -> anyhow::Error,
 ) {
     if !failures
         .iter()
         .any(|(_, error)| error.is::<UnresolvedProjects>())
     {
-        failures.push((None, error().into()));
-    }
-}
-
-fn apply_browser_settings(projects: &mut [TestProject], recovered: &[TestProject]) {
-    for project in projects.iter_mut() {
-        let mut matches = recovered.iter().filter(|rec| {
-            rec.name == project.name
-                && rec.test_dir == project.test_dir
-                && rec.test_match == project.test_match
-                && rec.test_ignore == project.test_ignore
-        });
-        if let (Some(rec), None) = (matches.next(), matches.next()) {
-            copy_missing_browser_settings(project, rec);
-        }
-    }
-}
-
-fn copy_missing_browser_settings(project: &mut TestProject, rec: &TestProject) {
-    if project.base_url.is_none() {
-        project.base_url = rec.base_url.clone();
-    }
-    if project.test_id_attribute.is_none() {
-        project.test_id_attribute = rec.test_id_attribute.clone();
+        failures.push((None, error()));
     }
 }

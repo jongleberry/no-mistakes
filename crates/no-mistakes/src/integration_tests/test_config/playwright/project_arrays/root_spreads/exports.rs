@@ -31,6 +31,22 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn nam
     )
 }
 
+pub(super) fn star_reexport_bindings(program: &Program<'_>, exported: &str) -> Vec<ImportBinding> {
+    program
+        .body
+        .iter()
+        .filter_map(|statement| {
+            let oxc_ast::ast::Statement::ExportAllDeclaration(export) = statement else {
+                return None;
+            };
+            (!export.export_kind.is_type() && export.exported.is_none()).then(|| ImportBinding {
+                source: crate::ast::js_literal(&export.source).into_owned(),
+                imported: exported.to_string(),
+            })
+        })
+        .collect()
+}
+
 // An explicit runtime export shadows star exports even when the value is
 // unavailable after filtering writes. A star never supplies a default.
 pub(in super::super) fn shadows_star(program: &Program<'_>, name: &str) -> bool {

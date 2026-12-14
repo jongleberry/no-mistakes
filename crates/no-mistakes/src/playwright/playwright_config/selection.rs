@@ -1,3 +1,4 @@
+mod visible;
 use super::load::{resolved_config_path, select_loaded};
 use super::{parse, PlaywrightConfig, UnresolvedProjects};
 use crate::codebase::ts_source::SourceStore;
@@ -44,10 +45,13 @@ pub(crate) fn load(
                 continue;
             }
             if let Some(issues) = graph.and_then(|graph| graph.unresolved) {
-                issues
-                    .lock()
-                    .unwrap()
-                    .insert((entry.0.clone(), unresolved.1));
+                issues.lock().unwrap().insert(
+                    crate::codebase::playwright_hooks::UnresolvedPlaywrightProject {
+                        path: entry.0.clone(),
+                        line: unresolved.1,
+                        cause: unresolved.2.into(),
+                    },
+                );
                 continue;
             }
             return Err(error);
@@ -57,7 +61,6 @@ pub(crate) fn load(
     select_loaded(root, paths, selected, &loaded)
 }
 
-use crate::codebase::ts_resolver::VisiblePathLookup;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
 use std::sync::Arc;
 
@@ -66,6 +69,14 @@ pub(crate) struct GraphProjects<'a> {
     pub(crate) unresolved: Option<&'a crate::codebase::playwright_hooks::UnresolvedProjects>,
     tsconfig: &'a TsConfig,
     pub(crate) sources: Arc<SourceStore>,
+}
+
+pub(super) struct RecoveredProjects {
+    pub(super) projects: Vec<super::types::TestProject>,
+    pub(super) unresolved: Option<(
+        u32,
+        crate::codebase::playwright_hooks::UnresolvedPlaywrightCause,
+    )>,
 }
 
 impl<'a> GraphProjects<'a> {
@@ -86,7 +97,7 @@ impl<'a> GraphProjects<'a> {
         path: &Path,
         config_dir: &Path,
         root: &mut super::types::ParsedOptions,
-    ) -> Result<(Vec<super::types::TestProject>, bool)> {
+    ) -> Result<RecoveredProjects> {
         let scoped;
         let legacy;
         let resolver: &dyn crate::codebase::ts_resolver::ImportResolution =
@@ -106,20 +117,24 @@ impl<'a> GraphProjects<'a> {
             || uncertain_patterns
             || root.base_url.is_unknown()
             || root.test_id_attribute.is_unknown();
-        let (projects, mut complete, recovered_root) =
-            crate::integration_tests::runner_config::with_request_sources(
-                Arc::clone(&self.sources),
-                || {
-                    crate::integration_tests::graph_project_options(
-                        program,
-                        object,
-                        source,
-                        path,
-                        resolver,
-                        recover_root,
-                    )
-                },
-            )?;
+        let resolved_graph = crate::integration_tests::runner_config::with_request_sources(
+            Arc::clone(&self.sources),
+            || {
+                crate::integration_tests::graph_project_options(
+                    program,
+                    object,
+                    source,
+                    path,
+                    resolver,
+                    recover_root,
+                )
+            },
+        )?;
+        let (projects, mut unresolved, recovered_root) = (
+            resolved_graph.projects,
+            resolved_graph.unresolved,
+            resolved_graph.root,
+        );
         if let Some(resolved) = recovered_root {
             if root.directory_unknown {
                 root.directory_unknown = resolved.directory_unknown;
@@ -136,12 +151,13 @@ impl<'a> GraphProjects<'a> {
                 root.test_id_attribute = use_id.combine(resolved.test_id_attribute);
             }
         }
+        let mut any_unknown_dir = false;
         let projects = projects
             .into_iter()
             .filter(|project| {
                 let known = !project.directory_unknown
                     && (!root.directory_unknown || project.test_dir.is_some());
-                complete &= known;
+                any_unknown_dir |= !known;
                 known
             })
             .map(|project| {
@@ -160,27 +176,15 @@ impl<'a> GraphProjects<'a> {
                 Ok(merged)
             })
             .collect::<Result<Vec<_>>>()?;
-        Ok((projects, complete))
-    }
-}
-
-// Resolve imported lists against the same inventory that supplies their source.
-impl VisiblePathLookup for GraphProjects<'_> {
-    fn contains_visible(&self, path: &Path) -> bool {
-        self.sources.inventory().id_for_path(path).is_some()
-    }
-
-    fn visible_len(&self) -> usize {
-        self.sources.inventory().len()
-    }
-
-    fn visible_cache_key(&self) -> Vec<PathBuf> {
-        self.sources.inventory().paths().as_ref().clone()
-    }
-
-    fn visit_visible(&self, visit: &mut dyn FnMut(&Path)) {
-        for path in self.sources.inventory().paths().iter() {
-            visit(path);
+        if unresolved.is_none() && any_unknown_dir {
+            unresolved = Some((
+                super::ast_nav::projects_line(object, source),
+                crate::codebase::playwright_hooks::UnresolvedPlaywrightCause::Directory,
+            ));
         }
+        Ok(RecoveredProjects {
+            projects,
+            unresolved,
+        })
     }
 }

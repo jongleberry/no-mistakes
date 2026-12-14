@@ -1,7 +1,8 @@
 mod entries;
 mod recovery;
-use super::ast_nav::projects_line;
-use super::ast_nav::{default_export_object, project_objects, top_level_object_bindings};
+use super::ast_nav::{
+    default_export_object, project_objects, projects_line, top_level_object_bindings,
+};
 use super::merge::{merge_project, parse_options};
 use super::types::{ParsedOptions, PlaywrightConfig};
 use super::GraphProjects;
@@ -95,7 +96,7 @@ fn parse_program_partial(
         config.name = root_options.name;
         return Ok((config, Vec::new()));
     }
-    let (mut project_objects, unresolved_binding) =
+    let (mut project_objects, lookup_info) =
         project_objects(root_object, &bindings, graph.is_some());
     if graph.is_some() && super::ast_nav::may_override_selection(root_object) {
         // A spread or computed key can replace even a literal project list.
@@ -128,12 +129,14 @@ fn parse_program_partial(
             super::ast_nav::lookup(root_object, &bindings, "projects"),
             super::ast_nav::Property::Value(..)
         );
-    let missing_cause = || {
-        diagnostic::list_or_directory_cause(
+    let missing_error = || {
+        diagnostic::list_or_directory_error(
+            path,
             default_dir_unknown,
             root_object,
             &bindings,
-            unresolved_binding,
+            source,
+            lookup_info.as_ref(),
             &filter.invalidated,
         )
     };
@@ -146,7 +149,7 @@ fn parse_program_partial(
             bindings: &bindings,
             root_options: &root_options,
             root_unknown,
-            missing_cause: &missing_cause,
+            missing_error: &missing_error,
             opaque_name,
             graph: graph.is_some(),
             projects_line: line,

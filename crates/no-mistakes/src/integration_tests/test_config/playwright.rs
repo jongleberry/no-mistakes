@@ -1,5 +1,6 @@
 use super::shared;
 use crate::codebase::playwright_facts::test_patterns::Patterns;
+use crate::codebase::playwright_hooks::UnresolvedPlaywrightCause;
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::playwright::playwright_config::imported_default_line;
 use anyhow::Result;
@@ -11,25 +12,6 @@ mod project_arrays;
 mod projects;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
-
-const DEFAULT_TEST_MATCH: &[&str] = &[
-    "**/*.spec.ts",
-    "**/*.spec.tsx",
-    "**/*.spec.js",
-    "**/*.spec.jsx",
-    "**/*.spec.mts",
-    "**/*.spec.cts",
-    "**/*.spec.mjs",
-    "**/*.spec.cjs",
-    "**/*.test.ts",
-    "**/*.test.tsx",
-    "**/*.test.js",
-    "**/*.test.jsx",
-    "**/*.test.mts",
-    "**/*.test.cts",
-    "**/*.test.mjs",
-    "**/*.test.cjs",
-];
 
 pub(in crate::integration_tests) struct ParsedPlaywrightConfig {
     projects: Vec<PlaywrightProject>,
@@ -76,7 +58,11 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     let Some(root_object) = shared::default_export_object(program, &bindings) else {
         // A missing import is an unresolved selection, not a default project.
         if let Some(line) = imported_default_line(program, &bindings, source) {
-            crate::integration_tests::runner_config::record_unresolved_projects(path, line);
+            crate::integration_tests::runner_config::record_unresolved_projects(
+                path,
+                line,
+                UnresolvedPlaywrightCause::Import,
+            );
         }
         return Ok(ParsedPlaywrightConfig {
             projects: Vec::new(),
@@ -84,11 +70,10 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     let (root_options, unproved_binding) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let (project_options, complete) =
+    let (project_options, unresolved) =
         project_arrays::resolve(program, root_object, source, path, resolver)?;
-    if !complete {
-        let line = projects::project_line(root_object, source);
-        crate::integration_tests::runner_config::record_unresolved_projects(path, line);
+    if let Some((line, cause)) = unresolved {
+        crate::integration_tests::runner_config::record_unresolved_projects(path, line, cause);
     }
     if project_options.is_empty() {
         return Ok(ParsedPlaywrightConfig {
@@ -158,25 +143,15 @@ fn merge_project(config_dir: &Path, root: &Options, project: Option<Options>) ->
         test_match: project
             .test_match
             .or_else(|| root.test_match.clone())
-            .unwrap_or_else(default_test_match),
-        test_ignore: combine(root.test_ignore.clone(), project.test_ignore),
+            .unwrap_or_else(projects::default_test_match),
+        test_ignore: projects::combine(root.test_ignore.clone(), project.test_ignore),
     }
 }
 
-fn default_test_match() -> Patterns {
-    Patterns {
-        globs: DEFAULT_TEST_MATCH
-            .iter()
-            .map(|glob| glob.to_string())
-            .collect(),
-        ..Default::default()
-    }
-}
-
-fn combine(left: Option<Patterns>, right: Option<Patterns>) -> Patterns {
-    let mut values = left.unwrap_or_default();
-    values.extend(right.unwrap_or_default());
-    values
+pub(crate) struct GraphProjectOptions {
+    pub(crate) projects: Vec<Options>,
+    pub(crate) unresolved: Option<(u32, UnresolvedPlaywrightCause)>,
+    pub(crate) root: Option<Options>,
 }
 
 pub(crate) fn graph_project_options(
@@ -186,14 +161,19 @@ pub(crate) fn graph_project_options(
     path: &Path,
     resolver: &dyn ImportResolution,
     recover_root: bool,
-) -> Result<(Vec<Options>, bool, Option<Options>)> {
-    let (projects, complete) = project_arrays::resolve(program, object, source, path, resolver)?;
+) -> Result<GraphProjectOptions> {
+    let (projects, unresolved) = project_arrays::resolve(program, object, source, path, resolver)?;
     for project in projects.iter().filter(|p| !p.directory_unknown) {
         project.validate_directory()?;
     }
-    if !recover_root {
-        return Ok((projects, complete, None));
-    }
-    project_arrays::root_options_inner(program, object, source, path, resolver, true)
-        .map(|(root, _)| (projects, complete, Some(root)))
+    let root = if recover_root {
+        Some(project_arrays::root_options_inner(program, object, source, path, resolver, true)?.0)
+    } else {
+        None
+    };
+    Ok(GraphProjectOptions {
+        projects,
+        unresolved,
+        root,
+    })
 }

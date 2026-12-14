@@ -13,7 +13,7 @@ pub(super) struct ProjectLoopInputs<'a> {
     pub(super) bindings: &'a BTreeMap<String, &'a Expression<'a>>,
     pub(super) root_options: &'a ParsedOptions,
     pub(super) root_unknown: bool,
-    pub(super) missing_cause: &'a dyn Fn() -> Cause,
+    pub(super) missing_error: &'a dyn Fn() -> anyhow::Error,
     pub(super) opaque_name: bool,
     pub(super) graph: bool,
     pub(super) projects_line: u32,
@@ -29,13 +29,7 @@ pub(super) fn collect_project_entries(
         || inputs.root_options.test_id_attribute.is_unknown();
     for project_object in project_objects {
         let Some(project_object) = project_object else {
-            super::recovery::record_missing(&mut failures, || {
-                UnresolvedProjects(
-                    inputs.path.to_owned(),
-                    inputs.projects_line,
-                    (inputs.missing_cause)(),
-                )
-            });
+            super::recovery::record_missing(&mut failures, inputs.missing_error);
             continue;
         };
         let unknown_dir = || {
@@ -82,4 +76,27 @@ pub(super) fn collect_project_entries(
         }
     }
     (projects, failures, browser_unknown)
+}
+
+pub(super) fn apply_browser_settings(projects: &mut [TestProject], recovered: &[TestProject]) {
+    for project in projects.iter_mut() {
+        let mut matches = recovered.iter().filter(|rec| {
+            rec.name == project.name
+                && rec.test_dir == project.test_dir
+                && rec.test_match == project.test_match
+                && rec.test_ignore == project.test_ignore
+        });
+        if let (Some(rec), None) = (matches.next(), matches.next()) {
+            copy_missing_browser_settings(project, rec);
+        }
+    }
+}
+
+fn copy_missing_browser_settings(project: &mut TestProject, rec: &TestProject) {
+    if project.base_url.is_none() {
+        project.base_url = rec.base_url.clone();
+    }
+    if project.test_id_attribute.is_none() {
+        project.test_id_attribute = rec.test_id_attribute.clone();
+    }
 }

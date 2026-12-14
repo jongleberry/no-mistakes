@@ -30,33 +30,23 @@ pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
 }
 
 pub(super) fn diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
-    plan.warnings
-        .iter()
-        .filter(|warning| warning.r#type == WARNING_TYPE)
-        .map(|warning| {
-            format!(
-                "{}:{}: {}",
-                warning.file,
-                warning.line.unwrap_or(1),
-                warning.message
-            )
-        })
+    filter_diagnostics(plan, |w| w.r#type == WARNING_TYPE)
 }
 
 pub(super) fn stderr_diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
+    filter_diagnostics(plan, |w| {
+        w.r#type == WARNING_TYPE || w.r#type == "project-include-empty"
+    })
+}
+
+fn filter_diagnostics<'a>(
+    plan: &'a TestPlan,
+    keep: impl Fn(&Warning) -> bool + 'a,
+) -> impl Iterator<Item = String> + 'a {
     plan.warnings
         .iter()
-        .filter(|warning| {
-            warning.r#type == WARNING_TYPE || warning.r#type == "project-include-empty"
-        })
-        .map(|warning| {
-            format!(
-                "{}:{}: {}",
-                warning.file,
-                warning.line.unwrap_or(1),
-                warning.message
-            )
-        })
+        .filter(move |w| keep(w))
+        .map(|w| format!("{}:{}: {}", w.file, w.line.unwrap_or(1), w.message))
 }
 
 pub(super) fn apply(
@@ -103,12 +93,17 @@ pub(super) fn apply(
 
 pub(super) fn apply_project_warnings(
     root: &std::path::Path,
-    configs: &[(std::path::PathBuf, u32)],
+    configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
     plan: &mut TestPlan,
 ) {
-    apply_runner_project_warnings(
-        root, configs, "Playwright projects could not be resolved statically",
-        "Cannot determine all Playwright projects. Test selection may be incomplete. Use an inline array of project objects.", plan,
+    let entries = configs
+        .iter()
+        .map(|issue| (issue.path.as_path(), issue.line, issue.plan_message()));
+    push_runner_warnings(
+        root,
+        entries,
+        "Playwright projects could not be resolved statically",
+        plan,
     );
 }
 
@@ -117,20 +112,26 @@ pub(super) fn apply_vitest_project_warnings(
     configs: &[(std::path::PathBuf, u32)],
     plan: &mut TestPlan,
 ) {
-    apply_runner_project_warnings(
-        root, configs, "Vitest projects could not be resolved statically",
-        "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.", plan,
+    let message = "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.";
+    let entries = configs
+        .iter()
+        .map(|(path, line)| (path.as_path(), *line, message.to_string()));
+    push_runner_warnings(
+        root,
+        entries,
+        "Vitest projects could not be resolved statically",
+        plan,
     );
 }
 
-fn apply_runner_project_warnings(
+fn push_runner_warnings<'a>(
     root: &std::path::Path,
-    configs: &[(std::path::PathBuf, u32)],
+    entries: impl Iterator<Item = (&'a std::path::Path, u32, String)>,
     reason: &str,
-    message: &str,
     plan: &mut TestPlan,
 ) {
-    if configs.is_empty() {
+    let mut iter = entries.peekable();
+    if iter.peek().is_none() {
         return;
     }
     plan.fallback_triggered = true;
@@ -139,11 +140,11 @@ fn apply_runner_project_warnings(
         |previous| format!("{previous}; {reason}"),
     ));
     plan.warnings
-        .extend(configs.iter().map(|(path, line)| Warning {
+        .extend(iter.map(|(path, line, message)| Warning {
             r#type: WARNING_TYPE.into(),
             file: super::plan::relative_path(root, path),
-            line: Some(*line),
-            message: message.into(),
+            line: Some(line),
+            message,
         }));
 }
 

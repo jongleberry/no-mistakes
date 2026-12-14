@@ -1,5 +1,7 @@
 impl DepGraph {
-    pub fn unresolved_playwright_projects(&self) -> &[(PathBuf, u32)] {
+    pub fn unresolved_playwright_projects(
+        &self,
+    ) -> &[crate::codebase::playwright_hooks::UnresolvedPlaywrightProject] {
         &self.unresolved_playwright_projects
     }
 

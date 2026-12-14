@@ -1,5 +1,5 @@
 use super::patterns::materialize_patterns;
-use super::ParsedPlaywrightConfig;
+use super::{ParsedPlaywrightConfig, Patterns};
 use crate::integration_tests::types::ConfigProject;
 use std::path::{Path, PathBuf};
 
@@ -57,6 +57,41 @@ impl ParsedPlaywrightConfig {
     }
 }
 
+pub(in super::super) fn default_test_match() -> Patterns {
+    Patterns {
+        globs: DEFAULT_TEST_MATCH
+            .iter()
+            .map(|glob| glob.to_string())
+            .collect(),
+        ..Default::default()
+    }
+}
+
+pub(in super::super) fn combine(left: Option<Patterns>, right: Option<Patterns>) -> Patterns {
+    let mut values = left.unwrap_or_default();
+    values.extend(right.unwrap_or_default());
+    values
+}
+
+const DEFAULT_TEST_MATCH: &[&str] = &[
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
+    "**/*.spec.js",
+    "**/*.spec.jsx",
+    "**/*.spec.mts",
+    "**/*.spec.cts",
+    "**/*.spec.mjs",
+    "**/*.spec.cjs",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.test.js",
+    "**/*.test.jsx",
+    "**/*.test.mts",
+    "**/*.test.cts",
+    "**/*.test.mjs",
+    "**/*.test.cjs",
+];
+
 pub(super) fn project_line(root_object: &oxc_ast::ast::ObjectExpression<'_>, source: &str) -> u32 {
     use oxc_span::GetSpan;
     // Locating the diagnostic must not follow a cyclic or opaque spread again.
@@ -73,6 +108,10 @@ pub(super) fn project_line(root_object: &oxc_ast::ast::ObjectExpression<'_>, sou
             _ => None,
         })
         .unwrap_or(root_object.span().start);
+    source_line(source, start)
+}
+
+pub(super) fn source_line(source: &str, start: u32) -> u32 {
     source[..start as usize]
         .bytes()
         .filter(|b| *b == b'\n')

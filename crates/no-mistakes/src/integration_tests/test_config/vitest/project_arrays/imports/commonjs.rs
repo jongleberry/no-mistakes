@@ -41,8 +41,10 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn literal
 /// named imports; dynamic or computed forms remain conservative.
 pub(super) fn require_binding(expression: &Expression<'_>) -> Option<(String, String)> {
     match unwrap_ts_wrappers(expression) {
-        Expression::StaticMemberExpression(member) => require_binding(&member.object)
-            .map(|(source, _)| (source, member.property.name.to_string())),
+        Expression::StaticMemberExpression(member) => {
+            direct_literal_require_binding(&member.object)
+                .map(|binding| (binding.source, member.property.name.to_string()))
+        }
         _ => direct_literal_require_binding(expression)
             .map(|binding| (binding.source, binding.imported)),
     }

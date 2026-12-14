@@ -5,7 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod body_writes;
+mod require;
 pub(in crate::integration_tests::test_config) use body_writes::body_written_locals;
+use require::{
+    is_any_literal_require_expr, is_literal_require_expr, is_nested_literal_require_expr,
+};
 
 pub(in crate::integration_tests::test_config) type ExprMap<'a> =
     BTreeMap<String, &'a Expression<'a>>;
@@ -80,11 +84,28 @@ impl<'a, 'r> Context<'a, 'r> {
         expr: &Expression<'_>,
     ) -> Option<ImportBinding> {
         let is_module = self.module.is_none() || self.is_module_binding(name, expr);
-        if !is_module || !is_literal_require_expr(expr) {
+        let reassigned = self.module.map_or(&self.reassigned, |m| m.reassigned);
+        if !is_module || reassigned.contains(name) || !is_literal_require_expr(expr) {
             return None;
         }
         let imports = self.module.map_or(&self.imports, |m| m.imports);
         imports.get(name).cloned()
+    }
+
+    pub(in crate::integration_tests::test_config) fn is_unresolved_require_binding(
+        &self,
+        name: &str,
+    ) -> bool {
+        let Some(expr) = self.bindings.get(name).copied() else {
+            return false;
+        };
+        let is_module = self.module.is_none() || self.is_module_binding(name, expr);
+        if !is_module {
+            return false;
+        }
+        let reassigned = self.module.map_or(&self.reassigned, |m| m.reassigned);
+        (reassigned.contains(name) && is_any_literal_require_expr(expr))
+            || is_nested_literal_require_expr(expr)
     }
 
     pub(in crate::integration_tests::test_config) fn is_module_binding(
@@ -147,19 +168,6 @@ fn is_primitive_literal(expression: &Expression<'_>) -> bool {
     }
 }
 
-fn is_literal_require_expr(expression: &Expression<'_>) -> bool {
-    match crate::codebase::ts_source::unwrap_ts_wrappers(expression) {
-        Expression::StaticMemberExpression(member) => is_literal_require_expr(&member.object),
-        Expression::CallExpression(call) => {
-            matches!(&call.callee, Expression::Identifier(id) if id.name == "require")
-                && matches!(
-                    call.arguments.as_slice(),
-                    [oxc_ast::ast::Argument::StringLiteral(_)]
-                )
-        }
-        _ => false,
-    }
-}
 impl ImportContext for Context<'_, '_> {
     fn resolver(&self) -> &dyn ImportResolution {
         self.resolver

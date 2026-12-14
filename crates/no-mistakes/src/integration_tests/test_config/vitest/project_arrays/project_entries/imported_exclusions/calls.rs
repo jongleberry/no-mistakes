@@ -20,9 +20,15 @@ pub(super) fn extend_call_exclusions(
         return;
     }
     if let Some(expression) = ctx.bindings.get(name).copied() {
-        ctx.with_binding_scope(name, expression, |scope_ctx| {
-            extend_callable_exclusions(expression, scope_ctx, excluded)
-        });
+        if let Some(import) = ctx.module_require_import(name, expression) {
+            ctx.with_module_scope(|module_ctx| {
+                extend_imported_call_exclusions(&import, module_ctx, excluded);
+            });
+        } else {
+            ctx.with_binding_scope(name, expression, |scope_ctx| {
+                extend_callable_exclusions(expression, scope_ctx, excluded)
+            });
+        }
     } else if let Some(body) = ctx.functions.get(name).copied() {
         ctx.with_module_scope(|module_ctx| {
             extend_function_body_exclusions(body, module_ctx, excluded)

@@ -18,6 +18,11 @@ pub(super) fn expression_options(
             if let Some(import) = direct_literal_require_binding(expression) {
                 imported_options(&import, ctx)
             } else if call.arguments.is_empty() {
+                if let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) {
+                    if ctx.is_unresolved_require_binding(id.name.as_str()) {
+                        return Ok(vec![super::function_returns::unresolved_entry()]);
+                    }
+                }
                 calls::call_options(&call.callee, ctx)
             } else {
                 Ok(Vec::new())
@@ -31,6 +36,9 @@ pub(super) fn expression_options(
 }
 
 fn identifier_options(name: &str, ctx: &mut Ctx<'_, '_>) -> Result<Vec<Options>> {
+    if ctx.is_unresolved_require_binding(name) {
+        return Ok(vec![super::function_returns::unresolved_entry()]);
+    }
     if !ctx.local_seen.insert(name.to_string()) {
         return Ok(Vec::new());
     }

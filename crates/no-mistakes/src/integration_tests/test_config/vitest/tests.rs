@@ -40,6 +40,9 @@ fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec
         path.clone(),
         dir.join("mutating-helper.mts"),
         dir.join("cjs-named-projects-helper.mjs"),
+        dir.join("cjs-nested-require-helper.mjs"),
+        dir.join("cjs-exclusion-factories.mjs"),
+        dir.join("cjs-legacy.config.mts"),
     ];
     let runner_configs = prepare(
         dir,
@@ -297,5 +300,21 @@ fn vitest_commonjs_named_require_factory_call_resolves_projects() {
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].policy_name.as_deref(), Some("unit"));
     assert_eq!(projects[0].include, vec!["unit/**/*.test.ts"]);
-}
+
+    let (_, reassigned_unresolved) =
+        parse_with_unresolved(&dir, "cjs-reassigned-factory.config.cjs");
+    assert_eq!(reassigned_unresolved.len(), 1);
+
+    let (nested_projects, nested_unresolved) =
+        parse_with_unresolved(&dir, "cjs-nested-require-call.config.cjs");
+    assert_eq!(nested_unresolved.len(), 1);
+    assert!(nested_projects
+        .iter()
+        .all(|p| p.policy_name.as_deref() != Some("unit")));
+
+    let (excl_projects, excl_unresolved) =
+        parse_with_unresolved(&dir, "cjs-named-require-exclusions.config.cjs");
+    assert!(excl_unresolved.is_empty(), "{excl_unresolved:?}");
+    assert_eq!(excl_projects.len(), 1);
+    assert_eq!(excl_projects[0].policy_name.as_deref(), Some("kept"));
 }

@@ -30,7 +30,7 @@ crate-type = ["rlib"]
 anyhow = "1"
 git2 = "0.21"
 globset = "0.4"
-granit-parser = "=2.2.0"
+granit-parser = "=3.0.1"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 no-mistakes-invocation.workspace = true
 no-mistakes-rule-kernel.workspace = true

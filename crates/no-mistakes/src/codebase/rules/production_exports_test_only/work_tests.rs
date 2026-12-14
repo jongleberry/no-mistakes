@@ -8,15 +8,17 @@ fn applications_and_barrel_exports_share_inventory_parse_graph_and_incomplete_sc
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let output = {
         let _guard = crate::diagnostics::InvocationGuard::install(Arc::clone(&observer));
-        crate::test_support::check_json(
-            serde_json::json!({ "root": root }).to_string(),
-        )
-        .unwrap()
+        crate::test_support::check_json(serde_json::json!({ "root": root }).to_string()).unwrap()
     };
     let report: serde_json::Value = serde_json::from_str(&output).unwrap();
     // Both applications must retain all eight definite findings despite the
     // unrelated computed import; distinct messages keep the applications visible.
-    assert_eq!(report["rules"].as_array().unwrap().len(), 16, "{report}");
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 16, "{report}");
+    assert!(
+        findings.iter().all(|row| row["rule"] == super::RULE_ID),
+        "{report}"
+    );
     assert!(report["advisories"].as_array().unwrap().is_empty());
     let work = observer.snapshot().work;
     assert_eq!(work.get("parse.files"), Some(&4), "{work:#?}");

@@ -1,4 +1,4 @@
-use super::super::traversal::incomplete_sources;
+use super::incomplete_sources;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::extract::{ExtractedImport, ImportKind};
 use crate::codebase::dependencies::graph::test_support::from_typed_maps;
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 fn path(name: &str) -> PathBuf {
-    PathBuf::from(format!("/tmp/nm-2797-gap/{name}"))
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(name)
 }
 
 fn named(source: &str, imported: &str, line: u32) -> NamedImport {
@@ -257,35 +257,4 @@ fn assert_gap(found: &[(PathBuf, usize, String)], file: &Path, line: usize, mess
             .any(|row| row.0 == file && row.1 == line && row.2.contains(message)),
         "missing {message} at {line} in {found:?}"
     );
-}
-
-#[test]
-fn manual_unknown_edges_without_source_evidence_report_the_missing_provenance() {
-    let root = Path::new("/tmp/nm-2797-gap");
-    let graph = from_typed_maps(root.to_path_buf(), Default::default(), Default::default());
-    let unknown = std::collections::BTreeSet::from([(
-        path("consumer.mts"),
-        NodeId::file(path("source.mts")),
-    )]);
-    let mut groups = super::super::selector_advisories::SelectorAdvisories::default();
-    groups.insert(&graph, &path("source.mts"), "example", "example", &unknown);
-    let sites = groups.finish(root).baseline;
-    assert_eq!(sites.len(), 1);
-    let (file, line, reason) = &sites[0];
-    assert_eq!(file, &path("consumer.mts"));
-    assert_eq!(*line, 1);
-    assert!(reason.contains("consumer.mts"));
-    assert!(reason.contains("missing prepared selector provenance"));
-    assert!(reason.contains("import line, module specifier, and selector reason"));
-    assert!(reason.contains("rebuild analysis with symbol import selector facts"));
-    assert!(reason.contains("replace the import/re-export with explicit names"));
-    let mut empty = super::super::selector_advisories::SelectorAdvisories::default();
-    empty.insert(
-        &graph,
-        &path("source.mts"),
-        "example",
-        "example",
-        &Default::default(),
-    );
-    assert!(empty.finish(root).baseline.is_empty());
 }

@@ -2,13 +2,6 @@ use crate::codebase::rules::run_check;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::PathBuf;
 
-mod advisory_grouping;
-mod class_extends;
-mod gap;
-mod namespace_keyof;
-mod script_entry;
-mod selector_shape;
-
 pub(super) fn fixture(case: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -93,10 +86,8 @@ fn malformed_importer_diagnostics_preserve_known_test_only_exports() {
         .unwrap_err()
         .to_string()
         .contains("tests/broken.mts"));
-    let report = crate::test_support::check_json(
-        serde_json::json!({"root": root}).to_string(),
-    )
-    .unwrap();
+    let report =
+        crate::test_support::check_json(serde_json::json!({"root": root}).to_string()).unwrap();
     let report: serde_json::Value = serde_json::from_str(&report).unwrap();
     let found = report["rules"].as_array().unwrap();
     assert!(found.iter().any(|row| row["file"] == "tests/broken.mts"));
@@ -283,4 +274,186 @@ fn custom_message_prefixes_definite_and_uncertain_diagnostics() {
     assert!(found
         .iter()
         .any(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}
+
+#[test]
+fn production_subclass_is_a_production_use() {
+    let found = findings("class-extends-production");
+    assert_eq!(
+        found
+            .iter()
+            .map(|row| row.target.as_deref().unwrap())
+            .collect::<Vec<_>>(),
+        ["ExpressionBase"],
+        "{found:#?}"
+    );
+}
+
+#[test]
+fn test_only_subclass_still_reports_the_base() {
+    let found = findings("class-extends-tests");
+    let mut names: Vec<_> = found
+        .iter()
+        .map(|row| row.target.as_deref().unwrap().to_string())
+        .collect();
+    names.sort();
+    assert_eq!(
+        names,
+        ["Base", "OnlyHidden", "Shadow", "unanalyzable"],
+        "{found:#?}"
+    );
+}
+
+#[test]
+fn bundler_script_entry_is_a_production_use() {
+    let found = findings("script-entry");
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+#[test]
+fn missing_script_entry_still_reports_the_default_export() {
+    let found = findings("script-absent");
+    let mut names: Vec<_> = found
+        .iter()
+        .map(|row| row.target.as_deref().unwrap().to_string())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["default"], "{found:#?}");
+}
+
+#[test]
+fn same_origin_star_reexports_stay_bound_and_distinct_definitions_do_not() {
+    // A direct star and a named re-export of that star are one function.
+    // Two definitions, a cycle, and a re-export whose source is missing stay
+    // unresolved, which is what fails when every repeated name is dropped.
+    let found = findings("shared-star");
+    for (file, name) in [
+        ("packages/kit/direct.mts", "sharedValue"),
+        ("packages/kit/runtime.mts", "pooledRead"),
+        ("packages/kit/partial-def.mts", "partial"),
+    ] {
+        assert!(
+            found
+                .iter()
+                .any(|row| row.file == file && row.target.as_deref() == Some(name)),
+            "{name} in {found:?}"
+        );
+        let needle = format!("unresolved symbol `{name}`");
+        assert!(
+            found.iter().all(|row| !row.message.contains(&needle)),
+            "{needle} in {found:?}"
+        );
+    }
+    for name in ["clash", "ghost", "looped"] {
+        let needle = format!("unresolved symbol `{name}`");
+        assert!(
+            found.iter().any(|row| row.message.contains(&needle)),
+            "{needle} in {found:?}"
+        );
+    }
+}
+
+#[test]
+fn paths_pattern_owns_the_specifier_when_the_target_path_contains_it() {
+    // `marker` maps to `./lib/marker/missing.ts`, so every candidate path
+    // contains the specifier text. Ownership is the paths pattern. `loose` is
+    // only a workspace package, and `joined` is a baseUrl file.
+    let found = findings("paths-shape");
+    let alias = found
+        .iter()
+        .find(|row| row.message.contains("unresolved module selector `marker`"))
+        .unwrap_or_else(|| panic!("{found:?}"));
+    assert_eq!(alias.file, "app/src/use-both.mts");
+    assert!(
+        found.iter().all(|row| {
+            !row.message.contains("unresolved module selector `loose`")
+                && !row.message.contains("unresolved module selector `joined`")
+        }),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn workspace_exports_map_imports_stay_concrete_and_test_only_exports_report() {
+    let found = findings("workspace-exports");
+    assert!(
+        found.iter().any(|row| {
+            row.file == "app/src/api.mts"
+                && row.line == 5
+                && row.target.as_deref() == Some("testOnly")
+        }),
+        "{found:?}"
+    );
+    assert!(
+        found
+            .iter()
+            .all(|row| row.file != "app/src/consumer.mts"
+                && row.file != "packages/pkg/src/index.mts"),
+        "{found:?}"
+    );
+    assert!(
+        found.iter().all(|row| {
+            !row.message
+                .contains("unresolved module selector `@scope/pkg`")
+                && !row
+                    .message
+                    .contains("unresolved module selector `@scope/pkg/feature`")
+        }),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn unresolved_specifiers_name_the_specifier_and_import_line() {
+    let found = findings("workspace-exports");
+    let absent = found
+        .iter()
+        .find(|row| {
+            row.file == "app/src/unresolved.mts"
+                && row.message.contains("unresolved symbol `absent`")
+        })
+        .unwrap_or_else(|| panic!("{found:?}"));
+    assert_eq!(absent.line, 3, "{absent:?}");
+    assert!(absent.message.contains("from `@scope/pkg`"), "{absent:?}");
+    let missing = found
+        .iter()
+        .find(|row| {
+            row.message
+                .contains("unresolved module selector `@scope/pkg/missing`")
+        })
+        .unwrap_or_else(|| panic!("{found:?}"));
+    assert_eq!(missing.file, "app/src/unresolved.mts");
+    assert_eq!(missing.line, 4, "{missing:?}");
+    let gone = found
+        .iter()
+        .find(|row| {
+            row.message
+                .contains("unresolved module selector `./gone.mjs`")
+        })
+        .unwrap_or_else(|| panic!("{found:?}"));
+    assert_eq!(gone.file, "app/src/unresolved.mts");
+    assert_eq!(gone.line, 5, "{gone:?}");
+}
+
+#[test]
+fn paths_alias_blocks_workspace_fallback_and_hash_imports_stay_concrete() {
+    // `paths` names a file that is not in the graph, so `@scope/pkg` stays an
+    // unresolved specifier instead of the workspace export. `#internal` is a
+    // package import the TypeScript resolver does not own.
+    let found = findings("selector-projection");
+    let alias = found
+        .iter()
+        .find(|row| {
+            row.message
+                .contains("unresolved module selector `@scope/pkg`")
+        })
+        .unwrap_or_else(|| panic!("{found:?}"));
+    assert_eq!(alias.file, "app/src/alias.mts");
+    assert_eq!(alias.line, 1, "{alias:?}");
+    assert!(
+        found.iter().all(|row| !row.message.contains("#internal")
+            && row.file != "packages/pkg/src/internal.mts"
+            && row.file != "packages/pkg/src/use-internal.mts"),
+        "{found:?}"
+    );
 }

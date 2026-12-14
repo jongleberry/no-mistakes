@@ -1,6 +1,9 @@
+use crate::codebase::dependencies::graph::test_support::from_typed_maps;
+use crate::codebase::dependencies::graph::NodeId;
+
 #[test]
 fn selector_advisories_group_plain_sites_and_bound_shared_site_rows() {
-    let root = super::fixture("selector-advisory-grouping");
+    let root = super::super::tests::fixture("selector-advisory-grouping");
     for (config, channel, count) in [
         (".no-mistakes.yml", "advisories", 5),
         ("report.yml", "rules", 5),
@@ -19,6 +22,7 @@ fn selector_advisories_group_plain_sites_and_bound_shared_site_rows() {
             .filter(|row| row["target"] != "unanalyzable")
             .collect();
         assert_eq!(definite.len(), 1, "{report}");
+        assert_eq!(definite[0]["rule"], super::super::RULE_ID);
         assert_eq!(definite[0]["target"], "onlyTests");
         let uncertain: Vec<_> = report[channel]
             .as_array()
@@ -82,10 +86,9 @@ fn selector_advisories_group_plain_sites_and_bound_shared_site_rows() {
 
 #[test]
 fn selector_advisory_bound_uses_globally_deduplicated_export_groups() {
-    let root = super::fixture("selector-advisory-cross-origin");
+    let root = super::super::tests::fixture("selector-advisory-cross-origin");
     for (config, channel) in [(".no-mistakes.yml", "advisories"), ("report.yml", "rules")] {
-        let input =
-            serde_json::json!({"root": root, "config": root.join(config)}).to_string();
+        let input = serde_json::json!({"root": root, "config": root.join(config)}).to_string();
         let report: serde_json::Value =
             serde_json::from_str(&crate::test_support::check_json(input).unwrap()).unwrap();
         let findings: Vec<_> = report["rules"]
@@ -120,7 +123,7 @@ fn selector_advisory_bound_uses_globally_deduplicated_export_groups() {
 
 #[test]
 fn selector_grouping_cannot_reintroduce_suppressed_export_advisories() {
-    let root = super::fixture("selector-advisory-suppression");
+    let root = super::super::tests::fixture("selector-advisory-suppression");
     for config in [".no-mistakes.yml", "report.yml"] {
         let input = serde_json::json!({
             "root": root, "config": root.join(config)
@@ -140,9 +143,8 @@ fn selector_grouping_cannot_reintroduce_suppressed_export_advisories() {
 
 #[test]
 fn selector_groups_keep_declared_default_export_names() {
-    let root = super::fixture("selector-advisory-default");
-    let input =
-        serde_json::json!({"root": root}).to_string();
+    let root = super::super::tests::fixture("selector-advisory-default");
+    let input = serde_json::json!({"root": root}).to_string();
     let report: serde_json::Value =
         serde_json::from_str(&crate::test_support::check_json(input).unwrap()).unwrap();
     let advisories = report["advisories"].as_array().unwrap();
@@ -154,4 +156,85 @@ fn selector_groups_keep_declared_default_export_names() {
             .contains("symbol consumers of `namedDefault`"),
         "{report}"
     );
+}
+
+#[test]
+fn namespace_keyof_helpers_keep_uncertainty_at_each_import_site() {
+    let root = super::super::tests::fixture("namespace-keyof-helper");
+    for (config, channel, count) in [
+        (".no-mistakes.yml", "advisories", 2),
+        ("report.yml", "rules", 2),
+        ("ignore.yml", "advisories", 0),
+    ] {
+        let report = crate::test_support::check_json(
+            serde_json::json!({"root": root, "config": root.join(config)}).to_string(),
+        )
+        .unwrap();
+        let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+        let definite: Vec<_> = report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["target"] != "unanalyzable")
+            .collect();
+        assert_eq!(definite.len(), 1, "{config}: {report}");
+        assert_eq!(definite[0]["rule"], super::super::RULE_ID);
+        assert_eq!(definite[0]["target"], "onlyTests");
+        let uncertain: Vec<_> = report[channel]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["target"] == "unanalyzable")
+            .collect();
+        assert_eq!(uncertain.len(), count, "{config}: {report}");
+        if count > 0 {
+            for file in ["src/consumer.mts", "src/other.mts"] {
+                let row = uncertain.iter().find(|row| row["file"] == file).unwrap();
+                assert_eq!(row["line"], 1);
+                assert!(row["message"].as_str().unwrap().contains("./templates.mjs"));
+                assert!(row["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("namespace selector"));
+                for name in ["processX", "processY", "processZ"] {
+                    assert!(row["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains(&format!("`{name}`")));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn manual_unknown_edges_without_source_evidence_report_the_missing_provenance() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = |name: &str| root.join(name);
+    let graph = from_typed_maps(root.to_path_buf(), Default::default(), Default::default());
+    let unknown = std::collections::BTreeSet::from([(
+        path("consumer.mts"),
+        NodeId::file(path("source.mts")),
+    )]);
+    let mut groups = super::SelectorAdvisories::default();
+    groups.insert(&graph, &path("source.mts"), "example", "example", &unknown);
+    let sites = groups.finish(root).baseline;
+    assert_eq!(sites.len(), 1);
+    let (file, line, reason) = &sites[0];
+    assert_eq!(file, &path("consumer.mts"));
+    assert_eq!(*line, 1);
+    assert!(reason.contains("consumer.mts"));
+    assert!(reason.contains("missing prepared selector provenance"));
+    assert!(reason.contains("import line, module specifier, and selector reason"));
+    assert!(reason.contains("rebuild analysis with symbol import selector facts"));
+    assert!(reason.contains("replace the import/re-export with explicit names"));
+    let mut empty = super::SelectorAdvisories::default();
+    empty.insert(
+        &graph,
+        &path("source.mts"),
+        "example",
+        "example",
+        &Default::default(),
+    );
+    assert!(empty.finish(root).baseline.is_empty());
 }

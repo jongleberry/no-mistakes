@@ -107,5 +107,3 @@ mod nextjs_tests;
 mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod work_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod workspace_exports_tests;

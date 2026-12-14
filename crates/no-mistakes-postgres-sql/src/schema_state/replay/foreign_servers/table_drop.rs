@@ -1,3 +1,4 @@
+mod cascade;
 use super::super::{apply_table, auxiliary, dependencies, resolve, SchemaProvenance, SchemaState};
 use crate::schema_state::{
     ForeignServerUncertainty, SchemaCoverageCategory as Cat, SchemaRelation, SchemaRelationKind,
@@ -50,34 +51,12 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
             .collect();
         possible.extend(peers);
         let possible_set: BTreeSet<_> = possible.iter().cloned().collect();
-        invalidate_referencing_foreign_keys(state, &possible_set, reason, provenance);
+        cascade::invalidate_referencing_foreign_keys(state, &possible_set, reason, provenance);
+        cascade::invalidate_row_type_columns(state, &possible_set, reason, provenance);
         dependencies::invalidate_possible_relation_dependencies(state, &possible_set, provenance);
         auxiliary::invalidate_possible_relation_removals(
             state, &possible, true, reason, provenance,
         );
-    }
-}
-
-fn invalidate_referencing_foreign_keys(
-    state: &mut SchemaState,
-    targets: &BTreeSet<(String, String)>,
-    reason: &str,
-    provenance: &SchemaProvenance,
-) {
-    let affected: Vec<_> = state
-        .relations
-        .iter()
-        .filter(|(_, rel)| {
-            rel.foreign_keys.values().any(|fk| {
-                targets.iter().any(|(schema, table)| {
-                    fk.referenced_schema == *schema && fk.referenced_table == *table
-                })
-            })
-        })
-        .map(|(key, _)| key.clone())
-        .collect();
-    for key in affected {
-        resolve::mark_non_primary_constraint_gap(state, key, reason, provenance);
     }
 }
 

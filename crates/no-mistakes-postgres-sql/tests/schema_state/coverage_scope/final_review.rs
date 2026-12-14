@@ -243,6 +243,14 @@ fn possibly_rolled_back_cascade_drop_invalidates_referencing_fk_while_retaining_
     assert_eq!(c.foreign_keys.len(), 1);
     assert!(c.coverage.columns.is_proven());
 
+    let c_row_pk = state
+        .relation("public", "c_row_pk")
+        .expect("c_row_pk must remain present");
+    assert!(!c_row_pk.coverage.primary_key_proven());
+    assert!(!c_row_pk.coverage.non_primary_constraints_proven());
+    assert!(!c_row_pk.coverage.columns.is_proven());
+    assert_eq!(c_row_pk.foreign_keys.len(), 1);
+
     let c_restrict = state
         .relation("public", "c_restrict")
         .expect("c_restrict must remain present");

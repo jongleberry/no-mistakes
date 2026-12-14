@@ -423,6 +423,14 @@ fn possibly_rolled_back_cascade_drop_omits_referencing_fk_from_snapshot() {
         "conditional DROP TABLE CASCADE must preserve surviving primary key on referencing table"
     );
     assert!(
+        snapshot.tables["c_row_pk"].primary_key.is_none(),
+        "conditional DROP TABLE CASCADE must withhold primary key whose column uses the dropped row type"
+    );
+    assert!(
+        snapshot.tables["c_row_pk"].foreign_keys.is_empty(),
+        "conditional DROP TABLE CASCADE must withhold referencing FK on row-type table from snapshot"
+    );
+    assert!(
         !snapshot.tables["c_restrict"].foreign_keys.is_empty(),
         "conditional non-CASCADE DROP TABLE must retain referencing FK in catalog snapshot"
     );

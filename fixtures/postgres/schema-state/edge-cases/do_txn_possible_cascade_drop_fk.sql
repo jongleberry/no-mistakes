@@ -3,6 +3,10 @@ CREATE TABLE public.c (
   id integer PRIMARY KEY,
   pid integer REFERENCES public.p (id)
 );
+CREATE TABLE public.c_row_pk (
+  payload public.p PRIMARY KEY,
+  pid integer REFERENCES public.p (id)
+);
 CREATE TABLE public.unrelated (id integer PRIMARY KEY);
 
 DO $$

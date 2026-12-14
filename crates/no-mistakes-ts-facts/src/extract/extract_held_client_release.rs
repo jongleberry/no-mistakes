@@ -1,8 +1,9 @@
+use super::extract_held_client_destructure::{
+    assignment_projections, unknown_assignment_projections,
+};
 use crate::fx::FxHashMap;
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    AssignmentTarget, CallExpression, Expression, SimpleAssignmentTarget, Statement,
-};
+use oxc_ast::ast::{CallExpression, Expression, SimpleAssignmentTarget, Statement};
 use oxc_ast_visit::Visit;
 use oxc_syntax::operator::AssignmentOperator;
 
@@ -39,14 +40,12 @@ impl super::extract_held_client_flow::Flow<'_> {
         let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(expr) else {
             return;
         };
-        if let Some(name) = assignment_name(&assign.left) {
-            let value = (assign.operator == AssignmentOperator::Assign).then_some(&assign.right);
-            self.bind(active, name, value, end);
+        let projections = if assign.operator == AssignmentOperator::Assign {
+            assignment_projections(&assign.left, &assign.right)
         } else {
-            for name in crate::extract::assignment_target_names(&assign.left) {
-                self.bind(active, &name, None, end);
-            }
-        }
+            unknown_assignment_projections(&assign.left)
+        };
+        self.bind_projections(active, projections, end);
     }
 }
 
@@ -61,13 +60,6 @@ fn call_release_name<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {
         return None;
     }
     let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {
-        return None;
-    };
-    Some(id.name.as_str())
-}
-
-fn assignment_name<'a>(target: &'a AssignmentTarget<'a>) -> Option<&'a str> {
-    let AssignmentTarget::AssignmentTargetIdentifier(id) = target else {
         return None;
     };
     Some(id.name.as_str())

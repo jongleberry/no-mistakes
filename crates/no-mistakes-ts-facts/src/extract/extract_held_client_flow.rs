@@ -1,14 +1,12 @@
 use super::extract_held_client::HeldClientCheckout;
+use super::extract_held_client_destructure::binding_projections;
 use super::extract_held_client_flow_exits::{Exit, Exits};
-use super::extract_held_client_helpers::awaited_connect_span;
 use super::extract_held_client_hold::{close_name, extend, flush, Hold};
 use super::extract_held_client_release::release_statement;
 use super::extract_held_client_release::ReleaseHelpers;
 use crate::extract::CallableId;
 use crate::fx::FxHashSet;
-use oxc_ast::ast::{
-    BindingPattern, Expression, Statement, VariableDeclaration, VariableDeclarationKind,
-};
+use oxc_ast::ast::{Statement, VariableDeclaration, VariableDeclarationKind};
 use oxc_span::GetSpan;
 
 pub(super) struct Flow<'a> {
@@ -119,45 +117,7 @@ impl Flow<'_> {
             let end = item.span.end;
             extend(active, end);
             let Some(init) = &item.init else { continue };
-            if let BindingPattern::BindingIdentifier(id) = &item.id {
-                self.bind(active, id.name.as_str(), Some(init), end);
-            } else {
-                for id in item.id.get_binding_identifiers() {
-                    self.bind(active, id.name.as_str(), None, end);
-                }
-            }
-        }
-    }
-
-    pub(super) fn bind(
-        &mut self,
-        active: &mut Vec<Hold>,
-        name: &str,
-        init: Option<&Expression<'_>>,
-        start: u32,
-    ) {
-        // Rebinding changes which names can release a checkout, never its lifetime.
-        let source = init.map(crate::syntax_helpers::unwrap_ts_wrappers);
-        for hold in active.iter_mut() {
-            let alias = matches!(source, Some(Expression::Identifier(id)) if hold.names.iter().any(|n| n == id.name.as_str()));
-            if alias == hold.names.iter().any(|n| n == name) {
-                continue;
-            }
-            flush(std::slice::from_mut(hold), self.owner, self.out);
-            hold.names.retain(|n| n != name);
-            if alias {
-                hold.names.push(name.to_owned());
-            }
-        }
-        let Some(init) = init else { return };
-        if let Some((connect_call_start, connect_call_end)) = awaited_connect_span(init) {
-            active.push(Hold {
-                names: vec![name.to_owned()],
-                connect_call_start,
-                connect_call_end,
-                start,
-                end: start,
-            });
+            self.bind_projections(active, binding_projections(&item.id, init), end);
         }
     }
 }

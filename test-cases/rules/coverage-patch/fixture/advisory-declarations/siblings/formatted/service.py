@@ -81,3 +81,18 @@ class Override:
     @state.setter
     def state(self, value):
         print("write")
+
+match mode:
+    case 'light' if level == 'high':
+        def select():
+            print("option")
+    case 'dark':
+        def select():
+            print("option")
+
+if mode == 'quiet':
+    def announce():
+        print("message")
+else:
+    def announce():
+        print("covered")

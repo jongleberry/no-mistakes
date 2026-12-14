@@ -129,7 +129,7 @@ overload to `load(value: String)` produces a new miss even if both bodies
 contain the same statement. Moving that line down inside the original
 overload preserves the allowance. The same distinction applies to C# generic
 arity and event accessors, Python property roles, qualified Rust impl paths,
-and anonymous JS or TS classes returned from different conditional branches. For Python definitions that share a qualified name, the enclosing if or match arm also distinguishes implementations.
+and anonymous JS or TS classes returned from different conditional branches. Python definitions include their enclosing if or match arm, so adding a fallback or changing quote style leaves existing allowances intact.
 
 In file mode each failing file produces one finding. Its `line` is the first uncovered changed
 line, its `uncoveredLines` field lists every uncovered changed line in order,

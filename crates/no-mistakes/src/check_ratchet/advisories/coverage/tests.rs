@@ -294,10 +294,8 @@ def top_level():
         declarations::select_enclosing(&spans, 8),
         Some("Service::second")
     );
-    assert_eq!(
-        declarations::select_enclosing(&spans, 13),
-        Some("top_level::branch_fn")
-    );
+    assert!(declarations::select_enclosing(&spans, 13)
+        .is_some_and(|name| name.starts_with("top_level::branch_fn@if(")));
     assert_eq!(
         declarations::select_enclosing(&spans, 15),
         Some("top_level")

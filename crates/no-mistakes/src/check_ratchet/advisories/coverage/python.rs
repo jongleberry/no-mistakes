@@ -1,9 +1,18 @@
 use super::declarations::DeclarationSpan;
+use ruff_python_ast::comparable::{ComparableExpr, ComparablePattern};
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_python_ast::{Expr, PySourceType, Stmt, StmtFunctionDef};
 use ruff_python_parser::parse_unchecked_source;
-use ruff_text_size::{Ranged, TextRange};
-use std::collections::BTreeMap;
+use ruff_text_size::Ranged;
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+// Ruff compares decoded values and ignores positions and quote style.
+// Key each arm independently so adding a sibling cannot rename it.
+fn arm(kind: &str, value: impl Hash) -> String {
+    let mut hash = DefaultHasher::new();
+    value.hash(&mut hash);
+    format!("@{kind}({:016x})", hash.finish())
+}
 
 pub(super) fn collect(source: &str) -> Result<Vec<DeclarationSpan>, String> {
     let parsed = parse_unchecked_source(source, PySourceType::Python);
@@ -18,30 +27,8 @@ pub(super) fn collect(source: &str) -> Result<Vec<DeclarationSpan>, String> {
         scope: Vec::new(),
         spans: Vec::new(),
         branches: Vec::new(),
-        contexts: Vec::new(),
     };
     collector.visit_body(parsed.suite());
-    // Keep existing names for unambiguous declarations. Only duplicates
-    // need their conditional context to distinguish identical missed lines.
-    let mut counts = BTreeMap::new();
-    for span in &collector.spans {
-        *counts.entry(span.name.clone()).or_insert(0usize) += 1;
-    }
-    for (span, path) in collector.spans.iter_mut().zip(collector.contexts) {
-        if counts[&span.name] > 1 {
-            for (arm, range) in path {
-                let key = parsed
-                    .tokens()
-                    .in_range(range)
-                    .iter()
-                    .filter(|token| !token.kind().is_trivia())
-                    .map(|token| &source[token.range()])
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                span.name.push_str(&format!("@{arm}({key})"));
-            }
-        }
-    }
     Ok(collector.spans)
 }
 
@@ -49,23 +36,24 @@ struct PythonCollector {
     line_starts: Vec<usize>,
     scope: Vec<String>,
     spans: Vec<DeclarationSpan>,
-    branches: Vec<(&'static str, TextRange)>,
-    contexts: Vec<Vec<(&'static str, TextRange)>>,
+    branches: Vec<String>,
 }
 
 impl<'a> Visitor<'a> for PythonCollector {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::If(stmt) => {
-                self.branches.push(("if", stmt.test.range()));
+                self.branches
+                    .push(arm("if", ComparableExpr::from(&stmt.test)));
                 self.visit_body(&stmt.body);
                 self.branches.pop();
                 if !stmt.elif_else_clauses.is_empty() {
-                    self.branches.push(("else", stmt.test.range()));
+                    self.branches
+                        .push(arm("else", ComparableExpr::from(&stmt.test)));
                     for clause in &stmt.elif_else_clauses {
                         let depth = self.branches.len();
                         if let Some(test) = &clause.test {
-                            self.branches.push(("elif", test.range()));
+                            self.branches.push(arm("elif", ComparableExpr::from(test)));
                         }
                         self.visit_body(&clause.body);
                         self.branches.truncate(depth);
@@ -74,12 +62,15 @@ impl<'a> Visitor<'a> for PythonCollector {
                 }
             }
             Stmt::Match(stmt) => {
-                self.branches.push(("match", stmt.subject.range()));
+                self.branches
+                    .push(arm("match", ComparableExpr::from(&stmt.subject)));
                 for case in &stmt.cases {
                     let depth = self.branches.len();
-                    self.branches.push(("case", case.pattern.range()));
+                    self.branches
+                        .push(arm("case", ComparablePattern::from(&case.pattern)));
                     if let Some(guard) = &case.guard {
-                        self.branches.push(("guard", guard.range()));
+                        self.branches
+                            .push(arm("guard", ComparableExpr::from(guard)));
                     }
                     self.visit_body(&case.body);
                     self.branches.truncate(depth);
@@ -101,7 +92,7 @@ impl<'a> Visitor<'a> for PythonCollector {
                 let range = func_def.range();
                 let start = range.start().to_usize();
                 let end = range.end().to_usize().saturating_sub(1).max(start);
-                self.contexts.push(self.branches.clone());
+                let name = name + &self.branches.concat();
                 self.spans.push(DeclarationSpan {
                     name,
                     start_line: self.line_starts.partition_point(|&offset| offset <= start),

@@ -1,8 +1,13 @@
 import { test } from "vitest";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  scanCanceledGlob,
+  scanEscapedGlob,
+  scanBangGlob,
+  scanNegatedGlob,
+  scanLinkedGlob,
   scanThroughFixture,
   scanThroughJoin,
   scanThroughParameter,
@@ -22,4 +27,22 @@ test("forwarding the root unchanged keeps the scan bounded", async () => {
 test("a known fixture directory keeps the forwarded scan bounded", async () => {
   const root = await mkdtemp(join(tmpdir(), "scan-"));
   scanThroughFixture(root);
+});
+
+test("normalized and escaping parent steps in a forwarded glob", async () => {
+  const root = await mkdtemp(join(tmpdir(), "scan-"));
+  scanCanceledGlob(root);
+  scanEscapedGlob(root);
+});
+
+test("a normalized suffix still checks links it names", async () => {
+  const root = await mkdtemp(join(tmpdir(), "scan-"));
+  await symlink(process.cwd(), join(root, "checkout"), "dir");
+  scanLinkedGlob(root);
+});
+
+test("interior exclamation marks stay literal in a normalized suffix", async () => {
+  const root = await mkdtemp(join(tmpdir(), "scan-"));
+  scanBangGlob(root);
+  scanNegatedGlob(root);
 });

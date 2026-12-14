@@ -16,6 +16,7 @@ pub(super) struct Parameter<'a> {
     pub(super) glob: Option<&'a ResolvedCallSite>,
     pub(super) require_exact: bool,
     pub(super) require_scalar: bool,
+    pub(super) suffix: &'a [String],
 }
 
 pub(super) fn plain_parameter(origin: &PathOrigin) -> bool {

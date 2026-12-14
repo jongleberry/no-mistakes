@@ -26,6 +26,7 @@ impl<'a> Projector<'a, '_> {
             return false;
         }
         let mut parts = call.arguments.iter();
+        let mut suffix = NormalizedSuffix::default();
         parts
             .next()
             .and_then(|part| part.as_expression())
@@ -33,11 +34,7 @@ impl<'a> Projector<'a, '_> {
             && parts.all(|part| {
                 part.as_expression()
                     .and_then(|value| self.path_text(value, depth + 1))
-                    .is_some_and(|text| {
-                        !text.starts_with('/')
-                            && !text.contains(':')
-                            && PathOrigin::is_simple_glob(&text)
-                    })
+                    .is_some_and(|text| normalized_literal(&text, &mut suffix))
             })
     }
 
@@ -97,4 +94,44 @@ impl<'a> Projector<'a, '_> {
                 .const_init(id)
                 .is_some_and(|init| self.forwarded_parameter(init, depth + 1))
     }
+}
+
+#[derive(Default)]
+struct NormalizedSuffix {
+    depth: usize,
+    started: bool,
+}
+
+fn normalized_literal(text: &str, suffix: &mut NormalizedSuffix) -> bool {
+    if text.starts_with('/') || text.contains(':') {
+        return false;
+    }
+    for part in text.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                suffix.started = true;
+                if suffix.depth == 0 {
+                    return false;
+                }
+                suffix.depth -= 1;
+            }
+            _ if simple_component(part, !suffix.started) => {
+                suffix.started = true;
+                suffix.depth += 1;
+            }
+            _ => return false,
+        }
+    }
+    true
+}
+
+fn simple_component(part: &str, leading: bool) -> bool {
+    if PathOrigin::is_simple_glob(part) {
+        return true;
+    }
+    !leading
+        && part
+            .strip_prefix('!')
+            .is_some_and(PathOrigin::is_simple_glob)
 }

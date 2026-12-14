@@ -47,6 +47,7 @@ impl Owners<'_> {
             origin.relative,
             parents,
             origin.require_scalar,
+            origin.segments.clone(),
         )];
         // Pair the pattern and cwd only on the first edge. A recursive
         // follow must revisit that parameter with all callers available.
@@ -55,22 +56,22 @@ impl Owners<'_> {
         let mut seeded = false;
         let mut forwarded = None;
         let mut blocker = None;
-        while let Some((source, index, member, line, default, relative, parents, require_scalar)) =
-            pending.pop()
-        {
+        while let Some(state) = pending.pop() {
             let paired = initial_call.take();
-            if !seen.insert((
-                paired.is_some(),
-                source.clone(),
+            if !seen.insert((paired.is_some(), state.clone())) {
+                continue;
+            }
+            let (
+                source,
                 index,
-                member.clone(),
-                default.clone(),
+                member,
+                line,
+                default,
                 relative,
                 parents,
                 require_scalar,
-            )) {
-                continue;
-            }
+                suffix,
+            ) = state;
             let Some(module) = source.as_file() else {
                 return Err(self.route_cause(&source, facts));
             };
@@ -139,6 +140,7 @@ impl Owners<'_> {
                             && super::super::enumerators::is_glob(site))
                         .then_some(site),
                         require_exact,
+                        suffix: &suffix,
                     },
                     facts,
                     fixture_dirs,
@@ -156,6 +158,7 @@ impl Owners<'_> {
                             next_default,
                             next_relative,
                             next_scalar,
+                            next_suffix,
                         ) => {
                             forwarded = Some(cause);
                             pending.push((
@@ -167,6 +170,7 @@ impl Owners<'_> {
                                 next_relative,
                                 0,
                                 next_scalar,
+                                next_suffix,
                             ));
                         }
                     }

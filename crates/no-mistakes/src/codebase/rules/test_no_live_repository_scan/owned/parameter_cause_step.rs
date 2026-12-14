@@ -32,6 +32,7 @@ impl Owners<'_> {
             require_scalar,
             glob: glob_site,
             require_exact,
+            suffix,
         } = parameter;
         let empty = PathProvenance::default();
         let provenance = facts
@@ -138,14 +139,26 @@ impl Owners<'_> {
                     }
                     argument.segments.truncate(argument.segments.len() - parents);
                 }
-                if linked(Some(&caller.file), &argument) {
+                let mut linked_argument = argument.clone();
+                if glob_site.is_some() {
+                    linked_argument.segments.extend(suffix.iter().cloned());
+                }
+                if linked(Some(&caller.file), &linked_argument) {
                     return Step::Block(Cause::new(CauseKind::LinkedDirectory, caller.file.clone(), caller.line, ""));
                 }
                 argument.relative |= relative;
                 argument.require_scalar |= require_scalar && argument.value_kind != crate::codebase::ts_source::module_facts::arguments::PathValueKind::Scalar;
-                let step = self.argument_step(&argument, caller, facts, fixture_dirs, text, glob_site.map(|site| (site, caller.file.as_path())));
                 // Following the parameter would discard the path transformation.
                 let loses_pattern = glob && !provenance.literal_path_args.contains(&(caller.offset, index, member.map(str::to_owned)));
+                let escaping_glob = loses_pattern
+                    && argument.param.is_some()
+                    && argument.segments.iter().any(|part| part == "..");
+                let step = if escaping_glob {
+                    let block = super::super::argument_step::suffix_block(&argument, true);
+                    Step::Block(caller_cause(caller, block, text))
+                } else {
+                    self.argument_step(&argument, caller, facts, fixture_dirs, text, glob_site.map(|site| (site, caller.file.as_path()))).append_suffix(suffix)
+                };
                 if (require_exact || loses_pattern) && matches!(step, Step::Follow(..)) && !plain_parameter(&argument) {
                     let block = super::super::argument_step::suffix_block(&argument, loses_pattern);
                     return Step::Block(caller_cause(caller, block, text));

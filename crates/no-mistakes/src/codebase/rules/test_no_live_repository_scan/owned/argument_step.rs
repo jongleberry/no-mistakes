@@ -84,6 +84,7 @@ impl Owners<'_> {
             argument.param_default.clone(),
             argument.relative,
             argument.require_scalar && argument.value_kind != PathValueKind::Scalar,
+            argument.segments.clone(),
         )
     }
 }
@@ -94,14 +95,25 @@ pub(super) fn suffix_block(argument: &PathOrigin, loses_pattern: bool) -> ArgBlo
     }
     // The unknown parameter prefix also sets unsafe_glob_segments on a simple join.
     // Only blame syntax when the suffix itself provides that evidence.
-    if argument.raw_parent_steps
-        || argument
-            .segments
-            .iter()
-            .any(|part| !PathOrigin::is_simple_glob(part))
-    {
+    if argument.raw_parent_steps || !simple_suffix(&argument.segments) {
         ArgBlock::GlobSyntax
     } else {
         ArgBlock::GlobSuffix
     }
 }
+
+fn simple_suffix(segments: &[String]) -> bool {
+    let mut started = false;
+    segments.iter().all(|part| {
+        let leading = !started;
+        started = true;
+        PathOrigin::is_simple_glob(part)
+            || !leading
+                && part
+                    .strip_prefix('!')
+                    .is_some_and(PathOrigin::is_simple_glob)
+    })
+}
+
+#[cfg(test)]
+mod tests;

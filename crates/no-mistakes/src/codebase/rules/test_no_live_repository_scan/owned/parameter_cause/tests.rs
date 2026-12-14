@@ -168,6 +168,7 @@ fn an_argument_without_a_parameter_source_is_forwarded() {
             glob: None,
             require_exact: false,
             require_scalar: false,
+            suffix: &[],
         },
         &ArgFacts(facts),
         &[],

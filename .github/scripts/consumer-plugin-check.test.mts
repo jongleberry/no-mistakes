@@ -256,6 +256,12 @@ test("CLI exits 2 with usage on unknown subcommand", () => {
   assert.match(result.stderr, /usage: consumer-plugin-check\.mts/);
 });
 
+test("the consumer job allows all Vouchington steps to reach their own deadlines", () => {
+  const job = workflow.jobs.check;
+  const minutes = job.steps.reduce((sum, step) => sum + step["timeout-minutes"], 0);
+  assert.ok(job["timeout-minutes"] >= minutes, `consumer steps need ${minutes} minutes`);
+});
+
 test("only Vouchington migrates PostgreSQL and generates the catalog before check", () => {
   const { services, steps } = workflow.jobs.check;
   assert.equal(workflow.jobs.check["cache-mode"], "none");

@@ -25,7 +25,8 @@ named or namespace callback resolves them beside its defining module.
 For CommonJS callbacks without an ESM binding, the planner uses the
 resolved callback file as the origin. A top-level assignment such as
 `module.exports = require("./reader.cjs")` forwards that origin to the reader.
-A replacement of the whole value clears earlier member assignments.
+Member assignments stay with their object across replacement, alias
+detachment and reattachment. Only the final exported object supplies edges.
 Node default imports read the whole value, while an explicit `.default`
 reads the property.
 Test planning follows named and star re-exports of helpers and callbacks.

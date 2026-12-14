@@ -130,6 +130,14 @@ fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
             assert_eq!(
                 selected(&report),
                 json!([
+                    "cjs-alias-chain.test.ts",
+                    "cjs-alias-computed.test.ts",
+                    "cjs-alias-const.test.ts",
+                    "cjs-alias-detour.test.ts",
+                    "cjs-alias-preserve.test.ts",
+                    "cjs-alias-restore.test.ts",
+                    "cjs-alias-reverse.test.ts",
+                    "cjs-alias-self.test.ts",
                     "cjs-bridge.test.ts",
                     "cjs-direct.test.ts",
                     "cjs-named.test.ts",

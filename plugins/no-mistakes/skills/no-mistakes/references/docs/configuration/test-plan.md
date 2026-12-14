@@ -388,7 +388,8 @@ passed to an imported helper resolves paths from the caller. Named
 and namespace callbacks retain their defining module across re-exports. A CommonJS callback resolves relative
 paths beside its defining file, including through literal `require`
 forwarders. The last assignment to the requested export determines its
-origin. If the
+origin. Writes through `exports` count when they reach the final exported
+object. If the
 loaded module can expose a reader, the planner keeps whole-file selection
 even when the caller intended to pass a formatter.
 A loader may use a different spelling from an import of that module.

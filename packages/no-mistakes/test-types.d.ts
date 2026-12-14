@@ -243,7 +243,8 @@ export interface TestPlanWarning {
    * receive a loader that resolves paths from the calling test or from
    * the module defining an imported callback, including through re-exports.
    * CommonJS callbacks keep their defining file through static require forwarding.
-   * Node default imports use the final module.exports value.
+   * Node default imports use the final module.exports value, including writes
+   * through aliases of that object.
    */
   type: string;
   message: string;

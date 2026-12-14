@@ -769,7 +769,8 @@ A named or namespace callback imported through a re-export keeps its
 original module as the base. For a CommonJS callback assigned to
 `module.exports`, the planner follows static CommonJS forwarding assignments
 to the file defining the callback. Later top-level assignments replace earlier
-forwards. A Node default import uses the whole CommonJS value even when
+forwards. Reassigning the same object preserves its members, including
+when the `exports` alias reconnects to `module.exports`. A Node default import uses the whole CommonJS value even when
 that value has a separate `default` property. Project-scoped plans follow those paths
 outside the project root when the files are visible to the repository.
 With `--symbols`, an exported accessor can still narrow the plan when its

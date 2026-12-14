@@ -1,5 +1,5 @@
 use no_mistakes_invocation::platform::path::os_path_to_slash_string;
-use no_mistakes_ts_facts::path_norm::normalize_path;
+pub use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
 pub fn normalize_discovery_path(path: &Path) -> PathBuf {

@@ -1,83 +1,65 @@
-use anyhow::Result;
+//! Request-owned CI documents adapter re-exported from
+//! [`no_mistakes_workflow_topology::ci_workflows`].
 
-mod cargo;
-mod local_actions;
 mod prepared;
-pub(crate) mod secret_facts;
-mod workflow_set;
-pub(crate) use local_actions::referenced_local_action_paths;
+
+pub use no_mistakes_workflow_topology::ci_workflows::*;
 pub use prepared::{PreparedWorkflowDocuments, PreparedWorkflowTopologyInputs};
 
-pub use cargo::{
-    extract_binary_names, extract_cargo_targets, parse_cargo_bins, parse_cargo_package_name,
-    parse_cargo_workspace_excludes, parse_cargo_workspace_members, CargoTarget,
-};
-pub use workflow_set::{
-    ParsedWorkflowDocument, ParsedWorkflowSet, WorkflowDocumentError, WorkflowDocumentErrorKind,
-};
+use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
+use crate::config::v2::schema::CiConfig;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-/// A single step invocation extracted from a CI workflow.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Invocation {
-    /// Optional step name (from `name:` field).
-    pub step_name: Option<String>,
-    /// Raw `run:` string or `uses:` string.
-    pub run: String,
-    /// 1-based line number (approximate; YAML parsing loses exact line info).
-    pub line: u32,
-    /// Binary names extracted from the run string.
-    pub binaries: Vec<String>,
-    pub cargo_targets: Vec<CargoTarget>,
+impl WorkflowSnapshot for VisiblePathSnapshot {
+    fn visible_paths_for(&self, dir: &Path) -> Arc<Vec<PathBuf>> {
+        self.paths_for(dir)
+    }
 }
 
-/// Extract all `run:` step invocations from a GitHub Actions workflow YAML.
-pub fn extract_invocations(workflow_yaml: &str) -> Result<Vec<Invocation>> {
-    let value: serde_yaml::Value = serde_yaml::from_str(workflow_yaml)?;
-    Ok(extract_invocations_value(&value))
-}
-
-/// Extract invocations from an already parsed workflow YAML document.
-pub fn extract_invocations_value(value: &serde_yaml::Value) -> Vec<Invocation> {
-    let mut results = Vec::new();
-    let mut line_counter: u32 = 1;
-
-    if let Some(jobs) = value.get("jobs").and_then(|v| v.as_mapping()) {
-        for (_job_id, job) in jobs {
-            if let Some(steps) = job.get("steps").and_then(|v| v.as_sequence()) {
-                for step in steps {
-                    let step_name = step
-                        .get("name")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_string);
-
-                    if let Some(run_str) = step.get("run").and_then(|v| v.as_str()) {
-                        let binaries = extract_binary_names(run_str);
-                        let cargo_targets = extract_cargo_targets(run_str);
-                        results.push(Invocation {
-                            step_name,
-                            run: run_str.to_string(),
-                            line: line_counter,
-                            binaries,
-                            cargo_targets,
-                        });
-                        line_counter += run_str.lines().count() as u32 + 1;
-                    } else if let Some(uses_str) = step.get("uses").and_then(|v| v.as_str()) {
-                        results.push(Invocation {
-                            step_name,
-                            run: uses_str.to_string(),
-                            line: line_counter,
-                            binaries: vec![],
-                            cargo_targets: vec![],
-                        });
-                        line_counter += 1;
-                    }
-                }
-            }
-        }
+impl WorkflowYamlSource for SourceStore {
+    fn parse_workflow_yaml(
+        &self,
+        path: &Path,
+    ) -> Result<Arc<serde_yaml::Value>, WorkflowDocumentError> {
+        self.parse_yaml_path(path)
+            .map_err(|error| WorkflowDocumentError {
+                kind: if error.is_io() {
+                    WorkflowDocumentErrorKind::Read
+                } else {
+                    WorkflowDocumentErrorKind::Parse
+                },
+                message: error.to_string(),
+            })
     }
 
-    results
+    fn read_workflow_source(&self, path: &Path) -> Option<Arc<str>> {
+        self.read_path(path).ok()
+    }
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
+/// Discover and parse workflow YAML documents under `ci.workflow_dirs`.
+pub(crate) fn load_workflow_documents(root: &Path, ci: &CiConfig) -> ParsedWorkflowSet {
+    let snapshot = VisiblePathSnapshot::new(root);
+    load_workflow_documents_from_snapshot(root, ci, &snapshot)
+}
+
+/// Discover and parse workflow YAML documents while reusing a visibility snapshot.
+pub(crate) fn load_workflow_documents_from_snapshot(
+    root: &Path,
+    ci: &CiConfig,
+    snapshot: &VisiblePathSnapshot,
+) -> ParsedWorkflowSet {
+    let sources = snapshot.source_store_for(root);
+    ParsedWorkflowSet::load_from_snapshot_and_sources(root, ci, snapshot, &sources)
+}
+
+/// Parse workflow YAML documents from an explicit list of paths using `SourceStore`.
+pub(crate) fn parse_workflow_documents_from_paths(
+    root: &Path,
+    paths: impl IntoIterator<Item = PathBuf>,
+) -> ParsedWorkflowSet {
+    let paths: Vec<PathBuf> = paths.into_iter().collect();
+    let sources = VisiblePathSnapshot::from_paths(root, &paths).source_store_for(root);
+    ParsedWorkflowSet::from_paths_and_sources(root, paths, &sources)
+}

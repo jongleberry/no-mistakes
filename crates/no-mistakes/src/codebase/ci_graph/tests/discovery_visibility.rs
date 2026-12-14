@@ -1,5 +1,6 @@
 use super::super::{
-    discover_workflow_files, discover_workflow_files_from_snapshot, relative_slash, WorkflowSet,
+    discover_workflow_files, discover_workflow_files_from_snapshot, load, load_from_snapshot,
+    relative_slash,
 };
 use crate::config::v2::schema::CiConfig;
 
@@ -31,9 +32,9 @@ fn configured_workflow_dir_uses_nested_git_visibility() {
         discover_workflow_files_from_snapshot(dir.path(), &ci, &snapshot),
         vec![nested.join(".github/workflows/visible.yml")]
     );
-    assert_eq!(WorkflowSet::load(dir.path(), &ci).workflows.len(), 1);
-    let public = WorkflowSet::load(dir.path(), &ci);
-    let prepared = WorkflowSet::load_from_snapshot(dir.path(), &ci, &snapshot);
+    assert_eq!(load(dir.path(), &ci).workflows.len(), 1);
+    let public = load(dir.path(), &ci);
+    let prepared = load_from_snapshot(dir.path(), &ci, &snapshot);
     assert_eq!(prepared.workflows, public.workflows);
     assert_eq!(prepared.warnings, public.warnings);
 }
@@ -64,5 +65,5 @@ fn configured_workflow_dir_outside_root_uses_its_own_git_visibility() {
         discover_workflow_files_from_snapshot(&root, &ci, &snapshot),
         vec![workflows.join("visible.yaml")]
     );
-    assert_eq!(WorkflowSet::load(&root, &ci).workflows.len(), 1);
+    assert_eq!(load(&root, &ci).workflows.len(), 1);
 }

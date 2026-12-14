@@ -1,5 +1,4 @@
 use super::super::{ci_filters_from_parsed_with_sources, CiFilter, WorkflowSelector};
-use crate::codebase::ci_workflows::ParsedWorkflowSet;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
@@ -17,7 +16,8 @@ fn parsed_filters(
 ) -> (Vec<CiFilter>, Vec<RuleFinding>) {
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, paths);
     let sources = snapshot.source_store_for(root);
-    let parsed = ParsedWorkflowSet::from_paths(root, paths.iter().cloned());
+    let parsed =
+        crate::codebase::ci_workflows::parse_workflow_documents_from_paths(root, paths.iter().cloned());
     ci_filters_from_parsed_with_sources(root, selectors, &parsed, &sources)
 }
 

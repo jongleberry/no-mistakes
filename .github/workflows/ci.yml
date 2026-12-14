@@ -91,6 +91,7 @@ jobs:
       rust-rule-kernel: ${{ steps.rust-paths.outputs.rust-rule-kernel != 'false' }}
       rust-queues-rules: ${{ steps.rust-paths.outputs.rust-queues-rules != 'false' }}
       rust-impacted-checks: ${{ steps.rust-paths.outputs.rust-impacted-checks != 'false' }}
+      rust-workflow-topology: ${{ steps.rust-paths.outputs.rust-workflow-topology != 'false' }}
       rust-napi: ${{ steps.rust-paths.outputs.rust-napi != 'false' }}
       rust-ts-facts: ${{ steps.rust-paths.outputs.rust-ts-facts != 'false' }}
 
@@ -2201,6 +2202,7 @@ jobs:
            needs.changes.outputs.rust-postgres == 'true' ||
            needs.changes.outputs.rust-queues-rules == 'true' ||
            needs.changes.outputs.rust-impacted-checks == 'true' ||
+           needs.changes.outputs.rust-workflow-topology == 'true' ||
            needs.changes.outputs.rust-ts-facts == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2282,6 +2284,11 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.rust-impacted-checks == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-impacted-checks
+      - name: Test the workflow topology crate
+        id: workflow-topology
+        if: ${{ !cancelled() && needs.changes.outputs.rust-workflow-topology == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-workflow-topology
 
   napi-tests:
     name: N-API crate tests
@@ -3206,6 +3213,7 @@ jobs:
           RULE_KERNEL_REQUIRED: ${{ needs.changes.outputs.rust-rule-kernel }}
           QUEUES_RULES_REQUIRED: ${{ needs.changes.outputs.rust-queues-rules }}
           IMPACTED_CHECKS_REQUIRED: ${{ needs.changes.outputs.rust-impacted-checks }}
+          WORKFLOW_TOPOLOGY_REQUIRED: ${{ needs.changes.outputs.rust-workflow-topology }}
           NAPI_REQUIRED: ${{ needs.changes.outputs.rust-napi }}
           TS_FACTS_REQUIRED: ${{ needs.changes.outputs.rust-ts-facts }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}

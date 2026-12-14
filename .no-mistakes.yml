@@ -555,6 +555,35 @@ checks:
         - "fixtures/metrics/complexity/baseline-*.json"
       command: [cargo, test, --locked, -p, no-mistakes-rule-kernel]
       fileArgs: none
+    - name: rust-workflow-topology-validation
+      include:
+        - "crates/no-mistakes-workflow-topology/**"
+        - "test-cases/workflow-topology/**"
+        - "test-cases/ci-graph/**"
+        - "test-cases/structured-value/**"
+        - "fixtures/workflow-topology/**"
+        - "fixtures/workflow-topology-impact/**"
+        - "fixtures/ci-workflows/**"
+        - "fixtures/ci-prepared-secret-inventory/**"
+      command: [cargo, test, --locked, -p, no-mistakes-workflow-topology]
+      fileArgs: none
+    - name: rust-workflow-topology-contract
+      include:
+        - "crates/no-mistakes-workflow-topology/**"
+        - crates/no-mistakes/tests/workflow_topology_contract.rs
+        - crates/no-mistakes/src/codebase/posix_path.rs
+        - crates/no-mistakes/src/codebase/structured_value.rs
+        - crates/no-mistakes/src/codebase/ci_workflows.rs
+        - crates/no-mistakes/src/codebase/ci_graph/mod.rs
+        - crates/no-mistakes/src/codebase/ci_graph/env_query.rs
+        - crates/no-mistakes/src/codebase/workflow_topology.rs
+        - crates/no-mistakes/src/ci.rs
+        - "test-cases/workflow-topology/needs-basic/**"
+        - "test-cases/ci-graph/triggers/**"
+        - "test-cases/ci-graph/env/**"
+        - "fixtures/ci-prepared-secret-inventory/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "workflow_topology_contract::"]
+      fileArgs: none
     - name: rust-queues-rules-validation
       include:
         - "crates/no-mistakes-rules-queues/**"
@@ -773,6 +802,7 @@ checks:
         - crates/no-mistakes/tests/rule_kernel_contract.rs
         - crates/no-mistakes/tests/ts_analysis_contract.rs
         - crates/no-mistakes/tests/ts_facts_contract.rs
+        - crates/no-mistakes/tests/workflow_topology_contract.rs
       command: [cargo, test, --locked, -p, no-mistakes, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-workspace-validation

@@ -82,7 +82,7 @@ fn add_static_runners(workflow: &mut Value) {
 
 fn check(root: &Path, config: &NoMistakesConfig) -> anyhow::Result<Vec<RuleFinding>> {
     let paths = crate::codebase::ts_source::discover_files(root, &[]);
-    let workflows = ParsedWorkflowSet::load(root, &config.ci);
+    let workflows = crate::codebase::ci_workflows::load_workflow_documents(root, &config.ci);
     let sources = super::super::source_store_for_files(&paths);
     let workspace = crate::codebase::workspaces::load_indexed_from_source_store(root, &sources)?;
     let project_source_inputs = prepare_project_source_inputs(root, &paths, &sources, &workspace);
@@ -106,7 +106,7 @@ fn unread_tsconfigs_defer_to_tsc_without_rereading_prepared_sources() {
     let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
     let config = config(&root);
     let paths = crate::codebase::ts_source::discover_files(&root, &[]);
-    let workflows = ParsedWorkflowSet::load(&root, &config.ci);
+    let workflows = crate::codebase::ci_workflows::load_workflow_documents(&root, &config.ci);
     let sources = super::super::source_store_for_files(&paths);
     let workspace =
         crate::codebase::workspaces::load_indexed_from_source_store(&root, &sources).unwrap();

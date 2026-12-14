@@ -11,8 +11,10 @@ fn fixture_root() -> PathBuf {
 fn prepared_workflows_are_projected_to_the_graph_workflow_universe() {
     let root = fixture_root();
     let workflow = root.join(".github/workflows/ci.yml");
-    let prepared =
-        crate::codebase::ci_workflows::ParsedWorkflowSet::from_paths(&root, [workflow.clone()]);
+    let prepared = crate::codebase::ci_workflows::parse_workflow_documents_from_paths(
+        &root,
+        [workflow.clone()],
+    );
 
     let projected = parsed_workflows_for_graph(
         &root,

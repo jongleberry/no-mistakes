@@ -215,7 +215,7 @@ fn workflow_graph_uses_configured_workflow_directories() {
 fn workflow_topology_excludes_jobs_outside_the_graph_file_universe() {
     let root = workflow_topology_fixture();
     let all_files = vec![root.join("scripts/direct.mjs")];
-    let parsed = crate::codebase::ci_workflows::ParsedWorkflowSet::from_paths(
+    let parsed = crate::codebase::ci_workflows::parse_workflow_documents_from_paths(
         &root,
         [root.join(".github/workflows/main.yml")],
     );
@@ -240,7 +240,7 @@ fn workflow_topology_excludes_jobs_outside_the_graph_file_universe() {
 #[test]
 fn workflow_run_collection_skips_steps_absent_from_the_topology_graph() {
     let root = workflow_topology_fixture();
-    let parsed = crate::codebase::ci_workflows::ParsedWorkflowSet::from_paths(
+    let parsed = crate::codebase::ci_workflows::parse_workflow_documents_from_paths(
         &root,
         [root.join(".github/workflows/main.yml")],
     );

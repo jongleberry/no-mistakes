@@ -10,6 +10,7 @@
 - `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow (no `no-mistakes` dep; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch (`SourceAccess`, `hooks`).
 - `no-mistakes-postgres-rules` — SQL rules. `no-mistakes-rules-queues` — queues.
+- `no-mistakes-workflow-topology` — CI workflow graph, structured YAML, `workflow_topology`.
 - `no-mistakes-coverage` — LCOV. `no-mistakes-rules-actions` — Actions & shell.
 - `no-mistakes-metrics` — complexity, duplication. `no-mistakes-rules-quality` — rules.
 ## Performance Guidelines

@@ -34,7 +34,7 @@ fn parsed_workflow_set(
     root: &Path,
     all_files: &[PathBuf],
 ) -> crate::codebase::ci_workflows::ParsedWorkflowSet {
-    crate::codebase::ci_workflows::ParsedWorkflowSet::from_paths(
+    crate::codebase::ci_workflows::parse_workflow_documents_from_paths(
         root,
         all_files
             .iter()

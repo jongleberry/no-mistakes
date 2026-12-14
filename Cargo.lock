@@ -1600,6 +1600,7 @@ dependencies = [
  "no-mistakes-rules-queues",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
+ "no-mistakes-workflow-topology",
  "num_cpus",
  "oxc_allocator",
  "oxc_ast",
@@ -1935,6 +1936,29 @@ dependencies = [
  "serde_json",
  "sqlparser",
  "tempfile",
+]
+
+[[package]]
+name = "no-mistakes-workflow-topology"
+version = "0.109.138"
+dependencies = [
+ "anyhow",
+ "git2",
+ "globset",
+ "granit-parser",
+ "ignore",
+ "jsonc-parser",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-rules-actions",
+ "rayon",
+ "regex",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "toml",
 ]
 
 [[package]]

@@ -338,6 +338,11 @@ which verifies the `lock status` CLI, diagnostics hooks, and `platform` seams wi
 a prebuilt `no-mistakes` binary for the macOS/Windows `cli_smoke` target. The
 invocation step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-invocation`.
 
+Changes under `crates/no-mistakes-workflow-topology/` select
+`cargo test --locked -p no-mistakes-workflow-topology` plus
+`cargo test --locked -p no-mistakes --test suite_contracts workflow_topology_contract::`,
+which verifies the `ci topology`, `ci impact`, `ci env`, and prepared workflow input seams. The `workflow-topology` step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-workflow-topology`.
+
 Changes under `crates/no-mistakes-rule-kernel/` (or the saved baseline fixtures
 under `fixtures/metrics/complexity/baseline-*.json`) select
 `cargo test --locked -p no-mistakes-rule-kernel` plus

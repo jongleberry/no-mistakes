@@ -33,7 +33,7 @@ fn parsed_workflows_for_graph(
         .collect::<Vec<_>>();
     match prepared {
         Some(prepared) => prepared.project_paths(&root, paths),
-        None => crate::codebase::ci_workflows::ParsedWorkflowSet::from_paths(&root, paths),
+        None => crate::codebase::ci_workflows::parse_workflow_documents_from_paths(&root, paths),
     }
 }
 fn collect_workflow_topology_edges(

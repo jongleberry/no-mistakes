@@ -3,9 +3,7 @@
 use crate::cli::{resolve_format, Format};
 use crate::codebase::ci_graph::env_query::{CiEnvReport, EnvLocationKind, EnvScope};
 use crate::codebase::ci_graph::impact::CiImpactReport;
-use crate::codebase::ci_graph::{
-    analyze_env_from_snapshot, analyze_impact, relative_slash, WorkflowSet,
-};
+use crate::codebase::ci_graph::{analyze_env_from_snapshot, analyze_impact, relative_slash};
 use crate::codebase::workflow_topology::impact::CiTopologyImpactReport;
 use crate::codebase::workflow_topology::load_workflow_topology_from_snapshot;
 use crate::codebase::workflow_topology::model::WorkflowTopology;
@@ -176,7 +174,7 @@ pub fn impact_report(
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     let visible_paths = snapshot.paths_for(&root);
     let config = load_v2_config_from_visible(&root, config, &visible_paths)?;
-    let set = WorkflowSet::load_from_snapshot(&root, &config.ci, &snapshot);
+    let set = crate::codebase::ci_graph::load_from_snapshot(&root, &config.ci, &snapshot);
     let changed: Vec<String> = files.iter().map(|file| changed_rel(&root, file)).collect();
     Ok(analyze_impact(&set, &changed))
 }

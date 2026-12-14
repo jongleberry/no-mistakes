@@ -4,7 +4,11 @@ import { testLists } from './member-tests.mts'
 import { exportedReassigned } from './reassigned-tests.mts'
 import * as patternNs from './star-barrel.mts'
 
-const localOnlyTests = [, 'tests/local-spread.test.mts']
+const localPatternEntry = 'tests/local-spread.test.mts'
+const patternLabels: Record<string, string> = {}
+patternLabels[localPatternEntry] = 'local'
+const localOnlyTests = [, localPatternEntry]
+const outerShadowedItems = ['tests/shadowed.test.mts']
 const localGroups = { nested: ['tests/local-member.test.mts'] }
 const staticSpread = { extra: ['tests/unused.test.mts'], ...localGroups }
 const nonStringSpread = [123]
@@ -28,7 +32,8 @@ const methodObj = {
 }
 
 function makeShadowedProject() {
-  const testLists = { grouped: ['tests/shadowed.test.mts'] }
+  const _callbackOnly = (outerShadowedItems: unknown) => outerShadowedItems
+  const testLists = { grouped: [...outerShadowedItems] }
   return {
     extends: true,
     test: {

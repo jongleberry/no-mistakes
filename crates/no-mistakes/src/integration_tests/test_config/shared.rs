@@ -1,12 +1,13 @@
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    AssignmentTarget, BindingIdentifier, BindingPattern, Declaration, Expression, FunctionBody,
-    IdentifierReference, Program, SimpleAssignmentTarget, Statement,
-};
-use oxc_ast_visit::Visit;
+use oxc_ast::ast::{BindingPattern, Declaration, Expression, FunctionBody, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod bindings;
 mod objects;
+
+pub(in crate::integration_tests) use bindings::{
+    declared_body_binding_names, reassigned_program_names,
+};
 
 pub(in crate::integration_tests) use super::shared_literals::{
     optional_string, property_key_name, required_string,
@@ -62,50 +63,6 @@ pub(in crate::integration_tests) fn function_body_bindings<'a>(
         }
     }
     bindings
-}
-
-pub(in crate::integration_tests) fn declared_body_binding_names(
-    body: &FunctionBody<'_>,
-) -> BTreeSet<String> {
-    let mut collector = BindingNames(BTreeSet::new());
-    for statement in &body.statements {
-        if let Statement::VariableDeclaration(declaration) = statement {
-            collector.visit_variable_declaration(declaration);
-        }
-    }
-    collector.0
-}
-
-pub(in crate::integration_tests) fn reassigned_program_names(
-    program: &Program<'_>,
-) -> BTreeSet<String> {
-    let mut writes = ReassignedNames(BTreeSet::new());
-    writes.visit_program(program);
-    writes.0
-}
-
-struct BindingNames(BTreeSet<String>);
-impl<'a> Visit<'a> for BindingNames {
-    fn visit_binding_identifier(&mut self, identifier: &BindingIdentifier<'a>) {
-        self.0.insert(identifier.name.to_string());
-    }
-}
-
-struct ReassignedNames(BTreeSet<String>);
-impl<'a> Visit<'a> for ReassignedNames {
-    fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
-        TargetNames(&mut self.0).visit_assignment_target(target);
-    }
-    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
-        TargetNames(&mut self.0).visit_simple_assignment_target(target);
-    }
-}
-
-struct TargetNames<'a>(&'a mut BTreeSet<String>);
-impl<'a> Visit<'a> for TargetNames<'_> {
-    fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
-        self.0.insert(identifier.name.to_string());
-    }
 }
 
 pub(in crate::integration_tests) fn is_array_expression_reference(

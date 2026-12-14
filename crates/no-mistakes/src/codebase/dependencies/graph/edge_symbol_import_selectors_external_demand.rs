@@ -146,11 +146,9 @@ impl ExternalStarProjection<'_> {
         let (target, external) = self.target(path, source, true, type_only)?;
         let nested = self.exports(&target, external, active)?;
         let typed_key = external_star_key(imported, type_only);
-        let origin = nested.get(&typed_key).or_else(|| {
-            type_only
-                .then(|| nested.get(&external_star_key(imported, false)))
-                .flatten()
-        })?;
+        let origin = nested
+            .get(&typed_key)
+            .or_else(|| nested.get(&external_star_key(imported, !type_only)))?;
         let mut origin = origin.clone();
         if origin.blocked {
             return None;

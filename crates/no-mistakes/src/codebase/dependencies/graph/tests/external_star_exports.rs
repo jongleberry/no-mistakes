@@ -114,6 +114,7 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
         ("workspace-type-star", EdgeKind::SymbolTypeImport),
         ("mixed-namespace", EdgeKind::SymbolImport),
         ("mixed-namespace", EdgeKind::SymbolTypeImport),
+        ("plain-type-named", EdgeKind::SymbolImport),
     ] {
         let symbol = NodeId::symbol(dir.path().join(format!("src/{barrel}.mts")), "Queue");
         assert!(edges
@@ -140,6 +141,10 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
     assert!(edges
         .iter()
         .any(|(target, kind)| target == &typed_name && *kind == EdgeKind::SymbolTypeImport));
+    let plain_type = NodeId::symbol(dir.path().join("src/plain-type-named.mts"), "Options");
+    assert!(edges
+        .iter()
+        .any(|(target, kind)| target == &plain_type && *kind == EdgeKind::SymbolTypeImport));
     let runtime_name = NodeId::symbol(dir.path().join("src/runtime-named.mts"), "Queue");
     assert!(graph.dependencies_of_node(&runtime_name).into_iter().flatten().any(|(target, kind)|
         *kind == EdgeKind::SymbolReexport && matches!(target, NodeId::Module(name) if name.replace('\\', "/").ends_with("runtime-named/queue.js#OriginalQueue"))));

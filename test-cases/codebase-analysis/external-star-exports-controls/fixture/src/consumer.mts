@@ -42,3 +42,7 @@ import { Queue as MixedNamespace } from './mixed-namespace.mts';
 import type { Queue as MixedNamespaceType } from './mixed-namespace.mts';
 console.log(MixedNamespace);
 export type MixedNamespaceResult = MixedNamespaceType;
+import { Queue as PlainTypeNamed } from './plain-type-named.mts';
+console.log(PlainTypeNamed);
+import type { Options as PlainTypeOptions } from './plain-type-named.mts';
+export type PlainTypeResult = PlainTypeOptions;

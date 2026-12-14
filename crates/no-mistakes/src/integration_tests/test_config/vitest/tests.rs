@@ -44,6 +44,7 @@ fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec
         dir.join("cjs-exclusion-factories.mjs"),
         dir.join("cjs-legacy.config.mts"),
         dir.join("vitest-shadowed-import-patterns.ts"),
+        dir.join("vitest-nested-cjs-presets.cjs"),
     ];
     let runner_configs = prepare(
         dir,
@@ -389,4 +390,11 @@ fn vitest_factory_initializer_flags_implicit_coercion_and_keeps_primitive_contro
     assert_eq!(member_projects[0].include, vec!["backend/smoke.test.mts"]);
     assert_eq!(member_projects[1].include, vec!["backend/good.test.mts"]);
     assert_eq!(member_projects[2].include, vec!["backend/unit.test.mts"]);
+
+    let (nested_cjs_projects, nested_cjs_unresolved) =
+        parse_with_unresolved(&root, "vitest-nested-cjs-preset.config.cjs");
+    assert_eq!(nested_cjs_unresolved.len(), 1);
+    assert!(nested_cjs_projects
+        .iter()
+        .all(|p| p.policy_name.as_deref() != Some("smoke")));
 }

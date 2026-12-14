@@ -36,6 +36,7 @@ impl Visitor for Columns {
             return ControlFlow::Break(());
         }
         let ident = match expression {
+            Expr::CompoundFieldAccess { .. } => return ControlFlow::Break(()),
             Expr::Identifier(ident)
                 if !self
                     .argument_labels

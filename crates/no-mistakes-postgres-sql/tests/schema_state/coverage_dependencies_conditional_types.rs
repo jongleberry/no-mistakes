@@ -112,3 +112,15 @@ fn computed_cte_columns_allow_outer_count_star_output_and_withhold_direct_select
     let selected = state.relation("public", "selected_flag").unwrap();
     assert!(!selected.coverage.columns.is_proven());
 }
+
+#[test]
+fn composite_order_by_withholds_direct_reads_and_avoids_false_cascade() {
+    let state = replay("view_order_composite_field_cascade.sql");
+    let view = state
+        .relation("public", "composite_ordered")
+        .expect("composite_ordered must survive unrelated DROP COLUMN status CASCADE")
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(!view.has_proven_presence());
+}

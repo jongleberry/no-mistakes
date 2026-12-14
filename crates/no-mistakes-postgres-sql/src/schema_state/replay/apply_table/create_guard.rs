@@ -96,25 +96,42 @@ pub(super) fn skip_conditional_create(
         || uncertain_occupant
         || (conditional && names::possibly_occupied(state, schema, &key.1))
     {
-        let target = crate::schema_state::SqlQualifiedName {
-            schema: Some(schema.to_owned()),
-            name: key.1.clone(),
-        };
-        let reason = if shadowed_guard {
-            "table existence guard may read a shadowed catalog"
-        } else {
-            "conditional table creation has more than one possible definition"
-        };
-        possible_tables::record_create(
-            state,
-            &target,
-            &create.inherits,
-            create.partition_of.as_ref(),
-            &SchemaCoverageCategory::ALL,
-            reason,
-            provenance,
-        );
+        record_uncertain_create(state, create, key, shadowed_guard, provenance);
         return true;
     }
     conditional && ctx.blocks_conditional_create(state, schema, create, provenance)
+}
+
+fn record_uncertain_create(
+    state: &mut SchemaState,
+    create: &SqlSchemaCreateTable,
+    key: &(String, String),
+    shadowed_guard: bool,
+    provenance: &SchemaProvenance,
+) {
+    let target = crate::schema_state::SqlQualifiedName {
+        schema: Some(key.0.clone()),
+        name: key.1.clone(),
+    };
+    let reason = if shadowed_guard {
+        "table existence guard may read a shadowed catalog"
+    } else {
+        "conditional table creation has more than one possible definition"
+    };
+    possible_tables::record_create(
+        state,
+        &target,
+        &create.inherits,
+        create.partition_of.as_ref(),
+        &SchemaCoverageCategory::ALL,
+        reason,
+        provenance,
+    );
+    if key.0 == "pg_temp"
+        && !create.conditional
+        && create.catalog_guard.is_none()
+        && create.if_not_exists
+    {
+        state.possibly_removed_tables.remove(key);
+    }
 }

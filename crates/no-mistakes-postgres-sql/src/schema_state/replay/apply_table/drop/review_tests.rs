@@ -2,12 +2,12 @@ use super::{drop_table, is_proven_absent};
 use crate::migration::extract_migration_facts;
 use crate::{SchemaProvenance, SchemaState};
 
-fn replay(sql: &str) -> SchemaState {
+pub(super) fn replay(sql: &str) -> SchemaState {
     let facts = extract_migration_facts(sql);
     SchemaState::from_named_files(&[("01.sql", &facts)])
 }
 
-fn dropped(state: &SchemaState, schema: &str, name: &str) -> bool {
+pub(super) fn dropped(state: &SchemaState, schema: &str, name: &str) -> bool {
     state
         .dropped_tables
         .contains_key(&(schema.into(), name.into()))
@@ -201,68 +201,4 @@ fn unknown_path_unqualified_create_suppresses_persistent_drop() {
         "DO $$ BEGIN IF pg_is_in_recovery() THEN CREATE TEMP TABLE staging (id int); END IF; END $$; ALTER TABLE staging RENAME TO orders; DROP TABLE orders;",
     );
     assert!(!dropped(&renamed, "public", "orders"));
-}
-
-#[test]
-fn parent_cascade_removes_an_uncertain_descendant_with_no_remaining_replacement() {
-    let sql = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/postgres/schema-supplement/foreign-partition/drop-overlapping-inheritance-replacement.sql"
-    ));
-    let state = replay(sql);
-    for table in ["archive_parent", "archive_child", "events_archive"] {
-        assert!(state.relation("public", table).is_none(), "{table}");
-        assert!(dropped(&state, "public", table), "{table}");
-    }
-}
-
-#[test]
-fn possible_temp_drop_marks_later_unqualified_permanent_target_uncertain() {
-    let sql = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/postgres/schema-state/edge-cases/temp_drop_shadow_reconcile.sql"
-    ));
-    let state = replay(sql);
-    let items = state.relation("public", "items").unwrap();
-    assert!(!items.coverage.columns.is_proven());
-    let staged = state.relation("public", "staged").unwrap();
-    assert!(!staged.coverage.columns.is_proven());
-    assert!(state
-        .opaque_statements
-        .iter()
-        .any(|gap| gap.target == Some(("public".into(), "item_view".into()))));
-}
-
-#[test]
-fn multi_wrapper_drop_indexes_wrappers_for_definite_and_conditional_cascades() {
-    let definite = replay(
-        "CREATE FOREIGN DATA WRAPPER w1;
-         CREATE FOREIGN DATA WRAPPER w2;
-         CREATE SERVER s1 FOREIGN DATA WRAPPER w1;
-         CREATE FOREIGN TABLE public.t1 (id integer) SERVER s1;
-         DO $$ BEGIN IF current_setting('app.alt', true) = 'yes' THEN
-             DROP SERVER s1 CASCADE;
-             CREATE SERVER s1 FOREIGN DATA WRAPPER w2;
-         END IF; END $$;
-         DROP FOREIGN DATA WRAPPER w1, w2 CASCADE;",
-    );
-    assert!(!definite.foreign_servers.contains_key("s1"));
-    assert!(definite.relation("public", "t1").is_none());
-
-    let conditional = replay(
-        "CREATE FOREIGN DATA WRAPPER w1;
-         CREATE FOREIGN DATA WRAPPER w2;
-         CREATE SERVER s1 FOREIGN DATA WRAPPER w1;
-         CREATE FOREIGN TABLE public.t1 (id integer) SERVER s1;
-         DO $$ BEGIN IF current_setting('app.drop_fdw', true) = 'yes' THEN
-             DROP FOREIGN DATA WRAPPER w1, w2 CASCADE;
-         END IF; END $$;",
-    );
-    assert!(conditional.foreign_servers.contains_key("s1"));
-    assert!(
-        conditional
-            .relation("public", "t1")
-            .unwrap()
-            .possibly_absent
-    );
 }

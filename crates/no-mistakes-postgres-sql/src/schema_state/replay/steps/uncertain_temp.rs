@@ -65,10 +65,7 @@ pub(in crate::schema_state::replay) fn invalidate_uncertain_temp_shadow(
 
 fn cleared_temp_name(kind: &Kind) -> Option<&str> {
     match kind {
-        Kind::CreateTable(c)
-            if (c.temporary || c.table.schema.as_deref() == Some("pg_temp"))
-                && !c.if_not_exists =>
-        {
+        Kind::CreateTable(c) if c.temporary || c.table.schema.as_deref() == Some("pg_temp") => {
             Some(c.table.name.as_str())
         }
         Kind::DropTable {

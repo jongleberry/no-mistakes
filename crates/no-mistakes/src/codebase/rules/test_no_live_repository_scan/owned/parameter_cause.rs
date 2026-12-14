@@ -6,6 +6,8 @@ use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::ts_source::module_facts::arguments::PathOrigin;
 use crate::fx::FxHashSet;
 
+use ownership::glob_pattern::ForwardedGlob;
+
 impl Owners<'_> {
     fn param_cause(
         &self,
@@ -14,8 +16,9 @@ impl Owners<'_> {
         site: &ResolvedCallSite,
         facts: &dyn TsFactLookup,
         fixture_dirs: &[&str],
-        require_exact: bool,
+        glob: Option<&ForwardedGlob<'_>>,
     ) -> Result<(), Cause> {
+        let require_exact = glob.is_some();
         let source = self
             .parameter_source(origin, site)
             .ok_or_else(|| step::not_named(site, origin))?;
@@ -89,7 +92,11 @@ impl Owners<'_> {
                     .clone()
                     .unwrap_or_else(|| missing_caller(facts, &source, line)));
             };
-            for caller in callers.iter().copied() {
+            let paired = glob.and_then(|g| g.paired).filter(|_| source == start);
+            let calls = paired
+                .as_ref()
+                .map_or(callers.as_slice(), std::slice::from_ref);
+            for caller in calls.iter().copied() {
                 if relative_glob
                     && source == start
                     && member.is_none()
@@ -99,18 +106,7 @@ impl Owners<'_> {
                     continue;
                 }
                 if !relative
-                    && facts
-                        .get_ts_facts(&caller.file)
-                        .and_then(super::path_provenance)
-                        .and_then(|p| {
-                            super::parameters::argument_path(
-                                p,
-                                caller.offset,
-                                index,
-                                member.as_deref(),
-                            )
-                        })
-                        .is_some_and(|path| self.links.escapes(&caller.file, path, site, facts))
+                    && self.linked_argument(caller, index, member.as_deref(), site, facts, glob)
                 {
                     return Err(Cause::new(
                         CauseKind::LinkedDirectory,

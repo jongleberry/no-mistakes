@@ -8,7 +8,37 @@ use crate::codebase::rules::test_no_live_repository_scan::enumerators::{
 };
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnchor, PathOrigin};
 
+pub(in super::super) struct ForwardedGlob<'a> {
+    pub(in super::super) pattern: PathOrigin,
+    pub(in super::super) value: &'a ArgumentValue,
+    pub(in super::super) paired: Option<&'a ResolvedCallSite>,
+}
+
 impl Owners<'_> {
+    pub(in super::super) fn linked_argument(
+        &self,
+        caller: &ResolvedCallSite,
+        index: usize,
+        member: Option<&str>,
+        site: &ResolvedCallSite,
+        facts: &dyn TsFactLookup,
+        glob: Option<&ForwardedGlob<'_>>,
+    ) -> bool {
+        facts
+            .get_ts_facts(&caller.file)
+            .and_then(path_provenance)
+            .and_then(|paths| argument_path(paths, caller.offset, index, member))
+            .is_some_and(|path| {
+                self.links.escapes_pattern(
+                    &caller.file,
+                    path,
+                    site,
+                    facts,
+                    glob.map(|g| (&g.pattern, g.value)),
+                )
+            })
+    }
+
     pub(super) fn glob_owned(
         &self,
         index: usize,
@@ -49,20 +79,16 @@ impl Owners<'_> {
                     && !root.segments.iter().any(|part| part == "..")
             })
         } else {
-            cwd.param.is_some_and(|index| {
-                (plain_parameter(cwd)
-                    || (!cwd.segments.is_empty()
-                        && cwd.known_join_suffix == cwd.segments.len()
-                        && cwd.root_tails.is_empty()
-                        && facts
-                            .get_ts_facts(&site.file)
-                            .and_then(path_provenance)
-                            .is_some_and(|paths| paths.literal_child_cwds.contains(&site.offset))))
-                    && self
-                        .param_cause(index, cwd, site, facts, fixture_dirs, true)
-                        .is_ok()
-            })
+            plain_parameter(cwd)
+                || (!cwd.segments.is_empty()
+                    && cwd.known_join_suffix == cwd.segments.len()
+                    && cwd.root_tails.is_empty()
+                    && facts
+                        .get_ts_facts(&site.file)
+                        .and_then(path_provenance)
+                        .is_some_and(|paths| paths.literal_child_cwds.contains(&site.offset)))
         };
+        let same_owner = cwd.param_owner == pattern.param_owner;
         let node_glob = uses_node_glob_syntax(site);
         owned_cwd
             && callers.iter().all(|caller| {
@@ -81,22 +107,27 @@ impl Owners<'_> {
                 if pattern.inexact_components {
                     return false;
                 }
-                let supplied = cwd.param.and_then(|index| {
-                    facts
-                        .get_ts_facts(&caller.file)
-                        .and_then(path_provenance)
-                        .and_then(|paths| {
-                            argument_path(paths, caller.offset, index, cwd.param_member.as_deref())
-                        })
-                });
-                if supplied.is_some() && !cwd.segments.is_empty() {
-                    pattern.glob_cwd_len = Some(cwd.segments.len());
-                    pattern.segments.splice(..0, cwd.segments.iter().cloned());
-                }
-                let (file, root) = supplied.map_or((&site.file, cwd), |path| (&caller.file, path));
-                !self
-                    .links
-                    .escapes_pattern(file, root, site, facts, Some((&pattern, value)))
+                pattern.glob_cwd_len = Some(0);
+                let Some(cwd_index) = cwd.param else {
+                    return !self.links.escapes_pattern(
+                        &site.file,
+                        cwd,
+                        site,
+                        facts,
+                        Some((&pattern, value)),
+                    );
+                };
+                pattern.glob_cwd_len = Some(cwd.segments.len());
+                pattern.segments.splice(..0, cwd.segments.iter().cloned());
+                // A captured cwd is supplied by the outer callable. Only
+                // parameters of the same callable share an argument list.
+                let glob = ForwardedGlob {
+                    pattern,
+                    value,
+                    paired: same_owner.then_some(*caller),
+                };
+                self.param_cause(cwd_index, cwd, site, facts, fixture_dirs, Some(&glob))
+                    .is_ok()
             })
     }
 }

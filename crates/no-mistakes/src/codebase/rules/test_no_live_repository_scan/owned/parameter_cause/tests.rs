@@ -61,7 +61,7 @@ fn an_escaped_caller_blocks_a_proven_parameter() {
     fixture.callers = callers;
     fixture.nodes = nodes;
     let cause = assemble(fixture)
-        .param_cause(0, &parameter_origin(11), &site, &NoFacts, &[], false)
+        .param_cause(0, &parameter_origin(11), &site, &NoFacts, &[], None)
         .expect_err("caller");
     assert_eq!(cause.kind, CauseKind::NonDirectReference);
     let text = cause.detail(std::path::Path::new("/repo"));
@@ -121,7 +121,7 @@ fn a_file_wide_consume_names_the_forwarded_argument() {
         ..TsFileFacts::default()
     };
     let cause = assemble(fixture)
-        .param_cause(0, &parameter_origin(11), &scan, &ArgFacts(facts), &[], false)
+        .param_cause(0, &parameter_origin(11), &scan, &ArgFacts(facts), &[], None)
         .expect_err("forwarded");
     assert_eq!(cause.kind, CauseKind::ForwardedParameter);
     let text = cause.detail(std::path::Path::new("/repo"));

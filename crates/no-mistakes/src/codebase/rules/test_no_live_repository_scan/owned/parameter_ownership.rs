@@ -1,6 +1,6 @@
+use super::super::super::provenance::{classify_scan, Verdict};
 use super::super::cause::{Cause, CauseKind, Ownership};
 use super::super::Owners;
-use super::super::super::provenance::{classify_scan, Verdict};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::ts_source::module_facts::arguments::{
     GlobArrayPattern, PathAnchor, PathOrigin, PathValueKind,
@@ -62,7 +62,7 @@ impl Owners<'_> {
                 if origin.parameter_parent
                     && origin.root_tails.is_empty()
                     && self
-                        .param_cause(index, origin, site, facts, fixture_dirs, false)
+                        .param_cause(index, origin, site, facts, fixture_dirs, None)
                         .is_ok()
                 {
                     return Ownership::Yes;
@@ -104,7 +104,7 @@ impl Owners<'_> {
                 Ownership::Yes
             }
             (None, Some(index)) => {
-                match self.param_cause(index, origin, site, facts, fixture_dirs, false) {
+                match self.param_cause(index, origin, site, facts, fixture_dirs, None) {
                     Ok(()) => Ownership::Yes,
                     Err(cause) => Ownership::Parameter(cause),
                 }
@@ -143,4 +143,4 @@ impl Owners<'_> {
 }
 
 #[path = "glob_pattern.rs"]
-mod glob_pattern;
+pub(super) mod glob_pattern;

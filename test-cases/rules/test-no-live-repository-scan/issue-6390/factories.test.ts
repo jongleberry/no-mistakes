@@ -214,3 +214,40 @@ function tinyArgs(pattern: string) {
   return tiny(pattern, { cwd: selected, followSymbolicLinks: false });
 }
 await tinyArgs("live/*.txt");
+
+function outer(root: string) {
+  function scan(unused: string, pattern: string) {
+    return globSync(pattern, { cwd: root });
+  }
+  return scan(selected, "live/*.txt");
+}
+outer(fresh());
+function outerLinked(root: string) {
+  function scan(unused: string, pattern: string) {
+    return globSync(pattern, { cwd: root });
+  }
+  return scan(fresh(), "live/*.txt");
+}
+outerLinked(selected);
+function paired(root: string, pattern: string) {
+  return globSync(pattern, { cwd: root });
+}
+paired(selected, "*.txt");
+paired(fresh(), "live/*.txt");
+
+function depthZero(pattern: string) {
+  return tiny(pattern, { cwd: selected, deep: 0, followSymbolicLinks: false });
+}
+await depthZero("live/name.txt");
+function depthOne(pattern: string) {
+  return tiny(pattern, { cwd: selected, deep: 1, followSymbolicLinks: false });
+}
+await depthOne("live/name.txt");
+function forwardedDepth(root: string, pattern: string) {
+  return tiny(pattern, { cwd: root, deep: 0, followSymbolicLinks: false });
+}
+await forwardedDepth(selected, "live/name.txt");
+function ignored(pattern: string) {
+  return tiny(pattern, { cwd: selected, ignore: ["live/**"] });
+}
+await ignored("**/*.txt");

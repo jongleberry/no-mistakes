@@ -98,6 +98,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "factories.test.ts",
+          "import": "globSync",
+          "line": 227,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but factories.test.ts:229 passes `\"live/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { cwd: root });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "factories.test.ts",
           "import": "tiny",
           "line": 121,
           "message": "unresolved root: `tiny` enumerates a directory whose root is a parameter, but factories.test.ts:123 passes `\"../*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
@@ -112,6 +121,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unresolved root: `tiny` enumerates a directory whose root is a parameter, but factories.test.ts:216 passes `\"live/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return tiny(pattern, { cwd: selected, followSymbolicLinks: false });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "tiny",
+          "line": 243,
+          "message": "unresolved root: `tiny` enumerates a directory whose root is a parameter, but factories.test.ts:245 passes `\"live/name.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return tiny(pattern, { cwd: selected, deep: 1, followSymbolicLinks: false });",
           "target": "unresolved root"
         },
         {

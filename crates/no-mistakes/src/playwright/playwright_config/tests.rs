@@ -431,3 +431,29 @@ fn playwright_effective_directories_ignore_stale_and_unselected_options() {
     .unwrap();
     assert_eq!(selected.projects.len(), 2);
 }
+
+#[test]
+fn graph_preserves_mutation_cause_on_mutated_spread_override() {
+    use super::{load_selected, GraphProjects};
+    use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+    use crate::codebase::ts_source::VisiblePathSnapshot;
+    use std::path::Path;
+
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/ast-snippets/playwright_config/fixture"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let error = load_selected(
+        &root,
+        &["spread-override-mutated-binding.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .err()
+    .expect("mutated spread override");
+    assert!(error.to_string().contains("remove later writes"), "{error}");
+}

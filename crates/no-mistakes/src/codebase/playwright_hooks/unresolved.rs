@@ -7,7 +7,9 @@ pub enum UnresolvedPlaywrightCause {
     List,
     Directory,
     SpreadOverride,
+    RootSpread,
     ComputedKey,
+    RootComputedKey,
     MutationWrite,
     MutationCall,
     Merged,
@@ -36,8 +38,14 @@ impl UnresolvedPlaywrightCause {
             Self::SpreadOverride => {
                 "A spread after projects can override project selection or testDir. Replace the dynamic spread with static properties or explicit project objects."
             }
+            Self::RootSpread => {
+                "A dynamic spread can override project selection or testDir. Replace the dynamic spread with static properties or explicit project objects."
+            }
             Self::ComputedKey => {
                 "A computed key after projects can override project selection or testDir. Replace the computed key with static property names."
+            }
+            Self::RootComputedKey => {
+                "A computed key can override project selection or testDir. Replace the computed key with static property names."
             }
             Self::MutationWrite => {
                 "A write can change the exported config. Set the final values in its initializer and remove later writes."

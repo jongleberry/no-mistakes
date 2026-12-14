@@ -6,7 +6,7 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 
 pub(crate) enum ProjectsLookup<'a> {
     Binding(&'a str),
-    Override(u32, UnresolvedPlaywrightCause),
+    Override(Option<&'a str>, u32, UnresolvedPlaywrightCause),
 }
 
 // An empty list inherits root options. Keep unknown entries so partial callers
@@ -31,10 +31,9 @@ pub fn project_objects<'a>(
         Property::Absent => return (Vec::new(), None),
         Property::Accessor(_) => return (vec![None], unresolved.map(ProjectsLookup::Binding)),
         Property::Unknown(span) => {
-            let info = unresolved.map(ProjectsLookup::Binding).or_else(|| {
-                override_cause_at(root, property_expression(root, "projects"), span)
-                    .map(|(offset, cause)| ProjectsLookup::Override(offset, cause))
-            });
+            let info = override_cause_at(root, property_expression(root, "projects"), span)
+                .map(|(offset, cause)| ProjectsLookup::Override(unresolved, offset, cause))
+                .or_else(|| unresolved.map(ProjectsLookup::Binding));
             return (vec![None], info);
         }
     };

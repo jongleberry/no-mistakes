@@ -105,11 +105,17 @@ pub(super) fn apply(
     if complete && (!recovered.is_empty() || !root_options.directory_unknown) {
         failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
     } else if let Some((line, cause)) = unresolved {
-        failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
-        failures.push((
-            None,
-            UnresolvedProjects(path.to_owned(), line, cause.into()).into(),
-        ));
+        let preserves_mutation = failures.iter().any(|(_, e)| {
+            e.downcast_ref::<UnresolvedProjects>()
+                .is_some_and(|u| matches!(u.2, super::diagnostic::Cause::Mutation(_)))
+        });
+        if !preserves_mutation {
+            failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
+            failures.push((
+                None,
+                UnresolvedProjects(path.to_owned(), line, cause.into()).into(),
+            ));
+        }
     }
     // Runner resolution visits the whole list in source order, including
     // literals. Matching by name and globs would collapse distinct regexes.

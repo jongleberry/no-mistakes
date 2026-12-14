@@ -130,6 +130,7 @@ impl Selection {
     }
 
     pub(super) fn finish(self) -> Vec<Options> {
+        let has_projects = self.projects.is_some();
         let mut projects = self.projects.unwrap_or_else(absent);
         if self.uncertain {
             let list_unresolved = projects.is_empty()
@@ -139,7 +140,18 @@ impl Selection {
             let site = if list_unresolved {
                 None
             } else {
-                self.override_site
+                self.override_site.map(|(line, cause)| {
+                    let cause = match (has_projects, cause) {
+                        (false, UnresolvedPlaywrightCause::SpreadOverride) => {
+                            UnresolvedPlaywrightCause::RootSpread
+                        }
+                        (false, UnresolvedPlaywrightCause::ComputedKey) => {
+                            UnresolvedPlaywrightCause::RootComputedKey
+                        }
+                        (_, cause) => cause,
+                    };
+                    (line, cause)
+                })
             };
             projects.push(Options {
                 list_entry: Entry::Unresolved(site),

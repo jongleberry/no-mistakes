@@ -4,6 +4,9 @@ fn overriding_spread_and_computed_key_point_to_property_and_retain_opaque_remedy
     for (variant, expected_line, expected_snippet, is_opaque) in [
         ("conditional-testdir", 3, "spread after projects", false),
         ("computed-key", 4, "computed key after projects", false),
+        ("imported-override", 5, "spread after projects", false),
+        ("root-spread-no-projects", 4, "dynamic spread can override", false),
+        ("root-computed-no-projects", 4, "computed key can override", false),
         ("opaque-array", 4, "Use an inline array of project objects.", true),
     ] {
         let root = base.join(variant);

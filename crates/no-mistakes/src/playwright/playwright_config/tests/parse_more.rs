@@ -414,4 +414,16 @@ fn trailing_overrides_point_to_static_rewrite() {
             "{variant}: {error}"
         );
     }
+    let mutated = fixture_source(&[
+        "ast-snippets",
+        "playwright_config",
+        "spread-override-mutated-binding.ts",
+    ]);
+    let mutated_err = parse(&mutated, Path::new("/repo"))
+        .err()
+        .expect("mutated spread binding");
+    assert!(
+        mutated_err.to_string().contains("remove later writes"),
+        "{mutated_err}"
+    );
 }

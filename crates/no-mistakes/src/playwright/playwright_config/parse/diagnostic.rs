@@ -8,7 +8,9 @@ pub(in super::super) enum Cause {
     List,
     Directory,
     SpreadOverride,
+    RootSpread,
     ComputedKey,
+    RootComputedKey,
     Mutation(Mutation),
     Merged,
 }
@@ -21,7 +23,9 @@ impl From<Cause> for UnresolvedPlaywrightCause {
             Cause::List => Self::List,
             Cause::Directory => Self::Directory,
             Cause::SpreadOverride => Self::SpreadOverride,
+            Cause::RootSpread => Self::RootSpread,
             Cause::ComputedKey => Self::ComputedKey,
+            Cause::RootComputedKey => Self::RootComputedKey,
             Cause::Mutation(Mutation::Write) => Self::MutationWrite,
             Cause::Mutation(Mutation::Call) => Self::MutationCall,
             Cause::Merged => Self::Merged,
@@ -37,7 +41,9 @@ impl From<UnresolvedPlaywrightCause> for Cause {
             UnresolvedPlaywrightCause::List => Self::List,
             UnresolvedPlaywrightCause::Directory => Self::Directory,
             UnresolvedPlaywrightCause::SpreadOverride => Self::SpreadOverride,
+            UnresolvedPlaywrightCause::RootSpread => Self::RootSpread,
             UnresolvedPlaywrightCause::ComputedKey => Self::ComputedKey,
+            UnresolvedPlaywrightCause::RootComputedKey => Self::RootComputedKey,
             UnresolvedPlaywrightCause::MutationWrite => Self::Mutation(Mutation::Write),
             UnresolvedPlaywrightCause::MutationCall => Self::Mutation(Mutation::Call),
             UnresolvedPlaywrightCause::Merged => Self::Merged,
@@ -97,10 +103,16 @@ pub(super) fn list_or_directory_error(
                     .copied()
                     .map_or(Cause::List, Cause::Mutation),
             ),
-            Some(super::super::ast_nav::ProjectsLookup::Override(offset, cause)) => (
-                super::super::ast_nav::source_line(source, *offset),
-                Cause::from(*cause),
-            ),
+            Some(super::super::ast_nav::ProjectsLookup::Override(binding, offset, cause)) => {
+                if let Some(mutation) = binding.and_then(|name| invalidated.get(name).copied()) {
+                    (default_line(), Cause::Mutation(mutation))
+                } else {
+                    (
+                        super::super::ast_nav::source_line(source, *offset),
+                        Cause::from(*cause),
+                    )
+                }
+            }
             None => (default_line(), Cause::List),
         }
     };

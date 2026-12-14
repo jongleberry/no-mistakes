@@ -333,3 +333,40 @@ function deepPattern(pattern = join(literalRoot, "**", "*.txt")) {
   return fast(pattern);
 }
 await deepPattern();
+
+function unrelated(pattern: string) {
+  return globSync(pattern, { followSymlinks: true });
+}
+unrelated(join(literalRoot, "other*", "*.txt"));
+function matching(pattern: string) {
+  return globSync(pattern, { followSymlinks: true });
+}
+matching(join(literalRoot, "l*", "*.txt"));
+globSync("l?ve/*.txt", { cwd: literalRoot, followSymlinks: true });
+globSync("l?ne/*.txt", { cwd: literalRoot, followSymlinks: true });
+globSync("other*/**/*.txt", { cwd: literalRoot, followSymlinks: true });
+globSync("l*/**/*.txt", { cwd: literalRoot, followSymlinks: true });
+function absoluteBase(pattern: string) {
+  return find(pattern, { matchBase: true, follow: true });
+}
+await absoluteBase(join(literalRoot, "*.txt"));
+function bareBase(pattern: string) {
+  return find(pattern, { cwd: literalRoot, matchBase: true, follow: true });
+}
+await bareBase("*.txt");
+await find(join(literalRoot, "*.txt"), { matchBase: true, follow: true });
+await fast(join(literalRoot, "*.txt"), { baseNameMatch: true });
+await globby(join(literalRoot, "*.txt"), { baseNameMatch: true });
+await fast("other*/*.txt", { cwd: literalRoot });
+await globby("other*/*.txt", { cwd: literalRoot });
+await find("other*/*.txt", { cwd: literalRoot, follow: true });
+await fast("l*/*.txt", { cwd: literalRoot });
+await globby("l*/*.txt", { cwd: literalRoot });
+await find("l*/*.txt", { cwd: literalRoot, follow: true });
+
+const nestedRoot = fresh();
+link(process.cwd(), join(nestedRoot, "group", "live"), "dir");
+globSync("g*/other*/*.txt", { cwd: nestedRoot, followSymlinks: true });
+globSync("g*/l*/*.txt", { cwd: nestedRoot, followSymlinks: true });
+globSync("g*/*.txt", { cwd: nestedRoot, followSymlinks: true });
+globSync("g*/**/*.txt", { cwd: nestedRoot, followSymlinks: true });

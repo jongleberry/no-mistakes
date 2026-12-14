@@ -115,6 +115,7 @@ impl<'a> Traversal<'a> {
             );
         }
         let basename = self.basename
+            && (scan.anchor != PathAnchor::Temp || scan.glob_cwd_len.is_some())
             && pattern.len() == 1
             && self
                 .original
@@ -131,7 +132,16 @@ impl<'a> Traversal<'a> {
             || fixed + 1 < pattern.len()
             || pattern.last().is_some_and(|part| part == "**");
         destinations.iter().any(|dest| {
-            prefix.starts_with(dest) || (self.follows && descends && dest.starts_with(&prefix))
+            prefix.starts_with(dest)
+                || (self.follows
+                    && descends
+                    && dest.strip_prefix(prefix.as_slice()).is_some_and(|tail| {
+                        basename
+                            || unknown
+                            || scan.dynamic
+                            || scan.inexact_components
+                            || may_descend(&pattern[fixed..], tail, self.expands)
+                    }))
         })
     }
 }
@@ -143,4 +153,31 @@ fn bare_pattern(value: &ArgumentValue, name: &str) -> bool {
         ArgumentValue::Array(values) => values.iter().any(|item| bare_pattern(item, name)),
         _ => true,
     }
+}
+
+// A globstar can consume any number of directories. Only rule out a
+// discovered link when a simple component before it cannot match.
+fn may_descend(pattern: &[String], tail: &[String], expands: bool) -> bool {
+    for (index, name) in tail.iter().enumerate() {
+        let Some(part) = pattern.get(index) else {
+            return expands;
+        };
+        if part == "**" || !part.is_ascii() || !name.is_ascii() || !PathOrigin::is_simple_glob(part)
+        {
+            return true;
+        }
+        if index + 1 == pattern.len() && !expands {
+            return false;
+        }
+        let Ok(glob) = globset::GlobBuilder::new(part)
+            .case_insensitive(true)
+            .build()
+        else {
+            return true;
+        };
+        if !glob.compile_matcher().is_match(name) {
+            return false;
+        }
+    }
+    true
 }

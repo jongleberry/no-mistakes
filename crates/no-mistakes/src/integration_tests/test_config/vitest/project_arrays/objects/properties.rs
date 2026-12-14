@@ -50,15 +50,15 @@ pub(super) fn merge_property(
             }
         }
         Some("include") => {
-            let include = shared::inferred_string_or_array(resolved, ctx.source, "include")?;
+            let include = super::pattern_arrays::resolve_pattern_array(value, ctx, "include")?;
             if include.is_empty() {
                 anyhow::bail!("expected string literal or string array for include");
             }
             options.include = Some(include);
         }
         Some("exclude") => {
-            options.exclude = Some(shared::inferred_string_or_array(
-                resolved, ctx.source, "exclude",
+            options.exclude = Some(super::pattern_arrays::resolve_pattern_array(
+                value, ctx, "exclude",
             )?);
         }
         Some("setupFiles") if !nested_test => {

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod objects;
 
 pub(in crate::integration_tests) use super::shared_literals::{
-    inferred_string_or_array, optional_string, property_key_name, required_string,
+    optional_string, property_key_name, required_string,
 };
 pub(in crate::integration_tests) use objects::{
     default_export_object, expression_config_object, property_expression_deep,

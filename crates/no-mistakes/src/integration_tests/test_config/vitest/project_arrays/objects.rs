@@ -21,6 +21,7 @@ use crate::integration_tests::test_config::shared_project_arrays::object_members
 };
 mod merge;
 mod object_expressions;
+mod pattern_arrays;
 mod properties;
 mod property_options;
 mod setup_dependencies;

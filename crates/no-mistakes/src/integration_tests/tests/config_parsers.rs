@@ -158,28 +158,6 @@ fn shared_config_helpers_cover_ast_edge_shapes() {
         let empty_list =
             test_config::shared::property_expression_deep(object, "emptyList", &bindings).unwrap();
         assert!(required_string_or_array(empty_list, source, "emptyList").is_err());
-        assert!(
-            test_config::shared::inferred_string_or_array(non_array, source, "nonArray").is_err()
-        );
-        let spread_list =
-            test_config::shared::property_expression_deep(object, "spreadList", &bindings).unwrap();
-        assert_eq!(
-            test_config::shared::inferred_string_or_array(spread_list, source, "spreadList")
-                .unwrap(),
-            vec!["one".to_string(), "two".to_string()]
-        );
-        let wrapped_spread_list =
-            test_config::shared::property_expression_deep(object, "wrappedSpreadList", &bindings)
-                .unwrap();
-        assert_eq!(
-            test_config::shared::inferred_string_or_array(
-                wrapped_spread_list,
-                source,
-                "wrappedSpreadList"
-            )
-            .unwrap(),
-            vec!["four".to_string()]
-        );
         assert!(test_config::shared::property_expression_deep(
             object,
             "directAccessorName",

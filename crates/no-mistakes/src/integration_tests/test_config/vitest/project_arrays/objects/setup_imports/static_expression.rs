@@ -39,7 +39,7 @@ pub(super) fn is_static_setup_expression(
     }
 }
 
-pub(super) fn exported_setup_expression<'a>(
+pub(in super::super) fn exported_setup_expression<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     exported: &str,

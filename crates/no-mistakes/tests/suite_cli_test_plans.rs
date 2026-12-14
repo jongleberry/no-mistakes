@@ -44,6 +44,8 @@ mod cli_test_plan_targeted_triggers;
 mod cli_test_plan_unresolved_config;
 #[path = "cli_test_plan_vitest_factory.rs"]
 mod cli_test_plan_vitest_factory;
+#[path = "cli_test_plan_vitest_pattern_spreads.rs"]
+mod cli_test_plan_vitest_pattern_spreads;
 #[path = "cli_tests_impact.rs"]
 mod cli_tests_impact;
 #[path = "cli_tests_impact_diff.rs"]

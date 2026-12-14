@@ -56,7 +56,11 @@ fn imported_member(
 }
 
 /// Copy the program-owned expression out of the binding map before mutably using `ctx`.
-fn local_member<'a>(root: &str, chain: &[String], ctx: &Ctx<'a, '_>) -> Option<&'a Expression<'a>> {
+pub(super) fn local_member<'a>(
+    root: &str,
+    chain: &[String],
+    ctx: &Ctx<'a, '_>,
+) -> Option<&'a Expression<'a>> {
     let mut current = *ctx.bindings.get(root)?;
     for name in chain {
         let object = super::expression_object(current, &ctx.bindings)?;
@@ -65,7 +69,7 @@ fn local_member<'a>(root: &str, chain: &[String], ctx: &Ctx<'a, '_>) -> Option<&
     Some(current)
 }
 
-fn member_chain(member: &StaticMemberExpression<'_>) -> Option<(String, Vec<String>)> {
+pub(super) fn member_chain(member: &StaticMemberExpression<'_>) -> Option<(String, Vec<String>)> {
     let mut chain = vec![member.property.name.to_string()];
     let mut cursor = unwrap_ts_wrappers(&member.object);
     loop {

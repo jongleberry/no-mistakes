@@ -78,6 +78,10 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
         }
         if !path.is_empty() && migrations.is_empty() {
             input.facts.validate_saved_catalog_version(&path)?;
+            if rule.rule == "postgres-status-with-lifecycle-timestamps" {
+                let catalog = input.facts.postgres_schema_catalog(&path)?;
+                super::report_lifecycle_storage(catalog, rule, reports);
+            }
             return Ok(None);
         }
     }

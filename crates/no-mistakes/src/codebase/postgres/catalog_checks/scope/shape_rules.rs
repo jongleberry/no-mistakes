@@ -73,15 +73,6 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
                 .ok()
                 .and_then(|compiled| first_unknown_type(catalog, &compiled))
         }
-        "postgres-status-with-lifecycle-timestamps" => {
-            use no_mistakes_postgres_rules::status_with_lifecycle_timestamps::{
-                compile_options, first_unknown_type,
-            };
-            rule.try_rule_options()
-                .and_then(|options| compile_options(&options, None))
-                .ok()
-                .and_then(|compiled| first_unknown_type(catalog, &compiled))
-        }
         "postgres-column-check-constraints"
         | "postgres-column-naming"
         | "postgres-relational-storage"

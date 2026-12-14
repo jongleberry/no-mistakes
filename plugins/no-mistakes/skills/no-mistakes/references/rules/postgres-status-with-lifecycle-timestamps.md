@@ -16,11 +16,15 @@ allow entries.
 
 The rule warns when an unresolved status or lifecycle type could change
 whether a table matches. A catalog supplement that only confirms a domain
-name leaves its underlying storage unresolved.
+name leaves its underlying storage unresolved. A catalog alone can also
+leave storage unknown. For example, with a threshold of two, a known
+`failed_at timestamp` and a `sent_at event_time` of unknown storage warrant a
+warning on the table and column. A known enum or a domain over text does not.
 If known columns already meet the threshold, the
 rule reports the table. If even all candidates together fall short, it stays silent.
-Include the domain declaration in `postgresCatalog.sqlInclude` before the
-table migration so replay can resolve the base type.
+Include the `CREATE DOMAIN` declaration in `postgresCatalog.sqlInclude` before the
+table migration so replay can resolve the base type. For enums, include
+`CREATE TYPE` or supply a catalog with the enum definition.
 
 Add this scope for the migration-backed check.
 

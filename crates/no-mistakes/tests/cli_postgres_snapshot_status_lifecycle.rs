@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_checked, rules_path};
 use std::path::PathBuf;
 
 fn catalog() -> PathBuf {
@@ -93,14 +93,33 @@ fn lifecycle_domains_check_json_snapshot() {
         "fixture",
         "domains",
     );
-    assert_saved_fixture(
+    assert_saved_fixture_checked(
         "lifecycle_domains",
         &[
             ("supplied", root.clone(), root.join("supplied.yml")),
             ("omitted", root.clone(), root.join("omitted.yml")),
             ("controls", root.clone(), root.join("controls.yml")),
             ("storage", root.clone(), root.join("storage.yml")),
+            ("catalog-only", root.clone(), root.join("catalog-only.yml")),
+            ("incomplete", root.clone(), root.join("incomplete.yml")),
             ("supplement", root.clone(), root.join("supplement.yml")),
         ],
+        &[],
+        false,
+        &[],
+        &mut |reports| {
+            for case in ["catalog-only", "incomplete", "supplement"] {
+                let warnings = reports[case]["report"]["warnings"].as_array().unwrap();
+                assert_eq!(warnings.len(), 1, "{case}: {warnings:?}");
+                let warning = warnings[0].as_str().unwrap();
+                let location = if case == "supplement" {
+                    "05-supplement.sql:2"
+                } else {
+                    "notices.sent_at"
+                };
+                assert!(warning.contains(location), "{case}: {warning}");
+                assert!(warning.contains("CREATE DOMAIN"), "{case}: {warning}");
+            }
+        },
     );
 }

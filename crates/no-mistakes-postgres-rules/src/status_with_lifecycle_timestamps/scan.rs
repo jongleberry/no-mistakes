@@ -5,6 +5,9 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_postgres_sql::decoded_parts;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
+mod gap;
+use gap::Gap;
+
 const ADVICE: &str = "keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table";
 
 pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
@@ -54,10 +57,7 @@ fn table_finding(
     catalog_finding(RULE_ID, &compiled.schema_catalog_path, object, &text)
 }
 
-pub fn first_unknown_type<'a>(
-    catalog: &'a SchemaCatalog,
-    compiled: &Compiled,
-) -> Option<&'a SchemaProvenance> {
+pub fn first_unknown_type(catalog: &SchemaCatalog, compiled: &Compiled) -> Option<String> {
     catalog
         .logical_tables()
         .filter_map(|table| match table_evidence(catalog, compiled, table) {
@@ -65,6 +65,7 @@ pub fn first_unknown_type<'a>(
             _ => None,
         })
         .min()
+        .map(Gap::warning)
 }
 
 enum TableEvidence<'a> {
@@ -72,7 +73,7 @@ enum TableEvidence<'a> {
         status: &'a str,
         timestamps: Vec<&'a str>,
     },
-    Unresolved(&'a SchemaProvenance),
+    Unresolved(Gap<'a>),
 }
 
 fn table_evidence<'a>(
@@ -94,7 +95,10 @@ fn table_evidence<'a>(
         })
         .find(|column| {
             if let Some(origin) = unknown_status_type(column) {
-                unresolved_status = unresolved_status.into_iter().chain([origin]).min();
+                unresolved_status = unresolved_status
+                    .into_iter()
+                    .chain([Gap::Status(origin)])
+                    .min();
                 return false;
             }
             true
@@ -109,7 +113,7 @@ fn table_evidence<'a>(
         if !is_lifecycle(column, &compiled.lifecycle_verbs) {
             continue;
         }
-        if let Some(origin) = catalog.unresolved_storage(&table.name, column) {
+        if let Some(origin) = Gap::storage(catalog, &table.name, column) {
             unknown.push(origin);
             continue;
         }

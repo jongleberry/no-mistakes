@@ -2,6 +2,20 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "catalog-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-status-with-lifecycle-timestamps could not determine lifecycle timestamp storage for notices.sent_at. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions"
+      ]
+    }
+  },
   "controls": {
     "exitCode": 1,
     "report": {
@@ -23,6 +37,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "incomplete": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-status-with-lifecycle-timestamps could not determine lifecycle timestamp storage for notices.sent_at. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions"
+      ]
+    }
+  },
   "omitted": {
     "exitCode": 1,
     "report": {
@@ -42,7 +70,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-status-with-lifecycle-timestamps skipped checks with unresolved PostgreSQL column types (first at 02-tables.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+        "postgres-status-with-lifecycle-timestamps could not determine lifecycle timestamp storage for 02-tables.sql:1. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions"
       ]
     }
   },
@@ -77,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "postgres-status-with-lifecycle-timestamps skipped checks with unresolved PostgreSQL column types (first at 05-supplement.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+        "postgres-status-with-lifecycle-timestamps could not determine lifecycle timestamp storage for 05-supplement.sql:2. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions"
       ]
     }
   },

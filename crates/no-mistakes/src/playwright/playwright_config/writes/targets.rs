@@ -10,7 +10,7 @@ pub(super) struct Target {
 }
 
 impl Target {
-    fn affects_selection(&self, name_only: bool, exported: bool, selected: bool) -> bool {
+    fn affects_selection(&self, name_only: bool, selected: bool, cause: Mutation) -> bool {
         // Within a selected profile, interpret settings relative to its value.
         // Replacing the profile itself leaves an empty path and invalidates it.
         let path = if selected {
@@ -27,8 +27,9 @@ impl Target {
         if name_only {
             return matches!(field.as_str(), "name" | "defineConfig");
         }
-        // A field on a profile map can itself hold an entire config.
-        if !selected && !exported && path.len() > 1 {
+        // A nested write can reach a shared project through metadata. Replacing
+        // the setting itself leaves that shared object intact.
+        if path.len() > 1 || (field == "metadata" && cause == Mutation::Call) {
             return true;
         }
         !matches!(
@@ -51,7 +52,7 @@ impl Writes<'_, '_> {
         }
     }
 
-    pub(super) fn invalidate(&mut self, exported: Option<oxc_span::Span>, profile: Option<&str>) {
+    pub(super) fn invalidate(&mut self, profile: Option<&str>) {
         // Trace reads through local aliases before classifying writes.
         let mut maps: Vec<_> = self.maps.iter().cloned().collect();
         while let Some((symbol, key)) = maps.pop() {
@@ -75,12 +76,11 @@ impl Writes<'_, '_> {
             )) {
                 continue;
             }
-            let direct = matches!(self.semantic.symbol_declaration(target.symbol).kind(),
-                oxc_ast::AstKind::VariableDeclarator(decl) if matches!(decl.init.as_ref().map(Expression::get_inner_expression),
-                    Some(Expression::ObjectExpression(object)) if Some(object.span) == exported));
             let selected = matches!(target.path.first(), Some(Some(key))
                 if profile == Some(key.as_str()) || self.maps.contains(&(target.symbol, key.clone())));
-            if target.affects_selection(self.name_only, direct, selected) {
+            if target.affects_selection(self.name_only, selected, cause)
+                && (selected || !self.fresh_metadata(target.symbol, &target.path))
+            {
                 self.invalid
                     .entry(target.symbol)
                     .and_modify(|prior| *prior = (*prior).min(cause))

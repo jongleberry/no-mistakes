@@ -87,6 +87,25 @@ impl<'a> Writes<'_, 'a> {
         decl.init.as_ref().map(Expression::get_inner_expression)
     }
 
+    // A fresh, empty metadata object cannot initially share a project. Keep
+    // writes to its own fields separate from paths through a shared value.
+    pub(super) fn fresh_metadata(&self, symbol: super::SymbolId, path: &[Option<String>]) -> bool {
+        if !matches!(path, [Some(key), _] if key == "metadata") {
+            return false;
+        }
+        let AstKind::VariableDeclarator(decl) = self.semantic.symbol_declaration(symbol).kind()
+        else {
+            return false;
+        };
+        let Some(Expression::ObjectExpression(object)) =
+            decl.init.as_ref().map(Expression::get_inner_expression)
+        else {
+            return false;
+        };
+        matches!(lookup(object, &Default::default(), "metadata"), Property::Value(property, _)
+            if matches!(property.value.get_inner_expression(), Expression::ObjectExpression(value) if value.properties.is_empty()))
+    }
+
     pub(super) fn array_read(
         &self,
         receiver: &Expression<'_>,

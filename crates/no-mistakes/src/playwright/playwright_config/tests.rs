@@ -274,6 +274,8 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "written-import.config.ts",
         "written-workers.config.ts",
         "nested-write.config.ts",
+        "shared-metadata.config.ts",
+        "shared-call.config.ts",
         "nested-alias.config.ts",
         "written-timeout.config.ts",
         "deadline-first.config.ts",

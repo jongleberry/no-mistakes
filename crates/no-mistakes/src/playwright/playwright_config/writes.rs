@@ -74,7 +74,7 @@ fn filter_bindings<'a>(
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
-    writes.invalidate(exported, profile);
+    writes.invalidate(profile);
     let opaque =
         super::ast_nav::export_value(program, bindings, |callee| writes.config_wrapper(callee))
             .is_some_and(|(_, uncertain)| uncertain);

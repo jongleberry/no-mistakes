@@ -62,7 +62,7 @@ cat "$report"
 # Render annotations and the step summary from the JSON above instead of a second
 # `--format github` analysis run: one run keeps stdout JSON for callers and costs
 # no extra pass. Annotations go to stderr so stdout stays a single JSON document.
-# Escaping matches `check --format github` (docs/cli/check.md#github-annotations).
+# Escaping matches `check --format github` (plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#github-annotations).
 if command -v jq >/dev/null 2>&1 && jq -e . "$report" >/dev/null 2>&1; then
   jq -r '
     def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");

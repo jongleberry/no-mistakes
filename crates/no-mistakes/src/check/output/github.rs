@@ -1,5 +1,5 @@
 //! `--format github`: one GitHub Actions workflow command per finding.
-//! See docs/cli/check.md#github-annotations.
+//! See plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#github-annotations.
 
 use crate::check_runner::CheckResults;
 use no_mistakes::codebase::rules::test_no_duplicate_bodies::RULE_ID;

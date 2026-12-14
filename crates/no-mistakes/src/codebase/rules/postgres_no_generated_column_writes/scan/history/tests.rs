@@ -78,3 +78,25 @@ fn unresolved_add_matches_qualified_scoped_ordered_and_write_column_shapes() {
     };
     assert!(open_ordered.has_unresolved_add_for(&write("items", SqlWriteColumns::All, None, false)));
 }
+
+#[test]
+fn generated_column_possible_drop_leaves_ordered_targets_uncertain() {
+    use crate::codebase::rules::postgres_no_generated_column_writes::{
+        catalog, compile_options, Options,
+    };
+    let file = crate::codebase::postgres::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/replacements.sql"
+    )));
+    let tables = catalog::live_tables(&[&file], &Default::default());
+    let options = compile_options(&Options::default()).unwrap();
+    let catalogs = Catalogs::build(&tables, &options);
+    for schemas in [["app", "public"], ["public", "app"]] {
+        let path = SqlCreationNamespace::Ordered(schemas.map(String::from).to_vec());
+        assert_eq!(catalogs.scoped_target("shifted", &path), None);
+    }
+    let one = SqlCreationNamespace::Ordered(vec!["missing".into(), "app".into()]);
+    assert_eq!(catalogs.scoped_target("shifted", &one).as_deref(), Some("app.shifted"));
+    assert!(catalogs.catalog.get_exact("public.shifted").is_some());
+    assert!(catalogs.catalog.get_exact("app.shifted").is_none());
+}

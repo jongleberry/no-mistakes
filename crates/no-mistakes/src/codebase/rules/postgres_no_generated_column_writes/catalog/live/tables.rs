@@ -75,6 +75,7 @@ impl LiveTables<'_> {
         scope: Option<&SqlCreationNamespace>,
         key: &'a str,
         add: Option<(&str, bool)>,
+        guarded: bool,
     ) -> Option<std::borrow::Cow<'a, str>> {
         let target =
             super::replay::mutation_key(&self.relations, scope, self.namespace.as_deref(), key);
@@ -82,6 +83,10 @@ impl LiveTables<'_> {
             return target;
         }
         self.record_unresolved_mutation(scope, key, add);
+        if guarded {
+            // The guard may skip an ADD on a different candidate.
+            return None;
+        }
         // An ambient write through the same bare lookup sees its own ALTER.
         // Qualified candidates still need the unresolved mutation evidence.
         (matches!(scope, None | Some(SqlCreationNamespace::Ambient)) && self.contains_key(key))

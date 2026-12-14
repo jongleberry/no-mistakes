@@ -17,6 +17,7 @@ pub(in super::super) struct CatalogBase {
     pub(in super::super) pending_generated: GeneratedTableColumns,
     pub(in super::super) known_tables: BTreeMap<String, bool>,
     pub(in super::super) occupied_views: BTreeSet<String>,
+    pub(in super::super) possibly_dropped: BTreeSet<String>,
     pub(in super::super) uncertain_tables: BTreeSet<String>,
     pub(in super::super) known_visible: BTreeMap<String, String>,
     pub(in super::super) unresolved_adds: Vec<UnresolvedAdd>,
@@ -80,6 +81,8 @@ impl CatalogBase {
             pending_generated,
             known_tables,
             occupied_views,
+            possibly_dropped: tables.iter().filter(|(_, table)| table.possibly_dropped)
+                .map(|(key, _)| key.clone()).collect(),
             uncertain_tables,
             known_visible,
             unresolved_adds,
@@ -166,17 +169,6 @@ impl Catalogs {
         self.search_path.as_ref().filter(|path| {
             !matches!(path, SqlCreationNamespace::Ambient) && relation_suffix_key(name) == name
         })
-    }
-
-    pub(in super::super) fn scoped_target(
-        &self,
-        name: &str,
-        path: &SqlCreationNamespace,
-    ) -> Option<String> {
-        SqlCreationNamespace::mutation_key(Some(path), name, None, |key| {
-            self.known_tables.contains_key(key) || self.occupied_views.contains(key)
-        })
-        .map(std::borrow::Cow::into_owned)
     }
 
     fn relation_key(&self, name: &str) -> Option<String> {

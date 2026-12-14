@@ -129,6 +129,7 @@ fn apply_event<'a>(
                 scope,
                 relation_key,
                 Some((&column.name, column.is_generated)),
+                *if_not_exists || *table_if_exists,
             ) {
                 add(
                     tables,
@@ -150,7 +151,7 @@ fn apply_event<'a>(
             cascade,
             ..
         } => {
-            if let Some(key) = tables.column_target(scope, relation_key, None) {
+            if let Some(key) = tables.column_target(scope, relation_key, None, false) {
                 drop_columns(tables, &key, columns, *cascade);
                 if relation_suffix_key(relation_key) != relation_key {
                     for col in columns {

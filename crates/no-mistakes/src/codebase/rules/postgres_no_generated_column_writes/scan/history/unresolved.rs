@@ -5,6 +5,29 @@ use crate::codebase::postgres::{SqlWriteColumns, SqlWriteFact};
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 
 impl Catalogs {
+    pub(in super::super) fn scoped_target(
+        &self,
+        name: &str,
+        path: &SqlCreationNamespace,
+    ) -> Option<String> {
+        let lookup = |skip: Option<&str>| {
+            SqlCreationNamespace::mutation_key(Some(path), name, None, |key| {
+                Some(key) != skip
+                    && (self.known_tables.contains_key(key) || self.occupied_views.contains(key))
+            })
+        };
+        let first = lookup(None)?;
+        // A qualified write requires its target to survive. With an ordered
+        // path a different relation may become visible after the drop.
+        if matches!(path, SqlCreationNamespace::Ordered(_))
+            && self.possibly_dropped.contains(first.as_ref())
+            && lookup(Some(&first)).is_some()
+        {
+            return None;
+        }
+        Some(first.into_owned())
+    }
+
     pub(in super::super) fn has_unresolved_add_for(&self, write: &SqlWriteFact) -> bool {
         self.unresolved_adds
             .iter()
@@ -63,10 +86,7 @@ fn write_may_assign_column(write: &SqlWriteFact, target: &str) -> bool {
     match &write.columns {
         SqlWriteColumns::Named(columns) => columns.iter().enumerate().any(|(index, column)| {
             let key = write.column_keys.as_ref().and_then(|keys| keys.get(index));
-            key.map_or_else(
-                || column.eq_ignore_ascii_case(target),
-                |key| key == target,
-            )
+            key.map_or_else(|| column.eq_ignore_ascii_case(target), |key| key == target)
         }),
         SqlWriteColumns::All => true,
         SqlWriteColumns::Positional(Some(0)) => false,

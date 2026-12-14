@@ -12,3 +12,21 @@ UPDATE replaced_items SET g = 7;
 UPDATE app.replaced_items SET g = 7;
 DROP TABLE survivors;
 UPDATE app.survivors SET id = 7;
+
+CREATE TABLE public.shifted (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE app.shifted (id int, g int);
+DROP TABLE shifted;
+SET search_path TO public, app;
+UPDATE shifted SET g = 7;
+UPDATE app.shifted SET g = 7;
+UPDATE public.shifted SET g = 7;
+SET search_path TO app, public;
+UPDATE shifted SET g = 7;
+
+CREATE TABLE public.guard_target (id int, g int);
+CREATE TABLE app.guard_target (id int);
+SET search_path TO audit, public;
+CREATE TABLE guard_target (id int);
+RESET search_path;
+ALTER TABLE guard_target ADD COLUMN IF NOT EXISTS g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE guard_target SET g = 7;

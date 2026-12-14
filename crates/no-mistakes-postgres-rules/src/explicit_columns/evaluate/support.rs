@@ -1,8 +1,7 @@
 use super::super::{fragment_uncertainty, sql_finding, CompiledOptions, StarPolicy, RULE_ID};
-use super::{StatementEvaluation, StatementSiteFinding};
+use super::{StarEnv, StatementEvaluation, StatementSiteFinding};
 use no_mistakes_postgres_engine::{
-    EmbeddedSqlFileFacts, SchemaCatalog, SqlObligationVerdict, SqlStatementFileFacts,
-    SqlVerdictStatus,
+    EmbeddedSqlFileFacts, SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
 };
 use no_mistakes_postgres_sql::statements::{SqlFactSite, SqlStarProjectionFact};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -45,14 +44,8 @@ pub fn evaluate_unanalyzable_calls(
     findings
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "internal helper borrowing already-resolved statement evaluation context"
-)]
-pub(super) fn record_width_uncertainty(
-    opts: &CompiledOptions,
-    catalog: &SchemaCatalog,
-    is_native: bool,
+pub(super) fn record_width_uncertainty<S: RuleSources>(
+    env: &StarEnv<'_, S>,
     site: &SqlFactSite,
     star: &SqlStarProjectionFact,
     returning: bool,
@@ -60,36 +53,41 @@ pub(super) fn record_width_uncertainty(
     source: &Option<Arc<str>>,
     evaluation: &mut StatementEvaluation,
 ) -> bool {
-    if opts
+    if env
+        .opts
         .policy
         .allows_whole_row(star.within_function.as_deref())
     {
         return false;
     }
     let kind = if returning { "RETURNING *" } else { "SELECT *" };
-    let Some(detail) = fragment_uncertainty(catalog, &star.relation, opts.policy.max_columns, kind)
-    else {
+    let Some(detail) = fragment_uncertainty(
+        env.catalog,
+        &star.relation,
+        env.opts.policy.max_columns,
+        kind,
+    ) else {
         return false;
     };
     if !detail.starts_with("unknown-relation-width:") {
         return false;
     }
     let line = star.line.max(1);
-    if is_native && opts.advise_unanalyzable {
+    if env.is_native && env.opts.advise_unanalyzable {
         let subcheck = if returning {
             "returning-star"
         } else {
             "select-star"
         };
         evaluation.advisories.push(native_advisory(
-            &opts.policy,
+            &env.opts.policy,
             file,
             LineSpans::new(source.as_deref().unwrap_or_default()).span(line),
             subcheck,
             &detail,
         ));
     }
-    if !opts.fail_unanalyzable {
+    if !env.opts.fail_unanalyzable {
         return false;
     }
     evaluation.findings.push(StatementSiteFinding {

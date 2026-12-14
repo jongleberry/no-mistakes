@@ -144,9 +144,7 @@ impl<S: RuleSources> StarEnv<'_, S> {
         );
         if produced.is_empty() {
             let emitted = record_width_uncertainty(
-                self.opts,
-                self.catalog,
-                self.is_native,
+                self,
                 &site,
                 star,
                 returning,

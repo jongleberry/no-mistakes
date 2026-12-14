@@ -267,3 +267,34 @@ function swap(root: string, other: string, pattern: string, repeat: boolean): st
   return globSync(pattern, { cwd: root });
 }
 swap(fresh(), selected, "*.txt", true);
+
+function defaultLinked(pattern: string, repeat: boolean, root = selected): string[] {
+  if (repeat) return defaultLinked("live/*.txt", false, root);
+  return globSync(pattern, { cwd: root });
+}
+defaultLinked("*.txt", true);
+function defaultClean(pattern: string, repeat: boolean, root = fresh()): string[] {
+  if (repeat) return defaultClean("live/*.txt", false, root);
+  return globSync(pattern, { cwd: root });
+}
+defaultClean("*.txt", true);
+function overridden(pattern: string, root = selected) {
+  return globSync(pattern, { cwd: root });
+}
+overridden("live/*.txt", fresh());
+function omitted(pattern: string, root = selected) {
+  return globSync(pattern, { cwd: root });
+}
+omitted("live/*.txt");
+function options(pattern: string, { root = selected }: { root?: string }) {
+  return globSync(pattern, { cwd: root });
+}
+options("live/*.txt", {});
+function throughDefault(pattern: string, initial: string, root = initial) {
+  return globSync(pattern, { cwd: root });
+}
+throughDefault("live/*.txt", selected);
+
+import { scanDefault as listDefault, scanClean } from "./default-roots.mjs";
+listDefault("live/*.txt");
+scanClean("live/*.txt");

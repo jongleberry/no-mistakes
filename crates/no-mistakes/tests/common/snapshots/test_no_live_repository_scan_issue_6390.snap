@@ -25,6 +25,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
+          "file": "default-roots.mjs",
+          "import": "list",
+          "line": 10,
+          "message": "unresolved root: `list` enumerates a directory whose root is a parameter, but factories.test.ts:299 passes `\"live/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return list(pattern, { cwd: root });",
+          "target": "unresolved root"
+        },
+        {
           "file": "factories.test.ts",
           "import": "fast",
           "line": 117,
@@ -119,6 +128,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "import": "globSync",
           "line": 267,
           "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but factories.test.ts:266 passes `\"live/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { cwd: root });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "globSync",
+          "line": 273,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but factories.test.ts:272 passes `\"live/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { cwd: root });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "globSync",
+          "line": 286,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but factories.test.ts:288 passes `\"live/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { cwd: root });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "globSync",
+          "line": 290,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but factories.test.ts:292 passes `\"live/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { cwd: root });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "factories.test.ts",
+          "import": "globSync",
+          "line": 294,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but factories.test.ts:296 passes `\"live/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return globSync(pattern, { cwd: root });",
           "target": "unresolved root"

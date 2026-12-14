@@ -4,7 +4,10 @@ use crate::codebase::ts_source::module_facts::arguments::{
     ArgumentText, PathDefault, PathOrigin, PathProvenance, PathValueKind,
 };
 
+type LinkCheck<'a> = dyn Fn(Option<&std::path::Path>, &PathOrigin) -> bool + 'a;
+
 pub(super) struct Parameter<'a> {
+    pub(super) linked: &'a LinkCheck<'a>,
     pub(super) index: usize,
     pub(super) member: Option<&'a str>,
     pub(super) default: Option<&'a PathDefault>,

@@ -23,6 +23,7 @@ impl Owners<'_> {
         fixture_dirs: &[&str],
     ) -> Vec<Step> {
         let Parameter {
+            linked,
             index,
             member,
             default,
@@ -85,26 +86,11 @@ impl Owners<'_> {
                 && default.is_some_and(|fallback| fallback.nullish);
         if use_default && parents == 0 {
             if let Some(default) = default {
-                let steps = self.fallback_steps(
-                    default,
-                    caller,
-                    Parameter {
-                        index,
-                        member,
-                        default: Some(default),
-                        relative,
-                        parents,
-                        require_scalar,
-                        glob: glob_site,
-                        require_exact,
-                    },
-                    facts,
-                    fixture_dirs,
-                );
+                let steps = self.fallback_steps(default, caller, parameter, facts, fixture_dirs);
                 return steps
                     .into_iter()
                     .map(|step| {
-                        if !present && matches!(&step, Step::Block(cause) if cause.kind != CauseKind::ModulePattern) {
+                        if !present && matches!(&step, Step::Block(cause) if !matches!(cause.kind, CauseKind::ModulePattern | CauseKind::LinkedDirectory)) {
                             Step::Block(caller_cause(caller, ArgBlock::Omitted, text))
                         } else {
                             step
@@ -151,6 +137,9 @@ impl Owners<'_> {
                         return Step::Block(caller_cause(caller, ArgBlock::Forwarded, text));
                     }
                     argument.segments.truncate(argument.segments.len() - parents);
+                }
+                if linked(Some(&caller.file), &argument) {
+                    return Step::Block(Cause::new(CauseKind::LinkedDirectory, caller.file.clone(), caller.line, ""));
                 }
                 argument.relative |= relative;
                 argument.require_scalar |= require_scalar && argument.value_kind != crate::codebase::ts_source::module_facts::arguments::PathValueKind::Scalar;

@@ -109,19 +109,19 @@ impl Owners<'_> {
                     seeded = true;
                     continue;
                 }
-                if !relative
-                    && self.linked_argument(caller, index, member.as_deref(), site, facts, glob)
-                {
-                    return Err(Cause::new(
-                        CauseKind::LinkedDirectory,
-                        caller.file.clone(),
-                        caller.line,
-                        "",
-                    ));
-                }
                 let steps = self.caller_steps(
                     caller,
                     Parameter {
+                        linked: &|file, path| {
+                            !relative
+                                && self.links.escapes_pattern(
+                                    file.unwrap_or(&site.file),
+                                    path,
+                                    site,
+                                    facts,
+                                    glob.map(|g| (&g.pattern, g.value)),
+                                )
+                        },
                         index,
                         member: member.as_deref(),
                         default: default.as_ref(),

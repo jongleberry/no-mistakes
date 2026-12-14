@@ -15,30 +15,6 @@ pub(in super::super) struct ForwardedGlob<'a> {
 }
 
 impl Owners<'_> {
-    pub(in super::super) fn linked_argument(
-        &self,
-        caller: &ResolvedCallSite,
-        index: usize,
-        member: Option<&str>,
-        site: &ResolvedCallSite,
-        facts: &dyn TsFactLookup,
-        glob: Option<&ForwardedGlob<'_>>,
-    ) -> bool {
-        facts
-            .get_ts_facts(&caller.file)
-            .and_then(path_provenance)
-            .and_then(|paths| argument_path(paths, caller.offset, index, member))
-            .is_some_and(|path| {
-                self.links.escapes_pattern(
-                    &caller.file,
-                    path,
-                    site,
-                    facts,
-                    glob.map(|g| (&g.pattern, g.value)),
-                )
-            })
-    }
-
     pub(super) fn glob_owned(
         &self,
         index: usize,

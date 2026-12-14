@@ -159,6 +159,7 @@ fn an_argument_without_a_parameter_source_is_forwarded() {
     let steps = assemble(blank(&graph)).caller_steps(
         &forwarded_site,
         super::Parameter {
+            linked: &|_, _| false,
             index: 0,
             member: None,
             default: None,

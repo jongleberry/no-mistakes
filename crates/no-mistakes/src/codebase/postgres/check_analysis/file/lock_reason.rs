@@ -135,9 +135,9 @@ impl<'a> Visit<'a> for Collector<'_> {
         // Only a single binding and a direct concise chain identify one
         // owner. Never descend through a wrapper call into its callbacks.
         if let [binding] = declaration.declarations.as_slice() {
-            let mut expression = binding.init.as_ref();
+            let mut expression = binding.init.as_ref().map(Expression::without_parentheses);
             while let Some(Expression::ArrowFunctionExpression(arrow)) = expression {
-                expression = arrow.get_expression();
+                expression = arrow.get_expression().map(Expression::without_parentheses);
                 if let Some(Expression::CallExpression(call)) = expression {
                     self.syntax
                         .declarations

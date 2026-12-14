@@ -86,14 +86,14 @@ impl MdxExpressionScanner {
 }
 
 pub(super) fn leading_esm_continuation(line: &[u8]) -> LeadingContinuation {
-    let Some(pos) = scan_past_ws_and_comments(line) else {
-        // An unclosed `/*` on a non-indented line can open a multiline JS comment.
-        return LeadingContinuation::Defer;
-    };
-    if pos == line.len() {
+    let line = &line[line
+        .iter()
+        .take_while(|byte| matches!(byte, b' ' | b'\t'))
+        .count()..];
+    if line.is_empty() || line.starts_with(b"//") || line.starts_with(b"/*") {
         return LeadingContinuation::Defer;
     }
-    continuation_token_kind(&line[pos..])
+    continuation_token_kind(line)
 }
 
 fn scan_past_ws_and_comments(source: &[u8]) -> Option<usize> {
@@ -120,7 +120,16 @@ fn scan_past_ws_and_comments(source: &[u8]) -> Option<usize> {
 fn continuation_token_kind(rest: &[u8]) -> LeadingContinuation {
     let backticks = rest.iter().take_while(|byte| **byte == b'`').count();
     let tagged_template = (1..=2).contains(&backticks);
-    if tagged_template || b".?([+-*/%&|^<>=,".contains(&rest[0]) {
+    let instanceof_keyword = rest.strip_prefix(b"instanceof").is_some_and(|after| {
+        !after
+            .first()
+            .is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'$'))
+    });
+    if tagged_template
+        || rest.starts_with(b"!=")
+        || instanceof_keyword
+        || b".?([+-*/%&|^<>=,".contains(&rest[0])
+    {
         LeadingContinuation::Continue
     } else {
         LeadingContinuation::End

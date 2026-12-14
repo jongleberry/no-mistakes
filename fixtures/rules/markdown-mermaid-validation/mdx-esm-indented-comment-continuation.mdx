@@ -71,6 +71,23 @@ flowchart TD
 ~~~
 `)
 
+export const differs = expected
+/* compare verbatim */ !== String.raw`
+~~~mermaid
+sequenceDiagram
+  HiddenNotEqualInline->>
+~~~
+`
+
+export const indentedDiffers = expected
+
+    /* compare verbatim */ !== String.raw`
+~~~mermaid
+sequenceDiagram
+  HiddenIndentedNotEqual->>
+~~~
+    `
+
 ```mermaid
 flowchart TD
   Parsed --> Diagram -->

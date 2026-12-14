@@ -288,16 +288,24 @@ fn distinguishes_tagged_templates_from_markdown_fence_runs() {
         leading_esm_continuation(b"```mermaid"),
         LeadingContinuation::End
     ));
+    for continuation in [
+        b"!== String.raw`".as_slice(),
+        b"!= expected",
+        b"instanceof Error",
+    ] {
+        assert!(matches!(
+            leading_esm_continuation(continuation),
+            LeadingContinuation::Continue
+        ));
+    }
+    for non_continuation in [b"![alt](image.png)".as_slice(), b"instanceofHelper"] {
+        assert!(matches!(
+            leading_esm_continuation(non_continuation),
+            LeadingContinuation::End
+        ));
+    }
     assert!(matches!(
-        leading_esm_continuation(b"  /* inline */ .render()"),
-        LeadingContinuation::Continue
-    ));
-    assert!(matches!(
-        leading_esm_continuation(b"  /* inline */ prose"),
-        LeadingContinuation::End
-    ));
-    assert!(matches!(
-        leading_esm_continuation(b"  /* opens multiline"),
+        leading_esm_continuation(b"  /* inline */ !== expected"),
         LeadingContinuation::Defer
     ));
 }

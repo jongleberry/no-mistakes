@@ -8,7 +8,8 @@ use aggregate::aggregate_scenario;
 use anyhow::Result;
 use evaluate::evaluate_scenario;
 use model::{
-    DynamoMetricsInput, DynamoScenarioSummary, DynamodbAccessBudgetsOptions, DynamodbBudgetsReport,
+    DynamoBudgetViolation, DynamoMetricsInput, DynamoScenarioSummary, DynamodbAccessBudgetsOptions,
+    DynamodbBudgetsReport,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -44,7 +45,10 @@ pub fn evaluate_metrics_report(
 
     let mut violations = Vec::new();
     if scenarios.is_empty() && (!inputs.is_empty() || options.metrics.is_some()) {
-        faults::check_empty_required_faults(inputs, options, &mut violations);
+        let file = inputs
+            .first()
+            .map_or("<inline-options>", |(f, _)| f.as_str());
+        faults::check_empty_required_faults(file, options, &mut violations);
     } else {
         for summary in &scenarios {
             evaluate_scenario(summary, options, &mut violations);
@@ -79,4 +83,13 @@ pub fn violations_to_findings(rule_id: &str, report: &DynamodbBudgetsReport) -> 
             uncovered_lines: Vec::new(),
         })
         .collect()
+}
+
+/// Append missing-fault violations when discovery expected fault metrics but matched none.
+pub fn append_empty_required_faults(
+    file: &str,
+    options: &DynamodbAccessBudgetsOptions,
+    violations: &mut Vec<DynamoBudgetViolation>,
+) {
+    faults::check_empty_required_faults(file, options, violations);
 }

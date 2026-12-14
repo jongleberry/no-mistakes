@@ -266,4 +266,25 @@ rules:
             .any(|f| f.target.as_deref() == Some("budget-requests")),
         "{explicit_findings:?}"
     );
+
+    let unmatched_discovery_cfg = parse_config(
+        r#"
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      include: ["metrics/fault-*.json"]
+      defaultBudget:
+        requiredFaults: [throttling]
+"#,
+    );
+    let discovery_findings =
+        check_with_files(&root, &unmatched_discovery_cfg, &[root.join("metrics/cost.json")])
+            .expect("unmatched discovery emits missing fault");
+    assert!(
+        discovery_findings
+            .iter()
+            .any(|f| f.target.as_deref() == Some("missing-fault-scenario")),
+        "{discovery_findings:?}"
+    );
 }

@@ -1,17 +1,14 @@
 use super::evaluate::push_violation;
 use super::model::{
-    DynamoBudgetViolation, DynamoMetricsInput, DynamoScenarioBudget, DynamoScenarioSummary,
+    DynamoBudgetViolation, DynamoScenarioBudget, DynamoScenarioSummary,
     DynamodbAccessBudgetsOptions,
 };
 
-pub(super) fn check_empty_required_faults(
-    inputs: &[(String, DynamoMetricsInput)],
+pub(crate) fn check_empty_required_faults(
+    file: &str,
     options: &DynamodbAccessBudgetsOptions,
     violations: &mut Vec<DynamoBudgetViolation>,
 ) {
-    let file = inputs
-        .first()
-        .map_or("<inline-options>", |(f, _)| f.as_str());
     for budget in options.budgets.iter().chain(options.default_budget.iter()) {
         for req in &budget.required_faults {
             let fault_name = serde_json::to_value(req)

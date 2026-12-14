@@ -4,12 +4,13 @@ use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
-use no_mistakes_dynamodb_engine::budgets::evaluate_metrics_report;
 use no_mistakes_dynamodb_engine::budgets::model::{
     DynamoMetricsInput, DynamodbAccessBudgetsOptions,
 };
 use no_mistakes_dynamodb_engine::budgets::sanitize::parse_sanitized_metrics;
-use no_mistakes_dynamodb_engine::budgets::violations_to_findings;
+use no_mistakes_dynamodb_engine::budgets::{
+    append_empty_required_faults, evaluate_metrics_report, violations_to_findings,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
@@ -65,10 +66,14 @@ fn evaluate_application(
     let options: Options = rule.try_rule_options()?;
     options.validate()?;
     let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
-    let candidate_paths = resolve_candidate_paths(root, config, rule, &options, files, sources)?;
+    let (candidate_paths, discovery_empty) =
+        resolve_candidate_paths(root, config, rule, &options, files, sources)?;
     let (inputs, mut diagnostics) =
         load_metrics_inputs(root, &candidate_paths, sources, session, unanalyzable)?;
-    let report = evaluate_metrics_report(&inputs, &options)?;
+    let mut report = evaluate_metrics_report(&inputs, &options)?;
+    if discovery_empty && options.metrics.is_none() && report.scenarios.is_empty() {
+        append_empty_required_faults("<discovery>", &options, &mut report.violations);
+    }
     for finding in violations_to_findings(RULE_ID, &report) {
         if finding.target.as_deref() == Some("unknown-visible-rows") {
             diagnostics.unanalyzable(unanalyzable, finding);
@@ -86,48 +91,36 @@ fn resolve_candidate_paths(
     options: &Options,
     files: &[PathBuf],
     sources: &SourceStore,
-) -> Result<Vec<PathBuf>> {
-    let mut scoped = if !options.metrics_paths.is_empty() {
+) -> Result<(Vec<PathBuf>, bool)> {
+    let (candidates, discovery_empty) = if !options.metrics_paths.is_empty() {
         let explicit: Vec<PathBuf> = options
             .metrics_paths
             .iter()
             .map(|p| crate::config::resolve(root, Path::new(p)))
             .collect();
-        super::selected_rule_files_matching_with_sources(
-            root,
-            config,
-            rule,
-            &explicit,
-            sources,
-            |_| true,
-        )?
+        (explicit, false)
     } else if !options.include.is_empty() || !options.exclude.is_empty() {
-        super::selected_rule_files_matching_with_sources(
-            root,
-            config,
-            rule,
-            files,
-            sources,
-            is_metrics_file,
-        )?
+        let mut raw: Vec<_> = files.iter().filter(|p| is_metrics_file(p)).cloned().collect();
+        if !options.include.is_empty() {
+            super::path_filter::retain_scoped(root, RULE_ID, &options.include, &[], &mut raw)?;
+        }
+        let empty = raw.is_empty();
+        (raw, empty)
     } else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), false));
     };
-    let include_filter: &[String] = if options.metrics_paths.is_empty() {
-        &options.include
-    } else {
-        &[]
-    };
-    if !include_filter.is_empty() || !options.exclude.is_empty() {
-        super::path_filter::retain_scoped(
-            root,
-            RULE_ID,
-            include_filter,
-            &options.exclude,
-            &mut scoped,
-        )?;
+    let mut scoped = super::selected_rule_files_matching_with_sources(
+        root,
+        config,
+        rule,
+        &candidates,
+        sources,
+        |_| true,
+    )?;
+    if !options.exclude.is_empty() {
+        super::path_filter::retain_scoped(root, RULE_ID, &[], &options.exclude, &mut scoped)?;
     }
-    Ok(scoped)
+    Ok((scoped, discovery_empty))
 }
 
 fn load_metrics_inputs(

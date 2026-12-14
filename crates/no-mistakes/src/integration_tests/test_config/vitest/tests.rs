@@ -330,4 +330,8 @@ fn vitest_factory_initializer_flags_implicit_coercion_and_keeps_primitive_contro
 
     let (_, coercion_unresolved) = parse_with_unresolved(&root, "vitest-coercion.config.ts");
     assert_eq!(coercion_unresolved.len(), 1);
+
+    let (_, outer_shadow_unresolved) =
+        parse_with_unresolved(&root, "vitest-outer-process-shadow.config.ts");
+    assert_eq!(outer_shadow_unresolved.len(), 1);
 }

@@ -1,14 +1,13 @@
 use super::super::{ExprMap, FnMap, ImportBinding};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy)]
 pub(in crate::integration_tests::test_config) struct Scope<'s, 'a> {
     pub(in crate::integration_tests::test_config) local: &'s ExprMap<'a>,
     pub(in crate::integration_tests::test_config) outer: &'s ExprMap<'a>,
-    pub(in crate::integration_tests::test_config) shadows_process: bool,
-    pub(in crate::integration_tests::test_config) shadows_undefined: bool,
+    local_shadowed: Option<&'s BTreeSet<&'a str>>,
     outer_shadows_process: bool,
     outer_shadows_undefined: bool,
 }
@@ -21,8 +20,7 @@ impl<'s, 'a> Scope<'s, 'a> {
         Self {
             local,
             outer,
-            shadows_process: false,
-            shadows_undefined: false,
+            local_shadowed: None,
             outer_shadows_process: false,
             outer_shadows_undefined: false,
         }
@@ -34,25 +32,20 @@ impl<'s, 'a> Scope<'s, 'a> {
         functions: &FnMap<'_>,
         imports: &BTreeMap<String, ImportBinding>,
     ) -> Self {
-        let outer_shadows_process = builtin_shadowed(functions, imports, "process");
-        let outer_shadows_undefined = builtin_shadowed(functions, imports, "undefined");
         Self {
             local,
             outer,
-            shadows_process: outer_shadows_process,
-            shadows_undefined: outer_shadows_undefined,
-            outer_shadows_process,
-            outer_shadows_undefined,
+            local_shadowed: None,
+            outer_shadows_process: builtin_shadowed(functions, imports, "process"),
+            outer_shadows_undefined: builtin_shadowed(functions, imports, "undefined"),
         }
     }
 
-    pub(in crate::integration_tests::test_config) fn with_local_shadows(
+    pub(in crate::integration_tests::test_config) fn with_local_shadowed(
         mut self,
-        shadows_process: bool,
-        shadows_undefined: bool,
+        local_shadowed: &'s BTreeSet<&'a str>,
     ) -> Self {
-        self.shadows_process |= shadows_process;
-        self.shadows_undefined |= shadows_undefined;
+        self.local_shadowed = Some(local_shadowed);
         self
     }
 
@@ -63,18 +56,30 @@ impl<'s, 'a> Scope<'s, 'a> {
         Self {
             local: empty,
             outer: self.outer,
-            shadows_process: self.outer_shadows_process,
-            shadows_undefined: self.outer_shadows_undefined,
+            local_shadowed: None,
             outer_shadows_process: self.outer_shadows_process,
             outer_shadows_undefined: self.outer_shadows_undefined,
         }
     }
 
+    pub(super) fn is_locally_shadowed(&self, name: &str) -> bool {
+        self.local_shadowed.is_some_and(|set| set.contains(name))
+    }
+
+    pub(super) fn outer_shadows_process(&self) -> bool {
+        self.outer_shadows_process
+    }
+
+    pub(super) fn outer_shadows_undefined(&self) -> bool {
+        self.outer_shadows_undefined
+    }
+
     pub(in crate::integration_tests::test_config) fn shadows(&self, name: &str) -> bool {
         self.local.contains_key(name)
+            || self.is_locally_shadowed(name)
             || self.outer.contains_key(name)
-            || (name == "process" && self.shadows_process)
-            || (name == "undefined" && self.shadows_undefined)
+            || (name == "process" && self.outer_shadows_process)
+            || (name == "undefined" && self.outer_shadows_undefined)
     }
 }
 

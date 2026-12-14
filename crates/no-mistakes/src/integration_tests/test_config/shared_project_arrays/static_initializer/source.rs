@@ -28,6 +28,9 @@ pub(in crate::integration_tests::test_config) fn resolve_source_in_scope<'a>(
             Expression::Identifier(id) => {
                 // A module initializer cannot capture a factory local.
                 let name = id.name.as_str();
+                if local && scope.is_locally_shadowed(name) {
+                    return None;
+                }
                 local &= scope.local.contains_key(name);
                 if !seen.insert((local, name)) {
                     return None;

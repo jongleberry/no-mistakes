@@ -21,15 +21,11 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
     ctx: &Context<'a, '_>,
 ) -> bool {
     let mut local = ExprMap::new();
-    let mut outer = ctx.bindings.clone();
-    let mut shadows_process = false;
-    let mut shadows_undefined = false;
+    let mut local_shadowed = BTreeSet::new();
     for statement in &body.statements {
         if let Statement::FunctionDeclaration(function) = statement {
             if let Some(id) = &function.id {
-                shadows_process |= id.name == "process";
-                shadows_undefined |= id.name == "undefined";
-                outer.remove(id.name.as_str());
+                local_shadowed.insert(id.name.as_str());
             }
         }
     }
@@ -42,18 +38,21 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
                         return true;
                     };
                     if let Some(init) = &binding.init {
-                        let scope =
-                            Scope::from_context(&local, &outer, &ctx.functions, &ctx.imports)
-                                .with_local_shadows(shadows_process, shadows_undefined);
+                        let scope = Scope::from_context(
+                            &local,
+                            &ctx.bindings,
+                            &ctx.functions,
+                            &ctx.imports,
+                        )
+                        .with_local_shadowed(&local_shadowed);
                         if !is_static_read_with_sparse(init, scope, true) {
                             return true;
                         }
+                        local_shadowed.remove(id.name.as_str());
                         local.insert(id.name.to_string(), init);
                     } else {
-                        shadows_process |= id.name == "process";
-                        shadows_undefined |= id.name == "undefined";
                         local.remove(id.name.as_str());
-                        outer.remove(id.name.as_str());
+                        local_shadowed.insert(id.name.as_str());
                     }
                 }
             }

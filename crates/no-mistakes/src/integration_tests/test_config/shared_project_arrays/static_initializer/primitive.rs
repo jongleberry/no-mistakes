@@ -88,8 +88,9 @@ fn identifier_is_primitive(name: &str, scope: Scope<'_, '_>, seen: &mut BTreeSet
     if let Some(expr) = scope.local.get(name) {
         return is_known_primitive(expr, scope, seen);
     }
-    if (name == "process" && scope.shadows_process)
-        || (name == "undefined" && scope.shadows_undefined)
+    if scope.is_locally_shadowed(name)
+        || (name == "process" && scope.outer_shadows_process())
+        || (name == "undefined" && scope.outer_shadows_undefined())
     {
         return false;
     }

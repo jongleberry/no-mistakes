@@ -81,10 +81,13 @@ The current validation graph is organized as follows:
   The library or combined archive feeds two shards. The integration archive
   feeds three independent shards, so integration
   shards start as soon as integration compilation finishes instead of waiting for
-  the library build. The PR shards use the slowest observed Nextest case times
+  the library build. Split archives use the slowest observed Nextest case times
   from run 49032447624 ([#6650](https://github.com/jongleberry/no-mistakes/pull/6650))
   in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
-  Each shard lists the tests in its own archive, then the planner assigns the
+  Combined archives keep hash partitioning. Their first shard checks timing keys
+  against the Nextest inventory for the selected packages or the whole workspace.
+  A stale key fails the run so a renamed test cannot silently lose its weight.
+  For split archives, each shard checks its own inventory and the planner assigns the
   largest estimates first to the currently lightest shard. Unlisted cases use
   a group default. To refresh the fixture, use
   `gh run view <run-id> --job <shard-job-id> --log` for all shards and

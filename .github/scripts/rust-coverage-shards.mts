@@ -167,10 +167,10 @@ function shard(
   });
   try {
     const archiveFile = join(directory, archiveName);
-    // Split archives already list every shard. Scoped, combined PR archives
+    // Split archives already list every shard. Combined archives
     // only need one inventory check and keep their hash partitions.
     const selection =
-      build.group || (build.packages && +index === 1)
+      build.group || +index === 1
         ? select(archiveFile, build, index, total, env, bucket)
         : [
             "--archive-file",

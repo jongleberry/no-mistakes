@@ -1,0 +1,5 @@
+{
+  "rust-suites": {
+    "no-mistakes": { "testcases": { "renamed::test": {} } }
+  }
+}

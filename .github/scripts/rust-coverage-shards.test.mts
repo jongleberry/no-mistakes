@@ -15,6 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { listedRunArgs } from "./rust-coverage-partition.mts";
 import {
   archive,
   verify,
@@ -25,6 +26,10 @@ import {
 } from "./rust-coverage-shards.mts";
 
 const fixtures = join(import.meta.dirname, "../../test-cases/rust-coverage-shards");
+function hashArgs(_, build, index, total, env, bucket) {
+  return ["--partition", bucket];
+}
+
 function scenario(fn) {
   const root = mkdtempSync(join(tmpdir(), "nm-coverage-shards-"));
   const bundle = join(root, "bundle");
@@ -51,7 +56,7 @@ function scenario(fn) {
     archive(bundle, env, run);
     mkdirSync(input);
     for (const index of [1, 2])
-      shard(bundle, join(input, `rust-coverage-shard-${index}`), index, 2, env, run);
+      shard(bundle, join(input, `rust-coverage-shard-${index}`), index, 2, env, run, hashArgs);
   };
   try {
     fn({ root, bundle, input, env, calls, run, setup });
@@ -136,6 +141,21 @@ test("combined PR shards check the selected packages once and keep hash partitio
     collect(bundle, input, 2, env);
   }));
 
+test("unscoped combined archives reject stale timings only on the first shard", () =>
+  scenario(({ bundle, input, env, run }) => {
+    archive(bundle, env, run);
+    const list = () => ({
+      status: 0,
+      stdout: readFileSync(join(fixtures, "stale-inventory.json"), "utf8"),
+    });
+    const select = (archive, build, index, total, env, bucket) =>
+      listedRunArgs(archive, build, index, total, env, bucket, list);
+    const execute = (index) =>
+      shard(bundle, join(input, `rust-coverage-shard-${index}`), index, 2, env, run, select);
+    assert.throws(() => execute(1), /Update stale keys/);
+    assert.equal(execute(2), 0);
+  }));
+
 test("archive integrity and embedded source/target paths are checked before execution", () =>
   scenario(({ bundle, env, run }) => {
     archive(bundle, env, run);
@@ -154,11 +174,15 @@ test("shards execute disjoint nextest partitions with fresh snapshot and pooled 
     setup();
     for (const index of [1, 2]) {
       const call = calls[index];
-      assert.deepEqual(call.args.slice(-10), [
-        "--extract-to",
-        join(env.GITHUB_WORKSPACE, "coverage"),
-        "--workspace-remap",
-        env.GITHUB_WORKSPACE,
+      if (index === 2) {
+        assert.deepEqual(call.args.slice(-10, -6), [
+          "--extract-to",
+          join(env.GITHUB_WORKSPACE, "coverage"),
+          "--workspace-remap",
+          env.GITHUB_WORKSPACE,
+        ]);
+      }
+      assert.deepEqual(call.args.slice(-6), [
         "--partition",
         `hash:${index}/2`,
         "--no-fail-fast",
@@ -232,6 +256,7 @@ test("failed tests preserve raw profiles and exit status for diagnostic fan-in",
           run(args, commandEnv);
           return index === 1 ? 17 : 0;
         },
+        hashArgs,
       );
       assert.equal(status, index === 1 ? 17 : 0);
     }
@@ -246,9 +271,17 @@ test("spawn errors still produce a failure manifest", () =>
     const output = join(root, "failed-shard");
     assert.throws(
       () =>
-        shard(bundle, output, 1, 1, env, () => {
-          throw new Error("spawn failed");
-        }),
+        shard(
+          bundle,
+          output,
+          1,
+          1,
+          env,
+          () => {
+            throw new Error("spawn failed");
+          },
+          hashArgs,
+        ),
       /spawn failed/,
     );
     assert.equal(JSON.parse(readFileSync(join(output, "result.json"), "utf8")).status, 1);

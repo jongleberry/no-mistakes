@@ -60,6 +60,7 @@ impl Output {
             enum_type: self.kind.enum_type,
             domain_type: self.kind.domain_type,
             generated_domain_casts: BTreeMap::new(),
+            last_type_change: None,
             type_uncertainty: self.kind.type_uncertainty,
             nullable: true,
             local_not_null: false,

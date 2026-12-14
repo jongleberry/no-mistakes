@@ -113,6 +113,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         enum_type: None,
         domain_type: None,
         generated_domain_casts: Default::default(),
+        last_type_change: None,
         type_uncertainty: None,
         default_expression: None,
         default_ast: None,

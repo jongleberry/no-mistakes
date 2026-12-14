@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct CatalogLocations {
     pub(super) object_locations:
         BTreeMap<super::CatalogObjectRef, no_mistakes_postgres_sql::SchemaProvenance>,
+    boolean_since: BTreeMap<String, BTreeMap<String, SchemaProvenance>>,
     pub(super) migration_files: BTreeSet<String>,
     pub(super) indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,
     pub(super) unique_indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,

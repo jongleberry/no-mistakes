@@ -24,6 +24,7 @@ pub(super) fn set_type(
         let relation = state.relations.get_mut(&target).expect("ALTER target");
         let columns = &mut relation.columns;
         if let Some(column) = columns.iter_mut().find(|column| column.name == name) {
+            column.last_type_change = Some(Box::new(provenance.clone()));
             data_type.clone_into(&mut column.data_type);
             column.catalog_text = catalog_text;
             column.catalog_array.clone_from(&catalog_array);

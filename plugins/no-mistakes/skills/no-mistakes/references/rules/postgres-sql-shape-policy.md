@@ -304,9 +304,10 @@ Without catalog evidence, the rule uses syntactic type evidence such as a
 comparison or an explicit boolean cast. When catalog-backed checks are split
 from static checks, an application that enables this shape and sets
 `schemaCatalogPath` matches `requires:schemaCatalogPath`.
-In files used for migration replay, the final schema cannot establish the
-type at an earlier statement. Only explicit boolean expressions are checked
-there. Queries outside the migration history can use final column types.
+When the same SQL glob selects migrations and queries, a bare column counts
+as boolean only if replay established its current boolean type in an earlier
+file or on an earlier line. A later type change cannot prove the earlier type.
+Explicit boolean expressions work independently of replay.
 
 The finding target is taken from the enabled `bannedShapes`.
 

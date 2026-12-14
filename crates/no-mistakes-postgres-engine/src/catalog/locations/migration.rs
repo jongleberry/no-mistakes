@@ -23,6 +23,18 @@ impl CatalogLocations {
                 continue;
             }
             let key = format_relation_key(owner, name, schema);
+            for column in &relation.columns {
+                if column.data_type == "boolean" && column.type_uncertainty.is_none() {
+                    let since = column
+                        .last_type_change
+                        .as_deref()
+                        .unwrap_or(&column.provenance);
+                    self.boolean_since
+                        .entry(key.clone())
+                        .or_default()
+                        .insert(column.name.clone(), since.clone());
+                }
+            }
             if let Some(locations) = &mut migration {
                 locations.record(&key, relation);
             }
@@ -100,9 +112,22 @@ impl crate::catalog::SchemaCatalog {
         finding
     }
 
-    /// A final schema cannot prove column types at earlier statements in these files.
-    pub fn replayed_file(&self, relative_path: &str) -> bool {
-        self.locations.migration_files.contains(relative_path)
+    /// A replayed query can only rely on a boolean type already established
+    /// at its location. Same-line statements have no reliable relative order.
+    pub fn boolean_type_applies(&self, file: &str, line: usize, table: &str, column: &str) -> bool {
+        use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
+        if !self.locations.migration_files.contains(file) {
+            return true;
+        }
+        self.locations
+            .boolean_since
+            .get(table)
+            .and_then(|columns| columns.get(column))
+            .is_some_and(|site| {
+                cmp_sql_rel(&site.file, file)
+                    .then(site.line.cmp(&line))
+                    .is_lt()
+            })
     }
 
     pub fn is_migration_only(&self) -> bool {

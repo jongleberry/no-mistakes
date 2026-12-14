@@ -20,7 +20,7 @@ pub(super) fn located_findings<'a>(
                 CONSTANT_MATERIALIZED_CTE,
                 "A MATERIALIZED CTE wraps only bind parameters or constants. Use those expressions directly.",
             ),
-            shape if shapes.count_boolean_expression && boolean_count(shape, catalog) => (
+            shape if shapes.count_boolean_expression && boolean_count(shape, catalog, file, fact.line) => (
                 COUNT_BOOLEAN_EXPRESSION,
                 "COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
             ),
@@ -30,22 +30,29 @@ pub(super) fn located_findings<'a>(
     })
 }
 
-fn boolean_count(shape: &SqlQueryShape, catalog: Option<&SchemaCatalog>) -> bool {
+fn boolean_count(
+    shape: &SqlQueryShape,
+    catalog: Option<&SchemaCatalog>,
+    file: &str,
+    line: usize,
+) -> bool {
     match shape {
         SqlQueryShape::CountBooleanExpression => true,
         SqlQueryShape::CountColumn {
             table,
             column,
             possible_temporary,
-        } => catalog
-            .and_then(|catalog| count_input(catalog, table, possible_temporary.as_ref()))
-            .is_some_and(|table| {
-                table.columns.iter().any(|candidate| {
-                    candidate.name == *column
-                        && candidate.type_uncertainty.is_none()
-                        && candidate.data_type == "boolean"
-                })
-            }),
+        } => catalog.is_some_and(|catalog| {
+            let Some(table) = count_input(catalog, table, possible_temporary.as_ref()) else {
+                return false;
+            };
+            table.columns.iter().any(|candidate| {
+                candidate.name == *column
+                    && candidate.type_uncertainty.is_none()
+                    && candidate.data_type == "boolean"
+                    && catalog.boolean_type_applies(file, line, &table.name, column)
+            })
+        }),
         SqlQueryShape::ConstantMaterializedCte => false,
     }
 }

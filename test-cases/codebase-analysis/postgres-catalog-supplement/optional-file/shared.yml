@@ -1,0 +1,14 @@
+projects:
+  parcels:
+    root: .
+    postgres:
+      sqlInclude: ["shared/*.sql"]
+      schemaCatalogPath: absent.json
+      executors:
+        importSpecifier: "@example/data"
+        executorNames: []
+rules:
+  - rule: postgres-sql-shape-policy
+    projects: [parcels]
+    options:
+      bannedShapes: [count-boolean-expression]

@@ -37,7 +37,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         root,
         config,
         facts,
-        files,
+        files: _,
         sources,
         ref request,
     } = input;
@@ -81,31 +81,13 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     for (index, rule) in applications(config) {
         let mut options: RuleInput = rule.try_rule_options()?;
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
-        let migrations = scope::migration_scope(config, rule, &options);
-        let strict_writes = rule.rule == "postgres-no-generated-column-writes"
-            && !migrations.is_empty()
-            && config.strict_schema_analysis(rule)?;
-        if (!strict_writes
-            && !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty()))
-            || (live.is_none() && !scope::needs_saved_catalog(root, config, rule, files)?)
-        {
-            if options.schema_catalog_path.trim().is_empty() {
-                reports.warn_without_catalog(rule, spec.warning_without_catalog);
-            }
-            continue;
-        }
-        let Some(mut scope) = projection_scope(
-            root,
-            config,
-            rule,
-            &options,
-            migrations,
-            live.is_some(),
-            facts,
-        )?
+        let Some(selection) =
+            projection_scope(&input, rule, &options, live.is_some(), &mut reports)?
         else {
             continue;
         };
+        let mut scope = selection.scope;
+        let strict_writes = selection.strict_writes;
         changed = true;
         if projections.omit_missing_supplement(&mut scope, &input, &mut reports)? {
             options.schema_catalog_path.clear();

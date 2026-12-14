@@ -1,10 +1,9 @@
 use super::RuleInput;
-use crate::codebase::check_facts::CheckFactMap;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use std::path::Path;
 
-use super::super::Scope;
+use super::super::{CatalogCheckInputs, Reports, Scope};
 
 fn selects_saved_catalog(
     root: &Path,
@@ -38,15 +37,33 @@ fn selects_saved_catalog(
     crate::codebase::rules::path_filter::RulePathFilter::matches_path(root, config, rule, path)
 }
 
+pub(in crate::codebase::postgres::catalog_checks) struct Selection {
+    pub(in crate::codebase::postgres::catalog_checks) scope: Scope,
+    pub(in crate::codebase::postgres::catalog_checks) strict_writes: bool,
+}
+
 pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
-    root: &Path,
-    config: &NoMistakesConfig,
+    input: &CatalogCheckInputs<'_>,
     rule: &RuleDef,
     options: &RuleInput,
-    migrations: Vec<String>,
     live: bool,
-    facts: &CheckFactMap,
-) -> Result<Option<Scope>> {
+    reports: &mut Reports,
+) -> Result<Option<Selection>> {
+    let root = input.root;
+    let config = input.config;
+    let migrations = super::migration_scope(config, rule, options);
+    let strict_writes = rule.rule == "postgres-no-generated-column-writes"
+        && !migrations.is_empty()
+        && config.strict_schema_analysis(rule)?;
+    if (!strict_writes && !options.uses_catalog(&rule.rule, live, !migrations.is_empty()))
+        || (!live && !super::needs_saved_catalog(root, config, rule, input.files)?)
+    {
+        if options.schema_catalog_path.trim().is_empty() {
+            let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
+            reports.warn_without_catalog(rule, spec.warning_without_catalog);
+        }
+        return Ok(None);
+    }
     let mut path = options.schema_catalog_path.trim().to_owned();
     let shape = super::is_shape_rule(&rule.rule) && !migrations.is_empty();
     if !live && !path.is_empty() {
@@ -60,13 +77,16 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
             path.clear();
         }
         if !path.is_empty() && migrations.is_empty() {
-            facts.validate_saved_catalog_version(&path)?;
+            input.facts.validate_saved_catalog_version(&path)?;
             return Ok(None);
         }
     }
-    Ok(Some(Scope {
-        migrations,
-        path,
-        shape,
+    Ok(Some(Selection {
+        scope: Scope {
+            migrations,
+            path,
+            shape,
+        },
+        strict_writes,
     }))
 }

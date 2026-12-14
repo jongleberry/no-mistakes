@@ -394,6 +394,114 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 1,
+          "message": "shared/part-02-report.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 3,
+          "message": "shared/part-02-report.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(id > 0) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 4,
+          "message": "shared/part-02-report.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(p.active) FROM parcels AS p;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-03-update.sql",
+          "line": 2,
+          "message": "shared/part-03-update.sql:2: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active), COUNT(stable) FROM switches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-03-update.sql",
+          "line": 4,
+          "message": "shared/part-03-update.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM switches;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "shared-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 1,
+          "message": "shared/part-02-report.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 3,
+          "message": "shared/part-02-report.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(id > 0) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 4,
+          "message": "shared/part-02-report.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(p.active) FROM parcels AS p;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-03-update.sql",
+          "line": 2,
+          "message": "shared/part-03-update.sql:2: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active), COUNT(stable) FROM switches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-03-update.sql",
+          "line": 4,
+          "message": "shared/part-03-update.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM switches;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "static": {
     "exitCode": 1,
     "report": {

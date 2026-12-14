@@ -21,6 +21,8 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         "trigger-static",
         "no-trigger",
         "columns",
+        "shared",
+        "shared-static",
         "history",
         "history-static",
         "separate",
@@ -44,6 +46,7 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         ("mixed", "mixed-static"),
         ("writes", "writes-static"),
         ("counts", "counts-static"),
+        ("shared", "shared-static"),
         ("history", "history-static"),
         ("trigger", "trigger-static"),
     ] {
@@ -76,6 +79,7 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         1
     );
     for (name, expected) in [
+        ("shared", 5),
         ("history", 2),
         ("separate", 0),
         ("separate-static", 0),

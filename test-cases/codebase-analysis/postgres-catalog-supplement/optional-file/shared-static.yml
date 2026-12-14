@@ -1,0 +1,13 @@
+projects:
+  parcels:
+    root: .
+    postgres:
+      sqlInclude: ["shared/*.sql"]
+      executors:
+        importSpecifier: "@example/data"
+        executorNames: []
+rules:
+  - rule: postgres-sql-shape-policy
+    projects: [parcels]
+    options:
+      bannedShapes: [count-boolean-expression]

@@ -83,12 +83,15 @@ pub(super) fn returned_projects(
         let fresh = !has_unsafe_effect
             && has_safe_logging
             && fresh_literal::is_fresh_literal(argument, &is_shadowed);
-        let recovered = if body_bindings.is_empty() && declared.is_empty() && local_fns.is_empty() {
+        let recovered = if !local_fns.is_empty()
+            && fresh_literal::references_local_name(argument, &body_bindings, &local_fns)
+        {
+            None
+        } else if body_bindings.is_empty() && declared.is_empty() {
             recover(argument, ctx)?
         } else {
             let local_written = body_written_locals(body, &body_bindings);
-            let mut bindings = outer_bindings.into_owned();
-            let mut functions = ctx.functions.clone();
+            let mut bindings = ctx.bindings.clone();
             let mut imports = ctx.imports.clone();
             let mut reassigned = ctx.reassigned.clone();
             for name in &declared {
@@ -96,13 +99,8 @@ pub(super) fn returned_projects(
                 imports.remove(name);
                 reassigned.remove(name);
             }
-            for name in &local_fns {
-                functions.remove(*name);
-                imports.remove(*name);
-            }
             bindings.extend(body_bindings);
             reassigned.extend(local_written);
-            let (mut local_seen, mut object_seen) = (BTreeSet::new(), BTreeSet::new());
             let mut scoped = Ctx {
                 is_test_object: false,
                 source: ctx.source,
@@ -111,13 +109,13 @@ pub(super) fn returned_projects(
                     bindings: &ctx.bindings,
                     reassigned: &ctx.reassigned,
                 })),
-                functions,
+                functions: ctx.functions.clone(),
                 imports,
                 resolver: ctx.resolver,
                 path: ctx.path,
                 seen: ctx.seen,
-                local_seen: &mut local_seen,
-                object_seen: &mut object_seen,
+                local_seen: ctx.local_seen,
+                object_seen: ctx.object_seen,
                 reassigned,
             };
             recover(argument, &mut scoped)?

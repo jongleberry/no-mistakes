@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:no-empty-or-comments-only-files",
+      "file": "src/amber.ts",
+      "fingerprint": "e13744b5213723f155205f176aa34ac3",
+      "count": 1
+    },
+    {
+      "kind": "advisory:no-empty-or-comments-only-files",
+      "file": "src/birch.ts",
+      "fingerprint": "e13744b5213723f155205f176aa34ac3",
+      "count": 1
+    },
+    {
+      "kind": "advisory:no-empty-or-comments-only-files",
+      "file": "src/cedar.ts",
+      "fingerprint": "e13744b5213723f155205f176aa34ac3",
+      "count": 1
+    }
+  ]
+}

@@ -2,6 +2,11 @@
 
 # `no-mistakes check`
 
+For `check --write-baseline`, a `baselineRatchet` path ending in `.jsonl`
+selects version 2 JSON Lines. Other paths keep version 1 JSON. Follow the
+[migration steps](../configuration/baseline-ratchet.md#storage-and-migration)
+to preserve existing allowances. The check report format stays the same.
+
 Run configured repository checks from `.no-mistakes.yml`.
 
 JSON and YAML check reports escape CI command delimiters and preserve the

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "src/birch.ts",
+      "fingerprint": "11111111111111111111111111111111",
+      "count": 1,
+      "analysisProfiles": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    }
+  ]
+}

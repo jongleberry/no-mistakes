@@ -14,5 +14,8 @@ that appears only in `possibleTests` can still be a scheduling candidate, even
 though it contributes no coverage. The same distinction applies to `edges`
 and `possibleEdges`.
 
+Standalone and batched checks report the same baseline counts for JSON
+and JSON Lines storage.
+
 The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md)
 contains the CLI mapping, runtime exports, call examples and report fields.

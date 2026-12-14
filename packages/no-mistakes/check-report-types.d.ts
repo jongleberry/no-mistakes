@@ -75,7 +75,7 @@ export interface SkippedRule {
 }
 
 export interface CheckReport {
-  /** Present when the repository config enables the baseline ratchet. */
+  /** Present for both JSON v1 and JSON Lines v2 when baselineRatchet is configured. */
   baselineRatchet?: CheckBaselineReport;
   /** Present only when timings are requested. */
   timings?: CheckTiming[];

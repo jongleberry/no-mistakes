@@ -36,6 +36,30 @@ its single slot retains profile memberships that the run did not check.
 Generate the baseline with the same
 configuration and analysis effort as CI.
 
+## Storage and migration
+
+Paths ending in lowercase `.jsonl` select version 2 JSON Lines. All other
+paths keep the version 1 JSON document with its `entries` array. The first
+line of version 2 is `{"version":2}`. Each following line contains one
+compact JSON entry, in deterministic order, with no shared commas or array
+delimiters. An empty baseline contains only the header. Blank records, unknown
+versions and duplicate sites fail validation.
+
+Upgrade all readers first. Move the existing file with
+`git mv .no-mistakes/.baseline.json .no-mistakes/.baseline.jsonl`, change
+`baselineRatchet` to `.no-mistakes/.baseline.jsonl`, then run
+`no-mistakes check --write-baseline` with the CI settings. The new path
+accepts the moved version 1 document and converts it on refresh. Review the
+pruned entries and commit the move and config together. Starting at a missing
+path would accept current debt as a new baseline. To roll back, restore the
+version 1 file and matching configuration together.
+
+Git can merge edits separated by unchanged records. Adjacent changes and
+insertions at the same position can still conflict. For competing changes to
+one site, review the intended allowance before refreshing the merged file.
+
+## Entry semantics
+
 Each entry records a kind, a repository-relative file, a fingerprint, and an
 occurrence count. Entries can include opaque `analysisProfiles` identifiers so
 refresh can preserve debt outside the active producer scope. A DDL-only run

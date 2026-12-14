@@ -2,9 +2,26 @@ use super::*;
 
 #[test]
 fn baseline_ratchet_rejects_staged_deletion_with_normalized_path() {
+    reject_deletion(
+        "current",
+        ".no-mistakes/.baseline.json",
+        &[
+            "--config",
+            "baseline-without-checks.yml",
+            "--write-baseline",
+        ],
+    );
+    reject_deletion("json-lines", ".sites.jsonl", &["--write-baseline"]);
+}
+
+fn reject_deletion(case: &str, file: &str, args: &[&str]) {
     use super::super::git_tracked_rule::{git, materialize_tracked};
-    let current = materialize_tracked(&fixture("current"));
+    let current = materialize_tracked(&fixture(case));
     let root = current.path();
+    if case == "json-lines" {
+        fs::copy(fixture("json-lines-data/two.jsonl"), root.join(file)).unwrap();
+        git(root, &["add", "--", file]);
+    }
     git(
         root,
         &[
@@ -17,21 +34,13 @@ fn baseline_ratchet_rejects_staged_deletion_with_normalized_path() {
             "Track fixture baseline",
         ],
     );
-    let baseline = root.join(".no-mistakes/.baseline.json");
+    let baseline = root.join(file);
     fs::remove_file(&baseline).unwrap();
     for stage in [false, true] {
         if stage {
-            git(root, &["add", "-u", "--", ".no-mistakes/.baseline.json"]);
+            git(root, &["add", "-u", "--", file]);
         }
-        let output = invoke(
-            root,
-            "json",
-            &[
-                "--config",
-                "baseline-without-checks.yml",
-                "--write-baseline",
-            ],
-        );
+        let output = invoke(root, "json", args);
         assert!(!output.status.success());
         assert!(String::from_utf8_lossy(&output.stderr)
             .contains("restore the tracked check baseline before rewriting it"));

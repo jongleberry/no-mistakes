@@ -146,7 +146,7 @@ export function check(
   options?: WithInvocationOptions<CheckOptions>,
 ): Promise<WithInvocationResult<CheckReport>>;
 
-/** Create, prune, or (with `allowGrowth`) accept growth in the baseline configured by `baselineRatchet`. */
+/** Create, prune, or (with `allowGrowth`) accept growth in the baseline configured by `baselineRatchet`. Writes JSON Lines v2 for .jsonl paths and JSON v1 otherwise. */
 export function writeCheckBaseline(
   options?: WithInvocationOptions<WriteCheckBaselineOptions>,
 ): Promise<WithInvocationResult<CheckReport>>;

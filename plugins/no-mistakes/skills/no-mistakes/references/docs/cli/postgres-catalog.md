@@ -8,6 +8,12 @@ both the catalog format and this generator: the catalog is the only input format
 that `schemaCatalogPath` reads, and no-mistakes never reads an application's own
 schema snapshot.
 
+Keep generated catalogs as one JSON document. Live inspection tools and
+`schemaCatalogPath` consume the entire schema, including relationships across
+tables. The check baseline JSON Lines option does not apply to `--output`.
+If committed catalogs conflict, reconcile the migrations first and regenerate
+the catalog from the resulting schema.
+
 ```sh
 no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json
 ```

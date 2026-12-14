@@ -12,6 +12,9 @@ counts when rewriting an existing tracked baseline; accepted increases appear
 in `CheckBaselineReport.growth` (`CheckBaselineGrowth` entries) and are omitted when
 no new debt was accepted. Passing `allowGrowth: true` to `check()` is rejected.
 The exported `CheckBaselineReport` contains per-kind counts and sites.
+A configured `.jsonl` path selects version 2 JSON Lines for writes. Both check
+entrypoints also accept a moved version 1 document there until refresh.
+Other paths retain version 1 JSON. See [migration](configuration/baseline-ratchet.md#storage-and-migration).
 A stale `CheckBaselineEntry` can carry opaque `analysisProfiles` identifiers
 from the baseline file.
 For CI gating in Node, check the lengths of `new` and `stale` alongside the
@@ -698,7 +701,7 @@ and `importers` stay TypeScript.
 | Global `--verbose-timings` | `collectDiagnostics(operation, ...args)` returns `{ result, diagnostics }` without stderr |
 | Global `--progress` | Pass `diagnosticsId` and poll `diagnosticsSnapshot({ id })`; stderr-free live snapshots |
 | `check [--connection-env <NAME>] [--catalog-conflicts <warn\|error>] [--catalog-conflict-treatment <skip\|both\|sql\|database>]` | `check({ ...options, connectionEnv, catalogConflicts, catalogConflictTreatment })`, including configured `csp-allowed-origins`, `dependabot-cooldown-policy`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `playwright-no-serial`, `test-no-retries`, `terraform-iam-no-undocumented-wildcards`, `vitest-default-excludes`, and `vitest-project-policy` |
-| `check --write-baseline [--allow-growth]` | `writeCheckBaseline(options)` (`WriteCheckBaselineOptions`) uses `writeCheckBaselineJson` and returns `CheckReport` (with `baselineRatchet.growth` when `allowGrowth: true` accepts growth). |
+| `check --write-baseline [--allow-growth]` | `writeCheckBaseline(options)` (`WriteCheckBaselineOptions`) uses `writeCheckBaselineJson` and returns `CheckReport` (with `baselineRatchet.growth` when `allowGrowth: true` accepts growth). A `.jsonl` path selects JSON Lines v2. |
 | `config resolve [--view declared]`           | `resolveConfig(options)`                                                                                                                                                                                                                                                   |
 | `lock status` | `lockStatus()` (shared-lock probe of the selected location without waiting) |
 | `data-pw`                                  | `dataPw(options)`                                                                                                                                                                                                                                                          |
@@ -812,7 +815,7 @@ TypeScript `@deprecated` annotation.
 | `writePlanningImpactArtifacts` | `writePlanningImpactArtifacts(options)` |
 | `callSites` | `callSites(options)` |
 | `check` | Async `check(options)` uses `checkJson` for configured rules; optional `connectionEnv`, `catalogConflicts`, and `catalogConflictTreatment` select [PostgreSQL schema supplements](node-api/postgres-catalog.md#schema-supplements-for-checks). This includes `test-no-duplicate-bodies`, `queue-no-enqueue-in-transaction`, `playwright-no-serial` and `test-no-retries`. With a complete inventory, a missing in-scope literal include for `test-no-duplicate-bodies` rejects both direct and aggregate checks. Reports may include `CheckReport.incomplete` (`CheckFailure[]`) and `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`). SQL-looking member queries that lack executor proof appear in `unprovenMemberQuerySites` (`UnprovenMemberQuerySite[]`). |
-| `writeCheckBaseline` | `writeCheckBaseline(options)` (`WriteCheckBaselineOptions`, optional `allowGrowth`) uses `writeCheckBaselineJson` and returns `CheckReport` (with optional `CheckBaselineReport.growth: CheckBaselineGrowth[]`). |
+| `writeCheckBaseline` | `writeCheckBaseline(options)` (`WriteCheckBaselineOptions`, optional `allowGrowth`) uses `writeCheckBaselineJson` and returns `CheckReport` (with optional `CheckBaselineReport.growth: CheckBaselineGrowth[]`). A `.jsonl` path selects JSON Lines v2. |
 | `ciEnv` | `ciEnv(options)` |
 | `ciImpact` | `ciImpact(options)` |
 | `ciTopology` | `ciTopology(options)` |

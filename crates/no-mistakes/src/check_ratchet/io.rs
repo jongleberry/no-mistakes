@@ -1,4 +1,5 @@
 mod coverage;
+mod lines;
 
 use super::{BaselineCoverage, BaselineDocument, BaselineReport, BaselineSite, BaselineWriteMode};
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
@@ -37,7 +38,7 @@ impl BaselineRun {
         let context = || format!("read check baseline `{file}`");
         let baseline = if exists {
             let raw = sources.read_path(&path).with_context(context)?;
-            let baseline: BaselineDocument = serde_json::from_str(&raw).with_context(context)?;
+            let baseline = lines::parse(file, &raw).with_context(context)?;
             validate(&baseline).with_context(context)?;
             Some(baseline)
         } else {
@@ -91,7 +92,7 @@ impl BaselineRun {
             let relative = relative_baseline_path("baselineRatchet", "file", &self.file)?;
             let path = crate::config::resolve(&self.root, &relative);
             ensure_allowed_destination(&self.root, &path)?;
-            crate::baseline_file_io::publish(&self.root, &self.file, &doc, existing)?;
+            lines::publish(&self.root, &self.file, &doc, existing)?;
             report = if !existing {
                 report.mark_initial_write(doc.entries, &coverage)
             } else if self.mode.allows_growth() {

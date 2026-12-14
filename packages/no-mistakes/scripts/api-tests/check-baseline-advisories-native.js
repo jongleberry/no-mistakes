@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { cp, mkdtemp, rm } = require("node:fs/promises");
+const { cp, mkdtemp, readFile, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
@@ -27,6 +27,39 @@ test(
         const batch = await analyzeProject({ ...options, reports: [{ type: "check" }] });
         assert.deepEqual(batch.reports[0].result.baselineRatchet, standalone.baselineRatchet);
       }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "JSON Lines refresh shares allowances with standalone and batched checks",
+  { skip: !addon?.endsWith(".node") },
+  async () => {
+    const { analyzeProject, check, writeCheckBaseline } = require("../../index.js");
+    const fixture = join(__dirname, "../../../../test-cases/check-baseline/json-lines");
+    const root = await mkdtemp(join(tmpdir(), "check-lines-"));
+    try {
+      await cp(fixture, root, { recursive: true });
+      await writeCheckBaseline({ root });
+      const contents = await readFile(join(root, ".sites.jsonl"), "utf8");
+      const records = contents
+        .trimEnd()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      assert.deepEqual(records.shift(), { version: 2 });
+      assert.deepEqual(
+        records.map((entry) => entry.file),
+        ["src/amber.ts", "src/birch.ts", "src/cedar.ts"],
+      );
+      const standalone = await check({ root });
+      const batch = await analyzeProject({ root, reports: [{ type: "check" }] });
+      assert.equal(
+        standalone.baselineRatchet.counts["advisory:no-empty-or-comments-only-files"].baselined,
+        3,
+      );
+      assert.deepEqual(batch.reports[0].result.baselineRatchet, standalone.baselineRatchet);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

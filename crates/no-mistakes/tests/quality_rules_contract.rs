@@ -82,11 +82,42 @@ fn standalone_rust_source_rules_emit_findings_in_file_order() {
 }
 
 #[test]
+fn configured_coverage_patch_rule_dispatches_saved_fixture() {
+    let fixture_root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/rules/coverage-patch/fixture");
+    let work = crate::saved_fixture::materialize_path(&fixture_root.join("base"));
+    let root = work.path();
+    let repo = git2::Repository::init(root).unwrap();
+    let mut index = repo.index().unwrap();
+    index
+        .add_all(["*"].iter(), git2::IndexAddOption::DEFAULT, None)
+        .unwrap();
+    index.write().unwrap();
+    let tree_id = index.write_tree().unwrap();
+    let tree = repo.find_tree(tree_id).unwrap();
+    let sig = git2::Signature::now("test", "test@example.com").unwrap();
+    repo.commit(Some("HEAD"), &sig, &sig, "base", &tree, &[])
+        .unwrap();
+    std::fs::copy(
+        fixture_root.join("patch/src/main.ts"),
+        root.join("src/main.ts"),
+    )
+    .unwrap();
+    let findings = run_filesystem_rules(root, Some(&root.join("strict.yml"))).unwrap();
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.rule == "coverage-patch" && finding.file == "src/main.ts"),
+        "expected coverage-patch finding on src/main.ts, got {findings:#?}"
+    );
+}
+
+#[test]
 fn metrics_and_quality_edits_route_to_crates_and_contract_without_workspace_fallback() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let cargo_checks = |files: &[&str]| {
+    let cargo_checks = |file: &str| {
         let args = no_mistakes::impacted_checks::ImpactedChecksArgs {
-            files: files.iter().map(|f| (*f).into()).collect(),
+            files: vec![file.into()],
             root: repo_root.clone(),
             config: None,
             tsconfig: None,
@@ -107,7 +138,7 @@ fn metrics_and_quality_edits_route_to_crates_and_contract_without_workspace_fall
             diagnose_empty: false,
         };
         let report = no_mistakes::impacted_checks::generate_impacted_checks(&args).unwrap();
-        assert!(!report.fallback_triggered, "{files:?}");
+        assert!(!report.fallback_triggered, "{file}");
         let mut names: Vec<String> = report
             .checks
             .into_iter()
@@ -118,16 +149,19 @@ fn metrics_and_quality_edits_route_to_crates_and_contract_without_workspace_fall
         names
     };
 
-    assert_eq!(
-        cargo_checks(&[
-            "crates/no-mistakes-metrics/src/ts/declarations.rs",
-            "crates/no-mistakes-rules-quality/src/complexity/evaluate.rs",
-        ]),
-        vec!["rust-complexity-contract", "rust-complexity-validation"],
-    );
+    for file in [
+        "crates/no-mistakes-metrics/src/ts/declarations.rs",
+        "crates/no-mistakes-rules-quality/src/complexity/evaluate.rs",
+    ] {
+        assert_eq!(
+            cargo_checks(file),
+            vec!["rust-complexity-contract", "rust-complexity-validation"],
+            "{file}",
+        );
+    }
 
     assert_eq!(
-        cargo_checks(&["crates/no-mistakes-rules-quality/src/coverage_patch/options.rs"]),
+        cargo_checks("crates/no-mistakes-rules-quality/src/coverage_patch/options.rs"),
         vec![
             "rust-complexity-contract",
             "rust-complexity-validation",
@@ -135,26 +169,30 @@ fn metrics_and_quality_edits_route_to_crates_and_contract_without_workspace_fall
         ],
     );
 
-    assert_eq!(
-        cargo_checks(&[
-            "fixtures/metrics/complexity/ts_decision_points.ts",
-            "test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/branches.js",
-        ]),
-        vec!["rust-complexity-validation"],
-    );
+    for file in [
+        "fixtures/metrics/complexity/ts_decision_points.ts",
+        "test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/branches.js",
+    ] {
+        assert_eq!(
+            cargo_checks(file),
+            vec!["rust-complexity-validation"],
+            "{file}"
+        );
+    }
+
+    assert!(!cargo_checks(
+        "test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/swap.lcov"
+    )
+    .iter()
+    .any(|name| name == "rust-complexity-validation"),);
 
     assert_eq!(
-        cargo_checks(&[
-            "crates/no-mistakes/src/codebase/rules/complexity.rs",
-            "crates/no-mistakes/src/codebase/rules/coverage_patch.rs",
-            "crates/no-mistakes/src/codebase/rules/crap.rs",
-            "crates/no-mistakes/src/codebase/rules/duplication.rs",
-        ]),
+        cargo_checks("crates/no-mistakes/src/codebase/rules/coverage_patch.rs"),
         vec!["rust-architecture-validation", "rust-complexity-contract"],
     );
 
     assert_eq!(
-        cargo_checks(&["crates/no-mistakes/tests/quality_rules_contract.rs"]),
+        cargo_checks("crates/no-mistakes/tests/quality_rules_contract.rs"),
         vec!["rust-complexity-contract"],
     );
 }

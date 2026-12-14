@@ -444,7 +444,9 @@ checks:
         - "test-cases/rules/rust-no-inline-tests/fixture/unit/path_cfg.rs"
         - "test-cases/rules/rust-no-inline-tests/fixture/unit/whitespace_cfg.rs"
         - "test-cases/rules/file-input-analysis/fixture/rust-allows/**"
-        - "test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/**"
+        - test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/branches.js
+        - test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/inserted.js
+        - test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/literal-guards.js
       command: [cargo, test, --locked, -p, no-mistakes-metrics, -p, no-mistakes-rules-quality]
       fileArgs: none
     - name: rust-complexity-contract
@@ -470,6 +472,11 @@ checks:
         - test-cases/rules/rust-max-lines-per-file/configs/sort-by-file.yml
         - "test-cases/rules/rust-no-inline-tests/fixture/sort-by-file/**"
         - test-cases/rules/rust-no-inline-tests/configs/repository.yml
+        - test-cases/rules/coverage-patch/fixture/base/strict.yml
+        - test-cases/rules/coverage-patch/fixture/base/first.lcov
+        - test-cases/rules/coverage-patch/fixture/base/second.lcov
+        - test-cases/rules/coverage-patch/fixture/base/src/main.ts
+        - test-cases/rules/coverage-patch/fixture/patch/src/main.ts
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "quality_rules_contract::"]
       fileArgs: none
     - name: rust-source-rule-snapshots

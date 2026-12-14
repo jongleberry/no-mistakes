@@ -1,13 +1,41 @@
-use super::{blocks::Block, unquoted_word, Scope, Token, TokenWithSpan};
+use super::{blocks::Block, unquoted_word, Scope, StepState, Token, TokenWithSpan};
 
 #[derive(Clone, Copy)]
 pub(super) struct SkipTarget {
     pub(super) until_depth: usize,
     target_depth: usize,
+    origin_depth: usize,
     is_continue: bool,
 }
 
 impl Scope {
+    pub(super) fn enter_handler(&mut self, statement: usize, state: &mut StepState) {
+        if let Some((pos, block)) = self
+            .blocks
+            .iter()
+            .enumerate()
+            .rev()
+            .find(|(_, block)| block.kind == "BEGIN")
+        {
+            self.rollbackable_blocks.push((block.statement, statement));
+            if self
+                .skipped_until
+                .is_some_and(|skip| skip.origin_depth > pos)
+            {
+                self.skipped_until = None;
+                state.was_skipped = false;
+            }
+        }
+        if self.raised_at == Some(self.blocks.len()) {
+            self.raised_at = None;
+            state.was_raised = false;
+        }
+        if self.returned_at == Some(self.blocks.len()) {
+            self.returned_at = None;
+            state.branch_stopped = false;
+        }
+    }
+
     pub(super) fn restarts_commit_loop(&self, position: usize, block: &Block) -> bool {
         block.kind == "LOOP"
             && block.has_commit
@@ -80,6 +108,7 @@ impl Scope {
                 .iter()
                 .all(|block| block.kind == "BEGIN")
         {
+            let origin_depth = self.blocks.len();
             // An earlier conditional jump to a deeper block can resume first.
             self.skipped_until = self
                 .jump_targets
@@ -88,6 +117,7 @@ impl Scope {
                 .map(|until_depth| SkipTarget {
                     until_depth,
                     target_depth: depth,
+                    origin_depth,
                     is_continue: loop_only,
                 });
         }

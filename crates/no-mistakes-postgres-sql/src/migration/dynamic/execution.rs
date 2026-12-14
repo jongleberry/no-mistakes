@@ -45,6 +45,13 @@ pub(in crate::migration) enum ExecutionState {
     Unreachable,
 }
 
+pub(super) struct StepState {
+    pub(super) pending_loop: bool,
+    pub(super) was_raised: bool,
+    pub(super) branch_stopped: bool,
+    pub(super) was_skipped: bool,
+}
+
 impl Scope {
     pub(in crate::migration) fn rollbackable_blocks(self) -> RollbackableBlocks {
         RollbackableBlocks::new(self.rollbackable_blocks)
@@ -72,11 +79,13 @@ impl Scope {
         self.txn_at = None;
         self.closed_commit_loop = false;
         let was_stopped = self.execution_stopped;
-        let mut was_raised = self.raised_at.is_some();
-        let mut branch_stopped = self.returned_at.is_some();
-        let was_skipped = self.skipped_until.is_some();
+        let mut state = StepState {
+            pending_loop: false,
+            was_raised: self.raised_at.is_some(),
+            branch_stopped: self.returned_at.is_some(),
+            was_skipped: self.skipped_until.is_some(),
+        };
         let mut at = 0;
-        let mut pending_loop = false;
         while let Some(token) = code.get(at) {
             if let Some(label) =
                 crate::source::plpgsql_opening_label(code[at..].iter().map(|token| &token.token))
@@ -91,7 +100,8 @@ impl Scope {
             if unquoted_word(token, "EXIT") || unquoted_word(token, "CONTINUE") {
                 self.unmodeled_jump = true;
             }
-            let skipped = was_stopped || was_raised || branch_stopped || was_skipped;
+            let skipped =
+                was_stopped || state.was_raised || state.branch_stopped || state.was_skipped;
             if !skipped && (unquoted_word(token, "COMMIT") || unquoted_word(token, "ROLLBACK")) {
                 if let Some(is_commit) =
                     crate::migration::table_events::is_do_transaction_command(&code[at..])
@@ -106,14 +116,7 @@ impl Scope {
             if self.stop_at_transfer(&code[at..], skipped) || starts_sql(token) {
                 break;
             }
-            let (next_at, stop) = self.step_block_token(
-                code,
-                at,
-                statement,
-                &mut pending_loop,
-                &mut was_raised,
-                &mut branch_stopped,
-            );
+            let (next_at, stop) = self.step_block_token(code, at, statement, &mut state);
             if stop {
                 break;
             }
@@ -135,7 +138,7 @@ impl Scope {
             }
             at = branch_header_end(code, at).unwrap_or(at) + 1;
         }
-        if was_stopped || was_raised || branch_stopped || was_skipped {
+        if was_stopped || state.was_raised || state.branch_stopped || state.was_skipped {
             ExecutionState::Unreachable
         } else if self.conditional_return || !self.unconditional() {
             ExecutionState::Conditional

@@ -202,7 +202,11 @@ fn loop_exit_drops_post_commit_partitions_on_rollback_while_continue_preserves_t
     assert!(!state.has_descendants("public", "exit_only_parent"));
     assert!(parent.coverage.partitions.is_proven());
 
-    for surviving in ["p_continue", "p_cond_continue_exit"] {
+    for surviving in [
+        "p_continue",
+        "p_cond_continue_exit",
+        "p_exception_bypass_exit",
+    ] {
         let part = state
             .relation("public", surviving)
             .unwrap_or_else(|| panic!("{surviving} must survive ROLLBACK as possible partition"));

@@ -1,4 +1,4 @@
-use super::{unquoted_word, Scope, Token, TokenWithSpan};
+use super::{unquoted_word, Scope, StepState, Token, TokenWithSpan};
 
 pub(in crate::migration) fn has_exception_handler(tokens: &[TokenWithSpan]) -> bool {
     let mut code = tokens
@@ -18,7 +18,7 @@ pub(in crate::migration) fn has_exception_handler(tokens: &[TokenWithSpan]) -> b
 pub(super) struct Block {
     pub(super) kind: &'static str,
     pub(super) label: Option<String>,
-    statement: usize,
+    pub(super) statement: usize,
     pub(super) has_commit: bool,
     pub(super) has_continue_after_commit: bool,
 }
@@ -87,9 +87,7 @@ impl Scope {
         code: &[&TokenWithSpan],
         at: usize,
         statement: usize,
-        pending_loop: &mut bool,
-        was_raised: &mut bool,
-        branch_stopped: &mut bool,
+        state: &mut StepState,
     ) -> (usize, bool) {
         let token = code[at];
         if ["ELSE", "ELSIF", "ELSEIF", "WHEN"]
@@ -98,7 +96,7 @@ impl Scope {
             && self.returned_at == Some(self.blocks.len())
         {
             self.returned_at = None;
-            *branch_stopped = false;
+            state.branch_stopped = false;
         } else if unquoted_word(token, "END") {
             let kind = code
                 .get(at + 1)
@@ -108,7 +106,7 @@ impl Scope {
                         .find(|kind| unquoted_word(token, kind))
                 })
                 .unwrap_or("BEGIN");
-            self.close_block(kind, branch_stopped);
+            self.close_block(kind, &mut state.branch_stopped);
             let next_at = at + usize::from(kind != "BEGIN");
             let stop = (kind == "BEGIN" || kind == "LOOP")
                 && code.get(next_at + 1..).is_some_and(has_closing_label);
@@ -118,9 +116,9 @@ impl Scope {
             .any(|head| unquoted_word(token, head))
         {
             self.push_block("LOOP", statement);
-            *pending_loop = true;
-        } else if unquoted_word(token, "LOOP") && *pending_loop {
-            *pending_loop = false;
+            state.pending_loop = true;
+        } else if unquoted_word(token, "LOOP") && state.pending_loop {
+            state.pending_loop = false;
         } else if let Some(kind) = control(token).filter(|kind| {
             *kind != "EXCEPTION"
                 || code
@@ -128,30 +126,11 @@ impl Scope {
                     .is_some_and(|next| unquoted_word(next, "WHEN"))
         }) {
             if kind == "EXCEPTION" {
-                self.enter_handler(statement, was_raised, branch_stopped);
+                self.enter_handler(statement, state);
             }
             self.push_block(kind, statement);
         }
         (at, false)
-    }
-
-    pub(super) fn enter_handler(
-        &mut self,
-        statement: usize,
-        was_raised: &mut bool,
-        branch_stopped: &mut bool,
-    ) {
-        if let Some(block) = self.blocks.iter().rev().find(|block| block.kind == "BEGIN") {
-            self.rollbackable_blocks.push((block.statement, statement));
-        }
-        if self.raised_at == Some(self.blocks.len()) {
-            self.raised_at = None;
-            *was_raised = false;
-        }
-        if self.returned_at == Some(self.blocks.len()) {
-            self.returned_at = None;
-            *branch_stopped = false;
-        }
     }
 }
 

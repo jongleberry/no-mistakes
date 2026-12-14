@@ -359,3 +359,21 @@ fn generated_column_replay_does_not_infer_missing_peers_from_an_earlier_path() {
         assert!(!column.generated, "{name}");
     }
 }
+
+#[test]
+fn generated_column_bare_mutations_preserve_qualified_namesakes() {
+    let file = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/bare.sql"
+    )));
+    let live = live_tables(&[&file], &LiveTables::default());
+    assert!(!live["single_match"].columns[1].generated);
+    assert!(live["audit.single_match"].columns[1].generated);
+    assert!(!live["items"].columns[1].generated);
+    assert!(live["items"].columns[2].generated);
+    assert!(!live["app.items"].columns[1].generated);
+    assert!(live["audit.items"].columns[1].generated);
+    assert!(!live.contains_key("retired"));
+    assert!(live.contains_key("app.retired") && live.contains_key("audit.retired"));
+    assert!(live.unresolved_adds.is_empty());
+}

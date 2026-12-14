@@ -66,6 +66,14 @@ pub(crate) fn mutation_key<'a, T: Relation>(
         if tables.contains_key(&temp) {
             return Some(Cow::Owned(temp));
         }
+        // An ambient CREATE already identifies the bare relation. An ordered
+        // CREATE can still belong to a different schema after a path reset.
+        if tables
+            .get(key)
+            .is_some_and(|table| table.identity().ambient())
+        {
+            return Some(target);
+        }
         let mut qualified = tables
             .iter()
             .filter(|(name, _)| name.as_str() != key && relation_suffix_key(name) == key);
@@ -73,7 +81,7 @@ pub(crate) fn mutation_key<'a, T: Relation>(
             // The ambient role schema can precede public. Neither historical
             // visibility nor a public namesake disambiguates competing schemas.
             if qualified.next().is_some() {
-                return None;
+                return tables.contains_key(key).then_some(target);
             }
             if table.identity().visible_by_bare {
                 return Some(Cow::Owned(name.clone()));

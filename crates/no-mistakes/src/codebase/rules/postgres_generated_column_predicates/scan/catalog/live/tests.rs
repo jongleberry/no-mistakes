@@ -402,3 +402,20 @@ fn generated_column_replay_does_not_infer_missing_peers_from_an_earlier_path() {
     assert!(live.contains_key("guarded_peer"));
     assert!(!live["public.guarded_peer"]["g"].is_generated);
 }
+
+#[test]
+fn generated_column_bare_mutations_preserve_qualified_namesakes() {
+    let file = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/bare.sql"
+    )));
+    let live = live_columns(&[&file]);
+    assert!(!live["single_match"]["g"].is_generated);
+    assert!(live["audit.single_match"]["g"].is_generated);
+    assert!(!live["items"]["g"].is_generated);
+    assert!(live["items"]["derived"].is_generated);
+    assert!(!live["app.items"]["g"].is_generated);
+    assert!(live["audit.items"]["g"].is_generated);
+    assert!(!live.contains_key("retired"));
+    assert!(live.contains_key("app.retired") && live.contains_key("audit.retired"));
+}

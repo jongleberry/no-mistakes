@@ -56,6 +56,7 @@ pub(super) fn filter_bindings<'a>(
     profile: Option<&str>,
     should_remove: impl Fn(&str, bool) -> bool,
 ) -> WriteFilter {
+    if bindings.is_empty()
         && !matches!(
             super::ast_nav::export_expression(program).map(Expression::get_inner_expression),
             Some(Expression::CallExpression(_))

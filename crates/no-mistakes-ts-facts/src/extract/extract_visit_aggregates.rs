@@ -18,13 +18,10 @@ fn visit_class_with_scope<'a>(collector: &mut ImportCollector, class: &Class<'a>
         }
         collector.callable_scopes.insert(scope.clone());
         collector.class_scopes.insert(scope.clone());
-        walk_class_with_scoped_methods(
-            collector,
-            name,
-            CallableId(class.span.start),
-            class,
-            decorated_members,
-        );
+        walk_class_with_scoped_methods(collector, name, class_id, class, decorated_members);
+        return;
+    }
+    if visit_anonymous_subclass_expression(collector, class) {
         return;
     }
     let decorated_members =

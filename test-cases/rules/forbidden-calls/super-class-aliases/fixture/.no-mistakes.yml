@@ -1,0 +1,15 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      traversal: transitive
+      unknownCalls: ignore
+      roots:
+        - function: { file: src/same-name.ts, symbol: boot }
+        - function: { file: src/same-name-control.ts, symbol: boot }
+        - function: { file: src/single-hop.ts, symbol: boot }
+        - function: { file: src/two-hop.ts, symbol: boot }
+        - function: { file: src/static-alias.ts, symbol: boot }
+        - function: { file: src/non-class-shadow.mjs, symbol: boot }
+      targets:
+        - global: setTimeout

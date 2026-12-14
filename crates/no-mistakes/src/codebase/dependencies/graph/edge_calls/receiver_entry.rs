@@ -13,12 +13,60 @@ impl CallableFileIndex {
 
     // A getter/setter pair has two IDs but defines one own property.
     fn has_instance_accessor(&self, owner: &ClassBindingTarget, member: &str) -> bool {
+        self.has_class_instance_accessor(owner.class_id, &owner.scope, member)
+    }
+
+    fn has_class_instance_accessor(
+        &self,
+        class_id: CallableId,
+        scope: &str,
+        member: &str,
+    ) -> bool {
         !self.instance_members.is_empty()
             && self
                 .scope_ids_by_display
-                .get(&format!("{}/{}", owner.scope, member))
-                .is_some_and(|ids| ids.iter().any(|id| matches!(self.instance_members.get(id),
-                    Some((class, InvocationKind::Get | InvocationKind::Set)) if *class == owner.class_id)))
+                .get(&format!("{scope}/{member}"))
+                .is_some_and(|ids| {
+                    ids.iter().any(|id| {
+                        matches!(
+                            self.instance_members.get(id),
+                            Some((class, InvocationKind::Get | InvocationKind::Set)) if *class == class_id
+                        )
+                    })
+                })
+    }
+
+    fn class_instance_member_id(
+        &self,
+        class_id: CallableId,
+        scope: &str,
+        member: &str,
+    ) -> Option<CallableId> {
+        let ids = self.scope_ids_by_display.get(&format!("{scope}/{member}"))?;
+        let mut found = None;
+        for id in ids {
+            if self.instance_members.get(id) != Some(&(class_id, InvocationKind::Call)) {
+                continue;
+            }
+            if found.is_some() {
+                return None;
+            }
+            found = Some(*id);
+        }
+        found
+    }
+
+    fn class_instance_getter_id(
+        &self,
+        class_id: CallableId,
+        scope: &str,
+        member: &str,
+    ) -> Option<CallableId> {
+        self.scope_ids_by_display
+            .get(&format!("{scope}/{member}"))?
+            .iter()
+            .copied()
+            .find(|id| self.instance_members.get(id) == Some(&(class_id, InvocationKind::Get)))
     }
 
     fn inherits_base_method(
@@ -50,6 +98,13 @@ impl CallableFileIndex {
     ) -> bool {
         self.inherits_base_method(owner, child, caller)
             || self.delegates_for(child, caller).is_some()
+    }
+
+    fn class_binding_by_id(&self, class_id: CallableId) -> Option<&ClassBindingTarget> {
+        self.class_bindings
+            .values()
+            .flat_map(|names| names.values())
+            .find(|target| target.class_id == class_id)
     }
 
     fn exclusive_child(&self, owner: &ClassBindingTarget) -> Option<&ClassBindingTarget> {

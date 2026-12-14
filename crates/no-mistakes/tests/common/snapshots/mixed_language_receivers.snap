@@ -1,0 +1,629 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "forbidden_finding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>",
+          "line": 35,
+          "message": "forbidden call (application #1): unknown call (occurrence 1)",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.#items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>",
+          "line": 35,
+          "message": "forbidden call (application #1): unknown call (occurrence 2)",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.#items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 105,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 112,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 13,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 20,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 28,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 35,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.#items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 42,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 49,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 56,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 6,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 63,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 70,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 77,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 84,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 91,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 98,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 105,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 112,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 20,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 28,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 42,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 49,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 56,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 6,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 77,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 84,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 91,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 98,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden_transitive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/js-cjs.cjs",
+          "import": "setTimeout",
+          "line": 7,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 13)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 103,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 11)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 123,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 12)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 21,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 2)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 29,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 3)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 48,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 6)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 56,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 7)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 83,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 9)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 95,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 10)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/ts-sub.ts",
+          "import": "setTimeout",
+          "line": 9,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 1)",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "queue": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>",
+          "line": 35,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.#items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 105,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 112,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 20,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 28,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 42,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 49,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 56,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 6,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 77,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 84,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 91,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 98,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 105,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 112,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 20,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 28,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 42,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 49,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 56,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 6,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 77,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 84,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 91,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 98,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

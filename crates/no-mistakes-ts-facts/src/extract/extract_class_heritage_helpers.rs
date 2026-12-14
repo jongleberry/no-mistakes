@@ -10,6 +10,16 @@ fn record_class_base_construction(
     class_id: CallableId,
     class: &Class<'_>,
 ) {
+    record_class_base_construction_inner(collector, class_name, class_id, class, true);
+}
+
+fn record_class_base_construction_inner(
+    collector: &mut ImportCollector,
+    class_name: &str,
+    class_id: CallableId,
+    class: &Class<'_>,
+    record_namespace: bool,
+) {
     let Some(expression) = class.heritage_expression() else {
         return;
     };
@@ -29,7 +39,9 @@ fn record_class_base_construction(
     collector
         .class_declaration_lines
         .push((class_id, import_line_at(&collector.line_starts, class.span.start as usize)));
-    record_class_namespace_facts(collector, class_id, class);
+    if record_namespace {
+        record_class_namespace_facts(collector, class_id, class);
+    }
     collector.function_calls.push(FunctionCall {
         caller: Some(class_name.to_string()),
         caller_id: Some(class_id),
@@ -72,4 +84,23 @@ fn record_class_base_symbol_reference(
         static_arg: None,
         static_cwd: None,
     });
+}
+
+fn visit_anonymous_subclass_expression<'a>(
+    collector: &mut ImportCollector,
+    class: &Class<'a>,
+) -> bool {
+    if class.heritage_expression().and_then(simple_callee_name).is_none() {
+        return false;
+    }
+    let name = format!("<class@{}>", class.span.start);
+    let scope = collector.callable_scope_name(&name);
+    let class_id = CallableId(class.span.start);
+    collector.callable_scope_ids.insert((class_id, scope.clone()));
+    let decorated_members = record_class_member_calls(collector, Some(&scope), class_id, class);
+    record_class_base_construction_inner(collector, &scope, class_id, class, false);
+    collector.callable_scopes.insert(scope.clone());
+    collector.class_scopes.insert(scope);
+    walk_class_with_scoped_methods(collector, &name, class_id, class, decorated_members);
+    true
 }

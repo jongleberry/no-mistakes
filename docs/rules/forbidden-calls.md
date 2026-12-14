@@ -24,8 +24,17 @@ receivers (`browser.waitForTimeout()`), `this.waitForTimeout()`, static
 computed members (`page["waitForTimeout"]()`), and chained receivers recorded
 as `<unknown>.waitForTimeout()` all match `terminal: waitForTimeout`. Dynamic
 computed access such as `page[method]()` and other unresolved, shadowed, or
-dynamic calls report `unknown call` by default. Set `unknownCalls: ignore` to
-omit unmatched unknown calls; definite selector matches still report.
+dynamic calls report `unknown call` by default. Instance calls through `this`
+on exported classes (or classes with exported descendants) also report
+`unknown call` when the target member is `public` or `protected`, because a
+subclass outside the file can override it. Visibility belongs to the called
+member, not the caller: a TypeScript `private` method stays statically resolved
+unless a JavaScript subclass in the repository overrides it or exports an open
+JavaScript descendant, whereas a `private` method that calls a `protected` or
+`public` member through `this` still dispatches through an overridable
+receiver. Set `unknownCalls: ignore` to omit unmatched unknown calls; definite
+selector matches, including resolved cross-file subclass overrides under
+`traversal: transitive`, still report.
 
 ## Valid example
 

@@ -24,8 +24,12 @@ receivers (`browser.waitForTimeout()`), `this.waitForTimeout()`, static
 computed members (`page["waitForTimeout"]()`), and chained receivers recorded
 as `<unknown>.waitForTimeout()` all match `terminal: waitForTimeout`. Dynamic
 computed access such as `page[method]()` and other unresolved, shadowed, or
-dynamic calls report `unknown call` by default. Set `unknownCalls: ignore` to
-omit unmatched unknown calls; definite selector matches still report.
+dynamic calls report `unknown call` by default. Instance calls through `this`
+on exported classes (or classes with exported descendants) also report
+`unknown call` when the target member is `public` or `protected`, because a
+subclass outside the file can override it. Set `unknownCalls: ignore` to
+omit unmatched unknown calls; definite selector matches, including resolved
+cross-file subclass overrides under `traversal: transitive`, still report.
 
 ## Options and roots
 
@@ -309,6 +313,134 @@ setTimeout(complete, 1);
 
 Counterexample: configuring a root without a target while explicitly setting
 `unknownCalls: ignore` is invalid; suppressions cannot hide that error.
+
+### Open receiver hierarchies
+
+Instance calls through `this.<member>()` on an exported class—or on a base
+class with an exported descendant—can be overridden by subclasses outside the
+file, so the shared call graph keeps an unknown receiver alternative for
+overridable members alongside the lexical target.
+
+- **Public and protected methods** report `unknown call` under the default
+  `unknownCalls: finding` whenever an external subclass can inherit or reach
+  the calling method. Under `traversal: transitive` with
+  `unknownCalls: ignore`, resolved cross-file overrides in the repository still
+  produce definite findings if they reach a configured target.
+- **TypeScript `private` method vs. overridable call from a `private` method**:
+  visibility is checked on the *target* member, not the caller. In
+  `test-cases/rules/queue-no-enqueue-in-transaction/fixture/open-receivers/src/private.ts`,
+  `Internal.run()` calling `private helper()` stays statically resolved,
+  whereas `Extensible.invoke()` (itself `private`) calling `protected helper()`
+  still dispatches through an overridable method and reports `unknown call`.
+- **Mixed-language JavaScript overrides**: TypeScript `private` is erased at
+  runtime, so a JavaScript subclass (`.js`, `.mjs`, `.cjs`, `.jsx`) can
+  override a TypeScript `private` method. Rather than marking every exported
+  TypeScript class open, the call graph adds explicit cross-file subclass
+  evidence when a JavaScript descendant in the repository overrides the member
+  (via a method, accessor, or initialized field) or exports an open JavaScript
+  descendant. TypeScript-only hierarchies and ECMAScript `#private` methods
+  remain unaffected. See
+  `test-cases/rules/queue-no-enqueue-in-transaction/fixture/mixed-language-receivers/`.
+
+Command on the saved `open-receivers` fixture:
+
+```sh
+no-mistakes check --root test-cases/rules/queue-no-enqueue-in-transaction/fixture/open-receivers --config forbidden.yml --format json
+```
+
+Before open-receiver tracking, only the computed bracket call and ECMAScript
+`#helper` calls reported `unknown call` (exit `1`, 3 findings):
+
+```json
+{
+  "rules": [
+    {
+      "rule": "forbidden-calls",
+      "file": "src/native.mjs",
+      "line": 3,
+      "import": "<unknown>",
+      "target": "unknown call",
+      "message": "forbidden call (application #1): unknown call",
+      "sourceLine": "run() { return this.#helper() }"
+    },
+    {
+      "rule": "forbidden-calls",
+      "file": "src/private.ts",
+      "line": 25,
+      "import": "<unknown>",
+      "target": "unknown call",
+      "message": "forbidden call (application #1): unknown call",
+      "sourceLine": "run() { return this['helper']() }"
+    },
+    {
+      "rule": "forbidden-calls",
+      "file": "src/private.ts",
+      "line": 30,
+      "import": "<unknown>",
+      "target": "unknown call",
+      "message": "forbidden call (application #1): unknown call",
+      "sourceLine": "run() { return this.#helper() }"
+    }
+  ]
+}
+```
+
+With open-receiver tracking, the `protected helper()` call inside
+`private invoke()` (`src/private.ts:8`) and the public `helper()` call in
+`Public.run()` (`src/private.ts:35`) also report `unknown call` while
+`Internal.run()` calling `private helper()` stays clean (exit `1`, 5 findings):
+
+```json
+{
+  "rules": [
+    {
+      "rule": "forbidden-calls",
+      "file": "src/native.mjs",
+      "line": 3,
+      "import": "<unknown>",
+      "target": "unknown call",
+      "message": "forbidden call (application #1): unknown call",
+      "sourceLine": "run() { return this.#helper() }"
+    },
+    {
+      "rule": "forbidden-calls",
+      "file": "src/private.ts",
+      "line": 25,
+      "import": "<unknown>",
+      "target": "unknown call",
+      "message": "forbidden call (application #1): unknown call",
+      "sourceLine": "run() { return this['helper']() }"
+    },
+    {
+      "rule": "forbidden-calls",
+      "file": "src/private.ts",
+      "line": 30,
+      "import": "<unknown>",
+      "target": "unknown call",
+      "message": "forbidden call (application #1): unknown call",
+      "sourceLine": "run() { return this.#helper() }"
+    },
+    {
+      "rule": "forbidden-calls",
+      "file": "src/private.ts",
+      "line": 35,
+      "import": "this.helper",
+      "target": "unknown call",
+      "message": "forbidden call (application #1): unknown call",
+      "sourceLine": "run() { return this.helper() }"
+    },
+    {
+      "rule": "forbidden-calls",
+      "file": "src/private.ts",
+      "line": 8,
+      "import": "this.helper",
+      "target": "unknown call",
+      "message": "forbidden call (application #1): unknown call",
+      "sourceLine": "private invoke() { return this.helper() }"
+    }
+  ]
+}
+```
 
 ## Counterexample
 

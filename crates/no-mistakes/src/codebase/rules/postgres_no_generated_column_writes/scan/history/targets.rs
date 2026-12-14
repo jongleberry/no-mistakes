@@ -14,19 +14,26 @@ impl Catalogs {
         else {
             return Vec::new();
         };
-        let mut keys = vec![first.into_owned()];
-        if let SqlCreationNamespace::Ordered(schemas) = path {
-            if self.possibly_dropped.contains(&keys[0]) {
-                for schema in schemas {
-                    let key = format!("{schema}.{name}");
-                    if present(&key) && !keys.contains(&key) {
-                        let definite = !self.possibly_dropped.contains(&key);
-                        keys.push(key);
-                        if definite {
-                            break;
-                        }
-                    }
+        let SqlCreationNamespace::Ordered(schemas) = path else {
+            return vec![first.into_owned()];
+        };
+        if first.starts_with("pg_temp.") && !schemas.iter().any(|schema| schema == "pg_temp") {
+            return vec![first.into_owned()];
+        }
+        let mut keys = Vec::new();
+        let mut placements = self.ordered_creations.get(name);
+        for schema in schemas {
+            let key = format!("{schema}.{name}");
+            if present(&key) {
+                if !keys.contains(&key) {
+                    keys.push(key.clone());
                 }
+                if !self.possibly_dropped.contains(&key) {
+                    break;
+                }
+            } else if placements.is_some_and(|path| path.contains(schema)) {
+                keys.push(name.to_owned());
+                placements = None;
             }
         }
         keys

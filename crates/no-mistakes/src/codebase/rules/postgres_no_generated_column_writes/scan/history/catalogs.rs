@@ -15,6 +15,7 @@ pub(in super::super) struct CatalogBase {
     pub(in super::super) pending_generated: GeneratedTableColumns,
     pub(in super::super) known_tables: BTreeMap<String, bool>,
     pub(in super::super) occupied_views: BTreeSet<String>,
+    pub(in super::super) ordered_creations: BTreeMap<String, Vec<String>>,
     pub(in super::super) possibly_dropped: BTreeSet<String>,
     pub(in super::super) uncertain_tables: BTreeSet<String>,
     pub(in super::super) known_visible: BTreeMap<String, String>,
@@ -79,6 +80,9 @@ impl CatalogBase {
             pending_generated,
             known_tables,
             occupied_views,
+            ordered_creations: tables.iter().filter_map(|(key, table)| {
+                Some((key.clone(), table.identity.ordered_path()?.to_vec()))
+            }).collect(),
             possibly_dropped: tables.iter().filter(|(_, table)| table.possibly_dropped)
                 .map(|(key, _)| key.clone()).collect(),
             uncertain_tables,

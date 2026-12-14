@@ -107,3 +107,28 @@ fn generated_column_possible_drop_leaves_ordered_targets_uncertain() {
     let off_path = write("off_path", SqlWriteColumns::Named(vec!["g".into()]), None, false);
     assert!(!catalogs.uncertain_write_target(&catalogs.catalog, &off_path));
 }
+
+#[test]
+fn generated_column_paths_include_bare_candidates_and_retire_provisional_adds() {
+    use crate::codebase::rules::postgres_no_generated_column_writes::{
+        catalog, compile_options, Options,
+    };
+    let file = crate::codebase::postgres::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/replacements.sql"
+    )));
+    let tables = catalog::live_tables(&[&file], &Default::default());
+    let options = compile_options(&Options::default()).unwrap();
+    let mut catalogs = Catalogs::build(&tables, &options);
+    let update = write("provisional", SqlWriteColumns::Named(vec!["g".into()]), None, false);
+    assert!(catalogs.has_unresolved_add_for(&update));
+    for (path, definite) in [
+        (vec!["audit", "public", "app"], false),
+        (vec!["public", "app"], true),
+    ] {
+        catalogs.search_path = Some(SqlCreationNamespace::Ordered(
+            path.into_iter().map(String::from).collect(),
+        ));
+        assert_eq!(catalogs.metadata(&catalogs.catalog, "shadowed").is_some(), definite);
+    }
+}

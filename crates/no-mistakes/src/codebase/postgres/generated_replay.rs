@@ -38,6 +38,13 @@ impl Identity {
         self
     }
 
+    pub(crate) fn ordered_path(&self) -> Option<&[String]> {
+        match &self.qualification {
+            Some(SqlCreationNamespace::Ordered(path)) => Some(path),
+            _ => None,
+        }
+    }
+
     fn accepts(&self, schema: &str) -> bool {
         self.ambient()
             || matches!(&self.qualification,

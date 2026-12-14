@@ -44,3 +44,24 @@ SET search_path TO public, app;
 UPDATE agree SET g = 7;
 UPDATE off_path SET g = 7;
 UPDATE audit.off_path SET g = 7;
+
+RESET search_path;
+CREATE TABLE public.shadowed (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE app.shadowed (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+DROP TABLE shadowed;
+CREATE SCHEMA IF NOT EXISTS audit;
+SET search_path TO audit, public;
+CREATE TABLE shadowed (id int, g int);
+SET search_path TO audit, public, app;
+UPDATE shadowed SET g = 7;
+SET search_path TO public, app;
+UPDATE shadowed SET g = 7;
+
+CREATE TABLE public.provisional (id int);
+CREATE TABLE app.provisional (id int);
+SET search_path TO audit, public;
+CREATE TABLE provisional (id int);
+RESET search_path;
+ALTER TABLE provisional ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+DROP TABLE audit.provisional;
+UPDATE provisional SET g = 7;

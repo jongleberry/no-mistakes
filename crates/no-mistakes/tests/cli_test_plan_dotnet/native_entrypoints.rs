@@ -99,3 +99,48 @@ fn implicit_imports_and_unevaluated_compile_expressions_preserve_local_tests() {
         );
     }
 }
+
+#[test]
+fn property_only_targets_do_not_restore_a_conflicting_global_alias() {
+    let plan = static_plan(
+        "imported-compile",
+        &["plan", "dotnet", "--changed-file", "lib/PhaseClock.cs"],
+    );
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan}");
+    assert_eq!(selected[0]["test_file"], "alias/ClockSpecs.cs");
+    assert!(selected[0].get("kind").is_none());
+    let removed = static_plan(
+        "imported-compile",
+        &[
+            "plan",
+            "dotnet",
+            "--changed-file",
+            "alias/AlternateAliases.cs",
+        ],
+    );
+    assert_eq!(removed["selected_tests"], serde_json::json!([]));
+}
+
+#[test]
+fn bare_swift_calls_do_not_connect_independent_test_modules() {
+    let plan = static_plan(
+        "imported-compile",
+        &["plan", "--entrypoint", "orbit/Tests/Near/Helper.swift"],
+    );
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 2, "{plan}");
+    assert_eq!(selected[0]["test_file"], "orbit/Tests/Near/Helper.swift");
+    assert_eq!(selected[1]["test_file"], "orbit/Tests/Near/Specs.swift");
+}
+
+#[test]
+fn uncertain_alias_cannot_mask_a_known_test_attribute() {
+    let plan = static_plan(
+        "imported-compile",
+        &["plan", "dotnet", "--changed-file", "uncertain/TideSpecs.cs"],
+    );
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan}");
+    assert!(selected[0].get("kind").is_none());
+}

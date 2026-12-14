@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Remove="AlternateAliases.cs" />
+    <ProjectReference Include="../lib/Library.csproj" />
+  </ItemGroup>
+</Project>

@@ -13,10 +13,20 @@ use regexes::{
 use super::project_items::default_compile_files;
 use super::{resolve_msbuild_path, DotnetProjectFacts};
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 pub(in crate::codebase::dotnet) fn parse_project_static(
     project_path: &Path,
     source: &str,
     all_files: &[PathBuf],
+) -> DotnetProjectFacts {
+    parse_with_sources(project_path, source, all_files, None)
+}
+
+pub(super) fn parse_with_sources(
+    project_path: &Path,
+    source: &str,
+    all_files: &[PathBuf],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> DotnetProjectFacts {
     let xml = source;
     let source = strip_xml_comments(source);
@@ -36,7 +46,7 @@ pub(in crate::codebase::dotnet) fn parse_project_static(
         assembly_name: assembly_name.clone(),
         root_namespace: xml_tag(source, "RootNamespace").unwrap_or(assembly_name),
         is_test: is_test_project(source),
-        compile_files: static_compile_files(project_dir, xml, source, all_files),
+        compile_files: static_compile_files(project_dir, xml, source, all_files, sources),
         project_references: static_project_references(project_dir, source),
         package_references: static_package_references(source),
         ..Default::default()
@@ -54,13 +64,14 @@ fn static_compile_files(
     xml: &str,
     source: &str,
     all_files: &[PathBuf],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> BTreeSet<PathBuf> {
     let mut files = if default_compile_items_enabled(source) {
         default_compile_files(all_files, project_dir)
     } else {
         BTreeSet::new()
     };
-    compile_items::apply(xml, project_dir, all_files, &mut files);
+    compile_items::apply(xml, project_dir, all_files, sources, &mut files);
     files
 }
 

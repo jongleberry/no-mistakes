@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 
 use super::project_items::item_values;
 use super::{
-    normalize_path, project_static::parse_project_static, resolve_msbuild_path,
-    DotnetConfigProject, DotnetProjectFacts,
+    normalize_path, project_static::parse_with_sources, resolve_msbuild_path, DotnetConfigProject,
+    DotnetProjectFacts,
 };
 
 pub(in crate::codebase::dotnet) fn parse_project(
@@ -35,7 +35,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
         .map_err(|warning| warnings.push(warning))
         .ok();
     let mut facts =
-        evaluated.unwrap_or_else(|| parse_project_static(&project_path, &source, all_files));
+        evaluated.unwrap_or_else(|| parse_with_sources(&project_path, &source, all_files, sources));
     finalize_project_facts(
         &mut facts,
         &root,

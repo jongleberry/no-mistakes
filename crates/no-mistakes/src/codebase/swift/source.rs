@@ -19,9 +19,9 @@ pub(super) fn parse_swift_file_with_sources(
     let declaration_lines =
         extract_declarations(&crate::codebase::rules::swift_declaration_mask(&source));
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    let mut references = extract_references(&stripped);
+    let mut helper_calls = Vec::new();
     let is_support = target.as_ref().is_some_and(|(_, test)| *test)
-        && test_declarations::collect(&source, &mut references);
+        && test_declarations::collect(&source, &mut helper_calls);
     Some(SwiftFileFacts {
         path: path.to_path_buf(),
         is_support,
@@ -29,7 +29,8 @@ pub(super) fn parse_swift_file_with_sources(
         imports: extract_imports(&stripped),
         declarations,
         declaration_lines,
-        references,
+        references: extract_references(&stripped),
+        helper_calls,
         endpoint_paths: extract_endpoint_paths(&stripped),
     })
 }

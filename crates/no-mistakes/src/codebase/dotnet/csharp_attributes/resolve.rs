@@ -21,13 +21,16 @@ pub(super) fn candidates(
             continue;
         }
         let head = name.split(['.', ':']).next().unwrap_or_default();
-        let binding = visible
+        let bindings = visible
             .clone()
-            .filter(|(_, import)| import.alias.as_deref() == Some(head))
-            .min_by_key(|(size, _)| *size);
-        if let Some((_, import)) = binding {
+            .filter(|(_, import)| import.alias.as_deref() == Some(head));
+        if let Some(scope) = bindings.clone().map(|(size, _)| size).min() {
+            // Static fallback can admit competing aliases. A speculative
+            // global must never hide a runnable spelling by file sort order.
             let tail = name[head.len()..].replace("::", ".");
-            targets.insert(format!("{}{tail}", import.target));
+            for (_, import) in bindings.filter(|(size, _)| *size == scope) {
+                targets.insert(format!("{}{tail}", import.target));
+            }
             continue;
         }
         // Keep source spellings for projects with implicit SDK imports.

@@ -29,6 +29,7 @@ fn collect_swift_reference_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
+    collect_swift_helper_edges(facts, edges, interner);
     for file in facts.files.values() {
         let allowed_roots = swift_allowed_roots(facts, file);
         for reference in &file.references {
@@ -64,4 +65,43 @@ fn swift_allowed_roots(
         // A Swift file can be in a custom or unsupported target layout. Keep
         // imports within its package causal instead of dropping every edge.
         .unwrap_or_else(|| vec![package.package_root.clone()])
+}
+
+fn collect_swift_helper_edges(
+    facts: &crate::codebase::swift::SwiftFactMap,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    // Bare calls in a test module may refer to its own helpers. Declared
+    // dependencies already have package edges. A sibling is not in scope.
+    for target in facts
+        .packages
+        .iter()
+        .flat_map(|pkg| pkg.targets.values())
+        .filter(|t| t.is_test)
+    {
+        let members: std::collections::HashSet<_> = target.members.iter().collect();
+        for file in target
+            .members
+            .iter()
+            .filter_map(|path| facts.files.get(path))
+        {
+            for call in &file.helper_calls {
+                if let Some(paths) = facts.declarations.get(call) {
+                    let local = paths
+                        .iter()
+                        .filter(|path| members.contains(*path))
+                        .cloned()
+                        .collect();
+                    push_swift_file_edges(
+                        edges,
+                        &file.path,
+                        &local,
+                        EdgeKind::SwiftReference,
+                        interner,
+                    );
+                }
+            }
+        }
+    }
 }

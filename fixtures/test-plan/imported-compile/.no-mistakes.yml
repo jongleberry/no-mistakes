@@ -1,6 +1,16 @@
 tests:
+  swift:
+    packages: [orbit]
   dotnet:
     projects:
+      uncertain:
+        project: uncertain/Checks.csproj
+        test: true
+      lib:
+        project: lib/Library.csproj
+      alias:
+        project: alias/Checks.csproj
+        test: true
       checks:
         project: checks/Checks.csproj
         test: true

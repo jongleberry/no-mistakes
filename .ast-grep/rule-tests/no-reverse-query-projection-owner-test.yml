@@ -68,3 +68,18 @@ invalid:
             &target.session,
         )
     }
+  - |
+    pub(crate) fn collect_prepared_reverse_facts(target: &Target) -> TsFactMap {
+        collect_ts_facts_with_context_sources_and_session(
+            &target.session,
+            files,
+            plan,
+            &context,
+            &target.sources,
+        )
+    }
+  - |
+    fn collect_facts_helper(target: &Target) {
+        // fn collect_prepared_reverse_facts is not an exemption when mentioned here.
+        let facts = collect_ts_facts(target.files(), TsFactPlan::imports());
+    }

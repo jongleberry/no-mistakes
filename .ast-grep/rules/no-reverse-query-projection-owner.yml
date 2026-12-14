@@ -22,12 +22,30 @@ rule:
     - not:
         inside:
           any:
-            - kind: function_item
-              regex: 'fn collect_target_import_facts\b'
-            - kind: function_item
-              regex: 'fn collect_prepared_reverse_facts\b'
-            - kind: function_item
-              regex: 'fn build_reverse_index_from_prepared\b'
+            - all:
+                - kind: function_item
+                - has:
+                    field: name
+                    regex: '^collect_target_import_facts$'
+                - has:
+                    field: parameters
+                    regex: '^\(\s*owner: &Target,\s*targets: &\[Target\],?\s*\)$'
+            - all:
+                - kind: function_item
+                - has:
+                    field: name
+                    regex: '^collect_prepared_reverse_facts$'
+                - has:
+                    field: parameters
+                    regex: '^\(\s*target: &Target,\s*prepared: &ReversePrepared,\s*additional_plan: crate::codebase::ts_source::facts::TsFactPlan,?\s*\)$'
+            - all:
+                - kind: function_item
+                - has:
+                    field: name
+                    regex: '^build_reverse_index_from_prepared$'
+                - has:
+                    field: parameters
+                    regex: '^\(\s*target: &Target,\s*prepared: &ReversePrepared,\s*facts: &crate::codebase::ts_source::facts::TsFactMap,?\s*\)$'
           stopBy: end
 files:
   - "crates/no-mistakes/src/codebase/queries/reverse/**"

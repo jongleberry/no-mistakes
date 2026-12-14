@@ -39,7 +39,7 @@ impl Fast {
                     // only. Its ignore-file search receives the raw strings.
                     if expand {
                         walk.expanded
-                            .extend(text.strip_suffix('/').and_then(exclusion));
+                            .extend(text.strip_suffix('/').and_then(literal_directory));
                     }
                 }
             }
@@ -147,8 +147,11 @@ impl Fast {
 // Fast-glob tests directory entries without a trailing slash. Only
 // canonical literal directory names and their subtree forms prove pruning.
 fn exclusion(text: &str) -> Option<Vec<String>> {
-    let text = text.strip_prefix("./").unwrap_or(text);
-    let dir = text.strip_suffix("/**").unwrap_or(text);
+    literal_directory(text.strip_suffix("/**").unwrap_or(text))
+}
+
+fn literal_directory(text: &str) -> Option<Vec<String>> {
+    let dir = text.strip_prefix("./").unwrap_or(text);
     if dir.contains(['*', '?']) || !PathOrigin::is_simple_glob(dir) {
         return None;
     }

@@ -415,3 +415,10 @@ await globby("**/*.txt", { cwd: literalRoot, ignore: ["./live/"] });
 await globby("**/*.txt", { cwd: literalRoot, ignore: ["live/"], expandDirectories: false });
 await globby("**/*.txt", { cwd: literalRoot, ignore: ["live/"], gitignore: true });
 await globby("other*/*.txt", { cwd: literalRoot, ignoreFiles: ["**/.ignore", "!./live/**"] });
+
+await globby("l*/*.txt", { cwd: literalRoot, ignore: ["live/"] });
+await globby("l*/*.txt", { cwd: literalRoot, ignore: ["live/**/"] });
+await globby("l*/*.txt", { cwd: literalRoot, ignore: ["./live/**/"] });
+await globby("l*/*.txt", { cwd: literalRoot, ignore: ["live/*/"] });
+await globby("l*/*.txt", { cwd: literalRoot, ignore: ["./live/**"] });
+await fast("l*/*.txt", { cwd: literalRoot, ignore: ["live/**/"] });

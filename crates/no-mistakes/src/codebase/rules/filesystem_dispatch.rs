@@ -54,6 +54,8 @@ use super::{
     workflow_topology_policy, workspace_package_cycles,
 };
 
+mod actions_ids;
+use actions_ids::*;
 mod call_site_facts;
 mod candidate_helpers;
 mod candidate_index;
@@ -122,46 +124,6 @@ pub use entrypoints::{
     run_filesystem_rules_with_config_snapshot_and_vitest_catalog, run_filesystem_rules_with_files,
     run_filesystem_rules_with_visible_and_snapshot,
 };
-pub(super) const GITHUB_ACTIONS_ACTION_INPUT_POLICY: &str =
-    github_actions_action_input_policy::RULE_ID;
-pub(super) const GITHUB_ACTIONS_ENV_POLICY: &str =
-    github_actions_workflow_files::env_policy::RULE_ID;
-pub(super) const GITHUB_ACTIONS_ACTION_TIMEOUT_PAIR: &str =
-    github_actions_action_timeout_pair::RULE_ID;
-pub(super) const GITHUB_ACTIONS_CACHE_KEY_POLICY: &str = github_actions_cache_key_policy::RULE_ID;
-pub(super) const GITHUB_ACTIONS_COMPOSITE_STEP_SCHEMA: &str =
-    github_actions_composite_step_schema::RULE_ID;
-pub(super) const GITHUB_ACTIONS_JOB_TIMEOUTS: &str = github_actions_job_timeouts::RULE_ID;
-pub(super) const GITHUB_ACTIONS_LOCAL_ACTION_CHECKOUT: &str =
-    github_actions_local_action_checkout::RULE_ID;
-pub(super) const GITHUB_ACTIONS_NO_REQUIRED_PR_PATH_FILTERS: &str =
-    github_actions_no_required_pr_path_filters::RULE_ID;
-pub(super) const GITHUB_ACTIONS_JOB_PERMISSIONS: &str = github_actions_job_permissions::RULE_ID;
-pub(super) const GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS: &str =
-    super::github_actions_reusable_workflow_permissions::RULE_ID;
-pub(super) const GITHUB_ACTIONS_MAX_INLINE_SCRIPT_LINES: &str =
-    github_actions_max_inline_script_lines::RULE_ID;
-pub(super) const GITHUB_ACTIONS_STEP_TIMEOUTS: &str = github_actions_step_timeouts::RULE_ID;
-pub(super) const GITHUB_ACTIONS_NO_INSTA_SNAPSHOT_UPDATES: &str =
-    github_actions_no_insta_snapshot_updates::RULE_ID;
-pub(super) const GITHUB_ACTIONS_PINNED_HASH: &str = github_actions_pinned_hash::RULE_ID;
-pub(super) const GITHUB_ACTIONS_RUN_COMMAND_POLICY: &str =
-    github_actions_run_command_policy::RULE_ID;
-pub(super) const GITHUB_ACTIONS_WORKFLOW_SCRIPT_PATHS: &str =
-    github_actions_workflow_script_paths::RULE_ID;
-pub(super) const GITHUB_ACTIONS_SCRIPT_EXPRESSIONS: &str =
-    github_actions_script_expressions::RULE_ID;
-pub(super) const GITHUB_ACTIONS_CHECKOUT_CREDENTIALS: &str =
-    github_actions_checkout_credentials::RULE_ID;
-pub(super) const GITHUB_ACTIONS_DOCKER_HOST_PORTS: &str = github_actions_docker_host_ports::RULE_ID;
-pub(super) const GITHUB_ACTIONS_NO_POLL_WAIT_JOB: &str = no_poll_wait_job::RULE_ID;
-pub(super) const GITHUB_ACTIONS_PR_DIFF_RANGE: &str = pr_diff_range::RULE_ID;
-pub(super) const GITHUB_ACTIONS_VITEST_PROJECT_SELECTION: &str =
-    github_actions_vitest_project_selection::RULE_ID;
-pub(super) const GITHUB_ACTIONS_DOWNLOAD_INTEGRITY: &str =
-    github_actions_download_integrity::RULE_ID;
-pub(super) const GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS: &str =
-    github_actions_test_timeout_literals::RULE_ID;
 pub(super) const VERSION_PIN_CONSISTENCY: &str = version_pin_consistency::RULE_ID;
 pub(super) const VITE_OPTIMIZE_DEPS_NESTED_IMPORTS: &str =
     vite_optimize_deps_nested_imports::RULE_ID;
@@ -201,6 +163,3 @@ pub use execute::{
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-
-pub(super) const GITHUB_ACTIONS_CACHE_SETUP_POLICY: &str =
-    github_actions_cache_setup_policy::RULE_ID;

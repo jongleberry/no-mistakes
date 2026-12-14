@@ -171,3 +171,62 @@ fn dynamodb_budgets_cli_evaluates_sanitized_metrics_and_rejects_raw_items() {
         .unwrap();
     assert_eq!(bad.status.code(), Some(2));
 }
+
+#[test]
+fn dynamodb_budgets_project_scope_exclusions_and_discovery_contracts() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-budgets");
+    let run_check = |root: &PathBuf, cfg: &PathBuf| -> (i32, serde_json::Value) {
+        let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "--lock-timeout",
+                "0",
+                "check",
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                cfg.to_str().unwrap(),
+                "--format",
+                "json",
+            ])
+            .output()
+            .unwrap();
+        let code = out.status.code().unwrap_or(-1);
+        let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        (code, json)
+    };
+
+    let scope_root = base.join("fixture/project-scope");
+    let (excl_code, excl_json) = run_check(&scope_root, &scope_root.join("project-exclude.yml"));
+    assert_eq!(excl_code, 0, "{excl_json}");
+    assert_eq!(excl_json["rules"], serde_json::json!([]));
+
+    let (oos_code, oos_json) = run_check(&scope_root, &scope_root.join("out-of-scope.yml"));
+    assert_ne!(oos_code, 0, "{oos_json}");
+    assert!(oos_json["rules"].as_array().is_some_and(|r| {
+        r.iter()
+            .any(|f| f["target"].as_str() == Some("missing-fault-scenario"))
+    }));
+
+    let cost_root = base.join("fixture/cost-amplification");
+    let (exp_code, exp_json) = run_check(
+        &cost_root,
+        &base.join("configs/explicit-overrides-include.yml"),
+    );
+    assert_ne!(exp_code, 0, "{exp_json}");
+    assert!(exp_json["rules"].as_array().is_some_and(|r| {
+        r.iter()
+            .any(|f| f["target"].as_str() == Some("budget-requests"))
+    }));
+
+    let (raw_code, raw_json) = run_check(
+        &base.join("fixture/sanitization-reject"),
+        &base.join("configs/raw-advise-faults.yml"),
+    );
+    assert_eq!(raw_code, 0, "{raw_json}");
+    assert_eq!(raw_json["rules"], serde_json::json!([]));
+    assert!(raw_json["advisories"].as_array().is_some_and(|a| {
+        a.iter()
+            .any(|f| f["target"].as_str() == Some("sanitization-or-parse"))
+    }));
+}

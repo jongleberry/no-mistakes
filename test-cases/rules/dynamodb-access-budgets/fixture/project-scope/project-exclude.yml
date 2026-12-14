@@ -1,0 +1,13 @@
+projects:
+  orders:
+    root: apps/orders
+    exclude:
+      - "metrics/**"
+rules:
+  - rule: dynamodb-access-budgets
+    projects: [orders]
+    options:
+      include:
+        - "**/faults.json"
+      defaultBudget:
+        requiredFaults: [throttling]

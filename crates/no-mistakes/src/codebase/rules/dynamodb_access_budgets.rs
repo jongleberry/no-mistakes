@@ -104,11 +104,15 @@ fn resolve_candidate_paths(
         if !options.include.is_empty() {
             super::path_filter::retain_scoped(root, RULE_ID, &options.include, &[], &mut raw)?;
         }
+        let mut positive_config = config.clone();
+        for project in positive_config.projects.values_mut() {
+            project.exclude.clear();
+        }
         let mut positive_rule = rule.clone();
         positive_rule.exclude.clear();
         let positive = super::selected_rule_files_matching_with_sources(
             root,
-            config,
+            &positive_config,
             &positive_rule,
             &raw,
             sources,

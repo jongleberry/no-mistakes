@@ -1,0 +1,9 @@
+unanalyzable: advise
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metricsPaths:
+        - metrics/raw.json
+      defaultBudget:
+        requiredFaults: [throttling]

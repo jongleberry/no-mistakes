@@ -69,11 +69,9 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
     let sources = session
         .existing_sources_for(&root)
         .expect("discovered inventory owns sources");
-
     let mut wrappers = options.custom_wrappers.clone();
     wrappers.sort();
     wrappers.dedup();
-
     let mut ts_scans: BTreeMap<PathBuf, Vec<Vec<String>>> = BTreeMap::new();
     let mut extracted = Vec::new();
     let mut rust_files = Vec::new();
@@ -111,7 +109,6 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
         .filter(|facts| !facts.operations.is_empty() || facts.parse_error.is_some())
         .collect();
     extracted.extend(rust_extracted);
-
     if !ts_scans.is_empty() {
         let ts_files: Vec<PathBuf> = ts_scans.keys().cloned().collect();
         let plan = CheckFactPlan {
@@ -176,21 +173,20 @@ pub fn budgets(options: &DynamodbBudgetsApiOptions) -> Result<DynamodbBudgetsRep
     if !options.budgets.is_empty() {
         eval_opts.budgets = options.budgets.clone();
     }
-    if options.default_budget.is_some() {
-        eval_opts.default_budget = options.default_budget.clone();
+    if let Some(id) = options.default_budget.as_ref() {
+        eval_opts.default_budget = Some(id.clone());
     }
-    if options.metrics.is_some() {
-        eval_opts.metrics = options.metrics.clone();
+    if let Some(m) = options.metrics.as_ref() {
+        eval_opts.metrics = Some(m.clone());
     }
-
-    let mut metric_paths = options.metrics_paths.clone();
-    if metric_paths.is_empty() {
-        metric_paths.extend(eval_opts.metrics_paths.iter().map(PathBuf::from));
-    }
+    let metric_paths = if options.metrics_paths.is_empty() {
+        eval_opts.metrics_paths.iter().map(PathBuf::from).collect()
+    } else {
+        options.metrics_paths.clone()
+    };
     if metric_paths.is_empty() && eval_opts.metrics.is_none() {
         bail!("dynamodb budgets requires --metrics / metricsPaths or inline metrics");
     }
-
     let mut inputs = Vec::with_capacity(metric_paths.len());
     for p in metric_paths {
         let resolved = crate::config::resolve(&root, &p);

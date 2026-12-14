@@ -1,0 +1,9 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      include: ["other/**/*.json"]
+      metricsPaths:
+        - metrics/cost.json
+      defaultBudget:
+        maxRequests: 5

@@ -107,7 +107,7 @@ pub const SCALAR: &[&str] = &[
 
 /// SQL datetime keywords. PostgreSQL parses them as calls, and they are absent from pg_proc.
 #[rustfmt::skip]
-pub(crate) const DATETIME_KEYWORDS: &[&str] = &[
+pub(super) const DATETIME_KEYWORDS: &[&str] = &[
     "current_date",
     "current_time",
     "current_timestamp",

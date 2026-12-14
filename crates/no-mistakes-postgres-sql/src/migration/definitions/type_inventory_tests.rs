@@ -2,7 +2,9 @@ use super::{
     opaque::{calls_opaque_function, CONDITIONAL_FORMS, SESSION_NEUTRAL},
     type_inventory::calls_type_inventory_function,
 };
-use crate::statements::bounds::functions::{scalar::DATETIME_KEYWORDS, AGGREGATES, LATER_SCALAR};
+use crate::statements::bounds::functions::inventory_tests::{
+    AGGREGATES, DATETIME_KEYWORDS, LATER_SCALAR,
+};
 use crate::statements::{SCALAR_BUILTINS, SET_RETURNING_BUILTINS};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 

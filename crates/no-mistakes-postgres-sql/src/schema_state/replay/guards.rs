@@ -5,7 +5,7 @@ use crate::schema_state::{
     CatalogGuardBinding, SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState,
 };
 pub(super) use targets::{
-    record_unresolved_index, skip_opaque_table_creation, unresolved_column_target,
+    record_unresolved_index, unresolved_column_target, update_fresh_schemas_and_check_skip,
 };
 
 pub(super) fn skip_event(

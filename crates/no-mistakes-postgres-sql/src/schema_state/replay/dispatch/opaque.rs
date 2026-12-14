@@ -19,7 +19,7 @@ pub(super) fn apply_opaque(
     else {
         return;
     };
-    if guards::skip_opaque_table_creation(
+    if guards::update_fresh_schemas_and_check_skip(
         state,
         table_presence,
         event.search_path.as_ref(),

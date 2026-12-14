@@ -6,12 +6,11 @@ use sqlparser::ast::{Function, FunctionArguments, ObjectName, TableFunctionArgs}
 mod caller_arguments;
 mod inputs;
 use caller_arguments::caller_supplied_argument;
-
 pub(super) use caller_arguments::unnest_kind_at;
 
 /// The built-in aggregates, ordered-set and hypothetical-set aggregates included.
 #[rustfmt::skip]
-pub(crate) const AGGREGATES: &[&str] = &[
+const AGGREGATES: &[&str] = &[
     "count", "sum", "avg", "min", "max", "bool_and", "bool_or", "every", "array_agg",
     "string_agg", "json_agg", "jsonb_agg", "json_object_agg", "jsonb_object_agg",
     "json_objectagg", "json_arrayagg", "xmlagg", "bit_and", "bit_or", "bit_xor", "stddev",
@@ -29,7 +28,7 @@ pub use set_returning::SET_RETURNING;
 const FIXED_ONE_ROW: &[&str] = &["pg_stat_get_recovery_prefetch"];
 // These names became core builtins after PostgreSQL 12. Bare calls on older
 // servers can resolve to user code, so only catalog qualification proves identity.
-pub(crate) const LATER_SCALAR: &[&str] = &[
+const LATER_SCALAR: &[&str] = &[
     "gen_random_uuid",
     "regexp_count",
     "regexp_instr",
@@ -39,8 +38,10 @@ pub(crate) const LATER_SCALAR: &[&str] = &[
 /// version; an explicitly qualified `pg_catalog` call cannot resolve to a user-defined function.
 const POSTGRES_18_SCALAR: &[&str] = &["uuidv4", "uuidv7"];
 
-pub(crate) mod scalar;
+mod scalar;
 use scalar::is_datetime_keyword;
+#[cfg(test)]
+pub(crate) mod inventory_tests;
 pub use scalar::SCALAR;
 pub(crate) use scalar::{is_datetime_keyword as is_sql_datetime_keyword, is_inventoried_builtin};
 

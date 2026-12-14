@@ -59,7 +59,7 @@ pub(in crate::schema_state::replay) fn record_unresolved_index(
     }
 }
 
-pub(in crate::schema_state::replay) fn skip_opaque_table_creation(
+pub(in crate::schema_state::replay) fn update_fresh_schemas_and_check_skip(
     state: &mut SchemaState,
     presence: &crate::schema_state::OpaqueTablePresence,
     observed_path: Option<&crate::types::SqlCreationNamespace>,

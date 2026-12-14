@@ -45,7 +45,7 @@ pub struct PathOrigin {
     /// File-local allocation followed by enclosing factory calls, innermost first.
     pub temp_sites: Vec<u32>,
     /// Immutable initializer that selected one of several temporary roots.
-    pub temp_choice: Option<u32>,
+    pub temp_choice: Vec<u32>,
     pub anchor: PathAnchor,
     /// Literal segments in source order, anchor excluded.
     pub segments: Vec<String>,

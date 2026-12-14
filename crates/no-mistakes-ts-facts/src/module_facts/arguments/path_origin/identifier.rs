@@ -30,12 +30,15 @@ impl<'a> Projector<'a, '_> {
                         .iter()
                         .all(|atom| !atom.temp_sites.is_empty())
                 {
-                    let choice = origin.alternatives[0].temp_choice;
-                    if choice.is_none()
-                        || origin.atoms().iter().any(|atom| atom.temp_choice != choice)
+                    let choice = &origin.alternatives[0].temp_choice;
+                    if choice.is_empty()
+                        || origin
+                            .atoms()
+                            .iter()
+                            .any(|atom| &atom.temp_choice != choice)
                     {
                         for atom in &mut origin.alternatives {
-                            atom.temp_choice = Some(init.span().start);
+                            atom.temp_choice = vec![init.span().start];
                         }
                     }
                 }

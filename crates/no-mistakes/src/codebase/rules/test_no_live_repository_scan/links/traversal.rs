@@ -18,7 +18,12 @@ pub(super) struct Traversal<'a> {
 }
 
 impl<'a> Traversal<'a> {
-    pub(super) fn new(site: &ResolvedCallSite, ts: &'a TsFileFacts, pattern: &PathOrigin) -> Self {
+    pub(super) fn new(
+        site: &ResolvedCallSite,
+        ts: &'a TsFileFacts,
+        pattern: &PathOrigin,
+        original: Option<&'a ArgumentValue>,
+    ) -> Self {
         let args = call_argument_values(ts, site.offset);
         let options = args
             .and_then(|a| a.values.get(1))
@@ -33,7 +38,7 @@ impl<'a> Traversal<'a> {
             Some(_) => true,
         };
         let mut policy = Self {
-            original: args.and_then(|a| a.values.first()),
+            original: original.or_else(|| args.and_then(|a| a.values.first())),
             ..Self::default()
         };
         for candidate in site.targets() {

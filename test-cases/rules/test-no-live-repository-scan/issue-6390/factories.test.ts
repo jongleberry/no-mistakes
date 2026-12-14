@@ -141,3 +141,76 @@ function mixedScan(pattern: string) {
   return fast(pattern, { cwd: captured() });
 }
 await mixedScan("**/*.txt");
+
+function explicit(pattern: string) {
+  return globSync(pattern, { cwd: selected });
+}
+explicit("live/*.txt");
+function shallow(pattern: string) {
+  return globSync(pattern, { cwd: selected });
+}
+shallow("*.txt");
+function noFollow(pattern: string) {
+  return fast(pattern, { cwd: selected, followSymbolicLinks: false });
+}
+await noFollow("live/*.txt");
+function cleanNoFollow(pattern: string) {
+  return fast(pattern, { cwd: selected, followSymbolicLinks: false });
+}
+await cleanNoFollow("**/*.txt");
+
+const leftRoot = fresh();
+const rightRoot = fresh();
+const select = (flag: boolean) => flag ? leftRoot : rightRoot;
+function separate() {
+  const from = select(true);
+  const to = select(false);
+  return { from, to };
+}
+const split = separate();
+link(join(split.from, "data"), join(split.to, "alias"), "dir");
+await fast("**/*.txt", { cwd: split.to });
+
+const inside = fresh();
+const otherInside = fresh();
+const getInside = (flag: boolean) => flag ? inside : otherInside;
+function together() {
+  const from = getInside(true);
+  const to = from;
+  return { from, to };
+}
+const combined = together();
+link(join(combined.from, "data"), join(combined.to, "alias"), "dir");
+await fast("**/*.txt", { cwd: combined.to });
+
+const fixed = fresh();
+function location() {
+  if (process.env.FLAG) return join(fixed, "a");
+  return join(fixed, "b");
+}
+link(join(fixed, "data"), location(), "dir");
+await fast("**/*.txt", { cwd: fixed });
+const separateRoot = fresh();
+function crossLocation() {
+  if (process.env.FLAG) return join(fixed, "a2");
+  return join(separateRoot, "b2");
+}
+link(join(fixed, "data"), crossLocation(), "dir");
+await fast("**/*.txt", { cwd: separateRoot });
+
+function bothArgs(root: string, pattern: string) {
+  return globSync(pattern, { cwd: root });
+}
+bothArgs(selected, "live/*.txt");
+function childArgs(root: string, pattern: string) {
+  return globSync(pattern, { cwd: join(root, "live") });
+}
+childArgs(selected, "*.txt");
+function globArgs(pattern: string) {
+  return find(pattern, { cwd: selected, follow: false });
+}
+await globArgs("live/*.txt");
+function tinyArgs(pattern: string) {
+  return tiny(pattern, { cwd: selected, followSymbolicLinks: false });
+}
+await tinyArgs("live/*.txt");

@@ -47,7 +47,7 @@ impl Owners<'_> {
                     && !root.inexact_components
                     && root.root_tails.is_empty()
                     && !root.segments.iter().any(|part| part == "..")
-            }) && !self.links.escapes(&site.file, cwd, site, facts)
+            })
         } else {
             cwd.param.is_some_and(|index| {
                 (plain_parameter(cwd)
@@ -70,8 +70,33 @@ impl Owners<'_> {
                     .get_ts_facts(&caller.file)
                     .and_then(|ts| call_argument_values(ts, caller.offset))
                     .and_then(|args| args.values.get(index));
-                matches!(value, Some(ArgumentValue::Scalar(serde_json::Value::String(pattern)))
-                    if bounded_glob_pattern(pattern, node_glob))
+                let Some(value @ ArgumentValue::Scalar(serde_json::Value::String(text))) = value
+                else {
+                    return false;
+                };
+                if !bounded_glob_pattern(text, node_glob) {
+                    return false;
+                }
+                let mut pattern = PathOrigin::literal(text);
+                if pattern.inexact_components {
+                    return false;
+                }
+                let supplied = cwd.param.and_then(|index| {
+                    facts
+                        .get_ts_facts(&caller.file)
+                        .and_then(path_provenance)
+                        .and_then(|paths| {
+                            argument_path(paths, caller.offset, index, cwd.param_member.as_deref())
+                        })
+                });
+                if supplied.is_some() && !cwd.segments.is_empty() {
+                    pattern.glob_cwd_len = Some(cwd.segments.len());
+                    pattern.segments.splice(..0, cwd.segments.iter().cloned());
+                }
+                let (file, root) = supplied.map_or((&site.file, cwd), |path| (&caller.file, path));
+                !self
+                    .links
+                    .escapes_pattern(file, root, site, facts, Some((&pattern, value)))
             })
     }
 }

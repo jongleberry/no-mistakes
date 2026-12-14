@@ -2,7 +2,7 @@
 mod traversal;
 use super::{owned::path_provenance, reachable::Scope, site_source_node, DepGraph};
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite, TsFactLookup};
-use crate::codebase::ts_source::module_facts::arguments::PathOrigin;
+use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathOrigin};
 use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
 
@@ -42,14 +42,12 @@ impl Links {
                 continue;
             };
             for (_, destination) in paths.iter().filter(|(i, _)| *i == 1) {
-                if paths
-                    .iter()
-                    .any(|(i, target)| *i == 0 && internal(target, destination))
-                {
-                    continue;
-                }
-                for dest in destination.atoms() {
-                    if dest.temp_sites.is_empty() {
+                for (index, dest) in destination.atoms().iter().enumerate() {
+                    if dest.temp_sites.is_empty()
+                        || paths
+                            .iter()
+                            .any(|(i, target)| *i == 0 && internal(target, destination, index))
+                    {
                         continue;
                     }
                     links
@@ -72,6 +70,17 @@ impl Links {
         site: &ResolvedCallSite,
         facts: &dyn TsFactLookup,
     ) -> bool {
+        self.escapes_pattern(file, root, site, facts, None)
+    }
+
+    pub(super) fn escapes_pattern(
+        &self,
+        file: &Path,
+        root: &PathOrigin,
+        site: &ResolvedCallSite,
+        facts: &dyn TsFactLookup,
+        literal: Option<(&PathOrigin, &ArgumentValue)>,
+    ) -> bool {
         let Some(links) = self.0.get(file) else {
             return false;
         };
@@ -81,10 +90,14 @@ impl Links {
         let Some(ts) = facts.get_ts_facts(&site.file) else {
             return false;
         };
-        let Some(pattern) = super::provenance::scan_origin(ts, site) else {
+        let Some(pattern) = literal
+            .map(|(path, _)| path)
+            .or_else(|| super::provenance::scan_origin(ts, site))
+        else {
             return false;
         };
-        let traversal = traversal::Traversal::new(site, ts, pattern);
+        let traversal =
+            traversal::Traversal::new(site, ts, pattern, literal.map(|(_, value)| value));
         root.atoms().iter().any(|atom| {
             (1..=atom.temp_sites.len()).any(|end| {
                 links
@@ -102,18 +115,20 @@ impl Links {
 
 // A matching set of possible roots alone does not prove that two
 // independent choices picked the same one.
-fn internal(target: &PathOrigin, destination: &PathOrigin) -> bool {
+fn internal(target: &PathOrigin, destination: &PathOrigin, index: usize) -> bool {
     let targets = target.atoms();
     let destinations = destination.atoms();
-    targets.len() == destinations.len()
-        && targets.iter().zip(destinations).all(|(src, dest)| {
-            !src.temp_sites.is_empty()
-                && src.temp_sites == dest.temp_sites
-                && (targets.len() == 1
-                    || (src.temp_choice.is_some() && src.temp_choice == dest.temp_choice))
-                && !src.dynamic
-                && !src.segments.iter().any(|part| part == "..")
-        })
+    let dest = &destinations[index];
+    let contained = |src: &PathOrigin| {
+        src.temp_sites == dest.temp_sites
+            && !src.dynamic
+            && !src.segments.iter().any(|part| part == "..")
+    };
+    targets.iter().all(contained)
+        || (targets.len() == destinations.len()
+            && !dest.temp_choice.is_empty()
+            && targets[index].temp_choice == dest.temp_choice
+            && contained(&targets[index]))
 }
 
 impl Scope {

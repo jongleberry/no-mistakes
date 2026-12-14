@@ -12,7 +12,7 @@ impl PathOrigin {
             nullish: false,
             anchor: PathAnchor::Unknown,
             temp_sites: Vec::new(),
-            temp_choice: None,
+            temp_choice: Vec::new(),
             segments: Vec::new(),
             dynamic: true,
             known_join_suffix: 0,
@@ -49,7 +49,7 @@ impl PathOrigin {
         }
     }
 
-    pub(super) fn literal(text: &str) -> Self {
+    pub fn literal(text: &str) -> Self {
         let absolute = text.starts_with(['/', '\\']) || text.as_bytes().get(1) == Some(&b':');
         let mut origin = Self::anchored(if absolute {
             PathAnchor::Absolute

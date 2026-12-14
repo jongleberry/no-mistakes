@@ -116,3 +116,31 @@ async function awaitedShapes(cond: boolean, items: any[]) {
         .all(|name| matches!(name.as_str(), "c1" | "c2" | "c3" | "c"))));
     assert!(facts.awaited_calls.len() >= 10);
 }
+
+#[test]
+fn mapper_cutoffs_keep_only_queries_that_can_run_before_suspension() {
+    let path = crate::test_support::rule_fixture_root("postgres-held-client-imported-calls")
+        .join("mapper-suspension/src/mapper.ts");
+    let source = std::fs::read_to_string(path).unwrap();
+    let facts = extract_held_client(&source);
+    for (mapper, early) in [
+        ("receiver", false),
+        ("branches", false),
+        ("beforeLeft", true),
+        ("beforeRight", true),
+        ("skipped", true),
+        ("callee", false),
+    ] {
+        let start = source.find(&format!("function {mapper}(")).unwrap();
+        let query = start + source[start..].find("pool.query").unwrap();
+        let body = start + source[start..].find("await wrap").unwrap();
+        let end = body + source[body..].find(';').unwrap();
+        let cutoff = facts
+            .first_suspension
+            .values()
+            .map(|&offset| offset as usize)
+            .find(|offset| (body..=end).contains(offset))
+            .unwrap();
+        assert_eq!(query < cutoff, early, "{mapper}");
+    }
+}

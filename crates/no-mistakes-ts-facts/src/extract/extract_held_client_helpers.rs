@@ -1,6 +1,8 @@
 use crate::fx::FxHashSet;
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{AwaitExpression, CallExpression, Expression, Statement};
+use oxc_ast::ast::{
+    AwaitExpression, CallExpression, ChainElement, ChainExpression, Expression, Statement,
+};
 use oxc_ast_visit::Visit;
 
 pub(super) fn awaited_connect_span(init: &Expression<'_>) -> Option<(u32, u32)> {
@@ -116,9 +118,22 @@ impl<'a> Visit<'a> for FirstAwait {
 
     fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
         self.visit_expression(&expr.test);
+        // Start both paths at the same cutoff. The later cutoff keeps calls
+        // before either arm's await visible, including those in the second arm.
+        let mut consequent = FirstAwait(self.0);
+        consequent.visit_expression(&expr.consequent);
+        self.visit_expression(&expr.alternate);
+        self.0 = self.0.max(consequent.0);
     }
 
-    fn visit_chain_expression(&mut self, _: &oxc_ast::ast::ChainExpression<'a>) {}
+    fn visit_chain_expression(&mut self, chain: &ChainExpression<'a>) {
+        let receiver = match &chain.expression {
+            ChainElement::CallExpression(call) => &call.callee,
+            ChainElement::TSNonNullExpression(assertion) => &assertion.expression,
+            member => member.to_member_expression().object(),
+        };
+        self.visit_expression(required_receiver(receiver));
+    }
 
     fn visit_await_expression(&mut self, wait: &AwaitExpression<'a>) {
         self.0 = self.0.min(wait.span.end);
@@ -128,4 +143,26 @@ impl<'a> Visit<'a> for FirstAwait {
     fn visit_arrow_function_expression(&mut self, _: &oxc_ast::ast::ArrowFunctionExpression<'a>) {}
 
     fn visit_function_body(&mut self, _: &oxc_ast::ast::FunctionBody<'a>) {}
+}
+
+// Only the receiver of the first ?. is mandatory. Later calls and computed
+// keys can all be skipped, even when they have no optional marker themselves.
+fn required_receiver<'b, 'a>(mut expr: &'b Expression<'a>) -> &'b Expression<'a> {
+    let mut required = expr;
+    loop {
+        let (inner, optional) = match expr {
+            Expression::CallExpression(call) => (&call.callee, call.optional),
+            Expression::TSNonNullExpression(assertion) => (&assertion.expression, false),
+            _ => {
+                let Some(member) = expr.as_member_expression() else {
+                    return required;
+                };
+                (member.object(), member.optional())
+            }
+        };
+        if optional {
+            required = inner;
+        }
+        expr = inner;
+    }
 }

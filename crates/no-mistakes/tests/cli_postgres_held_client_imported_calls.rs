@@ -33,6 +33,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let same_file_ext = rules_path(RULE, "fixture", "same-file-external-fetch");
     let identity = rules_path(RULE, "fixture", "checkout-identity");
     let receivers = rules_path(RULE, "fixture", "open-receivers");
+    let mapper = rules_path(RULE, "fixture", "mapper-suspension");
     let flow_shapes = rules_path(RULE, "fixture", "flow-shapes");
 
     let reports = assert_saved_fixture_report(
@@ -187,6 +188,11 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 "open_receivers",
                 receivers.clone(),
                 receivers.join(".no-mistakes.yml"),
+            ),
+            (
+                "mapper_suspension",
+                mapper.clone(),
+                mapper.join(".no-mistakes.yml"),
             ),
             (
                 "flow_shapes",

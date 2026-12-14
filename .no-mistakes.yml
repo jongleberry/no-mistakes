@@ -643,6 +643,7 @@ checks:
         - "test-cases/rules/coverage-producer-assertion-owner-builtins/fixture/**"
         - "test-cases/rules/forbidden-calls/argument-predicates/fixture/**"
         - "test-cases/rules/forbidden-calls/literal-identity/fixture/**"
+        - "test-cases/rules/postgres-held-client-imported-calls/fixture/**"
         - "test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/**"
         - "test-cases/rules/postgres-sql-fragment-escape/fixtures/created-require/**"
         - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/lexical-batch.mts

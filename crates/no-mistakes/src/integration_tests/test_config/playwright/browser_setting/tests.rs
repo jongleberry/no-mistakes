@@ -122,6 +122,29 @@ fn reassigned_direct_compat_binding_stays_unknown_instead_of_inheriting_root() {
         reassigned.projects[1].test_id_attribute.as_deref(),
         Some("data-root")
     );
+
+    let imported = load_selected(
+        &root,
+        &["imported-read-only-primitive.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(imported.projects.len(), 2);
+    assert_eq!(
+        imported.projects[0].name.as_deref(),
+        Some("imported-read-only-primitive")
+    );
+    assert_eq!(
+        imported.projects[0].base_url.as_deref(),
+        Some("https://app.example")
+    );
+    assert_eq!(
+        imported.projects[1].name.as_deref(),
+        Some("imported-reassigned-primitive")
+    );
+    assert_eq!(imported.projects[1].base_url, None);
 }
 
 #[test]

@@ -121,6 +121,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
         }
         table_events::record(
             statement,
+            tokens,
             &mut table_positions,
             &mut facts.table_events,
             &creation_namespace,

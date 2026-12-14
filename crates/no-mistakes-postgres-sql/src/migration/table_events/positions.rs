@@ -47,6 +47,23 @@ impl Positions {
         self.4.retain_top_level(starts, &self.3, &mut self.5);
     }
 
+    pub(super) fn take_statement(
+        &mut self,
+        kind: &'static str,
+        tokens: &[TokenWithSpan],
+        table: &str,
+    ) -> Vec<usize> {
+        let code: Vec<_> = tokens
+            .iter()
+            .filter(|t| !matches!(t.token, Token::Whitespace(_)))
+            .collect();
+        let foreign = (0..code.len()).any(|at| {
+            word(code[at], kind)
+                && coordinates::table_head_foreign(&code, at).is_some_and(|(foreign, _)| foreign)
+        });
+        self.take(queue_kind(kind, foreign), table)
+    }
+
     pub(super) fn take(&mut self, kind: &str, table: &str) -> Vec<usize> {
         self.0
             .get_mut(&(kind.to_string(), table.to_string()))
@@ -134,18 +151,9 @@ impl Positions {
             } else {
                 continue;
             };
-            let mut cursor = at + 1;
-            while tokens.get(cursor).is_some_and(|token| {
-                ["GLOBAL", "LOCAL", "TEMP", "TEMPORARY", "UNLOGGED"]
-                    .iter()
-                    .any(|value| word(token, value))
-            }) {
-                cursor += 1;
-            }
-            if !tokens.get(cursor).is_some_and(|token| word(token, "TABLE")) {
+            let Some((foreign, mut cursor)) = coordinates::table_head_foreign(tokens, at) else {
                 continue;
-            }
-            cursor += 1;
+            };
             while tokens.get(cursor).is_some_and(|token| {
                 ["IF", "NOT", "EXISTS", "ONLY"]
                     .iter()
@@ -159,7 +167,7 @@ impl Positions {
                     break;
                 }
                 self.0
-                    .entry((kind.to_string(), name))
+                    .entry((queue_kind(kind, foreign).to_string(), name))
                     .or_default()
                     .push_back(order.to_vec());
                 cursor = next;
@@ -173,5 +181,16 @@ impl Positions {
                 cursor += 1;
             }
         }
+    }
+}
+
+fn queue_kind(kind: &'static str, foreign: bool) -> &'static str {
+    if !foreign {
+        return kind;
+    }
+    match kind {
+        "CREATE" => "CREATE_FOREIGN",
+        "ALTER" => "ALTER_FOREIGN",
+        _ => "DROP_FOREIGN",
     }
 }

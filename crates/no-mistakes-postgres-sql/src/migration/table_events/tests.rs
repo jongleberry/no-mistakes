@@ -438,3 +438,26 @@ SELECT set_config('search_path', 'app', true::integer);\n";
     let state = crate::schema_state::SchemaState::from_named_files(&[("01.sql", &discard_facts)]);
     assert!(state.relation("pg_temp", "t").is_none());
 }
+
+#[test]
+fn foreign_table_rename_in_do_preserves_later_regular_alter_table_position() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/do_foreign_rename_then_regular_generated.sql"
+    ));
+    let facts = crate::extract_migration_facts(sql);
+    let add_line = facts
+        .table_events
+        .iter()
+        .find_map(|event| match event {
+            SqlTableSchemaEvent::AddColumn {
+                line,
+                relation_key,
+                column,
+                ..
+            } if relation_key == "public.events" && column.name == "score" => Some(*line),
+            _ => None,
+        })
+        .expect("regular ALTER TABLE ADD COLUMN score event should exist");
+    assert_eq!(add_line, 13, "{:#?}", facts.table_events);
+}

@@ -19,13 +19,15 @@ pub(super) use positions::Positions;
 
 pub(super) fn record(
     statement: &Statement,
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
     positions: &mut Positions,
     out: &mut Vec<SqlTableSchemaEvent>,
     namespace: &CreationNamespace,
 ) {
     match statement {
         Statement::CreateTable(table) => {
-            let source_order = positions.take("CREATE", &object_name_key(&table.name));
+            let source_order =
+                positions.take_statement("CREATE", tokens, &object_name_key(&table.name));
             if !positions.executed(&source_order) {
                 return;
             }
@@ -66,7 +68,8 @@ pub(super) fn record(
             });
         }
         Statement::AlterTable(alter) => {
-            let source_order = positions.take("ALTER", &object_name_key(&alter.name));
+            let source_order =
+                positions.take_statement("ALTER", tokens, &object_name_key(&alter.name));
             if !positions.executed(&source_order) {
                 return;
             }
@@ -121,7 +124,7 @@ pub(super) fn record(
             ..
         } => {
             for name in names {
-                let source_order = positions.take("DROP", &object_name_key(name));
+                let source_order = positions.take_statement("DROP", tokens, &object_name_key(name));
                 if !positions.executed(&source_order) {
                     continue;
                 }

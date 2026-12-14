@@ -71,10 +71,35 @@ pub(in crate::parse::lenient::recover) fn recover(
     if (utility || action.is_some()) && parser.peek_token().token != Token::EOF {
         return None;
     }
+    if invalid_foreign_rename(&tokens[start..], &statement) {
+        return None;
+    }
     let mut located = LocatedStatement::plain(statement);
     // A validated procedural prefix can belong to the recovered utility action.
     located.complete = utility && (procedural_body || next_non_ws(tokens, 0) == Some(start));
     located.policy_start = Some(policy_start);
     located.partition_complete = partition_complete;
     Some(located)
+}
+
+fn invalid_foreign_rename(tokens: &[Token], statement: &sqlparser::ast::Statement) -> bool {
+    let mut code = tokens
+        .iter()
+        .filter(|token| !matches!(token, Token::Whitespace(_)));
+    let word = |token: Option<&Token>, expected: &str| matches!(token, Some(Token::Word(w)) if w.quote_style.is_none() && w.value.eq_ignore_ascii_case(expected));
+    if !(word(code.next(), "ALTER") && word(code.next(), "FOREIGN") && word(code.next(), "TABLE")) {
+        return false;
+    }
+    let sqlparser::ast::Statement::AlterTable(alter) = statement else {
+        return false;
+    };
+    alter.operations.iter().any(|op| {
+        matches!(
+            op,
+            sqlparser::ast::AlterTableOperation::RenameTable {
+                table_name: sqlparser::ast::RenameTableNameKind::To(name)
+                    | sqlparser::ast::RenameTableNameKind::As(name),
+            } if name.0.len() != 1
+        )
+    })
 }

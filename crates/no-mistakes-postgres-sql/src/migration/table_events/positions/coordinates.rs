@@ -152,6 +152,26 @@ pub(super) fn word(token: &TokenWithSpan, expected: &str) -> bool {
     matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }
 
+pub(super) fn table_head_foreign(tokens: &[&TokenWithSpan], at: usize) -> Option<(bool, usize)> {
+    let mut cursor = at + 1;
+    let mut foreign = false;
+    while let Some(token) = tokens.get(cursor) {
+        if word(token, "FOREIGN") {
+            foreign = true;
+        } else if !["GLOBAL", "LOCAL", "TEMP", "TEMPORARY", "UNLOGGED"]
+            .iter()
+            .any(|value| word(token, value))
+        {
+            break;
+        }
+        cursor += 1;
+    }
+    tokens
+        .get(cursor)
+        .is_some_and(|token| word(token, "TABLE"))
+        .then_some((foreign, cursor + 1))
+}
+
 pub(super) fn object_name(tokens: &[&TokenWithSpan], mut cursor: usize) -> (String, usize) {
     let mut parts = Vec::new();
     while let Some(Token::Word(word)) = tokens.get(cursor).map(|t| &t.token) {

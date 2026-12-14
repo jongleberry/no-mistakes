@@ -1,0 +1,127 @@
+mod columns;
+
+use super::{CompiledOptions, RULE_ID};
+use columns::{positional_column, runtime_column, writes_column};
+use no_mistakes_postgres_engine::{AllowList, SchemaCatalog, SqlStatementFileFacts};
+use no_mistakes_postgres_sql::statements::SqlJsonWriteFact;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
+pub fn bind_allow_list(
+    allow: AllowList,
+    catalog: Option<&SchemaCatalog>,
+    selected: &[&[SqlStatementFileFacts]],
+) -> AllowList {
+    if !allow.has_column_selectors() {
+        return allow;
+    }
+    let catalog_columns = catalog
+        .into_iter()
+        .flat_map(|catalog| catalog.tables())
+        .flat_map(|table| {
+            table
+                .columns
+                .iter()
+                .map(|column| (table.name.as_str(), column.name.as_str()))
+        });
+    let written_columns = selected
+        .iter()
+        .flat_map(|statements| statements.iter())
+        .flat_map(|statement| &statement.writes)
+        .filter_map(|write| {
+            let columns = write.column_keys.as_ref()?;
+            let table = catalog.and_then(|catalog| catalog.relation(&write.table));
+            let table = table.map_or(write.table.as_str(), |table| table.name.as_str());
+            Some(columns.iter().map(move |column| (table, column.as_str())))
+        })
+        .flatten();
+    // A positional write has no column_keys. Include its declared target in
+    // ambiguity checks under the generated table name, never the template.
+    let runtime_columns = selected
+        .iter()
+        .flat_map(|statements| statements.iter())
+        .flat_map(|statement| &statement.json_writes)
+        .filter_map(|write| {
+            runtime_column(catalog?, write).map(|name| (write.table.as_str(), name))
+        });
+    allow.bind_column_candidates(
+        catalog_columns
+            .chain(written_columns)
+            .chain(runtime_columns),
+    )
+}
+
+pub fn json_finding(
+    file: &str,
+    opts: &CompiledOptions,
+    catalog: Option<&SchemaCatalog>,
+    write: &SqlJsonWriteFact,
+    allows: &impl Fn(&str, &str) -> bool,
+) -> Option<RuleFinding> {
+    if !opts.id_key_pattern.as_ref()?.is_match(&write.key) {
+        return None;
+    }
+    let table = catalog.and_then(|catalog| catalog.relation(&write.table));
+    let table_name = table.map_or(write.table.as_str(), |table| table.name.as_str());
+    let column = write.column.as_deref().or_else(|| {
+        let index = write.column_index?;
+        // A template supplies ordinals but cannot prove a foreign key on this table.
+        positional_column(&table?.columns, index)
+    });
+    let mapped = opts.key_column_map.get(&write.key);
+    if mapped.is_some()
+        && catalog.is_some_and(|catalog| {
+            catalog.is_migration_only() && catalog.has_skipped_table(&write.table)
+        })
+    {
+        return None;
+    }
+    if mapped.is_some_and(|mapped| {
+        table.is_some_and(|table| {
+            table
+                .foreign_keys
+                .iter()
+                .any(|key| key.columns.contains(mapped))
+                && writes_column(write, table, mapped)
+        })
+    }) {
+        return None;
+    }
+    // Keep the diagnostic target and message stable for existing advisory baselines.
+    let allowed_column = column.or_else(|| runtime_column(catalog?, write));
+    if allows(table_name, allowed_column.unwrap_or_default()) {
+        return None;
+    }
+    let mapped = mapped.map_or("a mapped column", String::as_str);
+    let line = write.line.max(1);
+    // A literal key stays decidable even without a catalog/explicit column list.
+    // Do not turn a missing target-column name into a silent omission.
+    let location = column.map_or_else(
+        || {
+            write.column_index.map_or_else(
+                || format!("an unresolved column of {table_name}"),
+                |index| format!("positional column {} of {table_name}", index + 1),
+            )
+        },
+        |column| format!("{table_name}.{column}"),
+    );
+    let target = column.map_or_else(
+        || format!("table:{table_name}"),
+        |column| format!("column:{table_name}.{column}"),
+    );
+    Some(RuleFinding {
+        causes: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: file.to_string(),
+        line,
+        message: format!(
+            "{file}:{line}: key {:?} written into {location} has no same-row foreign key column; write {mapped} with a foreign key, or allow the column with a reason",
+            write.key
+        ),
+        import: None,
+        target: Some(target),
+        uncovered_lines: Vec::new(),
+    })
+}
+
+#[cfg(test)]
+mod tests;

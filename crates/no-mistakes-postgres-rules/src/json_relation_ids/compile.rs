@@ -1,11 +1,13 @@
-use super::{
-    CompiledOptions, EmbeddedSqlOptions, GlobMatcher, Options, PostgresSchemaOptions, RULE_ID,
-};
-use crate::codebase::postgres::{AllowList, CatalogObjectRef};
+use super::{CompiledOptions, RuleOptions, RULE_ID};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{
+    AllowList, CatalogObjectRef, EmbeddedSqlOptions, PostgresSchemaOptions,
+};
+use no_mistakes_postgres_sql::sql_include_policy::effective_sql_include;
+use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use regex::Regex;
 
-pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
+pub fn compile_options(opts: &RuleOptions) -> Result<CompiledOptions> {
     for (key, column) in &opts.key_column_map {
         if key.trim().is_empty() {
             bail!("{RULE_ID} option keyColumnMap: key must not be empty");
@@ -46,10 +48,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         include: GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?,
         exclude: GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?,
         schema: PostgresSchemaOptions {
-            sql_include: crate::codebase::postgres::effective_sql_include(
-                &opts.sql_include,
-                opts.sql_include_locked,
-            ),
+            sql_include: effective_sql_include(&opts.sql_include, opts.sql_include_locked),
         },
         embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
             .with_extra_executor_names(opts.extra_executor_names.as_deref())
@@ -68,3 +67,6 @@ fn pattern(name: &str, raw: Option<&str>) -> Result<Option<Regex>> {
     })
     .transpose()
 }
+
+#[cfg(test)]
+mod tests;

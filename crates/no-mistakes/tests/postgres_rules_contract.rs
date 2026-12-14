@@ -7,6 +7,8 @@ mod column_requires_trigger;
 mod explicit_columns;
 #[path = "postgres_rules_contract/idempotent_insert.rs"]
 mod idempotent_insert;
+#[path = "postgres_rules_contract/json_relation_ids.rs"]
+mod json_relation_ids;
 #[path = "postgres_rules_contract/redundant_index_twins.rs"]
 mod redundant_index_twins;
 #[path = "postgres_rules_contract/required_comments.rs"]

@@ -1,66 +1,21 @@
-use super::path_filter::GlobMatcher;
-use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::postgres::statements::SqlFactSite;
+use crate::codebase::postgres::{AllowList, CatalogObjectRef};
+use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_postgres_rules::json_relation_ids::{
+    bind_allow_list, json_finding, scan_fingerprints, CompiledOptions,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
-use regex::Regex;
-use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(in crate::codebase::rules) mod compile;
-mod fingerprint;
-mod scan;
-
-pub const RULE_ID: &str = "postgres-json-relation-ids";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) schema_catalog_path: String,
-    pub(crate) id_key_pattern: Option<String>,
-    pub(crate) key_column_map: BTreeMap<String, String>,
-    pub(crate) fingerprint_name_pattern: Option<String>,
-    pub(crate) allow: Vec<crate::codebase::postgres::AllowEntry>,
-    pub(crate) include: Vec<String>,
-    pub(crate) exclude: Vec<String>,
-    pub(crate) sql_include: Vec<String>,
-    pub(crate) sql_include_locked: bool,
-    pub(crate) import_specifier: String,
-    pub(crate) executor_names: Vec<String>,
-    pub(crate) extra_executor_names: Option<Vec<String>>,
-    pub(crate) exclude_executor_names: Vec<String>,
-    pub(crate) executor_factory_names: Vec<String>,
-    pub(crate) executor_type_names: Vec<String>,
-    pub(crate) trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-}
-
-pub(in crate::codebase::rules) struct CompiledOptions {
-    allow: crate::codebase::postgres::AllowList,
-    schema_catalog_path: String,
-    id_key_pattern: Option<Regex>,
-    key_column_map: BTreeMap<String, String>,
-    fingerprint_name_pattern: Option<Regex>,
-    include: GlobMatcher,
-    exclude: GlobMatcher,
-    schema: PostgresSchemaOptions,
-    embedded: EmbeddedSqlOptions,
-}
-
-impl CompiledOptions {
-    fn includes(&self, rel: &str, sql: bool) -> bool {
-        if !self.exclude.is_empty() && self.exclude.is_match(rel) {
-            return false;
-        }
-        if rel.ends_with(".sql") {
-            return sql;
-        }
-        crate::codebase::dependencies::extract::is_indexable(Path::new(rel))
-            && (self.include.is_empty() || self.include.is_match(rel))
-    }
-}
+pub(in crate::codebase::rules) use no_mistakes_postgres_rules::json_relation_ids::compile;
+pub(crate) use no_mistakes_postgres_rules::json_relation_ids::RuleOptions as Options;
+pub use no_mistakes_postgres_rules::json_relation_ids::RULE_ID;
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
@@ -69,16 +24,16 @@ pub(crate) fn check_with_files_sources_and_facts(
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
     sources: &SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
+    facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    let all: Result<Vec<super::PostgresFindings>> = config
+    let all: Result<Vec<PostgresFindings>> = config
         .rule_applications(RULE_ID)
         .into_par_iter()
         .map(|rule| {
             let opts: Options = rule.try_rule_options()?;
             let compiled = compile::compile_options(&opts)?;
             if compiled.id_key_pattern.is_none() && compiled.fingerprint_name_pattern.is_none() {
-                return Ok(super::PostgresFindings::default());
+                return Ok(PostgresFindings::default());
             }
             let files = super::selected_rule_files(root, config, rule, all_files)?;
             let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &files);
@@ -88,7 +43,10 @@ pub(crate) fn check_with_files_sources_and_facts(
             let files = files
                 .into_iter()
                 .filter(|path| {
-                    compiled.includes(&relative_slash_path(root, path), sql.contains(path))
+                    let rel = relative_slash_path(root, path);
+                    let indexable =
+                        crate::codebase::dependencies::extract::is_indexable(Path::new(&rel));
+                    compiled.includes(&rel, sql.contains(path), indexable)
                 })
                 .collect::<Vec<_>>();
             let audit = super::allow_audit::AllowAudit::new(
@@ -99,22 +57,20 @@ pub(crate) fn check_with_files_sources_and_facts(
                 "allow",
                 opts.allow.len(),
             );
-            let allows =
-                |allow: &crate::codebase::postgres::AllowList, table: &str, column: &str| {
-                    use crate::codebase::postgres::CatalogObjectRef;
-                    let table_ref = CatalogObjectRef::Table(table.to_string());
-                    if column.is_empty() {
-                        return audit.usage.suppress(allow.matching_objects([&table_ref]));
-                    }
-                    let column_ref = CatalogObjectRef::Column {
-                        table: table.to_string(),
-                        column: column.to_string(),
-                    };
-                    audit
-                        .usage
-                        .suppress(allow.matching_objects([&table_ref, &column_ref]))
+            let allows = |allow: &AllowList, table: &str, column: &str| {
+                let table_ref = CatalogObjectRef::Table(table.to_string());
+                if column.is_empty() {
+                    return audit.usage.suppress(allow.matching_objects([&table_ref]));
+                }
+                let column_ref = CatalogObjectRef::Column {
+                    table: table.to_string(),
+                    column: column.to_string(),
                 };
-            let (mut findings, bound_allow) = scan::scan(
+                audit
+                    .usage
+                    .suppress(allow.matching_objects([&table_ref, &column_ref]))
+            };
+            let (mut findings, bound_allow) = scan(
                 root,
                 &compiled,
                 &files,
@@ -126,20 +82,84 @@ pub(crate) fn check_with_files_sources_and_facts(
             findings.extend(audit.finish(
                 |index| {
                     bound_allow.column_selector_is_ambiguous(index)
-                        || (compiled.id_key_pattern.is_none() && scope.exact(&compiled.schema_catalog_path))
+                        || (compiled.id_key_pattern.is_none()
+                            && scope.exact(&compiled.schema_catalog_path))
                 },
                 |index| opts.allow[index].object.clone(),
             ));
             Ok(findings)
         })
         .collect();
-    let findings: super::PostgresFindings = all?.into_iter().flatten().collect();
+    let findings: PostgresFindings = all?.into_iter().flatten().collect();
     Ok(findings.finish())
+}
+
+fn scan(
+    root: &Path,
+    opts: &CompiledOptions,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+    allow: AllowList,
+    allows: &impl Fn(&AllowList, &str, &str) -> bool,
+) -> Result<(PostgresFindings, AllowList)> {
+    let catalog = (!opts.schema_catalog_path.trim().is_empty())
+        .then(|| facts.postgres_schema_catalog(&opts.schema_catalog_path))
+        .transpose()?;
+    let mut selected = Vec::new();
+    if opts.id_key_pattern.is_some() {
+        for path in files {
+            let rel = relative_slash_path(root, path);
+            let profile = (!rel.ends_with(".sql")).then_some(&opts.embedded);
+            let statements = match facts.postgres_statements(path, profile) {
+                Ok(statements) => statements,
+                Err(_) if profile.is_none() && facts.postgres().sql_source_not_found(path) => {
+                    continue
+                }
+                Err(error) => return Err(error),
+            };
+            selected.push((path, rel, statements));
+        }
+    }
+    let statement_slices: Vec<_> = selected.iter().map(|(_, _, stmts)| *stmts).collect();
+    let allow = bind_allow_list(allow, catalog, &statement_slices);
+    let allowed = |table: &str, column: &str| allows(&allow, table, column);
+    let mut findings = PostgresFindings::default();
+    if let Some(catalog) = catalog {
+        findings.extend(scan_fingerprints(
+            opts,
+            catalog,
+            facts.catalog_report_path(&opts.schema_catalog_path),
+            &allowed,
+        ));
+    }
+    // Literal JSON documents give every key the same SQL token origin. Keep
+    // separate key identities while still deduplicating repeated branch variants.
+    let mut dedup = BTreeMap::new();
+    for (path, rel, statements) in selected {
+        let source = sources.read_source_path(path)?;
+        for statement in statements {
+            for (index, write) in statement.json_writes.iter().enumerate() {
+                if let Some(finding) = json_finding(&rel, opts, catalog, write, &allowed) {
+                    dedup
+                        .entry(&write.key)
+                        .or_insert_with(|| VariantFindingDedup::for_root(root, sources))
+                        .push(
+                            &mut findings,
+                            statement,
+                            SqlFactSite::JsonWrite(index),
+                            Some(&source),
+                            finding,
+                        );
+                }
+            }
+        }
+    }
+    findings.sort();
+    Ok((findings, allow))
 }
 
 #[cfg(test)]
 mod embedded_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod options_tests;
 #[cfg(test)]
 mod tests;

@@ -1,5 +1,5 @@
-use super::{SchemaCatalog, SqlJsonWriteFact};
-use crate::codebase::postgres::{CatalogColumn, CatalogTable, SqlWriteColumns};
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog, SqlWriteColumns};
+use no_mistakes_postgres_sql::statements::SqlJsonWriteFact;
 
 pub(super) fn runtime_column<'a>(
     catalog: &'a SchemaCatalog,

@@ -15,6 +15,7 @@ pub mod grouping_not_aggregation;
 pub mod held_client;
 pub mod idempotent_insert;
 pub mod identifier_length;
+pub mod json_relation_ids;
 pub mod key_column_types;
 pub mod lock_written_rows_only;
 pub mod materialized_view_shape;

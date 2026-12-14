@@ -1,12 +1,13 @@
-use no_mistakes_postgres_sql::erased_visit_fn::{visit_expressions};
 use super::{CompiledOptions, RULE_ID};
+use no_mistakes_postgres_engine::{CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
+use no_mistakes_postgres_sql::idents::ident_key;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::{CatalogTable, SchemaCatalog};
-use sqlparser::ast::{Expr};
+use sqlparser::ast::Expr;
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
-pub(super) fn scan(
+pub fn scan(
     opts: &CompiledOptions,
     catalog: &SchemaCatalog,
     path: &str,
@@ -33,16 +34,26 @@ pub(super) fn scan(
                 let (file, line) = catalog
                     .migration_column_location(&table.name, &column.name)
                     .map_or_else(
-                        || (path.as_str(), catalog.column_line(&table.name, &column.name)),
+                        || {
+                            (
+                                path.as_str(),
+                                catalog.column_line(&table.name, &column.name),
+                            )
+                        },
                         |location| (location.file.as_str(), location.line),
                     );
-                findings.push(RuleFinding { causes: Vec::new(),
+                findings.push(RuleFinding {
+                    causes: Vec::new(),
                     rule: RULE_ID.to_string(),
                     file: file.to_owned(),
                     line,
-                    message: format!("{file}:{line}: column {}.{} matches fingerprintNamePattern and is part of UNIQUE key {key}; confirm a relational key exists, or allow the column with a reason", table.name, column.name),
+                    message: format!(
+                        "{file}:{line}: column {}.{} matches fingerprintNamePattern and is part of UNIQUE key {key}; confirm a relational key exists, or allow the column with a reason",
+                        table.name, column.name
+                    ),
                     import: None,
-                    target: Some(format!("column:{}.{}", table.name, column.name)), uncovered_lines: Vec::new()
+                    target: Some(format!("column:{}.{}", table.name, column.name)),
+                    uncovered_lines: Vec::new(),
                 });
             }
         }
@@ -96,11 +107,9 @@ fn references_column(
 ) -> bool {
     visit_expressions(expr, |expr| {
         let refers = match expr {
-            Expr::Identifier(ident) => {
-                crate::codebase::postgres::idents::ident_key(ident) == column
-            }
+            Expr::Identifier(ident) => ident_key(ident) == column,
             Expr::CompoundIdentifier(parts) => parts.last().is_some_and(|ident| {
-                crate::codebase::postgres::idents::ident_key(ident) == column
+                ident_key(ident) == column
                     && catalog
                         .relation(
                             &parts[..parts.len() - 1]
@@ -122,3 +131,6 @@ fn references_column(
     })
     .is_break()
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,10 +1,9 @@
-use super::tests::{config, fixture};
-use super::{check_with_files, RULE_ID};
+use super::compile_options;
+use crate::json_relation_ids::{RuleOptions, RULE_ID};
 
 fn error(yaml: &str) -> String {
-    check_with_files(&fixture(), &config(yaml), &[])
-        .unwrap_err()
-        .to_string()
+    let opts: RuleOptions = serde_yaml::from_str(yaml).unwrap();
+    compile_options(&opts).err().unwrap().to_string()
 }
 
 #[test]
@@ -65,20 +64,6 @@ fn allows_need_a_reason_and_a_table_or_column_object() {
 }
 
 #[test]
-fn duplicate_keys_are_rejected_by_the_real_config_loader() {
-    let root = fixture();
-    for name in ["no-mistakes.duplicate.yml", "no-mistakes.duplicate.jsonc"] {
-        let result = crate::config::v2::load_v2_config(&root, Some(&root.join(name)));
-        let actual = result.unwrap_err().to_string();
-        assert!(
-            actual.contains("postgres-json-relation-ids option keyColumnMap:"),
-            "{actual}"
-        );
-        assert!(actual.contains("duplicate key accountId"), "{actual}");
-    }
-}
-
-#[test]
 fn file_glob_validation_reports_invalid_patterns() {
     for option in ["include", "exclude", "sqlInclude"] {
         let actual = error(&format!("{option}: ['[']"));
@@ -88,9 +73,26 @@ fn file_glob_validation_reports_invalid_patterns() {
 
 #[test]
 fn duplicate_allow_entries_are_configuration_errors() {
-    let actual = error("allow: [{object: 'table:orders', reason: history}, {object: 'table:orders', reason: duplicate}]");
+    let actual = error(
+        "allow: [{object: 'table:orders', reason: history}, {object: 'table:orders', reason: duplicate}]",
+    );
     assert_eq!(
         actual,
         format!("{RULE_ID} option allow: duplicate entry table:orders")
     );
+}
+
+#[test]
+fn compiled_includes_filters_sql_indexable_and_exclude_globs() {
+    let opts: RuleOptions = serde_yaml::from_str(
+        "include: ['src/**/*.ts']\nexclude: ['src/ignored/**']\nsqlInclude: ['db/**/*.sql']",
+    )
+    .unwrap();
+    let compiled = compile_options(&opts).unwrap();
+    assert!(compiled.includes("db/query.sql", true, false));
+    assert!(!compiled.includes("db/query.sql", false, false));
+    assert!(compiled.includes("src/query.ts", false, true));
+    assert!(!compiled.includes("src/query.ts", false, false));
+    assert!(!compiled.includes("src/ignored/query.ts", false, true));
+    assert!(!compiled.includes("other/query.ts", false, true));
 }

@@ -1,9 +1,9 @@
 use super::{check_with_files, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::PathBuf;
 
 pub(super) const IDS: &str = "schemaCatalogPath: schema.json\nidKeyPattern: '(^id$|Id$|_id$)'\nkeyColumnMap: {accountId: account_id}\nsqlInclude: ['db/**/*.sql', 'suppress/**/*.sql']\n";
@@ -50,13 +50,15 @@ fn stale_fingerprint_allowance_requires_catalog_in_scope() {
 }
 
 #[test]
-fn table_allowances_keep_exact_schema_qualified_identity() {
-    let findings = run("idKeyPattern: 'Id$'\nsqlInclude: ['db/schema-qualified.sql']\nallow: [{object: 'table:public', reason: reviewed}]", &["db/schema-qualified.sql"]);
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert_eq!(findings[0].rule, RULE_ID);
-    assert_eq!(
-        findings[0].target.as_deref(),
-        Some("column:public.orders.details")
-    );
-    assert!(run("idKeyPattern: 'Id$'\nsqlInclude: ['db/schema-qualified.sql']\nallow: [{object: 'table:public.orders', reason: reviewed}]", &["db/schema-qualified.sql"]).is_empty());
+fn duplicate_keys_are_rejected_by_the_real_config_loader() {
+    let root = fixture();
+    for name in ["no-mistakes.duplicate.yml", "no-mistakes.duplicate.jsonc"] {
+        let result = crate::config::v2::load_v2_config(&root, Some(&root.join(name)));
+        let actual = result.unwrap_err().to_string();
+        assert!(
+            actual.contains("postgres-json-relation-ids option keyColumnMap:"),
+            "{actual}"
+        );
+        assert!(actual.contains("duplicate key accountId"), "{actual}");
+    }
 }

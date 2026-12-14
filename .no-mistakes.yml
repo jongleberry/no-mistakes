@@ -308,6 +308,12 @@ checks:
         - "test-cases/rules/postgres-fk-index/fixture/**"
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/existence-boundaries/**"
         - "test-cases/rules/postgres-identifier-length/fixture/**"
+        - "test-cases/rules/postgres-json-relation-ids/fixture/ambiguous-column-allow/{schema.json,writes.sql}"
+        - "test-cases/rules/postgres-json-relation-ids/fixture/db/{fail,schema-qualified}.sql"
+        - test-cases/rules/postgres-json-relation-ids/fixture/mapped-fk/db/pass.sql
+        - test-cases/rules/postgres-json-relation-ids/fixture/missing-ordinals/db/positional-missing-ordinals.sql
+        - "test-cases/rules/postgres-json-relation-ids/fixture/runtime-tables/{schema,writes}.sql"
+        - "test-cases/rules/postgres-json-relation-ids/fixture/{schema,schema-expression-index,schema-missing-ordinals}.json"
         - "test-cases/rules/postgres-key-column-types/configs/{broad,enum-on,foreign-off-uuid,foreign-off-varchar,primary-off,review-message,typmod-allowed,uuid}.yml"
         - "test-cases/rules/postgres-key-column-types/fixture/{cross-schema-enum,display-types,external-enum-shadow,fail,fail-display-types,fail-empty-foreign,fail-empty-primary,fail-local-partition-fk,fail-stale-allow,mixed,pass,pass-suppressed,selected-schema-enum}/**"
         - "test-cases/rules/postgres-materialized-view-shape/configs/{advisory,allow,collision,default,duplicate-base-allow,edges,empty-base-table,invalid-min,invalid-reason,invalid-window-name,invalid-window-target,missing-catalog,no-base-allow,no-window-functions,pass,two-additional,zero-additional}.yml"
@@ -355,6 +361,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation/**"
         - crates/no-mistakes/src/codebase/rules/postgres_identifier_length.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids/**"
         - crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_key_column_types/**"
         - crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs
@@ -393,6 +401,10 @@ checks:
         - "test-cases/rules/postgres-fk-index/fixture/fail/**"
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk/**"
         - "test-cases/rules/postgres-identifier-length/fixture/fail/**"
+        - test-cases/rules/postgres-json-relation-ids/configs/fingerprint.yml
+        - test-cases/rules/postgres-json-relation-ids/fixture/db/fail.sql
+        - test-cases/rules/postgres-json-relation-ids/fixture/no-mistakes.low.yml
+        - test-cases/rules/postgres-json-relation-ids/fixture/schema.json
         - "test-cases/rules/postgres-key-column-types/fixture/fail/**"
         - "test-cases/rules/postgres-materialized-view-shape/configs/{advisory,default}.yml"
         - "test-cases/rules/postgres-materialized-view-shape/fixture/{fail,view-read-path}/**"
@@ -1029,6 +1041,10 @@ rules:
             - crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs
             - crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs
             - crates/no-mistakes-postgres-rules/src/idempotent_insert/policy.rs
+            - crates/no-mistakes-postgres-rules/src/json_relation_ids/compile.rs
+            - crates/no-mistakes-postgres-rules/src/json_relation_ids/fingerprint.rs
+            - crates/no-mistakes-postgres-rules/src/json_relation_ids/scan.rs
+            - crates/no-mistakes-postgres-rules/src/json_relation_ids/scan/columns.rs
             - crates/no-mistakes-postgres-rules/src/key_column_types/scan.rs
             - crates/no-mistakes-postgres-rules/src/materialized_view_shape/scan.rs
             - crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs
@@ -1090,6 +1106,7 @@ rules:
             - crates/no-mistakes/tests/postgres_rules_contract.rs
             - crates/no-mistakes/tests/postgres_rules_contract/routing.rs
             - test-cases/impacted-checks/crate-contract-routing/.no-mistakes.yml
+            - crates/no-mistakes/tests/postgres_rules_contract/json_relation_ids.rs
           programs: [cargo]
           expect:
             - rust-postgres-rules-contract
@@ -1099,6 +1116,7 @@ rules:
             - crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger.rs
             - crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs
             - crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert.rs
+            - crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids.rs
             - crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs
             - crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs
             - crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs
@@ -1115,6 +1133,7 @@ rules:
             - fixtures/postgres/finite-text/review-followups/schema.json
             - fixtures/postgres/required-comments/schema.json
             - fixtures/postgres/status-lifecycle/schema.json
+            - test-cases/rules/postgres-json-relation-ids/fixture/mapped-fk/db/pass.sql
           programs: [cargo]
           expect:
             - rust-postgres-rules-validation
@@ -1138,9 +1157,33 @@ rules:
             - test-cases/rules/postgres-bounded-statements/materialized-bodies/probes/schema.json
             - fixtures/postgres/identifier-length/max-bytes.sql
             - fixtures/postgres/key-column-types/catalogs/missing-primary-index.json
+            - test-cases/rules/postgres-json-relation-ids/fixture/ambiguous-column-allow/schema.json
+            - test-cases/rules/postgres-json-relation-ids/fixture/ambiguous-column-allow/writes.sql
+            - test-cases/rules/postgres-json-relation-ids/fixture/db/schema-qualified.sql
+            - test-cases/rules/postgres-json-relation-ids/fixture/missing-ordinals/db/positional-missing-ordinals.sql
+            - test-cases/rules/postgres-json-relation-ids/fixture/runtime-tables/schema.sql
+            - test-cases/rules/postgres-json-relation-ids/fixture/runtime-tables/writes.sql
+            - test-cases/rules/postgres-json-relation-ids/fixture/schema-expression-index.json
+            - test-cases/rules/postgres-json-relation-ids/fixture/schema-missing-ordinals.json
           programs: [cargo]
           include: [rust-postgres-rules-validation]
           forbid: [rust-workspace-validation, rust-integration-validation]
+        - files:
+            - test-cases/rules/postgres-json-relation-ids/fixture/db/fail.sql
+            - test-cases/rules/postgres-json-relation-ids/fixture/schema.json
+          programs: [cargo]
+          expect:
+            - rust-postgres-rules-contract
+            - rust-postgres-rules-validation
+            - rust-postgres-sql-contract
+            - rust-postgres-sql-validation
+        - files:
+            - test-cases/rules/postgres-json-relation-ids/configs/fingerprint.yml
+          programs: [cargo]
+          expect:
+            - rust-postgres-rules-contract
+            - rust-postgres-sql-contract
+            - rust-postgres-sql-validation
 
   - rule: no-mistakes-config
     name: crate-and-repository-routing

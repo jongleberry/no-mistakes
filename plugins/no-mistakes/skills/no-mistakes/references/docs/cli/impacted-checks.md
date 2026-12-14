@@ -108,11 +108,18 @@ Changed files may also be passed as positional arguments.
 - `impacted-checks` (and Node `impactedChecks()`) inherit
   [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
   from configuration with no per-call override. When the changed files trigger
-  an unresolved runner-config fallback, the default `warn` returns a report
-  with `test-config-fallback` in `warnings` and `fallback_triggered: true`.
-  Under the same condition, `error` exits non-zero (and `impactedChecks()`
-  rejects) with the unresolved-config diagnostic. Ordinary changes without
-  that fallback return a report under either policy.
+  a project-scoped unresolved runner-config fallback (such as Vitest
+  setup/`extends` or Playwright `testMatch`/`testIgnore`), the default `warn`
+  returns a report with `test-config-fallback` in `warnings` and
+  `fallback_triggered: true`, and `error` exits non-zero (and `impactedChecks()`
+  rejects) with the unresolved-config diagnostic. Unresolved Playwright project
+  lists trigger a config-wide fallback even when only unrelated files change, so
+  configured `testPlan.unresolvedConfig: error` fails `impacted-checks` and
+  `impactedChecks()` for any non-generic run until the Playwright config uses a
+  statically readable project list (see the [Playwright migration examples](../configuration/test-plan.md#migrating-playwright-configs-for-static-project-selection)
+  for computed root keys, opaque spreads, and conditional `use`/`name`/`testDir`
+  or call expressions). Ordinary changes without an active fallback return a
+  report under either policy.
   Pass `--generic-only` (`genericOnly: true`) to bypass test-framework planning
   and report only matching `checks.commands` entries. Pass `--environment`
   (`environment`) to select a `testPlan` environment other than `pre-push`, and

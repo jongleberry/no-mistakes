@@ -91,21 +91,101 @@ static rewrite. Under the same condition, `error` fails the command.
 This covers relevant Vitest setup and config `extends`
 declarations, and unsupported Playwright `testMatch` or `testIgnore`
 expressions for projects represented in the plan. An explicit Playwright
-include policy supplies its own matchers. Unresolved Playwright project
-lists also trigger this policy when the graph cannot establish the complete
-project scope, even if the known projects select no tests.
+include policy supplies its own matchers.
+
+Unresolved Playwright project lists are a config-wide fallback: they trigger
+this policy whenever the graph cannot establish the complete project scope,
+even if the known projects select no tests and even when only unrelated files
+changed.
 
 Override the policy for one `tests plan` run with `--unresolved-config warn|error`
 or the Node `unresolvedConfig` option. [`impacted-checks`](../cli/impacted-checks.md)
 (and Node `impactedChecks()`) also inherit `testPlan.unresolvedConfig` from
-configuration with no per-call override. They apply `warn` or `error` only when
-the changed files trigger an unresolved runner-config fallback. Pass
-`--generic-only` (`genericOnly: true`) to bypass test-framework planning and
-report only matching `checks.commands` entries. For whole-project checks that
-cover other selected commands, configure
+configuration with no per-call override. For project-scoped fallbacks (Vitest
+setup/`extends` and Playwright `testMatch`/`testIgnore`), they apply `warn` or
+`error` only when the changed files trigger that fallback. For config-wide
+Playwright project-list fallbacks, any non-generic `impacted-checks` or
+`impactedChecks()` run fails under `testPlan.unresolvedConfig: error`, even for
+unrelated changed files. Pass `--generic-only` (`genericOnly: true`) to bypass
+test-framework planning and report only matching `checks.commands` entries. For
+whole-project checks that cover other selected commands, configure
 [`supersedes`](../cli/impacted-checks.md#how-it-works) to keep one
 command and combine its matched files. `globalConfigFallback` controls broader
 full-suite triggers independently.
+
+### Migrating Playwright configs for static project selection
+
+Keep the root `projects` array and any effective `testDir` values statically
+readable so `tests plan` and `impacted-checks` do not fall back on unrelated
+changes:
+
+- **Computed root keys:** replace computed property names on the exported
+  config with static keys.
+
+  ```ts
+  // Before: computed key `[extra]` can replace `projects` or `testDir`
+  const extra = process.env.EXTRA_KEY || "workers";
+  export default {
+    projects: [{ name: "browser", testDir: "browser" }],
+    [extra]: 1,
+  };
+
+  // After: static property name keeps project selection deterministic
+  export default {
+    projects: [{ name: "browser", testDir: "browser" }],
+    workers: process.env.CI ? 2 : 1,
+  };
+  ```
+
+- **Opaque spreads without a `projects` list:** add an explicit inline
+  `projects` array after opaque spreads (or list explicit projects with literal
+  `testDir` values).
+
+  ```ts
+  // Before: opaque spread with no explicit `projects` array
+  export default {
+    ...getSharedConfig(),
+    testDir: "browser",
+  };
+
+  // After: explicit `projects` array after the spread
+  export default {
+    ...getSharedConfig(),
+    testDir: "browser",
+    projects: [{ name: "browser", testDir: "browser" }],
+  };
+  ```
+
+- **Conditional `use`, `name`, `testDir`, or call expressions:** avoid wrapper
+  calls around the exported config and conditional root spreads that toggle
+  `use`, `name`, or `testDir`; place conditional values inside explicit project
+  properties instead.
+
+  ```ts
+  // Before: wrapper call + conditional root spread with `testDir`, `use`, and `name`
+  export default withDefaults({
+    projects: [{ name: "browser" }],
+    ...(process.env.CI
+      ? { testDir: "browser", use: { baseURL: "http://127.0.0.1:3000" } }
+      : { name: "local" }),
+  });
+
+  // After: `defineConfig` with explicit project `testDir` and conditional `use.baseURL`
+  import { defineConfig } from "@playwright/test";
+
+  export default defineConfig({
+    testDir: "browser",
+    projects: [
+      {
+        name: "browser",
+        testDir: "browser",
+        use: {
+          baseURL: process.env.CI ? "http://127.0.0.1:3000" : "http://127.0.0.1:3001",
+        },
+      },
+    ],
+  });
+  ```
 
 ## Unaccounted changes
 

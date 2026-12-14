@@ -1,0 +1,12 @@
+testPlan:
+  unresolvedConfig: error
+  playwright:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies
+tests:
+  playwright:
+    configs:
+      - computed-root.before.config.ts

@@ -103,7 +103,7 @@ export async function scopedLimitFirst(pk: string) {
   return res.Items?.[0] ?? null;
 }
 
-export async function scopedLimitParamSecond(limit: number) {
+export async function scopedLimitParamSecond(limit: number, ..._extra: string[]) {
   const res = await client.send(
     new QueryCommand({
       TableName: "orders",

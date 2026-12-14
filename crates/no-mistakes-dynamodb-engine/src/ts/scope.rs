@@ -1,5 +1,5 @@
 use super::visit::TsCollector;
-use oxc_ast::ast::{BindingPattern, FormalParameters};
+use oxc_ast::ast::FormalParameters;
 
 impl<'a> TsCollector<'a> {
     pub(super) fn with_function_scope(
@@ -9,42 +9,17 @@ impl<'a> TsCollector<'a> {
     ) {
         let saved_consts = self.consts.clone();
         let saved_commands = self.command_vars.clone();
-        for param in &params.items {
-            self.clear_pattern_bindings(&param.pattern);
-        }
-        if let Some(rest) = &params.rest {
-            self.clear_pattern_bindings(&rest.rest.argument);
+        let patterns = params
+            .items
+            .iter()
+            .map(|param| &param.pattern)
+            .chain(params.rest.iter().map(|rest| &rest.rest.argument));
+        for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
+            self.consts.remove(id.name.as_str());
+            self.command_vars.remove(id.name.as_str());
         }
         walk_fn(self);
         self.consts = saved_consts;
         self.command_vars = saved_commands;
-    }
-
-    fn clear_pattern_bindings(&mut self, pattern: &BindingPattern<'_>) {
-        match pattern {
-            BindingPattern::BindingIdentifier(id) => {
-                self.consts.remove(id.name.as_str());
-                self.command_vars.remove(id.name.as_str());
-            }
-            BindingPattern::ObjectPattern(obj) => {
-                for prop in &obj.properties {
-                    self.clear_pattern_bindings(&prop.value);
-                }
-                if let Some(rest) = &obj.rest {
-                    self.clear_pattern_bindings(&rest.argument);
-                }
-            }
-            BindingPattern::ArrayPattern(arr) => {
-                for elem in arr.elements.iter().flatten() {
-                    self.clear_pattern_bindings(elem);
-                }
-                if let Some(rest) = &arr.rest {
-                    self.clear_pattern_bindings(&rest.argument);
-                }
-            }
-            BindingPattern::AssignmentPattern(assign) => {
-                self.clear_pattern_bindings(&assign.left);
-            }
-        }
     }
 }

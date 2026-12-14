@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 pub(in super::super) struct Targets<'a> {
     pub(super) ordinary: FxHashMap<NodeId, Vec<Entry<'a>>>,
     pub(super) required: FxHashMap<NodeId, Vec<Entry<'a>>>,
+    pub(super) required_groups: Vec<BTreeSet<NodeId>>,
     pub(super) scoped: BTreeSet<NodeId>,
 }
 
@@ -28,6 +29,13 @@ impl<'a> Targets<'a> {
         if !entries.contains(&entry) {
             entries.push(entry);
             self.scoped.insert(target.clone());
+        }
+    }
+
+    fn require_contract_owners(&mut self, owners: BTreeSet<NodeId>) {
+        self.scoped.extend(owners.iter().cloned());
+        if !self.required_groups.contains(&owners) {
+            self.required_groups.push(owners);
         }
     }
 
@@ -57,15 +65,23 @@ impl<'a> Targets<'a> {
                 } else if let Some(target) = candidate.node {
                     self.require_target(target, Entry::member(member));
                 } else {
-                    let mut matched = false;
+                    let mut matched = BTreeSet::new();
                     for contract in cx.contracts {
                         if contract.matches_member(node, candidate.target) {
-                            // The configured owner does not receive the runner's arguments.
-                            self.require_target(&contract.to, Entry::default());
-                            matched = true;
+                            let file = contract.to.as_file().expect("callable file");
+                            if unavailable(file, cx.facts) {
+                                out.record_source_failure(file, cx.facts);
+                            }
+                            matched.insert(contract.to.clone());
                         }
                     }
-                    unknown |= !matched;
+                    if matched.is_empty() {
+                        unknown = true;
+                    } else {
+                        // Duplicate contracts for one `(producer, via)` pair act as alternatives.
+                        // Configured owners do not receive the runner's arguments.
+                        self.require_contract_owners(matched);
+                    }
                 }
             }
         }

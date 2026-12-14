@@ -1,0 +1,121 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: jobs-duplicate-contracts.mts, symbol: bothEmptyDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: bothEmptyTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: provenAndUncertainDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: provenAndUncertainTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: provenAndGeneratorDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: provenAndGeneratorTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: emptyAndUncertainDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: emptyAndUncertainTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: emptyAndGeneratorDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: emptyAndGeneratorTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: chainedDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: chainedTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: chainedIncompleteTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: nestedTableDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: nestedTableInAlternative }
+        - { file: jobs-duplicate-contracts.mts, symbol: repeatedSameEmptyTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: assertedBothEmptyTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: assertedEmptyAndUncertainTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: repeatedMemberTable }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+      ownership:
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: emptyDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: emptyDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerB }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: uncertainDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: contractOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: uncertainDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: uncertainOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: generatorDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: contractOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: generatorDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: generatorOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: onlyUncertainDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: onlyUncertainDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: uncertainOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: onlyGeneratorDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: onlyGeneratorDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: generatorOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: chainedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: contractOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: chainedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: chainedDispatch }
+          via: { module: 'node:child_process', export: execFileSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: nestedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: contractOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: nestedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyWithMissingTable }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: repeatedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: repeatedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 3
+      producers:
+        - { file: jobs-duplicate-contracts.mts, symbol: nodeCutoffSettledTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: nodeCutoffUnresolvedTable }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+      ownership:
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: budgetDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: assertFirst }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: budgetDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: zetaCutOff }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: budgetUnresolvedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyFirst }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: budgetUnresolvedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: zetaCutOff }
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 2
+      producers:
+        - { file: jobs-duplicate-contracts.mts, symbol: depthCutoffSettledTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: depthCutoffUnresolvedTable }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+      ownership:
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: depthDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: contractOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: depthDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: deepOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: depthUnresolvedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: depthUnresolvedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: deepOwner }

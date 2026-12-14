@@ -492,3 +492,6 @@ fn indirect_chain_preserves_normal_call_graph() {
         "{report}"
     );
 }
+
+#[path = "assertion_owner_duplicate_contracts.rs"]
+mod assertion_owner_duplicate_contracts;

@@ -148,7 +148,14 @@ ownership:
 
 The exact originating callable must actually invoke the configured binding.
 The contract adds a canonical `assertion-owner` relationship; the owner must
-still reach a configured assertion. A contract or dispatch in a sibling
+still reach a configured assertion. When multiple contracts share the same
+`producer` and `via`, they represent alternative owners for that dispatch on
+both direct calls and runner-table members: reaching a configured assertion
+through any matching owner satisfies that dispatch or table member, while
+failing when none asserts and staying `unanalyzable` when none asserts and at
+least one alternative is uncertain. Source failures in any matched owner still
+make `check` incomplete, and distinct runner-table members remain independently
+required. A contract or dispatch in a sibling
 callable supplies no evidence. Contracts belong to their rule application and
 cannot satisfy another application's producers. These are trusted declarations
 of real runtime contracts; the analyzer cannot validate a process protocol.
@@ -556,8 +563,11 @@ when identifying the parameter that receives the runner.
 Each selectable member must call a configured assertion or reach an owner
 through its own calls. For an external runner such as `spawnSync`, the rule
 matches the dispatching helper and the member's import against each
-`ownership` contract. The configured owner must reach an assertion. A contract
-for `spawnSync` cannot cover an unmatched `execSync` in the same group.
+`ownership` contract. Multiple contracts sharing the same `producer` and `via`
+are alternatives for that member (as for direct dispatch): any one asserting
+owner satisfies it, while distinct table members remain independently required.
+A contract for `spawnSync` cannot cover an unmatched `execSync` or an unowned
+`execFileSync` in the same group.
 Use a literal key or a const binding initialized to one
 when the loop always selects the same entry. A direct assertion elsewhere in
 the producer cannot cover a missing member. Add an assertion-bearing call to

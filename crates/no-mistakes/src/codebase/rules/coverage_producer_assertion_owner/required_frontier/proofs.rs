@@ -13,9 +13,14 @@ struct Proof {
     verdict: Verdict,
 }
 
+struct Obligation {
+    members: Vec<usize>,
+}
+
 #[derive(Default)]
 pub(super) struct MemberProofs {
     entries: Vec<Proof>,
+    obligations: Vec<Obligation>,
     pub(super) current: usize,
 }
 
@@ -38,7 +43,14 @@ impl MemberProofs {
     }
 
     pub(super) fn require(&mut self, proof: usize) {
-        self.entries[proof].callers.push(self.current);
+        self.require_any(vec![proof]);
+    }
+
+    pub(super) fn require_any(&mut self, members: Vec<usize>) {
+        for &proof in &members {
+            self.entries[proof].callers.push(self.current);
+        }
+        self.obligations.push(Obligation { members });
     }
 
     pub(super) fn record(&mut self, outcome: &Outcome) {
@@ -87,10 +99,20 @@ impl MemberProofs {
             self.entries[id].callers = callers;
         }
         outcome.assertion = self.entries[0].verdict == Verdict::Proven;
-        for proof in self.entries.into_iter().skip(1) {
-            match proof.verdict {
+        for obligation in self.obligations {
+            let verdict = obligation
+                .members
+                .iter()
+                .map(|&id| self.entries[id].verdict)
+                .max()
+                .expect("nonempty obligation");
+            match verdict {
                 Verdict::Missing => {
-                    outcome.missing_members.extend(proof.member);
+                    for id in obligation.members {
+                        outcome
+                            .missing_members
+                            .extend(self.entries[id].member.clone());
+                    }
                 }
                 Verdict::Unresolved => outcome.unresolved_members = true,
                 Verdict::Proven => {}

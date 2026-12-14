@@ -84,8 +84,12 @@ impl<'a> Frontier<'a> {
         (node_out, walk_out): (&mut Outcome, &mut Outcome),
     ) {
         let limits = (cx.options.max_depth.unwrap_or(64), cx.options.max_nodes.unwrap_or(10000));
-        let (mut ordinary, mut members, mut reachable) =
-            (targets.ordinary, targets.required, targets.scoped);
+        let (mut ordinary, mut members, groups, mut reachable) = (
+            targets.ordinary,
+            targets.required,
+            targets.required_groups,
+            targets.scoped,
+        );
         reachable.extend(
             cx.graph
                 .dependencies_of_node(node)
@@ -112,6 +116,12 @@ impl<'a> Frontier<'a> {
                     (node_out, walk_out),
                 );
             }
+        }
+        for group in groups {
+            if let Some(trace) = trace.as_deref_mut() {
+                trace.record_required(node_id);
+            }
+            required.enqueue_group(group, depth + 1, node, limits, budget, node_out);
         }
     }
 

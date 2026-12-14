@@ -194,6 +194,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "run",
+              "detail": "runner table member target is unknown",
+              "file": "jobs-duplicate-contracts.mts",
+              "kind": "unresolved-dispatch",
+              "line": 17,
+              "sourceLine": "function runInnerExternal(run: (command: string) => unknown) { run('inner') }"
+            }
+          ],
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 179,
+          "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts.mts:17 callee `run` (runner table member target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#localAssertAndUnresolvedTableAlternative",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function localAssertAndUnresolvedTableAlternative() {",
+          "target": "localAssertAndUnresolvedTableAlternative"
+        },
+        {
+          "causes": [
+            {
               "detail": "jobs-duplicate-contracts.mts#generatorOwner",
               "file": "jobs-duplicate-contracts.mts",
               "kind": "unmodeled-generator"
@@ -296,6 +314,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function distinctMemberWithNestedMissingTable(key: keyof typeof spawnAndExecFile) {",
           "target": "distinctMemberWithNestedMissingTable"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 174,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#localAssertAndMissingTableAlternative",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function localAssertAndMissingTableAlternative() {",
+          "target": "localAssertAndMissingTableAlternative"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 185,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#tableCallingLocalAssertWithMissingAlternative",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function tableCallingLocalAssertWithMissingAlternative(key: keyof typeof wrappedLocalAssert) {",
+          "target": "tableCallingLocalAssertWithMissingAlternative"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 191,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#cycleBorrowingInvalidAssertionDirect",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function cycleBorrowingInvalidAssertionDirect() { cycleInvalidDispatch(spawnSync) }",
+          "target": "cycleBorrowingInvalidAssertionDirect"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 192,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#cycleBorrowOwner, jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#cycleBorrowingInvalidAssertionTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function cycleBorrowingInvalidAssertionTable(key: keyof typeof spawnOnly) {",
+          "target": "cycleBorrowingInvalidAssertionTable"
         },
         {
           "file": "jobs-duplicate-contracts.mts",

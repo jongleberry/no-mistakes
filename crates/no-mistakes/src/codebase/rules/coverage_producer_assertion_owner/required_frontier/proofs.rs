@@ -18,6 +18,28 @@ struct Obligation {
     members: Vec<usize>,
 }
 
+impl Obligation {
+    fn verdict(&self, verdicts: &[Verdict]) -> Verdict {
+        self.members.iter().map(|&m| verdicts[m]).max().expect("nonempty obligation")
+    }
+
+    fn table_cap(&self, reach: &[Verdict], table_cap: &[Verdict]) -> Verdict {
+        let ob_v = self.verdict(reach);
+        if self.kind == ObligationKind::RequiredTable {
+            return ob_v;
+        }
+        if ob_v == Verdict::Proven {
+            return Verdict::Proven;
+        }
+        self.members
+            .iter()
+            .filter(|&&m| reach[m] == ob_v)
+            .map(|&m| table_cap[m])
+            .min()
+            .unwrap_or(Verdict::Proven)
+    }
+}
+
 struct Proof {
     member: Option<NodeId>,
     local_assert: Verdict,
@@ -32,23 +54,22 @@ pub(super) struct MemberProofs {
 }
 
 impl MemberProofs {
-    pub(super) fn add(&mut self, member: NodeId) -> usize {
-        if self.entries.is_empty() {
-            self.entries.push(Proof {
-                member: None,
-                local_assert: Verdict::Unresolved,
-                local_table: Verdict::Proven,
-                obligations: Vec::new(),
-            });
-        }
+    fn add_entry(&mut self, member: Option<NodeId>) -> usize {
         let proof = self.entries.len();
         self.entries.push(Proof {
-            member: Some(member),
+            member,
             local_assert: Verdict::Unresolved,
             local_table: Verdict::Proven,
             obligations: Vec::new(),
         });
         proof
+    }
+
+    pub(super) fn add(&mut self, member: NodeId) -> usize {
+        if self.entries.is_empty() {
+            self.add_entry(None);
+        }
+        self.add_entry(Some(member))
     }
 
     pub(super) fn require(&mut self, proof: usize) {
@@ -76,106 +97,85 @@ impl MemberProofs {
         } else {
             Verdict::Missing
         };
-        proof.local_table = if outcome.unresolved_members {
-            Verdict::Unresolved
-        } else {
-            Verdict::Proven
-        };
+        proof.local_table = if outcome.unresolved_members { Verdict::Unresolved } else { Verdict::Proven };
     }
 
     pub(super) fn finish(self, outcome: &mut Outcome) {
         if self.entries.is_empty() {
             return;
         }
-        let (asserted, valid) = self.solve_verdicts();
+        let valid = self.solve_verdicts();
         outcome.assertion = valid[0] == Verdict::Proven;
-        self.collect_failures(&asserted, &valid, outcome);
+        self.collect_failures(&valid, outcome);
     }
 
-    fn solve_verdicts(&self) -> (Vec<Verdict>, Vec<Verdict>) {
-        let mut asserted: Vec<_> = self.entries.iter().map(|entry| entry.local_assert).collect();
-        // Phase 1: least fixed point for assertion reachability (cycles alone prove nothing).
+    fn solve_verdicts(&self) -> Vec<Verdict> {
+        let mut table_cap = vec![Verdict::Proven; self.entries.len()];
+        loop {
+            let reach = self.solve_reachability(&table_cap);
+            let mut changed = false;
+            for (id, entry) in self.entries.iter().enumerate() {
+                let cap = entry
+                    .obligations
+                    .iter()
+                    .fold(entry.local_table, |cap, ob| cap.min(ob.table_cap(&reach, &table_cap)));
+                if cap < table_cap[id] {
+                    table_cap[id] = cap;
+                    changed = true;
+                }
+            }
+            if !changed {
+                return reach;
+            }
+        }
+    }
+
+    fn solve_reachability(&self, table_cap: &[Verdict]) -> Vec<Verdict> {
+        let mut reach: Vec<_> = self
+            .entries
+            .iter()
+            .zip(table_cap)
+            .map(|(entry, &cap)| entry.local_assert.min(cap))
+            .collect();
+        // Recompute least fixed point from surviving local assertions so cycles
+        // cannot retain evidence borrowed from a pruned invalid owner.
         loop {
             let mut changed = false;
             for (id, entry) in self.entries.iter().enumerate() {
                 let next = entry
                     .obligations
                     .iter()
-                    .flat_map(|ob| ob.members.iter().map(|&member| asserted[member]))
-                    .fold(asserted[id], Verdict::max);
-                if next > asserted[id] {
-                    asserted[id] = next;
+                    .flat_map(|ob| ob.members.iter().map(|&member| reach[member]))
+                    .fold(reach[id], Verdict::max)
+                    .min(table_cap[id]);
+                if next > reach[id] {
+                    reach[id] = next;
                     changed = true;
                 }
             }
             if !changed {
-                break;
+                return reach;
             }
         }
-        // Phase 2: greatest fixed point enforcing required tables without letting
-        // a failing alternative override a sibling owner that proves the obligation.
-        let mut valid = asserted.clone();
-        loop {
-            let mut changed = false;
-            for (id, entry) in self.entries.iter().enumerate() {
-                let mut assert_v = entry.local_assert;
-                let mut table_v = entry.local_table;
-                for ob in &entry.obligations {
-                    let ob_v = ob
-                        .members
-                        .iter()
-                        .map(|&member| valid[member])
-                        .max()
-                        .expect("nonempty obligation");
-                    assert_v = assert_v.max(ob_v);
-                    if ob.kind == ObligationKind::RequiredTable {
-                        table_v = table_v.min(ob_v);
-                    }
-                }
-                let next = valid[id].min(assert_v.min(table_v));
-                if next < valid[id] {
-                    valid[id] = next;
-                    changed = true;
-                }
-            }
-            if !changed {
-                break;
-            }
-        }
-        (asserted, valid)
     }
 
-    fn collect_failures(&self, asserted: &[Verdict], valid: &[Verdict], outcome: &mut Outcome) {
+    fn collect_failures(&self, valid: &[Verdict], outcome: &mut Outcome) {
         let mut visited = vec![false; self.entries.len()];
         let mut stack = vec![0usize];
         visited[0] = true;
         while let Some(id) = stack.pop() {
             let entry = &self.entries[id];
-            if entry.local_table == Verdict::Unresolved {
-                outcome.unresolved_members = true;
-            }
+            outcome.unresolved_members |= entry.local_table == Verdict::Unresolved;
             for ob in &entry.obligations {
-                let ob_v = ob
-                    .members
-                    .iter()
-                    .map(|&member| valid[member])
-                    .max()
-                    .expect("nonempty obligation");
+                let ob_v = ob.verdict(valid);
                 if ob_v == Verdict::Proven {
                     continue;
                 }
                 let required = ob.kind == ObligationKind::RequiredTable;
-                if !required && valid[id] == Verdict::Proven {
-                    continue;
-                }
-                if required && ob_v == Verdict::Unresolved {
-                    outcome.unresolved_members = true;
-                }
+                outcome.unresolved_members |= required && ob_v == Verdict::Unresolved;
                 for &member in &ob.members {
-                    if required && ob_v == Verdict::Missing && asserted[member] == Verdict::Missing {
-                        outcome
-                            .missing_members
-                            .extend(self.entries[member].member.clone());
+                    if required && ob_v == Verdict::Missing && !self.has_assertion(member, valid) {
+                        outcome.missing_members.extend(self.entries[member].member.clone());
                     }
                     if (ob_v == Verdict::Missing || valid[member] == Verdict::Unresolved)
                         && !visited[member]
@@ -186,5 +186,14 @@ impl MemberProofs {
                 }
             }
         }
+    }
+
+    fn has_assertion(&self, id: usize, valid: &[Verdict]) -> bool {
+        self.entries[id].local_assert == Verdict::Proven
+            || self.entries[id]
+                .obligations
+                .iter()
+                .flat_map(|ob| ob.members.iter())
+                .any(|&member| valid[member] == Verdict::Proven)
     }
 }

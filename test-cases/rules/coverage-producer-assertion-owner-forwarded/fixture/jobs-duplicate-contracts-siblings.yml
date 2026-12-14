@@ -36,6 +36,13 @@ rules:
         - { file: jobs-duplicate-contracts.mts, symbol: nestedMissingAndUncertainTable }
         - { file: jobs-duplicate-contracts.mts, symbol: distinctMemberWithNestedMissingTable }
         - { file: jobs-duplicate-contracts.mts, symbol: directWithLocalAssertionAndUncertainAlternatives }
+        - { file: jobs-duplicate-contracts.mts, symbol: localAssertAndMissingTableAlternative }
+        - { file: jobs-duplicate-contracts.mts, symbol: localAssertAndUnresolvedTableAlternative }
+        - { file: jobs-duplicate-contracts.mts, symbol: tableCallingLocalAssertWithMissingAlternative }
+        - { file: jobs-duplicate-contracts.mts, symbol: cycleBorrowingInvalidAssertionDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: cycleBorrowingInvalidAssertionTable }
+        - { file: jobs-duplicate-contracts.mts, symbol: cycleRetainingValidAssertionDirect }
+        - { file: jobs-duplicate-contracts.mts, symbol: cycleRetainingValidAssertionTable }
       assertions: [{ module: 'node:assert/strict', export: equal }]
       ownership:
         - producer: { file: jobs-duplicate-contracts.mts, symbol: emptyDispatch }
@@ -122,6 +129,21 @@ rules:
         - producer: { file: jobs-duplicate-contracts.mts, symbol: distinctNestedDispatch }
           via: { module: 'node:child_process', export: execFileSync }
           owner: { file: jobs-duplicate-contracts.mts, symbol: emptyWithMissingTable }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: cycleInvalidDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: assertedWithMissingTable }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: cycleInvalidDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: cycleBorrowOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: cycleValidDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: assertedWithMissingTable }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: cycleValidDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: cycleValidOwner }
+        - producer: { file: jobs-duplicate-contracts.mts, symbol: cycleValidDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts.mts, symbol: contractOwner }
         - producer: { file: jobs-duplicate-contracts.mts, symbol: repeatedDispatch }
           via: { module: 'node:child_process', export: spawnSync }
           owner: { file: jobs-duplicate-contracts.mts, symbol: emptyOwnerA }

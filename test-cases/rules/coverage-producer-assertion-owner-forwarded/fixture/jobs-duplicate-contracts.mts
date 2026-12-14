@@ -170,3 +170,32 @@ export function directWithLocalAssertionAndUncertainAlternatives() {
   equal(1, 1)
   onlyUncertainDispatch(spawnSync)
 }
+
+export function localAssertAndMissingTableAlternative() {
+  equal(1, 1)
+  assertedMissingDispatch(spawnSync)
+}
+
+export function localAssertAndUnresolvedTableAlternative() {
+  equal(1, 1)
+  assertedUnresolvedDispatch(spawnSync)
+}
+
+const wrappedLocalAssert = { one: [localAssertAndMissingTableAlternative] } as const
+export function tableCallingLocalAssertWithMissingAlternative(key: keyof typeof wrappedLocalAssert) {
+  for (const runner of wrappedLocalAssert[key]) runInner(runner)
+}
+
+export function cycleInvalidDispatch(run: (command: string) => unknown) { run('checks') }
+export function cycleBorrowOwner() { cycleInvalidDispatch(spawnSync) }
+export function cycleBorrowingInvalidAssertionDirect() { cycleInvalidDispatch(spawnSync) }
+export function cycleBorrowingInvalidAssertionTable(key: keyof typeof spawnOnly) {
+  for (const runner of spawnOnly[key]) cycleInvalidDispatch(runner)
+}
+
+export function cycleValidDispatch(run: (command: string) => unknown) { run('checks') }
+export function cycleValidOwner() { cycleValidDispatch(spawnSync) }
+export function cycleRetainingValidAssertionDirect() { cycleValidDispatch(spawnSync) }
+export function cycleRetainingValidAssertionTable(key: keyof typeof spawnOnly) {
+  for (const runner of spawnOnly[key]) cycleValidDispatch(runner)
+}

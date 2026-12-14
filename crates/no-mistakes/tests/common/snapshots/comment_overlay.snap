@@ -1,0 +1,30 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "complete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "inventory.sql",
+          "line": 3,
+          "message": "inventory.sql: column:parcels.removed: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "removed text,",
+          "target": "column:parcels.removed"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.parcels.added (comment), inventory.sql:8: migration value [redacted], catalog value null",
+        "PostgreSQL catalog conflict column:public.parcels.changed (comment), inventory.sql:10: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict column:public.parcels.removed (comment), inventory.sql:9: migration value null, catalog value [redacted]"
+      ]
+    }
+  }
+}

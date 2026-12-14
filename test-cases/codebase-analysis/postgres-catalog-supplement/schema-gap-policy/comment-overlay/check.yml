@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [inventory.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]
+      schemaCatalogPath: complete.json
+unanalyzable: error

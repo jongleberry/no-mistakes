@@ -11,6 +11,11 @@ With `unanalyzable: error`, a conditional `COMMENT ON TABLE` or `COMMENT ON COLU
 alone does not require a catalog. Supply type evidence if the column inventory
 or element type is unknown.
 
+If `DROP TABLE IF EXISTS ... CASCADE` reports an unknown target after an
+unresolved table or column comment, include the target's creation in
+`postgresCatalog.sqlInclude` or supply a complete schema catalog. Strict
+checks can now exit 1 because the drop may also remove dependent columns.
+
 The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
 `projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
 connection supplies facts only in categories that replay leaves unknown.

@@ -8,6 +8,9 @@ comment is missing or shorter than `minLength`.
 For `objects: [table]`, a missing `LIKE` source alone leaves the destination
 table comment check usable. For `objects: [column]`, resolve missing columns
 and uncertain column comments. Ordering snapshots cannot prove comment text.
+A complete catalog can supply an uncertain comment or a missing column.
+An explicit SQL comment or removal on a known column survives an inventory
+fill. Refresh stale catalog rows when they disagree with replay.
 
 The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
 `projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live

@@ -1,4 +1,5 @@
 mod bindings;
+mod comments;
 mod defaults;
 mod generated;
 mod type_owner;
@@ -23,6 +24,7 @@ pub(super) fn merge(
     };
     if !relation.coverage.columns.is_proven() {
         baseline.columns.clone_from(&candidate.columns);
+        comments::restore(relation, baseline, context);
         return;
     }
     let proven_columns = baseline

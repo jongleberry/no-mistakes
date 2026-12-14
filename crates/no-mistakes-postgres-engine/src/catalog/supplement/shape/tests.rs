@@ -193,3 +193,49 @@ fn migration_shape_keeps_a_view_binding_after_a_nearer_table_is_created() {
         );
     }
 }
+
+#[test]
+fn complete_inventory_keeps_replayed_comments_in_both_projections() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement")
+        .join("schema-gap-policy/comment-overlay");
+    let observed = std::fs::read_to_string(root.join("complete.json")).unwrap();
+    let schema = Some("public");
+    for file in ["inventory.sql", "types.sql"] {
+        let facts = extract_migration_facts(&std::fs::read_to_string(root.join(file)).unwrap());
+        let state = SchemaState::from_named_files(&[(file, &facts)]);
+        let saved =
+            supplement_from_file(&state, schema, &root, "complete.json", &FsSources).unwrap();
+        let live = supplement_from_value(&state, schema, serde_json::from_str(&observed).unwrap())
+            .unwrap();
+        for input in [&saved, &live] {
+            let shape = migration_shape_projection(&state, schema, Some(input)).unwrap();
+            let sql = input.project(CatalogTreatment::Sql).unwrap();
+            for projection in [&shape, &sql] {
+                let columns = &projection.table("parcels").unwrap().columns;
+                let comments: Vec<_> = columns.iter().map(|c| c.comment.as_deref()).collect();
+                assert_eq!(
+                    comments,
+                    [
+                        Some("new description"),
+                        None,
+                        Some("current description"),
+                        Some("observed description"),
+                        Some("catalog only")
+                    ],
+                    "{file}"
+                );
+            }
+            let db = input.project(CatalogTreatment::Database).unwrap();
+            let columns = &db.table("parcels").unwrap().columns;
+            assert_eq!(columns[0].comment, None);
+            assert_eq!(columns[1].comment.as_deref(), Some("obsolete"));
+            let skipped = input.project(CatalogTreatment::Skip).unwrap();
+            let columns = &skipped.table("parcels").unwrap().columns;
+            assert_eq!(
+                columns.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(),
+                ["observed", "inherited"]
+            );
+        }
+    }
+}

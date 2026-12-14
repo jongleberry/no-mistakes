@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "parcels": {
+      "relationKind": "table",
+      "columns": {
+        "added": { "dataType": "text", "nullable": true, "ordinalPosition": 1 },
+        "removed": { "dataType": "text", "nullable": true, "ordinalPosition": 2, "comment": "obsolete" },
+        "changed": { "dataType": "text", "nullable": true, "ordinalPosition": 3, "comment": "old description" },
+        "observed": { "dataType": "text", "nullable": true, "ordinalPosition": 4, "comment": "observed description" },
+        "inherited": { "dataType": "integer", "nullable": true, "ordinalPosition": 5, "comment": "catalog only" }
+      }
+    }
+  }
+}

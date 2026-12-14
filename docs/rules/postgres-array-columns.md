@@ -9,6 +9,22 @@ scopes and similar protocol fields stay, with a reason on the allow entry.
 A conditional table or column comment cannot change a column type. Strict replay
 can still check arrays when only comment text is uncertain.
 
+**Breaking change for strict checks.** An unconditional comment on a table
+or column can establish that a table outside the selected migrations exists.
+If a later cascade could remove dependent types, replay can no longer prove
+the column inventory. With `unanalyzable: error`, a check that used to exit 0
+can now exit 1 with an `unanalyzable` finding at the drop.
+
+```sql
+CREATE TABLE public.stocks (payload public.items);
+COMMENT ON TABLE public.items IS 'inventory';
+DROP TABLE IF EXISTS public.items CASCADE;
+```
+
+The same uncertainty applies to `COMMENT ON COLUMN public.items.id IS NULL`.
+A drop in an unrelated schema or a drop without `CASCADE` does not create
+this gap.
+
 ## What it catches/requires
 
 The rule reads schema facts replayed from configured migration SQL; when migration evidence is absent or incomplete, a saved catalog or live connection can supply the missing facts.

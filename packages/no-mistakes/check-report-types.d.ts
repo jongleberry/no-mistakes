@@ -85,6 +85,8 @@ export interface CheckReport {
    * Configured rule findings, including Rust source and configuration path checks.
    * postgres-required-comments skips missing or short column comments while
    * a conditional COMMENT leaves their value unknown.
+   * Inventory fills retain proven comments and removals. Strict array checks
+   * can report an unresolved commented table dropped with CASCADE as unanalyzable.
    */
   rules: RuleFinding[];
   integration: IntegrationFinding[];

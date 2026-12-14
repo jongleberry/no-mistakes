@@ -271,6 +271,53 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "removed-column-drop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "z-drop.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: DROP TABLE CASCADE on unknown target. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "DROP TABLE IF EXISTS public.items CASCADE;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "removed-column-other": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "removed-column-restrict": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "repeat": {
     "exitCode": 0,
     "report": {

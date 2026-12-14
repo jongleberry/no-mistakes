@@ -388,6 +388,10 @@ For [`postgres-required-comments`](../rules/postgres-required-comments.md),
 columns whose comments a conditional statement may have changed. Ordering
 catalogs leave that uncertainty in place. The configured `unanalyzable`
 policy still applies to the statement.
+Complete catalogs fill missing columns while retaining replayed comments and
+explicit removals. A table or column comment followed by a cascading drop of
+an unresolved target can now add an `unanalyzable` finding to `rules` under
+strict `postgres-array-columns` checks. The CLI can consequently exit 1.
 
 `check()` and `analyzeProject()` check reports include optional
 `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`) when a

@@ -135,6 +135,12 @@ export, and codebase rules that are enabled in config.
 
 ## PostgreSQL schema supplements
 
+**Breaking change for strict checks.** A comment on an unresolved table
+or one of its columns can establish a possible target for a later
+`DROP TABLE IF EXISTS ... CASCADE`. With `unanalyzable: error`,
+`postgres-array-columns` can now report the drop and exit 1 instead of 0.
+Include the missing DDL or supply a complete schema catalog.
+
 For views, `pg_catalog.varchar(5)` matches `character varying(5)` in a generated
 catalog. A different length still produces a column conflict.
 

@@ -100,6 +100,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "locks.ts",
+          "line": 18,
+          "message": "locks.ts:18: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "function later() { takeLock(id) } /* lock-reason: prevents: duplicate claims; writer: retry */ takeLock(2);",
+          "target": "helper"
+        },
+        {
+          "file": "locks.ts",
           "line": 6,
           "message": "locks.ts:6: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",

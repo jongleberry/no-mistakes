@@ -14,3 +14,10 @@ export const outside = [1].map(id => {
   const nested = () => takeLock(id);
   return nested;
 });
+[1].map(id => {
+  function later() { takeLock(id) } /* lock-reason: prevents: duplicate claims; writer: retry */ takeLock(2);
+  return later;
+});
+// lock-reason: prevents: duplicate claims; writer: retry
+export const wrapped = ((db: number) =>
+  ((id: number) => (takeLock(id))));

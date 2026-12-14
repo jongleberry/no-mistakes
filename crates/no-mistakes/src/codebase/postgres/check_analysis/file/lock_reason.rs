@@ -25,6 +25,7 @@ impl LockReasonSyntax {
             syntax: Self::default(),
             function_scope: None,
             inside_argument: false,
+            argument_expression: false,
         };
         visitor.visit_program(program);
         visitor.syntax.semicolons.sort_unstable();
@@ -43,6 +44,7 @@ struct Collector<'s> {
     syntax: LockReasonSyntax,
     function_scope: Option<u32>,
     inside_argument: bool,
+    argument_expression: bool,
 }
 
 impl Collector<'_> {
@@ -126,9 +128,9 @@ impl<'a> Visit<'a> for Collector<'_> {
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
         // A callback still isolates its own locks, but declarations in its
         // block belong to that block, independent of the surrounding call.
-        let previous = std::mem::take(&mut self.inside_argument);
+        let previous = std::mem::take(&mut self.argument_expression);
         walk::walk_function_body(self, body);
-        self.inside_argument = previous;
+        self.argument_expression = previous;
     }
 
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
@@ -150,7 +152,9 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_arguments(&mut self, arguments: &ArenaVec<'a, Argument<'a>>) {
         let inside_argument = std::mem::replace(&mut self.inside_argument, true);
+        let expression = std::mem::replace(&mut self.argument_expression, true);
         walk::walk_arguments(self, arguments);
+        self.argument_expression = expression;
         self.inside_argument = inside_argument;
     }
 
@@ -166,7 +170,7 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'a>) {
         let mut span = function.span;
-        if !self.inside_argument {
+        if !self.argument_expression {
             span.start = self.leading_comment_start(span.start);
             self.syntax
                 .arrow_parents

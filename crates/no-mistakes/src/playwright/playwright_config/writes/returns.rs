@@ -1,4 +1,3 @@
-use super::imported::unwrap_assignment_pattern;
 use super::imported_exports::{FuncBody, FuncRef};
 use super::targets::Wrapper;
 use super::Writes;
@@ -25,20 +24,31 @@ pub(super) enum ReturnOutcome {
 }
 
 pub(super) fn analyze_returns<'a>(writes: &Writes<'_, 'a>, func: FuncRef<'a>) -> ReturnOutcome {
-    if func.params.rest.is_some() || writes.uses_unbound_arguments(func.span) {
+    if func.params.rest.is_some()
+        || writes.uses_unbound_arguments(func.span)
+        || !writes.active_returns.borrow_mut().insert(func.span)
+    {
         return ReturnOutcome::Unknown;
     }
+    let outcome = analyze_returns_inner(writes, func);
+    writes.active_returns.borrow_mut().remove(&func.span);
+    outcome
+}
+
+fn analyze_returns_inner<'a>(writes: &Writes<'_, 'a>, func: FuncRef<'a>) -> ReturnOutcome {
     let Some(body) = func.body else {
         return ReturnOutcome::Unknown;
     };
     let mut param_map = BTreeMap::new();
     for (index, item) in func.params.items.iter().enumerate() {
-        map_param_pattern(
-            unwrap_assignment_pattern(&item.pattern),
-            index,
-            &[],
-            &mut param_map,
-        );
+        if item
+            .initializer
+            .as_deref()
+            .is_some_and(|init| !is_primitive(init.get_inner_expression()))
+        {
+            continue;
+        }
+        map_param_pattern(&item.pattern, index, &[], &mut param_map);
     }
     let mut aliases = Vec::new();
     match body {
@@ -69,14 +79,21 @@ fn map_param_pattern(
     path: &[Option<String>],
     map: &mut ParamMap,
 ) {
+    if let BindingPattern::AssignmentPattern(assign) = pattern {
+        if !is_primitive(assign.right.get_inner_expression()) {
+            return;
+        }
+        map_param_pattern(&assign.left, index, path, map);
+        return;
+    }
     if let BindingPattern::ObjectPattern(obj) = pattern {
         for prop in &obj.properties {
             let mut next = path.to_vec();
             next.push(crate::ast::property_key_name(&prop.key).map(|k| k.into_owned()));
-            map_param_pattern(unwrap_assignment_pattern(&prop.value), index, &next, map);
+            map_param_pattern(&prop.value, index, &next, map);
         }
         if let Some(rest) = &obj.rest {
-            map_param_pattern(unwrap_assignment_pattern(&rest.argument), index, path, map);
+            map_param_pattern(&rest.argument, index, path, map);
         }
         return;
     }

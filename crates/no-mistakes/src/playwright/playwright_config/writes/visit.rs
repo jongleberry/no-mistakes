@@ -1,8 +1,8 @@
 use super::{Mutation, SymbolId, Writes};
 use oxc_ast::ast::{
-    AssignmentExpression, BindingPattern, CallExpression, Expression, ForOfStatement,
-    IdentifierReference, MemberExpression, NewExpression, SimpleAssignmentTarget, UnaryExpression,
-    VariableDeclarator,
+    AssignmentExpression, AssignmentPattern, BindingPattern, CallExpression, Expression,
+    ForOfStatement, FormalParameter, IdentifierReference, MemberExpression, NewExpression,
+    SimpleAssignmentTarget, UnaryExpression, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -26,6 +26,22 @@ impl<'a> Visit<'a> for Writes<'_, '_> {
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         self.link_assignment(assignment);
         walk::walk_assignment_expression(self, assignment);
+    }
+
+    fn visit_assignment_pattern(&mut self, pattern: &AssignmentPattern<'a>) {
+        for target in self.roots(&pattern.right) {
+            self.bind_pattern(&pattern.left, target);
+        }
+        walk::walk_assignment_pattern(self, pattern);
+    }
+
+    fn visit_formal_parameter(&mut self, param: &FormalParameter<'a>) {
+        if let Some(init) = &param.initializer {
+            for target in self.roots(init) {
+                self.bind_pattern(&param.pattern, target);
+            }
+        }
+        walk::walk_formal_parameter(self, param);
     }
 
     fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {

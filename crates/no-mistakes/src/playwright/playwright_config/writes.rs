@@ -2,7 +2,8 @@ use oxc_ast::ast::{Expression, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
 use oxc_span::Span;
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod callbacks;
 mod calls;
@@ -97,6 +98,7 @@ pub(super) fn filter_bindings<'a>(
         imports,
         depth: 0,
         confined_span: None,
+        active_returns: RefCell::new(BTreeSet::new()),
     };
     writes.visit_program(program);
     let exported =
@@ -152,4 +154,5 @@ struct Writes<'s, 'a> {
     imports: Option<ImportContext<'s>>,
     depth: usize,
     confined_span: Option<Span>,
+    active_returns: RefCell<BTreeSet<Span>>,
 }

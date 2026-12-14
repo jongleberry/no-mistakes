@@ -6,6 +6,7 @@ use crate::codebase::ts_source::SourceStore;
 use oxc_ast::ast::{BindingPattern, Expression, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::SemanticBuilder;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -139,6 +140,7 @@ impl ImportCheck<'_> {
             }),
             depth: self.depth,
             confined_span: Some(func.span),
+            active_returns: RefCell::new(BTreeSet::new()),
         };
         writes.visit_program(program);
         let returns = analyze_returns(&writes, func);

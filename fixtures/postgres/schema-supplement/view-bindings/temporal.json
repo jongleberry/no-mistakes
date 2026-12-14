@@ -1,6 +1,5 @@
 {
   "coverage": "complete",
-  "currentDatabase": "voucha_tmp_nm1_view_6859",
   "enums": {},
   "extensions": {
     "plpgsql": {

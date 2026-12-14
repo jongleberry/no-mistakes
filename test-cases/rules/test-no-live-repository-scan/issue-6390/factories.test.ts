@@ -370,3 +370,24 @@ globSync("g*/other*/*.txt", { cwd: nestedRoot, followSymlinks: true });
 globSync("g*/l*/*.txt", { cwd: nestedRoot, followSymlinks: true });
 globSync("g*/*.txt", { cwd: nestedRoot, followSymlinks: true });
 globSync("g*/**/*.txt", { cwd: nestedRoot, followSymlinks: true });
+
+await fast("other*/*.txt", { cwd: literalRoot, baseNameMatch: true });
+await fast("other*/*.txt", { cwd: literalRoot, baseNameMatch: true, followSymbolicLinks: false });
+await fast("other*/*.txt", { cwd: literalRoot, baseNameMatch: true, deep: 1 });
+await fast("other*/*.txt", { cwd: literalRoot, baseNameMatch: true, ignore: ["live/**"] });
+await fast("safe/other*/*.txt", { cwd: literalRoot, baseNameMatch: true });
+await globby("other*/*.txt", { cwd: literalRoot, baseNameMatch: true });
+await find("other*/*.txt", { cwd: literalRoot, matchBase: true, follow: true });
+await globby("other*/*.txt", { cwd: literalRoot, gitignore: false });
+await globby("other*/*.txt", { cwd: literalRoot, gitignore: true });
+await globby("other*/*.txt", { cwd: literalRoot, gitignore: true, followSymbolicLinks: false });
+await globby("other*/*.txt", { cwd: literalRoot, gitignore: true, deep: 1 });
+await globby("other*/*.txt", { cwd: literalRoot, gitignore: true, deep: 2 });
+await globby("other*/*.txt", { cwd: literalRoot, gitignore: true, ignore: ["live/**"] });
+await globby("other*/*.txt", { cwd: literalRoot, ignoreFiles: ["**/.ignore"] });
+await globby("other*/*.txt", { cwd: literalRoot, ignoreFiles: "safe/**/.ignore" });
+await globby("other*/*.txt", { cwd: literalRoot, ignoreFiles: "live/.ignore" });
+function scanIgnored(pattern: string) {
+  return globby(pattern, { cwd: literalRoot, gitignore: true });
+}
+await scanIgnored("other*/*.txt");

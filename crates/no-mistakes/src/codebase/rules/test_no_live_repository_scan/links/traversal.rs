@@ -1,6 +1,9 @@
 //! A fixed directory is opened directly. Following links discovered below it
 //! depends on the glob provider, its options and the remaining pattern.
 use super::super::enumerators::node_callback_glob;
+#[path = "fast.rs"]
+mod fast;
+use fast::may_descend;
 #[path = "tiny.rs"]
 mod tiny;
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
@@ -12,6 +15,7 @@ use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnc
 pub(super) struct Traversal<'a> {
     original: Option<&'a ArgumentValue>,
     tiny: Option<tiny::Crawl>,
+    fast: fast::Fast,
     follows: bool,
     basename: bool,
     expands: bool,
@@ -55,6 +59,13 @@ impl<'a> Traversal<'a> {
                             })
                             .map(|(_, _, path)| path);
                         policy.tiny = Some(tiny::Crawl::new(pattern, options, cwd));
+                    }
+                    if specifier != "tinyglobby" {
+                        policy.fast = fast::Fast::new(
+                            options,
+                            specifier == "globby",
+                            enabled("baseNameMatch", false),
+                        );
                     }
                     policy.follows |= enabled("followSymbolicLinks", true);
                     policy.basename |= specifier != "tinyglobby" && enabled("baseNameMatch", false);
@@ -114,6 +125,11 @@ impl<'a> Traversal<'a> {
                 offset.is_some(),
             );
         }
+        if self.fast.discovers(&prefix, destinations) {
+            return true;
+        }
+        let unfiltered = self.fast.bypass && fixed < pattern.len();
+        let base = prefix.len();
         let basename = self.basename
             && (scan.anchor != PathAnchor::Temp || scan.glob_cwd_len.is_some())
             && pattern.len() == 1
@@ -126,7 +142,8 @@ impl<'a> Traversal<'a> {
         if !basename {
             prefix.extend_from_slice(&pattern[..fixed]);
         }
-        let descends = unknown
+        let descends = unfiltered
+            || unknown
             || basename
             || (self.expands && fixed == pattern.len())
             || fixed + 1 < pattern.len()
@@ -136,11 +153,14 @@ impl<'a> Traversal<'a> {
                 || (self.follows
                     && descends
                     && dest.strip_prefix(prefix.as_slice()).is_some_and(|tail| {
-                        basename
-                            || unknown
-                            || scan.dynamic
-                            || scan.inexact_components
-                            || may_descend(&pattern[fixed..], tail, self.expands)
+                        let relative = offset.map(|_| &dest[base..]);
+                        self.fast.allows(tail, relative)
+                            && (unfiltered
+                                || basename
+                                || unknown
+                                || scan.dynamic
+                                || scan.inexact_components
+                                || may_descend(&pattern[fixed..], tail, self.expands))
                     }))
         })
     }
@@ -153,31 +173,4 @@ fn bare_pattern(value: &ArgumentValue, name: &str) -> bool {
         ArgumentValue::Array(values) => values.iter().any(|item| bare_pattern(item, name)),
         _ => true,
     }
-}
-
-// A globstar can consume any number of directories. Only rule out a
-// discovered link when a simple component before it cannot match.
-fn may_descend(pattern: &[String], tail: &[String], expands: bool) -> bool {
-    for (index, name) in tail.iter().enumerate() {
-        let Some(part) = pattern.get(index) else {
-            return expands;
-        };
-        if part == "**" || !part.is_ascii() || !name.is_ascii() || !PathOrigin::is_simple_glob(part)
-        {
-            return true;
-        }
-        if index + 1 == pattern.len() && !expands {
-            return false;
-        }
-        let Ok(glob) = globset::GlobBuilder::new(part)
-            .case_insensitive(true)
-            .build()
-        else {
-            return true;
-        };
-        if !glob.compile_matcher().is_match(name) {
-            return false;
-        }
-    }
-    true
 }

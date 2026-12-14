@@ -75,7 +75,11 @@ stay eligible. A fixed prefix such as `checkout/*.json` opens the link
 directly. A Node lookup of `checkout` alone returns the entry without
 enumerating it. Basename matching can turn `*.json` into a recursive scan
 with `baseNameMatch` in fast-glob or `matchBase` in glob. An explicit
-`./*.json` keeps its directory scope. Tinyglobby can read a matching
+`./*.json` keeps its directory scope in glob. Fast-glob and globby can
+still descend below the fixed base of a wildcard pattern with
+`baseNameMatch` enabled. Globby also searches for `gitignore` or
+`ignoreFiles` inputs separately and can follow links during that search
+even when the result scan disables symlink following. Tinyglobby can read a matching
 directory even when `expandDirectories: false` prevents returning its
 children. Its crawl root can itself be a symlink. Array patterns share
 one crawl root. The depth limit applies from the working directory, and

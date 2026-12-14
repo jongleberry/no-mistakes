@@ -141,7 +141,11 @@ fn classify_arg(
 
 fn type_unshadowed(state: &SchemaState, data_type: &str, known_path: bool) -> bool {
     let scalar = data_type.trim_end_matches("[]");
-    let catalog_name = catalog_name_for_display_type(scalar);
+    let catalog_name = if scalar == r#""char""# {
+        "char"
+    } else {
+        catalog_name_for_display_type(scalar)
+    };
     let qname = SqlQualifiedName {
         schema: None,
         name: catalog_name.to_owned(),

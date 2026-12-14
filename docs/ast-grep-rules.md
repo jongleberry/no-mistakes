@@ -172,9 +172,10 @@ Four narrow rules protect the shared analysis boundary:
   and requires the canonical `SourceStore::read_path` gateway.
   It deliberately does not flag Markdown, YAML, lockfile, or other document
   readers.
-- `no-direct-oxc-parser` blocks new OXC parser construction outside the AST
-  gateway. Its exact file allowlist names only the parser adapter
-  implementations.
+- `no-direct-oxc-parser` blocks new OXC parser construction outside the TS
+  facts crate. Its companion `no-direct-oxc-parser-owner` covers that crate and
+  permits construction only inside the exact parser adapter owner function
+  rather than exempting the whole adapter file.
 - `no-aggregate-standalone-analysis` covers aggregate `check`,
   `analyzeProject`, and impacted-check aggregation paths. It rejects standalone
   discovery, resolver, graph, fact, or extractor calls that bypass prepared

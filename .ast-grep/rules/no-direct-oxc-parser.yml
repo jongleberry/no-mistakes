@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
 #
-# New parsers must enter through the request-scoped AST gateway. The exact
-# allowlist contains only the parser adapter implementations.
+# New parsers must enter through the request-scoped AST gateway. The
+# no-mistakes-ts-facts adapter is covered by no-direct-oxc-parser-owner.
 id: no-direct-oxc-parser
 language: rust
 severity: error
@@ -15,7 +15,6 @@ rule:
     - pattern: oxc_parser::Parser::new($ALLOCATOR, $SOURCE, $SOURCE_TYPE)
 files:
   - "crates/no-mistakes/src/**"
-  - "crates/no-mistakes-ts-facts/src/**"
   - "crates/no-mistakes-ts-analysis/src/**"
   - "crates/no-mistakes-postgres-engine/src/**"
 ignores:
@@ -23,10 +22,6 @@ ignores:
   - "crates/no-mistakes/src/**/*_tests.rs"
   - "crates/no-mistakes/src/**/tests.rs"
   - "crates/no-mistakes/src/**/test_support.rs"
-  - "crates/no-mistakes-ts-facts/src/**/tests/**"
-  - "crates/no-mistakes-ts-facts/src/**/*_tests.rs"
-  - "crates/no-mistakes-ts-facts/src/**/tests.rs"
-  - "crates/no-mistakes-ts-facts/src/**/test_support.rs"
   - "crates/no-mistakes-ts-analysis/src/**/tests/**"
   - "crates/no-mistakes-ts-analysis/src/**/*_tests.rs"
   - "crates/no-mistakes-ts-analysis/src/**/tests.rs"
@@ -35,4 +30,3 @@ ignores:
   - "crates/no-mistakes-postgres-engine/src/**/*_tests.rs"
   - "crates/no-mistakes-postgres-engine/src/**/tests.rs"
   - "crates/no-mistakes-postgres-engine/src/**/test_support.rs"
-  - "crates/no-mistakes-ts-facts/src/ast.rs"

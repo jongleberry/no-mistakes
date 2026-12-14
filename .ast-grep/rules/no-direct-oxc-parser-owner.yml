@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+id: no-direct-oxc-parser-owner
+language: rust
+severity: error
+message: >-
+  Direct OXC Parser construction is permitted only in the canonical TS parser
+  adapter owner. Route other parsing through AnalysisSession/ast so parses and
+  failures participate in one-pass accounting.
+rule:
+  all:
+    - any:
+        - pattern: Parser::new($ALLOCATOR, $SOURCE, $SOURCE_TYPE)
+        - pattern: oxc_parser::Parser::new($ALLOCATOR, $SOURCE, $SOURCE_TYPE)
+    - not:
+        inside:
+          all:
+            - kind: function_item
+            - has:
+                field: name
+                regex: '^parse$'
+            - has:
+                field: parameters
+                regex: '^\(\s*path: &Path,\s*allocator: &''a Allocator,\s*source: &''a str,\s*source_type: SourceType,?\s*\)$'
+          stopBy: end
+files:
+  - "crates/no-mistakes-ts-facts/src/**"
+ignores:
+  - "crates/no-mistakes-ts-facts/src/**/tests/**"
+  - "crates/no-mistakes-ts-facts/src/**/*_tests.rs"
+  - "crates/no-mistakes-ts-facts/src/**/tests.rs"
+  - "crates/no-mistakes-ts-facts/src/**/test_support.rs"

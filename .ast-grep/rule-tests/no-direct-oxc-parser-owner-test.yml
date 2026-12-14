@@ -1,0 +1,36 @@
+id: no-direct-oxc-parser-owner
+valid:
+  - |
+    pub fn parse<'a>(
+        path: &Path,
+        allocator: &'a Allocator,
+        source: &'a str,
+        source_type: SourceType,
+    ) -> ParserReturn<'a> {
+        Parser::new(allocator, source, source_type).parse()
+    }
+  - |
+    fn parse_cached(session: &AnalysisSession, path: &Path, source: &str) {
+        session.with_recovered_program(path, source, |program, source, error| analyze(program));
+    }
+invalid:
+  - |
+    fn parse_helper(allocator: &Allocator, source: &str, source_type: SourceType) {
+        let parsed = Parser::new(allocator, source, source_type).parse();
+    }
+  - |
+    fn parse_helper(allocator: &Allocator, source: &str, source_type: SourceType) {
+        let parsed = oxc_parser::Parser::new(allocator, source, source_type).parse();
+    }
+  - |
+    pub fn parse<'a>(
+        path: &Path,
+        allocator: &'a Allocator,
+    ) -> ParserReturn<'a> {
+        Parser::new(allocator, source, source_type).parse()
+    }
+  - |
+    fn parse_helper(allocator: &Allocator, source: &str, source_type: SourceType) {
+        // fn parse<'a> is not an exemption when mentioned here.
+        let parsed = Parser::new(allocator, source, source_type).parse();
+    }

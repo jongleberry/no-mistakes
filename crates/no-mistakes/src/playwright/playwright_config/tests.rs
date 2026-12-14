@@ -1,4 +1,3 @@
-mod fresh_factory_literals;
 mod load;
 mod parse;
 mod parse_more;

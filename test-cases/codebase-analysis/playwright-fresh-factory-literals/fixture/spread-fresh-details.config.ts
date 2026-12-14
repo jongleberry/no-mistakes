@@ -4,7 +4,7 @@ function buildConfig() {
   return {
     projects: [
       {
-        name: `fresh-${"1"}`,
+        name: `fresh-1`,
         testDir: "fresh",
         retries: !0,
         use: { baseURL: undefined },

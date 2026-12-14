@@ -1,5 +1,34 @@
+use super::super::root_spreads::conditional::is_static_initializer;
+use super::super::ExprMap;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectPropertyKind, UnaryOperator};
+
+pub(super) fn is_safe_console_log(
+    expression: &Expression<'_>,
+    local: &ExprMap<'_>,
+    outer: &ExprMap<'_>,
+    is_shadowed: &dyn Fn(&str) -> bool,
+) -> bool {
+    let Expression::CallExpression(call) = unwrap_ts_wrappers(expression) else {
+        return false;
+    };
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+        return false;
+    };
+    let Expression::Identifier(object) = unwrap_ts_wrappers(&member.object) else {
+        return false;
+    };
+    object.name == "console"
+        && !is_shadowed("console")
+        && matches!(
+            member.property.name.as_str(),
+            "log" | "info" | "warn" | "debug" | "error"
+        )
+        && call.arguments.iter().all(|arg| {
+            arg.as_expression()
+                .is_some_and(|expr| is_static_initializer(expr, local, outer))
+        })
+}
 
 pub(super) fn is_fresh_literal(
     expression: &Expression<'_>,
@@ -9,15 +38,6 @@ pub(super) fn is_fresh_literal(
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {
             expr if is_primitive_literal(expr, is_shadowed) => {}
-            Expression::TemplateLiteral(template) => {
-                if template
-                    .expressions
-                    .iter()
-                    .any(|inner| !is_primitive_literal(unwrap_ts_wrappers(inner), is_shadowed))
-                {
-                    return false;
-                }
-            }
             Expression::UnaryExpression(unary)
                 if matches!(
                     unary.operator,

@@ -107,7 +107,7 @@ fn possible_extension_test(node: Node<'_>, source: &str) -> bool {
             "parameter" | "class" | "static" => return false,
             "modifiers" if type_method(child, source) => return false,
             "->" => result = true,
-            _ if result && clearly_non_void(child, source) => return false,
+            _ if result && clearly_non_void(child, node, source) => return false,
             _ => {}
         }
     }
@@ -123,7 +123,7 @@ fn type_method(node: Node<'_>, source: &str) -> bool {
     })
 }
 
-fn clearly_non_void(ty: Node<'_>, source: &str) -> bool {
+fn clearly_non_void(ty: Node<'_>, method: Node<'_>, source: &str) -> bool {
     match ty.kind() {
         "array_type" | "dictionary_type" | "optional_type" | "!" | "function_type" | "metatype"
         | "existential_type" => true,
@@ -132,29 +132,45 @@ fn clearly_non_void(ty: Node<'_>, source: &str) -> bool {
             let mut elements = ty.children_by_field_name("element", &mut cursor);
             elements.nth(1).is_some()
         }
-        // An arbitrary local name can be a typealias for Void.
-        "user_type" => {
-            let name = &source[ty.byte_range()];
-            name.ends_with(".Type")
-                || matches!(
-                    name.strip_prefix("Swift.").unwrap_or(name),
-                    "String"
-                        | "Character"
-                        | "Bool"
-                        | "Int"
-                        | "UInt"
-                        | "Double"
-                        | "Float"
-                        | "Int8"
-                        | "Int16"
-                        | "Int32"
-                        | "Int64"
-                        | "UInt8"
-                        | "UInt16"
-                        | "UInt32"
-                        | "UInt64"
-                )
-        }
+        // Even Int can alias Void in another file. A literal result proves
+        // this method produces a value without resolving the named type.
+        "user_type" => source[ty.byte_range()].ends_with(".Type") || literal_result(method),
         _ => false,
     }
+}
+
+fn literal_result(method: Node<'_>) -> bool {
+    let Some(body) = method.child_by_field_name("body") else {
+        return false;
+    };
+    let Some(statements) = body.named_child(0).filter(|n| n.kind() == "statements") else {
+        return false;
+    };
+    let Some(expression) = statements
+        .named_child(0)
+        .filter(|_| statements.named_child_count() == 1)
+    else {
+        return false;
+    };
+    let value = if expression.kind() == "control_transfer_statement"
+        && expression
+            .child(0)
+            .is_some_and(|keyword| keyword.kind() == "return")
+    {
+        expression.child_by_field_name("result")
+    } else {
+        Some(expression)
+    };
+    value.is_some_and(|node| {
+        matches!(
+            node.kind(),
+            "line_string_literal"
+                | "multi_line_string_literal"
+                | "integer_literal"
+                | "real_literal"
+                | "boolean_literal"
+                | "array_literal"
+                | "dictionary_literal"
+        )
+    })
 }

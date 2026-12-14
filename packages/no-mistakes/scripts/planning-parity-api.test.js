@@ -171,7 +171,16 @@ test(
   async () => {
     const { testsPlan } = require("../index.js");
     const helpers = ["Factories", "ClassFactory", "Values"];
-    const names = [...helpers, "Annotated", "Qualified", "Unknown", "Parsing", "Mixed"];
+    const names = [
+      ...helpers,
+      "Annotated",
+      "Qualified",
+      "Unknown",
+      "Parsing",
+      "Mixed",
+      "Shadow",
+      "RemoteAlias",
+    ];
     const changedFiles = names.map((name) => `clock/Tests/QuartzChecks/${name}.swift`);
     const plan = await testsPlan({
       root: join(repository, "fixtures/test-plan/native-support-methods"),

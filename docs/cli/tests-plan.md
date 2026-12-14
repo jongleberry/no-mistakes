@@ -9,6 +9,11 @@ unresolved exclusion keeps broader selections in the plan.
 A later spread can replace a Playwright profile and its entire project list.
 An explicit profile after that spread restores a known selection.
 
+A .NET test file can belong to several projects. Editing the file runs every
+owner. When only a referenced library changes, the plan runs the owners that
+depend on that library, including through intermediate projects. Independent
+changes can select different owners of the same file.
+
 Swift plans keep helper files in the dependency paths while marking them as
 support so class filters can skip them. A static factory such as
 `static func testInput() -> String` is a helper. An instance method such as

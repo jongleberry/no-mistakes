@@ -146,7 +146,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
             vitest_setup_fallback, selection,
         ))
     })?;
-    finish_configured_plan(FinalizeInputs {
+    let mut plan = finish_configured_plan(FinalizeInputs {
         framework,
         root,
         config,
@@ -162,5 +162,11 @@ pub(crate) fn generate_configured_plan_with_prepared(
         lockfile_seed_result,
         vitest_setup_fallback,
         selection,
-    })
+    })?;
+    if framework == TestFramework::Dotnet {
+        if let Some(facts) = prepared.dotnet_facts() {
+            dotnet_owners::narrow_linked_targets(root, facts, &mut plan.selected_tests);
+        }
+    }
+    Ok(plan)
 }

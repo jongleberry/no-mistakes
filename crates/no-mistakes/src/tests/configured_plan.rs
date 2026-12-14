@@ -18,6 +18,7 @@ mod coverage_support;
 pub(super) mod dep_triggers;
 mod direct_test_owner;
 mod discovery;
+mod dotnet_owners;
 pub(crate) mod environment;
 mod fallback;
 mod finalize;

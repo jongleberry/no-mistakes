@@ -1,4 +1,4 @@
-fn dotnet_project_scope(
+pub(crate) fn dotnet_project_scope(
     facts: &crate::codebase::dotnet::DotnetFactMap,
     source_project: &Path,
 ) -> std::collections::BTreeSet<PathBuf> {

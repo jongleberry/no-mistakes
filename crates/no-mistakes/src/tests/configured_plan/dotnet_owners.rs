@@ -1,0 +1,65 @@
+use crate::codebase::dependencies::graph::{dotnet_project_scope, EdgeKind};
+use crate::codebase::dotnet::DotnetFactMap;
+use crate::tests::{plan::impact_reason_label, SelectedTest};
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+
+/// A linked source has one graph node even when several projects compile it.
+/// Attribute each dependency edge to the owners whose prepared project scope
+/// supplied it. Direct edits and other reasons still need every owner.
+pub(super) fn narrow_linked_targets(
+    root: &Path,
+    facts: &DotnetFactMap,
+    tests: &mut [SelectedTest],
+) {
+    let mut scopes = HashMap::new();
+    for test in tests.iter_mut().filter(|test| test.targets.len() > 1) {
+        if let Some(indices) = affected_owners(root, facts, test, &mut scopes) {
+            test.targets = indices
+                .into_iter()
+                .map(|i| test.targets[i].clone())
+                .collect();
+        }
+    }
+}
+
+fn affected_owners(
+    root: &Path,
+    facts: &DotnetFactMap,
+    test: &SelectedTest,
+    scopes: &mut HashMap<PathBuf, BTreeSet<PathBuf>>,
+) -> Option<BTreeSet<usize>> {
+    let dependency = impact_reason_label(EdgeKind::DotnetProjectDependency);
+    let mut selected = BTreeSet::new();
+    for reason in &test.reasons {
+        if reason.via != [dependency] {
+            return None;
+        }
+        let changed = crate::config::resolve(root, Path::new(&reason.changed_file));
+        let mut matched = false;
+        for (index, target) in test.targets.iter().enumerate() {
+            let owner = crate::config::resolve(root, Path::new(target.config.as_ref()?));
+            let owner = &facts.projects.get(&owner)?.project_path;
+            let scope = scopes
+                .entry(owner.clone())
+                .or_insert_with_key(|project| dotnet_project_scope(facts, project));
+            if scope.contains(&changed)
+                || scope.iter().any(|project| {
+                    facts
+                        .files_by_project
+                        .get(project)
+                        .is_some_and(|files| files.contains(&changed))
+                })
+            {
+                selected.insert(index);
+                matched = true;
+            }
+        }
+        // An unattributed reason must not lose a runnable target just because
+        // another reason matched a known project.
+        if !matched {
+            return None;
+        }
+    }
+    (!selected.is_empty()).then_some(selected)
+}

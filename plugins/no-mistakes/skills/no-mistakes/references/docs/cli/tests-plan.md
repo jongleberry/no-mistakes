@@ -498,8 +498,10 @@ or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMet
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a
 shared helper selects each compiling test project even when their directories
-are nested. Adding a recognized
-test method never removes a sibling file from discovery. Explicit includes
+are nested. For a linked test selected solely by project dependency edges,
+the plan combines the owners reached by each change. A direct edit or a
+reason that cannot be attributed to a project keeps every discovered owner.
+Adding a recognized test method never removes a sibling file from discovery. Explicit includes
 and exclusions still control the configured scope.
 When MSBuild is unavailable, static discovery applies compile item includes
 and removals in declaration order against visible files. XML escapes are

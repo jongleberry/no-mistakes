@@ -376,8 +376,8 @@ fn mixed_framework_discovery_and_project_edges_share_attribute_lookup() {
 fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
     let root =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/project-membership");
-    let plan = |path: &str, fallback: &str| {
-        let output = run(&[
+    let plan = |paths: &[&str], fallback: &str| {
+        let mut args = vec![
             "tests",
             "plan",
             "dotnet",
@@ -385,11 +385,13 @@ fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
             root.to_str().unwrap(),
             "--format",
             "json",
-            "--changed-file",
-            path,
             "--global-config-fallback",
             fallback,
-        ]);
+        ];
+        for path in paths {
+            args.extend(["--changed-file", *path]);
+        }
+        let output = run(&args);
         assert!(
             output.status.success(),
             "{}",
@@ -397,11 +399,26 @@ fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
         );
         serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
     };
+    let owners = |report: &serde_json::Value| {
+        let shared = report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["test_file"] == "first/First.cs")
+            .unwrap();
+        shared["targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|target| target["config"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
     for fallback in ["true", "false"] {
-        let report = plan("core/Core.cs", fallback);
+        let report = plan(&["core/Core.cs"], fallback);
+        assert_eq!(owners(&report), ["last/Last.csproj"], "{report}");
         assert_eq!(report["fallback_triggered"], false);
         let selected = report["selected_tests"].as_array().unwrap();
-        assert_eq!(selected.len(), 2, "{report}");
+        assert_eq!(selected.len(), 3, "{report}");
         for path in ["unit/Unit.cs", "integration/Integration.cs"] {
             assert!(
                 selected.iter().any(|entry| entry["test_file"] == path),
@@ -409,13 +426,25 @@ fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
             );
         }
     }
-    let report = plan("first/Helper.cs", "false");
+    for paths in [
+        &["first/First.cs"][..],
+        &["core/Core.cs", "first/First.cs"],
+        &["core/Core.cs", "first/Assembly.cs"],
+    ] {
+        let report = plan(paths, "false");
+        assert_eq!(
+            owners(&report),
+            ["first/First.csproj", "last/Last.csproj"],
+            "{report}"
+        );
+    }
+    let report = plan(&["first/Helper.cs"], "false");
     let selected = report["selected_tests"].as_array().unwrap();
     assert_eq!(selected.len(), 1, "{report}");
     assert_eq!(selected[0]["test_file"], "first/Helper.cs");
     assert_eq!(selected[0]["kind"], "support");
 
-    let report = plan("first/ParentOnly.cs", "false");
+    let report = plan(&["first/ParentOnly.cs"], "false");
     let targets = report["selected_tests"][0]["targets"].as_array().unwrap();
     assert_eq!(targets.len(), 1, "{report}");
     assert_eq!(targets[0]["config"], "Parent.csproj");

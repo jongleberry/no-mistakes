@@ -1,3 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup><Compile Include="../first/First.cs" Link="First.cs" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../service/Service.csproj" /></ItemGroup>
 </Project>

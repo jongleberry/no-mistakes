@@ -98,7 +98,7 @@ fn matching_view_definitions_keep_proven_types_and_report_catalog_drift() {
 }
 
 #[test]
-fn projectable_view_definition_conflict_rejects_stale_column_evidence() {
+fn projectable_view_definition_conflict_keeps_column_evidence() {
     let result = load("view-reconciliation.sql", "view-reconciliation.json");
     let conflict = result
         .conflicts
@@ -130,7 +130,7 @@ fn projectable_view_definition_conflict_rejects_stale_column_evidence() {
 }
 
 #[test]
-fn shadowed_cte_view_definition_conflict_rejects_column_evidence() {
+fn shadowed_cte_view_definition_conflict_keeps_column_evidence() {
     let result = load("view-reconciliation.sql", "view-reconciliation.json");
     let conflict = result
         .conflicts

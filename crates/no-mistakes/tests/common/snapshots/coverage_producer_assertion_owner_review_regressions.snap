@@ -62,6 +62,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "conditional": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "conditional-caller.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "function invoke(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "conditional-caller.mts",
+          "line": 5,
+          "message": "unanalyzable coverage producer: unresolved dispatch at conditional-caller.mts:3 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: conditional-caller.mts#namespaceConditional",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function namespaceConditional() {",
+          "target": "namespaceConditional"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "directNumeric": {
     "exitCode": 0,
     "report": {

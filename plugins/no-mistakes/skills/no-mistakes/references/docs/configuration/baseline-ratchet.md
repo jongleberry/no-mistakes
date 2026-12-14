@@ -176,23 +176,15 @@ For advisory findings about unused rule options, refresh uses the application
 that owned the allowance. Rule selectors preserve unverified disable-directive
 allowances during a partial check.
 
-An incomplete rule can also leave a directive unverified. To see why its
-allowance survives a refresh, use a copy of `fixtures/check/partial-vitest-parity`
-and run the commands from that copy. Use `baseline.yml` for the default
-`reportUnusedDisableDirectives: advise` policy.
-
-1. Save the original `vitest.config.ts`, then replace it with `known-config.txt`.
-   The root and project agree on `fileParallelism`, so the next-line directive
-   in `project.ts` suppresses nothing. Run
-   `no-mistakes check --config baseline.yml --write-baseline` to record one
-   `advisory:unused-disable-directive` allowance.
-2. Restore the original `vitest.config.ts` and run
-   `no-mistakes check --config baseline.yml --format json`. The root now reads
-   `process.env.PARALLEL`, so the rule cannot compare the two settings. The
-   root file directive hides the diagnostic. The audit defers judgment on
-   `project.ts`, leaving `baselineRatchet.stale` empty.
-3. Repeat the write command. It preserves the allowance and leaves
-   `baseline.json` byte-for-byte unchanged.
+An incomplete rule can also leave a directive unverified. For example, a
+Vitest root and project can statically agree on `fileParallelism`; a
+next-line directive that suppresses nothing then records an
+`advisory:unused-disable-directive` allowance. If the root later reads
+`process.env.PARALLEL`, the audit cannot compare the two settings. When a
+file-level directive hides that diagnostic, refresh defers judgment on the
+project directive instead of marking its allowance stale. Repeating
+`no-mistakes check --write-baseline` preserves the allowance and leaves the
+baseline byte-for-byte unchanged.
 
 A rule application with `severity: advisory` can produce a new gate failure
 through its ordinary advisory finding. Fix the finding as you would the same

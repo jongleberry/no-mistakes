@@ -1094,11 +1094,15 @@ no new entrypoint. Type its options with `TestNoLiveRepositoryScanOptions`
 (including `runtimeAssets` entries, `TestNoLiveRepositoryScanRuntimeAsset`,
 and opt-in `analyzers` entries, `TestNoLiveRepositoryScanAnalyzer`),
 exported from `no-mistakes`. For glob scans, `fixtureDirs` matches only proven
-components before the first wildcard. Glob working directories can append fixed children to owned roots.
-Static data imports preserve caller ownership for sibling scans.
-Glob patterns include directory syntax below the analysis root at the definition site. Literal working directories do not.
-Glob helpers accept native `join` and `resolve` on an owned parameter with known relative suffixes, including constant children, result aliases and options properties.
-Node glob helpers without options can
+components before the first wildcard. Static data imports preserve caller
+ownership for sibling scans.
+
+Glob working directories can append fixed children to owned roots. Glob
+patterns include directory syntax below the analysis root at the definition
+site. Literal working directories do not. Glob helpers accept native `join`
+and `resolve` on an owned parameter with known relative suffixes, including
+constant children, result aliases and options properties. Node glob helpers
+without options can
 also accept relative fixture patterns supplied as literals or native joins
 of literals by all known callers. A read passes when its scan base is independent
 of the process working directory and resolves within a declared runtime asset

@@ -70,9 +70,6 @@ impl SharedCheckContext {
             .chain(&self.graph_files)
             .chain(&self.supplemental_call_site_files);
         facts.register_fact_panics(&session, all_files);
-        if let Some(prepared) = &self.prepared.playwright {
-            prepared.record_check_failures(&session);
-        }
         let runner_config_deadlines = include_runner_config_deadlines
             .then(|| {
                 self.plan

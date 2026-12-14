@@ -30,18 +30,17 @@ pub(super) fn bind_pattern<'a>(
         });
         return;
     }
-    let mut names = Vec::new();
-    collect_names(pattern, &mut names);
-    for name in names {
+    // Sibling bindings share a visibility boundary, but writes target one identifier.
+    for id in pattern.get_binding_identifiers() {
         collector.bindings.insert(super::ObjectBinding {
-            name,
+            name: id.name.as_str(),
             scope_start: scope.start,
             scope_end: scope.end,
             scope_depth: scope.depth,
             bare_var,
             exported_at: None,
             visible_from,
-            resolve_at: visible_from,
+            resolve_at: id.span.start,
             binding_span: None,
             init: None,
             destructuring: init.map(|expr| (pattern, expr)),

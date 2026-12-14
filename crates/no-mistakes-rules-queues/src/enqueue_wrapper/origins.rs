@@ -12,6 +12,7 @@ pub(super) struct Origins {
     pub imports: FxHashSet<String>,
     pub unknown: bool,
     pub follow_destructured_token: bool,
+    pub parameter_scope: Option<u32>,
 }
 
 impl Origins {
@@ -30,6 +31,7 @@ impl Origins {
                 }
             }
             let Some(init) = binding.init else {
+                self.parameter_scope = Some(binding.scope_start);
                 self.unknown = true;
                 return None;
             };

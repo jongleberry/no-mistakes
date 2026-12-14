@@ -43,3 +43,31 @@ createWorker("wrapper-unit", (job: { name: string; id?: string }) => {
   const { id } = job;
   send({}, { deduplication: id });
 });
+
+createWorker("wrapper-unit", ({ id, data }: { id: string; data: object }) => {
+  const send = makeEnqueue(
+    { name: "aliased" },
+    { attempts: 2, removeOnComplete: true, priority: 3 },
+  );
+  Object.assign(data, { processed: true });
+  send({}, { deduplication: id });
+});
+
+createWorker("wrapper-unit", ({ id }: { id: string }) => {
+  const send = makeEnqueue(
+    { name: "aliased" },
+    { attempts: 2, removeOnComplete: true, priority: 3 },
+  );
+  id = "replacement";
+  send({}, { deduplication: id });
+});
+
+createWorker("wrapper-unit", (job: { id: string; data: object }) => {
+  const send = makeEnqueue(
+    { name: "aliased" },
+    { attempts: 2, removeOnComplete: true, priority: 3 },
+  );
+  const { id, data } = job;
+  Object.assign(data, { processed: true });
+  send({}, { deduplication: id });
+});

@@ -153,7 +153,7 @@ fn returned_wrapper_requires_an_unmodified_processor_token() {
         })
         .map(|finding| finding.line)
         .collect();
-    assert_eq!(lines, [13, 15, 44]);
+    assert_eq!(lines, [13, 15, 44, 53, 72]);
 }
 
 #[test]

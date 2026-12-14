@@ -51,7 +51,7 @@ impl Mutations {
             ..Origins::default()
         };
         origins.follow(expr, bindings, 0);
-        origins.locals.contains(&processor)
+        origins.parameter_scope == Some(processor)
             && self.unmodified(&origins)
             && !origins.locals.iter().any(|&at| bindings.is_mutated(at))
     }

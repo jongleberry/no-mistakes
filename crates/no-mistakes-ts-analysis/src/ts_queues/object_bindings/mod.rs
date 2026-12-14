@@ -98,10 +98,10 @@ impl<'a> Collector<'a> {
     }
 
     fn mask(&mut self, name: &'a str, visible_from: u32) {
-        self.mask_in_scope(name, *self.current(), visible_from);
+        self.mask_in_scope(name, *self.current(), visible_from, visible_from);
     }
 
-    fn mask_in_scope(&mut self, name: &'a str, scope: Scope, visible_from: u32) {
+    fn mask_in_scope(&mut self, name: &'a str, scope: Scope, visible_from: u32, resolve_at: u32) {
         self.bindings.insert(ObjectBinding {
             name,
             scope_start: scope.start,
@@ -110,7 +110,7 @@ impl<'a> Collector<'a> {
             bare_var: false,
             exported_at: None,
             visible_from,
-            resolve_at: visible_from,
+            resolve_at,
             binding_span: None,
             init: None,
             destructuring: None,
@@ -119,7 +119,10 @@ impl<'a> Collector<'a> {
 
     fn mask_pattern(&mut self, pattern: &BindingPattern<'a>, visible_from: u32) {
         match pattern {
-            BindingPattern::BindingIdentifier(id) => self.mask(id.name.as_str(), visible_from),
+            BindingPattern::BindingIdentifier(id) => {
+                let scope = *self.current();
+                self.mask_in_scope(id.name.as_str(), scope, visible_from, id.span.start);
+            }
             BindingPattern::ObjectPattern(object) => {
                 for property in &object.properties {
                     self.mask_pattern(&property.value, visible_from);
@@ -156,7 +159,7 @@ impl<'a> Collector<'a> {
             visit::collect_names(&declarator.id, &mut names);
         }
         for name in names {
-            self.mask_in_scope(name, scope, body_start);
+            self.mask_in_scope(name, scope, body_start, body_start);
         }
     }
 

@@ -4,7 +4,7 @@ use super::{blocks::Block, unquoted_word, Scope, StepState, Token, TokenWithSpan
 pub(super) struct SkipTarget {
     pub(super) until_depth: usize,
     target_depth: usize,
-    origin_depth: usize,
+    pub(super) origin_depth: usize,
     is_continue: bool,
 }
 
@@ -108,7 +108,11 @@ impl Scope {
                 .iter()
                 .all(|block| block.kind == "BEGIN")
         {
-            let origin_depth = self.blocks.len();
+            let origin_depth = self
+                .blocks
+                .iter()
+                .rposition(|block| block.kind == "BEGIN" && block.has_executable)
+                .map_or(0, |pos| pos + 1);
             // An earlier conditional jump to a deeper block can resume first.
             self.skipped_until = self
                 .jump_targets

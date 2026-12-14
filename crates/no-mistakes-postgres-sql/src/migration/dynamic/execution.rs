@@ -106,6 +106,7 @@ impl Scope {
                 if let Some(is_commit) =
                     crate::migration::table_events::is_do_transaction_command(&code[at..])
                 {
+                    self.mark_begin_executable();
                     if is_commit {
                         self.mark_loop_commit();
                     }
@@ -113,8 +114,17 @@ impl Scope {
                     break;
                 }
             }
-            if self.stop_at_transfer(&code[at..], skipped) || starts_sql(token) {
+            if self.stop_at_transfer(&code[at..], skipped) {
                 break;
+            }
+            if starts_sql(token) {
+                if !skipped {
+                    self.mark_begin_executable();
+                }
+                break;
+            }
+            if !skipped && !non_executable_token(token, state.pending_loop) {
+                self.mark_begin_executable();
             }
             let (next_at, stop) = self.step_block_token(code, at, statement, &mut state);
             if stop {
@@ -165,4 +175,19 @@ impl Scope {
 
 fn unquoted_word(token: &TokenWithSpan, expected: &str) -> bool {
     matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
+}
+
+fn non_executable_token(token: &TokenWithSpan, pending_loop: bool) -> bool {
+    [
+        "BEGIN",
+        "DECLARE",
+        "END",
+        "ELSE",
+        "EXCEPTION",
+        "WHEN",
+        "NULL",
+    ]
+    .into_iter()
+    .any(|word| unquoted_word(token, word))
+        || (pending_loop && unquoted_word(token, "LOOP"))
 }

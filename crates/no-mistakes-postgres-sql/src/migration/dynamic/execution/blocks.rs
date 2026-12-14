@@ -21,6 +21,7 @@ pub(super) struct Block {
     pub(super) statement: usize,
     pub(super) has_commit: bool,
     pub(super) has_continue_after_commit: bool,
+    pub(super) has_executable: bool,
 }
 
 impl Scope {
@@ -35,7 +36,16 @@ impl Scope {
             statement,
             has_commit: false,
             has_continue_after_commit: false,
+            has_executable: false,
         });
+    }
+
+    pub(super) fn mark_begin_executable(&mut self) {
+        for block in &mut self.blocks {
+            if block.kind == "BEGIN" {
+                block.has_executable = true;
+            }
+        }
     }
 
     pub(super) fn mark_loop_commit(&mut self) {
@@ -67,11 +77,12 @@ impl Scope {
             self.returned_at = None;
             *branch_stopped = false;
         }
-        if self
-            .skipped_until
-            .is_some_and(|skip| position < skip.until_depth)
-        {
-            self.skipped_until = None;
+        if let Some(skip) = &mut self.skipped_until {
+            if position < skip.until_depth {
+                self.skipped_until = None;
+            } else {
+                skip.origin_depth = skip.origin_depth.min(position);
+            }
         }
         if self
             .jump_targets

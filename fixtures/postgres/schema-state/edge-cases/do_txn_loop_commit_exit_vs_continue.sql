@@ -59,3 +59,48 @@ BEGIN
   ROLLBACK;
 END;
 $$;
+
+DO $$
+BEGIN
+  LOOP
+    COMMIT;
+    CREATE TABLE public.p_sibling_handler_after_exit PARTITION OF public.exit_only_parent
+      FOR VALUES FROM (100) TO (200);
+    BEGIN
+      PERFORM 1;
+      EXIT;
+    END;
+    BEGIN
+      IF current_setting('app.retry', true) = 'yes' THEN
+        RAISE EXCEPTION 'retry';
+      END IF;
+    EXCEPTION WHEN raise_exception THEN
+      NULL;
+    END;
+  END LOOP;
+  ROLLBACK;
+END;
+$$;
+
+CREATE TABLE public.handler_parent (id integer) PARTITION BY RANGE (id);
+
+DO $$
+BEGIN
+  <<done_unreachable>>
+  BEGIN
+    EXIT done_unreachable;
+  EXCEPTION WHEN raise_exception THEN
+    CREATE TABLE public.p_handler_unreachable PARTITION OF public.handler_parent
+      FOR VALUES FROM (0) TO (100);
+  END done_unreachable;
+
+  <<done_reachable>>
+  BEGIN
+    PERFORM 1 / 0;
+    EXIT done_reachable;
+  EXCEPTION WHEN raise_exception THEN
+    CREATE TABLE public.p_handler_reachable PARTITION OF public.handler_parent
+      FOR VALUES FROM (100) TO (200);
+  END done_reachable;
+END;
+$$;

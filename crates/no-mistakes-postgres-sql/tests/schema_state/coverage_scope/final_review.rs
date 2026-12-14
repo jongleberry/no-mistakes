@@ -196,6 +196,16 @@ fn loop_exit_drops_post_commit_partitions_on_rollback_while_continue_preserves_t
         state.relation("public", "p_exit").is_none(),
         "p_exit created after COMMIT before unconditional EXIT must drop on ROLLBACK"
     );
+    assert!(
+        state
+            .relation("public", "p_sibling_handler_after_exit")
+            .is_none(),
+        "sibling EXCEPTION handler at same stack depth must not revive exited loop"
+    );
+    assert!(
+        state.relation("public", "p_handler_unreachable").is_none(),
+        "EXCEPTION handler after immediate unconditional EXIT must stay unreachable"
+    );
     let parent = state
         .relation("public", "exit_only_parent")
         .expect("exit_only_parent must exist");
@@ -206,6 +216,7 @@ fn loop_exit_drops_post_commit_partitions_on_rollback_while_continue_preserves_t
         "p_continue",
         "p_cond_continue_exit",
         "p_exception_bypass_exit",
+        "p_handler_reachable",
     ] {
         let part = state
             .relation("public", surviving)

@@ -226,3 +226,38 @@ fn loop_exit_drops_post_commit_partitions_on_rollback_while_continue_preserves_t
         assert!(part.may_be_absent(), "{surviving} should be may_be_absent");
     }
 }
+
+#[test]
+fn possibly_rolled_back_cascade_drop_invalidates_referencing_fk_while_retaining_it() {
+    let state = replay("do_txn_possible_cascade_drop_fk.sql");
+    let p = state
+        .relation("public", "p")
+        .expect("p must remain present");
+    assert!(p.may_be_absent());
+
+    let c = state
+        .relation("public", "c")
+        .expect("c must remain present");
+    assert!(!c.coverage.constraints.is_proven());
+    assert!(!c.coverage.non_primary_constraints_proven());
+    assert_eq!(c.foreign_keys.len(), 1);
+    assert!(c.coverage.columns.is_proven());
+
+    let c_restrict = state
+        .relation("public", "c_restrict")
+        .expect("c_restrict must remain present");
+    assert!(c_restrict.coverage.constraints.is_proven());
+    assert_eq!(c_restrict.foreign_keys.len(), 1);
+
+    let unrelated = state
+        .relation("public", "unrelated")
+        .expect("unrelated must remain present");
+    assert!(unrelated.coverage.constraints.is_proven());
+
+    let unknown_state = replay("do_txn_possible_cascade_drop_unknown.sql");
+    let c_ext = unknown_state
+        .relation("public", "c_ext")
+        .expect("c_ext must remain present");
+    assert!(!c_ext.coverage.constraints.is_proven());
+    assert_eq!(c_ext.foreign_keys.len(), 1);
+}

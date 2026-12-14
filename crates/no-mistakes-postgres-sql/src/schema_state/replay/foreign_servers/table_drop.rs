@@ -1,4 +1,4 @@
-use super::super::{apply_table, auxiliary, resolve, SchemaProvenance, SchemaState};
+use super::super::{apply_table, auxiliary, dependencies, resolve, SchemaProvenance, SchemaState};
 use crate::schema_state::{
     ForeignServerUncertainty, SchemaCoverageCategory as Cat, SchemaRelation, SchemaRelationKind,
     SqlQualifiedName,
@@ -8,11 +8,15 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(in crate::schema_state::replay) fn mark_possible_table_drop(
     state: &mut SchemaState,
     table: &SqlQualifiedName,
+    if_exists: bool,
     cascade: bool,
     foreign: bool,
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
+        if !foreign && cascade {
+            mark_possible_unknown_cascade(state, table, if_exists, provenance);
+        }
         return;
     };
     if foreign != (state.relations[&key].kind == SchemaRelationKind::ForeignTable) {
@@ -45,9 +49,40 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
             .filter_map(|key| state.relations[key].rename_peer().cloned())
             .collect();
         possible.extend(peers);
+        for target in &possible {
+            dependencies::invalidate_referencing_constraints(
+                state,
+                Some(target.clone()),
+                reason,
+                provenance,
+            );
+        }
+        let possible_set: BTreeSet<_> = possible.iter().cloned().collect();
+        dependencies::invalidate_possible_relation_dependencies(state, &possible_set, provenance);
         auxiliary::invalidate_possible_relation_removals(
             state, &possible, true, reason, provenance,
         );
+    }
+}
+
+fn mark_possible_unknown_cascade(
+    state: &mut SchemaState,
+    table: &SqlQualifiedName,
+    if_exists: bool,
+    provenance: &SchemaProvenance,
+) {
+    let target_may_exist = (state.has_relation_opacity()
+        && !apply_table::is_proven_absent(state, table))
+        || resolve::may_drop_commented_table(state, table);
+    if !if_exists || target_may_exist {
+        resolve::apply_opaque(
+            state,
+            None,
+            &Cat::ALL,
+            "conditional DROP TABLE CASCADE on unknown target",
+            provenance,
+        );
+        auxiliary::invalidate_view_candidates(state, table, provenance);
     }
 }
 

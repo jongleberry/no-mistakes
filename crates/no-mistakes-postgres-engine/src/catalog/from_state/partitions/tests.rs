@@ -401,3 +401,21 @@ fn do_transaction_boundaries_withhold_sole_default_exemption() {
         );
     }
 }
+
+#[test]
+fn possibly_rolled_back_cascade_drop_omits_referencing_fk_from_snapshot() {
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/do_txn_possible_cascade_drop_fk.sql"
+    )));
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let snapshot = super::super::snapshot_from_state(&state, Some("public"));
+    assert!(
+        snapshot.tables["c"].foreign_keys.is_empty(),
+        "conditional DROP TABLE CASCADE must withhold referencing FK from proven catalog snapshot"
+    );
+    assert!(
+        !snapshot.tables["c_restrict"].foreign_keys.is_empty(),
+        "conditional non-CASCADE DROP TABLE must retain referencing FK in catalog snapshot"
+    );
+}

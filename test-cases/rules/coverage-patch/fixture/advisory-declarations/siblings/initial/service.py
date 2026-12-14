@@ -93,3 +93,15 @@ match mode:
 if mode == "quiet":
     def announce():
         print("message")
+
+
+
+
+
+
+if region == "east":
+    def route():
+        print("east")
+elif region == "west":
+    def route():
+        print("west")

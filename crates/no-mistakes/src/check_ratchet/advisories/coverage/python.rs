@@ -47,17 +47,15 @@ impl<'a> Visitor<'a> for PythonCollector {
                     .push(arm("if", ComparableExpr::from(&stmt.test)));
                 self.visit_body(&stmt.body);
                 self.branches.pop();
-                if !stmt.elif_else_clauses.is_empty() {
-                    self.branches
-                        .push(arm("else", ComparableExpr::from(&stmt.test)));
-                    for clause in &stmt.elif_else_clauses {
-                        let depth = self.branches.len();
-                        if let Some(test) = &clause.test {
-                            self.branches.push(arm("elif", ComparableExpr::from(test)));
-                        }
-                        self.visit_body(&clause.body);
-                        self.branches.truncate(depth);
-                    }
+                // A leading sibling can turn an if into an elif. Both
+                // identify the same tested arm by its own predicate.
+                for clause in &stmt.elif_else_clauses {
+                    let key = match &clause.test {
+                        Some(test) => arm("if", ComparableExpr::from(test)),
+                        None => arm("else", ComparableExpr::from(&stmt.test)),
+                    };
+                    self.branches.push(key);
+                    self.visit_body(&clause.body);
                     self.branches.pop();
                 }
             }

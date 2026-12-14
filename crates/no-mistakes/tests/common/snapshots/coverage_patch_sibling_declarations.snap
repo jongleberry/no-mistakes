@@ -319,12 +319,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/service.py",
-            "fingerprint": "68a93c3dd517252c0af319b1c3552414",
-            "kind": "advisory:coverage-patch"
-          },
-          {
-            "count": 1,
-            "file": "src/service.py",
             "fingerprint": "789adcca54dd1bfed6f62db2b4433db9",
             "kind": "advisory:coverage-patch"
           },
@@ -332,6 +326,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "count": 1,
             "file": "src/service.py",
             "fingerprint": "bb495503b7a1e5e701cd94ecc79cee29",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.py",
+            "fingerprint": "d4a355569abe2975eaa72b603fcaef73",
             "kind": "advisory:coverage-patch"
           },
           {

@@ -126,6 +126,7 @@ Python getters retain the ordinary method name regardless of decorator
 aliases. Setter and deleter declarations have distinct identities.
 For Python declarations, the check includes
 the enclosing `if`, `elif`, `else` or `match` arm and its guard when present.
+An `if` or `elif` uses its own predicate, independent of preceding siblings.
 These sites can change fingerprints on upgrade. Confirm each miss is the
 same accepted debt before running `check --write-baseline`. Moving a miss
 between overloads or accessors requires a separate decision.

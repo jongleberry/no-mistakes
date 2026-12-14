@@ -96,3 +96,12 @@ if mode == 'quiet':
 else:
     def announce():
         print("covered")
+
+if region == "north":
+    pass
+elif region == "east":
+    def route():
+        print("east")
+elif region == "west":
+    def route():
+        print("west")

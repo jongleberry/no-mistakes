@@ -1,13 +1,29 @@
-use crate::grouping_not_aggregation::evaluate_query;
+use super::evaluate_statements;
 use no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_policy;
 use no_mistakes_postgres_engine::{
     extract_embedded_sql_from_source, EmbeddedSqlOptions, SchemaCatalog, SqlStatementFileFacts,
     TrustedSqlTag,
 };
 use no_mistakes_postgres_sql::statements::{
-    extract_sql_statement_facts_with_policy, SqlFactSite, SqlLocationDemand, StatementPolicySources,
+    extract_sql_statement_facts_with_policy, SqlLocationDemand, StatementPolicySources,
 };
+use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+struct FsSources;
+
+impl RuleSources for FsSources {
+    fn read_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
+        std::fs::read_to_string(path)
+            .map(Arc::<str>::from)
+            .map_err(Arc::new)
+    }
+
+    fn read_source_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
+        self.read_path(path)
+    }
+}
 
 fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -19,31 +35,33 @@ fn load_catalog() -> SchemaCatalog {
     SchemaCatalog::from_json(&json).unwrap()
 }
 
-fn assert_complete_sibling_findings(records: &[SqlStatementFileFacts], kind: &str) {
+fn assert_complete_sibling_findings(
+    records: &[SqlStatementFileFacts],
+    path: &Path,
+    rel: &str,
+    source: &str,
+    kind: &str,
+) {
     let catalog = load_catalog();
-    let mut lines = Vec::new();
     assert_eq!(records.len(), 1);
     for record in records {
         assert!(record.parse_failed);
         assert_eq!(record.grouping_queries.len(), 2);
-        for (query_index, query) in record.grouping_queries.iter().enumerate() {
-            for finding in evaluate_query(&query.query, &catalog, &query.parameter_sites) {
-                assert_eq!(finding.code, "distinct-over-unique-key");
-                let select_index = query
-                    .sites
-                    .iter()
-                    .position(|site| *site == finding.site)
-                    .unwrap();
-                let line = record
-                    .variant_locations
-                    .as_ref()
-                    .and_then(|locations| {
-                        locations.position(SqlFactSite::Grouping(query_index, select_index))
-                    })
-                    .map_or(finding.site.0, |position| position.source_line);
-                lines.push(line);
-            }
-        }
+    }
+    let findings = evaluate_statements(records, path, rel, source, &FsSources, &catalog).unwrap();
+    let mut lines = Vec::new();
+    for item in findings {
+        assert_eq!(
+            item.finding.target.as_deref(),
+            Some("distinct-over-unique-key")
+        );
+        let record = &records[item.statement_index];
+        let line = record
+            .variant_locations
+            .as_ref()
+            .and_then(|locations| locations.position(item.site))
+            .map_or(item.finding.line, |position| position.source_line);
+        lines.push(line);
     }
     lines.sort();
     let expected: serde_json::Value = serde_json::from_str(include_str!(concat!(
@@ -56,6 +74,7 @@ fn assert_complete_sibling_findings(records: &[SqlStatementFileFacts], kind: &st
 
 #[test]
 fn native_recovery_reports_only_complete_siblings() {
+    let path = fixture().join("recovery/raw/recovery-controls.sql");
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/recovery/raw/recovery-controls.sql"
@@ -71,7 +90,13 @@ fn native_recovery_reports_only_complete_siblings() {
         },
         false,
     );
-    assert_complete_sibling_findings(&[facts], "raw");
+    assert_complete_sibling_findings(
+        &[facts],
+        &path,
+        "recovery/raw/recovery-controls.sql",
+        sql,
+        "raw",
+    );
 }
 
 #[test]
@@ -99,5 +124,11 @@ fn embedded_recovery_reports_only_complete_siblings_at_physical_lines() {
             ..Default::default()
         },
     );
-    assert_complete_sibling_findings(&records, "embedded");
+    assert_complete_sibling_findings(
+        &records,
+        &path,
+        "recovery/src/recovery-controls.ts",
+        source,
+        "embedded",
+    );
 }

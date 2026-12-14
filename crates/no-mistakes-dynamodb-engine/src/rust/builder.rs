@@ -1,4 +1,4 @@
-use super::builder_setters::apply_structured_setter;
+use super::builder_setters::{apply_structured_setter, finalize_batch_size};
 use super::scope::BuilderAccum;
 use crate::facts::{DynamoOpKind, DynamoOperationFact, StaticValue};
 use rustc_hash::FxHashMap;
@@ -108,16 +108,7 @@ pub(super) fn apply_chain_setters(
         }
     }
 
-    if matches!(
-        fact.operation,
-        DynamoOpKind::BatchGetItem | DynamoOpKind::BatchWriteItem
-    ) {
-        if accum.dynamic_request_items {
-            fact.batch_size = StaticValue::Unknown;
-        } else if !accum.request_item_tables.is_empty() {
-            fact.batch_size = StaticValue::Known(accum.request_item_tables.values().sum());
-        }
-    }
+    finalize_batch_size(fact, accum);
     if dynamic_item {
         fact.written_attributes = StaticValue::Unknown;
     } else if !attrs.is_empty() {

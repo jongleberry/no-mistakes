@@ -92,3 +92,31 @@ pub async fn rust_batch_distinct_tables_and_tx_order(
         .await;
     Ok(res).map(|_| ())
 }
+
+pub async fn rust_mixed_batch_preserves_min_size(
+    client: &aws_sdk_dynamodb::Client,
+    pending: Vec<WriteRequest>,
+) -> Result<(), ()> {
+    let res = client
+        .batch_write_item()
+        .request_items("orders", vec![w1, w2, w3])
+        .request_items("sessions", pending)
+        .send()
+        .await
+        .map_err(|_| ())?;
+    Ok(res).map(|_| ())
+}
+
+pub async fn rust_replaced_batch_clears_prior_min(
+    client: &aws_sdk_dynamodb::Client,
+    pending: Vec<WriteRequest>,
+) -> Result<(), ()> {
+    let res = client
+        .batch_write_item()
+        .request_items("orders", vec![w1, w2, w3])
+        .request_items("orders", pending)
+        .send()
+        .await
+        .map_err(|_| ())?;
+    Ok(res).map(|_| ())
+}

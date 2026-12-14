@@ -4,7 +4,7 @@ use super::builder_batch::{
     extract_transact_vec,
 };
 use super::scope::BuilderAccum;
-use crate::facts::{DynamoOperationFact, StaticValue};
+use crate::facts::{DynamoOpKind, DynamoOperationFact, StaticValue};
 use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
 use syn::Expr;
@@ -40,25 +40,25 @@ pub(super) fn apply_structured_setter(
         "request_items" => {
             let table = args.first().and_then(|e| eval_rust_str(e));
             let count = args.get(1).and_then(|e| count_keys_or_writes(e));
-            if let Some(t) = &table {
+            if let Some(t) = table {
                 if fact.table == StaticValue::Unknown {
                     fact.table = StaticValue::Known(t.clone());
                 }
-            }
-            match (table, count) {
-                (Some(t), Some(c)) => {
-                    accum.request_item_tables.insert(t, c);
-                }
-                _ => {
-                    accum.dynamic_request_items = true;
+                if count.is_none() {
                     fact.unresolved_builder = true;
                 }
+                accum.request_item_tables.insert(t, count);
+            } else {
+                accum.request_item_tables.clear();
+                accum.dynamic_request_items = true;
+                fact.unresolved_builder = true;
             }
         }
         "set_request_items" => {
             accum.request_item_tables.clear();
             accum.dynamic_request_items = true;
             fact.batch_size = StaticValue::Unknown;
+            fact.batch_min_size = None;
             fact.unresolved_builder = true;
         }
         "transact_items" => {
@@ -99,5 +99,26 @@ pub(super) fn apply_structured_setter(
             }
         }
         _ => {}
+    }
+}
+
+pub(super) fn finalize_batch_size(fact: &mut DynamoOperationFact, accum: &BuilderAccum) {
+    if !matches!(
+        fact.operation,
+        DynamoOpKind::BatchGetItem | DynamoOpKind::BatchWriteItem
+    ) {
+        return;
+    }
+    let has_unknown_table_count = accum.request_item_tables.values().any(Option::is_none);
+    let min_sum: usize = accum.request_item_tables.values().flatten().copied().sum();
+    if !accum.dynamic_request_items
+        && !has_unknown_table_count
+        && !accum.request_item_tables.is_empty()
+    {
+        fact.batch_size = StaticValue::Known(min_sum);
+        fact.batch_min_size = None;
+    } else if accum.dynamic_request_items || has_unknown_table_count {
+        fact.batch_size = StaticValue::Unknown;
+        fact.batch_min_size = (min_sum > 0).then_some(min_sum);
     }
 }

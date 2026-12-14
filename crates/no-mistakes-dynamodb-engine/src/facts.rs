@@ -149,6 +149,8 @@ pub struct DynamoOperationFact {
     pub expression_attribute_names: BTreeMap<String, String>,
     pub limit: StaticValue<u64>,
     pub batch_size: StaticValue<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub batch_min_size: Option<usize>,
     pub transaction_targets: Vec<DynamoTransactionTarget>,
     pub written_attributes: StaticValue<BTreeSet<String>>,
     pub written_string_attributes: BTreeMap<String, String>,

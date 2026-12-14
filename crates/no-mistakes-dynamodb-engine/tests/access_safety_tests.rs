@@ -454,10 +454,8 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
         extra_eval
             .findings
             .iter()
-            .filter(|f| {
-                f.file == "src/devin_regressions.rs"
-                    && f.target.as_deref() == Some("unbounded-paginator")
-            })
+            .filter(|f| f.file == "src/devin_regressions.rs"
+                && f.target.as_deref() == Some("unbounded-paginator"))
             .count(),
         1
     );
@@ -465,14 +463,12 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
         "src/devin_regressions.rs",
         "discarded-unprocessed-items"
     ));
-    assert!(
-        !extra_eval.findings.iter().any(|f| {
-            f.file == "src/devin_regressions.ts"
-                && f.line <= 17
-                && f.target.as_deref() == Some("discarded-unprocessed-items")
-        }),
-        "direct batch return should not flag discarded-unprocessed-items"
-    );
+    assert!(!extra_eval
+        .findings
+        .iter()
+        .any(|f| f.file == "src/devin_regressions.ts"
+            && f.line <= 17
+            && f.target.as_deref() == Some("discarded-unprocessed-items")));
     let tight = evaluate_facts(
         "dynamodb-access-safety",
         &extra_facts,
@@ -485,13 +481,15 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
         },
     )
     .unwrap();
-    assert_eq!(
-        tight
-            .findings
-            .iter()
-            .filter(|f| f.file == "src/devin_regressions.rs"
-                && f.target.as_deref() == Some("oversized-batch"))
-            .count(),
-        2
-    );
+    let oversized: Vec<_> = tight
+        .findings
+        .iter()
+        .filter(|f| {
+            f.file == "src/devin_regressions.rs" && f.target.as_deref() == Some("oversized-batch")
+        })
+        .collect();
+    assert_eq!(oversized.len(), 3);
+    assert!(oversized
+        .iter()
+        .any(|f| f.message.contains("at least 3 items")));
 }

@@ -74,7 +74,11 @@ fn check_batch_and_retry(
     options: &DynamodbAccessSafetyOptions,
     emit: &mut impl FnMut(&str, usize, String),
 ) {
-    if let StaticValue::Known(size) = fact.batch_size {
+    let observed_batch = match fact.batch_size {
+        StaticValue::Known(size) => Some((size, false)),
+        StaticValue::Unknown => fact.batch_min_size.map(|size| (size, true)),
+    };
+    if let Some((size, is_min)) = observed_batch {
         let limit = match fact.operation {
             DynamoOpKind::BatchGetItem => Some(("BatchGetItem", options.max_batch_get_items)),
             DynamoOpKind::BatchWriteItem => Some(("BatchWriteItem", options.max_batch_write_items)),
@@ -85,10 +89,13 @@ fn check_batch_and_retry(
         };
         if let Some((kind, max)) = limit {
             if size > max {
+                let bound = if is_min { "at least " } else { "" };
                 emit(
                     "oversized-batch",
                     fact.line,
-                    format!("{kind} request contains {size} items, exceeding the DynamoDB limit of {max}."),
+                    format!(
+                        "{kind} request contains {bound}{size} items, exceeding the DynamoDB limit of {max}."
+                    ),
                 );
             }
         }

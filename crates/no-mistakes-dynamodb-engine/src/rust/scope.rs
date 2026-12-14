@@ -5,7 +5,7 @@ use syn::Expr;
 
 #[derive(Clone, Default)]
 pub(super) struct BuilderAccum {
-    pub(super) request_item_tables: BTreeMap<String, usize>,
+    pub(super) request_item_tables: BTreeMap<String, Option<usize>>,
     pub(super) dynamic_request_items: bool,
     pub(super) dynamic_transact_items: bool,
 }

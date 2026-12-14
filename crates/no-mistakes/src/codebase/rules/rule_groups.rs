@@ -5,6 +5,7 @@ mod postgres_and_ci;
 pub enum RuleGroup {
     Csharp,
     Docs,
+    Dynamodb,
     GithubActions,
     Http,
     Nextjs,
@@ -26,6 +27,7 @@ impl RuleGroup {
     pub const ALL: &'static [Self] = &[
         Self::Csharp,
         Self::Docs,
+        Self::Dynamodb,
         Self::GithubActions,
         Self::Http,
         Self::Nextjs,
@@ -47,6 +49,7 @@ impl RuleGroup {
         match self {
             Self::Csharp => "csharp",
             Self::Docs => "docs",
+            Self::Dynamodb => "dynamodb",
             Self::GithubActions => "github-actions",
             Self::Http => "http",
             Self::Nextjs => "nextjs",

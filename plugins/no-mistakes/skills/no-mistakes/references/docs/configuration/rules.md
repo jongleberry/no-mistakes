@@ -1363,3 +1363,12 @@ Opt in once per lint scope with
 filters select the files over which the guarantee is checked.
 
 Use separate [`test-correspondence`](../../rules/test-correspondence.md) applications to select a language profile, scope, test naming patterns, and enabled checks. A `baselineFile` acknowledges exact existing findings during rollout.
+
+### DynamoDB access safety
+
+Enable [`dynamodb-access-safety`](../../rules/dynamodb-access-safety.md) with
+`scope: repository` or `projects:`. Configure optional `options.schemaPath` (or
+inline `options.schema`), scoped `options.allowScans`, `options.tenantKey`,
+`options.ttl`, `options.warnings` (`advise`, `report`, or `ignore`), and
+`options.customWrappers`.
+

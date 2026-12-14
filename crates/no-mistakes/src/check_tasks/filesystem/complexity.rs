@@ -17,7 +17,7 @@ pub(super) fn run(
     let crap = enabled && config.rule_configured(rules::CRAP);
     let duplication = enabled && config.rule_configured(rules::DUPLICATION);
     if !complexity && !crap && !duplication && !coverage_patch {
-        return super::terraform::run(
+        return super::dynamodb::run(
             root,
             config,
             enabled,
@@ -98,7 +98,7 @@ pub(super) fn run(
             rules::COMPLEXITY | rules::COVERAGE_PATCH | rules::CRAP | rules::DUPLICATION
         )
     });
-    let rest = super::terraform::run(
+    let rest = super::dynamodb::run(
         root,
         &remaining,
         enabled,

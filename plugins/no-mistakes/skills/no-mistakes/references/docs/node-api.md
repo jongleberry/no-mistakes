@@ -699,6 +699,7 @@ and `importers` stay TypeScript.
 | `resolve-check`                            | `resolveCheck(options)`                                                                                                                                                                                                                                                    |
 | `fetches`                                  | `fetches(options)`                                                                                                                                                                                                                                                         |
 | `postgres lock-inventory` | `postgresLockInventory(options)` |
+| `dynamodb analyze` | `analyzeDynamodb(options)` extracts static Rust and TypeScript AWS SDK DynamoDB facts into `DynamodbAnalyzeReport`. |
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
 | Source-only library capability | `parsePostgresSql(sourceOrSources)` |
@@ -830,6 +831,7 @@ TypeScript `@deprecated` annotation.
 | `complexity` | `complexity(options)` returns a `ComplexityReport` with per-function TS/JS and Rust cyclomatic complexity (`FunctionComplexity[]`) and `unanalyzable` files. |
 | `dataPw` | `dataPw(options)` |
 | `deadExports` | `deadExports(options)` |
+| `analyzeDynamodb` | `analyzeDynamodb(options)` returns `DynamodbAnalyzeReport` with static DynamoDB operation facts. |
 | `dependencies` | `dependencies(options)` |
 | `dependents` | `dependents(options)` |
 | `effects` | `effects(options)` |

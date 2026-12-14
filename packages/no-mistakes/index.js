@@ -20,6 +20,7 @@ function createJsonApis(descriptors) {
 }
 
 const jsonApis = createJsonApis({
+  analyzeDynamodb: "analyzeDynamodbJson",
   analyzeTypeScriptModules: "analyzeTypeScriptModulesJson",
   parsePostgresSql: "parsePostgresSqlJson",
   extractExecutedPostgresSql: "extractExecutedPostgresSqlJson",
@@ -121,6 +122,7 @@ const version = () => native.version();
 
 module.exports.createWorkflowTopologyIndex = createWorkflowTopologyIndex;
 module.exports.version = version;
+module.exports.analyzeDynamodb = jsonApis.analyzeDynamodb;
 module.exports.analyzeProject = analyzeProject;
 module.exports.analyzeTypeScriptModules = jsonApis.analyzeTypeScriptModules;
 module.exports.extractExecutedPostgresSql = jsonApis.extractExecutedPostgresSql;

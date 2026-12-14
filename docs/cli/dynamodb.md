@@ -1,0 +1,10 @@
+# `dynamodb`
+
+DynamoDB analysis extracts SDK access patterns across Rust and TypeScript and
+evaluates cost and concurrency metrics without contacting AWS.
+
+| Topic | Outcome |
+| --- | --- |
+| [dynamodb analyze](dynamodb-analyze.md) | Static extraction reports detected DynamoDB operations, table/index/key evidence, pagination, and retry handling across selected files. |
+
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dynamodb.md)

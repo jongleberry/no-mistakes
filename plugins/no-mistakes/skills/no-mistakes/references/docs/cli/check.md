@@ -252,7 +252,7 @@ no-mistakes check --root . --skip group:postgres --format json
 Each `<selector>` is one of:
 
 - a registered rule ID (for example `postgres-object-naming`)
-- a declared rule group (`group:<name>`, for example `group:postgres`, `group:github-actions`,
+- a declared rule group (`group:<name>`, for example `group:postgres`, `group:dynamodb`, `group:github-actions`,
   `group:typescript`, `group:rust`, `group:playwright`; see [Rule Groups](../../rules/README.md#rule-groups))
 - a declared rule requirement (`requires:schemaCatalogPath`)
 

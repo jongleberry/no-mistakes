@@ -1,0 +1,115 @@
+# `dynamodb-access-safety`
+
+Static AST analysis for Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript
+(`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) DynamoDB calls.
+
+## Setup
+
+Enable the opt-in rule with `scope: repository` or `projects:`:
+
+```yaml
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+```
+
+When a DynamoDB schema JSON or YAML file is committed, configure `schemaPath`
+(or inline `schema`) so the rule validates secondary index names, rejects strong
+reads on Global Secondary Indexes, and verifies `KeyConditionExpression` keys.
+
+## Options and defaults
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `schemaPath` | unset | Path to a JSON/YAML DynamoDB schema declaration (`tables.<name>.partitionKey`, `sortKey`, `gsis`, `lsis`, `ttlAttribute`, `tenantKeyAttribute`). |
+| `schema` | unset | Inline schema object matching the `schemaPath` format. |
+| `languages` | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`). |
+| `include` | `[]` | Restrict analysis to matching repository-relative globs. |
+| `exclude` | `[]` | Skip matching repository-relative globs. |
+| `allowScans` | `[]` | Scoped `{ file, glob, table, reason }` exceptions for deliberate admin/backfill scans. Unused entries fail under `reportUnusedAllowEntries`. |
+| `tenantKey` | unset | Enforce required `attribute` (and optional `requiredPrefix` on static literals) across selected `tables` / `excludeTables`. |
+| `ttl` | unset | Enforce configured `attribute` presence on `PutItem` writes for selected `tables` / `excludeTables`. |
+| `warnings` | `"advise"` | Policy for efficiency advisories (`"advise"`, `"report"` to fail check, or `"ignore"`). |
+| `maxBatchGetItems` | `100` | Static upper bound for `BatchGetItem`. |
+| `maxBatchWriteItems` | `25` | Static upper bound for `BatchWriteItem`. |
+| `maxTransactItems` | `100` | Static upper bound for `TransactWriteItems` / `TransactGetItems`. |
+| `hotKeyLiterals` | `[]` | Additional constant partition-key literals flagged on reads and writes. |
+| `customWrappers` | `[]` | Wrapper function/method callees (for example `dynamoHelper.exec`) that forward AWS SDK commands. |
+| `unanalyzable` | inherited | Policy (`report`, `advise`, `ignore`) for parse failures on selected source files. |
+
+Full configuration with schema, tenant isolation, TTL, and scoped scan allowances:
+
+```yaml
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      schemaPath: ./db/dynamo-schema.json
+      warnings: advise
+      allowScans:
+        - glob: src/admin/**
+          table: orders
+          reason: Backoffice export job
+      tenantKey:
+        attribute: tenantId
+        requiredPrefix: "TENANT#"
+        tables: [orders]
+      ttl:
+        attribute: expiresAt
+        tables: [sessions]
+      customWrappers: [dynamoHelper.exec]
+```
+
+## Fix
+
+- Replace `Scan` calls with `Query` against the table primary key or a secondary index, or document an administrative backfill under `allowScans`.
+- Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
+- Retry only `UnprocessedKeys`/`UnprocessedItems` inside a bounded retry loop with exponential backoff/jitter (`sleep`, `setTimeout`, `backoff`).
+- Chunk static batch requests to fit within `BatchGetItem` (`<= 100`), `BatchWriteItem` (`<= 25`), and `Transact*` (`<= 100`) limits, and deduplicate `(TableName, Key)` targets within a single transaction.
+
+## Effort
+
+All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Unresolved dynamic table names, spread builders, and dynamic key expressions remain `unknown` and are not reported as blocking findings.
+
+## Valid example
+
+```ts
+import { DynamoDBClient, QueryCommand } from "@aws-sdk/client-dynamodb";
+
+const client = new DynamoDBClient({});
+
+export async function getLatestOrder() {
+  const res = await client.send(
+    new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :pk",
+      Limit: 1,
+    }),
+  );
+  return res.Items?.[0] ?? null;
+}
+```
+
+## Counterexample
+
+```ts
+import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
+
+const client = new DynamoDBClient({});
+
+export async function listAllOrders() {
+  return client.send(new ScanCommand({ TableName: "orders" }));
+}
+```
+
+## Suppression
+
+Suppress a specific line or file with standard `no-mistakes` directives:
+
+- `// no-mistakes-disable-next-line dynamodb-access-safety -- documented single-page check`
+- `// no-mistakes-disable-file dynamodb-access-safety -- legacy migration tool`
+
+## Related
+
+- [`dynamodb analyze`](../docs/cli/dynamodb-analyze.md) inspects extracted static operations directly.
+- [`no-mistakes check`](../docs/cli/check.md) runs all configured rules including `--only group:dynamodb`.

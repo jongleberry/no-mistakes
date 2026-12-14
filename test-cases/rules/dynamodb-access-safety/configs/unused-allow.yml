@@ -1,0 +1,17 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: advise
+      schema:
+        tables:
+          orders:
+            partitionKey: pk
+            sortKey: sk
+      allowScans:
+        - glob: src/never-matches/**
+          table: orders
+          reason: Unused allow entry
+        - glob: src/admin/**
+          table: orders
+          reason: Backoffice export job

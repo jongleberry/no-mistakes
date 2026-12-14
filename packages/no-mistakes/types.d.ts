@@ -90,3 +90,4 @@ export type * from "./postgres-catalog-counts-types";
 export type * from "./postgres-held-client-imported-calls-types";
 
 export type * from "./test-correspondence-types";
+export type * from "./dynamodb-types";

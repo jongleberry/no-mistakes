@@ -31,6 +31,7 @@ pub mod codebase;
 pub mod config;
 pub mod data_pw_query;
 pub mod diagnostics;
+pub mod dynamodb_api;
 pub(crate) mod edge_index;
 mod effect_provenance;
 pub mod effects_query;

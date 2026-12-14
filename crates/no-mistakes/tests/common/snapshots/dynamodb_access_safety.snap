@@ -1,0 +1,658 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "rust-fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/lib.rs",
+          "line": 45,
+          "message": "Query/Scan results are filtered in application code after retrieval; push selectivity into KeyConditionExpression or a secondary index.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 58,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".get_item()",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 66,
+          "message": "Partition key uses constant literal `GLOBAL`; concentrated traffic on one partition key can cause throttling.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".put_item()",
+          "target": "potential-hot-key"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 74,
+          "message": "Partition key uses constant literal `S1`; concentrated traffic on one partition key can cause throttling.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".put_item()",
+          "target": "potential-hot-key"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 101,
+          "message": "Duplicate target on table `orders` within one DynamoDB transaction (first seen on line 90).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".transact_items(",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 18,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 2,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client.scan().table_name(\"orders\").send().await;",
+          "target": "scan"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 27,
+          "message": "Index `nonexistent-idx` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "invalid-index"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 35,
+          "message": "KeyConditionExpression references `bad`, expected `pk` or `sk`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 45,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 58,
+          "message": "DynamoDB item/key on table `orders` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".get_item()",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 66,
+          "message": "DynamoDB item/key on table `orders` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".put_item()",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 7,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 74,
+          "message": "DynamoDB PutItem on table `sessions` omits configured TTL attribute `expiresAt`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".put_item()",
+          "target": "missing-ttl"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 83,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".batch_write_item()",
+          "target": "discarded-unprocessed-items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust-pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ts-fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 111,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 98,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 111,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 78,
+          "message": "Partition key uses constant literal `GLOBAL`; concentrated traffic on one partition key can cause throttling.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "potential-hot-key"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 85,
+          "message": "Partition key uses constant literal `SESS#1`; concentrated traffic on one partition key can cause throttling.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "potential-hot-key"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 111,
+          "message": "DynamoDB item/key on table `orders` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new ScanCommand({ TableName: \"orders\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 23,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateScan({ client }, { TableName: \"orders\" })) {",
+          "target": "scan"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 23,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateScan({ client }, { TableName: \"orders\" })) {",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 31,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 45,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 56,
+          "message": "Index `missing-idx` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "invalid-index"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 66,
+          "message": "KeyConditionExpression references `bogus`, expected `pk` or `sk`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 76,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 12,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 12,
+          "message": "BatchWriteItem request contains 26 items, exceeding the DynamoDB limit of 25.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 49,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 59,
+          "message": "Duplicate target on table `orders` within one DynamoDB transaction (first seen on line 59).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 78,
+          "message": "DynamoDB item/key on table `orders` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 85,
+          "message": "DynamoDB PutItem on table `sessions` omits configured TTL attribute `expiresAt`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "missing-ttl"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 95,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const resp = await client.send(",
+          "target": "unbounded-retry-loop"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ts-pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unused-allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/crates/no-mistakes/../../test-cases/rules/dynamodb-access-safety/configs/unused-allow.yml",
+          "import": "dynamodb-access-safety",
+          "line": 12,
+          "message": "stale dynamodb-access-safety allowScans entry `orders` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- glob: src/never-matches/**",
+          "target": "orders"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/good.ts",
+          "line": 15,
+          "message": "Index `by-customer` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "invalid-index"
+        },
+        {
+          "file": "src/good.ts",
+          "line": 36,
+          "message": "Index `by-status` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "invalid-index"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "warnings-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new ScanCommand({ TableName: \"orders\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 23,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateScan({ client }, { TableName: \"orders\" })) {",
+          "target": "scan"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 23,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateScan({ client }, { TableName: \"orders\" })) {",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 31,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 45,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 56,
+          "message": "Index `missing-idx` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "invalid-index"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 66,
+          "message": "KeyConditionExpression references `bogus`, expected `pk` or `sk`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 76,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 12,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 12,
+          "message": "BatchWriteItem request contains 26 items, exceeding the DynamoDB limit of 25.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 49,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 59,
+          "message": "Duplicate target on table `orders` within one DynamoDB transaction (first seen on line 59).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 95,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const resp = await client.send(",
+          "target": "unbounded-retry-loop"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "warnings-report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 111,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new ScanCommand({ TableName: \"orders\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 23,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateScan({ client }, { TableName: \"orders\" })) {",
+          "target": "scan"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 23,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateScan({ client }, { TableName: \"orders\" })) {",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 31,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 45,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 56,
+          "message": "Index `missing-idx` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "invalid-index"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 66,
+          "message": "KeyConditionExpression references `bogus`, expected `pk` or `sk`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 76,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "src/bad-reads.ts",
+          "line": 98,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 111,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 12,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 12,
+          "message": "BatchWriteItem request contains 26 items, exceeding the DynamoDB limit of 25.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 49,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 59,
+          "message": "Duplicate target on table `orders` within one DynamoDB transaction (first seen on line 59).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 78,
+          "message": "Partition key uses constant literal `GLOBAL`; concentrated traffic on one partition key can cause throttling.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "potential-hot-key"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 85,
+          "message": "Partition key uses constant literal `SESS#1`; concentrated traffic on one partition key can cause throttling.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(",
+          "target": "potential-hot-key"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 95,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const resp = await client.send(",
+          "target": "unbounded-retry-loop"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

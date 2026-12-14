@@ -37,6 +37,7 @@ const CRATE_JOBS = [
   ["impacted-checks", ["no-mistakes-impacted-checks"]],
   ["tsconfig-gate", ["no-mistakes-rules-tsconfig-gate"]],
   ["workflow-topology", ["no-mistakes-workflow-topology"]],
+  ["dynamodb", ["no-mistakes-dynamodb-engine"]],
   ["napi", ["no-mistakes-napi"]],
   ["ts-facts", ["no-mistakes-ts-facts"]],
 ].map(([scope, crates]) => ({

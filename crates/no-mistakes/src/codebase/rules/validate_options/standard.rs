@@ -14,6 +14,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::declared_payload_compatibility::RULE_ID,
         decode::<rules::declared_payload_compatibility::DeclaredPayloadCompatibilityOptions>,
     ),
+    (rules::dynamodb_access_safety::RULE_ID, |rule, _| {
+        let options: rules::dynamodb_access_safety::Options = rule.strict_rule_options()?;
+        options.validate()
+    }),
     (
         rules::file_extension_policy::RULE_ID,
         decode::<rules::file_extension_policy::Options>,

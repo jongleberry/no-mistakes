@@ -32,6 +32,7 @@ const RUST_NAPI_BINDING_FILES = [
   "crates/no-mistakes-napi/src/ci_bindings.rs",
   "crates/no-mistakes-napi/src/queries.rs",
   "crates/no-mistakes-napi/src/infra_swift.rs",
+  "crates/no-mistakes-napi/src/dynamodb_bindings.rs",
 ];
 
 const RAW_NATIVE_EXPORTS = {
@@ -66,6 +67,7 @@ function declarationExportNames() {
     "index.d.ts",
     "index-ci-infra.d.ts",
     "index-complexity.d.ts",
+    "index-dynamodb.d.ts",
     "index-postgres-lock-inventory.d.ts",
     "index-queues.d.ts",
     "invocation-types.d.ts",

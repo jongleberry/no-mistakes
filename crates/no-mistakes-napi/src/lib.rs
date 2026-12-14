@@ -145,6 +145,11 @@ include!("ci_bindings.rs");
 
 include!("postgres_bindings.rs");
 
+include!("dynamodb_bindings.rs");
+
+#[cfg(test)]
+mod dynamodb_bindings_tests;
+
 #[cfg(test)]
 #[path = "suppression_index_tests.rs"]
 mod suppression_index_tests;

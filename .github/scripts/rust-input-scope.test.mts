@@ -421,6 +421,7 @@ test("rust-pr-scope skips Rust and every crate job for JS dependency and Vitest 
     "rust-impacted-checks=false",
     "rust-tsconfig-gate=false",
     "rust-workflow-topology=false",
+    "rust-dynamodb=false",
     "rust-napi=false",
     "rust-ts-facts=false",
     "native=false",

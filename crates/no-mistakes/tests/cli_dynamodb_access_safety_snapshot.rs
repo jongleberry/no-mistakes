@@ -1,0 +1,50 @@
+use std::path::PathBuf;
+
+#[test]
+fn dynamodb_access_safety_check_json_snapshot() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety");
+    let ts_fail = base.join("fixture/ts-fail");
+    let ts_pass = base.join("fixture/ts-pass");
+    let rust_fail = base.join("fixture/rust-fail");
+    let rust_pass = base.join("fixture/rust-pass");
+    let configs = base.join("configs");
+
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "dynamodb_access_safety",
+        &[
+            ("ts-fail", ts_fail.clone(), ts_fail.join(".no-mistakes.yml")),
+            ("ts-pass", ts_pass.clone(), ts_pass.join(".no-mistakes.yml")),
+            (
+                "rust-fail",
+                rust_fail.clone(),
+                rust_fail.join(".no-mistakes.yml"),
+            ),
+            (
+                "rust-pass",
+                rust_pass.clone(),
+                rust_pass.join(".no-mistakes.yml"),
+            ),
+            (
+                "warnings-ignore",
+                ts_fail.clone(),
+                configs.join("warnings-ignore.yml"),
+            ),
+            (
+                "warnings-report",
+                ts_fail,
+                configs.join("warnings-report.yml"),
+            ),
+            ("unused-allow", ts_pass, configs.join("unused-allow.yml")),
+        ],
+        &[],
+        &[],
+    );
+
+    assert_eq!(reports["ts-fail"]["exitCode"], 1);
+    assert_eq!(reports["rust-fail"]["exitCode"], 1);
+    assert_eq!(reports["warnings-report"]["exitCode"], 1);
+    assert_eq!(reports["unused-allow"]["exitCode"], 1);
+    assert_eq!(reports["ts-pass"]["exitCode"], 0);
+    assert_eq!(reports["rust-pass"]["exitCode"], 0);
+}

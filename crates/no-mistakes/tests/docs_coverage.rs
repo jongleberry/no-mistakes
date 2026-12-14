@@ -477,3 +477,24 @@ fn lint_rule_enforcement_has_public_documentation() {
         assert!(page.contains(option), "{option}");
     }
 }
+
+#[test]
+fn dynamodb_access_safety_is_documented() {
+    let root = repo_root();
+    let rule = no_mistakes::codebase::rules::DYNAMODB_ACCESS_SAFETY;
+    assert_eq!(rule, "dynamodb-access-safety");
+    assert!(rule_ids_from_source(&root).contains(rule));
+    for path in [
+        "docs/rules/dynamodb-access-safety.md",
+        "docs/rules/README.md",
+        "docs/cli/dynamodb.md",
+        "docs/cli/dynamodb-analyze.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/dynamodb-access-safety.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "docs/feature-parity.md",
+    ] {
+        assert!(read(&root.join(path)).contains("dynamodb"), "{path}");
+    }
+}

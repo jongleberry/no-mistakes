@@ -71,6 +71,7 @@ no-mistakes-impacted-checks.workspace = true
 no-mistakes-lockfile.workspace = true
 no-mistakes-postgres-engine.workspace = true
 no-mistakes-postgres-rules.workspace = true
+no-mistakes-dynamodb-engine.workspace = true
 no-mistakes-postgres-sql.workspace = true
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

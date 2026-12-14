@@ -1596,6 +1596,7 @@ dependencies = [
  "memchr",
  "merman-analysis",
  "nix 0.32.0",
+ "no-mistakes-dynamodb-engine",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
  "no-mistakes-lockfile",
@@ -1670,6 +1671,27 @@ dependencies = [
  "insta",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "no-mistakes-dynamodb-engine"
+version = "0.109.139"
+dependencies = [
+ "anyhow",
+ "globset",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-ts-facts",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_span",
+ "oxc_syntax",
+ "proc-macro2",
+ "rayon",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "syn 3.0.10",
 ]
 
 [[package]]

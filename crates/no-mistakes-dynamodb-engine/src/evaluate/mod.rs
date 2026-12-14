@@ -1,0 +1,66 @@
+mod blocking;
+pub mod options;
+mod policies;
+mod warnings;
+
+use crate::facts::DynamoFileFacts;
+use crate::schema::DynamoSchema;
+use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use options::{
+    DynamoScanAllowEntry, DynamoTenantKeyPolicy, DynamoTtlPolicy, DynamoWarningPolicy,
+    DynamodbAccessSafetyOptions,
+};
+use std::collections::BTreeSet;
+
+/// Output of evaluating static DynamoDB facts against safety options.
+#[derive(Debug, Default)]
+pub struct DynamodbEvaluationOutput {
+    pub findings: Vec<RuleFinding>,
+    pub advisories: Vec<RuleFinding>,
+    pub used_allow_indices: BTreeSet<usize>,
+}
+
+/// Evaluate extracted DynamoDB facts across files.
+pub fn evaluate_facts(
+    rule_id: &str,
+    files: &[DynamoFileFacts],
+    schema: Option<&DynamoSchema>,
+    options: &DynamodbAccessSafetyOptions,
+) -> Result<DynamodbEvaluationOutput> {
+    options.validate()?;
+    let allow_globs = options.compile_allow_globs()?;
+    let mut output = DynamodbEvaluationOutput::default();
+
+    for file in files {
+        if !options.allows_language(file.language) {
+            continue;
+        }
+        for fact in &file.operations {
+            blocking::check_blocking(
+                rule_id,
+                fact,
+                schema,
+                options,
+                &allow_globs,
+                &mut output.used_allow_indices,
+                &mut output.findings,
+            );
+            match options.warnings {
+                DynamoWarningPolicy::Advise => {
+                    warnings::check_warnings(rule_id, fact, schema, options, &mut output.advisories)
+                }
+                DynamoWarningPolicy::Report => {
+                    warnings::check_warnings(rule_id, fact, schema, options, &mut output.findings)
+                }
+                DynamoWarningPolicy::Ignore => {}
+            }
+        }
+    }
+
+    output.findings.sort();
+    output.findings.dedup();
+    output.advisories.sort();
+    output.advisories.dedup();
+    Ok(output)
+}

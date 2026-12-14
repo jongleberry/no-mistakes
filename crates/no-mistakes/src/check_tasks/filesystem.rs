@@ -54,6 +54,7 @@ pub fn run_filesystem_rules_check_with_facts(
 mod complexity;
 mod csp_allowed_origins;
 mod download_integrity;
+mod dynamodb;
 mod finite_sets;
 mod github_actions;
 mod handled;

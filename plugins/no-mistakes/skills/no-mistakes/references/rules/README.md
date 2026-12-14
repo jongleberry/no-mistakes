@@ -54,6 +54,7 @@ behavior.
 | Cap literal fixture sizes in tests and helpers | [`test-fixture-size-cap`](test-fixture-size-cap.md) |
 | Keep flaky tests visible | [`test-no-retries`](test-no-retries.md), [`playwright-no-serial`](playwright-no-serial.md) |
 | Enforce language-specific source policy | [`csharp-no-async-void-delegate`](csharp-no-async-void-delegate.md), [`rust-no-inline-tests`](rust-no-inline-tests.md), [`swift-viewmodel-main-actor`](swift-viewmodel-main-actor.md) |
+| Check DynamoDB SDK access safety across Rust and TypeScript | [`dynamodb-access-safety`](dynamodb-access-safety.md) |
 
 These are starting points, not presets. The related-rules section on each page
 explains which checks compose well and which one owns an overlapping concern.
@@ -67,6 +68,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | --- | --- |
 | `csharp` | `csharp-max-lines-per-file`, `csharp-no-async-void-delegate` |
 | `docs` | `agents-md-max-size`, `doc-consistency`, `markdown-child-links`, `markdown-eval-tests`, `markdown-link-display-text`, `markdown-mermaid-validation`, `markdown-reachability`, `markdown-structure-budget`, `required-doc-section`, `required-local-docs` |
+| `dynamodb` | `dynamodb-access-safety` |
 | `github-actions` | `container-image-policy`, `dependabot-cooldown-policy`, `docker-build-secrets`, `github-actions-action-input-policy`, `github-actions-action-timeout-pair`, `github-actions-cache-key-policy`, `github-actions-cache-setup-policy`, `github-actions-checkout-credentials`, `github-actions-composite-step-schema`, `github-actions-consistent-action-pins`, `github-actions-docker-host-ports`, `github-actions-download-integrity`, `github-actions-env-policy`, `github-actions-job-permissions`, `github-actions-job-timeouts`, `github-actions-local-action-checkout`, `github-actions-max-inline-script-lines`, `github-actions-no-insta-snapshot-updates`, `github-actions-no-poll-wait-job`, `github-actions-no-required-pr-path-filters`, `github-actions-pinned-hash`, `github-actions-pr-diff-range`, `github-actions-reusable-workflow-permissions`, `github-actions-run-command-policy`, `github-actions-runner-policy`, `github-actions-script-expressions`, `github-actions-secret-allowlist`, `github-actions-step-timeouts`, `github-actions-test-timeout-literals`, `github-actions-vitest-project-selection`, `github-actions-workflow-script-paths`, `no-sparse-checkout`, `workflow-topology-policy` |
 | `http` | `declared-payload-compatibility`, `http-call-static-paths`, `http-route-static-paths`, `route-consistency`, `server-route-client-boundary` |
 | `nextjs` | `nextjs-no-api-routes`, `nextjs-no-caching`, `nextjs-redirect-destinations` |
@@ -106,6 +108,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | [`dependency-license-policy`](dependency-license-policy.md)                     | Evaluate local `pnpm licenses list --json` output against denied SPDX licenses, aliases, and reasoned exceptions. |
 | [`docker-build-secrets`](docker-build-secrets.md)                               | Report secrets reaching Docker image layers through build args or `ARG`/`ENV`. |
 | [`doc-consistency`](doc-consistency.md)                                       | Require files, headings, substrings, banned text, and per-path regex bans.      |
+| [`dynamodb-access-safety`](dynamodb-access-safety.md)                         | Detect unsafe, unbounded, and schema-invalid DynamoDB SDK access in Rust and TypeScript. |
 | [`file-extension-policy`](file-extension-policy.md)                           | Enforce allowed or banned extensions in configured scopes.                      |
 | [`finite-set-consistency`](finite-set-consistency.md)                         | Compare finite string sets from source, paths, and YAML selectors.              |
 | [`query-reached-per-item`](query-reached-per-item.md) | Flag per-item helper calls that reach configured effect sinks. |

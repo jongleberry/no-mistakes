@@ -151,6 +151,8 @@ after the command name. See [Performance diagnostics](diagnostics.md).
 | [`postgres`](postgres.md) | PostgreSQL catalog generation and lock inventory. |
 | [`postgres catalog`](postgres-catalog.md) | Generate independent PostgreSQL schema catalogs. |
 | [`postgres lock-inventory`](postgres-lock-inventory.md) | Inventory configured PostgreSQL lock sites against a shrinking baseline. |
+| [`dynamodb`](dynamodb.md) | DynamoDB static access analysis and related utilities. |
+| [`dynamodb analyze`](dynamodb-analyze.md) | Extract static AWS SDK DynamoDB access facts for Rust and TypeScript. |
 | [`swift`](swift.md) | Swift package importers and covering test targets. |
 
 The [graph reference](graph.md) explains shared options and relationship

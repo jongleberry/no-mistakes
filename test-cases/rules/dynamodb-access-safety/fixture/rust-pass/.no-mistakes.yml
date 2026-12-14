@@ -1,0 +1,19 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      schemaPath: ./schema.json
+      warnings: advise
+      allowScans:
+        - file: src/admin.rs
+          table: orders
+          reason: Admin cleanup sweep
+      tenantKey:
+        attribute: tenantId
+        requiredPrefix: "TENANT#"
+        tables:
+          - orders
+      ttl:
+        attribute: expiresAt
+        tables:
+          - sessions

@@ -50,6 +50,7 @@ export interface DiagnosticsError extends Error {
 
 /** Supported public operations; arguments and results retain their existing API types. */
 export interface DiagnosticOperations {
+  analyzeDynamodb: typeof Api.analyzeDynamodb;
   analyzeProject: typeof Api.analyzeProject;
   analyzeTypeScriptModules: typeof Api.analyzeTypeScriptModules;
   callSites: typeof Api.callSites;

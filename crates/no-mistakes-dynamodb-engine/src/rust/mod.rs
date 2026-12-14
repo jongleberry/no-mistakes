@@ -1,0 +1,142 @@
+mod builder;
+mod builder_batch;
+mod builder_setters;
+mod control_flow;
+mod visit;
+
+use crate::facts::{
+    DynamoFileFacts, DynamoLanguage, DynamoOpKind, DynamoOperationFact, StaticValue,
+};
+use builder::apply_chain_setters;
+use rustc_hash::{FxHashMap, FxHashSet};
+use syn::visit::Visit;
+use syn::Expr;
+
+/// Extract normalized DynamoDB operation facts from one Rust source file.
+pub fn extract_rust_file_facts(
+    rel_path: &str,
+    source: &str,
+    custom_wrappers: &[String],
+) -> DynamoFileFacts {
+    if !source.contains("aws_sdk_dynamodb")
+        && !custom_wrappers.iter().any(|w| source.contains(w.as_str()))
+    {
+        return DynamoFileFacts {
+            file: rel_path.to_owned(),
+            language: DynamoLanguage::Rust,
+            operations: Vec::new(),
+            parse_error: None,
+        };
+    }
+    let Ok(file) = syn::parse_file(source) else {
+        return DynamoFileFacts {
+            file: rel_path.to_owned(),
+            language: DynamoLanguage::Rust,
+            operations: Vec::new(),
+            parse_error: Some(format!("failed to parse Rust source {rel_path}")),
+        };
+    };
+    let mut collector = RustCollector::new(rel_path, source, custom_wrappers);
+    collector.visit_file(&file);
+    DynamoFileFacts {
+        file: rel_path.to_owned(),
+        language: DynamoLanguage::Rust,
+        operations: collector.operations,
+        parse_error: None,
+    }
+}
+
+struct RustCollector<'a> {
+    rel_path: &'a str,
+    source: &'a str,
+    custom_wrappers: FxHashSet<String>,
+    loop_depth: usize,
+    loop_header: Option<(usize, usize)>,
+    fn_bodies: Vec<(usize, usize)>,
+    wrapper_ops: FxHashMap<String, DynamoOpKind>,
+    current_fn: Option<String>,
+    local_vecs: FxHashMap<String, usize>,
+    local_builders: FxHashMap<String, DynamoOperationFact>,
+    operations: Vec<DynamoOperationFact>,
+}
+
+impl<'a> RustCollector<'a> {
+    fn new(rel_path: &'a str, source: &'a str, custom_wrappers: &[String]) -> Self {
+        Self {
+            rel_path,
+            source,
+            custom_wrappers: custom_wrappers.iter().cloned().collect(),
+            loop_depth: 0,
+            loop_header: None,
+            fn_bodies: Vec::new(),
+            wrapper_ops: FxHashMap::default(),
+            current_fn: None,
+            local_vecs: FxHashMap::default(),
+            local_builders: FxHashMap::default(),
+            operations: Vec::new(),
+        }
+    }
+
+    fn slice_lines(&self, start_line: usize, end_line: usize) -> String {
+        self.source
+            .lines()
+            .skip(start_line.saturating_sub(1))
+            .take(end_line.saturating_sub(start_line) + 1)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    fn build_chain_fact(
+        &self,
+        mut fact: DynamoOperationFact,
+        chain: &[(&syn::Ident, Vec<&Expr>, usize)],
+    ) -> DynamoOperationFact {
+        fact.in_loop = self.loop_depth > 0;
+        apply_chain_setters(chain, &mut fact);
+        for (m, args, _) in chain {
+            if *m == "set_transact_items" && fact.batch_size == StaticValue::Unknown {
+                if let Some(Expr::Path(p)) = args.first() {
+                    if let Some(&len) = p
+                        .path
+                        .get_ident()
+                        .and_then(|id| self.local_vecs.get(&id.to_string()))
+                    {
+                        fact.batch_size = StaticValue::Known(len);
+                    }
+                }
+            }
+        }
+        fact
+    }
+
+    fn finish_fact(
+        &mut self,
+        mut fact: DynamoOperationFact,
+        chain: &[(&syn::Ident, Vec<&Expr>, usize)],
+    ) {
+        let chain_names: Vec<String> = chain.iter().map(|(m, _, _)| m.to_string()).collect();
+        let block = self
+            .fn_bodies
+            .last()
+            .map_or_else(|| self.source.to_owned(), |(s, e)| self.slice_lines(*s, *e));
+        let hdr = self.loop_header.map(|(s, e)| self.slice_lines(s, e));
+        control_flow::apply_rust_block_context(&mut fact, &chain_names, &block, hdr.as_deref());
+        if let Some(fn_name) = &self.current_fn {
+            self.wrapper_ops
+                .entry(fn_name.clone())
+                .or_insert(fact.operation);
+        }
+        self.operations.push(fact);
+    }
+
+    fn with_loop(&mut self, span: proc_macro2::Span, walk_fn: impl FnOnce(&mut Self)) {
+        self.loop_depth += 1;
+        let prev = self.loop_header;
+        self.loop_header = Some((span.start().line, span.start().line + 2));
+        self.fn_bodies.push((span.start().line, span.end().line));
+        walk_fn(self);
+        self.fn_bodies.pop();
+        self.loop_depth -= 1;
+        self.loop_header = prev;
+    }
+}

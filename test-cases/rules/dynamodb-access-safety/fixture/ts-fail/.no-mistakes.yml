@@ -1,0 +1,21 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      schemaPath: ./schema.json
+      warnings: advise
+      allowScans:
+        - glob: src/admin/**
+          table: orders
+          reason: Backoffice export job
+      tenantKey:
+        attribute: tenantId
+        requiredPrefix: "TENANT#"
+        tables:
+          - orders
+      ttl:
+        attribute: expiresAt
+        tables:
+          - sessions
+      customWrappers:
+        - dynamoHelper.exec

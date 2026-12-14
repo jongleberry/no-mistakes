@@ -4,6 +4,7 @@ const require = createRequire(import.meta.url);
 const cjs = require("./index.js");
 
 export const {
+  analyzeDynamodb,
   analyzeProject,
   analyzeTypeScriptModules,
   extractExecutedPostgresSql,

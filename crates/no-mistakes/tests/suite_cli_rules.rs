@@ -509,3 +509,5 @@ mod cli_check_postgres_supplement_static_pk;
 mod cli_check_postgres_supplement_trigger_fn;
 #[path = "cli_check_selectors.rs"]
 mod cli_check_selectors;
+#[path = "cli_dynamodb_access_safety_snapshot.rs"]
+mod cli_dynamodb_access_safety_snapshot;

@@ -1,0 +1,134 @@
+mod batch_expr;
+mod control_flow;
+mod expr;
+mod imports;
+mod literals;
+mod visit;
+mod visit_calls;
+
+use crate::facts::{DynamoFileFacts, DynamoLanguage};
+use imports::TsDynamoImports;
+use literals::{capture_static_expr, ConstBindings};
+use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
+use oxc_ast_visit::Visit;
+use rustc_hash::FxHashMap;
+use std::path::Path;
+use visit::TsCollector;
+
+/// Extract normalized DynamoDB operation facts from one TypeScript/JavaScript file.
+pub fn extract_ts_file_facts(
+    path: &Path,
+    rel_path: &str,
+    source: &str,
+    custom_wrappers: &[String],
+) -> DynamoFileFacts {
+    if !source.contains("@aws-sdk/client-dynamodb")
+        && !source.contains("@aws-sdk/lib-dynamodb")
+        && !custom_wrappers.iter().any(|w| source.contains(w.as_str()))
+    {
+        return DynamoFileFacts {
+            file: rel_path.to_owned(),
+            language: DynamoLanguage::TypeScript,
+            operations: Vec::new(),
+            parse_error: None,
+        };
+    }
+    match no_mistakes_ts_facts::ast::with_program(path, source, |program, src| {
+        analyze_program(rel_path, program, src, custom_wrappers)
+    }) {
+        Ok(facts) => facts,
+        Err(error) => DynamoFileFacts {
+            file: rel_path.to_owned(),
+            language: DynamoLanguage::TypeScript,
+            operations: Vec::new(),
+            parse_error: Some(format!("{error:#}")),
+        },
+    }
+}
+
+fn analyze_program(
+    rel_path: &str,
+    program: &Program<'_>,
+    source: &str,
+    custom_wrappers: &[String],
+) -> DynamoFileFacts {
+    let mut imports = TsDynamoImports::collect(program, custom_wrappers);
+    let mut consts = ConstBindings::default();
+    collect_top_consts(program, source, &mut consts, &mut imports);
+    let mut collector = TsCollector {
+        rel_path,
+        source,
+        imports,
+        consts,
+        command_vars: FxHashMap::default(),
+        loop_depth: 0,
+        loop_header: None,
+        for_await_paginator: false,
+        scope_stack: Vec::new(),
+        wrapper_ops: FxHashMap::default(),
+        current_fn: None,
+        operations: Vec::new(),
+    };
+    collector.visit_program(program);
+    DynamoFileFacts {
+        file: rel_path.to_owned(),
+        language: DynamoLanguage::TypeScript,
+        operations: collector.operations,
+        parse_error: None,
+    }
+}
+
+fn collect_top_consts(
+    program: &Program<'_>,
+    source: &str,
+    consts: &mut ConstBindings,
+    imports: &mut TsDynamoImports,
+) {
+    for stmt in &program.body {
+        if let Statement::VariableDeclaration(var) = stmt {
+            record_var_decl(var, source, consts, imports);
+        } else if let Statement::ExportDeclaration(exp) = stmt {
+            if let Declaration::VariableDeclaration(var) = &exp.declaration {
+                record_var_decl(var, source, consts, imports);
+            }
+        }
+    }
+}
+
+fn record_var_decl(
+    var: &oxc_ast::ast::VariableDeclaration<'_>,
+    source: &str,
+    consts: &mut ConstBindings,
+    imports: &mut TsDynamoImports,
+) {
+    for decl in &var.declarations {
+        let BindingPattern::BindingIdentifier(id) = &decl.id else {
+            continue;
+        };
+        let Some(init) = &decl.init else { continue };
+        let name = id.name.as_str().to_owned();
+        if is_client_init(init, imports) {
+            imports.client_vars.insert(name.clone());
+        }
+        consts.insert(name, capture_static_expr(init, consts, source));
+    }
+}
+
+pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -> bool {
+    match expr {
+        Expression::NewExpression(new_expr) => {
+            matches!(&new_expr.callee, Expression::Identifier(id) if imports.client_classes.contains(id.name.as_str()))
+        }
+        Expression::CallExpression(call) => {
+            if let Expression::StaticMemberExpression(member) = &call.callee {
+                if member.property.name == "from" {
+                    if let Expression::Identifier(id) = &member.object {
+                        return imports.client_classes.contains(id.name.as_str());
+                    }
+                }
+            }
+            false
+        }
+        _ => false,
+    }
+}

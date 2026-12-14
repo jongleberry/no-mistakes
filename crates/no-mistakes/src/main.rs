@@ -9,6 +9,7 @@ mod check_tasks;
 mod common_graph_args;
 mod config_cmd;
 mod data_pw;
+mod dynamodb;
 mod effects;
 mod fetches;
 mod flow;
@@ -95,6 +96,8 @@ enum Command {
     Server(server::ServerArgs),
     /// Analyze Terraform/OpenTofu resource, module, and output relationships.
     Infra(infra::InfraArgs),
+    /// Analyze DynamoDB SDK usage and access patterns.
+    Dynamodb(dynamodb::DynamodbArgs),
     /// Analyze Swift package importers and covering test targets.
     Swift(swift::SwiftArgs),
     /// Run configured project checks.

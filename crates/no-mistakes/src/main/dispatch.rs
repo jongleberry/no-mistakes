@@ -64,6 +64,7 @@ fn run_domain_command(command: Command) -> Result<CommandDispatch> {
         Command::Queues(args) => queues::run(args),
         Command::Server(args) => server::run(args),
         Command::Infra(args) => infra::run(args),
+        Command::Dynamodb(args) => dynamodb::run(args),
         Command::Swift(args) => swift::run(args),
         Command::Postgres(args) => postgres::run(args),
         Command::Check(args) => check::run(args),

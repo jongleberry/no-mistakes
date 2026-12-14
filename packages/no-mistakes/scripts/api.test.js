@@ -322,6 +322,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/check-selectors/public.mts"),
       join(repositoryRoot, "fixtures/node-api/complexity/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dependabot-cooldown-policy/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/dynamodb-access-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/finite-set-consistency/public.mts"),
       join(repositoryRoot, "fixtures/node-api/forbidden-lint-suppressions/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
@@ -1262,4 +1263,32 @@ test("catalog check options have named public declarations", () => {
   const batch = readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8");
   for (const option of ["connectionEnv", "catalogConflicts", "catalogConflictTreatment"])
     assert.ok(batch.includes(`"${option}"`));
+});
+
+test("dynamodb-access-safety and analyzeDynamodb export named declarations", () => {
+  const declarations = readFileSync(join(packageRoot, "dynamodb-types.d.ts"), "utf8");
+  for (const name of [
+    "DynamoSchema",
+    "DynamoScanAllowEntry",
+    "DynamoTenantKeyPolicy",
+    "DynamoTtlPolicy",
+    "DynamodbAccessSafetyOptions",
+    "DynamodbAnalyzeOptions",
+    "DynamodbAnalyzeReport",
+  ]) {
+    assert.match(declarations, new RegExp(`export interface ${name}\\b`));
+  }
+  assert.match(declarations, /export type DynamoWarningPolicy = "advise" \| "report" \| "ignore";/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/dynamodb-types";/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
+    /export \* from "\.\/index-dynamodb";/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "index-dynamodb.d.ts"), "utf8"),
+    /export function analyzeDynamodb\(/,
+  );
 });

@@ -886,6 +886,20 @@ checks:
         - "test-cases/impacted-checks/basic/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "impacted_checks_contract::"]
       fileArgs: none
+    - name: rust-dynamodb-engine-validation
+      include:
+        - "crates/no-mistakes-dynamodb-engine/**"
+        - "test-cases/rules/dynamodb-access-safety/**"
+      command: [cargo, test, --locked, -p, no-mistakes-dynamodb-engine]
+      fileArgs: none
+    - name: rust-dynamodb-engine-contract
+      include:
+        - "crates/no-mistakes-dynamodb-engine/**"
+        - crates/no-mistakes/tests/dynamodb_engine_contract.rs
+        - crates/no-mistakes/src/codebase/rules/dynamodb_access_safety.rs
+        - crates/no-mistakes/src/dynamodb_api.rs
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "dynamodb_engine_contract::"]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
@@ -893,6 +907,7 @@ checks:
         - crates/no-mistakes/Cargo.toml
       exclude:
         - crates/no-mistakes/tests/actions_rules_contract.rs
+        - crates/no-mistakes/tests/dynamodb_engine_contract.rs
         - crates/no-mistakes/tests/impacted_checks_contract.rs
         - crates/no-mistakes/tests/invocation_contract.rs
         - crates/no-mistakes/tests/playwright_rules_contract.rs

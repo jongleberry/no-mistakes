@@ -196,6 +196,7 @@ export interface PlaywrightConsistentComponentAttributeOptions {
 export type CheckRuleGroup =
   | "csharp"
   | "docs"
+  | "dynamodb"
   | "github-actions"
   | "http"
   | "nextjs"

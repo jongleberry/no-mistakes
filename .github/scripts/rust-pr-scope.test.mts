@@ -130,6 +130,7 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
       "rust-impacted-checks=true",
       "rust-tsconfig-gate=true",
       "rust-workflow-topology=true",
+      "rust-dynamodb=true",
       "rust-napi=true",
       "rust-ts-facts=true",
       "native=false",

@@ -1,0 +1,55 @@
+//! Static DynamoDB SDK analysis and runtime access budget checking for no-mistakes.
+
+pub(crate) mod control_flow_shared;
+pub mod evaluate;
+pub mod facts;
+pub mod key_condition;
+pub mod rust;
+pub mod schema;
+pub mod ts;
+
+use facts::DynamoFileFacts;
+use rayon::prelude::*;
+use std::path::Path;
+
+/// Extract static DynamoDB facts from a single source file (`ts`/`tsx`/`js`/`jsx`/`mts`/`cts`/`mjs`/`cjs`/`rs`).
+pub fn extract_file_facts(
+    path: &Path,
+    rel_path: &str,
+    source: &str,
+    custom_wrappers: &[String],
+) -> Option<DynamoFileFacts> {
+    let ext = path.extension().and_then(|e| e.to_str())?;
+    if ext == "rs" {
+        Some(rust::extract_rust_file_facts(
+            rel_path,
+            source,
+            custom_wrappers,
+        ))
+    } else if matches!(
+        ext,
+        "ts" | "tsx" | "js" | "jsx" | "mts" | "cts" | "mjs" | "cjs"
+    ) {
+        Some(ts::extract_ts_file_facts(
+            path,
+            rel_path,
+            source,
+            custom_wrappers,
+        ))
+    } else {
+        None
+    }
+}
+
+/// Extract static DynamoDB facts in parallel for pre-loaded `(path, rel_path, source)` inputs.
+pub fn extract_loaded_files_facts(
+    inputs: &[(&Path, &str, &str)],
+    custom_wrappers: &[String],
+) -> Vec<DynamoFileFacts> {
+    let mut facts: Vec<DynamoFileFacts> = inputs
+        .par_iter()
+        .filter_map(|(path, rel, src)| extract_file_facts(path, rel, src, custom_wrappers))
+        .collect();
+    facts.sort_by(|a, b| a.file.cmp(&b.file));
+    facts
+}

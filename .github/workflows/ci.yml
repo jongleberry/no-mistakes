@@ -92,6 +92,7 @@ jobs:
       rust-impacted-checks: ${{ steps.rust-paths.outputs.rust-impacted-checks != 'false' }}
       rust-tsconfig-gate: ${{ steps.rust-paths.outputs.rust-tsconfig-gate != 'false' }}
       rust-workflow-topology: ${{ steps.rust-paths.outputs.rust-workflow-topology != 'false' }}
+      rust-dynamodb: ${{ steps.rust-paths.outputs.rust-dynamodb != 'false' }}
       rust-napi: ${{ steps.rust-paths.outputs.rust-napi != 'false' }}
       rust-ts-facts: ${{ steps.rust-paths.outputs.rust-ts-facts != 'false' }}
       rust-base-sha: ${{ steps.diff-base.outputs.rust-base-sha }}
@@ -2209,6 +2210,7 @@ jobs:
            needs.changes.outputs.rust-impacted-checks == 'true' ||
            needs.changes.outputs.rust-tsconfig-gate == 'true' ||
            needs.changes.outputs.rust-workflow-topology == 'true' ||
+           needs.changes.outputs.rust-dynamodb == 'true' ||
            needs.changes.outputs.rust-ts-facts == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2310,6 +2312,11 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.rust-testing-rules == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-testing
+      - name: Test the DynamoDB engine crate
+        id: dynamodb
+        if: ${{ !cancelled() && needs.changes.outputs.rust-dynamodb == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-dynamodb-engine
 
   napi-tests:
     name: N-API crate tests
@@ -3483,6 +3490,7 @@ jobs:
           IMPACTED_CHECKS_REQUIRED: ${{ needs.changes.outputs.rust-impacted-checks }}
           TSCONFIG_GATE_REQUIRED: ${{ needs.changes.outputs.rust-tsconfig-gate }}
           WORKFLOW_TOPOLOGY_REQUIRED: ${{ needs.changes.outputs.rust-workflow-topology }}
+          DYNAMODB_REQUIRED: ${{ needs.changes.outputs.rust-dynamodb }}
           NAPI_REQUIRED: ${{ needs.changes.outputs.rust-napi }}
           TS_FACTS_REQUIRED: ${{ needs.changes.outputs.rust-ts-facts }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}

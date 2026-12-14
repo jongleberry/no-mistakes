@@ -1,0 +1,17 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    message: Custom DynamoDB notice
+    options:
+      schemaPath: ./schema.yml
+      customWrappers:
+        - myDynamoWrapper
+      tenantKey:
+        attribute: tenantId
+        requiredPrefix: "TENANT#"
+        tables:
+          - orders
+  - rule: complexity
+    scope: repository
+    options:
+      max: 30

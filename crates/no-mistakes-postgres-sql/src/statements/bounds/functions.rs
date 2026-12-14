@@ -39,7 +39,7 @@ pub(crate) const LATER_SCALAR: &[&str] = &[
 /// version; an explicitly qualified `pg_catalog` call cannot resolve to a user-defined function.
 const POSTGRES_18_SCALAR: &[&str] = &["uuidv4", "uuidv7"];
 
-pub(super) mod scalar;
+pub(crate) mod scalar;
 use scalar::is_datetime_keyword;
 pub use scalar::SCALAR;
 pub(crate) use scalar::{is_datetime_keyword as is_sql_datetime_keyword, is_inventoried_builtin};

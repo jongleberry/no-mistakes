@@ -1,5 +1,5 @@
 import { equal } from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, execSync, spawnSync } from 'node:child_process'
 
 export function contractOwner() { equal(1, 1) }
 export function assertFirst() { equal(1, 1) }
@@ -14,9 +14,22 @@ function deepLeaf() { equal(1, 1) }
 
 function innerEmpty() {}
 function runInner(cb: () => void) { cb() }
+function runInnerExternal(run: (command: string) => unknown) { run('inner') }
 const innerMissing = { one: [innerEmpty] } as const
+const innerUnresolved = { one: [execSync] } as const
 export function emptyWithMissingTable(key: keyof typeof innerMissing) {
   for (const runner of innerMissing[key]) runInner(runner)
+}
+export function emptyWithUnresolvedTable(key: keyof typeof innerUnresolved) {
+  for (const runner of innerUnresolved[key]) runInnerExternal(runner)
+}
+export function assertedWithMissingTable(key: keyof typeof innerMissing) {
+  equal(1, 1)
+  for (const runner of innerMissing[key]) runInner(runner)
+}
+export function assertedWithUnresolvedTable(key: keyof typeof innerUnresolved) {
+  equal(1, 1)
+  for (const runner of innerUnresolved[key]) runInnerExternal(runner)
 }
 
 export function emptyDispatch(run: (command: string) => unknown) { run('checks') }
@@ -26,6 +39,12 @@ export function onlyUncertainDispatch(run: (command: string) => unknown) { run('
 export function onlyGeneratorDispatch(run: (command: string) => unknown) { run('checks') }
 export function chainedDispatch(run: (command: string) => unknown) { run('checks') }
 export function nestedDispatch(run: (command: string) => unknown) { run('checks') }
+export function nestedUnresolvedDispatch(run: (command: string) => unknown) { run('checks') }
+export function assertedMissingDispatch(run: (command: string) => unknown) { run('checks') }
+export function assertedMissingSettledDispatch(run: (command: string) => unknown) { run('checks') }
+export function assertedUnresolvedDispatch(run: (command: string) => unknown) { run('checks') }
+export function nestedUncertainDispatch(run: (command: string) => unknown) { run('checks') }
+export function distinctNestedDispatch(run: (command: string) => unknown) { run('checks') }
 export function repeatedDispatch(run: (command: string) => unknown) { run('checks') }
 export function budgetDispatch(run: (command: string) => unknown) { run('checks') }
 export function budgetUnresolvedDispatch(run: (command: string) => unknown) { run('checks') }
@@ -116,4 +135,38 @@ export function competingDispatch(run: (command: string) => unknown) {
 }
 export function competingOrdinaryBudgetTable(key: keyof typeof spawnOnly) {
   for (const runner of spawnOnly[key]) competingDispatch(runner)
+}
+
+export function nestedUnresolvedTableDirect() { nestedUnresolvedDispatch(spawnSync) }
+export function nestedUnresolvedTableInAlternative(key: keyof typeof spawnOnly) {
+  for (const runner of spawnOnly[key]) nestedUnresolvedDispatch(runner)
+}
+
+export function assertedMissingTableWithEmptyDirect() { assertedMissingDispatch(spawnSync) }
+export function assertedMissingTableWithEmptyTable(key: keyof typeof spawnOnly) {
+  for (const runner of spawnOnly[key]) assertedMissingDispatch(runner)
+}
+
+export function assertedMissingTableWithContractDirect() { assertedMissingSettledDispatch(spawnSync) }
+export function assertedMissingTableWithContractTable(key: keyof typeof spawnOnly) {
+  for (const runner of spawnOnly[key]) assertedMissingSettledDispatch(runner)
+}
+
+export function assertedUnresolvedTableWithEmptyDirect() { assertedUnresolvedDispatch(spawnSync) }
+export function assertedUnresolvedTableWithEmptyTable(key: keyof typeof spawnOnly) {
+  for (const runner of spawnOnly[key]) assertedUnresolvedDispatch(runner)
+}
+
+export function nestedMissingAndUncertainDirect() { nestedUncertainDispatch(spawnSync) }
+export function nestedMissingAndUncertainTable(key: keyof typeof spawnOnly) {
+  for (const runner of spawnOnly[key]) nestedUncertainDispatch(runner)
+}
+
+export function distinctMemberWithNestedMissingTable(key: keyof typeof spawnAndExecFile) {
+  for (const runner of spawnAndExecFile[key]) distinctNestedDispatch(runner)
+}
+
+export function directWithLocalAssertionAndUncertainAlternatives() {
+  equal(1, 1)
+  onlyUncertainDispatch(spawnSync)
 }

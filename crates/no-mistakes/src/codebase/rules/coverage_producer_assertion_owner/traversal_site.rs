@@ -26,8 +26,14 @@ pub(super) fn visit_site<'a>(
         return;
     }
     let modeled = forwarded::model_contracts(cx, node, site, out);
+    let mut contract_owners = std::collections::BTreeSet::new();
     for contract in &modeled {
-        targets.add_scoped(&contract.to);
+        contract_owners.insert(contract.to.clone());
+    }
+    if contract_owners.len() > 1 {
+        targets.add_contract_alternatives(contract_owners);
+    } else if let Some(owner) = contract_owners.into_iter().next() {
+        targets.add_scoped(&owner);
     }
     for target in site.target_nodes() {
         if projected {

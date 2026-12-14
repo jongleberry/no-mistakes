@@ -77,7 +77,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "jobs-duplicate-contracts.mts",
-          "line": 101,
+          "line": 120,
           "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts.mts:10 callee `dynamic` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#assertedEmptyAndUncertainTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function assertedEmptyAndUncertainTable(key: keyof typeof spawnOnly) {",
@@ -95,7 +95,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "jobs-duplicate-contracts.mts",
-          "line": 55,
+          "line": 160,
+          "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts.mts:10 callee `dynamic` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#nestedMissingAndUncertainDirect",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function nestedMissingAndUncertainDirect() { nestedUncertainDispatch(spawnSync) }",
+          "target": "nestedMissingAndUncertainDirect"
+        },
+        {
+          "causes": [
+            {
+              "callee": "dynamic",
+              "detail": "callee target is unknown",
+              "file": "jobs-duplicate-contracts.mts",
+              "kind": "unresolved-dispatch",
+              "line": 10,
+              "sourceLine": "export function uncertainOwner(dynamic?: () => void) { dynamic!() }"
+            }
+          ],
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 161,
+          "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts.mts:10 callee `dynamic` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#nestedMissingAndUncertainTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function nestedMissingAndUncertainTable(key: keyof typeof spawnOnly) {",
+          "target": "nestedMissingAndUncertainTable"
+        },
+        {
+          "causes": [
+            {
+              "callee": "dynamic",
+              "detail": "callee target is unknown",
+              "file": "jobs-duplicate-contracts.mts",
+              "kind": "unresolved-dispatch",
+              "line": 10,
+              "sourceLine": "export function uncertainOwner(dynamic?: () => void) { dynamic!() }"
+            }
+          ],
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 74,
           "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts.mts:10 callee `dynamic` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#emptyAndUncertainDirect",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function emptyAndUncertainDirect() { onlyUncertainDispatch(spawnSync) }",
@@ -113,11 +149,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "jobs-duplicate-contracts.mts",
-          "line": 56,
+          "line": 75,
           "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts.mts:10 callee `dynamic` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#emptyAndUncertainTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function emptyAndUncertainTable(key: keyof typeof spawnOnly) {",
           "target": "emptyAndUncertainTable"
+        },
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "runner table member target is unknown",
+              "file": "jobs-duplicate-contracts.mts",
+              "kind": "unresolved-dispatch",
+              "line": 17,
+              "sourceLine": "function runInnerExternal(run: (command: string) => unknown) { run('inner') }"
+            }
+          ],
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 155,
+          "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts.mts:17 callee `run` (runner table member target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#assertedUnresolvedTableWithEmptyDirect",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedUnresolvedTableWithEmptyDirect() { assertedUnresolvedDispatch(spawnSync) }",
+          "target": "assertedUnresolvedTableWithEmptyDirect"
+        },
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "runner table member target is unknown",
+              "file": "jobs-duplicate-contracts.mts",
+              "kind": "unresolved-dispatch",
+              "line": 17,
+              "sourceLine": "function runInnerExternal(run: (command: string) => unknown) { run('inner') }"
+            }
+          ],
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 156,
+          "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts.mts:17 callee `run` (runner table member target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#assertedUnresolvedTableWithEmptyTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedUnresolvedTableWithEmptyTable(key: keyof typeof spawnOnly) {",
+          "target": "assertedUnresolvedTableWithEmptyTable"
         },
         {
           "causes": [
@@ -128,7 +200,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "jobs-duplicate-contracts.mts",
-          "line": 60,
+          "line": 79,
           "message": "unanalyzable coverage producer: generator body execution is not modeled in jobs-duplicate-contracts.mts#generatorOwner; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#emptyAndGeneratorDirect",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function emptyAndGeneratorDirect() { onlyGeneratorDispatch(spawnSync) }",
@@ -143,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "jobs-duplicate-contracts.mts",
-          "line": 61,
+          "line": 80,
           "message": "unanalyzable coverage producer: generator body execution is not modeled in jobs-duplicate-contracts.mts#generatorOwner; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#emptyAndGeneratorTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function emptyAndGeneratorTable(key: keyof typeof spawnOnly) {",
@@ -158,7 +230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "jobs-duplicate-contracts.mts",
-          "line": 92,
+          "line": 111,
           "message": "unanalyzable coverage producer: traversal limit maxDepth=2; last module jobs-duplicate-contracts.mts#deepOwner; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#depthCutoffUnresolvedTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function depthCutoffUnresolvedTable(key: keyof typeof spawnOnly) {",
@@ -173,7 +245,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "jobs-duplicate-contracts.mts",
-          "line": 85,
+          "line": 104,
           "message": "unanalyzable coverage producer: traversal limit maxNodes=3; last module jobs-duplicate-contracts.mts#budgetUnresolvedDispatch; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts.mts#nodeCutoffUnresolvedTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function nodeCutoffUnresolvedTable(key: keyof typeof spawnOnly) {",
@@ -187,7 +259,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "jobs-duplicate-contracts.mts",
-          "line": 117,
+          "line": 115,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#emptyOwnerA, jobs-duplicate-contracts.mts#emptyOwnerB); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#assertedBothEmptyTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedBothEmptyTable(key: keyof typeof spawnOnly) {",
+          "target": "assertedBothEmptyTable"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 136,
           "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#aEmptyOwner); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#competingOrdinaryBudgetTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function competingOrdinaryBudgetTable(key: keyof typeof spawnOnly) {",
@@ -195,7 +275,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "jobs-duplicate-contracts.mts",
-          "line": 40,
+          "line": 145,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#assertedMissingTableWithEmptyDirect",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedMissingTableWithEmptyDirect() { assertedMissingDispatch(spawnSync) }",
+          "target": "assertedMissingTableWithEmptyDirect"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 146,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#emptyOwnerA, jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#assertedMissingTableWithEmptyTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedMissingTableWithEmptyTable(key: keyof typeof spawnOnly) {",
+          "target": "assertedMissingTableWithEmptyTable"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 165,
+          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#emptyWithMissingTable, jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#distinctMemberWithNestedMissingTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function distinctMemberWithNestedMissingTable(key: keyof typeof spawnAndExecFile) {",
+          "target": "distinctMemberWithNestedMissingTable"
+        },
+        {
+          "file": "jobs-duplicate-contracts.mts",
+          "line": 59,
           "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: jobs-duplicate-contracts.mts#bothEmptyDirect",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function bothEmptyDirect() { emptyDispatch(spawnSync) }",
@@ -203,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "jobs-duplicate-contracts.mts",
-          "line": 41,
+          "line": 60,
           "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#emptyOwnerA, jobs-duplicate-contracts.mts#emptyOwnerB); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#bothEmptyTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function bothEmptyTable(key: keyof typeof spawnOnly) {",
@@ -211,7 +315,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "jobs-duplicate-contracts.mts",
-          "line": 69,
+          "line": 88,
           "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#emptyOwnerA); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#chainedIncompleteTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function chainedIncompleteTable(key: keyof typeof spawnAndExecFile) {",
@@ -219,35 +323,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "jobs-duplicate-contracts.mts",
-          "line": 73,
-          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#nestedTableDirect",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function nestedTableDirect() { nestedDispatch(spawnSync) }",
-          "target": "nestedTableDirect"
-        },
-        {
-          "file": "jobs-duplicate-contracts.mts",
-          "line": 74,
-          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#innerEmpty); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#nestedTableInAlternative",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function nestedTableInAlternative(key: keyof typeof spawnOnly) {",
-          "target": "nestedTableInAlternative"
-        },
-        {
-          "file": "jobs-duplicate-contracts.mts",
-          "line": 78,
+          "line": 97,
           "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#emptyOwnerA); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#repeatedSameEmptyTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function repeatedSameEmptyTable(key: keyof typeof spawnOnly) {",
           "target": "repeatedSameEmptyTable"
-        },
-        {
-          "file": "jobs-duplicate-contracts.mts",
-          "line": 96,
-          "message": "runner table members have no reachable assertion owner (jobs-duplicate-contracts.mts#emptyOwnerA, jobs-duplicate-contracts.mts#emptyOwnerB); call an assertion-bearing helper from each member: jobs-duplicate-contracts.mts#assertedBothEmptyTable",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function assertedBothEmptyTable(key: keyof typeof spawnOnly) {",
-          "target": "assertedBothEmptyTable"
         }
       ],
       "warnings": []

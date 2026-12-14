@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 pub(in super::super) struct Targets<'a> {
     pub(super) ordinary: FxHashMap<NodeId, Vec<Entry<'a>>>,
     pub(super) required: FxHashMap<NodeId, Vec<Entry<'a>>>,
-    pub(super) required_groups: Vec<BTreeSet<NodeId>>,
+    pub(super) required_groups: Vec<(ObligationKind, BTreeSet<NodeId>)>,
     pub(super) scoped: BTreeSet<NodeId>,
 }
 
@@ -18,6 +18,10 @@ impl<'a> Targets<'a> {
     pub(in super::super) fn add_scoped(&mut self, target: &NodeId) {
         self.scoped.insert(target.clone());
         self.add(target, Entry::default());
+    }
+
+    pub(in super::super) fn add_contract_alternatives(&mut self, owners: BTreeSet<NodeId>) {
+        self.add_group(ObligationKind::DirectContracts, owners);
     }
 
     pub(in super::super) fn retain_proven_targets(&mut self, site: &ResolvedCallSite) {
@@ -32,10 +36,11 @@ impl<'a> Targets<'a> {
         }
     }
 
-    fn require_contract_owners(&mut self, owners: BTreeSet<NodeId>) {
+    fn add_group(&mut self, kind: ObligationKind, owners: BTreeSet<NodeId>) {
         self.scoped.extend(owners.iter().cloned());
-        if !self.required_groups.contains(&owners) {
-            self.required_groups.push(owners);
+        let entry = (kind, owners);
+        if !self.required_groups.contains(&entry) {
+            self.required_groups.push(entry);
         }
     }
 
@@ -80,7 +85,7 @@ impl<'a> Targets<'a> {
                     } else {
                         // Duplicate contracts for one `(producer, via)` pair act as alternatives.
                         // Configured owners do not receive the runner's arguments.
-                        self.require_contract_owners(matched);
+                        self.add_group(ObligationKind::RequiredTable, matched);
                     }
                 }
             }

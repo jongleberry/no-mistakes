@@ -8,6 +8,7 @@ mod entries;
 pub(super) use entries::{Entry, Projection};
 #[path = "required_frontier.rs"]
 mod required_frontier;
+use required_frontier::ObligationKind;
 pub(super) use required_frontier::RequiredFrontier;
 #[path = "traversal_budget.rs"]
 mod budget;
@@ -107,7 +108,7 @@ impl<'a> Frontier<'a> {
                 let visit = Visit { node: target.clone(), depth: depth + 1, entry };
                 required.enqueue(visit, node, limits, budget, node_out);
             }
-            if groups.iter().any(|group| group.contains(target)) {
+            if groups.iter().any(|(_, group)| group.contains(target)) {
                 if let Some(trace) = trace.as_deref_mut() {
                     trace.record_required(node_id);
                 }
@@ -125,8 +126,8 @@ impl<'a> Frontier<'a> {
                 );
             }
         }
-        for group in groups {
-            required.require_any(group.iter().map(|target| group_proofs[target]).collect());
+        for (kind, group) in groups {
+            required.require_group(kind, group.iter().map(|target| group_proofs[target]).collect());
         }
     }
 

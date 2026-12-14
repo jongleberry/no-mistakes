@@ -69,7 +69,6 @@ pub(super) fn analyze_counted<'f>(
             }
         };
         required.record(&proof);
-        out.unresolved_members |= proof.unresolved_members;
         out.causes.extend(proof.causes);
         out.source_failures.extend(proof.source_failures);
     }

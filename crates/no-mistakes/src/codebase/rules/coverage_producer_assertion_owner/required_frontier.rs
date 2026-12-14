@@ -2,6 +2,7 @@ use super::*;
 use std::collections::BTreeMap;
 #[path = "required_frontier/proofs.rs"]
 mod proofs;
+pub(super) use proofs::ObligationKind;
 use proofs::MemberProofs;
 
 #[derive(Default)]
@@ -24,8 +25,8 @@ impl<'a> RequiredFrontier<'a> {
         self.proofs.require(proof);
     }
 
-    pub(super) fn require_any(&mut self, proofs: Vec<usize>) {
-        self.proofs.require_any(proofs);
+    pub(super) fn require_group(&mut self, kind: ObligationKind, proofs: Vec<usize>) {
+        self.proofs.require_group(kind, proofs);
     }
 
     pub(super) fn schedule(

@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {},
+  "views": {
+    "summary": { "materialized": false, "definition": "SELECT 1 AS id" },
+    "totals": { "materialized": true, "definition": "SELECT 1 AS id" },
+    "documented": { "materialized": false, "definition": "SELECT 1 AS id", "comment": "summary" },
+    "recorded": { "materialized": true, "definition": "SELECT 1 AS id", "comment": "total" }
+  }
+}

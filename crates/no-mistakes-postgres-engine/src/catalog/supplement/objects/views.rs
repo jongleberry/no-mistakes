@@ -113,8 +113,19 @@ pub(super) fn reconcile(
         } else {
             false
         };
+        let observed_comment = candidate_view
+            .as_ref()
+            .filter(|candidate| {
+                !relation.coverage.table_comments.is_proven()
+                    && source.coverage == crate::CatalogCoverage::Complete
+                    && candidate.materialized
+                        == (relation.kind == SchemaRelationKind::MaterializedView)
+                    && start == context.conflicts_len()
+            })
+            .map(|candidate| candidate.comment.clone());
+        let comment_resolved = observed_comment.is_some();
         if let Some(view) = baseline.as_mut() {
-            view.comment.clone_from(&relation.comment);
+            view.comment = observed_comment.unwrap_or_else(|| relation.comment.clone());
             view.materialized = relation.kind == SchemaRelationKind::MaterializedView;
             if let Some(candidate) = candidate_view.as_mut().filter(|candidate| {
                 candidate.materialized && view.materialized && candidate.indexes.is_none()
@@ -135,15 +146,15 @@ pub(super) fn reconcile(
             .tables
             .insert(key.clone(), candidate_table);
         reconciled.overlay.views.insert(key.clone(), candidate_view);
+        let mut available =
+            merge::availability(relation, present, columns_reconciled, sql.views.get(&key));
+        if comment_resolved {
+            available.insert(no_mistakes_postgres_sql::SchemaCoverageCategory::TableComments);
+        }
         reconciled.views.insert(
             (relation_schema.clone(), name.clone()),
             ReconciledView {
-                available: merge::availability(
-                    relation,
-                    present,
-                    columns_reconciled,
-                    sql.views.get(&key),
-                ),
+                available,
                 observed: present,
             },
         );

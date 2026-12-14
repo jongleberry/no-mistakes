@@ -26,18 +26,19 @@ pub(super) fn reconcile_view(
     if migration_kind != snapshot_kind(candidate.materialized) {
         return false;
     }
-    let provenance = relation
-        .comment_provenance
-        .as_ref()
-        .unwrap_or(&relation.provenance);
-    context.record(
-        ("view", None),
-        None,
-        provenance,
-        "comment",
-        &relation.comment,
-        &candidate.comment,
-    );
+    if relation.coverage.table_comments.is_proven() {
+        context.record(
+            ("view", None),
+            None,
+            relation
+                .comment_provenance
+                .as_ref()
+                .unwrap_or(&relation.provenance),
+            "comment",
+            &relation.comment,
+            &candidate.comment,
+        );
+    }
     let definitions_match = migration_definition.as_ref().is_none_or(|migration| {
         let observed_definition = ViewDefinition {
             definition: &candidate.definition,

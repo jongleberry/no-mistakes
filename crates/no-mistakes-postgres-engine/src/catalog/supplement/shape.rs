@@ -87,9 +87,24 @@ fn project(
                 &mut shape.views,
                 &mut recovered_queries,
                 relation,
-                name,
+                name.clone(),
                 supplement,
             ));
+            // Apply the reconciled value after presence recovery, including
+            // an observed absence of documentation on a surviving view.
+            if !relation.coverage.table_comments.is_proven()
+                && resolved
+                    .get(key)
+                    .is_some_and(|set| set.contains(&Category::TableComments))
+            {
+                if let Some((view, observed)) = shape
+                    .views
+                    .get_mut(&name)
+                    .zip(supplement.and_then(|input| input.sql.views.get(&name)))
+                {
+                    view.comment.clone_from(&observed.comment);
+                }
+            }
             continue;
         };
         if let Some(observed) = ordering_observed {

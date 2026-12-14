@@ -5,6 +5,7 @@ use super::RULE_ID;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_impacted_checks::PreparedGenericChecks;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
@@ -69,7 +70,14 @@ fn lint_route(
 
     for (file_index, file) in route.files.iter().enumerate() {
         let file_field = route_field.key("files").index(file_index);
-        let normalized = file.trim_start_matches("./");
+        let Some(repo_path) = RepoPath::parse(file).ok().filter(|path| !path.is_root()) else {
+            findings.push(context.finding(
+                &file_field,
+                format!(": invalid repository-relative path `{file}`"),
+            ));
+            continue;
+        };
+        let normalized = repo_path.as_str();
         let exists = tracked.contains(normalized);
         if !exists && !route.allow_missing {
             findings.push(context.finding(&file_field, format!(": missing file `{file}`")));

@@ -126,4 +126,15 @@ fn check_routes_skip_always_controls_always_command_matching() {
     let findings = super::routes::lint(&config, &tracked, &context).unwrap();
     assert_eq!(findings.len(), 1);
     assert!(findings[0].message.contains("got []"));
+
+    config.rules[0].options = serde_yaml::from_str(
+        "checkRoutes:\n  - files: ['../outside.rs', '.', '/abs.rs']\n    expect: [always-check]\n",
+    )
+    .unwrap();
+    let context = super::context::Context::new(&root, &config, &files, &sources);
+    let invalid = super::routes::lint(&config, &tracked, &context).unwrap();
+    assert_eq!(invalid.len(), 3, "{invalid:?}");
+    assert!(invalid
+        .iter()
+        .all(|finding| finding.message.contains("invalid repository-relative path")));
 }

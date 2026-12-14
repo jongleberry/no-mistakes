@@ -27,12 +27,14 @@ rules:
       checkRoutes:
         - files:
             - crates/a/src/lib.rs
+            - crates/a/./src/lib.rs
           programs: [cargo]
           expect:
             - crate-contract
             - crate-validation
         - files:
             - crates/core/adapter.rs
+            - crates\core\adapter.rs
           programs: [cargo]
           include: [crate-contract]
           forbid: [crate-validation]

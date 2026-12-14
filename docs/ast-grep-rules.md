@@ -206,9 +206,12 @@ generic Rust/JS patterns can observe:
   queries may not rediscover graph files, including in the projection owner.
   Its companion `no-reverse-query-leaf-projection` prevents query leaves from
   collecting TS facts or building `SymbolIndex`; those operations belong only
-  to the prepared build owner in the `reverse` module. Prepared inputs are
+  to the prepared build owner in the `reverse` module. The reverse
+  implementation itself is covered by `no-reverse-query-projection-owner`,
+  which permits those operations only inside the three projection owner
+  functions rather than exempting the whole owner file. Prepared inputs are
   reusable only when their resolver catalog, candidate files, fallbacks, and
-  relationship filters preserve the query's semantics; the structural rule
+  relationship filters preserve the query's semantics; the structural rules
   cannot prove that equivalence, so `AGENTS.md` additionally requires
   baseline-field parity tests
   when an additive flag introduces a broader analysis scope.

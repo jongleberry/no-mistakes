@@ -186,6 +186,10 @@ fn partial_capacity_empty_faults_and_omitted_visible_rows_are_handled() {
             ]},
             {"scenario":"missing-visible","source":"measured","events":[
                 {"operation":"query","requests":1,"scannedCount":12,"count":12}
+            ]},
+            {"scenario":"bounded-omitted-visible","source":"measured","events":[
+                {"operation":"query","requests":1,"scannedCount":10,"count":5,"visibleRows":5},
+                {"operation":"query","requests":1,"scannedCount":5,"count":2}
             ]}
         ]}"#,
     )
@@ -213,6 +217,10 @@ fn partial_capacity_empty_faults_and_omitted_visible_rows_are_handled() {
         .violations
         .iter()
         .any(|v| v.scenario == "missing-visible" && v.target == "budget-amplification"));
+    assert!(!report
+        .violations
+        .iter()
+        .any(|v| v.scenario == "bounded-omitted-visible"));
 
     let empty =
         parse_sanitized_metrics(&PathBuf::from("empty.json"), r#"{"scenarios":[]}"#).unwrap();
@@ -229,4 +237,7 @@ fn partial_capacity_empty_faults_and_omitted_visible_rows_are_handled() {
         serde_yaml::from_str("defaultBudget:\n  maxRequests: 5\n").unwrap();
     let empty_ok = evaluate_metrics_report(&[("empty.json".into(), empty)], &noop_opts).unwrap();
     assert!(empty_ok.violations.is_empty());
+
+    let no_inputs = evaluate_metrics_report(&[], &fault_opts).unwrap();
+    assert!(no_inputs.violations.is_empty());
 }

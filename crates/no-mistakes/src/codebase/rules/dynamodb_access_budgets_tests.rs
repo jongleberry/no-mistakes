@@ -196,3 +196,74 @@ rules:
         .iter()
         .any(|f| f.target.as_deref() == Some("unknown-visible-rows")));
 }
+
+#[test]
+fn explicit_metrics_ignore_discovery_include_and_empty_selection_skips_required_faults() {
+    let root = fixture_dir("cost-amplification");
+    let excluded_fault_cfg = parse_config(
+        r#"
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    exclude:
+      - "metrics/cost.json"
+    options:
+      metricsPaths:
+        - metrics/cost.json
+      defaultBudget:
+        requiredFaults: [throttling]
+"#,
+    );
+    let excluded_findings =
+        check_with_files(&root, &excluded_fault_cfg, &[]).expect("excluded skips fault check");
+    assert!(excluded_findings.is_empty(), "{excluded_findings:?}");
+
+    let raw_root = fixture_dir("sanitization-reject");
+    let raw_advise_fault_cfg = parse_config(
+        r#"
+unanalyzable: advise
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metricsPaths:
+        - metrics/raw.json
+      defaultBudget:
+        requiredFaults: [throttling]
+"#,
+    );
+    let session = AnalysisSession::new(None);
+    let _ = session.visible_paths(&raw_root);
+    let raw_sources = session
+        .existing_sources_for(&raw_root)
+        .expect("raw root sources");
+    let raw_diag = diagnostics_prepared(&raw_root, &raw_advise_fault_cfg, &[], &raw_sources, None, false)
+        .expect("malformed under advise skips empty fault check");
+    assert!(raw_diag.findings.is_empty(), "{:?}", raw_diag.findings);
+    assert!(raw_diag
+        .advisories
+        .iter()
+        .any(|f| f.target.as_deref() == Some("sanitization-or-parse")));
+
+    let both_include_and_explicit_cfg = parse_config(
+        r#"
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      include: ["other/**/*.json"]
+      metricsPaths:
+        - metrics/cost.json
+      defaultBudget:
+        maxRequests: 5
+"#,
+    );
+    let explicit_findings = check_with_files(&root, &both_include_and_explicit_cfg, &[])
+        .expect("explicit metricsPaths bypass discovery include");
+    assert!(
+        explicit_findings
+            .iter()
+            .any(|f| f.target.as_deref() == Some("budget-requests")),
+        "{explicit_findings:?}"
+    );
+}

@@ -43,7 +43,7 @@ pub fn evaluate_metrics_report(
     });
 
     let mut violations = Vec::new();
-    if scenarios.is_empty() {
+    if scenarios.is_empty() && (!inputs.is_empty() || options.metrics.is_some()) {
         faults::check_empty_required_faults(inputs, options, &mut violations);
     } else {
         for summary in &scenarios {

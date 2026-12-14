@@ -113,11 +113,16 @@ fn resolve_candidate_paths(
     } else {
         return Ok(Vec::new());
     };
-    if !options.include.is_empty() || !options.exclude.is_empty() {
+    let include_filter: &[String] = if options.metrics_paths.is_empty() {
+        &options.include
+    } else {
+        &[]
+    };
+    if !include_filter.is_empty() || !options.exclude.is_empty() {
         super::path_filter::retain_scoped(
             root,
             RULE_ID,
-            &options.include,
+            include_filter,
             &options.exclude,
             &mut scoped,
         )?;

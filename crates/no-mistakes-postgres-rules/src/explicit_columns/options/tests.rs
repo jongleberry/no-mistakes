@@ -1,20 +1,8 @@
-use super::*;
-use crate::config::v2::{
-    schema::{RuleDef, RuleScope},
-    NoMistakesConfig,
-};
+use super::{compile_options, CompiledOptions, RuleOptions};
+use anyhow::Result;
 
 fn compiled(yaml: &str) -> Result<CompiledOptions> {
-    let config = NoMistakesConfig {
-        rules: vec![RuleDef {
-            rule: RULE_ID.to_string(),
-            scope: Some(RuleScope::Repository),
-            options: crate::codebase::postgres::tests::fixture_rule_options(yaml),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    let opts: Options = config.rules[0].try_rule_options()?;
+    let opts: RuleOptions = serde_yaml::from_str(yaml)?;
     compile_options(&opts)
 }
 
@@ -28,17 +16,28 @@ fn defaults_compile_without_a_catalog_path() {
     assert!(opts.schema.sql_include.is_empty());
     assert_eq!(opts.policy.whole_row_functions.len(), 5);
     assert!(opts.fail_unanalyzable);
+    assert!(!opts.advise_unanalyzable);
 }
 
 #[test]
-fn zero_max_columns_and_explicit_returning_are_kept() {
+fn zero_max_columns_explicit_returning_and_modes_are_kept() {
     let opts = compiled(
-        "schemaCatalogPath: db/schema.json\nmaxColumns: 0\ncheckReturning: false\nallowWholeRowFunctions: []\n",
+        "schemaCatalogPath: db/schema.json\nmaxColumns: 0\ncheckReturning: false\nallowWholeRowFunctions: []\nunanalyzableSql: advise\n",
     )
     .unwrap();
     assert_eq!(opts.policy.max_columns, 0);
     assert!(!opts.policy.check_returning);
     assert!(opts.policy.whole_row_functions.is_empty());
+    assert!(!opts.fail_unanalyzable);
+    assert!(opts.advise_unanalyzable);
+
+    let ignored = compiled("unanalyzableSql: ignore\n").unwrap();
+    assert!(!ignored.fail_unanalyzable);
+    assert!(!ignored.advise_unanalyzable);
+
+    let failed = compiled("unanalyzableSql: fail\n").unwrap();
+    assert!(failed.fail_unanalyzable);
+    assert!(!failed.advise_unanalyzable);
 }
 
 #[test]
@@ -47,6 +46,10 @@ fn config_errors_name_the_option() {
         (
             "schemaCatalogPath: db/schema.json\nmaxColumns: -1\n",
             "postgres-explicit-columns option maxColumns: must be zero or greater",
+        ),
+        (
+            "schemaCatalogPath: db/schema.json\nmaxColumns: 4294967296\n",
+            "postgres-explicit-columns option maxColumns: must be at most 4294967295",
         ),
         (
             "schemaCatalogPath: db/schema.json\nrelations: ['']\n",

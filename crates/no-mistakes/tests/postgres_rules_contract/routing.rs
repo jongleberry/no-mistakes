@@ -43,7 +43,9 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/column_naming/scan.rs",
         "crates/no-mistakes-postgres-rules/src/column_requires_trigger/scan.rs",
         "crates/no-mistakes-postgres-rules/src/duplicate_function_body/scan.rs",
+        "crates/no-mistakes-postgres-rules/src/explicit_columns/evaluate.rs",
         "crates/no-mistakes-postgres-rules/src/explicit_columns/fragment_ast.rs",
+        "crates/no-mistakes-postgres-rules/src/explicit_columns/options.rs",
         "crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs",
         "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
         "crates/no-mistakes-postgres-rules/src/key_column_types/scan.rs",
@@ -121,6 +123,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     for file in [
         "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger.rs",
+        "crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs",
@@ -155,7 +158,9 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         );
     }
     for file in [
+        "test-cases/rules/postgres-explicit-columns/fixture/edges/sql/builtin-width.sql",
         "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/dotted-alias.sql",
+        "test-cases/rules/postgres-explicit-columns/fixture/system-width/queries.mts",
         "test-cases/rules/postgres-bounded-statements/issue-3114-exact/fixture/r3-domain-basic.sql",
         "test-cases/rules/postgres-bounded-statements/issue-3151/fixture/schema.json",
         "test-cases/rules/postgres-bounded-statements/domain-rows-precedence/sql/lookups.sql",

@@ -1,17 +1,24 @@
 use no_mistakes_postgres_engine::EmbeddedSqlOptions;
 
+mod evaluate;
 mod finding;
 mod fragment_ast;
 mod fragment_parse;
 mod fragments;
+mod options;
 #[cfg(test)]
 mod tests;
 mod verdict;
 
+pub use evaluate::{
+    evaluate_statement_file, evaluate_unanalyzable_calls, verdict_checks, StatementEvaluation,
+    StatementSiteFinding,
+};
 pub use finding::{fragment_uncertainty, sql_finding, star_findings};
 pub use fragments::{
     evaluate_fragments, executed_unresolved_star, ExecutedStarContext, FragmentEvaluation,
 };
+pub use options::{compile_options, CompiledOptions, RuleOptions};
 pub use verdict::judge;
 
 pub const RULE_ID: &str = "postgres-explicit-columns";

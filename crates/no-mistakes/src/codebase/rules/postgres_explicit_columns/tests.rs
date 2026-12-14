@@ -7,7 +7,7 @@ use crate::config::v2::{
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub(super) fn fixture(name: &str) -> PathBuf {
+fn fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/postgres-explicit-columns/fixture")
@@ -15,7 +15,7 @@ pub(super) fn fixture(name: &str) -> PathBuf {
     )
 }
 
-pub(super) fn config_yaml(yaml: &str) -> NoMistakesConfig {
+fn config_yaml(yaml: &str) -> NoMistakesConfig {
     NoMistakesConfig {
         rules: vec![RuleDef {
             rule: RULE_ID.to_string(),
@@ -77,114 +77,44 @@ fn invalid_include_glob_is_a_config_error() {
 }
 
 #[test]
-fn standalone_version_dependent_width_records_advice() {
-    let root = fixture("edges");
-    let files = vec![root.join("schema.json"), root.join("sql/builtin-width.sql")];
-    let config = config_yaml("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nmaxColumns: 33\nunanalyzableSql: advise\n");
-    let sources = super::super::source_store_for_files(&files);
-    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+fn prepared_scans_fail_on_absent_fact_demand_and_keep_sql_opt_in() {
+    let root = fixture("deferred");
+    let file = root.join("sql/lines.sql");
+    let sources = super::super::source_store_for_files(std::slice::from_ref(&file));
+    let opts = compile_options(
+        &serde_yaml::from_str("schemaCatalogPath: schema.json\nsqlInclude: [sql/**/*.sql]\n")
+            .unwrap(),
+    )
+    .unwrap();
+    assert!(
+        scan(&root, &opts, std::slice::from_ref(&file), &sources, None)
+            .unwrap_err()
+            .to_string()
+            .contains("prepared PostgreSQL facts are required")
+    );
+    let mut facts = CheckFactMap::default();
+    let catalog = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    facts
+        .postgres_catalogs_mut()
+        .insert("schema.json".into(), Ok(Arc::new(catalog)));
+    assert!(scan(
         &root,
-        &files,
-        sources.clone(),
+        &opts,
+        std::slice::from_ref(&file),
+        &sources,
+        Some(&facts)
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("prepared PostgreSQL facts are missing"));
+    let config = config_yaml("schemaCatalogPath: schema.json\n");
+    let prepared = crate::codebase::postgres::prepare_rule_sql_facts(
+        &root,
+        &[file],
+        sources,
         &config,
         &[RULE_ID],
     )
     .unwrap();
-    let findings =
-        check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
-    assert!(findings.is_empty(), "{findings:#?}");
-    let verdicts = facts.sql_verdicts();
-    assert!(
-        verdicts.iter().any(|v| v.subcheck == "select-star"
-            && v.residual_reasons
-                .iter()
-                .any(|r| r.contains("unknown-relation-width"))),
-        "{verdicts:#?}"
-    );
-}
-
-#[test]
-fn standalone_version_dependent_width_obeys_fail_and_ignore() {
-    let root = fixture("edges");
-    let files = vec![root.join("schema.json"), root.join("sql/builtin-width.sql")];
-    for (policy, expected) in [("fail", 1), ("ignore", 0)] {
-        let config = config_yaml(&format!("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nmaxColumns: 33\nunanalyzableSql: {policy}\n"));
-        let findings = check_with_files(&root, &config, &files).unwrap();
-        assert_eq!(findings.len(), expected, "{policy}: {findings:#?}");
-    }
-}
-
-#[test]
-fn standalone_returning_version_dependent_width_obeys_fail_policy() {
-    let root = fixture("edges");
-    let files = vec![
-        root.join("schema.json"),
-        root.join("sql/builtin-returning-width.sql"),
-    ];
-    let config = config_yaml("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nmaxColumns: 33\nunanalyzableSql: fail\n");
-    let findings = check_with_files(&root, &config, &files).unwrap();
-    assert_eq!(findings.len(), 1, "{findings:#?}");
-    let finding = &findings[0];
-    assert_eq!(finding.file, "sql/builtin-returning-width.sql");
-    assert_eq!(finding.line, 1);
-    assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
-    assert!(
-        finding
-            .message
-            .contains("unknown-relation-width: RETURNING *"),
-        "{finding:#?}"
-    );
-}
-
-#[test]
-fn recovered_executor_version_dependent_width_obeys_fail_advise_and_ignore() {
-    let root = fixture("system-width");
-    let files = vec![root.join("schema.json"), root.join("queries.mts")];
-    for (policy, expected_findings, expected_pg_class_advisories) in [
-        ("fail", 3, 1),
-        ("advise", 0, 2),
-        ("ignore", 0, 1),
-    ] {
-        let config = config_yaml(&format!(
-            "importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 33\nunanalyzableSql: {policy}\n"
-        ));
-        let sources = super::super::source_store_for_files(&files);
-        let mut facts = crate::codebase::postgres::prepare_rule_sql_facts(
-            &root,
-            &files,
-            sources.clone(),
-            &config,
-            &[RULE_ID],
-        )
-        .unwrap();
-        facts.enable_sql_verdicts();
-        let findings =
-            check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
-        assert_eq!(findings.len(), expected_findings, "{policy}: {findings:#?}");
-        if policy == "fail" {
-            assert!(
-                findings.iter().any(|finding| {
-                    finding.file == "queries.mts"
-                        && finding.line == 3
-                        && finding.target.as_deref() == Some("unanalyzable")
-                        && finding
-                            .message
-                            .contains("unknown-relation-width: SELECT *")
-                }),
-                "{findings:#?}"
-            );
-        }
-        let advisories = facts
-            .sql_verdicts()
-            .into_iter()
-            .filter(|verdict| {
-                verdict.advisory
-                    && verdict
-                        .residual_reasons
-                        .iter()
-                        .any(|reason| reason.contains("unknown-relation-width"))
-            })
-            .count();
-        assert_eq!(advisories, expected_pg_class_advisories, "{policy}");
-    }
+    assert!(prepared.postgres().statements.is_empty());
 }

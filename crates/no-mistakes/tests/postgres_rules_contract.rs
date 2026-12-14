@@ -3,6 +3,8 @@ use std::path::Path;
 
 #[path = "postgres_rules_contract/column_requires_trigger.rs"]
 mod column_requires_trigger;
+#[path = "postgres_rules_contract/explicit_columns.rs"]
+mod explicit_columns;
 #[path = "postgres_rules_contract/redundant_index_twins.rs"]
 mod redundant_index_twins;
 #[path = "postgres_rules_contract/required_comments.rs"]
@@ -348,25 +350,6 @@ fn prepared_key_column_types_dispatch_preserves_findings() {
             ),
         ]
     );
-}
-
-#[test]
-fn explicit_columns_dispatches_prepared_embedded_stars() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-explicit-columns/fixture/embedded");
-    let findings = run_filesystem_rules(&root, None).unwrap();
-    let locations: Vec<_> = findings
-        .iter()
-        .filter(|finding| finding.rule == "postgres-explicit-columns")
-        .map(|finding| {
-            (
-                finding.file.as_str(),
-                finding.line,
-                finding.target.as_deref(),
-            )
-        })
-        .collect();
-    assert_eq!(locations, [("src/query.ts", 4, Some("orders"))]);
 }
 
 #[test]

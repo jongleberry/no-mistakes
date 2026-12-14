@@ -28,7 +28,11 @@ pub(super) fn resolve_widened_call(
     candidates: &[(&SchemaFunctionKey, &SchemaFunction)],
     known_path: bool,
 ) -> Option<SchemaFunctionKey> {
-    if signature.is_empty() || candidates.is_empty() || has_opaque_conflict(state, schema, name) {
+    if signature.is_empty()
+        || candidates.is_empty()
+        || has_opaque_conflict(state, schema, name)
+        || (signature.len() == 1 && has_same_named_type(state, schema, name))
+    {
         return None;
     }
     if candidates
@@ -162,4 +166,18 @@ fn has_temp_type(state: &SchemaState, name: &str) -> bool {
     state.relations.contains_key(&key)
         || state.enums.contains_key(&key)
         || state.domains.contains_key(&key)
+}
+
+fn has_same_named_type(state: &SchemaState, schema: &str, name: &str) -> bool {
+    let key = (schema.to_owned(), name.to_owned());
+    state.domains.contains_key(&key)
+        || state.enums.contains_key(&key)
+        || state.relations.contains_key(&key)
+        || state.possible_tables.contains_key(&key)
+        || state.uncertain_domains.contains(&key)
+        || state.sequences.contains_key(&key)
+        || state
+            .opaque_statements
+            .iter()
+            .any(|gap| gap.target.as_ref() == Some(&key))
 }

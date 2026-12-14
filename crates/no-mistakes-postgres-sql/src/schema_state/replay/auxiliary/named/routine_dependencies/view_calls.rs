@@ -113,11 +113,11 @@ fn resolve_view_call(
 fn accepts_arity(state: &SchemaState, key: &SchemaFunctionKey, count: usize) -> bool {
     let function = &state.functions[key];
     let inputs = key.argument_types.len();
+    let min_inputs = inputs.saturating_sub(function.defaulted_inputs);
     if function.has_variadic_input() {
-        // A positional variadic parameter consumes at least one argument.
-        count >= inputs
+        count >= min_inputs
     } else {
-        (inputs.saturating_sub(function.defaulted_inputs)..=inputs).contains(&count)
+        (min_inputs..=inputs).contains(&count)
     }
 }
 

@@ -291,3 +291,52 @@ fn materialized_view_resolves_unique_implicit_argument_widening() {
         assert!(!relation.coverage.columns.is_proven(), "{uncertain_view}");
     }
 }
+
+#[test]
+fn materialized_view_widening_guards_domain_variadic_name_and_char() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["view_routine_widening_guards.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    for (view, routine) in [
+        ("domain_cast_conflict", "public.job_id"),
+        ("defaulted_variadic_conflict", "public.match_job"),
+    ] {
+        let relation = state.relation("public", view).unwrap();
+        let meta = relation.view.as_ref().unwrap();
+        assert_eq!(
+            meta.definition_gap(),
+            Some(format!("unbound function call {routine}")),
+            "{view}"
+        );
+        assert!(!meta.has_proven_definition(), "{view}");
+        assert!(!relation.coverage.columns.is_proven(), "{view}");
+    }
+    for view in ["name_implicit_text", "internal_char_widened"] {
+        let relation = state.relation("public", view).unwrap();
+        let meta = relation.view.as_ref().unwrap();
+        assert!(
+            meta.has_proven_definition(),
+            "{view}: {:?}",
+            meta.definition_gap()
+        );
+        assert!(relation.coverage.columns.is_proven(), "{view}");
+        assert_eq!(relation.columns[0].data_type, "bigint", "{view}");
+    }
+    let name_meta = state
+        .relation("public", "name_implicit_text")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(name_meta
+        .function_candidates
+        .iter()
+        .any(|key| key.name == "matches" && key.argument_types == ["text", "bigint"]));
+    assert!(!name_meta
+        .function_candidates
+        .iter()
+        .any(|key| key.name == "matches"
+            && key.argument_types == ["character varying", "double precision"]));
+}

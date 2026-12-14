@@ -22,7 +22,7 @@ pub(in crate::schema_state::replay) fn shadowed_comment(
         _ => return false,
     };
     let unresolved = super::relation_key(state, table).is_none();
-    if unresolved {
+    if unresolved && executed_comment(kind) {
         super::comment_targets::record(state, table, false, provenance);
     }
     if table.schema.is_some() {
@@ -83,6 +83,18 @@ pub(in crate::schema_state::replay) fn shadowed_comment(
 
 const SHADOWED: &str = "an earlier search_path entry may shadow the comment target";
 
+// A conditional table comment is already an opaque event. Conditional column
+// comments keep their own event for coverage, but the guard can skip the write.
+fn executed_comment(kind: &Kind) -> bool {
+    !matches!(
+        kind,
+        Kind::CommentColumn {
+            conditional: true,
+            ..
+        }
+    )
+}
+
 // Keep the uncertainty on the column until replay finishes. A later
 // definitive comment can settle just that column, including after a rename.
 pub(in crate::schema_state::replay) fn finish_comments(state: &mut SchemaState) {
@@ -120,7 +132,9 @@ pub(in crate::schema_state::replay) fn unknown_path_gap(
         } => (table, Some((column, comment))),
         _ => return poison_all_defined(state, categories, reason, provenance),
     };
-    super::comment_targets::record(state, table, true, provenance);
+    if executed_comment(kind) {
+        super::comment_targets::record(state, table, true, provenance);
+    }
     // The search path hides the schema, but the table and column names
     // still delimit which comments could have changed.
     for rel in state

@@ -123,6 +123,7 @@ fn do_possible_commit_and_possible_rollback_retain_uncertain_events() {
             do_marker(0, 4, Command::Rollback),
         ],
         true,
+        |_| false,
     );
     assert_eq!(
         possible_commit_then_rollback,
@@ -133,6 +134,7 @@ fn do_possible_commit_and_possible_rollback_retain_uncertain_events() {
         &[&[0, 1]],
         &[do_marker(0, 2, Command::PossibleRollback)],
         true,
+        |_| false,
     );
     assert_eq!(possible_rollback_alone, [R::PossibleRollback]);
 
@@ -143,6 +145,7 @@ fn do_possible_commit_and_possible_rollback_retain_uncertain_events() {
             do_marker(0, 3, Command::Commit),
         ],
         true,
+        |_| false,
     );
     assert_eq!(possible_rollback_then_commit, [R::PossibleRollback]);
 
@@ -153,8 +156,30 @@ fn do_possible_commit_and_possible_rollback_retain_uncertain_events() {
             do_marker(0, 3, Command::Rollback),
         ],
         true,
+        |_| false,
     );
     assert_eq!(possible_rollback_then_rollback, [R::Drop]);
+}
+
+#[test]
+fn do_transaction_command_validation_rejects_assignments_and_keeps_chained_forms() {
+    for (sql, expected) in [
+        ("ROLLBACK", Some(false)),
+        ("ROLLBACK WORK AND NO CHAIN", Some(false)),
+        ("ROLLBACK AND CHAIN", Some(false)),
+        ("ROLLBACK TO sp", None),
+        ("COMMIT AND NO CHAIN", Some(true)),
+        ("COMMIT WORK AND CHAIN", Some(true)),
+        ("rollback := true", None),
+        ("commit := false", None),
+    ] {
+        let tokens = crate::parse::unicode::tokenize_raw_unicode(sql);
+        let code = tokens
+            .iter()
+            .filter(|t| !matches!(t.token, sqlparser::tokenizer::Token::Whitespace(_)))
+            .collect::<Vec<_>>();
+        assert_eq!(super::is_do_transaction_command(&code), expected, "{sql}");
+    }
 }
 
 #[test]

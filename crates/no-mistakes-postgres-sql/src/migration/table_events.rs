@@ -16,6 +16,7 @@ pub(super) use creation_namespace::{
 };
 pub(crate) use creation_namespace::{SearchPathOp, SearchPathOpKind};
 pub(super) use positions::Positions;
+pub(in crate::migration) use transactions::is_do_transaction_command;
 
 pub(super) fn record(
     statement: &Statement,

@@ -3,7 +3,7 @@ mod parse;
 mod project;
 mod state;
 use do_pending::{DoPending, EventRetention};
-pub(super) use parse::{parse, parse_do_command};
+pub(in crate::migration) use parse::{is_do_transaction_command, parse, parse_do_command};
 pub(super) use project::{project_routine_drops, project_table_events};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,7 +42,13 @@ pub(super) fn retain_schema_events(
     expire_autocommit: bool,
 ) {
     let orders: Vec<&[usize]> = events.iter().map(|e| e.source_order.as_slice()).collect();
-    let retention = event_retention(&orders, markers, expire_autocommit);
+    let retention = event_retention(&orders, markers, expire_autocommit, |index| {
+        matches!(
+            events[index].kind,
+            crate::schema_state::SqlSchemaEventKind::CommitTransaction { .. }
+                | crate::schema_state::SqlSchemaEventKind::RollbackTransaction { .. }
+        )
+    });
     for (event, state) in events.iter_mut().zip(retention.iter()) {
         if *state == EventRetention::PossibleRollback {
             crate::migration::dynamic_merge::conditional::record_possible_transaction_rollback(
@@ -59,7 +65,7 @@ pub(super) fn retained_events(
     markers: &[Marker],
     expire_autocommit: bool,
 ) -> Vec<bool> {
-    event_retention(orders, markers, expire_autocommit)
+    event_retention(orders, markers, expire_autocommit, |_| false)
         .into_iter()
         .map(|state| state != EventRetention::Drop)
         .collect()
@@ -69,6 +75,7 @@ fn event_retention(
     orders: &[&[usize]],
     markers: &[Marker],
     expire_autocommit: bool,
+    is_txn_control: impl Fn(usize) -> bool,
 ) -> Vec<EventRetention> {
     let mut retention = vec![EventRetention::Keep; orders.len()];
     let mut transaction = Transaction::default();
@@ -100,7 +107,7 @@ fn event_retention(
             );
             marker_at += 1;
         }
-        if order.contains(&usize::MAX) {
+        if order.contains(&usize::MAX) || is_txn_control(index) {
             continue;
         }
         if transaction.active {

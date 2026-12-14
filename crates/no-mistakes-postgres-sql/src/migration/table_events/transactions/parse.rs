@@ -46,11 +46,16 @@ pub fn parse_do_command(tokens: &[&TokenWithSpan], order: Vec<usize>) -> Option<
     Some(Marker { order, command })
 }
 
+pub fn is_do_transaction_command(tokens: &[&TokenWithSpan]) -> Option<bool> {
+    parse_do_command(tokens, Vec::new()).map(|marker| !marker.is_rollback())
+}
+
 fn parse_commit(tokens: &[&TokenWithSpan]) -> Option<Command> {
     if keyword_at(tokens, 1, "PREPARED") {
         return None;
     }
-    Some(if and_chain(tokens, transaction_modifier_end(tokens, 1)) {
+    let chained = valid_chain_tail(tokens, transaction_modifier_end(tokens, 1))?;
+    Some(if chained {
         Command::CommitAndChain
     } else {
         Command::Commit
@@ -64,9 +69,11 @@ fn parse_rollback(tokens: &[&TokenWithSpan]) -> Option<Command> {
     let at = transaction_modifier_end(tokens, 1);
     if keyword(tokens[0], "ROLLBACK") && keyword_at(tokens, at, "TO") {
         let target = at + 1 + usize::from(keyword_at(tokens, at + 1, "SAVEPOINT"));
+        (tokens.len() == target + 1).then_some(())?;
         Some(Command::RollbackTo(identifier_at(tokens, target)?))
     } else {
-        Some(if and_chain(tokens, at) {
+        let chained = valid_chain_tail(tokens, at)?;
+        Some(if chained {
             Command::RollbackAndChain
         } else {
             Command::Rollback
@@ -81,8 +88,23 @@ fn transaction_modifier_end(tokens: &[&TokenWithSpan], mut at: usize) -> usize {
     at
 }
 
-fn and_chain(tokens: &[&TokenWithSpan], at: usize) -> bool {
-    keyword_at(tokens, at, "AND") && keyword_at(tokens, at + 1, "CHAIN")
+fn valid_chain_tail(tokens: &[&TokenWithSpan], at: usize) -> Option<bool> {
+    if at == tokens.len() {
+        Some(false)
+    } else if keyword_at(tokens, at, "AND")
+        && keyword_at(tokens, at + 1, "CHAIN")
+        && tokens.len() == at + 2
+    {
+        Some(true)
+    } else if keyword_at(tokens, at, "AND")
+        && keyword_at(tokens, at + 1, "NO")
+        && keyword_at(tokens, at + 2, "CHAIN")
+        && tokens.len() == at + 3
+    {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 fn keyword_at(tokens: &[&TokenWithSpan], at: usize, expected: &str) -> bool {

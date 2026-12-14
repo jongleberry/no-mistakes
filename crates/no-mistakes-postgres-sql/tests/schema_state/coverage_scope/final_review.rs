@@ -149,3 +149,25 @@ fn do_loops_and_conditional_transaction_boundaries_preserve_uncertainty() {
         );
     }
 }
+
+#[test]
+fn do_commit_before_conditional_rollback_and_variable_assignments_stay_accurate() {
+    let state = replay("do_txn_commit_and_var_assignment.sql");
+    for proven in ["orders", "audit_log"] {
+        let relation = state
+            .relation("public", proven)
+            .unwrap_or_else(|| panic!("{proven} should survive"));
+        assert!(!relation.may_be_absent(), "{proven} should not be absent");
+        assert!(
+            relation.coverage.columns.is_proven(),
+            "{proven} columns should remain proven"
+        );
+    }
+    assert!(
+        state.relation("public", "events_2026").is_none(),
+        "events_2026 should be definitely dropped despite rollback := true assignment"
+    );
+    assert!(state
+        .dropped_tables
+        .contains_key(&("public".into(), "events_2026".into())));
+}

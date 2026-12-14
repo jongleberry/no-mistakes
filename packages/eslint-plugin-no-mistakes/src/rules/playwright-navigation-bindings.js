@@ -10,6 +10,7 @@ const { resolveModuleBinding } = require("./module-binding");
 const { memberName, patternKey } = require("./playwright-static-call");
 
 const INPUT_DEVICES = new Set(["keyboard", "mouse", "touchscreen"]);
+const DEFAULT_PLAYWRIGHT_MODULES = new Set(["@playwright/test"]);
 
 function navigationMemberName(node, context) {
   const target = unwrapExpression(node);
@@ -121,15 +122,16 @@ function valueOf(node, context, bindings, seen = new Set()) {
   return null;
 }
 
-function expectOrigin(node, context, seen = new Set()) {
+function expectOrigin(node, context, seen = new Set(), modules = DEFAULT_PLAYWRIGHT_MODULES) {
   node = unwrapExpression(node);
   const fact = resolveModuleBinding(node, context);
   if (fact?.status === "export") {
-    if (fact.source !== "@playwright/test") return "opaque";
+    if (!modules.has(fact.source)) return "opaque";
     return fact.exported === "expect" ? "playwright" : null;
   }
-  if (memberName(node) === "soft" && !node.optional) {
-    return expectOrigin(node.object, context, seen);
+  const member = memberName(node);
+  if ((member === "soft" || member === "poll") && !node.optional) {
+    return expectOrigin(node.object, context, seen, modules);
   }
   if (
     node?.type === "CallExpression" &&
@@ -137,10 +139,10 @@ function expectOrigin(node, context, seen = new Set()) {
     !node.callee.optional &&
     ["configure", "extend"].includes(memberName(node.callee))
   ) {
-    return expectOrigin(unwrapExpression(node.callee).object, context, seen);
+    return expectOrigin(unwrapExpression(node.callee).object, context, seen, modules);
   }
   const init = stableConstInitializer(node, context, seen);
-  return init ? expectOrigin(init, context, seen) : null;
+  return init ? expectOrigin(init, context, seen, modules) : null;
 }
 
 function identityCallback(node, context) {

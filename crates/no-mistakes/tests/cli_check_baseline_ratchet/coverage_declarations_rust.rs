@@ -80,6 +80,97 @@ fn coverage_patch_distinguishes_rust_named_fns_inside_closures_and_preserves_ord
 }
 
 #[test]
+fn coverage_patch_reports_same_named_functions_in_sibling_rust_closures_incomplete() {
+    let fixture = super::super::check_json_snapshot::rules_path(
+        "coverage-patch",
+        "fixture",
+        "advisory-declarations/rust-sibling-closure-same-name",
+    );
+    let repository =
+        super::super::cli_snapshot_coverage_patch::committed_base(&fixture.join("base"));
+    let root = repository.path();
+    let config = root.join("advisory.yml");
+    let config_path = config.to_str().unwrap();
+
+    fs::copy(
+        fixture.join("initial/src/service.rs"),
+        root.join("src/service.rs"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("initial/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, written) = check(root, &["--config", config_path, "--write-baseline"]);
+    assert_eq!(status, 0, "{written}");
+    assert_eq!(counts(&written)["baselined"], 1, "{written}");
+    let baseline_before = fs::read(root.join("baseline.json")).unwrap();
+
+    fs::copy(
+        fixture.join("swap/src/service.rs"),
+        root.join("src/service.rs"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("swap/coverage.lcov"),
+        root.join("coverage.lcov"),
+    )
+    .unwrap();
+    let (status, swapped) = check(root, &["--config", config_path]);
+    assert_eq!(status, 1, "{swapped}");
+    assert!(
+        swapped["baselineRatchet"]["new"]
+            .as_array()
+            .unwrap()
+            .is_empty(),
+        "{swapped}"
+    );
+    assert!(
+        swapped["baselineRatchet"]["stale"]
+            .as_array()
+            .unwrap()
+            .is_empty(),
+        "{swapped}"
+    );
+    assert!(
+        swapped["baselineRatchet"]["baselined"]
+            .as_array()
+            .unwrap()
+            .is_empty(),
+        "{swapped}"
+    );
+    let incomplete: Vec<&Value> = swapped["incomplete"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["consumer"] == "coverage-patch")
+        .collect();
+    assert_eq!(incomplete.len(), 1, "{swapped}");
+    assert_eq!(incomplete[0]["file"], "src/service.rs");
+    assert_eq!(incomplete[0]["property"], "declaration-scopes");
+    assert_eq!(
+        incomplete[0]["message"],
+        "cannot distinguish same-named Rust declaration scopes"
+    );
+    assert!(
+        swapped["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("src/service.rs")),
+        "{swapped}"
+    );
+
+    let refresh = super::invoke(root, "json", &["--config", config_path, "--write-baseline"]);
+    assert!(!refresh.status.success());
+    assert_eq!(
+        fs::read(root.join("baseline.json")).unwrap(),
+        baseline_before
+    );
+}
+
+#[test]
 fn coverage_patch_reports_incomplete_declaration_scopes_for_opaque_rust_macro_items() {
     let fixture = super::super::check_json_snapshot::rules_path(
         "coverage-patch",

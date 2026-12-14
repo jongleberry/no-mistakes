@@ -55,6 +55,15 @@ pub(super) fn sites(
                 );
                 continue;
             }
+            let declaration = declarations::select_enclosing(&decls.spans, line);
+            if declaration.is_some_and(|name| decls.is_ambiguous_name(name)) {
+                let seen = &mut reported_failures;
+                let out = &mut failures;
+                let file = &finding.file;
+                let message = "cannot distinguish same-named Rust declaration scopes";
+                record_failure(seen, out, file, message);
+                continue;
+            }
             let (source, _) = line_at(
                 &mut files,
                 sources,
@@ -73,7 +82,7 @@ pub(super) fn sites(
                 sql: None,
             });
             let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-            let next = match declarations::select_enclosing(&decls.spans, line) {
+            let next = match declaration {
                 Some(decl) => fingerprint([
                     "line",
                     text.as_str(),

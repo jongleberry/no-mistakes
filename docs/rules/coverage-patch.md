@@ -129,7 +129,13 @@ overload to `load(value: String)` produces a new miss even if both bodies
 contain the same statement. Moving that line down inside the original
 overload preserves the allowance. The same distinction applies to C# generic
 arity and event accessors, Python property roles, qualified Rust impl paths,
-and anonymous JS or TS classes returned from different conditional branches. Python definitions include their enclosing if or match arm, so adding a fallback or changing quote style leaves existing allowances intact.
+and anonymous JS or TS classes returned from different conditional branches.
+Rust closure ordinals are omitted so inserting a covered closure does not move
+existing debt; same-named functions in sibling Rust closures instead report
+incomplete declaration analysis and block baseline refresh. A uniquely named
+function nested inside one of those parents keeps its own scope. Python
+definitions include their enclosing if or match arm, so adding a fallback or changing
+quote style leaves existing allowances intact.
 
 In file mode each failing file produces one finding. Its `line` is the first uncovered changed
 line, its `uncoveredLines` field lists every uncovered changed line in order,

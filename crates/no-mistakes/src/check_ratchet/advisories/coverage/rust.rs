@@ -1,15 +1,33 @@
 use super::declarations::{DeclarationSpan, FileDeclarations};
+use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use no_mistakes_metrics::{DeclarationSpan as RustDeclarationSpan, RustComplexityReport};
 
 pub(super) fn from_report(report: &RustComplexityReport) -> FileDeclarations {
+    let spans = from_declarations(&report.declarations);
+    let ambiguous_names = ambiguous_declaration_names(&spans);
     FileDeclarations {
-        spans: from_declarations(&report.declarations),
+        spans,
         opaque_spans: report
             .opaque_macro_spans
             .iter()
             .map(|&(start, end)| (start as usize, end as usize))
             .collect(),
+        ambiguous_names,
     }
+}
+
+fn ambiguous_declaration_names(declarations: &[DeclarationSpan]) -> FxHashSet<String> {
+    let mut counts: FxHashMap<&str, usize> = fx_map();
+    for declaration in declarations {
+        *counts.entry(declaration.name.as_str()).or_default() += 1;
+    }
+    let mut names = fx_set();
+    for declaration in declarations {
+        if counts[declaration.name.as_str()] > 1 {
+            names.insert(declaration.name.clone());
+        }
+    }
+    names
 }
 
 fn from_declarations(declarations: &[RustDeclarationSpan]) -> Vec<DeclarationSpan> {

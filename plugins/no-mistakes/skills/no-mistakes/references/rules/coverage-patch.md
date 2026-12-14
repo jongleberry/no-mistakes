@@ -122,6 +122,11 @@ Compare new and stale sites before refreshing an older declaration-scoped
 baseline. Swift parameter types, C# generic arity and event names, Python
 property roles, qualified Rust impl paths, and the surrounding if, conditional
 or switch branch of anonymous JS/TS classes now contribute to identity.
+Rust closure ordinals do not contribute because inserting a covered closure
+would otherwise move existing debt. When two sibling Rust closures declare
+the same function name, the affected misses report incomplete declaration
+analysis and block baseline refresh instead of sharing one allowance. A uniquely
+named function nested inside one of those parents keeps its own scope.
 Python getters retain the ordinary method name regardless of decorator
 aliases. Setter and deleter declarations have distinct identities.
 For Python declarations, the check includes

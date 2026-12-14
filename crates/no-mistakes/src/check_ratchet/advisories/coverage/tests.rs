@@ -1,4 +1,5 @@
 use super::{csharp, declarations, python, swift};
+use std::path::Path;
 
 #[test]
 fn stable_declaration_name_normalizes_enclosing_anonymous_ordinals_and_strips_body_hashes() {
@@ -384,4 +385,108 @@ fn rust_complexity_report_tracks_multiline_opaque_macro_spans_and_closure_nested
             end_line: 10,
         });
     assert_eq!(declarations::from_rust_report(&with_anon), decls);
+}
+
+#[test]
+fn rust_report_marks_same_named_functions_in_sibling_closures_ambiguous() {
+    let source = r#"pub fn outer(flag: bool) -> (Option<&'static str>, Option<&'static str>) {
+    let make_first = || {
+        fn shared(flag: bool) -> Option<&'static str> {
+            if flag {
+                return None;
+            }
+            Some("first")
+        }
+        shared(flag)
+    };
+    let make_second = || {
+        fn shared(flag: bool) -> Option<&'static str> {
+            if flag {
+                return None;
+            }
+            Some("second")
+        }
+        shared(flag)
+    };
+    (make_first(), make_second())
+}
+"#;
+    let report = no_mistakes_metrics::collect_rust_complexity_report(source, "src/service.rs")
+        .expect("valid Rust file must parse");
+    let decls = declarations::from_rust_report(&report);
+    assert_eq!(
+        declarations::select_enclosing(&decls.spans, 5),
+        Some("outer::<closure>::shared")
+    );
+    assert!(decls.is_ambiguous_name("outer::<closure>::shared"));
+    assert!(!decls.is_ambiguous_name("outer"));
+}
+
+#[test]
+fn rust_sites_report_same_named_functions_in_sibling_closures_incomplete() {
+    let root = crate::test_support::rule_fixture_root("coverage-patch")
+        .join("advisory-declarations/rust-sibling-closure-same-name/swap")
+        .canonicalize()
+        .unwrap();
+    let path = root.join("src/service.rs");
+    let sources = crate::codebase::rules::source_store_for_files(&[path]);
+    let finding = crate::codebase::rules::RuleFinding {
+        rule: crate::codebase::rules::COVERAGE_PATCH.into(),
+        file: "src/service.rs".into(),
+        line: 14,
+        message: "uncovered changed line".into(),
+        import: None,
+        target: Some("uncovered-lines".into()),
+        causes: Vec::new(),
+        uncovered_lines: vec![14],
+    };
+
+    let (sites, failures) = super::sites(&root, &sources, &Default::default(), &[finding]);
+
+    assert!(sites.is_empty());
+    assert_eq!(failures.len(), 1);
+    assert_eq!(
+        failures[0].message,
+        "cannot distinguish same-named Rust declaration scopes"
+    );
+    assert_eq!(
+        failures[0].file.as_deref(),
+        Some(Path::new("src/service.rs"))
+    );
+}
+
+#[test]
+fn rust_sites_keep_unique_inner_functions_under_same_named_parent_closures() {
+    let root = crate::test_support::rule_fixture_root("coverage-patch")
+        .join("advisory-declarations/rust-sibling-closure-unique-inner")
+        .canonicalize()
+        .unwrap();
+    let path = root.join("src/service.rs");
+    let sources = crate::codebase::rules::source_store_for_files(&[path]);
+    let finding = crate::codebase::rules::RuleFinding {
+        rule: crate::codebase::rules::COVERAGE_PATCH.into(),
+        file: "src/service.rs".into(),
+        line: 8,
+        message: "uncovered changed line".into(),
+        import: None,
+        target: Some("uncovered-lines".into()),
+        causes: Vec::new(),
+        uncovered_lines: vec![8],
+    };
+
+    let (sites, failures) = super::sites(&root, &sources, &Default::default(), &[finding]);
+
+    assert!(failures.is_empty());
+    assert_eq!(sites.len(), 1);
+    assert_eq!(
+        sites[0].fingerprint,
+        crate::check_ratchet::fingerprint([
+            "line",
+            "if flag {",
+            "uncovered-lines",
+            "",
+            "decl",
+            "outer::<closure>::shared::validate",
+        ])
+    );
 }

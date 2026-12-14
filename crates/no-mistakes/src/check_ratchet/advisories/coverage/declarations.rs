@@ -2,6 +2,7 @@ use super::{csharp, python, rust, swift};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
+use crate::fx::FxHashSet;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -17,6 +18,7 @@ pub(super) struct DeclarationSpan {
 pub(super) struct FileDeclarations {
     pub(super) spans: Vec<DeclarationSpan>,
     pub(super) opaque_spans: Vec<(usize, usize)>,
+    pub(super) ambiguous_names: FxHashSet<String>,
 }
 
 impl FileDeclarations {
@@ -24,6 +26,7 @@ impl FileDeclarations {
         Self {
             spans,
             opaque_spans: Vec::new(),
+            ambiguous_names: FxHashSet::default(),
         }
     }
 
@@ -31,6 +34,10 @@ impl FileDeclarations {
         self.opaque_spans
             .iter()
             .any(|&(start, end)| start <= line && line <= end)
+    }
+
+    pub(super) fn is_ambiguous_name(&self, name: &str) -> bool {
+        self.ambiguous_names.contains(name)
     }
 }
 

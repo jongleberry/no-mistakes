@@ -20,6 +20,8 @@ pub(in super::super) struct LiveEntry {
 }
 
 impl Relation for LiveEntry {
+    const RESOLVE_UNIQUE_SCHEMA: bool = false;
+
     fn identity(&self) -> &Identity {
         &self.identity
     }

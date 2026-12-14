@@ -385,3 +385,15 @@ fn generated_column_replay_respects_guards_temp_order_and_cascade() {
     assert!(!live["app.entries"]["g"].is_generated);
     assert!(live["app.\"a.b\""]["normalized"].is_generated);
 }
+
+#[test]
+fn generated_column_replay_does_not_infer_missing_peers_from_an_earlier_path() {
+    let file = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/peers.sql"
+    )));
+    let live = live_columns(&[&file]);
+    assert!(live["app.reset_peer"]["g"].is_generated);
+    assert!(live.contains_key("guarded_peer"));
+    assert!(!live["public.guarded_peer"]["g"].is_generated);
+}

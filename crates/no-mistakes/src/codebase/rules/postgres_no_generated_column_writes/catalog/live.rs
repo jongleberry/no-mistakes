@@ -59,6 +59,8 @@ pub(crate) struct LiveTable<'a> {
 }
 
 impl Relation for LiveTable<'_> {
+    const RESOLVE_UNIQUE_SCHEMA: bool = true;
+
     fn identity(&self) -> &Identity {
         &self.identity
     }

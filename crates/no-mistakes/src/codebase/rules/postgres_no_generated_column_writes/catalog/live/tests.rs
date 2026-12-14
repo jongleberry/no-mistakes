@@ -332,3 +332,19 @@ fn generated_column_replay_respects_guards_temp_order_and_cascade() {
     assert_eq!(columns("app.entries"), [("id", false), ("g", false)]);
     assert_eq!(columns("app.\"a.b\""), [("id", false), ("normalized", true)]);
 }
+
+#[test]
+fn generated_column_replay_does_not_infer_missing_peers_from_an_earlier_path() {
+    let file = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/peers.sql"
+    )));
+    let live = live_tables(&[&file], &LiveTables::default());
+    assert!(live.contains_key("guarded_peer"));
+    assert!(live["public.guarded_peer"].creation_uncertain);
+    assert!(live["app.reset_peer"].columns[1].generated);
+    for name in ["public.mixed_peer", "app.single_peer"] {
+        let column = live[name].columns.iter().find(|col| col.name == "g").unwrap();
+        assert!(!column.generated, "{name}");
+    }
+}

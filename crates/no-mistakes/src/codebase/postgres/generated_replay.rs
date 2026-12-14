@@ -46,6 +46,9 @@ impl Identity {
 }
 
 pub(crate) trait Relation {
+    // A write catalog can identify a relation by its sole schema-qualified
+    // candidate. Predicate evidence must stay attached to the original table.
+    const RESOLVE_UNIQUE_SCHEMA: bool;
     fn identity(&self) -> &Identity;
     fn identity_mut(&mut self) -> &mut Identity;
 }
@@ -72,30 +75,30 @@ pub(crate) fn alter_key<T: Relation>(
         if tables.contains_key(&temp) {
             return Some(temp);
         }
+        let public = format!("public.{key}");
+        if T::RESOLVE_UNIQUE_SCHEMA && tables.contains_key(&public) {
+            return Some(public);
+        }
         if tables.contains_key(key) {
             return Some(key.to_owned());
         }
         let mut candidates = tables
             .iter()
             .filter(|(name, _)| relation_suffix_key(name) == key);
-        if let Some((first, table)) = candidates.next() {
-            if let Some(second) = candidates.next() {
-                let mut visible = [(first, table), second]
-                    .into_iter()
-                    .chain(candidates)
-                    .filter(|(_, entry)| entry.identity().visible_by_bare);
-                let (name, _) = visible.next()?;
-                return visible.next().is_none().then(|| name.clone());
+        if let Some((name, table)) = candidates.next() {
+            if candidates.next().is_some() {
+                return None;
             }
-            if table.identity().visible_by_bare || first == &format!("public.{key}") {
-                return Some(first.clone());
+            if T::RESOLVE_UNIQUE_SCHEMA || table.identity().visible_by_bare || name == &public {
+                return Some(name.clone());
             }
         }
     } else if !tables.contains_key(key) && !key.starts_with("pg_temp.") {
         let schema = &key[..key.len() - bare.len() - 1];
         if let Some(table) = tables.get(bare) {
             let identity = table.identity();
-            if identity.accepts(schema) && (!guarded || schema == "public" || !identity.ambient()) {
+            if identity.accepts(schema) && (!guarded || (schema == "public" && identity.ambient()))
+            {
                 let mut table = tables.remove(bare)?;
                 let identity = table.identity_mut();
                 identity.visible_by_bare |= schema == "public" || !identity.ambient();

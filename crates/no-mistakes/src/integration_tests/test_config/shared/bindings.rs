@@ -60,9 +60,11 @@ struct ReassignedNames(BTreeSet<String>);
 impl<'a> Visit<'a> for ReassignedNames {
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         TargetNames(&mut self.0).visit_assignment_target(target);
+        walk::walk_assignment_target(self, target);
     }
     fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
         TargetNames(&mut self.0).visit_simple_assignment_target(target);
+        walk::walk_simple_assignment_target(self, target);
     }
 }
 
@@ -79,7 +81,11 @@ impl<'a> Visit<'a> for TargetNames<'_> {
             SimpleAssignmentTarget::ComputedMemberExpression(member) => {
                 insert_root_identifier(&member.object, self.0);
             }
-            _ => walk::walk_simple_assignment_target(self, target),
+            other => {
+                if let Some(expr) = ts_wrapped_target_expression(other) {
+                    insert_root_identifier(expr, self.0);
+                }
+            }
         }
     }
     fn visit_assignment_target_property_identifier(
@@ -96,6 +102,18 @@ impl<'a> Visit<'a> for TargetNames<'_> {
     }
     fn visit_assignment_target_with_default(&mut self, target: &AssignmentTargetWithDefault<'a>) {
         self.visit_assignment_target(&target.binding);
+    }
+}
+
+fn ts_wrapped_target_expression<'a>(
+    target: &'a SimpleAssignmentTarget<'a>,
+) -> Option<&'a Expression<'a>> {
+    match target {
+        SimpleAssignmentTarget::TSAsExpression(ts) => Some(&ts.expression),
+        SimpleAssignmentTarget::TSSatisfiesExpression(ts) => Some(&ts.expression),
+        SimpleAssignmentTarget::TSNonNullExpression(ts) => Some(&ts.expression),
+        SimpleAssignmentTarget::TSTypeAssertion(ts) => Some(&ts.expression),
+        _ => None,
     }
 }
 

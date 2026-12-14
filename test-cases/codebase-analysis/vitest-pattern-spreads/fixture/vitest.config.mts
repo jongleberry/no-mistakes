@@ -18,6 +18,12 @@ const selfCycleObj = { nested: [...selfCycleObj.nested] }
 let localReassigned = ['tests/data.test.mts']
 localReassigned = ['tests/other.test.mts']
 
+let nestedReassigned = ['tests/data.test.mts']
+;(nestedReassigned = ['tests/other.test.mts'])[0] = 'tests/other.test.mts'
+
+const tsAssertReassigned = ['tests/data.test.mts']
+tsAssertReassigned[0]! = 'tests/other.test.mts'
+
 const mergedLists = Object.assign(
   { exclude: ['tests/data.test.mts'] },
   { exclude: ['tests/other.test.mts'] },
@@ -88,6 +94,8 @@ export default defineConfig({
             ...selfCycle,
             ...selfCycleObj.nested,
             ...localReassigned,
+            ...nestedReassigned,
+            ...tsAssertReassigned,
             ...exportedReassigned,
             ...mergedLists.exclude,
             ...spreadMerged.exclude,

@@ -15,9 +15,9 @@ pub(super) fn resolve_supplied_relative(
     specifier: &str,
     supplied: &crate::fx::PathSet,
 ) -> Option<PathBuf> {
-    let base = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+    let base = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_native_path(
         from.parent()?,
-        specifier,
+        Path::new(specifier),
     ));
     if let Some(extension) = base.extension().and_then(|value| value.to_str()) {
         let source_extensions: &[&str] = match extension {
@@ -52,7 +52,8 @@ pub(super) fn resolve_supplied_relative(
         }
     }
     for extension in [".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".cjs", ".cts"] {
-        let candidate = RepoPath::resolve_os_path(&base, &format!("index{extension}"));
+        let candidate =
+            RepoPath::resolve_native_path(&base, Path::new(&format!("index{extension}")));
         if supplied.contains(&candidate) {
             return Some(candidate);
         }

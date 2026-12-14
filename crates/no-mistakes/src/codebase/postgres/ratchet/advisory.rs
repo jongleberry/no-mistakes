@@ -7,7 +7,6 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::SqlObligationVerdict;
 use crate::codebase::postgres_analysis::{SqlAdvisoryKey, SqlAdvisoryOwner};
 use crate::codebase::rules::RuleFinding;
-use no_mistakes_invocation::RepoPath;
 use std::{collections::BTreeSet, path::Path};
 
 impl CheckFactMap {
@@ -111,7 +110,7 @@ pub(crate) fn advisory_digest(
     facts: &CheckFactMap,
     verdict: &SqlObligationVerdict,
 ) -> Option<String> {
-    let path = RepoPath::resolve_os_path(root, &verdict.file);
+    let path = facts.resolve_verdict_path(root, verdict);
     let embedded = facts.embedded_sql(&path, &verdict.profile).ok();
     let call = embedded.and_then(|file| {
         let index = file

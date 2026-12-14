@@ -1,6 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import { spawnSync } from "node:child_process";
 import { parseCoveragePackages } from "./rust-crate-scope.mts";
-import { weightedRunArgs } from "./rust-coverage-partition.mts";
+import { listedRunArgs } from "./rust-coverage-partition.mts";
 import { createHash } from "node:crypto";
 import {
   appendFileSync,
@@ -122,6 +123,7 @@ function archive(directory, env = process.env, run = command) {
   );
   writeJson(join(directory, "build.json"), {
     ...identity,
+    packages,
     ...(group !== "all" && { group }),
     archiveSha256: digest(join(directory, archiveName)),
   });
@@ -145,7 +147,7 @@ function shard(
   total,
   env = process.env,
   run = command,
-  select = weightedRunArgs,
+  select = listedRunArgs,
 ) {
   const bucket = partition(index, total);
   const build = verify(directory, env);
@@ -165,18 +167,21 @@ function shard(
   });
   try {
     const archiveFile = join(directory, archiveName);
-    const selection = build.group
-      ? select(archiveFile, build, index, total, env)
-      : [
-          "--archive-file",
-          archiveFile,
-          "--extract-to",
-          dirname(build.target),
-          "--workspace-remap",
-          build.workspace,
-          "--partition",
-          bucket,
-        ];
+    // Split archives already list every shard. Scoped, combined PR archives
+    // only need one inventory check and keep their hash partitions.
+    const selection =
+      build.group || (build.packages && +index === 1)
+        ? select(archiveFile, build, index, total, env, bucket)
+        : [
+            "--archive-file",
+            archiveFile,
+            "--extract-to",
+            dirname(build.target),
+            "--workspace-remap",
+            build.workspace,
+            "--partition",
+            bucket,
+          ];
     status = run(
       [
         "nextest",
@@ -331,7 +336,7 @@ function collect(directory, input, total, env = process.env) {
     try {
       const result = readJson(join(folder, "result.json"));
       for (const [key, expected] of Object.entries({ ...build, index, total: +total }))
-        if (result[key] !== expected) throw new Error(`${key} mismatch`);
+        if (!isDeepStrictEqual(result[key], expected)) throw new Error(`${key} mismatch`);
       const raw = readdirSync(join(folder, "profiles")).sort();
       for (const name of raw) {
         const file = join(folder, "profiles", name);

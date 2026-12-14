@@ -43,8 +43,24 @@ function filterArgs(cases) {
   return args;
 }
 
-function weightedRunArgs(archive, build, index, count, env) {
-  const result = spawnSync(
+function checkTimingKeys(inventory, weights, packages) {
+  const stale = Object.keys(weights).filter((id) => {
+    const separator = id.indexOf(" ");
+    if (separator <= 0 || separator === id.length - 1) return true;
+    const binary = id.slice(0, separator);
+    if (packages && !packages.includes(binary.split("::")[0])) return false;
+    const suite = inventory["rust-suites"][binary];
+    return !suite || !Object.hasOwn(suite.testcases, id.slice(separator + 1));
+  });
+  if (stale.length)
+    throw new Error(
+      "Update stale keys in .github/scripts/fixtures/rust-coverage-timings.json:\n" +
+        stale.join("\n"),
+    );
+}
+
+function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSync) {
+  const result = run(
     "cargo",
     [
       "nextest",
@@ -64,15 +80,8 @@ function weightedRunArgs(archive, build, index, count, env) {
   if (result.error) throw result.error;
   if (result.status !== 0)
     throw new Error("Could not list archived coverage tests: " + result.stderr);
-  const fallback = build.group === "lib" ? 40 : 250;
-  const plan = shards(JSON.parse(result.stdout), +count, timings[build.group], fallback);
-  const shard = plan[+index - 1];
-  console.log(
-    "Coverage shard estimated " + shard.cost + " ms across " + shard.cases.length + " tests",
-  );
-  return [
-    "--profile",
-    "coverage",
+  const inventory = JSON.parse(result.stdout);
+  const metadata = [
     "--binaries-metadata",
     join(build.target, "nextest/binaries-metadata.json"),
     "--cargo-metadata",
@@ -81,8 +90,21 @@ function weightedRunArgs(archive, build, index, count, env) {
     build.workspace,
     "--target-dir-remap",
     build.target,
-    ...filterArgs(shard.cases),
   ];
+  if (!build.group) {
+    checkTimingKeys(inventory, timings.lib, build.packages);
+    checkTimingKeys(inventory, timings.integration, build.packages);
+    return [...metadata, "--partition", bucket];
+  }
+  const weights = timings[build.group];
+  checkTimingKeys(inventory, weights, build.packages);
+  const fallback = build.group === "lib" ? 40 : 250;
+  const plan = shards(inventory, +count, weights, fallback);
+  const shard = plan[+index - 1];
+  console.log(
+    "Coverage shard estimated " + shard.cost + " ms across " + shard.cases.length + " tests",
+  );
+  return ["--profile", "coverage", ...metadata, ...filterArgs(shard.cases)];
 }
 
-export { shards, filterArgs, weightedRunArgs };
+export { shards, filterArgs, checkTimingKeys, listedRunArgs };

@@ -29,7 +29,7 @@
     "no-mistakes codebase::queries::lang_refs::tests::language_symbols_call_sites_and_dead_exports_match_cli": 5934,
     "no-mistakes codebase::queries::lang_refs::unread_tests::unreadable_swift_and_dotnet_callers_make_queries_partial": 3612,
     "no-mistakes codebase::rules::coverage_producer_assertion_owner::tests::reexports::external_namespace_reexports_keep_provenance_and_stored_callbacks_stay_uncertain": 4757,
-    "no-mistakes codebase::rules::forbidden_calls::tests::mock_boundaries::full_mock_boundaries_replace_the_real_module_per_root": 5258,
+    "no-mistakes codebase::rules::forbidden_calls::mock_boundaries_tests::full_mock_boundaries_replace_the_real_module_per_root": 5258,
     "no-mistakes codebase::rules::query_reached_per_item::tests::provenance_cases::review_regressions_preserve_call_inputs_returns_mutations_and_factory_origins": 3089,
     "no-mistakes codebase::rules::selected_files::entrypoint_parity_tests::configured_entrypoints_keep_primary_findings_and_suppressions_identical": 3303,
     "no-mistakes codebase::rules::test_no_unmocked_dynamic_imports::tests::project_setups::explicit_project_setups_use_imported_helpers_without_cross_project_leakage": 7379,

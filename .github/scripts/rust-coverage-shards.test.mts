@@ -86,6 +86,7 @@ test("archive preserves every existing workspace test target and feature", () =>
 test("archive passes only the selected packages to Nextest", () =>
   scenario(({ bundle, env, run, calls }) => {
     archive(bundle, { ...env, COVERAGE_PACKAGES: '["no-mistakes-napi"]' }, run);
+    assert.deepEqual(verify(bundle, env).packages, ["no-mistakes-napi"]);
     assert.deepEqual(calls[0].args, [
       "nextest",
       "archive",
@@ -107,6 +108,32 @@ test("archive passes only the selected packages to Nextest", () =>
       () => archive(bundle, { ...env, COVERAGE_PACKAGES: '["--workspace"]' }, run),
       /Cargo package/,
     );
+  }));
+
+test("combined PR shards check the selected packages once and keep hash partitions", () =>
+  scenario(({ bundle, input, env, run, calls }) => {
+    archive(bundle, { ...env, COVERAGE_PACKAGES: '["no-mistakes-napi"]' }, run);
+    const listed = [];
+    for (const index of [1, 2])
+      shard(
+        bundle,
+        join(input, `rust-coverage-shard-${index}`),
+        index,
+        2,
+        env,
+        run,
+        (_, build, i, total, commandEnv, bucket) => {
+          listed.push(i);
+          assert.deepEqual(build.packages, ["no-mistakes-napi"]);
+          return ["--partition", bucket];
+        },
+      );
+    assert.deepEqual(listed, [1]);
+    assert.deepEqual(
+      calls.slice(1).map(({ args }) => args[args.indexOf("--partition") + 1]),
+      ["hash:1/2", "hash:2/2"],
+    );
+    collect(bundle, input, 2, env);
   }));
 
 test("archive integrity and embedded source/target paths are checked before execution", () =>

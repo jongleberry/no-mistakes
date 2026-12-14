@@ -325,3 +325,29 @@ fn grouped_count_owner_recognizes_ordinal_positions_and_pg_catalog_count() {
     assert_eq!(views, ["ordinal_project_counts"]);
     assert!(analysis.unanalyzable.is_empty());
 }
+
+#[test]
+fn saved_ordinal_count_owner_view_is_reported_after_recovery() {
+    let root = fixture_root();
+    let migration = "count-owner-saved-ordinal.sql";
+    let source = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&source);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let saved = supplement_from_file(
+        &state,
+        Some("public"),
+        &root,
+        "count-owner-saved-ordinal.json",
+        &FsSources,
+    )
+    .unwrap();
+    let shape = migration_shape_projection(&state, Some("public"), Some(&saved)).unwrap();
+    let analysis = shape.count_owners();
+    let views: Vec<_> = analysis
+        .findings
+        .iter()
+        .map(|finding| finding.view.as_str())
+        .collect();
+    assert_eq!(views, ["project_counts"]);
+    assert!(analysis.unanalyzable.is_empty());
+}

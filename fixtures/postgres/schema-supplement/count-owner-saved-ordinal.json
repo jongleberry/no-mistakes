@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "projects": { "relationKind": "table" },
+    "tasks": { "relationKind": "table" }
+  },
+  "views": {
+    "project_counts": {
+      "definition": " SELECT owner_project_id AS project_id, pg_catalog.count(*) AS total FROM public.tasks GROUP BY 1;"
+    }
+  }
+}

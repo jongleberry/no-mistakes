@@ -41,10 +41,13 @@ impl SchemaCatalog {
     pub(super) fn count_owner_view_query(
         &self,
         name: &str,
-    ) -> Result<Arc<Query>, PostgresParseError> {
+    ) -> Result<(Arc<Query>, bool), PostgresParseError> {
         self.project_view(name, |prepared, view| {
             if prepared.count_owner_safe {
-                prepared.query(view).clone()
+                prepared
+                    .query(view)
+                    .clone()
+                    .map(|query| (query, prepared.recovered_reads.is_some()))
             } else {
                 Err(PostgresParseError {
                     message:

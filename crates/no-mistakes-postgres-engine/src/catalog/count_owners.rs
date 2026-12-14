@@ -33,14 +33,19 @@ impl SchemaCatalog {
         let mut analysis = CatalogCountOwnerAnalysis::default();
         let mut computed = BTreeMap::<_, Vec<_>>::new();
         for view in self.views().filter(|view| !view.materialized) {
-            let Ok(query) = self.count_owner_view_query(&view.name) else {
+            let Ok((query, recovered)) = self.count_owner_view_query(&view.name) else {
                 analysis.unanalyzable.push((
                     super::CatalogObjectRef::View(view.name.clone()),
                     "view definition could not be parsed as a query".into(),
                 ));
                 continue;
             };
-            let Some((table, key)) = shape::grouped_count(&query) else {
+            let matched = if recovered {
+                shape::grouped_count_equivalent(&query)
+            } else {
+                shape::grouped_count(&query)
+            };
+            let Some((table, key)) = matched else {
                 continue;
             };
             if let Some(source) = self.relation(&table) {

@@ -17,3 +17,26 @@ pub async fn rust_direct_batch_return(
         .await
         .map_err(|_| ())?)
 }
+
+pub async fn rust_paginator_builder_shadowed_by_plain_query(client: &aws_sdk_dynamodb::Client) {
+    let req = client
+        .query()
+        .table_name("orders")
+        .key_condition_expression("pk = :pk")
+        .into_paginator();
+    let req = client
+        .query()
+        .table_name("orders")
+        .key_condition_expression("pk = :pk")
+        .limit(1);
+    let _ = req.send().await;
+}
+
+pub async fn rust_other_fn_reuses_builder_name(client: &aws_sdk_dynamodb::Client) {
+    let req = client
+        .query()
+        .table_name("orders")
+        .key_condition_expression("pk = :pk")
+        .limit(1);
+    let _ = req.send().await;
+}

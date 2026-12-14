@@ -6,11 +6,12 @@ mod literals;
 mod visit;
 mod visit_calls;
 
-use crate::facts::{DynamoFileFacts, DynamoLanguage};
+use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind};
 use imports::TsDynamoImports;
-use literals::{capture_static_expr, ConstBindings};
+use literals::{capture_static_expr, ConstBindings, StaticExpr};
 use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
 use oxc_ast_visit::Visit;
+use oxc_span::Span;
 use rustc_hash::FxHashMap;
 use std::path::Path;
 use visit::TsCollector;
@@ -61,7 +62,7 @@ fn analyze_program(
         imports,
         consts,
         command_vars: FxHashMap::default(),
-        local_paginators: FxHashMap::default(),
+        local_paginator_scopes: vec![FxHashMap::default()],
         loop_depth: 0,
         loop_header: None,
         for_await_paginator: false,
@@ -72,10 +73,7 @@ fn analyze_program(
         operations: Vec::new(),
     };
     collector.visit_program(program);
-    let pending: Vec<_> = collector.local_paginators.drain().collect();
-    for (_, (op, span, captured)) in pending {
-        collector.record_captured_op(span, op, captured, None);
-    }
+    collector.pop_paginator_scope();
     DynamoFileFacts {
         file: rel_path.to_owned(),
         language: DynamoLanguage::TypeScript,
@@ -147,5 +145,40 @@ pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -
             false
         }
         _ => false,
+    }
+}
+
+pub(super) type LocalPaginatorEntry = (DynamoOpKind, Span, Option<StaticExpr>);
+
+impl<'a> TsCollector<'a> {
+    pub(super) fn push_paginator_scope(&mut self) {
+        self.local_paginator_scopes.push(FxHashMap::default());
+    }
+
+    pub(super) fn pop_paginator_scope(&mut self) {
+        let Some(scope) = self.local_paginator_scopes.pop() else {
+            return;
+        };
+        let mut pending: Vec<_> = scope.into_values().collect();
+        pending.sort_by_key(|(_, span, _)| span.start);
+        for (op, span, captured) in pending {
+            self.record_captured_op(span, op, captured, None);
+        }
+    }
+
+    pub(super) fn insert_local_paginator(&mut self, name: String, entry: LocalPaginatorEntry) {
+        let scope = self.local_paginator_scopes.last_mut();
+        if let Some(old) = scope.and_then(|s| s.insert(name, entry)) {
+            self.record_captured_op(old.1, old.0, old.2, None);
+        }
+    }
+
+    pub(super) fn take_local_paginator(&mut self, name: &str) -> Option<LocalPaginatorEntry> {
+        for scope in self.local_paginator_scopes.iter_mut().rev() {
+            if let Some(found) = scope.remove(name) {
+                return Some(found);
+            }
+        }
+        None
     }
 }

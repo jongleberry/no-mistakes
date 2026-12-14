@@ -16,7 +16,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) imports: TsDynamoImports,
     pub(super) consts: ConstBindings,
     pub(super) command_vars: FxHashMap<String, (DynamoOpKind, Option<StaticExpr>)>,
-    pub(super) local_paginators: FxHashMap<String, (DynamoOpKind, Span, Option<StaticExpr>)>,
+    pub(super) local_paginator_scopes: Vec<FxHashMap<String, super::LocalPaginatorEntry>>,
     pub(super) loop_depth: usize,
     pub(super) loop_header: Option<Span>,
     pub(super) for_await_paginator: bool,
@@ -90,7 +90,9 @@ impl<'a> Visit<'a> for TsCollector<'a> {
 
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
         self.scope_stack.push(body.span);
+        self.push_paginator_scope();
         walk::walk_function_body(self, body);
+        self.pop_paginator_scope();
         self.scope_stack.pop();
     }
 
@@ -107,8 +109,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
                         .get(1)
                         .and_then(|a| a.as_expression())
                         .map(|e| capture_static_expr(e, &self.consts, self.source));
-                    self.local_paginators
-                        .insert(name, (op, call.span, captured));
+                    self.insert_local_paginator(name, (op, call.span, captured));
                     return;
                 }
             }
@@ -151,8 +152,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
                     return;
                 }
             } else if let Expression::Identifier(id) = &stmt.right {
-                if let Some((op, call_span, captured)) =
-                    self.local_paginators.remove(id.name.as_str())
+                if let Some((op, call_span, captured)) = self.take_local_paginator(id.name.as_str())
                 {
                     self.for_await_paginator = true;
                     self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {

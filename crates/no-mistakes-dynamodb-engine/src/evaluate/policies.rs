@@ -56,6 +56,7 @@ pub(super) fn check_schema_constraints(
 
 pub(super) fn check_item_policies(
     fact: &DynamoOperationFact,
+    schema: Option<&DynamoSchema>,
     options: &DynamodbAccessSafetyOptions,
     emit: &mut impl FnMut(&str, usize, String),
 ) {
@@ -69,15 +70,26 @@ pub(super) fn check_item_policies(
         if (fact.operation.is_write() || fact.operation.is_single_keyed())
             && table_covered(table, &tk.tables, &tk.exclude_tables)
         {
+            let is_key_only = matches!(
+                fact.operation,
+                DynamoOpKind::GetItem | DynamoOpKind::DeleteItem | DynamoOpKind::UpdateItem
+            );
+            let check_omission = !is_key_only
+                || schema.and_then(|s| s.tables.get(table)).is_some_and(|t| {
+                    t.partition_key == tk.attribute
+                        || t.sort_key.as_deref() == Some(tk.attribute.as_str())
+                });
             if !attrs.contains(&tk.attribute) {
-                emit(
-                    "missing-tenant-key",
-                    fact.line,
-                    format!(
-                        "DynamoDB item/key on table `{table}` omits required tenant key attribute `{}`.",
-                        tk.attribute
-                    ),
-                );
+                if check_omission {
+                    emit(
+                        "missing-tenant-key",
+                        fact.line,
+                        format!(
+                            "DynamoDB item/key on table `{table}` omits required tenant key attribute `{}`.",
+                            tk.attribute
+                        ),
+                    );
+                }
             } else if let (Some(prefix), Some(lit)) = (
                 &tk.required_prefix,
                 fact.written_string_attributes.get(&tk.attribute),

@@ -94,14 +94,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/lib.rs",
-          "line": 58,
-          "message": "DynamoDB item/key on table `orders` omits required tenant key attribute `tenantId`.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": ".get_item()",
-          "target": "missing-tenant-key"
-        },
-        {
-          "file": "src/lib.rs",
           "line": 66,
           "message": "DynamoDB item/key on table `orders` omits required tenant key attribute `tenantId`.",
           "rule": "dynamodb-access-safety",
@@ -198,14 +190,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "src/bad-reads.ts",
-          "line": 111,
-          "message": "DynamoDB item/key on table `orders` omits required tenant key attribute `tenantId`.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "const res = await client.send(",
-          "target": "missing-tenant-key"
-        },
         {
           "file": "src/bad-reads.ts",
           "line": 14,

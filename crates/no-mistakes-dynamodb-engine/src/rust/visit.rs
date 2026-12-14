@@ -36,12 +36,8 @@ impl<'a> RustCollector<'a> {
         }
         if let Expr::Path(p) = root {
             if let Some(id) = p.path.get_ident() {
-                let name = id.to_string();
-                let saved_pag = self.local_paginator_builders.contains(&name);
-                if (!is_collect || saved_pag || chain_paginator)
-                    && self.local_builders.contains_key(&name)
-                {
-                    if let Some(saved) = self.local_builders.get(&name).cloned() {
+                if let Some((saved, saved_pag)) = self.lookup_local_builder(&id.to_string()) {
+                    if !is_collect || saved_pag || chain_paginator {
                         let built = self.build_chain_fact(saved, &chain);
                         self.finish_fact(built, &chain, saved_pag || chain_paginator);
                         return true;
@@ -50,6 +46,21 @@ impl<'a> RustCollector<'a> {
             }
         }
         false
+    }
+
+    fn lookup_local_builder(&self, name: &str) -> Option<(DynamoOperationFact, bool)> {
+        for scope in self.local_builder_scopes.iter().rev() {
+            if let Some(entry) = scope.get(name) {
+                return entry.clone();
+            }
+        }
+        None
+    }
+
+    fn bind_local_builder(&mut self, name: String, entry: Option<(DynamoOperationFact, bool)>) {
+        if let Some(scope) = self.local_builder_scopes.last_mut() {
+            scope.insert(name, entry);
+        }
     }
 
     fn visit_wrapper_call(&mut self, expr: &Expr) -> bool {
@@ -86,15 +97,22 @@ impl<'a> RustCollector<'a> {
 impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     fn visit_item_fn(&mut self, node: &'ast ItemFn) {
         let prev = self.current_fn.clone();
+        let prev_scopes = std::mem::replace(
+            &mut self.local_builder_scopes,
+            vec![rustc_hash::FxHashMap::default()],
+        );
         self.current_fn = Some(node.sig.ident.to_string());
         let span = node.block.span();
         self.fn_bodies.push((span.start().line, span.end().line));
         visit::visit_item_fn(self, node);
         self.fn_bodies.pop();
+        self.local_builder_scopes = prev_scopes;
         self.current_fn = prev;
     }
 
     fn visit_block(&mut self, node: &'ast Block) {
+        self.local_builder_scopes
+            .push(rustc_hash::FxHashMap::default());
         let len = node.stmts.len();
         for (idx, stmt) in node.stmts.iter().enumerate() {
             let is_tail = idx + 1 == len;
@@ -113,6 +131,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
                 visit::visit_stmt(self, stmt);
             }
         }
+        self.local_builder_scopes.pop();
     }
 
     fn visit_expr_return(&mut self, node: &'ast ExprReturn) {
@@ -138,9 +157,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
                     .iter()
                     .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
                 {
-                    if chain.iter().any(|(m, _, _)| *m == "into_paginator") {
-                        self.local_paginator_builders.insert(name.clone());
-                    }
+                    let is_pag = chain.iter().any(|(m, _, _)| *m == "into_paginator");
                     let base = DynamoOperationFact::new(
                         DynamoLanguage::Rust,
                         self.rel_path.to_owned(),
@@ -148,10 +165,13 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
                         op,
                     );
                     let built = self.build_chain_fact(base, &chain);
-                    self.local_builders.insert(name, built);
+                    self.bind_local_builder(name, Some((built, is_pag)));
                     return;
                 }
             }
+            visit::visit_local(self, node);
+            self.bind_local_builder(name, None);
+            return;
         }
         visit::visit_local(self, node);
     }

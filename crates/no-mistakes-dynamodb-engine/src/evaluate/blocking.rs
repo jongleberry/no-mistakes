@@ -66,7 +66,7 @@ pub(super) fn check_blocking(
 
     check_batch_and_retry(fact, options, &mut emit);
     check_tx_duplicates(fact, &mut emit);
-    check_item_policies(fact, options, &mut emit);
+    check_item_policies(fact, schema, options, &mut emit);
 }
 
 fn check_batch_and_retry(

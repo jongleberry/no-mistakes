@@ -6,3 +6,6 @@ tables:
       by-customer:
         partitionKey: customerId
         sortKey: createdAt
+  tenant_records:
+    partitionKey: tenantId
+    sortKey: sk

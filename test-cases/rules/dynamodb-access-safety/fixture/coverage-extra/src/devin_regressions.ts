@@ -2,6 +2,7 @@ import {
   BatchWriteItemCommand,
   DynamoDBClient,
   paginateQuery,
+  paginateScan,
   UpdateItemCommand,
 } from "@aws-sdk/client-dynamodb";
 
@@ -44,11 +45,31 @@ export async function namedUnboundedPaginator() {
   return items;
 }
 
+export async function shadowedScanPaginatorFirst() {
+  const pages = paginateScan({ client }, { TableName: "orders", Limit: 10 });
+  return pages;
+}
+
+export async function shadowedQueryPaginatorSecond() {
+  const pages = paginateQuery(
+    { client },
+    { TableName: "orders", KeyConditionExpression: "pk = :pk", Limit: 10 },
+  );
+  return pages;
+}
+
 export async function wrongTenantAndUpdateMissingTenant() {
   await client.send(
     new UpdateItemCommand({
       TableName: "orders",
-      Key: { pk: { S: "TENANT#1" } },
+      Key: { pk: { S: "ORD#1" }, sk: { S: "V1" } },
+      ConditionExpression: "tenantId = :tenant",
+    }),
+  );
+  await client.send(
+    new UpdateItemCommand({
+      TableName: "tenant_records",
+      Key: { sk: { S: "V1" } },
     }),
   );
   await client.send(

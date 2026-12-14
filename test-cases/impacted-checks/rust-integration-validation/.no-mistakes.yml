@@ -40,6 +40,7 @@ checks:
         - crates/no-mistakes/Cargo.toml
       exclude:
         - crates/no-mistakes/tests/actions_rules_contract.rs
+        - crates/no-mistakes/tests/dynamodb_engine_contract.rs
         - crates/no-mistakes/tests/impacted_checks_contract.rs
         - crates/no-mistakes/tests/invocation_contract.rs
         - crates/no-mistakes/tests/playwright_rules_contract.rs

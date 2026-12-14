@@ -56,8 +56,7 @@ struct RustCollector<'a> {
     wrapper_ops: FxHashMap<String, DynamoOpKind>,
     current_fn: Option<String>,
     local_vecs: FxHashMap<String, usize>,
-    local_builders: FxHashMap<String, DynamoOperationFact>,
-    local_paginator_builders: FxHashSet<String>,
+    local_builder_scopes: Vec<FxHashMap<String, Option<(DynamoOperationFact, bool)>>>,
     direct_return_call_line: Option<usize>,
     operations: Vec<DynamoOperationFact>,
 }
@@ -74,8 +73,7 @@ impl<'a> RustCollector<'a> {
             wrapper_ops: FxHashMap::default(),
             current_fn: None,
             local_vecs: FxHashMap::default(),
-            local_builders: FxHashMap::default(),
-            local_paginator_builders: FxHashSet::default(),
+            local_builder_scopes: vec![FxHashMap::default()],
             direct_return_call_line: None,
             operations: Vec::new(),
         }

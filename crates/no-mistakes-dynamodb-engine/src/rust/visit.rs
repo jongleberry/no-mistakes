@@ -1,5 +1,6 @@
 use super::builder::{map_method_op, unwind_method_chain};
 use super::builder_batch::count_vec_expr;
+use super::scope::BuilderAccum;
 use super::{has_iterator_adapter, unwrap_return_call_line, RustCollector};
 use crate::facts::{DynamoLanguage, DynamoOpKind, DynamoOperationFact};
 use syn::spanned::Spanned;
@@ -30,15 +31,16 @@ impl<'a> RustCollector<'a> {
             }
             let base =
                 DynamoOperationFact::new(DynamoLanguage::Rust, self.rel_path.to_owned(), line, op);
-            let built = self.build_chain_fact(base, &chain);
+            let (built, _) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
             self.finish_fact(built, &chain, chain_paginator);
             return true;
         }
         if let Expr::Path(p) = root {
             if let Some(id) = p.path.get_ident() {
-                if let Some((saved, saved_pag)) = self.lookup_local_builder(&id.to_string()) {
+                if let Some((saved, saved_pag, accum)) = self.lookup_local_builder(&id.to_string())
+                {
                     if !is_collect || saved_pag || chain_paginator {
-                        let built = self.build_chain_fact(saved, &chain);
+                        let (built, _) = self.build_chain_fact(saved, accum, &chain);
                         self.finish_fact(built, &chain, saved_pag || chain_paginator);
                         return true;
                     }

@@ -1,5 +1,7 @@
 use super::builder_setters::apply_structured_setter;
+use super::scope::BuilderAccum;
 use crate::facts::{DynamoOpKind, DynamoOperationFact, StaticValue};
+use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
 use syn::{Expr, ExprCall, Lit};
 
@@ -79,14 +81,17 @@ fn is_string_from_or_some(call: &ExprCall) -> bool {
 }
 
 /// Apply builder setter calls (`.table_name(...)`, `.limit(...)`, etc.) to `fact`.
-pub(super) fn apply_chain_setters(chain: &[ChainStep<'_>], fact: &mut DynamoOperationFact) {
+pub(super) fn apply_chain_setters(
+    chain: &[ChainStep<'_>],
+    fact: &mut DynamoOperationFact,
+    accum: &mut BuilderAccum,
+    local_vecs: &FxHashMap<String, usize>,
+) {
     let mut attrs = match &fact.written_attributes {
         StaticValue::Known(existing) => existing.clone(),
         StaticValue::Unknown => BTreeSet::new(),
     };
     let mut dynamic_item = false;
-    let mut request_items_count = 0usize;
-    let mut transact_count = 0usize;
 
     for step in chain {
         let name = step.0.to_string();
@@ -97,23 +102,21 @@ pub(super) fn apply_chain_setters(chain: &[ChainStep<'_>], fact: &mut DynamoOper
                 fact,
                 &mut attrs,
                 &mut dynamic_item,
-                &mut request_items_count,
-                &mut transact_count,
+                accum,
+                local_vecs,
             );
         }
     }
 
-    if request_items_count > 0 {
-        fact.batch_size = match fact.batch_size {
-            StaticValue::Known(existing) => StaticValue::Known(existing + request_items_count),
-            StaticValue::Unknown => StaticValue::Known(request_items_count),
-        };
-    }
-    if transact_count > 0 {
-        fact.batch_size = match fact.batch_size {
-            StaticValue::Known(existing) => StaticValue::Known(existing + transact_count),
-            StaticValue::Unknown => StaticValue::Known(transact_count),
-        };
+    if matches!(
+        fact.operation,
+        DynamoOpKind::BatchGetItem | DynamoOpKind::BatchWriteItem
+    ) {
+        if accum.dynamic_request_items {
+            fact.batch_size = StaticValue::Unknown;
+        } else if !accum.request_item_tables.is_empty() {
+            fact.batch_size = StaticValue::Known(accum.request_item_tables.values().sum());
+        }
     }
     if dynamic_item {
         fact.written_attributes = StaticValue::Unknown;

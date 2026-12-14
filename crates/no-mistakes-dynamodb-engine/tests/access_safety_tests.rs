@@ -13,33 +13,29 @@ fn fixture_dir(sub: &str) -> PathBuf {
 }
 
 fn load_facts_in(root: &Path, wrappers: &[String]) -> Vec<DynamoFileFacts> {
-    let mut out = Vec::new();
-    let src_dir = root.join("src");
-    collect_dir(&src_dir, root, wrappers, &mut out);
-    out
-}
-
-fn collect_dir(dir: &Path, root: &Path, wrappers: &[String], out: &mut Vec<DynamoFileFacts>) {
-    let mut entries: Vec<_> = std::fs::read_dir(dir)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .collect();
-    entries.sort();
-    for path in entries {
-        if path.is_dir() {
-            collect_dir(&path, root, wrappers, out);
-        } else {
-            let rel = path
-                .strip_prefix(root)
-                .unwrap()
-                .to_string_lossy()
-                .replace('\\', "/");
-            let source = std::fs::read_to_string(&path).unwrap();
-            if let Some(f) = extract_file_facts(&path, &rel, &source, wrappers) {
-                out.push(f);
+    fn visit_dir(dir: &Path, root: &Path, wrappers: &[String], out: &mut Vec<DynamoFileFacts>) {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                visit_dir(&path, root, wrappers, out);
+            } else {
+                let rel = path
+                    .strip_prefix(root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                let source = std::fs::read_to_string(&path).unwrap();
+                out.extend(extract_file_facts(&path, &rel, &source, wrappers));
             }
         }
     }
+    let mut out = Vec::new();
+    visit_dir(&root.join("src"), root, wrappers, &mut out);
+    out
 }
 
 fn load_schema(root: &Path) -> DynamoSchema {
@@ -71,17 +67,14 @@ fn run_eval(
         ..Default::default()
     };
     let evaluated = evaluate_facts("dynamodb-access-safety", &facts, Some(&schema), &opts).unwrap();
-    let findings = evaluated
-        .findings
-        .into_iter()
-        .filter_map(|f| f.target)
-        .collect();
-    let advisories = evaluated
-        .advisories
-        .into_iter()
-        .filter_map(|f| f.target)
-        .collect();
-    (findings, advisories)
+    let collect_targets =
+        |list: Vec<no_mistakes_rule_kernel::finding::RuleFinding>| -> Vec<String> {
+            list.into_iter().filter_map(|f| f.target).collect()
+        };
+    (
+        collect_targets(evaluated.findings),
+        collect_targets(evaluated.advisories),
+    )
 }
 
 #[test]
@@ -194,31 +187,31 @@ fn coverage_extra_fixture_exercises_doc_client_rust_batch_and_parse_errors() {
     let schema = DynamoSchema::parse_str(&yaml_schema, &raw_schema).unwrap();
     assert!(schema.tables.contains_key("orders"));
 
-    let ts_path = root.join("src/doc_client.ts");
-    let ts_bad = root.join("src/bad_parse.ts");
-    let rs_path = root.join("src/batch_extra.rs");
-    let rs_bad = root.join("src/bad_parse.rs");
-    let ts_src = std::fs::read_to_string(&ts_path).unwrap();
-    let ts_bad_src = std::fs::read_to_string(&ts_bad).unwrap();
-    let rs_src = std::fs::read_to_string(&rs_path).unwrap();
-    let rs_bad_src = std::fs::read_to_string(&rs_bad).unwrap();
-
-    let loaded = no_mistakes_dynamodb_engine::extract_loaded_files_facts(
-        &[
-            (&ts_path, "src/doc_client.ts", &ts_src),
-            (&ts_bad, "src/bad_parse.ts", &ts_bad_src),
-            (&rs_path, "src/batch_extra.rs", &rs_src),
-            (&rs_bad, "src/bad_parse.rs", &rs_bad_src),
-        ],
-        &[],
-    );
+    let rels = [
+        "src/doc_client.ts",
+        "src/bad_parse.ts",
+        "src/batch_extra.rs",
+        "src/bad_parse.rs",
+    ];
+    let raw_files: Vec<_> = rels
+        .iter()
+        .map(|rel| {
+            let path = root.join(rel);
+            let src = std::fs::read_to_string(&path).unwrap();
+            (path, *rel, src)
+        })
+        .collect();
+    let inputs: Vec<_> = raw_files
+        .iter()
+        .map(|(p, r, s)| (p.as_path(), *r, s.as_str()))
+        .collect();
+    let loaded = no_mistakes_dynamodb_engine::extract_loaded_files_facts(&inputs, &[]);
     assert_eq!(loaded.len(), 4);
-    assert!(loaded
-        .iter()
-        .any(|f| f.file == "src/bad_parse.ts" && f.parse_error.is_some()));
-    assert!(loaded
-        .iter()
-        .any(|f| f.file == "src/bad_parse.rs" && f.parse_error.is_some()));
+    for bad in ["src/bad_parse.ts", "src/bad_parse.rs"] {
+        assert!(loaded
+            .iter()
+            .any(|f| f.file == bad && f.parse_error.is_some()));
+    }
 
     let doc_facts = loaded
         .iter()
@@ -290,14 +283,12 @@ fn coverage_extra_fixture_exercises_doc_client_rust_batch_and_parse_errors() {
         &tight_tx_opts,
     )
     .unwrap();
-    assert!(tight_out
-        .findings
-        .iter()
-        .any(|f| f.target.as_deref() == Some("oversized-batch")));
-    assert!(tight_out
-        .findings
-        .iter()
-        .any(|f| f.target.as_deref() == Some("unbounded-retry-loop")));
+    for expected in ["oversized-batch", "unbounded-retry-loop"] {
+        assert!(tight_out
+            .findings
+            .iter()
+            .any(|f| f.target.as_deref() == Some(expected)));
+    }
 }
 
 #[test]
@@ -309,37 +300,32 @@ fn key_condition_and_options_validation_cover_edge_branches() {
     names.insert("#pk".into(), "pk".into());
     names.insert("#sk".into(), "sk".into());
 
-    assert!(!check_key_condition("", &names, "pk", Some("sk")).valid);
-    assert!(!check_key_condition("pk = :a AND sk > :b AND c = :c", &names, "pk", Some("sk")).valid);
-    assert!(!check_key_condition("not an expression", &names, "pk", Some("sk")).valid);
-    assert!(!check_key_condition("pk = :a AND pk = :b", &names, "pk", Some("sk")).valid);
-    assert!(!check_key_condition("pk > :a", &names, "pk", Some("sk")).valid);
-    assert!(!check_key_condition("pk = :a AND other = :b", &names, "pk", Some("sk")).valid);
+    for bad_kce in [
+        "",
+        "pk = :a AND sk > :b AND c = :c",
+        "not an expression",
+        "pk = :a AND pk = :b",
+        "pk > :a",
+        "pk = :a AND other = :b",
+        "sk = :b",
+        "sk = :a AND sk = :b",
+    ] {
+        assert!(
+            !check_key_condition(bad_kce, &names, "pk", Some("sk")).valid,
+            "{bad_kce}"
+        );
+    }
     assert!(!check_key_condition("pk = :a AND sk >= :b", &names, "pk", None).valid);
-    assert!(!check_key_condition("sk = :b", &names, "pk", Some("sk")).valid);
-    assert!(!check_key_condition("sk = :a AND sk = :b", &names, "pk", Some("sk")).valid);
-    assert!(
-        check_key_condition(
-            "#pk = :a AND #sk BETWEEN :b AND :c",
-            &names,
-            "pk",
-            Some("sk")
-        )
-        .has_sort_key_condition
-    );
-    assert!(
-        check_key_condition(
-            "#pk = :a AND begins_with(#sk, :p)",
-            &names,
-            "pk",
-            Some("sk")
-        )
-        .has_sort_key_condition
-    );
-    assert!(
-        check_key_condition("#pk = :a AND #sk <= :b", &names, "pk", Some("sk"))
-            .has_sort_key_condition
-    );
+    for sk_kce in [
+        "#pk = :a AND #sk BETWEEN :b AND :c",
+        "#pk = :a AND begins_with(#sk, :p)",
+        "#pk = :a AND #sk <= :b",
+    ] {
+        assert!(
+            check_key_condition(sk_kce, &names, "pk", Some("sk")).has_sort_key_condition,
+            "{sk_kce}"
+        );
+    }
     assert!(referenced_attributes("#pk = :a AND #sk < :b", &names).contains("sk"));
 
     assert!(DynamoSchema::parse_str(Path::new("bad.json"), "{").is_err());
@@ -486,5 +472,26 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
                 && f.target.as_deref() == Some("discarded-unprocessed-items")
         }),
         "direct batch return should not flag discarded-unprocessed-items"
+    );
+    let tight = evaluate_facts(
+        "dynamodb-access-safety",
+        &extra_facts,
+        Some(&extra_schema),
+        &DynamodbAccessSafetyOptions {
+            warnings: DynamoWarningPolicy::Ignore,
+            max_batch_write_items: 2,
+            max_transact_items: 1,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        tight
+            .findings
+            .iter()
+            .filter(|f| f.file == "src/devin_regressions.rs"
+                && f.target.as_deref() == Some("oversized-batch"))
+            .count(),
+        2
     );
 }

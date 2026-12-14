@@ -62,3 +62,33 @@ pub async fn rust_split_item_setters_preserve_ttl_and_tenant(client: &aws_sdk_dy
     let put_order = put_order.item("pk", AttributeValue::S("ORD#1".to_owned()));
     let _ = put_order.send().await;
 }
+
+pub async fn rust_batch_same_table_replace(client: &aws_sdk_dynamodb::Client) -> Result<(), ()> {
+    let same_tbl = client.batch_write_item().request_items("orders", vec![w1, w2]);
+    let same_tbl = same_tbl.request_items("orders", vec![w3]);
+    let res = same_tbl.send().await.map_err(|_| ())?;
+    Ok(res).map(|_| ())
+}
+
+pub async fn rust_batch_distinct_tables_and_tx_order(
+    client: &aws_sdk_dynamodb::Client,
+) -> Result<(), ()> {
+    let two_tbls = client.batch_write_item().request_items("orders", vec![w1, w2]);
+    let two_tbls = two_tbls.request_items("sessions", vec![w3]);
+    let res = two_tbls.send().await.map_err(|_| ())?;
+
+    let _ = client
+        .transact_write_items()
+        .transact_items(tx1)
+        .set_transact_items(Some(vec![tx2]))
+        .send()
+        .await;
+
+    let _ = client
+        .transact_write_items()
+        .set_transact_items(Some(vec![tx2]))
+        .transact_items(tx1)
+        .send()
+        .await;
+    Ok(res).map(|_| ())
+}

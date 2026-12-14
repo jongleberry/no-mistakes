@@ -1,9 +1,19 @@
 use super::{has_iterator_adapter, RustCollector};
 use crate::facts::{DynamoLanguage, DynamoOperationFact};
+use std::collections::BTreeMap;
 use syn::Expr;
 
+#[derive(Clone, Default)]
+pub(super) struct BuilderAccum {
+    pub(super) request_item_tables: BTreeMap<String, usize>,
+    pub(super) dynamic_request_items: bool,
+    pub(super) dynamic_transact_items: bool,
+}
+
+pub(super) type LocalBuilderEntry = (DynamoOperationFact, bool, BuilderAccum);
+
 impl<'a> RustCollector<'a> {
-    pub(super) fn lookup_local_builder(&self, name: &str) -> Option<(DynamoOperationFact, bool)> {
+    pub(super) fn lookup_local_builder(&self, name: &str) -> Option<LocalBuilderEntry> {
         for scope in self.local_builder_scopes.iter().rev() {
             if let Some(entry) = scope.get(name) {
                 return entry.clone();
@@ -12,11 +22,7 @@ impl<'a> RustCollector<'a> {
         None
     }
 
-    pub(super) fn bind_local_builder(
-        &mut self,
-        name: String,
-        entry: Option<(DynamoOperationFact, bool)>,
-    ) {
+    pub(super) fn bind_local_builder(&mut self, name: String, entry: Option<LocalBuilderEntry>) {
         if let Some(scope) = self.local_builder_scopes.last_mut() {
             scope.insert(name, entry);
         }
@@ -38,15 +44,19 @@ impl<'a> RustCollector<'a> {
         {
             let base =
                 DynamoOperationFact::new(DynamoLanguage::Rust, self.rel_path.to_owned(), line, op);
-            let built = self.build_chain_fact(base, &chain);
-            self.bind_local_builder(name.to_owned(), Some((built, is_pag)));
+            let (built, accum) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
+            self.bind_local_builder(name.to_owned(), Some((built, is_pag, accum)));
             return true;
         }
         if let Expr::Path(p) = root {
             if let Some(id) = p.path.get_ident() {
-                if let Some((saved, saved_pag)) = self.lookup_local_builder(&id.to_string()) {
-                    let built = self.build_chain_fact(saved, &chain);
-                    self.bind_local_builder(name.to_owned(), Some((built, saved_pag || is_pag)));
+                if let Some((saved, saved_pag, accum)) = self.lookup_local_builder(&id.to_string())
+                {
+                    let (built, accum) = self.build_chain_fact(saved, accum, &chain);
+                    self.bind_local_builder(
+                        name.to_owned(),
+                        Some((built, saved_pag || is_pag, accum)),
+                    );
                     return true;
                 }
             }

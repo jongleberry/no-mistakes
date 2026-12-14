@@ -3,8 +3,11 @@ use super::builder_batch::{
     count_keys_or_writes, count_vec_expr, eval_attr_s, extract_transact_target,
     extract_transact_vec,
 };
+use super::scope::BuilderAccum;
 use crate::facts::{DynamoOperationFact, StaticValue};
+use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
+use syn::Expr;
 
 pub(super) fn apply_structured_setter(
     name: &str,
@@ -12,8 +15,8 @@ pub(super) fn apply_structured_setter(
     fact: &mut DynamoOperationFact,
     attrs: &mut BTreeSet<String>,
     dynamic_item: &mut bool,
-    request_items_count: &mut usize,
-    transact_count: &mut usize,
+    accum: &mut BuilderAccum,
+    local_vecs: &FxHashMap<String, usize>,
 ) {
     let (_, args, line) = chain_step;
     match name {
@@ -35,31 +38,63 @@ pub(super) fn apply_structured_setter(
         }
         "set_item" | "set_key" => *dynamic_item = true,
         "request_items" => {
-            if let Some(t) = args.first().and_then(|e| eval_rust_str(e)) {
+            let table = args.first().and_then(|e| eval_rust_str(e));
+            let count = args.get(1).and_then(|e| count_keys_or_writes(e));
+            if let Some(t) = &table {
                 if fact.table == StaticValue::Unknown {
-                    fact.table = StaticValue::Known(t);
+                    fact.table = StaticValue::Known(t.clone());
                 }
             }
-            match args.get(1).and_then(|e| count_keys_or_writes(e)) {
-                Some(c) => *request_items_count += c,
-                None => fact.unresolved_builder = true,
+            match (table, count) {
+                (Some(t), Some(c)) => {
+                    accum.request_item_tables.insert(t, c);
+                }
+                _ => {
+                    accum.dynamic_request_items = true;
+                    fact.unresolved_builder = true;
+                }
             }
         }
-        "set_request_items" => fact.unresolved_builder = true,
+        "set_request_items" => {
+            accum.request_item_tables.clear();
+            accum.dynamic_request_items = true;
+            fact.batch_size = StaticValue::Unknown;
+            fact.unresolved_builder = true;
+        }
         "transact_items" => {
-            *transact_count += 1;
             if let Some(arg0) = args.first() {
                 fact.transaction_targets
                     .push(extract_transact_target(arg0, *line));
             }
+            if !accum.dynamic_transact_items {
+                fact.batch_size = match fact.batch_size {
+                    StaticValue::Known(n) => StaticValue::Known(n + 1),
+                    StaticValue::Unknown => StaticValue::Known(1),
+                };
+            }
         }
         "set_transact_items" => {
+            fact.transaction_targets.clear();
             if let Some(targets) = args.first().and_then(|e| extract_transact_vec(e)) {
+                accum.dynamic_transact_items = false;
                 fact.batch_size = StaticValue::Known(targets.len());
-                fact.transaction_targets.extend(targets);
-            } else if let Some(len) = args.first().and_then(|e| count_vec_expr(e)) {
+                fact.transaction_targets = targets;
+            } else if let Some(len) = args.first().and_then(|e| {
+                count_vec_expr(e).or_else(|| {
+                    if let Expr::Path(p) = e {
+                        p.path
+                            .get_ident()
+                            .and_then(|id| local_vecs.get(&id.to_string()).copied())
+                    } else {
+                        None
+                    }
+                })
+            }) {
+                accum.dynamic_transact_items = false;
                 fact.batch_size = StaticValue::Known(len);
             } else {
+                accum.dynamic_transact_items = true;
+                fact.batch_size = StaticValue::Unknown;
                 fact.unresolved_builder = true;
             }
         }

@@ -5,11 +5,10 @@ mod control_flow;
 mod scope;
 mod visit;
 
-use crate::facts::{
-    DynamoFileFacts, DynamoLanguage, DynamoOpKind, DynamoOperationFact, StaticValue,
-};
+use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind, DynamoOperationFact};
 use builder::apply_chain_setters;
 use rustc_hash::{FxHashMap, FxHashSet};
+use scope::{BuilderAccum, LocalBuilderEntry};
 use syn::visit::Visit;
 use syn::Expr;
 
@@ -57,7 +56,7 @@ struct RustCollector<'a> {
     wrapper_ops: FxHashMap<String, DynamoOpKind>,
     current_fn: Option<String>,
     local_vecs: FxHashMap<String, usize>,
-    local_builder_scopes: Vec<FxHashMap<String, Option<(DynamoOperationFact, bool)>>>,
+    local_builder_scopes: Vec<FxHashMap<String, Option<LocalBuilderEntry>>>,
     direct_return_call_line: Option<usize>,
     operations: Vec<DynamoOperationFact>,
 }
@@ -92,24 +91,12 @@ impl<'a> RustCollector<'a> {
     fn build_chain_fact(
         &self,
         mut fact: DynamoOperationFact,
+        mut accum: BuilderAccum,
         chain: &[(&syn::Ident, Vec<&Expr>, usize)],
-    ) -> DynamoOperationFact {
+    ) -> (DynamoOperationFact, BuilderAccum) {
         fact.in_loop = self.loop_depth > 0;
-        apply_chain_setters(chain, &mut fact);
-        for (m, args, _) in chain {
-            if *m == "set_transact_items" && fact.batch_size == StaticValue::Unknown {
-                if let Some(Expr::Path(p)) = args.first() {
-                    if let Some(&len) = p
-                        .path
-                        .get_ident()
-                        .and_then(|id| self.local_vecs.get(&id.to_string()))
-                    {
-                        fact.batch_size = StaticValue::Known(len);
-                    }
-                }
-            }
-        }
-        fact
+        apply_chain_setters(chain, &mut fact, &mut accum, &self.local_vecs);
+        (fact, accum)
     }
 
     fn finish_fact(

@@ -1,5 +1,5 @@
 jobs:
   first:
-    steps: &shared [{uses: actions/checkout@1111111111111111111111111111111111111111}, {uses: actions/checkout@1111111111111111111111111111111111111111}]
+    steps: &shared [{uses: &pin actions/checkout@1111111111111111111111111111111111111111}, {uses: *pin}]
   second:
     steps: *shared

@@ -14,18 +14,13 @@ pub(super) fn push_use<'doc>(
     let Some(value) = doc.scalar(val_id).map(str::trim).filter(|v| !v.is_empty()) else {
         return;
     };
-    let (line, comment_line, continuation_quote) = resolve_lines(
-        doc,
-        source_lines,
-        key_id,
-        val_id,
-        in_flow_mapping,
-        alias_line,
-    );
+    let (authored_line, comment_line, continuation_quote) =
+        resolve_lines(doc, source_lines, key_id, val_id, in_flow_mapping);
     out.push(ActionUse {
         key_id,
         value,
-        line,
+        authored_line,
+        line: alias_line.unwrap_or(authored_line),
         comment_line,
         continuation_quote,
     });
@@ -37,11 +32,10 @@ fn resolve_lines(
     key_id: usize,
     val_id: usize,
     in_flow_mapping: bool,
-    alias_line: Option<usize>,
 ) -> (usize, usize, Option<char>) {
     let node = &doc.nodes[val_id];
     if doc.is_alias(val_id) {
-        return (alias_line.unwrap_or(node.line), node.line, None);
+        return (node.line, node.line, None);
     }
     if !matches!(
         node.scalar_style,
@@ -61,7 +55,7 @@ fn resolve_lines(
         } else {
             node.line
         };
-        return (alias_line.unwrap_or(reported_line), node.end_line, quote);
+        return (reported_line, node.end_line, quote);
     }
     let key_line = doc.nodes[key_id].line;
     let header_line = (key_line..node.line)
@@ -76,5 +70,5 @@ fn resolve_lines(
             !trimmed.is_empty() && !trimmed.starts_with('#')
         })
         .unwrap_or(node.line);
-    (alias_line.unwrap_or(content_line), header_line, None)
+    (content_line, header_line, None)
 }

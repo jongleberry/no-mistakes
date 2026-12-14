@@ -11,6 +11,7 @@ use resolve::push_use;
 pub(super) struct ActionUse<'doc> {
     pub(super) key_id: usize,
     pub(super) value: &'doc str,
+    pub(super) authored_line: usize,
     pub(super) line: usize,
     pub(super) comment_line: usize,
     pub(super) continuation_quote: Option<char>,
@@ -20,6 +21,7 @@ pub(super) struct ActionUse<'doc> {
 pub(crate) struct CollectedActionUse<'a> {
     pub(crate) key_id: usize,
     pub(crate) value: &'a str,
+    pub(crate) authored_line: usize,
     pub(crate) line: usize,
     pub(crate) comment: &'a str,
 }
@@ -50,6 +52,7 @@ pub(crate) fn collect_action_uses<'a>(
             CollectedActionUse {
                 key_id: action.key_id,
                 value: action.value,
+                authored_line: action.authored_line,
                 line: action.line,
                 comment,
             }

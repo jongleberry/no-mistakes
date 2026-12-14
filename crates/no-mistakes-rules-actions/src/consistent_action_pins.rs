@@ -127,7 +127,7 @@ fn collect_slice(
             action,
             sha,
             file: file.to_string(),
-            line: doc.nodes[item.key_id].line,
+            line: item.authored_line,
             version_comment,
             suppressed: false,
         });

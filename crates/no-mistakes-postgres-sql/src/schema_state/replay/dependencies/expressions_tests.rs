@@ -106,6 +106,8 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         data_type: "bigint".into(),
         catalog_array: None,
         catalog_text: false,
+        catalog_builtin: false,
+        row_type: None,
         nullable: true,
         local_not_null: false,
         not_null_no_inherit: false,

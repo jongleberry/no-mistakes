@@ -43,6 +43,8 @@ struct Output {
 struct OutputType {
     statement_step: Option<usize>,
     data_type: String,
+    catalog_builtin: bool,
+    row_type: Option<super::RelationKey>,
     catalog_array: Option<String>,
     enum_type: Option<super::RelationKey>,
     domain_type: Option<String>,
@@ -57,6 +59,8 @@ impl Output {
             data_type: self.kind.data_type,
             catalog_array: self.kind.catalog_array,
             catalog_text: false,
+            catalog_builtin: self.kind.catalog_builtin,
+            row_type: self.kind.row_type,
             enum_type: self.kind.enum_type,
             domain_type: self.kind.domain_type,
             generated_domain_casts: BTreeMap::new(),
@@ -176,6 +180,8 @@ fn output_type(
     Some(OutputType {
         statement_step: None,
         data_type: scalar,
+        catalog_builtin: true,
+        row_type: None,
         catalog_array: None,
         enum_type: None,
         domain_type: None,

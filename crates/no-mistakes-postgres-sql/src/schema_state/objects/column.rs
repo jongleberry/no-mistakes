@@ -13,6 +13,12 @@ pub struct SchemaColumn {
     /// The display spelling alone cannot distinguish a row type named text.
     #[serde(skip)]
     pub(crate) catalog_text: bool,
+    /// True when the column type is proven to resolve to a pg_catalog built-in type.
+    #[serde(skip)]
+    pub(crate) catalog_builtin: bool,
+    /// Proven relation row type identity bound at column declaration time.
+    #[serde(skip)]
+    pub(crate) row_type: Option<(String, String)>,
     /// The bracket spelling of a confirmed pg_catalog array alias.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub catalog_array: Option<String>,

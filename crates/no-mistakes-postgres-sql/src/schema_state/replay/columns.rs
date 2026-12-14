@@ -64,6 +64,12 @@ pub(super) fn build_column(
             name: col.name.clone(),
             data_type: col.data_type.clone(),
             catalog_text: binding.catalog_text(state, &col.data_type),
+            catalog_builtin: binding.is_catalog_builtin(
+                state,
+                col.type_name.as_ref(),
+                &col.data_type,
+            ),
+            row_type: binding.row_type.clone(),
             catalog_array: catalog_array.map(str::to_owned),
             domain_type: binding.domain_name(&col.data_type),
             statement_step: state.type_lookup_step,

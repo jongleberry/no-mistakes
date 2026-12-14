@@ -243,6 +243,21 @@ fn possibly_rolled_back_cascade_drop_invalidates_referencing_fk_while_retaining_
     assert_eq!(c.foreign_keys.len(), 1);
     assert!(c.coverage.columns.is_proven());
 
+    let c_dom_pk = state
+        .relation("public", "c_dom_pk")
+        .expect("c_dom_pk must remain present");
+    assert!(c_dom_pk.coverage.primary_key_proven());
+    assert!(!c_dom_pk.coverage.non_primary_constraints_proven());
+    assert!(c_dom_pk.coverage.columns.is_proven());
+    assert_eq!(c_dom_pk.foreign_keys.len(), 1);
+
+    let c_row_dom_pk = state
+        .relation("public", "c_row_dom_pk")
+        .expect("c_row_dom_pk must remain present");
+    assert!(!c_row_dom_pk.coverage.primary_key_proven());
+    assert!(!c_row_dom_pk.coverage.non_primary_constraints_proven());
+    assert!(!c_row_dom_pk.coverage.columns.is_proven());
+
     let c_row_pk = state
         .relation("public", "c_row_pk")
         .expect("c_row_pk must remain present");
@@ -250,6 +265,29 @@ fn possibly_rolled_back_cascade_drop_invalidates_referencing_fk_while_retaining_
     assert!(!c_row_pk.coverage.non_primary_constraints_proven());
     assert!(!c_row_pk.coverage.columns.is_proven());
     assert_eq!(c_row_pk.foreign_keys.len(), 1);
+
+    let events_builtin_date = state
+        .relation("public", "events_builtin_date")
+        .expect("events_builtin_date must remain present");
+    assert!(events_builtin_date.coverage.primary_key_proven());
+    assert!(!events_builtin_date
+        .coverage
+        .non_primary_constraints_proven());
+    assert!(events_builtin_date.coverage.columns.is_proven());
+
+    let events_plain_date = state
+        .relation("public", "events_plain_date")
+        .expect("events_plain_date must remain present");
+    assert!(events_plain_date.coverage.columns.is_proven());
+    assert!(events_plain_date.coverage.constraints.is_proven());
+    assert!(events_plain_date.coverage.indexes.is_proven());
+
+    let events_row_date = state
+        .relation("public", "events_row_date")
+        .expect("events_row_date must remain present");
+    assert!(!events_row_date.coverage.columns.is_proven());
+    assert!(!events_row_date.coverage.constraints.is_proven());
+    assert!(!events_row_date.coverage.primary_key_proven());
 
     let c_restrict = state
         .relation("public", "c_restrict")

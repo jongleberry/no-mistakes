@@ -58,6 +58,11 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
     super::super::domains::rename_relation_base(state, old, new);
     super::super::relations::invalidate_policy_relation_references(state, [old], at);
     for rel in state.relations.values_mut() {
+        for col in &mut rel.columns {
+            if col.row_type.as_ref() == Some(old) {
+                col.row_type = Some(new.clone());
+            }
+        }
         if let Some(view) = &mut rel.view {
             if view.dependencies.remove(old) {
                 view.dependencies.insert(new.clone());

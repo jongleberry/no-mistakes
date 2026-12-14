@@ -50,4 +50,77 @@ impl super::TypeBinding {
                     && state.catalog_first()
                     && state.relation("pg_temp", "text").is_none()))
     }
+
+    pub(in crate::schema_state::replay) fn is_catalog_builtin(
+        &self,
+        state: &SchemaState,
+        type_name: Option<&SqlQualifiedName>,
+        data_type: &str,
+    ) -> bool {
+        match type_name {
+            None => crate::schema_state::pg_type::is_builtin_format_type(
+                data_type.trim().trim_end_matches("[]").trim(),
+            ),
+            Some(name) => {
+                self.catalog_builtin
+                    && (name.schema.as_deref() == Some("pg_catalog")
+                        || (name.schema.is_none()
+                            && state.catalog_first()
+                            && !temp_type_may_exist(state, &name.name)))
+            }
+        }
+    }
+
+    pub(in crate::schema_state::replay) fn prepare_column_update(
+        &self,
+        state: &SchemaState,
+        type_name: Option<&SqlQualifiedName>,
+        data_type: &str,
+        catalog_array: Option<&str>,
+        provenance: &crate::schema_state::SchemaProvenance,
+    ) -> ColumnTypeUpdate {
+        ColumnTypeUpdate {
+            data_type: data_type.to_owned(),
+            catalog_text: self.catalog_text(state, data_type),
+            catalog_builtin: self.is_catalog_builtin(state, type_name, data_type),
+            catalog_array: self.catalog_array(catalog_array).map(str::to_owned),
+            enum_type: self.enum_type.clone(),
+            row_type: self.row_type.clone(),
+            domain_type: self.domain_name(data_type),
+            statement_step: state.type_lookup_step,
+            type_uncertainty: self.uncertainty(provenance),
+            provenance: provenance.clone(),
+        }
+    }
+}
+
+pub(in crate::schema_state::replay) struct ColumnTypeUpdate {
+    data_type: String,
+    catalog_text: bool,
+    catalog_builtin: bool,
+    catalog_array: Option<String>,
+    enum_type: Option<(String, String)>,
+    row_type: Option<(String, String)>,
+    domain_type: Option<String>,
+    statement_step: Option<usize>,
+    type_uncertainty: Option<crate::schema_state::ColumnTypeUncertainty>,
+    provenance: crate::schema_state::SchemaProvenance,
+}
+
+impl ColumnTypeUpdate {
+    pub(in crate::schema_state::replay) fn apply(
+        &self,
+        column: &mut crate::schema_state::SchemaColumn,
+    ) {
+        column.last_binding_change = Some(Box::new(self.provenance.clone()));
+        self.data_type.clone_into(&mut column.data_type);
+        column.catalog_text = self.catalog_text;
+        column.catalog_builtin = self.catalog_builtin;
+        column.catalog_array.clone_from(&self.catalog_array);
+        column.enum_type.clone_from(&self.enum_type);
+        column.row_type.clone_from(&self.row_type);
+        column.domain_type.clone_from(&self.domain_type);
+        column.statement_step = self.statement_step;
+        column.type_uncertainty.clone_from(&self.type_uncertainty);
+    }
 }

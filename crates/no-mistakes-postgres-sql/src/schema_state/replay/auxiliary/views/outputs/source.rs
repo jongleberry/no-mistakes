@@ -49,6 +49,8 @@ impl Source {
                         kind: OutputType {
                             statement_step: column.statement_step,
                             data_type: column.data_type.clone(),
+                            catalog_builtin: column.catalog_builtin,
+                            row_type: column.row_type.clone(),
                             catalog_array: column.catalog_array.clone(),
                             enum_type: column.enum_type.clone(),
                             domain_type: column.domain_type.clone(),

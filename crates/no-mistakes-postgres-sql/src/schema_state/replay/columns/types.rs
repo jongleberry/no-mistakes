@@ -18,6 +18,7 @@ pub(in crate::schema_state::replay) fn unresolved_type_search_path(
 #[derive(Default)]
 pub(in crate::schema_state::replay) struct TypeBinding {
     pub(in crate::schema_state::replay) enum_type: Option<(String, String)>,
+    pub(in crate::schema_state::replay) row_type: Option<(String, String)>,
     domain: Option<(String, String)>,
     possible_schemas: Option<PossibleTypeSchemas>,
     catalog_builtin: bool,
@@ -89,6 +90,7 @@ pub(in crate::schema_state::replay) fn bind_type(
             }
         }
         let domain = state.domains.get(&key);
+        let is_row = !is_enum && domain.is_none() && state.relations.contains_key(&key);
         if domain.is_some() && generated_array_may_precede(state, name, &key.0) {
             return TypeBinding {
                 possible_schemas: Some(unresolved_schemas(state)),
@@ -100,6 +102,7 @@ pub(in crate::schema_state::replay) fn bind_type(
             domain.is_some() && (name.schema.is_some() || !state.uncertain_domains.contains(&key));
         return TypeBinding {
             enum_type: is_enum.then(|| key.clone()),
+            row_type: is_row.then(|| key.clone()),
             domain: domain_bound.then_some(key),
             possible_schemas: (domain == Some(&false)).then(|| unresolved_schemas(state)),
             ..TypeBinding::default()

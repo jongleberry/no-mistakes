@@ -414,24 +414,36 @@ fn possibly_rolled_back_cascade_drop_omits_referencing_fk_from_snapshot() {
         snapshot.tables["c"].foreign_keys.is_empty(),
         "conditional DROP TABLE CASCADE must withhold referencing FK from proven catalog snapshot"
     );
-    assert_eq!(
-        snapshot.tables["c"]
+    let pk_cols = |table: &str| {
+        snapshot.tables[table]
             .primary_key
             .as_ref()
-            .map(|pk| pk.columns.as_slice()),
-        Some(&["id".to_string()][..]),
-        "conditional DROP TABLE CASCADE must preserve surviving primary key on referencing table"
-    );
-    assert!(
-        snapshot.tables["c_row_pk"].primary_key.is_none(),
-        "conditional DROP TABLE CASCADE must withhold primary key whose column uses the dropped row type"
-    );
-    assert!(
-        snapshot.tables["c_row_pk"].foreign_keys.is_empty(),
-        "conditional DROP TABLE CASCADE must withhold referencing FK on row-type table from snapshot"
-    );
-    assert!(
-        !snapshot.tables["c_restrict"].foreign_keys.is_empty(),
-        "conditional non-CASCADE DROP TABLE must retain referencing FK in catalog snapshot"
-    );
+            .map(|pk| pk.columns.clone())
+    };
+    let has_col = |table: &str, col: &str| {
+        snapshot.tables[table]
+            .columns
+            .as_ref()
+            .is_some_and(|cols| cols.contains_key(col))
+    };
+    assert_eq!(pk_cols("c"), Some(vec!["id".to_string()]));
+    assert_eq!(pk_cols("c_dom_pk"), Some(vec!["id".to_string()]));
+    assert!(snapshot.tables["c_dom_pk"].foreign_keys.is_empty());
+    assert!(snapshot.tables["c_row_dom_pk"].primary_key.is_none());
+    assert!(snapshot.tables["c_row_dom_pk"].foreign_keys.is_empty());
+    assert!(snapshot.tables["c_row_pk"].primary_key.is_none());
+    assert!(snapshot.tables["c_row_pk"].foreign_keys.is_empty());
+    assert_eq!(pk_cols("events_builtin_date"), Some(vec!["id".to_string()]));
+    assert!(snapshot.tables["events_builtin_date"]
+        .foreign_keys
+        .is_empty());
+    assert!(has_col("events_builtin_date", "happened_on"));
+    assert_eq!(pk_cols("events_plain_date"), Some(vec!["id".to_string()]));
+    assert!(has_col("events_plain_date", "happened_on"));
+    assert!(snapshot.tables["events_row_date"].primary_key.is_none());
+    assert!(snapshot.tables["events_row_date"]
+        .columns
+        .as_ref()
+        .is_none_or(|c| c.is_empty()));
+    assert!(!snapshot.tables["c_restrict"].foreign_keys.is_empty());
 }

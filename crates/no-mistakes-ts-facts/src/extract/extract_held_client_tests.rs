@@ -161,6 +161,34 @@ async function spreadUnknown(pool, others) { const c10 = await pool.connect(); c
 async function assignedFallback(pool) { const c11 = await pool.connect(); let a11; [a11 = c11] = []; a11.release(); }
 async function destructuredCheckout(pool) { const [c12] = [await pool.connect()]; c12.release(); }
 async function defaultAfterWrite(pool) { const c13 = await pool.connect(); let a13 = null, copy13; [a13, copy13 = a13] = [c13,]; copy13.release(); c13.release(); }
+async function assignmentShapes(pool, other, obj, items) {
+  const c14 = await pool.connect();
+  let x, y, z, rest;
+  [x] = other;
+  [x, y, z] = [...other, x];
+  [x, ...rest] = [x];
+  ({ x } = obj);
+  obj.x = x;
+  [x = x] = [x];
+  x += 1;
+  for (const item of items) {}
+  c14.release();
+}
+async function declarationShapes(pool, other, obj) {
+  const c15 = await pool.connect();
+  const [d15] = other;
+  const [[n15]] = [];
+  const { p15 } = obj;
+  const [s15, t15] = [...other, c15];
+  c15.release();
+}
+async function replacementWrite(pool, replacement) {
+  const c16 = await pool.connect();
+  const a16 = c16;
+  a16 = replacement;
+  a16.release();
+  c16.release();
+}
 "#;
 
     let facts = extract_held_client(source);
@@ -187,6 +215,9 @@ async function defaultAfterWrite(pool) { const c13 = await pool.connect(); let a
         (&["c11", "a11"][..], true),
         (&["c12"][..], true),
         (&["c13", "a13"][..], true),
+        (&["c14"][..], true),
+        (&["c15"][..], true),
+        (&["c16"][..], true),
         (&["c4", "a4", "copy4"][..], false),
         (&["c13", "a13", "copy13"][..], false),
     ] {

@@ -1,16 +1,24 @@
 use super::{Expression, IdentifierReference, Mutation, SymbolId, Writes};
-use oxc_ast::ast::{BindingPattern, MemberExpression};
 use std::collections::BTreeSet;
 
 /// None within a path means a computed key that might name any property.
 #[derive(Clone)]
 pub(super) struct Target {
     pub(super) symbol: SymbolId,
-    path: Vec<Option<String>>,
+    pub(super) path: Vec<Option<String>>,
 }
 
 impl Target {
-    fn affects_selection(&self, name_only: bool, selected: bool, cause: Mutation) -> bool {
+    fn affects_selection(
+        &self,
+        name_only: bool,
+        selected: bool,
+        cause: Mutation,
+        strict_all: bool,
+    ) -> bool {
+        if strict_all {
+            return true;
+        }
         // Within a selected profile, interpret settings relative to its value.
         // Replacing the profile itself leaves an empty path and invalidates it.
         let path = if selected {
@@ -81,7 +89,9 @@ impl Writes<'_, '_> {
             )) {
                 continue;
             }
-            if !private && target.affects_selection(self.name_only, selected, cause) {
+            if !private
+                && target.affects_selection(self.name_only, selected, cause, self.strict_all)
+            {
                 self.invalid
                     .entry(target.symbol)
                     .and_modify(|prior| *prior = (*prior).min(cause))
@@ -119,6 +129,10 @@ impl Writes<'_, '_> {
         // A read can return a live project. Keep the receiver as the alias
         // source, including for shallow copies whose elements are shared.
         if let Expression::CallExpression(call) = value {
+            if let Some(mut inner) = self.passthrough_call(call) {
+                inner.path.extend(path.into_iter().rev());
+                return Some(inner);
+            }
             let member = call.callee.get_member_expr()?;
             let method = member.static_property_name()?.as_str()?;
             if !matches!(
@@ -154,44 +168,5 @@ impl Writes<'_, '_> {
             symbol: self.symbol(id)?,
             path,
         })
-    }
-
-    pub(super) fn bind_pattern(&mut self, pattern: &BindingPattern<'_>, target: Target) {
-        if let BindingPattern::ObjectPattern(object) = pattern {
-            for property in &object.properties {
-                let mut member = target.clone();
-                member
-                    .path
-                    .push(crate::ast::property_key_name(&property.key).map(|key| key.into_owned()));
-                self.bind_pattern(&property.value, member);
-            }
-            if let Some(rest) = &object.rest {
-                self.bind_pattern(&rest.argument, target);
-            }
-            return;
-        }
-        for binding in pattern.get_binding_identifiers() {
-            if let Some(symbol) = binding.symbol_id.get() {
-                self.aliases.entry(symbol).or_default().push(target.clone());
-            }
-        }
-    }
-
-    pub(super) fn record(&mut self, expression: &Expression<'_>) {
-        if let Some(target) = self.root(expression) {
-            self.pending.push((target, Mutation::Call));
-        }
-    }
-
-    pub(super) fn member_write(&mut self, member: &MemberExpression<'_>) {
-        if let Some(mut target) = self.root(member.object()) {
-            target.path.push(
-                member
-                    .static_property_name()
-                    .and_then(|key| key.as_str())
-                    .map(str::to_owned),
-            );
-            self.pending.push((target, Mutation::Write));
-        }
     }
 }

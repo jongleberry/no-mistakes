@@ -216,6 +216,7 @@ fn parser_handles_ast_edge_shapes() {
         &source,
         Path::new("edge-shapes.ts"),
         Path::new("/repo"),
+        None,
     )
     .unwrap();
     assert_eq!(failures.len(), 1);

@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 pub(crate) struct PlaywrightSetup {
     pub(crate) routes: Arc<Vec<routes::Route>>,
+    pub(crate) require_routes: bool,
     pub(crate) app_selectors: Vec<AppSelector>,
     pub(crate) app_selector_occurrences: Arc<Vec<AppSelector>>,
 }

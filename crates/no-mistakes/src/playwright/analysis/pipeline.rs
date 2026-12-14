@@ -120,6 +120,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     };
     let setup = PlaywrightSetup {
         routes,
+        require_routes,
         app_selectors: app_selector_setup.app_selectors,
         app_selector_occurrences: app_selector_setup.app_selector_occurrences,
     };

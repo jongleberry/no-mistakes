@@ -50,6 +50,7 @@ pub(super) fn merge_project(
         test_match: std::mem::take(&mut test_match.globs),
         test_ignore: std::mem::take(&mut test_ignore.globs),
         uncertain_config_line: root.uncertain_config_line,
+        uncertain_config_name: root.uncertain_config_name.clone(),
         pattern_options: crate::playwright::test_patterns::PatternOptions {
             test_match,
             test_ignore,
@@ -105,6 +106,7 @@ pub(super) fn parse_options<'a>(
         browser_settings::read_browser_settings(object, source, bindings);
     Ok(ParsedOptions {
         uncertain_config_line: None,
+        uncertain_config_name: None,
         directory_accessor,
         name: property_expression(object, "name").and_then(|value| optional_string(value, source)),
         directory_error: directory
@@ -137,6 +139,7 @@ pub(super) fn default_config(root: &Path) -> super::types::PlaywrightConfig {
             test_match: default_test_match(),
             test_ignore: Vec::new(),
             uncertain_config_line: None,
+            uncertain_config_name: None,
             pattern_options: Default::default(),
             base_url: None,
             // Synthesized fallback config: the attribute was not read from a real

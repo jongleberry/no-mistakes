@@ -15,7 +15,7 @@ impl Writes<'_, '_> {
             Expression::ArrowFunctionExpression(arrow) => &arrow.params,
             Expression::FunctionExpression(function) => &function.params,
             expr => {
-                let Some((params, _)) = self.parameters(expr) else {
+                let Some((params, _, _)) = self.parameters(expr) else {
                     return false;
                 };
                 params

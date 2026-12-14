@@ -1,0 +1,67 @@
+export function checkTimeouts(config: {
+  timeout?: number;
+  projects?: Array<{ timeout?: number }>;
+}) {
+  if ((config.timeout ?? 0) > 60_000) {
+    throw new Error('timeout too high');
+  }
+  if (Array.isArray(config.projects)) {
+    for (const project of config.projects ?? []) {
+      if ((project.timeout ?? 0) > 60_000) {
+        throw new Error('project timeout too high');
+      }
+    }
+  }
+  if (Object.hasOwn(config, 'timeout')) {
+    Object.keys(config);
+  }
+  return config;
+}
+
+export const checkDestructured = ({
+  timeout = 30_000,
+  projects = [],
+}: {
+  timeout?: number;
+  projects?: Array<{ timeout?: number }>;
+}) => {
+  if (timeout > 60_000) throw new Error('timeout too high');
+  if (Array.isArray(projects)) {
+    for (const p of projects) {
+      if ((p.timeout ?? 0) > 60_000) throw new Error('project timeout too high');
+    }
+  }
+};
+
+export const checkFnExpr = function (config: { timeout?: number }) {
+  return config;
+};
+
+function localValidator(config: { timeout?: number }) {
+  return config;
+}
+export { localValidator as aliasedValidator };
+
+export default function defaultValidator(config: { timeout?: number }) {
+  return config;
+}
+
+export function mutateInLoop(config: { projects?: Array<{ testDir?: string }> }) {
+  for (const project of config.projects ?? []) {
+    project.testDir = 'mutated';
+  }
+}
+
+let leaked: unknown;
+export function leakConfig(config: unknown) {
+  leaked = config;
+}
+
+export function useArguments() {
+  // @ts-expect-error synthetic runtime arguments mutation
+  arguments[0].projects = [];
+}
+
+export function writeNested(list: Array<{ timeout?: number }>) {
+  list[0].timeout = 1;
+}

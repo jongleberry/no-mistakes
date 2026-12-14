@@ -46,6 +46,20 @@ fn playwright_prefer_test_id_locators_json_matches_snapshot() {
 }
 
 #[test]
+fn playwright_config_factory_json_matches_snapshot() {
+    let dir = "playwright-config-factory/fixture";
+    assert_saved_fixture(
+        "playwright_config_factory",
+        &[
+            c("wrapped", dir, "wrapped.yml"),
+            c("readonly_call", dir, "readonly-call.yml"),
+            c("factory_only", dir, "factory-only.yml"),
+            c("mutated", dir, "mutated.yml"),
+        ],
+    );
+}
+
+#[test]
 fn playwright_unique_html_ids_json_matches_snapshot() {
     let dir = "playwright-unique-html-ids/fixture/effort-low";
     assert_saved_fixture(

@@ -1,10 +1,12 @@
-use super::merge::{default_config, missing_config_name_error, validate_config_names};
-use super::parse::{parse_from_path, Cause, UnresolvedProjects};
+use super::parse::{parse_from_path_with_sources, parse_partial};
 use super::types::PlaywrightConfig;
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Result;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
+
+mod select;
+pub(crate) use select::{select_loaded, select_loaded_for_rules};
 
 pub fn load(root: &Path, config_path: &Path) -> Result<PlaywrightConfig> {
     load_with_sources(root, config_path, None)
@@ -37,7 +39,7 @@ pub(crate) fn load_with_sources(
     let source = SourceStore::read_prepared_or_open(sources, config_path)
         .map_err(|error| anyhow::anyhow!("{error}"))?;
     let parent = config_path.parent().unwrap_or(root);
-    parse_from_path(&source, config_path, parent)
+    parse_from_path_with_sources(&source, config_path, parent, sources)
 }
 
 pub fn load_many(
@@ -86,87 +88,6 @@ pub(crate) fn load_configs_with_sources(
     }
 }
 
-pub(crate) fn select_loaded(
-    root: &Path,
-    config_paths: &[PathBuf],
-    config_name_filter: Option<&str>,
-    loaded: &[(PathBuf, PlaywrightConfig)],
-) -> Result<PlaywrightConfig> {
-    if config_paths.is_empty() {
-        if let Some(name) = config_name_filter {
-            anyhow::bail!("--project requires a named Playwright config, but no config was found matching {name}");
-        }
-        return Ok(default_config(root));
-    }
-
-    let configs = config_paths
-        .iter()
-        .map(|path| {
-            let normalized = resolved_config_path(root, path);
-            let config = loaded
-                .iter()
-                .find(|(loaded_path, _)| *loaded_path == normalized)
-                .map(|(_, config)| config.clone())
-                .ok_or_else(|| {
-                    anyhow::anyhow!("Playwright config was not prepared: {}", path.display())
-                })?;
-            Ok((normalized, config))
-        })
-        .collect::<Result<Vec<_>>>()?;
-
-    if config_name_filter.is_some() {
-        for (path, config) in &configs {
-            if let Some(line) = config
-                .projects
-                .iter()
-                .find_map(|project| project.uncertain_config_line)
-            {
-                return Err(UnresolvedProjects(path.clone(), line, Cause::Wrapper).into());
-            }
-        }
-    }
-
-    // A single unnamed config has no top-level name to disambiguate, so let
-    // `--project` select one of its ordinary Playwright projects directly.
-    // Multiple configs must still use unique top-level names.
-    let sole_unnamed_project_filter = config_name_filter.filter(|name| {
-        configs.len() == 1
-            && configs[0].1.name.is_none()
-            && configs[0]
-                .1
-                .projects
-                .iter()
-                .any(|project| project.name.as_deref() == Some(*name))
-    });
-    let config_name_filter = config_name_filter.filter(|_| sole_unnamed_project_filter.is_none());
-    validate_config_names(&configs, config_name_filter)?;
-    match config_name_filter {
-        Some(name)
-            if !configs
-                .iter()
-                .any(|(_, config)| config.name.as_deref() == Some(name)) =>
-        {
-            return Err(missing_config_name_error(name));
-        }
-        _ => {}
-    }
-
-    let mut projects = Vec::new();
-    for (_, config) in configs {
-        if config_name_filter.is_some_and(|name| config.name.as_deref() != Some(name)) {
-            continue;
-        }
-        projects.extend(config.projects.into_iter().filter(|project| {
-            sole_unnamed_project_filter.is_none_or(|name| project.name.as_deref() == Some(name))
-        }));
-    }
-
-    Ok(PlaywrightConfig {
-        name: config_name_filter.map(str::to_string),
-        projects,
-    })
-}
-
 fn load_with_path(
     root: &Path,
     config_path: &Path,
@@ -192,5 +113,5 @@ pub fn load_partial_with_sources(
     let path = resolved_config_path(root, path);
     let source = SourceStore::read_prepared_or_open(Some(sources), &path)
         .map_err(|error| anyhow::anyhow!("{error}"))?;
-    super::parse::parse_partial(&source, &path, path.parent().unwrap_or(root))
+    parse_partial(&source, &path, path.parent().unwrap_or(root), Some(sources))
 }

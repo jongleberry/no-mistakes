@@ -5,7 +5,9 @@ use super::ast_nav::{
 };
 use super::merge::{merge_project, parse_options};
 use super::types::{ParsedOptions, PlaywrightConfig};
+use super::writes::ImportContext;
 use super::GraphProjects;
+use crate::codebase::ts_source::SourceStore;
 use crate::playwright::ast;
 use anyhow::Result;
 use oxc_ast::ast::Program;
@@ -20,31 +22,51 @@ pub fn parse(source: &str, config_dir: &Path) -> Result<PlaywrightConfig> {
 }
 
 pub fn parse_from_path(source: &str, path: &Path, config_dir: &Path) -> Result<PlaywrightConfig> {
-    let (config, failures) = parse_partial(source, path, config_dir)?;
+    parse_from_path_with_sources(source, path, config_dir, None)
+}
+
+pub(super) fn parse_from_path_with_sources(
+    source: &str,
+    path: &Path,
+    config_dir: &Path,
+    sources: Option<&SourceStore>,
+) -> Result<PlaywrightConfig> {
+    let (config, failures) = parse_partial(source, path, config_dir, sources)?;
     failures
         .into_iter()
         .next()
-        .map_or(Ok(config), |(_, error)| Err(error))
+        .map_or(Ok(config), |(_, err)| Err(err))
 }
 
 pub(super) type ProjectFailures = Vec<(Option<String>, anyhow::Error)>;
+
 pub(super) fn parse_partial(
     source: &str,
     path: &Path,
     config_dir: &Path,
+    sources: Option<&SourceStore>,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
-    parse_selection(source, path, config_dir, None, true)
+    parse_selection(source, path, config_dir, sources, None, true)
 }
 
 pub(super) fn parse_selection(
     source: &str,
     path: &Path,
     config_dir: &Path,
+    sources: Option<&SourceStore>,
     graph: Option<(&GraphProjects<'_>, Option<&str>)>,
     unfiltered_single: bool,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
     ast::with_program(path, source, |program, source| {
-        parse_program_partial(program, source, path, config_dir, graph, unfiltered_single)
+        parse_program_partial(
+            program,
+            source,
+            path,
+            config_dir,
+            sources,
+            graph,
+            unfiltered_single,
+        )
     })?
 }
 
@@ -53,6 +75,7 @@ fn parse_program_partial(
     source: &str,
     path: &Path,
     config_dir: &Path,
+    sources: Option<&SourceStore>,
     graph: Option<(&GraphProjects<'_>, Option<&str>)>,
     unfiltered_single: bool,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
@@ -67,7 +90,8 @@ fn parse_program_partial(
     };
     let line = projects_line(root_object, source);
     let unresolved = |cause| UnresolvedProjects(path.to_owned(), line, cause);
-    let filter = super::writes::filter_writes(program, &mut bindings, false);
+    let imports = Some(ImportContext { path, sources });
+    let filter = super::writes::filter_writes_in_file(program, &mut bindings, false, imports);
     let opaque_name = filter.opaque;
     let invalid = merged
         .then_some(if opaque_name {
@@ -80,7 +104,7 @@ fn parse_program_partial(
     if let Some(cause) = invalid {
         // Recovery from the initializer would reintroduce stale projects.
         let mut config = empty();
-        config.name = super::partial_identity::stable_name(program, source);
+        config.name = super::partial_identity::stable_name(program, source, imports);
         return Ok((config, vec![(None, unresolved(cause).into())]));
     }
     let mut root_options = parse_options(root_object, source, path, &bindings)?;
@@ -88,7 +112,7 @@ fn parse_program_partial(
         if root_options.directory_error.is_some() || root_options.directory_accessor.is_some() {
             return Ok((empty(), vec![(None, unresolved(Cause::Directory).into())]));
         }
-        root_options.name = None;
+        root_options.uncertain_config_name = root_options.name.take();
         root_options.uncertain_config_line = Some(line);
     }
     if graph

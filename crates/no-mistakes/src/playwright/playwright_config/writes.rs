@@ -1,13 +1,18 @@
 use oxc_ast::ast::{Expression, IdentifierReference, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
+use oxc_span::Span;
 use std::collections::BTreeMap;
 
 mod callbacks;
 mod calls;
+mod imported;
+mod imported_exports;
+mod imported_resolve;
 mod known;
 mod targets;
 mod visit;
+pub(super) use imported_resolve::ImportContext;
 use targets::Target;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
@@ -37,7 +42,16 @@ pub(super) fn filter_writes<'a>(
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
 ) -> WriteFilter {
-    filter_bindings(program, bindings, name_only, None, |_, _| true)
+    filter_writes_in_file(program, bindings, name_only, None)
+}
+
+pub(super) fn filter_writes_in_file<'a>(
+    program: &'a Program<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+    name_only: bool,
+    imports: Option<ImportContext<'_>>,
+) -> WriteFilter {
+    filter_bindings(program, bindings, name_only, None, imports, |_, _| true)
 }
 
 // Even "workers" may be a profile name, so preserve the key selected by the caller.
@@ -46,7 +60,7 @@ pub(crate) fn exclude_written_profiles<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
-    filter_bindings(program, bindings, false, Some(member), |_, _| true);
+    filter_bindings(program, bindings, false, Some(member), None, |_, _| true);
 }
 
 pub(super) fn filter_bindings<'a>(
@@ -54,6 +68,7 @@ pub(super) fn filter_bindings<'a>(
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
     profile: Option<&str>,
+    imports: Option<ImportContext<'_>>,
     should_remove: impl Fn(&str, bool) -> bool,
 ) -> WriteFilter {
     if bindings.is_empty()
@@ -73,15 +88,18 @@ pub(super) fn filter_bindings<'a>(
         semantic: &semantic,
         invalid: BTreeMap::new(),
         name_only,
+        strict_all: false,
         pending: Vec::new(),
         aliases: BTreeMap::new(),
         maps: Default::default(),
+        imports,
+        depth: 0,
+        confined_span: None,
     };
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
     writes.invalidate(profile);
-    // A var redeclaration can replace an initializer without an assignment reference.
     for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
         if !scope.symbol_redeclarations(symbol).is_empty() {
             writes.invalid.insert(symbol, Mutation::Write);
@@ -128,4 +146,8 @@ struct Writes<'s, 'a> {
     aliases: BTreeMap<SymbolId, Vec<Target>>,
     maps: std::collections::BTreeSet<(SymbolId, String)>,
     name_only: bool,
+    strict_all: bool,
+    imports: Option<ImportContext<'s>>,
+    depth: usize,
+    confined_span: Option<Span>,
 }

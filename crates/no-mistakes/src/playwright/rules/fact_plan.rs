@@ -98,7 +98,7 @@ pub fn fact_plan_for_consumers(
     let flow_scopes = super::test_flow::path_filters(root, config)?;
     let mut test_files_by_project = BTreeMap::new();
     for (settings, demands_text_imports, scan_html_ids, test_flow) in prepared {
-        let playwright = playwright_config::select_loaded(
+        let playwright = playwright_config::select_loaded_for_rules(
             root,
             &settings.playwright_configs,
             settings.project.as_deref(),

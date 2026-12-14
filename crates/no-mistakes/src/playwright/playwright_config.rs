@@ -15,7 +15,9 @@ pub(crate) use writes::{exclude_written, exclude_written_profiles};
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
-pub(crate) use load::{load_configs_with_sources, load_many_with_sources, select_loaded};
+pub(crate) use load::{
+    load_configs_with_sources, load_many_with_sources, select_loaded, select_loaded_for_rules,
+};
 pub use load::{load_many, load_partial_with_sources};
 pub use merge::DEFAULT_TEST_ID_ATTRIBUTE;
 pub use parse::parse;
@@ -46,5 +48,5 @@ pub(crate) fn filter_runner_bindings<'a>(
     bindings: &mut std::collections::BTreeMap<String, &'a oxc_ast::ast::Expression<'a>>,
     should_remove: impl Fn(&str, bool) -> bool,
 ) {
-    writes::filter_bindings(program, bindings, false, None, should_remove);
+    writes::filter_bindings(program, bindings, false, None, None, should_remove);
 }

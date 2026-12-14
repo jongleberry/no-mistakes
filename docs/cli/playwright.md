@@ -15,7 +15,10 @@ also expose the config through `yield` even when its body contains no
 writes. The report cannot rely on the original settings in that case.
 
 Named reports can exclude a config only when its name is known to differ.
-A custom wrapper can change that name or supply one at runtime.
+A custom wrapper can change that name or supply one at runtime. Single-config
+`check` rules follow wrapper factory chains to literal `projects` options, and
+read-only validator calls whose bodies cannot write to the config do not count
+as mutations.
 
 | Topic | Outcome |
 | --- | --- |

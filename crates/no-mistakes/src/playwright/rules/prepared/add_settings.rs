@@ -25,7 +25,7 @@ pub(super) fn add_settings_facts(
     Arc<Vec<crate::playwright::analysis::context::DiscoveredTestFile>>,
     Vec<String>,
 )> {
-    let playwright = playwright_config::select_loaded(
+    let playwright = playwright_config::select_loaded_for_rules(
         root,
         &settings.playwright_configs,
         settings.project.as_deref(),

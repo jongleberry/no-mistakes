@@ -160,6 +160,7 @@ fn test_dir_resolves_absolute_relative_and_relative_config_dir() {
         test_match: vec![],
         test_ignore: vec![],
         uncertain_config_line: None,
+        uncertain_config_name: None,
         pattern_options: Default::default(),
         base_url: None,
         test_id_attribute: Some("data-testid".to_string()),
@@ -176,6 +177,7 @@ fn test_dir_resolves_absolute_relative_and_relative_config_dir() {
         test_match: vec![],
         test_ignore: vec![],
         uncertain_config_line: None,
+        uncertain_config_name: None,
         pattern_options: Default::default(),
         base_url: None,
         test_id_attribute: Some("data-testid".to_string()),
@@ -192,6 +194,7 @@ fn test_dir_resolves_absolute_relative_and_relative_config_dir() {
         test_match: vec![],
         test_ignore: vec![],
         uncertain_config_line: None,
+        uncertain_config_name: None,
         pattern_options: Default::default(),
         base_url: None,
         test_id_attribute: Some("data-testid".to_string()),
@@ -444,5 +447,89 @@ fn literal_projects_after_dynamic_properties_preserve_directory_diagnostics() {
         }
         let error = load_config("mutated.config.ts").err().unwrap();
         assert!(error.to_string().contains("remove later writes"), "{error}");
+    }
+}
+
+#[test]
+fn rule_selection_follows_single_wrapped_factory_while_multi_config_keeps_wrapper_uncertainty() {
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-readonly-validators",
+    ]);
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    let a = root.join("wrapped-named-a.config.mts");
+    let b = root.join("wrapped-named-b.config.mts");
+    let single = [a.clone()];
+    let both = [a.clone(), b.clone()];
+    let loaded = config::load_configs_with_sources(&root, &both, Some(&sources)).unwrap();
+
+    let selected = config::select_loaded_for_rules(&root, &single, Some("web"), &loaded).unwrap();
+    assert_eq!(selected.name.as_deref(), Some("web"));
+    assert_eq!(selected.projects.len(), 1);
+    assert_eq!(selected.projects[0].test_dir, "./tests");
+
+    let child = config::select_loaded_for_rules(&root, &single, Some("chromium"), &loaded).unwrap();
+    assert_eq!(child.projects.len(), 1);
+    assert_eq!(child.projects[0].name.as_deref(), Some("chromium"));
+
+    let unfiltered = config::select_loaded_for_rules(&root, &both, None, &loaded).unwrap();
+    assert_eq!(unfiltered.projects.len(), 2);
+
+    let multi_err = config::select_loaded_for_rules(&root, &both, Some("web"), &loaded)
+        .err()
+        .expect("multi-config named selection must keep wrapper uncertainty");
+    assert!(multi_err.is::<config::UnresolvedProjects>());
+
+    let cli_err = config::select_loaded(&root, &single, Some("web"), &loaded)
+        .err()
+        .expect("named CLI selection must keep wrapper uncertainty");
+    assert!(cli_err.is::<config::UnresolvedProjects>());
+}
+
+#[test]
+fn readonly_imported_and_local_validators_preserve_exported_projects() {
+    let root = fixture_path(&["codebase-analysis", "playwright-readonly-validators"]);
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    for file in [
+        "reexport.config.mts",
+        "namespace.config.mts",
+        "default-and-arrow.config.mts",
+        "cjs-require.config.cjs",
+        "local-destructured.config.mts",
+    ] {
+        let path = root.join(file);
+        let (parsed, failures) = config::load_partial_with_sources(&root, &path, &sources).unwrap();
+        assert!(failures.is_empty(), "{file}: {failures:?}");
+        assert_eq!(parsed.projects.len(), 1, "{file}");
+        assert_eq!(parsed.projects[0].test_dir, "./tests", "{file}");
+        let standalone = load(&root, &path).unwrap_or_else(|e| panic!("{file}: {e}"));
+        assert_eq!(standalone.projects[0].test_dir, "./tests", "{file}");
+    }
+}
+
+#[test]
+fn mutating_escaping_and_cyclic_validators_remain_unresolved() {
+    let root = fixture_path(&["codebase-analysis", "playwright-readonly-validators"]);
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    for file in [
+        "local-arguments.config.mts",
+        "loop-mutation.config.mts",
+        "leak-mutation.config.mts",
+        "arguments-mutation.config.mts",
+        "passthrough-mutation.config.mts",
+        "nested-mutation.config.mts",
+        "cycle.config.mts",
+    ] {
+        let path = root.join(file);
+        let (_, failures) = config::load_partial_with_sources(&root, &path, &sources).unwrap();
+        assert_eq!(failures.len(), 1, "{file}");
+        assert!(
+            failures[0].1.is::<config::UnresolvedProjects>(),
+            "{file}: {}",
+            failures[0].1
+        );
     }
 }

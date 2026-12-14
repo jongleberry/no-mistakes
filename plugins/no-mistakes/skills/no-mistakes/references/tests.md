@@ -312,7 +312,10 @@ incomplete selection, even when the plan is empty. Check the reported config
 and replace opaque spreads such as `...makeProjects("desktop")` with literal
 project entries. If a spread can replace a profile, declare that profile after
 the spread. For named reports, export the literal config directly or pass it
-to the imported Playwright `defineConfig` as its only argument. Check that
+to the imported Playwright `defineConfig` as its only argument. Single-config
+`check` rules follow wrapper factory chains to literal `projects` options, and
+read-only validator calls whose local or relative-imported bodies do not write to
+or escape the config do not invalidate it. Check that
 an imported default export resolves before relying on the selection.
 Replace factories that push into arrays or conditionally
 return different lists with a single static array. For dependency queries, look for

@@ -1,0 +1,72 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "factory_only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "mutated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "playwright.mutated.config.mts",
+          "message": "playwright.mutated.config.mts: cannot determine Playwright projects. A call may mutate the exported config. Keep the config and its project settings out of calls that can change them."
+        },
+        {
+          "consumer": "playwright-coverage",
+          "file": "playwright.mutated.config.mts",
+          "message": "playwright.mutated.config.mts: cannot determine Playwright projects. A call may mutate the exported config. Keep the config and its project settings out of calls that can change them.",
+          "property": "projects"
+        },
+        {
+          "consumer": "playwright-prefer-test-id-locators",
+          "file": "playwright.mutated.config.mts",
+          "message": "playwright.mutated.config.mts: cannot determine Playwright projects. A call may mutate the exported config. Keep the config and its project settings out of calls that can change them.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "readonly_call": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "wrapped": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

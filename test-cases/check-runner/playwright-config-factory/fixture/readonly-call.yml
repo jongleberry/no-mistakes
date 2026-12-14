@@ -1,0 +1,38 @@
+version: 2
+projects:
+  web:
+    type: nextjs
+    root: .
+tests:
+  vitest:
+    configs: vitest.config.mts
+  playwright:
+    configs: playwright.readonly-call.config.mts
+    frontendRoot: app
+    selectorRoots: [app]
+    selectors:
+      testIds: [data-testid]
+    routeCoverageSources:
+      - framework: vitest
+        project: integration
+        include: [integration/**/*.test.ts]
+        routes: [/health]
+        helpers:
+          - module: integration/route-harness.ts
+            export: renderRoute
+            urlArgument: 0
+rules:
+  - rule: playwright-coverage
+    scope: repository
+  - rule: playwright-unique-test-ids
+    scope: repository
+  - rule: playwright-prefer-test-id-locators
+    scope: repository
+    tests:
+      playwright: [chromium]
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [app/page.tsx]
+      forbiddenModules: [sharp]
+      relationships: [all]

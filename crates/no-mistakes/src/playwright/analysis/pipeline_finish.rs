@@ -21,12 +21,14 @@ pub(crate) fn finish_analysis(
     let route_root =
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let mut edges = test_analysis.edges;
-    edges.extend(crate::playwright::integration_routes::edges(
-        root,
-        settings,
-        &setup.routes,
-        facts,
-    )?);
+    if setup.require_routes {
+        edges.extend(crate::playwright::integration_routes::edges(
+            root,
+            settings,
+            &setup.routes,
+            facts,
+        )?);
+    }
     let fetch_idx = if setup.routes.is_empty() {
         Default::default()
     } else {

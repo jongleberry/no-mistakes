@@ -38,7 +38,9 @@ as unresolved because the initializer can describe obsolete projects.
 A named report skips an unresolved config only when its name is known to
 differ. Playwright's single-argument `defineConfig` preserves a literal name.
 A custom wrapper can replace it, so an input named `mobile` could still be
-a second `web` config at runtime. A default export that points to an
+a second `web` config at runtime. Single-config `check` rules still follow
+wrapper factory chains to literal `projects` options, keeping wrapper
+uncertainty where a config name selects among configs. A default export that points to an
 unresolved import also leaves selection uncertain, even when the file
 contains no local project list.
 Adding a reporter leaves project selection intact. Writes to a parameter
@@ -48,7 +50,9 @@ including when a local helper changes a property on its argument.
 Assignments, updates such as `profile.projects.length--`, deletion,
 destructuring targets, array mutators and object mutation APIs can all
 invalidate a static list. Passing a config or its members to an unknown
-call also makes selection uncertain because the call may change them.
+call also makes selection uncertain because the call may change them; a
+read-only local or relative-imported validator whose body cannot write to or
+escape the config does not count as a mutation.
 Playwright's imported `defineConfig` remains a read under a local alias.
 Standalone reports flag merged config arguments as unresolved because a
 later argument can replace the first project's directory or list.

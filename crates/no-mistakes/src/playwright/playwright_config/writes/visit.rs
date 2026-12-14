@@ -1,7 +1,8 @@
 use super::{Mutation, Writes};
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, CallExpression, IdentifierReference, NewExpression,
-    SimpleAssignmentTarget, UnaryExpression, VariableDeclarator,
+    AssignmentExpression, BindingPattern, CallExpression, Expression, ForOfStatement,
+    IdentifierReference, MemberExpression, NewExpression, SimpleAssignmentTarget, UnaryExpression,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -23,14 +24,14 @@ impl<'a> Visit<'a> for Writes<'_, '_> {
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
-            if let (Some(alias), Some(target)) = (self.symbol(id), self.root(&assignment.right)) {
-                self.aliases.entry(alias).or_default().push(target);
-            }
-        }
+        self.link_assignment(assignment);
         walk::walk_assignment_expression(self, assignment);
     }
 
+    fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {
+        self.link_for_of(&statement.left, &statement.right);
+        walk::walk_for_of_statement(self, statement);
+    }
     fn visit_variable_declarator(&mut self, declaration: &VariableDeclarator<'a>) {
         if let Some(target) = declaration.init.as_ref().and_then(|expr| self.root(expr)) {
             self.bind_pattern(&declaration.id, target);
@@ -81,5 +82,45 @@ impl<'a> Visit<'a> for Writes<'_, '_> {
     fn visit_new_expression(&mut self, call: &NewExpression<'a>) {
         self.unknown_arguments(&call.arguments);
         walk::walk_new_expression(self, call);
+    }
+}
+impl Writes<'_, '_> {
+    pub(super) fn bind_pattern(&mut self, pattern: &BindingPattern<'_>, target: super::Target) {
+        if let BindingPattern::ObjectPattern(object) = pattern {
+            for property in &object.properties {
+                let mut member = target.clone();
+                member
+                    .path
+                    .push(crate::ast::property_key_name(&property.key).map(|key| key.into_owned()));
+                self.bind_pattern(&property.value, member);
+            }
+            if let Some(rest) = &object.rest {
+                self.bind_pattern(&rest.argument, target);
+            }
+            return;
+        }
+        for binding in pattern.get_binding_identifiers() {
+            if let Some(symbol) = binding.symbol_id.get() {
+                self.aliases.entry(symbol).or_default().push(target.clone());
+            }
+        }
+    }
+
+    pub(super) fn record(&mut self, expression: &Expression<'_>) {
+        if let Some(target) = self.root(expression) {
+            self.pending.push((target, Mutation::Call));
+        }
+    }
+
+    pub(super) fn member_write(&mut self, member: &MemberExpression<'_>) {
+        if let Some(mut target) = self.root(member.object()) {
+            target.path.push(
+                member
+                    .static_property_name()
+                    .and_then(|key| key.as_str())
+                    .map(str::to_owned),
+            );
+            self.pending.push((target, Mutation::Write));
+        }
     }
 }

@@ -22,6 +22,7 @@ pub(crate) fn load(
             &source,
             &path,
             path.parent().unwrap_or(root),
+            sources,
             graph.map(|g| (g, selected)),
             selected.is_none() && paths.len() == 1,
         )?;

@@ -3,7 +3,7 @@ use super::cause::{missing_caller, Cause, CauseKind};
 use super::parameters::Parameter;
 use super::Owners;
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
-use crate::codebase::ts_source::module_facts::arguments::PathOrigin;
+use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathOrigin};
 use crate::fx::FxHashSet;
 
 use ownership::glob_pattern::ForwardedGlob;
@@ -29,9 +29,10 @@ impl Owners<'_> {
             .iter()
             .take_while(|part| *part == "..")
             .count();
-        let relative_glob = !require_exact
+        let whole_pattern = !require_exact
             && origin.glob_cwd_len.is_none()
-            && super::parameters::plain_parameter(origin)
+            && super::parameters::plain_parameter(origin);
+        let relative_glob = whole_pattern
             && super::super::enumerators::uses_node_glob_syntax(site)
             && facts
                 .get_ts_facts(&site.file)
@@ -113,13 +114,18 @@ impl Owners<'_> {
                     caller,
                     Parameter {
                         linked: &|file, path| {
+                            // A whole pattern can name a link without opening it.
+                            let literal = glob.map(|g| (&g.pattern, g.value)).or_else(|| {
+                                (whole_pattern && !path.dynamic)
+                                    .then_some((path, &ArgumentValue::Unknown))
+                            });
                             !relative
                                 && self.links.escapes_pattern(
                                     file.unwrap_or(&site.file),
                                     path,
                                     site,
                                     facts,
-                                    glob.map(|g| (&g.pattern, g.value)),
+                                    literal,
                                 )
                         },
                         index,

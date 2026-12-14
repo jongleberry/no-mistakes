@@ -298,3 +298,38 @@ throughDefault("live/*.txt", selected);
 import { scanDefault as listDefault, scanClean } from "./default-roots.mjs";
 listDefault("live/*.txt");
 scanClean("live/*.txt");
+
+const literalRoot = fresh();
+link(process.cwd(), join(literalRoot, "live"), "dir");
+function lookup(pattern = join(literalRoot, "live")) {
+  return globSync(pattern);
+}
+lookup();
+function traverse(pattern = join(literalRoot, "live", "*.txt")) {
+  return globSync(pattern);
+}
+traverse();
+function suppliedPattern(pattern: string) {
+  return globSync(pattern);
+}
+suppliedPattern(join(literalRoot, "live"));
+function suppliedTraversal(pattern: string) {
+  return globSync(pattern);
+}
+suppliedTraversal(join(literalRoot, "live", "*.txt"));
+function defaultCwd(root = literalRoot) {
+  return globSync("live/*.txt", { cwd: root });
+}
+defaultCwd();
+function objectPattern({ pattern = join(literalRoot, "live") }: { pattern?: string }) {
+  return globSync(pattern);
+}
+objectPattern({});
+function tinyLiteral(pattern = join(literalRoot, "live")) {
+  return tiny(pattern, { expandDirectories: false });
+}
+await tinyLiteral();
+function deepPattern(pattern = join(literalRoot, "**", "*.txt")) {
+  return fast(pattern);
+}
+await deepPattern();

@@ -118,6 +118,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         )
     };
     for (file, dir) in [
+        ("restored-helper.config.cjs", "mobile"),
         ("logged-directory.config.ts", "browser"),
         ("constant-directory.config.ts", "mobile"),
         ("wrapped-directory.config.ts", "browser"),
@@ -129,6 +130,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "mutated-project-directory.config.ts",
         "shadowed-directory.config.ts",
         "shadowed-arrow.config.ts",
+        "replaced-helper.config.cjs",
     ] {
         assert!(load(file).is_err(), "{file}");
     }

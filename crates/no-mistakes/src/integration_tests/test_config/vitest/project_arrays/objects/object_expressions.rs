@@ -50,22 +50,28 @@ fn expression_object_options_inner(
     match unwrap_ts_wrappers(expression) {
         Expression::Identifier(identifier) => {
             let name = identifier.name.as_str();
+            if let Some(expression) = ctx.bindings.get(name).copied() {
+                if let Some(import) = ctx.module_require_import(name, expression) {
+                    return ctx
+                        .with_module_scope(|module_ctx| imported_options(&import, module_ctx));
+                }
+                let Some(object) = expression_object(expression, &ctx.bindings) else {
+                    return Ok(None);
+                };
+                let key = format!("obj:{}:{}:{}", name, object.span.start, object.span.end);
+                if !ctx.object_seen.insert(key.clone()) {
+                    return Ok(None);
+                }
+                let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
+                    project_options(object, scope_ctx).map(Some)
+                });
+                ctx.object_seen.remove(&key);
+                return result;
+            }
             if let Some(import) = ctx.imports.get(name).cloned() {
                 return imported_options(&import, ctx);
             }
-            if !ctx.object_seen.insert(name.to_string()) {
-                return Ok(None);
-            }
-            let result = match ctx
-                .bindings
-                .get(name)
-                .and_then(|expression| expression_object(expression, &ctx.bindings))
-            {
-                Some(object) => project_options(object, ctx).map(Some),
-                None => Ok(None),
-            };
-            ctx.object_seen.remove(name);
-            result
+            Ok(None)
         }
         Expression::StaticMemberExpression(member) => {
             members::namespace_member_options(member, ctx, &super::object_member_ops())

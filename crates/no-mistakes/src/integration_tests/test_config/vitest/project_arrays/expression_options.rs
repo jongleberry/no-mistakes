@@ -5,6 +5,7 @@ use super::{
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use oxc_ast::ast::{ArrowFunctionBody, Expression};
+use oxc_span::GetSpan;
 
 pub(super) fn expression_options(
     expression: &Expression<'_>,
@@ -39,18 +40,37 @@ fn identifier_options(name: &str, ctx: &mut Ctx<'_, '_>) -> Result<Vec<Options>>
     if ctx.is_unresolved_require_binding(name) {
         return Ok(vec![super::function_returns::unresolved_entry()]);
     }
-    if !ctx.local_seen.insert(name.to_string()) {
-        return Ok(Vec::new());
+    if let Some(expression) = ctx.bindings.get(name).copied() {
+        if let Some(import) = ctx.module_require_import(name, expression) {
+            let key = format!("expr-import:{name}");
+            if !ctx.local_seen.insert(key.clone()) {
+                return Ok(Vec::new());
+            }
+            let result = ctx.with_module_scope(|module_ctx| imported_options(&import, module_ctx));
+            ctx.local_seen.remove(&key);
+            return result;
+        }
+        let span = expression.span();
+        let key = format!("expr-binding:{}:{}:{}", name, span.start, span.end);
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(Vec::new());
+        }
+        let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
+            expression_options(expression, scope_ctx)
+        });
+        ctx.local_seen.remove(&key);
+        return result;
     }
-    let result = if let Some(expression) = ctx.bindings.get(name).copied() {
-        expression_options(expression, ctx)
-    } else if let Some(import) = ctx.imports.get(name).cloned() {
-        imported_options(&import, ctx)
-    } else {
-        Ok(Vec::new())
-    };
-    ctx.local_seen.remove(name);
-    result
+    if let Some(import) = ctx.imports.get(name).cloned() {
+        let key = format!("expr-import:{name}");
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(Vec::new());
+        }
+        let result = imported_options(&import, ctx);
+        ctx.local_seen.remove(&key);
+        return result;
+    }
+    Ok(Vec::new())
 }
 
 pub(super) fn helper_expression_options(

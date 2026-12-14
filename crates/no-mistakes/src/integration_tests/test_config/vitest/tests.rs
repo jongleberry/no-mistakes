@@ -369,4 +369,24 @@ fn vitest_factory_initializer_flags_implicit_coercion_and_keeps_primitive_contro
         nested_literal_projects[0].include,
         vec!["backend/unit.test.mts"]
     );
+
+    let (same_name_projects, same_name_unresolved) =
+        parse_with_unresolved(&root, "vitest-same-name-factory-bindings.config.ts");
+    assert!(same_name_unresolved.is_empty(), "{same_name_unresolved:?}");
+    assert_eq!(same_name_projects.len(), 2);
+    assert_eq!(same_name_projects[0].policy_name.as_deref(), Some("smoke"));
+    assert_eq!(
+        same_name_projects[0].include,
+        vec!["backend/smoke.test.mts"]
+    );
+    assert_eq!(same_name_projects[1].policy_name.as_deref(), Some("unit"));
+    assert_eq!(same_name_projects[1].include, vec!["backend/unit.test.mts"]);
+
+    let (member_projects, member_unresolved) =
+        parse_with_unresolved(&root, "vitest-same-name-factory-member.config.ts");
+    assert!(member_unresolved.is_empty(), "{member_unresolved:?}");
+    assert_eq!(member_projects.len(), 3);
+    assert_eq!(member_projects[0].include, vec!["backend/smoke.test.mts"]);
+    assert_eq!(member_projects[1].include, vec!["backend/good.test.mts"]);
+    assert_eq!(member_projects[2].include, vec!["backend/unit.test.mts"]);
 }

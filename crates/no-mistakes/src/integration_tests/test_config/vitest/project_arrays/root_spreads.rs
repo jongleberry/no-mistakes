@@ -91,22 +91,32 @@ fn spread_project_options(
     match unwrap_ts_wrappers(expression) {
         Expression::Identifier(identifier) => {
             let name = identifier.name.as_str();
+            if let Some(expression) = ctx.bindings.get(name).copied() {
+                if let Some(import) = ctx.module_require_import(name, expression) {
+                    return ctx.with_module_scope(|module_ctx| {
+                        imported_project_options(&import, module_ctx.path, module_ctx, scope)
+                    });
+                }
+                let Some(object) = objects::expression_object(expression, &ctx.bindings) else {
+                    return Ok(None);
+                };
+                let key = format!(
+                    "root-spread-obj:{}:{}:{}",
+                    name, object.span.start, object.span.end
+                );
+                if !ctx.object_seen.insert(key.clone()) {
+                    return Ok(None);
+                }
+                let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
+                    project_options_in(object, scope_ctx, scope)
+                });
+                ctx.object_seen.remove(&key);
+                return result;
+            }
             if let Some(import) = ctx.imports.get(name).cloned() {
                 return imported_project_options(&import, ctx.path, ctx, scope);
             }
-            if !ctx.object_seen.insert(name.to_string()) {
-                return Ok(None);
-            }
-            let result = match ctx
-                .bindings
-                .get(name)
-                .and_then(|expression| objects::expression_object(expression, &ctx.bindings))
-            {
-                Some(object) => project_options_in(object, ctx, scope),
-                None => Ok(None),
-            };
-            ctx.object_seen.remove(name);
-            result
+            Ok(None)
         }
         Expression::StaticMemberExpression(member) => {
             namespace_member_project_options(member, ctx, scope)

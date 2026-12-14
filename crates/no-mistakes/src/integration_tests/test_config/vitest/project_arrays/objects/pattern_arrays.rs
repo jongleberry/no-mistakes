@@ -4,6 +4,7 @@ use super::static_members::member_chain;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, StaticMemberExpression};
+use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 
 mod imports;
@@ -99,11 +100,15 @@ fn resolve_identifier_pattern(
         if let Some(import) = literal_require_binding(bound) {
             return resolve_imported_pattern(&import, None, ctx, name, in_spread);
         }
-        if !ctx.local_seen.insert(ident.to_string()) {
+        let s = bound.span();
+        let key = format!("pattern-binding:{}:{}:{}", ident, s.start, s.end);
+        if !ctx.local_seen.insert(key.clone()) {
             return Ok(None);
         }
-        let result = resolve_pattern_expr(bound, ctx, name, in_spread);
-        ctx.local_seen.remove(ident);
+        let result = ctx.with_binding_scope(ident, bound, |scope_ctx| {
+            resolve_pattern_expr(bound, scope_ctx, name, in_spread)
+        });
+        ctx.local_seen.remove(&key);
         return result;
     }
     if let Some(import) = ctx.imports.get(ident).cloned() {
@@ -130,7 +135,8 @@ fn resolve_member_pattern(
                 return resolve_imported_pattern(&import, Some(&chain[0]), ctx, name, in_spread);
             }
         }
-        let seen_key = format!("pattern:{root}");
+        let s = bound.span();
+        let seen_key = format!("pattern-member:{}:{}:{}", root, s.start, s.end);
         if !ctx.object_seen.insert(seen_key.clone()) {
             return Ok(None);
         }

@@ -7,6 +7,11 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 exclude = [
+    # These cfg(test) helpers have nonstandard names and depend on workspace fixtures.
+    "src/download_integrity/assign/test_probe.rs",
+    "src/download_integrity/coverage.rs",
+    "src/download_integrity/edges.rs",
+    "src/download_integrity/test_adapters.rs",
     "**/tests/**",
     "**/benches/**",
     "**/fixtures/**",

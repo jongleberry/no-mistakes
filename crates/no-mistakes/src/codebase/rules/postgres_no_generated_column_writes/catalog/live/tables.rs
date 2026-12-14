@@ -32,6 +32,7 @@ pub(crate) struct UnresolvedAdd {
     pub(crate) retired_schemas: BTreeSet<String>,
     pub(crate) column: String,
     pub(crate) generated: bool,
+    pub(crate) replayed_bare: bool,
 }
 
 #[derive(Clone, Default)]
@@ -82,15 +83,14 @@ impl LiveTables<'_> {
         if target.is_some() || relation_suffix_key(key) != key {
             return target;
         }
-        self.record_unresolved_mutation(scope, key, add);
-        if guarded {
-            // The guard may skip an ADD on a different candidate.
-            return None;
-        }
-        // An ambient write through the same bare lookup sees its own ALTER.
-        // Qualified candidates still need the unresolved mutation evidence.
-        (matches!(scope, None | Some(SqlCreationNamespace::Ambient)) && self.contains_key(key))
-            .then_some(std::borrow::Cow::Borrowed(key))
+        // A column guard may skip the ADD on another candidate. Otherwise
+        // the same ambient lookup observes its own ALTER, but a qualified
+        // write still needs the unresolved mutation evidence.
+        let replayed_bare = !guarded
+            && matches!(scope, None | Some(SqlCreationNamespace::Ambient))
+            && self.contains_key(key);
+        self.record_unresolved_mutation(scope, key, add, replayed_bare);
+        replayed_bare.then_some(std::borrow::Cow::Borrowed(key))
     }
 
     fn record_unresolved_mutation(
@@ -98,6 +98,7 @@ impl LiveTables<'_> {
         scope: Option<&SqlCreationNamespace>,
         bare: &str,
         add: Option<(&str, bool)>,
+        replayed_bare: bool,
     ) {
         let schemas = match scope {
             Some(SqlCreationNamespace::Ordered(schemas)) => Some(schemas.clone()),
@@ -124,6 +125,7 @@ impl LiveTables<'_> {
                 retired_schemas: BTreeSet::new(),
                 column: column.to_owned(),
                 generated,
+                replayed_bare,
             });
         }
     }

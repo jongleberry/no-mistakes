@@ -1,9 +1,7 @@
 use super::super::super::catalog::{self, LiveTables, UnresolvedAdd};
 use super::super::super::CompiledOptions;
-use super::candidate;
-use crate::codebase::postgres::dml::{GeneratedTable, GeneratedTableColumns};
+use crate::codebase::postgres::dml::GeneratedTableColumns;
 use crate::codebase::postgres::idents::{relation_suffix_key, resolve_relation_key};
-use crate::codebase::postgres::SqlWriteFact;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Deref;
@@ -127,42 +125,6 @@ impl Catalogs {
         !name.starts_with("pg_temp.")
             && !self.known_tables.contains_key(name)
             && self.uncertain_tables.contains(relation_suffix_key(name))
-    }
-
-    pub(in super::super) fn metadata<'a>(
-        &self,
-        catalog: &'a GeneratedTableColumns,
-        name: &str,
-    ) -> Option<&'a GeneratedTable> {
-        if let Some(path) = self.write_search_path(name) {
-            return self
-                .scoped_target(name, path)
-                .and_then(|key| catalog.get_exact(&key));
-        }
-        catalog.get(name)
-    }
-
-    pub(in super::super) fn uncertain_write_target(
-        &self,
-        catalog: &GeneratedTableColumns,
-        write: &SqlWriteFact,
-    ) -> bool {
-        let Some(path) = self.write_search_path(&write.table) else {
-            return false;
-        };
-        match self.scoped_target(&write.table, path) {
-            None => catalog.any_candidate(&write.table, |candidate| {
-                candidate::may_write(write, candidate)
-            }),
-            Some(key)
-                if !self.known_tables.contains_key(&key) && !self.occupied_views.contains(&key) =>
-            {
-                catalog
-                    .get_exact(&write.table)
-                    .is_some_and(|candidate| candidate::may_write(write, candidate))
-            }
-            Some(_) => false,
-        }
     }
 
     pub(in super::super) fn write_search_path(&self, name: &str) -> Option<&SqlCreationNamespace> {

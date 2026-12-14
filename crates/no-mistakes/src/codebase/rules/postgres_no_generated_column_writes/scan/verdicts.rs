@@ -62,7 +62,7 @@ fn judge<'a>(
                     unknown = true;
                     false
                 } else {
-                    !positional_insert_hits(&write.table, meta, *width).is_empty()
+                    !positional_insert_hits(&write.table, &meta, *width).is_empty()
                 };
                 (violation, supplies)
             }

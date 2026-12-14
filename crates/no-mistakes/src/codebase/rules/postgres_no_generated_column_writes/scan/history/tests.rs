@@ -7,6 +7,7 @@ use std::sync::Arc;
 fn add(bare: &str, schemas: Option<&[&str]>, retired: &[&str], column: &str) -> crate::codebase::rules::postgres_no_generated_column_writes::catalog::UnresolvedAdd {
     crate::codebase::rules::postgres_no_generated_column_writes::catalog::UnresolvedAdd {
         bare: bare.to_owned(),
+        replayed_bare: false,
         schemas: schemas.map(|list| list.iter().map(|s| (*s).to_owned()).collect()),
         retired_schemas: retired.iter().map(|s| (*s).to_owned()).collect(),
         column: column.to_owned(),
@@ -90,7 +91,7 @@ fn generated_column_possible_drop_leaves_ordered_targets_uncertain() {
     )));
     let tables = catalog::live_tables(&[&file], &Default::default());
     let options = compile_options(&Options::default()).unwrap();
-    let catalogs = Catalogs::build(&tables, &options);
+    let mut catalogs = Catalogs::build(&tables, &options);
     for schemas in [["app", "public"], ["public", "app"]] {
         let path = SqlCreationNamespace::Ordered(schemas.map(String::from).to_vec());
         assert_eq!(catalogs.scoped_target("shifted", &path), None);
@@ -99,4 +100,10 @@ fn generated_column_possible_drop_leaves_ordered_targets_uncertain() {
     assert_eq!(catalogs.scoped_target("shifted", &one).as_deref(), Some("app.shifted"));
     assert!(catalogs.catalog.get_exact("public.shifted").is_some());
     assert!(catalogs.catalog.get_exact("app.shifted").is_none());
+    catalogs.search_path = Some(SqlCreationNamespace::Ordered(vec!["public".into(), "app".into()]));
+    let common = catalogs.metadata(&catalogs.catalog, "agree").unwrap();
+    assert!(common.generated.contains("g"));
+    assert!(catalogs.metadata(&catalogs.catalog, "off_path").is_none());
+    let off_path = write("off_path", SqlWriteColumns::Named(vec!["g".into()]), None, false);
+    assert!(!catalogs.uncertain_write_target(&catalogs.catalog, &off_path));
 }

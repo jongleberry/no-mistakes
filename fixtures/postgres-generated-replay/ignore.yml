@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include: [bare.sql, replacements.sql]
+    options:
+      executorNames: []
+      unanalyzableSql: ignore
+      sqlInclude: [bare.sql, replacements.sql]

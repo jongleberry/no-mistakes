@@ -30,3 +30,17 @@ CREATE TABLE guard_target (id int);
 RESET search_path;
 ALTER TABLE guard_target ADD COLUMN IF NOT EXISTS g int GENERATED ALWAYS AS (id + 1) STORED;
 UPDATE guard_target SET g = 7;
+
+ALTER TABLE IF EXISTS guard_target ADD COLUMN definite int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE guard_target SET definite = 2;
+CREATE TABLE app.agree (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE public.agree (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+DROP TABLE agree;
+CREATE TABLE app.off_path (id int, g int);
+CREATE TABLE public.off_path (id int, g int);
+CREATE TABLE audit.off_path (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+DROP TABLE off_path;
+SET search_path TO public, app;
+UPDATE agree SET g = 7;
+UPDATE off_path SET g = 7;
+UPDATE audit.off_path SET g = 7;

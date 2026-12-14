@@ -393,7 +393,9 @@ fn generated_column_replacements_keep_qualified_survivor_definitions() {
         "/../../fixtures/postgres-generated-replay/replacements.sql"
     )));
     let live = live_tables(&[&file], &LiveTables::default());
-    assert_eq!(live["guard_target"].columns.len(), 1);
+    assert_eq!(live["guard_target"].columns.len(), 2);
+    assert_eq!(live["guard_target"].columns[1].name, "definite");
+    assert!(live["guard_target"].columns[1].generated);
     assert!(live.unresolved_adds.iter().any(|add| add.bare == "guard_target" && add.generated));
     assert!(!live["replaced_items"].columns[1].generated);
     for schema in ["app", "audit"] {

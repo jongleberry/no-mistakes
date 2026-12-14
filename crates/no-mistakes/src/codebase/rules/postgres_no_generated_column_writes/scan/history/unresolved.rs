@@ -5,29 +5,6 @@ use crate::codebase::postgres::{SqlWriteColumns, SqlWriteFact};
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 
 impl Catalogs {
-    pub(in super::super) fn scoped_target(
-        &self,
-        name: &str,
-        path: &SqlCreationNamespace,
-    ) -> Option<String> {
-        let lookup = |skip: Option<&str>| {
-            SqlCreationNamespace::mutation_key(Some(path), name, None, |key| {
-                Some(key) != skip
-                    && (self.known_tables.contains_key(key) || self.occupied_views.contains(key))
-            })
-        };
-        let first = lookup(None)?;
-        // A qualified write requires its target to survive. With an ordered
-        // path a different relation may become visible after the drop.
-        if matches!(path, SqlCreationNamespace::Ordered(_))
-            && self.possibly_dropped.contains(first.as_ref())
-            && lookup(Some(&first)).is_some()
-        {
-            return None;
-        }
-        Some(first.into_owned())
-    }
-
     pub(in super::super) fn has_unresolved_add_for(&self, write: &SqlWriteFact) -> bool {
         self.unresolved_adds
             .iter()
@@ -52,7 +29,8 @@ impl Catalogs {
                 && schema_matches_add(add, &write.table[..write.table.len() - bare.len() - 1]);
         }
         let Some(path) = self.write_search_path(bare) else {
-            return !self.known_tables.contains_key(&format!("pg_temp.{bare}"));
+            return !add.replayed_bare
+                && !self.known_tables.contains_key(&format!("pg_temp.{bare}"));
         };
         match self.scoped_target(bare, path) {
             Some(key) if key.starts_with("pg_temp.") => false,

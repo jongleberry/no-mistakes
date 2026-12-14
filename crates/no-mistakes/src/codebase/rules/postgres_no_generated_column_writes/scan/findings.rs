@@ -98,7 +98,7 @@ pub(super) fn extend_writes<'a>(
                         }
                         Vec::new()
                     } else {
-                        positional_insert_hits(&write.table, meta, *width)
+                        positional_insert_hits(&write.table, &meta, *width)
                             .into_iter()
                             .map(|hit| hit.column)
                             .collect()
@@ -110,7 +110,7 @@ pub(super) fn extend_writes<'a>(
                 hits.push((
                     write.line,
                     write.column,
-                    meta.name.as_str(),
+                    meta.name.clone(),
                     column,
                     write_index,
                 ));
@@ -149,7 +149,7 @@ pub(super) fn extend_writes<'a>(
                 statement,
                 write_site(statement, write_index, &column),
                 scan.source,
-                render(file, line, table, &column),
+                render(file, line, &table, &column),
             );
         }
         super::positional::emit_unproven(findings, dedup, statement, file, &unproven, scan, index);

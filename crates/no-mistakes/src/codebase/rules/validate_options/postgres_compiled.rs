@@ -78,7 +78,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
         rules::postgres_grouping_not_aggregation::RULE_ID,
         |rule, _| {
-            rules::postgres_grouping_not_aggregation::compile::options(&rule.strict_rule_options()?)
+            rules::postgres_grouping_not_aggregation::compile_options(&rule.strict_rule_options()?)
                 .map(drop)
         },
     ),

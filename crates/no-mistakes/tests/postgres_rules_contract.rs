@@ -7,6 +7,8 @@ mod column_requires_trigger;
 mod explicit_columns;
 #[path = "postgres_rules_contract/generated_column_predicates.rs"]
 mod generated_column_predicates;
+#[path = "postgres_rules_contract/grouping_not_aggregation.rs"]
+mod grouping_not_aggregation;
 #[path = "postgres_rules_contract/idempotent_insert.rs"]
 mod idempotent_insert;
 #[path = "postgres_rules_contract/json_relation_ids.rs"]
@@ -143,33 +145,6 @@ fn prepared_object_naming_dispatch_preserves_findings_and_plural_ignore_audit() 
                 && finding.message.contains("plural.ignorePatterns")
         }),
         "{findings:?}"
-    );
-}
-
-#[test]
-fn prepared_grouping_dispatch_preserves_select_sites() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk");
-    let findings = run_filesystem_rules(&root, None).unwrap();
-    let mut sites: Vec<_> = findings
-        .iter()
-        .filter(|finding| finding.rule == "postgres-grouping-not-aggregation")
-        .map(|finding| {
-            (
-                finding.file.as_str(),
-                finding.line,
-                finding.target.as_deref(),
-            )
-        })
-        .collect();
-    sites.sort_unstable();
-    assert_eq!(
-        sites,
-        [
-            ("queries.sql", 1, Some("aggregate-existence-test")),
-            ("queries.sql", 4, Some("distinct-join-filter")),
-            ("queries.sql", 8, Some("distinct-over-unique-key")),
-        ]
     );
 }
 

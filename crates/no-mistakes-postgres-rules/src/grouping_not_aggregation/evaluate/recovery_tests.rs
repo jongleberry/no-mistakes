@@ -1,25 +1,26 @@
-use super::RULE_ID;
-use crate::codebase::check_facts::{
-    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
-};
-use crate::codebase::postgres::statements::{
-    SqlFactSite, SqlLocationDemand, StatementPolicySources,
-};
-use crate::codebase::postgres::{
+use crate::grouping_not_aggregation::evaluate_query;
+use no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_policy;
+use no_mistakes_postgres_engine::{
     extract_embedded_sql_from_source, EmbeddedSqlOptions, SchemaCatalog, SqlStatementFileFacts,
     TrustedSqlTag,
 };
-use no_mistakes_postgres_rules::grouping_not_aggregation::evaluate_query;
-use std::path::PathBuf;
+use no_mistakes_postgres_sql::statements::{
+    extract_sql_statement_facts_with_policy, SqlFactSite, SqlLocationDemand, StatementPolicySources,
+};
+use std::path::{Path, PathBuf};
 
 fn fixture() -> PathBuf {
-    crate::test_support::rule_fixture_root(RULE_ID)
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-grouping-not-aggregation/fixture")
+}
+
+fn load_catalog() -> SchemaCatalog {
+    let json = std::fs::read_to_string(fixture().join("schema.json")).unwrap();
+    SchemaCatalog::from_json(&json).unwrap()
 }
 
 fn assert_complete_sibling_findings(records: &[SqlStatementFileFacts], kind: &str) {
-    let root = fixture();
-    let sources = super::super::source_store_for_files(&[root.join("schema.json")]);
-    let catalog = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let catalog = load_catalog();
     let mut lines = Vec::new();
     assert_eq!(records.len(), 1);
     for record in records {
@@ -55,30 +56,31 @@ fn assert_complete_sibling_findings(records: &[SqlStatementFileFacts], kind: &st
 
 #[test]
 fn native_recovery_reports_only_complete_siblings() {
-    let root = fixture();
-    let path = root.join("recovery/raw/recovery-controls.sql");
-    let sources = super::super::source_store_for_files(std::slice::from_ref(&path));
-    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
-        &root,
-        vec![path.clone()],
-        Vec::new(),
-        CheckFactPlan {
-            postgres_dml: true,
-            postgres_grouping: true,
-            postgres_sql_include: vec!["recovery/raw/**/*.sql".into()],
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/recovery/raw/recovery-controls.sql"
+    ));
+    let facts = extract_sql_statement_facts_with_policy(
+        sql,
+        false,
+        None,
+        SqlLocationDemand::Full,
+        StatementPolicySources {
+            collect_grouping: true,
             ..Default::default()
         },
-        None,
-        sources,
+        false,
     );
-    assert_complete_sibling_findings(facts.postgres_statements(&path, None).unwrap(), "raw");
+    assert_complete_sibling_findings(&[facts], "raw");
 }
 
 #[test]
 fn embedded_recovery_reports_only_complete_siblings_at_physical_lines() {
     let path = fixture().join("recovery/src/recovery-controls.ts");
-    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/recovery/src/recovery-controls.ts"));
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/recovery/src/recovery-controls.ts"
+    ));
     let options = EmbeddedSqlOptions::configured("db", &["query".into()]).with_trusted_sql_tags(&[
         TrustedSqlTag {
             module: "db".into(),
@@ -87,7 +89,7 @@ fn embedded_recovery_reports_only_complete_siblings_at_physical_lines() {
     ]);
     let embedded = extract_embedded_sql_from_source(&path, source, &options);
     assert_eq!(embedded.calls.len(), 1);
-    let records = crate::codebase::postgres::tests::embedded_call_facts_with_policy(
+    let records = embedded_call_facts_with_policy(
         &embedded,
         false,
         false,

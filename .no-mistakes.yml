@@ -311,7 +311,12 @@ checks:
         - "test-cases/rules/postgres-finite-text-columns/configs/{allow-stale,catalog,custom-message,ignore-archive,review}.yml"
         - "test-cases/rules/postgres-finite-text-columns/fixture/{fail,fail-stale-allow,pass}/**"
         - "test-cases/rules/postgres-fk-index/fixture/**"
+        - "test-cases/postgres-facts/grouping/fixture/**"
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/existence-boundaries/**"
+        - "test-cases/rules/postgres-grouping-not-aggregation/fixture/recovery/**"
+        - "test-cases/rules/postgres-grouping-not-aggregation/fixture/review/**"
+        - test-cases/rules/postgres-grouping-not-aggregation/fixture/schema.json
+        - "test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk/**"
         - "test-cases/rules/postgres-identifier-length/fixture/**"
         - "test-cases/rules/postgres-json-relation-ids/fixture/ambiguous-column-allow/{schema.json,writes.sql}"
         - "test-cases/rules/postgres-json-relation-ids/fixture/db/{fail,schema-qualified}.sql"
@@ -406,6 +411,9 @@ checks:
         - "test-cases/rules/postgres-finite-text-columns/fixture/fail/**"
         - "test-cases/rules/postgres-finite-text-columns/fixture/fail-stale-allow/**"
         - "test-cases/rules/postgres-fk-index/fixture/fail/**"
+        - test-cases/rules/postgres-grouping-not-aggregation/fixture/recovery.yml
+        - "test-cases/rules/postgres-grouping-not-aggregation/fixture/recovery/**"
+        - test-cases/rules/postgres-grouping-not-aggregation/fixture/schema.json
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk/**"
         - "test-cases/rules/postgres-identifier-length/fixture/fail/**"
         - test-cases/rules/postgres-json-relation-ids/configs/fingerprint.yml

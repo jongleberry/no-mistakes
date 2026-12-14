@@ -1,4 +1,6 @@
 use super::*;
+use crate::codebase::postgres::prepared::PreparationError;
+use std::sync::Arc;
 
 fn load(name: &str) -> NoMistakesConfig {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -8,7 +10,7 @@ fn load(name: &str) -> NoMistakesConfig {
 
 fn compile_rule(config: &NoMistakesConfig) {
     let opts: Options = config.rules[0].try_rule_options().unwrap();
-    compile::options(&opts).unwrap();
+    compile_options(&opts).unwrap();
 }
 
 #[test]
@@ -87,22 +89,6 @@ fn grouping_unanalyzable_options_accept_default_and_normalized_ignore() {
 }
 
 #[test]
-fn invalid_sql_modes_are_rejected_and_advisory_aliases_compile() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/config/postgres-grouping-policy");
-    let config: NoMistakesConfig =
-        serde_yaml::from_str(&std::fs::read_to_string(root.join("invalid.yml")).unwrap()).unwrap();
-    let opts: Options = config.rules[0].try_rule_options().unwrap();
-    let error = compile::options(&opts).err().unwrap().to_string();
-    assert!(error.contains("unanalyzableSql must be"), "{error}");
-    let mut opts = opts;
-    for mode in ["fail", "report", " REPORT "] {
-        opts.unanalyzable_sql = mode.into();
-        compile::options(&opts).unwrap();
-    }
-}
-
-#[test]
 fn canonical_policy_still_rejects_an_invalid_explicit_alias() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/config/postgres-grouping-policy");
@@ -123,4 +109,39 @@ fn canonical_policy_rejects_the_legacy_fail_vocabulary() {
             .unwrap_err()
             .to_string();
     assert!(error.contains("invalid options.unanalyzable"), "{error}");
+}
+
+#[test]
+fn prepared_read_errors_are_not_silenced_except_missing_raw_sources() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/postgres-facts/grouping/fixture");
+    let path = root.join("missing-source.sql");
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let opts = compile_options(&Options::default()).unwrap();
+    let catalog = SchemaCatalog::default();
+    let mut facts = CheckFactMap::default();
+    assert!(scan_file(&root, &opts, &path, &sources, &facts, &catalog).is_err());
+    for (kind, skipped) in [
+        (std::io::ErrorKind::NotFound, true),
+        (std::io::ErrorKind::InvalidData, false),
+    ] {
+        facts.postgres_mut().statements.insert(
+            path.clone(),
+            Err(Arc::new(PreparationError {
+                message: Arc::from("saved source cannot be read"),
+                source_kind: Some(kind),
+            })),
+        );
+        assert_eq!(
+            scan_file(&root, &opts, &path, &sources, &facts, &catalog).is_ok(),
+            skipped
+        );
+    }
+    facts
+        .postgres_mut()
+        .statements
+        .insert(path.clone(), Ok(Arc::new(Vec::new())));
+    assert!(scan_file(&root, &opts, &path, &sources, &facts, &catalog).is_err());
+    let embedded = root.join("exact-origins.ts");
+    assert!(scan_file(&root, &opts, &embedded, &sources, &facts, &catalog).is_err());
 }

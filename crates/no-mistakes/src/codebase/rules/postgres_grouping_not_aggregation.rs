@@ -1,57 +1,37 @@
-use super::path_filter::GlobMatcher;
-use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::postgres::SchemaCatalog;
+use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_postgres_rules::grouping_not_aggregation::evaluate_statements;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
-pub(in crate::codebase::rules) mod compile;
-mod scan;
-pub const RULE_ID: &str = "postgres-grouping-not-aggregation";
-#[derive(Default, Deserialize)]
-#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct Options {
-    schema_catalog_path: String,
-    unanalyzable_sql: String,
-    include: Vec<String>,
-    exclude: Vec<String>,
-    sql_include: Vec<String>,
-    sql_include_locked: bool,
-    import_specifier: String,
-    executor_names: Vec<String>,
-    extra_executor_names: Option<Vec<String>>,
-    exclude_executor_names: Vec<String>,
-    executor_factory_names: Vec<String>,
-    executor_type_names: Vec<String>,
-    executor_option_properties: Vec<String>,
-    trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    sql_literal_helpers: Vec<String>,
-}
-pub(in crate::codebase::rules) struct CompiledOptions {
-    schema_catalog_path: String,
-    include: GlobMatcher,
-    exclude: GlobMatcher,
-    schema: PostgresSchemaOptions,
-    embedded: EmbeddedSqlOptions,
-}
+
+pub(crate) use no_mistakes_postgres_rules::grouping_not_aggregation::RuleOptions as Options;
+pub use no_mistakes_postgres_rules::grouping_not_aggregation::RULE_ID;
+pub(in crate::codebase::rules) use no_mistakes_postgres_rules::grouping_not_aggregation::{
+    compile_options, CompiledOptions,
+};
+
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
+
 pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
     sources: &SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
+    facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    let results: Result<Vec<super::PostgresFindings>> = config
+    let results: Result<Vec<PostgresFindings>> = config
         .rule_applications(RULE_ID)
         .into_par_iter()
         .map(|rule| {
             let opts: Options = rule.try_rule_options()?;
-            let opts = compile::options(&opts)?;
+            let opts = compile_options(&opts)?;
             if opts.schema_catalog_path.trim().is_empty() {
-                return Ok(super::PostgresFindings::default());
+                return Ok(PostgresFindings::default());
             }
             let files = super::selected_rule_files(root, config, rule, all_files)?;
             let sql_paths =
@@ -70,21 +50,63 @@ pub(crate) fn check_with_files_sources_and_facts(
                         }
                 })
                 .collect::<Vec<_>>();
-            scan::scan(root, &opts, &files, sources, facts)
+            scan(root, &opts, &files, sources, facts)
         })
         .collect();
     Ok(results?
         .into_iter()
         .flatten()
-        .collect::<super::PostgresFindings>()
+        .collect::<PostgresFindings>()
         .finish())
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod review_tests;
+fn scan(
+    root: &Path,
+    opts: &CompiledOptions,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+) -> Result<PostgresFindings> {
+    let catalog = facts.postgres_schema_catalog(&opts.schema_catalog_path)?;
+    let results: Vec<_> = files
+        .par_iter()
+        .map(|path| scan_file(root, opts, path, sources, facts, catalog))
+        .collect();
+    let findings: Result<Vec<_>> = results.into_iter().collect();
+    Ok(findings?.into_iter().flatten().collect())
+}
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod recovery_tests;
+fn scan_file(
+    root: &Path,
+    opts: &CompiledOptions,
+    path: &Path,
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+    catalog: &SchemaCatalog,
+) -> Result<PostgresFindings> {
+    let mut findings = PostgresFindings::default();
+    let mut dedup = VariantFindingDedup::for_root(root, sources);
+    let file = relative_slash_path(root, path);
+    let profile = (!file.ends_with(".sql")).then_some(&opts.embedded);
+    let statements = match facts.postgres_statements(path, profile) {
+        Ok(value) => value,
+        Err(_) if profile.is_none() && facts.postgres().sql_source_not_found(path) => {
+            return Ok(findings)
+        }
+        Err(error) => return Err(error),
+    };
+    let source = sources.read_source_path(path)?;
+    for item in evaluate_statements(statements, path, &file, &source, sources, catalog)? {
+        dedup.push_merged(
+            &mut findings,
+            &statements[item.statement_index],
+            item.site,
+            Some(&source),
+            item.finding,
+        );
+    }
+    Ok(findings)
+}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod options_tests;
+mod tests;

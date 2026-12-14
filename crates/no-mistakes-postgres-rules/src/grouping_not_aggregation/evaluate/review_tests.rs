@@ -1,24 +1,22 @@
-use crate::codebase::postgres::statements::SqlLocationDemand;
-use crate::codebase::postgres::statements::{
-    extract_sql_statement_facts_with_policy, SqlFactSite, StatementPolicySources,
-};
-use crate::codebase::postgres::{
+use crate::grouping_not_aggregation::evaluate_query;
+use no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_policy;
+use no_mistakes_postgres_engine::{
     extract_embedded_sql_from_source, EmbeddedSqlOptions, SchemaCatalog, SqlStatementFileFacts,
     TrustedSqlTag,
 };
-use no_mistakes_postgres_rules::grouping_not_aggregation::evaluate_query;
-use std::path::PathBuf;
+use no_mistakes_postgres_sql::statements::{
+    extract_sql_statement_facts_with_policy, SqlFactSite, SqlLocationDemand, StatementPolicySources,
+};
+use std::path::{Path, PathBuf};
 
 fn fixture() -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(&crate::test_support::rule_fixture_root(
-        super::RULE_ID,
-    ))
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-grouping-not-aggregation/fixture")
 }
 
 fn catalog() -> SchemaCatalog {
-    let root = fixture();
-    let sources = super::super::source_store_for_files(&[root.join("schema.json")]);
-    SchemaCatalog::load(&root, "schema.json", &sources).unwrap()
+    let json = std::fs::read_to_string(fixture().join("schema.json")).unwrap();
+    SchemaCatalog::from_json(&json).unwrap()
 }
 
 fn assert_review_findings(records: &[SqlStatementFileFacts], kind: &str) {
@@ -79,8 +77,10 @@ fn assert_review_findings(records: &[SqlStatementFileFacts], kind: &str) {
 
 #[test]
 fn raw_review_controls_only_report_guarded_absence_rewrites() {
-    let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/review/raw/review-controls.sql"));
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/review/raw/review-controls.sql"
+    ));
     let facts = extract_sql_statement_facts_with_policy(
         sql,
         false,
@@ -98,8 +98,10 @@ fn raw_review_controls_only_report_guarded_absence_rewrites() {
 #[test]
 fn embedded_review_controls_only_report_guarded_absence_rewrites() {
     let path = fixture().join("review/src/review-controls.ts");
-    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/review/src/review-controls.ts"));
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/review/src/review-controls.ts"
+    ));
     let options = EmbeddedSqlOptions::configured("db", &["query".into()]).with_trusted_sql_tags(&[
         TrustedSqlTag {
             module: "db".into(),
@@ -108,7 +110,7 @@ fn embedded_review_controls_only_report_guarded_absence_rewrites() {
     ]);
     let embedded = extract_embedded_sql_from_source(&path, source, &options);
     assert_eq!(embedded.calls.len(), 20);
-    let records = crate::codebase::postgres::tests::embedded_call_facts_with_policy(
+    let records = embedded_call_facts_with_policy(
         &embedded,
         false,
         false,

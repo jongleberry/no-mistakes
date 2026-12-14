@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it } from "vitest";
+import { headingSection, sourceFences } from "./docs-snippets.mjs";
 import { __dirname, plugin } from "./helpers.mjs";
 
 describe("docs coverage", () => {
@@ -28,11 +29,7 @@ describe("docs coverage", () => {
         assert.match(body, heading, `${file} reference needs ${section}`);
         assert.doesNotMatch(overview, heading, `${file} keeps ${section} guidance`);
       }
-      assert.ok((overview.match(/```/g) ?? []).length >= 4, `${file} needs both examples`);
-      assert.ok(
-        (body.match(/```/g) ?? []).length >= 6,
-        `${file} needs invalid, valid, and suppression examples`,
-      );
+      checkExamples(file, overview, body);
 
       const optionNames = schemaPropertyNames(plugin.rules[ruleId].meta.schema);
       for (const optionName of optionNames) {
@@ -47,6 +44,21 @@ describe("docs coverage", () => {
       }
     }
   });
+
+  for (const [fixture, section] of [
+    ["allowed-drift", "Allowed"],
+    ["disallowed-drift", "Disallowed"],
+    ["wrong-section", "Suppression"],
+    ["not-source", "Suppression"],
+  ]) {
+    it(`rejects bundled example drift in ${fixture}`, () => {
+      const read = (name) =>
+        readFileSync(resolve(__dirname, "fixtures/docs-examples", `${name}.md`), "utf8");
+      const overview = read("public");
+      const reference = read(fixture);
+      assert.throws(() => checkExamples(fixture, overview, reference), new RegExp(section));
+    });
+  }
 
   it("documents presets and public rule options", () => {
     const repo = resolve(__dirname, "../../..");
@@ -89,4 +101,21 @@ function schemaPropertyNames(schema) {
   };
   schema.forEach(visit);
   return [...names].sort();
+}
+
+function checkExamples(file, overview, body) {
+  // The snippet suite executes the public examples with the bundled options.
+  for (const section of ["Disallowed", "Allowed"]) {
+    const examples = sourceFences(headingSection(overview, section));
+    assert.ok(examples.length, `${file} needs a ${section} source example`);
+    assert.deepEqual(
+      sourceFences(headingSection(body, section)),
+      examples,
+      `${file} bundled ${section} examples differ from the public examples`,
+    );
+  }
+  assert.ok(
+    sourceFences(headingSection(body, "Suppression")).some(({ code }) => code.trim()),
+    `${file} needs a source example in Suppression`,
+  );
 }

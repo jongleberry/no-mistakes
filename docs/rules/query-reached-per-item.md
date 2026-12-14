@@ -16,6 +16,19 @@ collection in one round trip. Mapping a single-item helper across that same
 collection still makes a separate request for each item, even if the caller
 awaits all the promises together.
 
+A loop can reach a query through an override on a constructed subclass or
+through a direct call to a base method with `super`. A new finding can
+therefore expose an existing round trip even when the loop itself is unchanged.
+
+A capped cursor loop can require the previous page’s continuation value
+before reading the next page. The optional exemption covers proven sequential
+page reads. Queries made for individual rows on each page still count.
+
+TypeScript and JavaScript use the shared call graph. Additional language
+frontends can trace supported loop and callback forms under their configured
+test roots. Those frontends match explicit effect targets, so their findings
+depend on the language and target definitions in scope.
+
 ## Valid example
 
 ```ts

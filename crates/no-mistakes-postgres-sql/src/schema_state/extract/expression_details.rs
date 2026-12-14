@@ -38,5 +38,6 @@ pub(super) fn opaque_alter(
         categories,
         reason: reason.to_string(),
         table_presence: OpaqueTablePresence::None,
+        opaque_query: false,
     }
 }

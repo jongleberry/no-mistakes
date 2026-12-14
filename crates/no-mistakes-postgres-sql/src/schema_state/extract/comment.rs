@@ -90,6 +90,7 @@ pub(super) fn record_unmodeled_ddl(
                     reason: "ALTER TYPE RENAME may change dependent column and index types"
                         .to_string(),
                     table_presence: OpaqueTablePresence::None,
+                    opaque_query: false,
                 },
             ));
             return;
@@ -137,6 +138,7 @@ pub(super) fn record_unmodeled_ddl(
             categories: vec![category],
             reason: reason.to_string(),
             table_presence: OpaqueTablePresence::None,
+            opaque_query: false,
         },
     ));
 }

@@ -1,10 +1,10 @@
 //! Type-inventory replay's stricter view of executable queries.
-use super::opaque::{self, conditional_form, opaque_call};
+use super::opaque::{self, conditional_form};
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use crate::statements::{is_array_subquery, is_sql_datetime_keyword};
 use sqlparser::ast::{
-    Expr, Function, FunctionArg, FunctionArguments, ObjectName, Statement, TableFactor, Visitor,
+    Expr, Function, FunctionArguments, ObjectName, Statement, TableFactor, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -36,10 +36,10 @@ impl Visitor for TypeInventoryCalls {
         {
             return ControlFlow::Break(());
         }
-        let Some((name, args)) = opaque::table_call(factor) else {
+        let Some((name, _)) = opaque::table_call(factor) else {
             return ControlFlow::Continue(());
         };
-        if !keyword_syntax(name) && overloadable_builtin(name, Some(args)) {
+        if !keyword_syntax(name) && overloadable_builtin(name) {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
@@ -54,15 +54,11 @@ fn type_inventory_function(function: &Function) -> bool {
     {
         return false;
     }
-    let args = match &function.args {
-        FunctionArguments::List(list) => Some(list.args.as_slice()),
-        _ => None,
-    };
-    overloadable_builtin(&function.name, args)
+    overloadable_builtin(&function.name)
 }
 
-fn overloadable_builtin(name: &ObjectName, args: Option<&[FunctionArg]>) -> bool {
-    !explicit_pg_catalog(name) && !opaque_call(name, args)
+fn overloadable_builtin(name: &ObjectName) -> bool {
+    !explicit_pg_catalog(name)
 }
 
 fn keyword_syntax(name: &ObjectName) -> bool {

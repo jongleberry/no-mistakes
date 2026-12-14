@@ -8,6 +8,8 @@ pub(super) use bounds::TableTokenIndex;
 mod bounds;
 pub(crate) use bounds::TableTokenCursor;
 pub(crate) use bounds::{is_array_subquery, is_inventoried_builtin, is_sql_datetime_keyword};
+#[cfg(test)]
+pub(crate) use bounds::{AGGREGATES, DATETIME_KEYWORDS, LATER_SCALAR};
 mod conflict;
 mod dedupe;
 mod exists;

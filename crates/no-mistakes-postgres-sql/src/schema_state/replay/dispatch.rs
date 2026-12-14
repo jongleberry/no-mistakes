@@ -110,11 +110,13 @@ pub(super) fn apply_object_event(
             categories,
             reason,
             table_presence,
+            opaque_query,
         } => {
             if super::guards::skip_opaque_table_creation(
                 state,
                 table_presence,
                 event.search_path.as_ref(),
+                *opaque_query,
             ) {
                 return;
             }
@@ -127,10 +129,7 @@ pub(super) fn apply_object_event(
                 _ => {}
             }
             apply_table::invalidate_opaque_presence(state, table_presence, false);
-            if matches!(
-                table_presence,
-                crate::schema_state::OpaqueTablePresence::TempTable(_)
-            ) {
+            if matches!(table_presence, OpaqueTablePresence::TempTable(_)) {
                 if let Some(target) = target.as_ref() {
                     let temp = crate::schema_state::SqlQualifiedName {
                         schema: Some("pg_temp".to_string()),

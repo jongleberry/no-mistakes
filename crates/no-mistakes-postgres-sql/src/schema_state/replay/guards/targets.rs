@@ -60,24 +60,33 @@ pub(in crate::schema_state::replay) fn record_unresolved_index(
 }
 
 pub(in crate::schema_state::replay) fn skip_opaque_table_creation(
-    state: &SchemaState,
+    state: &mut SchemaState,
     presence: &crate::schema_state::OpaqueTablePresence,
     observed_path: Option<&crate::types::SqlCreationNamespace>,
+    opaque_query: bool,
 ) -> bool {
     use crate::{schema_state::OpaqueTablePresence, types::SqlCreationNamespace};
-    let OpaqueTablePresence::CreatedTable {
-        table,
-        if_not_exists: true,
-        ..
-    } = presence
-    else {
-        return false;
+    let (skipped, qualified_skip) = match presence {
+        OpaqueTablePresence::CreatedTable {
+            table,
+            if_not_exists: true,
+            ..
+        } => {
+            let schema = table.schema.as_deref().or_else(|| match observed_path {
+                Some(SqlCreationNamespace::Ordered(schemas)) => schemas.first().map(String::as_str),
+                Some(path) => path.schema(None),
+                None => state.search_path.first().map(String::as_str),
+            });
+            let schema =
+                schema.filter(|schema| !matches!(*schema, "$user" | "pg_catalog" | "pg_temp"));
+            let skipped = schema
+                .is_some_and(|schema| super::proven_occupied_name(state, schema, &table.name));
+            (skipped, skipped && table.schema.is_some())
+        }
+        _ => (false, false),
     };
-    let schema = table.schema.as_deref().or_else(|| match observed_path {
-        Some(SqlCreationNamespace::Ordered(schemas)) => schemas.first().map(String::as_str),
-        Some(path) => path.schema(None),
-        None => state.search_path.first().map(String::as_str),
-    });
-    let schema = schema.filter(|schema| !matches!(*schema, "$user" | "pg_catalog" | "pg_temp"));
-    schema.is_some_and(|schema| super::proven_occupied_name(state, schema, &table.name))
+    if opaque_query && !qualified_skip {
+        state.fresh_type_schemas.clear();
+    }
+    skipped
 }

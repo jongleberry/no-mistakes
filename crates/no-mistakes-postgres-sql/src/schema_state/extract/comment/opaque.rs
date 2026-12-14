@@ -60,6 +60,7 @@ pub(in crate::schema_state::extract) fn push_opaque(
             categories: SchemaCoverageCategory::ALL.to_vec(),
             reason: reason.to_string(),
             table_presence,
+            opaque_query: false,
         },
     ));
 }

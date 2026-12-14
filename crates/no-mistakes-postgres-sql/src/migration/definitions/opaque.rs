@@ -10,7 +10,7 @@ use std::ops::ControlFlow;
 
 /// Built-in functions outside the shared inventories that cannot change definitions,
 /// `search_path`, or temporary relations.
-const SESSION_NEUTRAL: &[&str] = &[
+pub(super) const SESSION_NEUTRAL: &[&str] = &[
     "currval",
     "current_setting",
     "first_value",
@@ -31,7 +31,7 @@ const SESSION_NEUTRAL: &[&str] = &[
 
 /// SQL conditional syntax forms represented as function AST nodes; quoting calls an ordinary
 /// function instead.
-const CONDITIONAL_FORMS: &[&str] = &["coalesce", "greatest", "least", "nullif"];
+pub(super) const CONDITIONAL_FORMS: &[&str] = &["coalesce", "greatest", "least", "nullif"];
 
 /// A query, DML statement, or `CREATE TABLE ... AS` that calls a function outside the
 /// built-in inventory, or `set_config` with a parameter name that is not a literal.
@@ -97,7 +97,7 @@ fn opaque_function(function: &Function) -> bool {
     opaque_call(&function.name, args)
 }
 
-pub(super) fn opaque_call(name: &ObjectName, args: Option<&[FunctionArg]>) -> bool {
+fn opaque_call(name: &ObjectName, args: Option<&[FunctionArg]>) -> bool {
     if is_named(name, "set_config") {
         return !args.is_some_and(literal_first_argument);
     }

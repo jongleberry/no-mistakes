@@ -161,6 +161,7 @@ pub enum SqlSchemaEventKind {
         categories: Vec<SchemaCoverageCategory>,
         reason: String,
         table_presence: OpaqueTablePresence,
+        opaque_query: bool,
     },
     ConditionalDropIndex {
         name: SqlQualifiedName,

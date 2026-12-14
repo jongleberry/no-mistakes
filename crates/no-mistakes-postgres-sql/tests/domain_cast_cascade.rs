@@ -172,3 +172,28 @@ fn check_calls_require_an_exact_builtin_and_safe_arguments() {
         );
     }
 }
+
+#[test]
+fn unsettled_conditional_ctas_preserves_type_inventory_opacity() {
+    let sql = include_str!(
+        "../../../fixtures/postgres/schema-state/edge-cases/domain_cast_unsettled_ctas.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    for (table, expected) in [
+        ("unsettled_qualified_skip_cast", Some("public.item_id")),
+        ("unsettled_unqualified_ctas_cast", None),
+        ("unsettled_temp_ctas_cast", None),
+        ("unsettled_new_ctas_cast", None),
+        ("unsettled_dynamic_ctas_cast", None),
+    ] {
+        let relation = state.relation("public", table).unwrap();
+        let check = relation.check_constraints.values().next().unwrap();
+        let report = serde_json::to_value(check).unwrap();
+        assert_eq!(
+            report["domain_casts"]["item_id"].as_str(),
+            expected,
+            "{table}: {report}"
+        );
+    }
+}

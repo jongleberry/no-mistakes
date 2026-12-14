@@ -150,12 +150,14 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                         continue;
                     }
                 }
+                let opaque_query = matches!(kind, Kind::CreateTable(create) if create.opaque_query);
                 let (target, categories, table_presence) = conditional_scope(kind);
                 event.kind = Kind::Opaque {
                     target: target.cloned(),
                     categories,
                     reason: "conditional schema statement may execute".to_string(),
                     table_presence,
+                    opaque_query,
                 };
             }
         }

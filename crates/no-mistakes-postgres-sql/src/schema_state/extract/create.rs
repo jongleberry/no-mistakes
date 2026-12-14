@@ -69,6 +69,7 @@ pub(super) fn record_create(
                     ],
                     reason: "unsupported table constraint is not statically modeled".to_string(),
                     table_presence: OpaqueTablePresence::None,
+                    opaque_query: false,
                 },
             ));
         }

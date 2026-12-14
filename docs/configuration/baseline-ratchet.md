@@ -7,4 +7,10 @@ allowance.
 JSON Lines storage keeps each entry together during merges. Competing
 changes to a count and its analysis scope surface as a conflict.
 
+An old SQL advisory can point to a builder after its callers have been fixed.
+Appending text to a parameter alone does not mean the helper executes SQL.
+The check preserves allowances when an excluded caller or a local rule can
+still account for the advisory. For example, explicit column checks can report
+on an unexecuted append.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/baseline-ratchet.md)

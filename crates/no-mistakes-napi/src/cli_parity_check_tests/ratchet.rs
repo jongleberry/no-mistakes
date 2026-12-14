@@ -11,6 +11,7 @@ fn check_legacy_ownerless_recovery_matches_standalone_and_batched_analyze_projec
     );
     for (dir, config, tsconfig, expected_stale) in [
         ("legacy-ownerless-fixed", None, None, 1),
+        ("legacy-builder", None, None, 1),
         (
             "forced-tsconfig-alias",
             Some("caller-excluded.yml"),

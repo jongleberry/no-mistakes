@@ -141,7 +141,14 @@ continuing to prune stale entries and reject new debt. If a pre-upgrade
 ownerless allowance on an imported helper already has all of its callers fixed
 before the first refresh (the helper itself executes no SQL and no uncovered
 file imports it), `check` reports the entry as stale and `--write-baseline`
-prunes it. Because older CLI and
+prunes it. An append to a builder parameter alone does not count as execution.
+The explicit columns rule can inspect such fragments directly, so its
+allowances remain protected. With a live connection, standalone shape checks
+can still identify stale entries when all enabled shapes are independent of
+the catalog. A mixed policy retains the allowance because the old fingerprint
+does not identify which shape produced it.
+
+Because older CLI and
 Node readers cannot match refreshed entries that use the newer fingerprints or
 carry executor-owner profiles, upgrade every reader sharing the baseline before
 committing a refresh, and restore the pre-refresh baseline if rolling back to an

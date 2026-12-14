@@ -41,6 +41,7 @@ export interface CheckBaselineReport {
   new: CheckBaselineSite[];
   baselined: CheckBaselineSite[];
   exempted: CheckBaselineSite[];
+  /** Includes old SQL helper allowances once coverage proves that their callers and local findings are gone. */
   stale: CheckBaselineEntry[];
   growth?: CheckBaselineGrowth[];
 }

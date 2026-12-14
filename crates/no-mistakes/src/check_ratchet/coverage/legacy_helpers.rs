@@ -7,7 +7,7 @@ use crate::codebase::{
     check_facts::CheckFactMap,
     dependencies::graph::{DepGraph, EdgeKind, NodeId},
     postgres::EmbeddedSqlOptions,
-    rules::postgres_sql_shape_policy,
+    rules::{postgres_explicit_columns, postgres_sql_shape_policy},
     ts_source::{relative_slash_path, SourceStore},
 };
 use crate::config::v2::NoMistakesConfig;
@@ -89,7 +89,7 @@ fn recover(
             {
                 continue;
             }
-            match inspect_prepared_helper(&helper, &options, facts) {
+            match inspect_prepared_helper(&helper, &options, facts, &rule) {
                 LocalSqlCapability::ExecutesSql => {}
                 LocalSqlCapability::StandaloneFragments
                     if rule == postgres_sql_shape_policy::RULE_ID =>
@@ -107,10 +107,10 @@ fn recover(
             }
         }
     }
-    if !shape_fragment_candidates.is_empty() && !live_catalog {
+    if !shape_fragment_candidates.is_empty() {
         let helpers: Vec<PathBuf> = shape_fragment_candidates.keys().cloned().collect();
         if let Some(local_fps) =
-            standalone::fingerprints(&scopes.root, config, &helpers, facts, sources)
+            standalone::fingerprints(&scopes.root, config, &helpers, facts, sources, live_catalog)
         {
             for (helper, fingerprints) in shape_fragment_candidates {
                 let local = local_fps.get(&helper);
@@ -163,6 +163,7 @@ fn inspect_prepared_helper(
     path: &Path,
     options: &[&EmbeddedSqlOptions],
     facts: &CheckFactMap,
+    rule: &str,
 ) -> LocalSqlCapability {
     let Some(file) = facts.ts.get(path) else {
         return LocalSqlCapability::ExecutesSql;
@@ -178,7 +179,9 @@ fn inspect_prepared_helper(
         if !embedded.calls.is_empty()
             || !embedded.unproven_member_queries.is_empty()
             || !embedded.runtime_loop_appends.is_empty()
-            || !embedded.param_append_fragments.is_empty()
+            // Explicit columns can report directly on unexecuted parameter appends.
+            || (rule == postgres_explicit_columns::RULE_ID
+                && !embedded.param_append_fragments.is_empty())
         {
             return LocalSqlCapability::ExecutesSql;
         }

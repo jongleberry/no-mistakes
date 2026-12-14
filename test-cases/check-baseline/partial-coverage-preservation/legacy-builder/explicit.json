@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-explicit-columns",
+      "file": "lib/helper.ts",
+      "fingerprint": "b15357f5e93794ddc5fc8bd11a3f7653",
+      "count": 1
+    }
+  ]
+}

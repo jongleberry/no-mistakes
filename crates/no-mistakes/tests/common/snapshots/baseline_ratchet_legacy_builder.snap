@@ -1,0 +1,61 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "explicit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": "explicit.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {},
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shape": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "advisory:postgres-sql-shape-policy": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 0,
+            "stale": 1
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": [
+          {
+            "count": 1,
+            "file": "lib/helper.ts",
+            "fingerprint": "b15357f5e93794ddc5fc8bd11a3f7653",
+            "kind": "advisory:postgres-sql-shape-policy"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

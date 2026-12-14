@@ -413,3 +413,67 @@ fn uncovered_barrel_reexport_and_computed_import_preserve_legacy_ownerless_allow
         assert_eq!(preserved["entries"][0]["file"], "lib/helper.ts", "{case}");
     }
 }
+
+#[test]
+fn legacy_ownerless_parameter_builder_prunes_but_executor_stays() {
+    for (replacement, stale) in [(None, true), (Some("executed.ts"), false)] {
+        let fixture = fixture("partial-coverage-preservation/legacy-builder");
+        let saved = super::super::saved_fixture::materialize_path(&fixture);
+        let root = saved.path();
+        if let Some(file) = replacement {
+            fs::copy(root.join(file), root.join("lib/helper.ts")).unwrap();
+        }
+        let (code, report) = check(root, &[]);
+        assert_eq!(code, i32::from(stale), "{report}");
+        assert_eq!(
+            report["baselineRatchet"]["stale"].as_array().unwrap().len(),
+            usize::from(stale)
+        );
+        let (code, refreshed) = check(root, &["--write-baseline"]);
+        assert_eq!(code, 0, "{refreshed}");
+        let saved: Value =
+            serde_json::from_slice(&fs::read(root.join(".no-mistakes-baseline.json")).unwrap())
+                .unwrap();
+        assert_eq!(saved["entries"].as_array().unwrap().is_empty(), stale);
+    }
+}
+
+#[test]
+fn legacy_ownerless_live_fragment_requires_catalog_independent_shapes() {
+    const ENV: &str = "NO_MISTAKES_TEST_POSTGRES_URL";
+    if std::env::var_os(ENV).is_none() {
+        return;
+    }
+    let fixture = fixture("partial-coverage-preservation/legacy-builder");
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    fs::copy(root.join("standalone.ts"), root.join("lib/helper.ts")).unwrap();
+    for (config, stale) in [(".no-mistakes.yml", true), ("catalog.yml", false)] {
+        let (code, report) = check(root, &["--config", config, "--connection-env", ENV]);
+        assert_eq!(code, i32::from(stale), "{report}");
+        assert_eq!(
+            report["baselineRatchet"]["stale"].as_array().unwrap().len(),
+            usize::from(stale)
+        );
+    }
+}
+
+#[test]
+fn legacy_ownerless_builder_check_json_snapshot() {
+    let root = fixture("partial-coverage-preservation/legacy-builder");
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "baseline_ratchet_legacy_builder",
+        &[
+            ("shape", root.clone(), root.join(".no-mistakes.yml")),
+            ("explicit", root.clone(), root.join("explicit.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["shape"]["exitCode"], 1);
+    assert_eq!(reports["explicit"]["exitCode"], 0);
+    assert_eq!(
+        reports["explicit"]["report"]["baselineRatchet"]["stale"],
+        json!([])
+    );
+}

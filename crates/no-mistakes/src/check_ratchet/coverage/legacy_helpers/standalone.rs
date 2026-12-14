@@ -61,11 +61,22 @@ pub(super) fn fingerprints(
     helpers: &[PathBuf],
     facts: &CheckFactMap,
     sources: &SourceStore,
+    live_catalog: bool,
 ) -> Option<BTreeMap<PathBuf, BTreeSet<String>>> {
     if helpers.is_empty() {
         return Some(BTreeMap::new());
     }
     let standalone_config = standalone_shape_config(root, config, helpers)?;
+    // Ownerless fingerprints cannot identify the originating shape. A mixed
+    // policy must keep its entries if any application needs live evidence.
+    if live_catalog
+        && standalone_config
+            .rules
+            .iter()
+            .any(|rule| postgres_sql_shape_policy::requires_schema_catalog(rule).unwrap_or(true))
+    {
+        return None;
+    }
     let standalone_facts = facts
         .with_fresh_sql_verdicts()
         .with_fresh_baseline_evidence();

@@ -1,0 +1,13 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    severity: advisory
+    options:
+      include: ['src/*.ts']
+      importSpecifier: '@example/executor'
+      executorNames: [execute]
+      trustedSqlTags:
+        - module: sql-template-strings
+          name: default
+      bannedShapes: [literal-limit, vacuous-not-null-or]

@@ -16,7 +16,9 @@ A configured `.jsonl` path selects version 2 JSON Lines for writes. Both check
 entrypoints also accept a moved version 1 document there until refresh.
 Other paths retain version 1 JSON. See [migration](configuration/baseline-ratchet.md#storage-and-migration).
 A stale `CheckBaselineEntry` can carry opaque `analysisProfiles` identifiers
-from the baseline file.
+from the baseline file. SQL builder allowances without an executor profile
+can become stale once all callers are fixed, including during live checks of
+catalog-independent SQL shapes.
 For CI gating in Node, check the lengths of `new` and `stale` alongside the
 other failing check channels.
 

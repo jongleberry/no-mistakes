@@ -125,5 +125,5 @@ pub(super) fn path_str_names_fixture(value: &str, fixture_dirs: &[&str]) -> bool
 }
 
 pub(super) fn is_non_live_root_literal(value: &str, fixture_dirs: &[&str]) -> bool {
-    std::path::Path::new(value).is_absolute() || path_str_names_fixture(value, fixture_dirs)
+    std::path::Path::new(value).has_root() || path_str_names_fixture(value, fixture_dirs)
 }

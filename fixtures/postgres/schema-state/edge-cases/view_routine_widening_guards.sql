@@ -28,3 +28,18 @@ SELECT count(*) FILTER (WHERE public.matches('job'::name, 1)) AS total;
 
 CREATE MATERIALIZED VIEW public.internal_char_widened AS
 SELECT count(*) FILTER (WHERE public.char_match('x'::pg_catalog."char")) AS total;
+
+CREATE TABLE public.jobs (id integer);
+CREATE FUNCTION public.jobs(bigint) RETURNS boolean
+    LANGUAGE sql IMMUTABLE AS $$ SELECT $1 > 0 $$;
+
+CREATE SEQUENCE public.job_seq;
+CREATE FUNCTION public.job_seq(bigint) RETURNS boolean
+    LANGUAGE sql IMMUTABLE AS $$ SELECT $1 > 0 $$;
+
+CREATE MATERIALIZED VIEW public.jobs_view AS
+SELECT count(*) FILTER (WHERE public.jobs(1)) AS total
+FROM public.jobs;
+
+CREATE MATERIALIZED VIEW public.job_seq_view AS
+SELECT count(*) FILTER (WHERE public.job_seq(1)) AS total;

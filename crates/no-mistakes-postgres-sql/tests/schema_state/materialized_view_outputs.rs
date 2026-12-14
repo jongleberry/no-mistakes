@@ -313,7 +313,12 @@ fn materialized_view_widening_guards_domain_variadic_name_and_char() {
         assert!(!meta.has_proven_definition(), "{view}");
         assert!(!relation.coverage.columns.is_proven(), "{view}");
     }
-    for view in ["name_implicit_text", "internal_char_widened"] {
+    for view in [
+        "name_implicit_text",
+        "internal_char_widened",
+        "jobs_view",
+        "job_seq_view",
+    ] {
         let relation = state.relation("public", view).unwrap();
         let meta = relation.view.as_ref().unwrap();
         assert!(

@@ -172,10 +172,7 @@ fn has_same_named_type(state: &SchemaState, schema: &str, name: &str) -> bool {
     let key = (schema.to_owned(), name.to_owned());
     state.domains.contains_key(&key)
         || state.enums.contains_key(&key)
-        || state.relations.contains_key(&key)
-        || state.possible_tables.contains_key(&key)
         || state.uncertain_domains.contains(&key)
-        || state.sequences.contains_key(&key)
         || state
             .opaque_statements
             .iter()

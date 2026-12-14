@@ -60,9 +60,15 @@ fn host_reads_and_require_resolution_preserve_env_proofs_but_escapes_poison_them
 #[test]
 fn owned_helpers_need_every_return_to_stay_below_the_owned_directory() {
     let read = fixture("3304-prov-owned-returns.mjs");
-    for case in ["both", "loop"] {
+    for case in ["both", "loop", "expression"] {
         let origin = read.origin(case);
-        assert_eq!(origin.anchor, PathAnchor::Temp, "{case}: {origin:?}");
+        let [left, right] = origin.atoms() else {
+            panic!("{case} must preserve both allocations: {origin:?}");
+        };
+        assert_eq!(left.temp_sites.len(), 2);
+        assert_eq!(right.temp_sites.len(), 2);
+        assert_ne!(left.temp_sites[0], right.temp_sites[0]);
+        assert_eq!(left.temp_sites[1], right.temp_sites[1]);
         assert!(
             origin
                 .atoms()
@@ -72,7 +78,7 @@ fn owned_helpers_need_every_return_to_stay_below_the_owned_directory() {
             "{case}: {origin:?}"
         );
     }
-    for case in ["parent", "incomplete", "unsupported", "expression"] {
+    for case in ["parent", "incomplete", "unsupported"] {
         let origin = read.origin(case);
         assert_eq!(origin.anchor, PathAnchor::Unknown, "{case}: {origin:?}");
     }

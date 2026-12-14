@@ -1,3 +1,15 @@
+fn erased_type_import(file_facts: &crate::codebase::ts_source::facts::TsFileFacts, local: &str) -> bool {
+    let Some(module) = file_facts.module_bindings.as_deref() else {
+        return false;
+    };
+    module.bindings.iter().any(|binding| {
+        binding.imported
+            && binding.name == local
+            && binding.references.iter().any(|reference| reference.type_only)
+            && !binding.references.iter().any(|reference| reference.runtime)
+    })
+}
+
 fn collect_symbol_import_selectors_file(
     inputs: ExportEdgeInputs<'_>,
     file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
@@ -50,7 +62,8 @@ fn collect_symbol_import_selectors_file(
         *referenced.entry(root).or_insert(0usize) += 1;
     }
     for import in &inputs.symbols.imports {
-        let load = selector_load_kind(import.is_type_only);
+        let type_only = import.is_type_only || erased_type_import(file_facts, &import.local);
+        let load = selector_load_kind(type_only);
         let Some(target) = selector_target(&inputs, &import.source, load) else {
             selector_unknown(
                 &inputs,
@@ -109,7 +122,7 @@ fn collect_symbol_import_selectors_file(
             referenced.get(import.local.as_str()).copied().unwrap_or(0) > *aliases
         }) {
             let symbol = NodeId::symbol_in(inputs.interner, &target, &import.imported);
-            if !exported.contains(&symbol, import.is_type_only) {
+            if !exported.contains(&symbol, type_only) {
                 selector_unknown_symbol(
                     &inputs,
                     &target,
@@ -126,7 +139,7 @@ fn collect_symbol_import_selectors_file(
             edges.push((
                 NodeId::file_in(inputs.interner, inputs.path),
                 symbol,
-                if import.is_type_only {
+                if type_only {
                     EdgeKind::SymbolTypeImport
                 } else {
                     EdgeKind::SymbolImport

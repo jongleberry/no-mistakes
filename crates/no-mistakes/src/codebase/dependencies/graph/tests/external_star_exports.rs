@@ -161,6 +161,25 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
             "{consumer}: {consumer_edges:#?}"
         );
     }
+    let erased_edges = graph
+        .dependencies_of_node(&NodeId::file(
+            dir.path().join("src/plain-type-erased-consumer.mts"),
+        ))
+        .unwrap();
+    assert!(
+        !erased_edges.iter().any(|(target, kind)| {
+            *kind == EdgeKind::SymbolImportUnknown
+                && matches!(target, NodeId::Module(name) if name.ends_with("plain-type-named.mts#Options"))
+        }),
+        "{erased_edges:#?}"
+    );
+    let erased_type = NodeId::symbol(dir.path().join("src/plain-type-named.mts"), "Options");
+    assert!(erased_edges
+        .iter()
+        .any(|(target, kind)| target == &erased_type && *kind == EdgeKind::SymbolTypeImport));
+    assert!(!erased_edges
+        .iter()
+        .any(|(target, kind)| target == &erased_type && *kind == EdgeKind::SymbolImport));
     let relay_edges = graph
         .dependencies_of_node(&NodeId::file(dir.path().join("src/plain-type-relay.mts")))
         .unwrap();

@@ -91,13 +91,6 @@ fn project_options_inner(
         object_seen: &mut object_seen,
         reassigned,
     };
-    if object
-        .properties
-        .iter()
-        .any(|p| matches!(p, oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_)))
-    {
-        crate::playwright::playwright_config::exclude_written(program, &mut ctx.bindings);
-    }
     root_spreads::root_project_options(object, &mut ctx)
 }
 

@@ -47,12 +47,6 @@ pub(in crate::integration_tests::test_config::playwright) fn resolve(
         specific
     };
     options.retain(|option| matches!(option.list_entry, Entry::Project));
-    if let Some(error) = options
-        .iter_mut()
-        .find_map(|option| option.directory_error.take())
-    {
-        anyhow::bail!(error);
-    }
     Ok((options, unresolved))
 }
 

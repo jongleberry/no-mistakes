@@ -8,7 +8,6 @@ use std::collections::{btree_map::Entry, BTreeSet};
 use std::sync::Arc;
 
 mod changes;
-mod moves;
 use changes::MigrationChanges;
 
 pub(crate) fn before_migrations<'a>(
@@ -82,7 +81,6 @@ pub(crate) fn before_migrations<'a>(
             creation_uncertain: false,
         });
     }
-    moves::rewind(&mut tables, schema);
     let changes = MigrationChanges::collect(schema, namespace.as_deref(), &tables);
     let distinct_keys: BTreeSet<String> = tables
         .keys()
@@ -100,6 +98,7 @@ pub(crate) fn before_migrations<'a>(
     tables.retain(|key, table| {
         changes.restore_baseline(key, table, !ambiguous.contains(relation_suffix_key(key)))
     });
+    changes.rewind_moves(&mut tables);
     let baseline_tables: BTreeSet<String> = tables
         .keys()
         .filter(|k| !k.starts_with("pg_temp.") && !changes.has_guarded_create(k))

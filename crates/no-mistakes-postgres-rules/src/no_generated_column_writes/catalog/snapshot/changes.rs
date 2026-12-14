@@ -3,6 +3,7 @@ use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod moves;
 mod table;
 mod targets;
 use table::TableChanges;
@@ -11,6 +12,7 @@ use targets::{creation_key, permanent_target};
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
     exact: BTreeMap<String, TableChanges<'a>>,
+    moves: Vec<(String, String)>,
     guarded_creates: BTreeSet<String>,
 }
 
@@ -43,6 +45,10 @@ impl<'a> MigrationChanges<'a> {
             let scope = event
                 .search_path()
                 .or_else(|| file.search_path_before(event.position()));
+            if let SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } = event {
+                changes.record_move(relation_key, schema, *if_exists, scope, namespace);
+                continue;
+            }
             if let Some(key) = permanent_target(
                 event,
                 scope,

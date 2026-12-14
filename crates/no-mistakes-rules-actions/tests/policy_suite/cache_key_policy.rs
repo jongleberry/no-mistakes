@@ -1,20 +1,94 @@
-use super::super::tests::{assert_needles, assert_silent, config, fixture, rows, source};
-use super::{diagnostics_with_files_and_sources, rules};
-use crate::codebase::ts_source::discover_files;
+use crate::common::{
+    load_rule_config, rel_slash, rule_dir, rule_fixture_root, sort_findings, suppress_findings,
+    walk_files,
+};
+use crate::gha_kind;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_actions::cache_key_policy::{
+    evaluate, local_action_dir, options::Options, RULE_ID,
+};
+use std::path::{Path, PathBuf};
 
-fn discovered_rows(root: &str, name: &str) -> Vec<no_mistakes_rule_kernel::finding::RuleFinding> {
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture(root));
-    let cfg = config(name);
-    let files = discover_files(&root, &cfg.filesystem.skip_directories);
-    let sources = rules::source_store_for_files(&files);
-    diagnostics_with_files_and_sources(&root, &cfg, &files, &sources, false)
-        .unwrap()
-        .findings
+fn fixture(name: &str) -> PathBuf {
+    rule_fixture_root(RULE_ID).join(name)
+}
+
+fn source(root: &str, relative: &str) -> String {
+    std::fs::read_to_string(fixture(root).join(relative)).unwrap()
+}
+
+fn read_local_action(root: &Path, uses: &str) -> Option<String> {
+    let rel = local_action_dir(uses)?;
+    let action_dir = root.join(rel);
+    for name in ["action.yml", "action.yaml"] {
+        if let Ok(text) = std::fs::read_to_string(action_dir.join(name)) {
+            return Some(text);
+        }
+    }
+    None
+}
+
+fn rows(root_name: &str, config_name: &str) -> Vec<RuleFinding> {
+    let root = fixture(root_name);
+    let config_path = rule_dir(RULE_ID).join(format!("configs/{config_name}.yml"));
+    let (opts, message, policy): (Options, _, _) = load_rule_config(&config_path, RULE_ID);
+    let message = message
+        .as_deref()
+        .map(str::trim)
+        .filter(|msg| !msg.is_empty());
+    let mut findings = Vec::new();
+    for path in walk_files(&root) {
+        let rel = rel_slash(&root, &path);
+        let Some(action) = gha_kind(&rel) else {
+            continue;
+        };
+        let text = std::fs::read_to_string(&path).unwrap();
+        let batch = evaluate(&rel, &text, action, &opts, message, policy, &|uses| {
+            read_local_action(&root, uses)
+        });
+        findings.extend(batch.findings);
+    }
+    suppress_findings(&root, &mut findings);
+    sort_findings(&mut findings);
+    findings
+}
+
+fn match_file(file: &str, suffix: &str) -> bool {
+    if suffix.contains('/') {
+        file.ends_with(suffix)
+    } else {
+        file.rsplit('/').next() == Some(suffix)
+    }
+}
+
+fn file_rows<'a>(findings: &'a [RuleFinding], suffix: &str) -> Vec<&'a RuleFinding> {
+    findings
+        .iter()
+        .filter(|finding| match_file(&finding.file, suffix))
+        .collect()
+}
+
+fn assert_needles(findings: &[RuleFinding], suffix: &str, needles: &[&str]) {
+    let matched = file_rows(findings, suffix);
+    assert_eq!(matched.len(), needles.len(), "{suffix}: {matched:?}");
+    for needle in needles {
+        assert!(
+            matched
+                .iter()
+                .any(|finding| finding.message.contains(needle)),
+            "{suffix} missing {needle}: {matched:?}"
+        );
+    }
+}
+
+fn assert_silent(findings: &[RuleFinding], suffix: &str) {
+    let matched = file_rows(findings, suffix);
+    assert!(matched.is_empty(), "{suffix}: {matched:?}");
 }
 
 #[test]
 fn policy_fixture_reports_only_the_configured_cache_gaps() {
-    let findings = discovered_rows("policy", "policy");
+    let findings = rows("policy", "policy");
     let platform = "missing platform fragments";
     let digest = "does not prove a digest of `widgets.lock`";
     let restore = "sets restore-keys";
@@ -135,7 +209,7 @@ fn policy_fixture_reports_only_the_configured_cache_gaps() {
     assert_eq!(findings.len(), 60, "{findings:?}");
 }
 
-fn assert_scanned_fixtures(findings: &[no_mistakes_rule_kernel::finding::RuleFinding]) {
+fn assert_scanned_fixtures(findings: &[RuleFinding]) {
     for (suffix, relative) in [
         ("printf-output.yml", ".github/workflows/printf-output.yml"),
         ("heredoc-output.yml", ".github/workflows/heredoc-output.yml"),
@@ -168,10 +242,7 @@ fn assert_scanned_fixtures(findings: &[no_mistakes_rule_kernel::finding::RuleFin
         ),
     ] {
         assert_silent(findings, suffix);
-        assert!(
-            rules::github_actions_workflow_files::gha_kind(relative).is_some(),
-            "{relative}"
-        );
+        assert!(gha_kind(relative).is_some(), "{relative}");
     }
 }
 
@@ -257,4 +328,71 @@ fn group_redirect_fixtures_match_the_suffix() {
             &["does not prove a digest of `widgets.lock`"],
         );
     }
+}
+
+#[test]
+fn hash_files_is_opt_in_and_restore_keys_can_be_allowed() {
+    let denied = rows("hash-off", "hash-off");
+    assert_needles(&denied, "hash-files.yml", &["allowHashFiles is false"]);
+    assert_silent(&denied, "output.yml");
+    assert!(rows("restore-ok", "restore-ok").is_empty());
+}
+
+#[test]
+fn forbidden_paths_reports_workflows_and_composite_actions_and_respects_messages() {
+    let default_findings = rows("forbidden-paths", "forbidden-paths");
+    assert_eq!(default_findings.len(), 8, "{default_findings:?}");
+    assert_needles(
+        &default_findings,
+        "cache.yml",
+        &[
+            "Caching `~/.local/share/example-store` is forbidden",
+            "Caching `~/.local/share/example-store` is forbidden",
+            "Caching `.cache/example-store` is forbidden",
+            "Caching `~/.local/share/example-store` is forbidden",
+        ],
+    );
+    assert_needles(
+        &default_findings,
+        "/store-cache/action.yml",
+        &["Caching `~/.local/share/example-store` is forbidden"],
+    );
+    for file in [
+        "unaligned-forbidden.yml",
+        "aliased-path.yml",
+        "aliased-store-cache/action.yml",
+    ] {
+        assert_needles(&default_findings, file, &["could not be aligned"]);
+    }
+    assert_silent(&default_findings, "aliased-other-path.yml");
+    assert_silent(&default_findings, "node-store/action.yml");
+
+    let custom_findings = rows("forbidden-paths", "forbidden-paths-custom-message");
+    assert_eq!(custom_findings.len(), 8, "{custom_findings:?}");
+    assert_eq!(
+        custom_findings
+            .iter()
+            .filter(|finding| {
+                finding.message == "Do not cache the example store; delete this cache step."
+            })
+            .count(),
+        5,
+        "{custom_findings:?}"
+    );
+
+    let rule_msg_findings = rows("forbidden-paths", "forbidden-paths-rule-message");
+    assert_eq!(rule_msg_findings.len(), 8, "{rule_msg_findings:?}");
+    assert_eq!(
+        rule_msg_findings
+            .iter()
+            .filter(|finding| {
+                finding.message == "Store caching is disabled in this repository; delete this step."
+            })
+            .count(),
+        5,
+        "{rule_msg_findings:?}"
+    );
+
+    let unset_findings = rows("forbidden-paths", "policy");
+    assert!(unset_findings.is_empty(), "{unset_findings:?}");
 }

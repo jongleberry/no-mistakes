@@ -283,11 +283,14 @@ standalone macOS runner still exercises its private CLI build.
 
 Changes under `crates/no-mistakes-rules-actions/` select
 `cargo test --locked -p no-mistakes-rules-actions` and
-`node --test crates/no-mistakes/tests/actions-rules-contract.cjs`.
-CI runs the contract against the Linux CLI and addon it already built. PRs
-whose Rust inputs belong only to this crate use its focused suite. Workspace
-coverage and Linux Rust tests still run on the PR; macOS and Windows native jobs
-skip on `pull_request` unless a native input changes.
+`cargo test --locked -p no-mistakes --test suite_contracts actions_rules_contract::`.
+Edits to `crates/no-mistakes/tests/actions-rules-contract.cjs` or saved
+`contract-output.snap` files select
+`node --test crates/no-mistakes/tests/actions-rules-contract.cjs`, and CI also
+runs that CLI/N-API parity contract against the Linux runtime artifacts it
+already built. PRs whose Rust inputs belong only to this crate use its focused
+suite. Workspace coverage and Linux Rust tests still run on the PR; macOS and
+Windows native jobs skip on `pull_request` unless a native input changes.
 
 Changes under `crates/no-mistakes-lockfile/` select the crate's own tests and
 one CLI and N-API contract test. Run the parser and diff suite with

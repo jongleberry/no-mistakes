@@ -131,3 +131,17 @@ fn merge_key_paths_report_unanalyzable() {
     );
     assert_eq!(found.iter().map(|f| f.line).collect::<Vec<_>>(), [3, 5, 9]);
 }
+
+#[test]
+fn opaque_shell_scripts_report_unanalyzable() {
+    let root = rule_root().join("fixture/opaque-shell-script");
+    let found = findings(&root, ".github/workflows/check.yml");
+    assert_eq!(
+        found
+            .iter()
+            .map(|f| (f.line, f.target.as_deref()))
+            .collect::<Vec<_>>(),
+        [(7, Some("unanalyzable"))],
+        "{found:?}"
+    );
+}

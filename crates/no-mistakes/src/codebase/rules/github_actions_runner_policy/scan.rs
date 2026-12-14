@@ -58,47 +58,6 @@ pub(super) fn scan_workflow_with_message(
     policy: Unanalyzable,
     message_override: Option<&str>,
 ) -> WorkflowScan {
-    scan_workflow_with_budget_and_message(
-        root,
-        path,
-        rel,
-        sources,
-        opts,
-        policy,
-        (RestrictedActionBudget::default(), message_override),
-    )
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-pub(super) fn scan_workflow_with_budget(
-    root: &Path,
-    path: &Path,
-    rel: &str,
-    sources: &SourceStore,
-    opts: &CompiledOptions,
-    policy: Unanalyzable,
-    restricted_action_budget: RestrictedActionBudget,
-) -> WorkflowScan {
-    scan_workflow_with_budget_and_message(
-        root,
-        path,
-        rel,
-        sources,
-        opts,
-        policy,
-        (restricted_action_budget, None),
-    )
-}
-
-fn scan_workflow_with_budget_and_message(
-    root: &Path,
-    path: &Path,
-    rel: &str,
-    sources: &SourceStore,
-    opts: &CompiledOptions,
-    policy: Unanalyzable,
-    (restricted_action_budget, message_override): (RestrictedActionBudget, Option<&str>),
-) -> WorkflowScan {
     let loaded = workflow_yaml::load(root, path, sources);
     let suppress =
         |item: &RuleFinding, advisory: bool| classify_suppression(root, sources, item, advisory);
@@ -107,7 +66,7 @@ fn scan_workflow_with_budget_and_message(
         loaded.as_deref().map_err(|err| err.as_ref()),
         opts,
         policy,
-        restricted_action_budget,
+        RestrictedActionBudget::default(),
         message_override,
         Some(&suppress),
     )

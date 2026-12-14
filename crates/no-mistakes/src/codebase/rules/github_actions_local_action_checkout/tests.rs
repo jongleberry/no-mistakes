@@ -91,26 +91,6 @@ fn missing_source_obeys_unanalyzable_policy() {
 }
 
 #[test]
-fn reserved_diagnostic_job_name_still_produces_definite_findings() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/github-actions-local-action-checkout/fixture/named-job"),
-    );
-    let mut config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(include_str!("../../../../../../test-cases/rules/github-actions-local-action-checkout/fixture/named-job/.no-mistakes.yml")).unwrap();
-    let files = vec![root.join(".github/workflows/named.yml")];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
-    for policy in ["report", "advise", "ignore"] {
-        config.rules[0].options = serde_yaml::from_str(&format!("unanalyzable: {policy}")).unwrap();
-        let output =
-            super::diagnostics_with_files_and_sources(&root, &config, &files, &sources, false)
-                .unwrap();
-        assert_eq!(output.findings.len(), 1);
-        assert_eq!(output.findings[0].target.as_deref(), Some("unanalyzable#1"));
-        assert!(output.advisories.is_empty());
-    }
-}
-
-#[test]
 fn nonworkflow_sources_are_ignored_and_invalid_policy_is_rejected() {
     let (root, mut config, _) = diagnostics_fixture();
     let files = vec![root.join(".no-mistakes.yml")];

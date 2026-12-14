@@ -39,6 +39,7 @@ checks:
         - "test-cases/rules/github-actions-action-input-policy/**"
         - "test-cases/rules/github-actions-checkout-credentials/**"
         - "test-cases/rules/github-actions-composite-step-schema/**"
+        - "test-cases/rules/github-actions-consistent-action-pins/**"
         - "test-cases/rules/github-actions-action-timeout-pair/**"
         - "test-cases/rules/github-actions-cache-key-policy/**"
         - "test-cases/rules/github-actions-cache-setup-policy/**"
@@ -58,52 +59,34 @@ checks:
         - "test-cases/rules/github-actions-run-command-policy/**"
         - "test-cases/rules/github-actions-runner-policy/**"
         - "test-cases/rules/github-actions-script-expressions/**"
+        - "test-cases/rules/github-actions-secret-allowlist/**"
         - "test-cases/rules/github-actions-step-timeouts/**"
         - "test-cases/rules/github-actions-test-timeout-literals/**"
         - "test-cases/rules/github-actions-vitest-project-selection/**"
         - "test-cases/rules/github-actions-workflow-script-paths/**"
         - "test-cases/rules/shell-compatibility/**"
         - "fixtures/shell-compatibility/**"
-        - crates/no-mistakes/tests/actions-rules-contract.cjs
-        - crates/no-mistakes/tests/common/native-artifacts.cjs
+      exclude:
+        - "test-cases/rules/github-actions-*/contract-output.snap"
+        - "test-cases/rules/shell-compatibility/contract-output.snap"
       command: [cargo, test, --locked, -p, no-mistakes-rules-actions]
       fileArgs: none
     - name: rust-actions-rules-contract
       include:
         - "crates/no-mistakes-rules-actions/**"
-        - "test-cases/rules/github-actions-action-input-policy/**"
-        - "test-cases/rules/github-actions-checkout-credentials/**"
-        - "test-cases/rules/github-actions-composite-step-schema/**"
-        - "test-cases/rules/github-actions-action-timeout-pair/**"
-        - "test-cases/rules/github-actions-cache-key-policy/**"
-        - "test-cases/rules/github-actions-cache-setup-policy/**"
-        - "test-cases/rules/github-actions-docker-host-ports/**"
-        - "test-cases/rules/github-actions-download-integrity/**"
-        - "test-cases/rules/github-actions-env-policy/**"
-        - "test-cases/rules/github-actions-job-permissions/**"
-        - "test-cases/rules/github-actions-job-timeouts/**"
-        - "test-cases/rules/github-actions-local-action-checkout/**"
-        - "test-cases/rules/github-actions-max-inline-script-lines/**"
-        - "test-cases/rules/github-actions-no-insta-snapshot-updates/**"
-        - "test-cases/rules/github-actions-no-poll-wait-job/**"
-        - "test-cases/rules/github-actions-no-required-pr-path-filters/**"
-        - "test-cases/rules/github-actions-pinned-hash/**"
-        - "test-cases/rules/github-actions-pr-diff-range/**"
-        - "test-cases/rules/github-actions-reusable-workflow-permissions/**"
-        - "test-cases/rules/github-actions-run-command-policy/**"
-        - "test-cases/rules/github-actions-runner-policy/**"
-        - "test-cases/rules/github-actions-script-expressions/**"
-        - "test-cases/rules/github-actions-step-timeouts/**"
-        - "test-cases/rules/github-actions-test-timeout-literals/**"
-        - "test-cases/rules/github-actions-vitest-project-selection/**"
-        - "test-cases/rules/github-actions-workflow-script-paths/**"
-        - "test-cases/rules/shell-compatibility/**"
-        - "fixtures/shell-compatibility/**"
-        - crates/no-mistakes/tests/actions-rules-contract.cjs
-        - crates/no-mistakes/tests/common/native-artifacts.cjs
+        - crates/no-mistakes/tests/actions_rules_contract.rs
+        - "test-cases/rules/github-actions-consistent-action-pins/fixture/fail/**"
+        - "test-cases/rules/github-actions-job-permissions/fixture/fail/**"
+        - test-cases/rules/github-actions-job-permissions/configs/default.yml
+        - "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/**"
+        - test-cases/rules/github-actions-no-poll-wait-job/configs/report.yml
+        - "test-cases/rules/github-actions-runner-policy/fixture/matrix-scalars/**"
+        - test-cases/rules/github-actions-runner-policy/configs/matrix-scalars.yml
+        - "test-cases/rules/github-actions-secret-allowlist/fixture/fail/**"
         - "crates/no-mistakes/src/codebase/rules/github_actions_action_input_policy{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_checkout_credentials{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_composite_step_schema{.rs,/**}"
+        - "crates/no-mistakes/src/codebase/rules/github_actions_consistent_action_pins{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_action_timeout_pair{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_cache_key_policy{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_cache_setup_policy{.rs,/**}"
@@ -125,11 +108,20 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/github_actions_runner_policy{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_workflow_files/reusable_reference.rs"
         - "crates/no-mistakes/src/codebase/rules/github_actions_script_expressions{.rs,/**}"
+        - "crates/no-mistakes/src/codebase/rules/github_actions_secret_allowlist{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_test_timeout_literals{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_vitest_project_selection{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_workflow_script_paths{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/shell_compatibility{.rs,/**}"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "actions_rules_contract::"]
+      fileArgs: none
+    - name: rust-actions-rules-native-contract
+      include:
+        - crates/no-mistakes/tests/actions-rules-contract.cjs
+        - crates/no-mistakes/tests/common/native-artifacts.cjs
+        - "test-cases/rules/github-actions-*/contract-output.snap"
+        - test-cases/rules/shell-compatibility/contract-output.snap
       command: [node, --test, crates/no-mistakes/tests/actions-rules-contract.cjs]
       fileArgs: none
     - name: rust-invocation-validation
@@ -714,6 +706,7 @@ checks:
         - "crates/no-mistakes/tests/**/*.rs"
         - crates/no-mistakes/Cargo.toml
       exclude:
+        - crates/no-mistakes/tests/actions_rules_contract.rs
         - crates/no-mistakes/tests/impacted_checks_contract.rs
         - crates/no-mistakes/tests/invocation_contract.rs
         - crates/no-mistakes/tests/postgres_engine_contract.rs

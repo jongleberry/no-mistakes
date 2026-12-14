@@ -1,5 +1,7 @@
 //! Contracts integration tests, linked in one harness.
 
+#[path = "actions_rules_contract.rs"]
+mod actions_rules_contract;
 #[path = "support/architecture_validation.rs"]
 mod architecture_validation;
 #[path = "common/check_json_snapshot.rs"]

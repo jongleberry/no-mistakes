@@ -105,3 +105,19 @@ fn sparse_exclusions_do_not_prove_checkout_or_erase_prior_readiness() {
     );
     assert!(output.advisories.is_empty());
 }
+
+#[test]
+fn reserved_diagnostic_job_name_still_produces_definite_findings() {
+    let source = include_str!("../../../../test-cases/rules/github-actions-local-action-checkout/fixture/named-job/.github/workflows/named.yml");
+    let value = serde_yaml::from_str(source).unwrap();
+    for policy in [
+        Unanalyzable::Report,
+        Unanalyzable::Advise,
+        Unanalyzable::Ignore,
+    ] {
+        let output = check_source(".github/workflows/named.yml", source, &value, policy);
+        assert_eq!(output.findings.len(), 1);
+        assert_eq!(output.findings[0].target.as_deref(), Some("unanalyzable#1"));
+        assert!(output.advisories.is_empty());
+    }
+}

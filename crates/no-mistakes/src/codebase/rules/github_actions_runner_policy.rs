@@ -171,22 +171,4 @@ pub fn guard_selected_workflows(
 mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod mixed_array_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod native_path_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod matrix_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod matrix_dynamic_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod budget_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod policy_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod policy_unicode_tests;

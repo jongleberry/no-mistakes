@@ -1,36 +1,8 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-
-fn fixture(name: &str, config: &str) -> Result<Vec<RuleFinding>, anyhow::Error> {
-    let base = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/github-actions-no-poll-wait-job");
-    let root = crate::codebase::ts_resolver::normalize_path(&base.join("fixture").join(name));
-    let config =
-        serde_yaml::from_str(&std::fs::read_to_string(base.join("configs").join(config)).unwrap())
-            .unwrap();
-    let names: &[&str] = match name {
-        "report" => &[
-            ".github/actions/wait/action.yml",
-            ".github/workflows/wait.yml",
-        ],
-        "pass" => &[".github/workflows/pass.yml"],
-        _ => &[".github/workflows/retry.yml"],
-    };
-    let files: Vec<_> = names.iter().map(|file| root.join(file)).collect();
-    super::check_with_files(&root, &config, &files)
-}
-
-#[test]
-fn saved_fixtures_report_only_configured_waiting_loops() {
-    assert_eq!(fixture("report", "report.yml").unwrap().len(), 4);
-    assert!(fixture("pass", "report.yml").unwrap().is_empty());
-    assert!(fixture("report", "unconfigured.yml").unwrap().is_empty());
-    assert_eq!(fixture("bounded", "report.yml").unwrap().len(), 1);
-    assert!(fixture("bounded", "bounded.yml").unwrap().is_empty());
-}
+use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 
 #[test]
 fn blank_poll_commands_are_configuration_errors() {
-    let mut config = crate::config::v2::NoMistakesConfig::default();
+    let mut config = NoMistakesConfig::default();
     config.rules.push(crate::config::v2::schema::RuleDef {
         rule: super::RULE_ID.to_string(),
         scope: Some(crate::config::v2::schema::RuleScope::Repository),
@@ -43,8 +15,6 @@ fn blank_poll_commands_are_configuration_errors() {
 
 #[test]
 fn empty_poll_commands_still_diagnose_invalid_selected_yaml() {
-    use crate::config::v2::{NoMistakesConfig, Unanalyzable};
-
     let root = crate::codebase::ts_resolver::normalize_path(
         &crate::test_support::rule_fixture_root("github-actions-invalid-yaml"),
     );

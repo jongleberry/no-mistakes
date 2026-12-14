@@ -105,6 +105,3 @@ fn read_local_action(root: &Path, sources: &SourceStore, uses: &str) -> Option<S
     }
     None
 }
-
-#[cfg(test)]
-mod tests;

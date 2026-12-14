@@ -2,7 +2,6 @@ use super::{check, check_with_files, diagnostics_with_files_and_sources, RULE_ID
 use crate::codebase::rules::source_store_for_files;
 use crate::codebase::ts_source::discover_files;
 use crate::config::v2::NoMistakesConfig;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::PathBuf;
 
 fn fixture(scenario: &str) -> (PathBuf, NoMistakesConfig, Vec<PathBuf>) {
@@ -18,27 +17,8 @@ fn fixture(scenario: &str) -> (PathBuf, NoMistakesConfig, Vec<PathBuf>) {
     (root, config, files)
 }
 
-fn raw(scenario: &str) -> Vec<RuleFinding> {
-    let (root, config, files) = fixture(scenario);
-    let sources = source_store_for_files(&files);
-    super::check_with_files_and_sources(&root, &config, &files, &sources).unwrap()
-}
-
 #[test]
-fn enforces_workflow_and_job_allowlists_and_composite_actions() {
-    let findings = raw("fail");
-    assert_eq!(findings.len(), 8, "{findings:?}");
-    assert!(findings.iter().all(|f| f.rule == RULE_ID));
-    assert!(!findings
-        .iter()
-        .any(|f| f.file.ends_with("unlisted.yml")));
-    assert!(!findings
-        .iter()
-        .any(|f| f.message.contains("GITHUB_TOKEN")));
-}
-
-#[test]
-fn clean_workflows_and_empty_options_report_nothing() {
+fn empty_options_report_nothing() {
     let (root, mut config, files) = fixture("pass");
     assert!(check(&root, &config).unwrap().is_empty());
     config.rules[0].options = serde_yaml::Value::Mapping(Default::default());
@@ -91,38 +71,4 @@ fn invalid_options_fail_validation() {
             .expect("invalid options must fail");
         assert!(err.to_string().contains(RULE_ID), "{err}");
     }
-}
-
-#[test]
-fn root_trailing_slash_missing_actions_and_folded_suppression() {
-    let (root, config, files) = fixture("edges");
-    let sources = source_store_for_files(&files);
-    let out = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
-    assert!(
-        out.findings
-            .iter()
-            .any(|f| f.file == "action.yml" && f.message.contains("ROOT_ACTION_SECRET")),
-        "findings: {:?}, advisories: {:?}",
-        out.findings,
-        out.advisories
-    );
-    assert!(out.findings.iter().any(|f| {
-        f.file == ".github/actions/helper/action.yml"
-            && f.message.contains("TRAILING_SLASH_SECRET")
-    }));
-    assert!(!out
-        .findings
-        .iter()
-        .any(|f| f.message.contains("FOLDED_SUPPRESSED")));
-    let folded = out
-        .findings
-        .iter()
-        .find(|f| f.message.contains("FOLDED_REPORTED"))
-        .expect("second folded reference should remain reported");
-    assert_eq!(folded.line, 16);
-    assert_eq!(out.advisories.len(), 2, "{:?}", out.advisories);
-    assert!(out
-        .advisories
-        .iter()
-        .all(|a| a.file == ".github/workflows/local-actions.yml"));
 }

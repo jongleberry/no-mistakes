@@ -311,3 +311,25 @@ fn postgres_column_audit_without_writes_check_json_snapshot() {
         &[("audit", root.clone(), root.join("audit.yml"))],
     );
 }
+
+#[test]
+fn direct_temp_table_check_json_snapshot() {
+    let fixture = no_mistakes_invocation::RepoPath::parse(
+        "test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/direct-temp",
+    )
+    .unwrap()
+    .to_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .ancestors()
+            .nth(2)
+            .unwrap(),
+    );
+    let cases = ["tenant", "public"].map(|schema| {
+        (
+            schema,
+            fixture.clone(),
+            fixture.join(format!("{schema}.yml")),
+        )
+    });
+    assert_saved_fixture("direct_temp_table", &cases);
+}

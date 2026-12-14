@@ -50,6 +50,16 @@ pub(in crate::parse::lenient::recover) fn recover(
         )
         .map(|(change, _)| LocatedStatement::plain(change));
     };
+    if procedural_body {
+        if let sqlparser::ast::Statement::CreateTable(table) = &statement {
+            if table.temporary
+                && (!crate::parse::lenient::pg_ast::valid(&statement)
+                    || (table.query.is_some() && !table.columns.is_empty()))
+            {
+                return None;
+            }
+        }
+    }
     let partition_complete = partition_sound::has_pg_partition(&statement);
     if partition_complete
         && (parser.peek_token().token != Token::EOF

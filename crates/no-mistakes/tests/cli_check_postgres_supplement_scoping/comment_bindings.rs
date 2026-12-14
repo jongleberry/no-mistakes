@@ -1,6 +1,32 @@
 use super::{assert_saved_fixture_report, coverage_scoping_root};
 
 #[test]
+fn shadow_view_comments_check_json_snapshot() {
+    let root = coverage_scoping_root()
+        .with_file_name("schema-gap-policy")
+        .join("view-comment-coverage");
+    let cases = [
+        "plain",
+        "materialized",
+        "table",
+        "replacement",
+        "replacement-strict",
+        "repeated",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let output = assert_saved_fixture_report("shadow_view_comments", &cases, &[], &[]);
+    for (case, line) in [("plain", 2), ("materialized", 3), ("replacement-strict", 2)] {
+        let rules = output[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 1, "{case}: {rules:?}");
+        assert_eq!(rules[0]["target"], "unanalyzable");
+        assert_eq!(rules[0]["line"], line);
+    }
+    for case in ["table", "replacement", "repeated"] {
+        assert_eq!(output[case]["exitCode"], 0, "{case}: {}", output[case]);
+    }
+}
+
+#[test]
 fn surviving_view_comments_check_json_snapshot() {
     let root = coverage_scoping_root()
         .with_file_name("schema-gap-policy")

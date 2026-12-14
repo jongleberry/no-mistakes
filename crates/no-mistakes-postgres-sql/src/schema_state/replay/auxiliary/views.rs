@@ -26,7 +26,7 @@ pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
 pub(in crate::schema_state::replay::auxiliary) use rename::rename;
-pub(in crate::schema_state::replay::auxiliary) use skipped::{
+pub(super) use skipped::{
     conditional_view, invalidate_targets, invalidate_view_mutation, set_schema,
 };
 type RelationKey = (String, String);
@@ -107,8 +107,9 @@ pub(in crate::schema_state::replay) fn create(
     let comment_provenance = previous.and_then(|old| old.comment_provenance.clone());
     let triggers = previous.map(|old| old.triggers.clone()).unwrap_or_default();
     let mut coverage = RelationCoverage::proven();
-    if let Some(old) = previous {
-        coverage.triggers.clone_from(&old.coverage.triggers);
+    if let Some(old) = previous.map(|view| &view.coverage) {
+        coverage.triggers.clone_from(&old.triggers);
+        coverage.table_comments.clone_from(&old.table_comments);
     }
     let columns = outputs::replay(
         state,
@@ -192,9 +193,8 @@ pub(in crate::schema_state::replay) fn create(
     );
 }
 fn view_kind(materialized: bool) -> SchemaRelationKind {
-    if materialized {
-        SchemaRelationKind::MaterializedView
-    } else {
-        SchemaRelationKind::View
+    match materialized {
+        true => SchemaRelationKind::MaterializedView,
+        false => SchemaRelationKind::View,
     }
 }

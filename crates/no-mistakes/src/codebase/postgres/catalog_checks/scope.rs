@@ -2,7 +2,7 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use serde::Deserialize;
 use std::path::Path;
-mod comment_evidence;
+pub(super) mod comment_evidence;
 mod plan;
 mod projection;
 mod shape_rules;

@@ -17,7 +17,7 @@ pub(in crate::schema_state::replay) fn apply_view_comment(
                 if let Some(view) = state
                     .relations
                     .get_mut(&key)
-                    .filter(|rel| rel.view.is_some())
+                    .filter(|rel| rel.view.is_some() && rel.comment != *comment)
                 {
                     view.mark_mutation_unknown(SchemaCoverageCategory::TableComments, SHADOWED, at);
                 }

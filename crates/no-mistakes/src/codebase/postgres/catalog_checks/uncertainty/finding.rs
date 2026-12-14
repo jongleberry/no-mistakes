@@ -1,8 +1,18 @@
-use super::ReplayGap;
 use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
 use crate::config::v2::schema::RuleDef;
 use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+
+pub(in crate::codebase::postgres::catalog_checks) struct ReplayGap {
+    pub(super) file: String,
+    pub(super) line: usize,
+    pub(super) reason: String,
+    pub(super) view_kind: Option<&'static str>,
+    pub(super) category: Category,
+    pub(super) routine_applies: Option<bool>,
+    pub(super) ordering_partial: bool,
+    pub(super) routine_only: bool,
+}
 
 fn trigger_columns_configured(options: &serde_yaml::Value) -> bool {
     options
@@ -30,6 +40,11 @@ pub(in crate::codebase::postgres::catalog_checks) fn finding(
     rule: &RuleDef,
     gap: &ReplayGap,
 ) -> Option<RuleFinding> {
+    if let Some(kind) = gap.view_kind {
+        return (rule.rule == "postgres-required-comments"
+            && super::super::scope::comment_evidence::checks(rule, kind))
+        .then(|| replay_finding(rule, gap));
+    }
     if gap.ordering_partial
         && !(gap.category == Category::Columns && needs_full_column_evidence(rule))
     {

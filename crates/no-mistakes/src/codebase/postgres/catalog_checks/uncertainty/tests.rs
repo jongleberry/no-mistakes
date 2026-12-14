@@ -28,6 +28,7 @@ fn gap(category: Category) -> ReplayGap {
         line: 3,
         reason: "unknown DDL".into(),
         category,
+        view_kind: None,
         routine_applies: None,
         ordering_partial: false,
         routine_only: false,

@@ -95,3 +95,6 @@ fn is_non_string_literal(expression: &Expression<'_>) -> bool {
         _ => false,
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

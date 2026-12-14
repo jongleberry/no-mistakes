@@ -1,15 +1,14 @@
-use super::super::parse::parse_from_path;
-use super::super::{load_selected, GraphProjects};
+use super::BrowserSetting;
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::dependencies::graph::EdgeKind;
 use crate::codebase::playwright_hooks::{PlaywrightGraphScope, PlaywrightSelectorEdgeInputs};
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::{discover_files, VisiblePathSnapshot};
-use crate::integration_tests::BrowserSetting;
 use crate::playwright::config::test_support::load_settings;
 use crate::playwright::graph::{
     collect_playwright_route_edges_from_snapshot, collect_playwright_selector_edges_with_graph,
 };
+use crate::playwright::playwright_config::{load_selected, GraphProjects};
 use std::path::Path;
 
 fn fixture_root() -> std::path::PathBuf {
@@ -26,9 +25,8 @@ fn non_string_direct_compat_fields_inherit_root_while_runtime_expressions_do_not
     let tsconfig = TsConfig::default();
     let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
 
-    let inline_path = root.join("inline.config.ts");
-    let inline_source = std::fs::read_to_string(&inline_path).unwrap();
-    let inline_parsed = parse_from_path(&inline_source, &inline_path, &root).unwrap();
+    let inline_parsed =
+        load_selected(&root, &["inline.config.ts".into()], None, None, None).unwrap();
     let recovered = load_selected(
         &root,
         &["playwright.config.ts".into()],
@@ -88,6 +86,41 @@ fn non_string_direct_compat_fields_inherit_root_while_runtime_expressions_do_not
     assert_eq!(
         BrowserSetting::Inherit.resolve(None, Some("https://root.invalid".into())),
         Some("https://root.invalid".into())
+    );
+}
+
+#[test]
+fn reassigned_direct_compat_binding_stays_unknown_instead_of_inheriting_root() {
+    let root = fixture_root();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let reassigned = load_selected(
+        &root,
+        &["reassigned.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(reassigned.projects.len(), 2);
+    assert_eq!(
+        reassigned.projects[0].name.as_deref(),
+        Some("reassigned-compat")
+    );
+    assert_eq!(reassigned.projects[0].base_url, None);
+    assert_eq!(
+        reassigned.projects[0].test_id_attribute.as_deref(),
+        Some("data-root")
+    );
+    assert_eq!(
+        reassigned.projects[1].name.as_deref(),
+        Some("reassigned-use")
+    );
+    assert_eq!(reassigned.projects[1].base_url, None);
+    assert_eq!(
+        reassigned.projects[1].test_id_attribute.as_deref(),
+        Some("data-root")
     );
 }
 

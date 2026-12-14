@@ -1,6 +1,8 @@
+mod do_pending;
 mod parse;
 mod project;
 mod state;
+use do_pending::{DoPending, EventRetention};
 pub(super) use parse::{parse, parse_do_command};
 pub(super) use project::{project_routine_drops, project_table_events};
 
@@ -28,6 +30,7 @@ pub(super) enum Command {
     PossibleCommit,
     Rollback,
     RollbackAndChain,
+    PossibleRollback,
     Savepoint(String),
     RollbackTo(String),
     Release(String),
@@ -39,50 +42,50 @@ pub(super) fn retain_schema_events(
     expire_autocommit: bool,
 ) {
     let orders: Vec<&[usize]> = events.iter().map(|e| e.source_order.as_slice()).collect();
-    let mut retained = retained_events(&orders, markers, expire_autocommit).into_iter();
-    events.retain(|_| retained.next().unwrap_or(true));
+    let retention = event_retention(&orders, markers, expire_autocommit);
+    for (event, state) in events.iter_mut().zip(retention.iter()) {
+        if *state == EventRetention::PossibleRollback {
+            crate::migration::dynamic_merge::conditional::record_possible_transaction_rollback(
+                event,
+            );
+        }
+    }
+    let mut retention = retention.into_iter();
+    events.retain(|_| !matches!(retention.next(), Some(EventRetention::Drop)));
 }
 
-/// Keep only schema events that are not inside a known rolled-back transaction or DO rollback.
-/// Events without a reliable lexical position, and events in transactions that
-/// remain open at EOF, are retained conservatively.
 pub(super) fn retained_events(
     orders: &[&[usize]],
     markers: &[Marker],
     expire_autocommit: bool,
 ) -> Vec<bool> {
-    let mut retained = vec![true; orders.len()];
+    event_retention(orders, markers, expire_autocommit)
+        .into_iter()
+        .map(|state| state != EventRetention::Drop)
+        .collect()
+}
+
+fn event_retention(
+    orders: &[&[usize]],
+    markers: &[Marker],
+    expire_autocommit: bool,
+) -> Vec<EventRetention> {
+    let mut retention = vec![EventRetention::Keep; orders.len()];
     let mut transaction = Transaction::default();
-    let mut do_pending: Option<(usize, Vec<usize>)> = None;
+    let mut do_pending = DoPending::default();
     let mut marker_at = 0;
     let apply_marker = |marker: &Marker,
                         transaction: &mut Transaction,
-                        do_pending: &mut Option<(usize, Vec<usize>)>,
-                        retained: &mut [bool]| {
+                        do_pending: &mut DoPending,
+                        retention: &mut [EventRetention]| {
         if marker.order.len() > 1 {
             if !transaction.active && expire_autocommit {
-                if let Some((do_ord, pending)) = do_pending {
-                    if *do_ord == marker.order[0] {
-                        match marker.command {
-                            // Earlier events may have committed, while later events
-                            // remain eligible for a definite rollback.
-                            Command::Commit | Command::CommitAndChain | Command::PossibleCommit => {
-                                pending.clear();
-                            }
-                            Command::Rollback | Command::RollbackAndChain => {
-                                for index in pending.drain(..) {
-                                    retained[index] = false;
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
-                }
+                do_pending.apply_marker(marker.order[0], &marker.command, retention);
             }
             return;
         }
-        *do_pending = None;
-        transaction.apply(&marker.command, retained);
+        do_pending.clear();
+        transaction.apply(&marker.command, retention);
     };
     for (index, order) in orders.iter().enumerate() {
         while markers
@@ -93,7 +96,7 @@ pub(super) fn retained_events(
                 &markers[marker_at],
                 &mut transaction,
                 &mut do_pending,
-                &mut retained,
+                &mut retention,
             );
             marker_at += 1;
         }
@@ -103,18 +106,14 @@ pub(super) fn retained_events(
         if transaction.active {
             transaction.pending.push(index);
         } else if expire_autocommit && order.len() > 1 {
-            let entry = do_pending.get_or_insert_with(|| (order[0], Vec::new()));
-            if entry.0 != order[0] {
-                *entry = (order[0], Vec::new());
-            }
-            entry.1.push(index);
+            do_pending.push(order[0], index);
         }
     }
     for marker in &markers[marker_at..] {
-        apply_marker(marker, &mut transaction, &mut do_pending, &mut retained);
+        apply_marker(marker, &mut transaction, &mut do_pending, &mut retention);
     }
     transaction.commit_open();
-    retained
+    retention
 }
 
 #[derive(Default)]
@@ -125,43 +124,43 @@ struct Transaction {
 }
 
 impl Transaction {
-    fn apply(&mut self, command: &Command, retained: &mut [bool]) {
+    fn apply(&mut self, command: &Command, retention: &mut [EventRetention]) {
         match command {
             Command::Begin if !self.active => {
                 self.active = true;
                 self.pending.clear();
                 self.savepoints.clear();
             }
-            Command::Commit if self.active => self.commit(retained, false),
-            Command::CommitAndChain if self.active => self.commit(retained, true),
-            Command::Rollback if self.active => self.rollback(retained, false),
-            Command::RollbackAndChain if self.active => self.rollback(retained, true),
+            Command::Commit if self.active => self.commit(retention, false),
+            Command::CommitAndChain if self.active => self.commit(retention, true),
+            Command::Rollback if self.active => self.rollback(retention, false),
+            Command::RollbackAndChain if self.active => self.rollback(retention, true),
             Command::Savepoint(name) if self.active => {
                 self.savepoints.push((name.clone(), self.pending.len()));
             }
-            Command::RollbackTo(name) if self.active => self.rollback_to(name, retained),
+            Command::RollbackTo(name) if self.active => self.rollback_to(name, retention),
             Command::Release(name) if self.active => self.release(name),
             _ => {}
         }
     }
 
-    fn commit(&mut self, retained: &mut [bool], chain: bool) {
+    fn commit(&mut self, retention: &mut [EventRetention], chain: bool) {
         for index in self.pending.drain(..) {
-            retained[index] = true;
+            retention[index] = EventRetention::Keep;
         }
         self.savepoints.clear();
         self.active = chain;
     }
 
-    fn rollback(&mut self, retained: &mut [bool], chain: bool) {
+    fn rollback(&mut self, retention: &mut [EventRetention], chain: bool) {
         for index in self.pending.drain(..) {
-            retained[index] = false;
+            retention[index] = EventRetention::Drop;
         }
         self.savepoints.clear();
         self.active = chain;
     }
 
-    fn rollback_to(&mut self, name: &str, retained: &mut [bool]) {
+    fn rollback_to(&mut self, name: &str, retention: &mut [EventRetention]) {
         let Some(savepoint) = self
             .savepoints
             .iter()
@@ -171,7 +170,7 @@ impl Transaction {
         };
         let keep = self.savepoints[savepoint].1;
         for index in self.pending.drain(keep..) {
-            retained[index] = false;
+            retention[index] = EventRetention::Drop;
         }
         self.savepoints.truncate(savepoint + 1);
     }

@@ -123,3 +123,29 @@ fn devin_cascade_cycle_definite_drop_and_regclass_sequence_shadow_regressions() 
         "sequence first.target shadows second.target for FROM regclass('target')"
     );
 }
+
+#[test]
+fn do_loops_and_conditional_transaction_boundaries_preserve_uncertainty() {
+    let state = replay("do_transaction_boundaries.sql");
+    for surviving_possible in [
+        "loop_range",
+        "loop_cond_range",
+        "drop_before_commit_range",
+        "cond_rb_chunk_range",
+        "cond_rb_inline_range",
+    ] {
+        let relation = state
+            .relation("public", surviving_possible)
+            .unwrap_or_else(|| panic!("{surviving_possible} should remain possibly present"));
+        assert!(
+            relation.may_be_absent(),
+            "{surviving_possible} should be marked may_be_absent"
+        );
+    }
+    for rolled_back in ["post_loop_rolled_back", "post_cond_loop_dropped"] {
+        assert!(
+            state.relation("public", rolled_back).is_none(),
+            "{rolled_back} should be rolled back after loop"
+        );
+    }
+}

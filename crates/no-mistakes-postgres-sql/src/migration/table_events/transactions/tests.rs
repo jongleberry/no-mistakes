@@ -104,6 +104,59 @@ fn unknown_locations_and_savepoints_are_kept_conservatively() {
     );
 }
 
+fn do_marker(do_ord: usize, inner_ord: usize, command: Command) -> Marker {
+    Marker {
+        order: vec![do_ord, inner_ord],
+        command,
+    }
+}
+
+#[test]
+fn do_possible_commit_and_possible_rollback_retain_uncertain_events() {
+    use super::EventRetention as R;
+
+    let orders: &[&[usize]] = &[&[0, 1], &[0, 3]];
+    let possible_commit_then_rollback = super::event_retention(
+        orders,
+        &[
+            do_marker(0, 2, Command::PossibleCommit),
+            do_marker(0, 4, Command::Rollback),
+        ],
+        true,
+    );
+    assert_eq!(
+        possible_commit_then_rollback,
+        [R::PossibleRollback, R::Drop]
+    );
+
+    let possible_rollback_alone = super::event_retention(
+        &[&[0, 1]],
+        &[do_marker(0, 2, Command::PossibleRollback)],
+        true,
+    );
+    assert_eq!(possible_rollback_alone, [R::PossibleRollback]);
+
+    let possible_rollback_then_commit = super::event_retention(
+        &[&[0, 1]],
+        &[
+            do_marker(0, 2, Command::PossibleRollback),
+            do_marker(0, 3, Command::Commit),
+        ],
+        true,
+    );
+    assert_eq!(possible_rollback_then_commit, [R::PossibleRollback]);
+
+    let possible_rollback_then_rollback = super::event_retention(
+        &[&[0, 1]],
+        &[
+            do_marker(0, 2, Command::PossibleRollback),
+            do_marker(0, 3, Command::Rollback),
+        ],
+        true,
+    );
+    assert_eq!(possible_rollback_then_rollback, [R::Drop]);
+}
+
 #[test]
 fn repeated_begin_does_not_create_a_nested_transaction() {
     assert_eq!(

@@ -76,6 +76,18 @@ pub(in crate::migration) fn record_schema_events(
 }
 
 pub(in crate::migration) fn record_possible_partition_rollback(event: &mut SqlSchemaEvent) {
+    let _ = try_mark_partition_rollback(event);
+}
+
+pub(in crate::migration) fn record_possible_transaction_rollback(event: &mut SqlSchemaEvent) {
+    if let Kind::CreateSchema { conditional, .. } = &mut event.kind {
+        *conditional = true;
+    } else if !try_mark_partition_rollback(event) {
+        record_uncertainty(std::slice::from_mut(event));
+    }
+}
+
+fn try_mark_partition_rollback(event: &mut SqlSchemaEvent) -> bool {
     match &mut event.kind {
         Kind::ForeignServer { conditional, .. } | Kind::DropTable { conditional, .. } => {
             *conditional = true;
@@ -94,6 +106,7 @@ pub(in crate::migration) fn record_possible_partition_rollback(event: &mut SqlSc
         } => {
             record_uncertainty(std::slice::from_mut(event));
         }
-        _ => {}
+        _ => return false,
     }
+    true
 }

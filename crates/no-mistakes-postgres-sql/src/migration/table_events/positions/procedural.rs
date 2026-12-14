@@ -66,19 +66,35 @@ impl Positions {
                                 self.1.insert(order.clone(), false);
                             }
                             self.2.push(marker);
+                        } else if scope.closed_commit_loop() {
+                            possible_commit = true;
+                            self.2.push(transactions::Marker {
+                                order: order.clone(),
+                                command: transactions::Command::PossibleCommit,
+                            });
                         }
                     }
                     ExecutionState::Conditional => {
-                        let commit = scope.commit_at().and_then(|at| {
+                        let txn = scope.txn_at().and_then(|at| {
                             transactions::parse_do_command(&inner_code[at..], order.clone())
                         });
-                        let schema_change = commit.is_none()
+                        let schema_change = txn.is_none()
+                            && !scope.closed_commit_loop()
                             && transactions::parse_do_command(&inner_code, order.clone()).is_none();
-                        if let Some(marker) = commit {
+                        if let Some(marker) = txn {
+                            let command = if marker.is_rollback() {
+                                transactions::Command::PossibleRollback
+                            } else {
+                                possible_commit = true;
+                                transactions::Command::PossibleCommit
+                            };
+                            self.2.push(transactions::Marker { command, ..marker });
+                        }
+                        if scope.closed_commit_loop() {
                             possible_commit = true;
                             self.2.push(transactions::Marker {
+                                order: order.clone(),
                                 command: transactions::Command::PossibleCommit,
-                                ..marker
                             });
                         }
                         self.1.insert(order.clone(), schema_change);

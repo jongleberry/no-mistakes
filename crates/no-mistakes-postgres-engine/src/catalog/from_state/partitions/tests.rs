@@ -377,3 +377,27 @@ fn complete_catalog_resolves_a_conditionally_detached_replacement_and_its_depend
         }
     }
 }
+
+#[test]
+fn do_transaction_boundaries_withhold_sole_default_exemption() {
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/do_transaction_boundaries.sql"
+    )));
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let partitions = PartitionFacts::from_state(&state);
+    for parent_name in [
+        "loop_parent",
+        "loop_cond_parent",
+        "drop_before_commit_parent",
+        "cond_rb_chunk_parent",
+        "cond_rb_inline_parent",
+    ] {
+        let parent = state.relation("public", parent_name).unwrap();
+        assert_eq!(
+            partitions.default_only(parent),
+            (None, None),
+            "{parent_name}"
+        );
+    }
+}

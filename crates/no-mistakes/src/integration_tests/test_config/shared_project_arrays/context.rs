@@ -25,6 +25,34 @@ pub(in crate::integration_tests::test_config) struct Context<'a, 'r> {
     pub(in crate::integration_tests::test_config) reassigned: BTreeSet<String>,
 }
 
+pub(in crate::integration_tests::test_config) fn written_binding_names(
+    program: &oxc_ast::ast::Program<'_>,
+    bindings: &ExprMap<'_>,
+) -> BTreeSet<String> {
+    let mut written =
+        crate::integration_tests::test_config::shared::reassigned_program_names(program);
+    let mut filtered = bindings.clone();
+    crate::playwright::playwright_config::exclude_written(program, &mut filtered);
+    for (name, expr) in bindings {
+        if !filtered.contains_key(name) && !is_primitive_literal(expr) {
+            written.insert(name.clone());
+        }
+    }
+    written
+}
+
+fn is_primitive_literal(expression: &Expression<'_>) -> bool {
+    match crate::codebase::ts_source::unwrap_ts_wrappers(expression) {
+        Expression::StringLiteral(_)
+        | Expression::NumericLiteral(_)
+        | Expression::BooleanLiteral(_)
+        | Expression::NullLiteral(_)
+        | Expression::BigIntLiteral(_) => true,
+        Expression::TemplateLiteral(template) => template.expressions.is_empty(),
+        _ => false,
+    }
+}
+
 impl ImportContext for Context<'_, '_> {
     fn resolver(&self) -> &dyn ImportResolution {
         self.resolver

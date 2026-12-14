@@ -43,7 +43,9 @@ use function_returns::body_return_options;
 use imports::{import_bindings, ImportBinding};
 pub(super) use root_options::{root_options, root_options_inner};
 
-use crate::integration_tests::test_config::shared_project_arrays::{Context as Ctx, ExprMap};
+use crate::integration_tests::test_config::shared_project_arrays::{
+    written_binding_names, Context as Ctx, ExprMap,
+};
 
 fn member_ops() -> MemberOps<Options> {
     MemberOps {
@@ -69,16 +71,18 @@ fn project_options_inner(
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
+    let bindings = stable_bindings(
+        program,
+        object
+            .properties
+            .iter()
+            .any(|p| matches!(p, oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_))),
+    );
+    let reassigned = written_binding_names(program, &shared::top_level_object_bindings(program));
     let mut ctx = Ctx {
         is_test_object: false,
         source,
-        bindings: stable_bindings(
-            program,
-            object
-                .properties
-                .iter()
-                .any(|p| matches!(p, oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_))),
-        ),
+        bindings,
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver,
@@ -86,7 +90,7 @@ fn project_options_inner(
         seen: &mut seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: BTreeSet::new(),
+        reassigned,
     };
     root_spreads::project_options(object, &mut ctx)
 }

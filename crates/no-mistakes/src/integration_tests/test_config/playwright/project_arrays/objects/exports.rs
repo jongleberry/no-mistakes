@@ -53,6 +53,10 @@ fn exported_object_options(
         return imported_object_options_from(&import, path, ctx);
     }
     let mut bindings = shared::top_level_object_bindings(program);
+    let reassigned =
+        crate::integration_tests::test_config::shared_project_arrays::written_binding_names(
+            program, &bindings,
+        );
     crate::playwright::playwright_config::exclude_written(program, &mut bindings);
     let object = (exported == "default")
         .then(|| shared::default_export_object(program, &bindings))
@@ -72,7 +76,7 @@ fn exported_object_options(
             seen: ctx.seen,
             local_seen: &mut local_seen,
             object_seen: &mut object_seen,
-            reassigned: BTreeSet::new(),
+            reassigned,
         };
         return match super::project_object_options(object, &mut child) {
             Ok(options) => Ok(Some(options)),

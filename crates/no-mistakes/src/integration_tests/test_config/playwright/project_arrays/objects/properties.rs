@@ -13,6 +13,17 @@ fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
             && !ctx.functions.contains_key("undefined"))
 }
 
+fn browser_bindings<'a, 'r>(
+    ctx: &'r Ctx<'a, '_>,
+) -> std::borrow::Cow<'r, super::super::ExprMap<'a>> {
+    if ctx.reassigned.is_empty() {
+        return std::borrow::Cow::Borrowed(&ctx.bindings);
+    }
+    let mut filtered = ctx.bindings.clone();
+    filtered.retain(|name, _| !ctx.reassigned.contains(name));
+    std::borrow::Cow::Owned(filtered)
+}
+
 pub(super) fn merge_property(
     options: &mut Options,
     name: Option<&str>,
@@ -26,6 +37,8 @@ pub(super) fn merge_property(
     let value = shared::expression_value(value, &ctx.bindings);
     match name {
         Some("use") => {
+            let bindings = browser_bindings(ctx);
+            let value = shared::expression_value(value, bindings.as_ref());
             let object = match crate::codebase::ts_source::unwrap_ts_wrappers(value) {
                 Expression::ObjectExpression(object) => Some(object),
                 expr if is_undefined(expr, ctx) => {
@@ -38,12 +51,17 @@ pub(super) fn merge_property(
                 let Some(object) = object else {
                     return BrowserSetting::Override(None);
                 };
-                match shared::property_lookup_literal_deep(object, key, &ctx.bindings) {
+                match shared::property_lookup_literal_deep(
+                    object,
+                    key,
+                    bindings.as_ref(),
+                    &ctx.reassigned,
+                ) {
                     shared::PropertyLookup::Missing => BrowserSetting::Missing,
                     shared::PropertyLookup::Invalidated(_)
                     | shared::PropertyLookup::OpaqueSpread(_) => BrowserSetting::Override(None),
                     shared::PropertyLookup::Value(expr) => {
-                        let value = shared::expression_value(expr, &ctx.bindings);
+                        let value = shared::expression_value(expr, bindings.as_ref());
                         let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
                         BrowserSetting::read(value, ctx.source, is_undefined(value, ctx))
                     }
@@ -52,6 +70,8 @@ pub(super) fn merge_property(
             options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
         }
         Some("baseURL") | Some("testIdAttribute") => {
+            let bindings = browser_bindings(ctx);
+            let value = shared::expression_value(value, bindings.as_ref());
             let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
             let literal = Some(BrowserSetting::read(
                 value,

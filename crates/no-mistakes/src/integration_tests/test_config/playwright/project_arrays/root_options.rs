@@ -1,4 +1,4 @@
-use super::{import_bindings, objects, top_level_function_bodies, Ctx, Options};
+use super::{import_bindings, objects, shared, top_level_function_bodies, Ctx, Options};
 use crate::codebase::ts_resolver::ImportResolution;
 use anyhow::Result;
 use oxc_ast::ast::{ObjectExpression, Program};
@@ -28,10 +28,16 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
+    let bindings = super::stable_bindings(program, graph);
+    let reassigned =
+        crate::integration_tests::test_config::shared_project_arrays::written_binding_names(
+            program,
+            &shared::top_level_object_bindings(program),
+        );
     let mut ctx = Ctx {
         is_test_object: false,
         source,
-        bindings: super::stable_bindings(program, graph),
+        bindings,
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver,
@@ -39,7 +45,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
         seen: &mut seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: BTreeSet::new(),
+        reassigned,
     };
     let mut options = objects::project_object_options(object, &mut ctx)?;
     if graph {

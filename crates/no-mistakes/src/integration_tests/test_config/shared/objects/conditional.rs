@@ -27,7 +27,8 @@ pub(crate) fn omitted_spread_starts<'a>(
                 property_target_object(&spread.argument, bindings, &mut seen, false)
             {
                 stack.push(target);
-            } else if spread_omits_key(&spread.argument, key, bindings, &mut seen) {
+            } else if spread_omits_key(&spread.argument, key, bindings, &BTreeSet::new(), &mut seen)
+            {
                 missing.insert(spread.span.start);
             }
         }
@@ -39,6 +40,7 @@ pub(super) fn spread_omits_key<'a>(
     expression: &'a Expression<'a>,
     key: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    reassigned: &BTreeSet<String>,
     seen: &mut BTreeSet<String>,
 ) -> bool {
     let mut pending = vec![expression];
@@ -59,15 +61,17 @@ pub(super) fn spread_omits_key<'a>(
             Expression::NullLiteral(_) => {}
             Expression::BooleanLiteral(value) if !value.value => {}
             Expression::Identifier(id)
-                if id.name == "undefined" && !bindings.contains_key("undefined") => {}
+                if id.name == "undefined"
+                    && !bindings.contains_key("undefined")
+                    && !reassigned.contains("undefined") => {}
             Expression::Identifier(id) => {
                 let name = id.name.as_str();
-                if !seen.insert(name.to_string()) {
+                if reassigned.contains(name) || !seen.insert(name.to_string()) {
                     return false;
                 }
                 let ok = bindings
                     .get(name)
-                    .is_some_and(|bound| spread_omits_key(bound, key, bindings, seen));
+                    .is_some_and(|bound| spread_omits_key(bound, key, bindings, reassigned, seen));
                 seen.remove(name);
                 if !ok {
                     return false;

@@ -130,6 +130,10 @@ fn exported_member_project_options<T: Profile>(
     member: &str,
 ) -> Result<Option<Option<T>>> {
     let mut bindings = shared::top_level_object_bindings(program);
+    let reassigned =
+        crate::integration_tests::test_config::shared_project_arrays::written_binding_names(
+            program, &bindings,
+        );
     crate::playwright::playwright_config::exclude_written_profiles(member, program, &mut bindings);
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
@@ -159,7 +163,7 @@ fn exported_member_project_options<T: Profile>(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: BTreeSet::new(),
+        reassigned,
     };
     map_member(object, member, &mut ctx)
 }

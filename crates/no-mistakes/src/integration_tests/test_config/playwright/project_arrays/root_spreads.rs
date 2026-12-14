@@ -6,7 +6,6 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use deadline_projection::spread_project_options;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
-use std::collections::BTreeSet;
 use std::path::Path;
 
 mod calls;
@@ -147,6 +146,7 @@ fn exported_project_options(
     parent: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<Options>>> {
     let mut bindings = shared::top_level_object_bindings(program);
+    let reassigned = super::written_binding_names(program, &bindings);
     crate::playwright::playwright_config::exclude_written(program, &mut bindings);
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
@@ -181,8 +181,7 @@ fn exported_project_options(
         }
         return Ok(None);
     };
-    let mut local_seen = BTreeSet::new();
-    let mut object_seen = BTreeSet::new();
+    let (mut local_seen, mut object_seen) = Default::default();
     let mut ctx = Ctx {
         is_test_object: false,
         source,
@@ -194,7 +193,7 @@ fn exported_project_options(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: BTreeSet::new(),
+        reassigned,
     };
     project_options(object, &mut ctx).map(Some)
 }

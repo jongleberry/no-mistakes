@@ -445,3 +445,49 @@ export default {
         ]
     );
 }
+
+#[test]
+fn read_browser_settings_reads_direct_and_nested_use_overrides() {
+    use super::read_browser_settings;
+    use oxc_allocator::Allocator;
+    use oxc_ast::ast::{Expression, Statement};
+    use oxc_parser::Parser;
+    use oxc_span::SourceType;
+    use std::collections::BTreeMap;
+
+    let source =
+        "const cfg = { use: { baseURL: 'https://a.invalid' }, testIdAttribute: 'data-pw' };";
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    let Statement::VariableDeclaration(decl) = &parsed.program.body[0] else {
+        panic!("expected declaration");
+    };
+    let Some(Expression::ObjectExpression(object)) = decl.declarations[0].init.as_ref() else {
+        panic!("expected object");
+    };
+    let empty = BTreeMap::new();
+    let (base, id) = read_browser_settings(object, source, &empty);
+    assert!(matches!(
+        base,
+        BrowserSetting::Override(Some(ref v)) if v == "https://a.invalid"
+    ));
+    assert!(matches!(
+        id,
+        BrowserSetting::Override(Some(ref v)) if v == "data-pw"
+    ));
+
+    let root = recovery_fixture_root();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let parsed_cfg = load_selected(
+        &root,
+        &["reassigned-project-use.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(parsed_cfg.projects.len(), 1);
+    assert_eq!(parsed_cfg.projects[0].test_id_attribute, None);
+}

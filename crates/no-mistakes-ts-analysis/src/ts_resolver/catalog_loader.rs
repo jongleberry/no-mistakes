@@ -129,3 +129,12 @@ fn is_package_extends(dir: &Path, value: &str) -> bool {
     let value = expand_config_dir(value, dir);
     !value.starts_with('.') && !Path::new(&value).is_absolute()
 }
+
+fn verbatim_module_syntax_at(root: &Path, path: &Path) -> bool {
+    let path = normalize_path(path);
+    let mut builder = CatalogBuilder::new(root, std::slice::from_ref(&path), std::slice::from_ref(&path), None, None);
+    builder
+        .load_effective(&path)
+        .map(|config| config.verbatim_module_syntax())
+        .unwrap_or(false)
+}

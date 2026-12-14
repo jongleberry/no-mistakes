@@ -47,6 +47,15 @@ impl EffectiveConfig {
                 };
                 self.module_resolution = Some(parsed.to_ascii_lowercase());
             }
+            if let Some(verbatim) = compiler.get("verbatimModuleSyntax") {
+                let Some(parsed) = verbatim.as_bool() else {
+                    return Err(format!(
+                        "{} compilerOptions.verbatimModuleSyntax must be a boolean",
+                        path.display()
+                    ));
+                };
+                self.verbatim_module_syntax = Some(parsed);
+            }
         } else if value.get("compilerOptions").is_some() {
             return Err(format!(
                 "{} compilerOptions must be an object",

@@ -115,6 +115,21 @@ fn workspace_fallback_delegates_resolver_metadata_and_classification() {
 }
 
 #[test]
+fn workspace_fallback_forwards_verbatim_module_syntax() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/tsconfig/verbatim-module-syntax");
+    let path = root.join("tsconfig.json");
+    let config = crate::ts_resolver::load_tsconfig(&path).unwrap();
+    let catalog = crate::ts_resolver::TsConfigCatalog::forced(&root, config, Some(path));
+    let inner = ScopedImportResolver::unbounded(&catalog);
+    let visible = visible(&[]);
+    let workspace = IndexedWorkspaceMap::from_packages(vec![]);
+    let resolver = WorkspaceFallbackResolver::new(&inner, &workspace, &visible);
+
+    assert!(resolver.verbatim_module_syntax(&root.join("src/entry.ts")));
+}
+
+#[test]
 fn type_import_classification_is_cached_separately_and_uses_types_conditions() {
     let importer = PathBuf::from("/repo/apps/web/src/entry.ts");
     let runtime_entry = PathBuf::from("/repo/packages/core/runtime.ts");

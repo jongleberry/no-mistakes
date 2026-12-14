@@ -6,5 +6,10 @@
       ]
     },
     "baseUrl": "."
-  }
+  },
+  "references": [
+    {
+      "path": "./src/verbatim"
+    }
+  ]
 }

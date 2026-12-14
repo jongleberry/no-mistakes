@@ -131,13 +131,7 @@ impl<'a> CatalogBuilder<'a> {
                 }
             };
             self.queue_references(&path, &effective.references, &mut referenced_configs, &mut pending);
-            configs.push(CatalogConfig {
-                path: path.clone(),
-                config: effective.tsconfig(),
-                matcher: effective.matcher(),
-                module_resolution: effective.module_resolution.clone(),
-                identity: effective.identity.into_iter().collect(),
-            });
+            configs.push(CatalogConfig::automatic(path.clone(), effective));
         }
         configs.sort_by(|left, right| left.path.cmp(&right.path));
         let extended_configs = configs

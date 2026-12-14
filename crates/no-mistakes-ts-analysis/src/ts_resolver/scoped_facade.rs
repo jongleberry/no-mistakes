@@ -22,6 +22,12 @@ pub trait ImportResolverFacade: Sync {
         self.resolve(specifier, importing_file)
     }
 
+    /// True when the importing file's project uses `verbatimModuleSyntax`,
+    /// so a plain value import is retained even when referenced only as a type.
+    fn verbatim_module_syntax(&self, _importing_file: &Path) -> bool {
+        false
+    }
+
     /// Return conservative local resolution targets, including paths that no
     /// longer exist. This keeps deleted-file planning aligned with the
     /// importer-scoped resolver's aliases and compiler options.
@@ -98,6 +104,10 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
 
     fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
         ScopedImportResolver::resolution_candidates(self, specifier, importing_file)
+    }
+
+    fn verbatim_module_syntax(&self, importing_file: &Path) -> bool {
+        ScopedImportResolver::verbatim_module_syntax_for(self, importing_file)
     }
 
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {

@@ -25,6 +25,10 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
         self.inner.resolution_candidates(specifier, importing_file)
     }
 
+    fn verbatim_module_syntax(&self, importing_file: &Path) -> bool {
+        self.inner.verbatim_module_syntax(importing_file)
+    }
+
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
         self.inner.visible_files()
     }

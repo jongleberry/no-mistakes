@@ -58,7 +58,24 @@ struct CatalogConfig {
     config: TsConfig,
     matcher: ConfigMatcher,
     module_resolution: Option<String>,
+    verbatim_module_syntax: bool,
     identity: Vec<PathBuf>,
+}
+
+impl CatalogConfig {
+    fn forced(path: PathBuf, config: TsConfig, verbatim_module_syntax: bool) -> Self {
+        let matcher = ConfigMatcher::all(config.dir.clone());
+        Self { path, config, matcher, module_resolution: None, verbatim_module_syntax, identity: Vec::new() }
+    }
+
+    fn automatic(path: PathBuf, effective: EffectiveConfig) -> Self {
+        let config = effective.tsconfig();
+        let matcher = effective.matcher();
+        let module_resolution = effective.module_resolution.clone();
+        let verbatim_module_syntax = effective.verbatim_module_syntax();
+        let identity = effective.identity.into_iter().collect();
+        Self { path, config, matcher, module_resolution, verbatim_module_syntax, identity }
+    }
 }
 
 #[derive(Clone)]

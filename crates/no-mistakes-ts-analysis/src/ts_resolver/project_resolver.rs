@@ -49,6 +49,13 @@ impl ImportResolution for ProjectImportResolver<'_> {
         }
     }
 
+    fn verbatim_module_syntax(&self, importing_file: &Path) -> bool {
+        match self {
+            Self::Scoped(resolver) => ImportResolution::verbatim_module_syntax(resolver.as_ref(), importing_file),
+            Self::Legacy(_) => false,
+        }
+    }
+
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
         match self {
             Self::Scoped(resolver) => ImportResolution::visible_files(resolver.as_ref()),

@@ -60,7 +60,7 @@ fn catalog_extends_merge_preserves_independent_fields() {
     let mut second = EffectiveConfig::new(root.join("second.json"), root.clone());
     second
         .apply_own(
-            &serde_json::json!({"compilerOptions": {"baseUrl": ".", "allowJs": true}}),
+            &serde_json::json!({"compilerOptions": {"baseUrl": ".", "allowJs": true, "verbatimModuleSyntax": true}}),
             &root.join("second.json"),
             &root,
             &|value| Ok(root.join(value)),
@@ -73,6 +73,16 @@ fn catalog_extends_merge_preserves_independent_fields() {
     assert_eq!(config.paths[0].0, "@x/*");
     assert_eq!(config.base_url.as_deref(), Some(root.as_path()));
     assert!(child.matcher().allow_js);
+    assert!(child.verbatim_module_syntax());
+    child
+        .apply_own(
+            &serde_json::json!({"compilerOptions": {"verbatimModuleSyntax": false}}),
+            &root.join("child.json"),
+            &root,
+            &|value| Ok(root.join(value)),
+        )
+        .unwrap();
+    assert!(!child.verbatim_module_syntax());
 }
 
 #[test]
@@ -83,6 +93,7 @@ fn catalog_effective_config_rejects_invalid_compiler_and_project_fields() {
         serde_json::json!({"compilerOptions": []}),
         serde_json::json!({"compilerOptions": {"allowJs": "yes"}}),
         serde_json::json!({"compilerOptions": {"moduleResolution": 1}}),
+        serde_json::json!({"compilerOptions": {"verbatimModuleSyntax": "yes"}}),
         serde_json::json!({"files": "src/a.ts"}),
         serde_json::json!({"include": [1]}),
         serde_json::json!({"exclude": [1]}),
@@ -102,6 +113,23 @@ fn catalog_effective_config_rejects_invalid_compiler_and_project_fields() {
             &|_| Err("reference failure".to_string()),
         )
         .is_err());
+}
+
+#[test]
+fn forced_catalog_preserves_verbatim_module_syntax_from_the_selected_config() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/verbatim-module-syntax"),
+    );
+    let path = root.join("tsconfig.json");
+    let config = load_tsconfig(&path).unwrap();
+    let catalog = TsConfigCatalog::forced(&root, config, Some(path));
+
+    let importer = root.join("src/entry.ts");
+    let resolver = ScopedImportResolver::unbounded(&catalog);
+    assert!(resolver.verbatim_module_syntax_for(&importer));
+    assert!(resolver.verbatim_module_syntax_for(&importer));
+    assert_eq!(resolver.importer_selection_build_count(), 1);
 }
 
 #[test]

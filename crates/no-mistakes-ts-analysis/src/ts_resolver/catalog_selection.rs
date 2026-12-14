@@ -8,6 +8,10 @@ impl TsConfigCatalog {
             .collect()
     }
 
+    fn verbatim_module_syntax_at(&self, selection: Option<usize>) -> bool {
+        selection.is_some_and(|index| self.configs[index].verbatim_module_syntax)
+    }
+
     fn selection(&self, importing_file: &Path) -> Option<usize> {
         if self.forced {
             return (!self.configs.is_empty()).then_some(0);

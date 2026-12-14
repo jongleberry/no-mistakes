@@ -43,6 +43,7 @@ fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec
         dir.join("cjs-nested-require-helper.mjs"),
         dir.join("cjs-exclusion-factories.mjs"),
         dir.join("cjs-legacy.config.mts"),
+        dir.join("vitest-shadowed-import-patterns.ts"),
     ];
     let runner_configs = prepare(
         dir,
@@ -342,4 +343,30 @@ fn vitest_factory_initializer_flags_implicit_coercion_and_keeps_primitive_contro
     let (_, nested_local_closure_unresolved) =
         parse_with_unresolved(&root, "vitest-nested-local-closure-shadow.config.ts");
     assert_eq!(nested_local_closure_unresolved.len(), 1);
+
+    let (_, guarded_cycle_unresolved) =
+        parse_with_unresolved(&root, "vitest-guarded-call-cycle.config.ts");
+    assert_eq!(guarded_cycle_unresolved.len(), 1);
+
+    let (shadowed_import_projects, shadowed_import_unresolved) =
+        parse_with_unresolved(&root, "vitest-shadowed-import-helper.config.ts");
+    assert!(
+        shadowed_import_unresolved.is_empty(),
+        "{shadowed_import_unresolved:?}"
+    );
+    assert_eq!(
+        shadowed_import_projects[0].include,
+        vec!["backend/good.test.mts"]
+    );
+
+    let (nested_literal_projects, nested_literal_unresolved) =
+        parse_with_unresolved(&root, "vitest-nested-static-literal-closure.config.ts");
+    assert!(
+        nested_literal_unresolved.is_empty(),
+        "{nested_literal_unresolved:?}"
+    );
+    assert_eq!(
+        nested_literal_projects[0].include,
+        vec!["backend/unit.test.mts"]
+    );
 }

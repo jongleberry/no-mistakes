@@ -41,6 +41,19 @@ impl<'s, 'a> Scope<'s, 'a> {
         }
     }
 
+    pub(in crate::integration_tests::test_config) fn nested(
+        local: &'s ExprMap<'a>,
+        empty_outer: &'s ExprMap<'a>,
+    ) -> Self {
+        Self {
+            local,
+            outer: empty_outer,
+            local_shadowed: None,
+            outer_shadows_process: true,
+            outer_shadows_undefined: true,
+        }
+    }
+
     pub(in crate::integration_tests::test_config) fn with_local_shadowed(
         mut self,
         local_shadowed: &'s BTreeSet<&'a str>,

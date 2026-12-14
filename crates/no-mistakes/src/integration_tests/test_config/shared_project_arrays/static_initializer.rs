@@ -20,6 +20,7 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
     body: &'a FunctionBody<'a>,
     ctx: &Context<'a, '_>,
 ) -> bool {
+    let empty_outer = ExprMap::new();
     let mut local = ExprMap::new();
     let mut local_shadowed = BTreeSet::new();
     for statement in &body.statements {
@@ -33,20 +34,16 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
         match statement {
             Statement::ReturnStatement(_) => return false,
             Statement::VariableDeclaration(declaration) => {
-                if ctx.module_bindings.is_some() {
-                    return true;
-                }
                 for binding in &declaration.declarations {
                     let BindingPattern::BindingIdentifier(id) = &binding.id else {
                         return true;
                     };
                     if let Some(init) = &binding.init {
-                        let scope = Scope::from_context(
-                            &local,
-                            &ctx.bindings,
-                            &ctx.functions,
-                            &ctx.imports,
-                        )
+                        let scope = if ctx.module.is_some() {
+                            Scope::nested(&local, &empty_outer)
+                        } else {
+                            Scope::from_context(&local, &ctx.bindings, &ctx.functions, &ctx.imports)
+                        }
                         .with_local_shadowed(&local_shadowed);
                         if !is_static_read_with_sparse(init, scope, true) {
                             return true;

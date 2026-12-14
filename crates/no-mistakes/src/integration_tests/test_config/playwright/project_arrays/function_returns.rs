@@ -28,12 +28,20 @@ pub(super) fn returned_projects(
 ) -> Result<Option<Vec<Options>>> {
     let body_bindings = shared::function_body_bindings(body);
     let local_fns = local_function_names(body);
-    let scope = crate::integration_tests::test_config::shared_project_arrays::static_initializer::Scope::from_context(
-        &body_bindings,
-        &ctx.bindings,
-        &ctx.functions,
-        &ctx.imports,
-    )
+    let empty_outer = crate::integration_tests::test_config::shared_project_arrays::ExprMap::new();
+    let scope = if ctx.module.is_some() {
+        crate::integration_tests::test_config::shared_project_arrays::static_initializer::Scope::nested(
+            &body_bindings,
+            &empty_outer,
+        )
+    } else {
+        crate::integration_tests::test_config::shared_project_arrays::static_initializer::Scope::from_context(
+            &body_bindings,
+            &ctx.bindings,
+            &ctx.functions,
+            &ctx.imports,
+        )
+    }
     .with_local_shadowed(&local_fns);
     let is_shadowed = |name: &str| {
         local_fns.contains(name)
@@ -57,7 +65,9 @@ pub(super) fn returned_projects(
                     });
                 }
                 Statement::ExpressionStatement(stmt) => {
-                    if fresh_literal::is_safe_console_log(&stmt.expression, scope, &is_shadowed) {
+                    if ctx.module.is_none()
+                        && fresh_literal::is_safe_console_log(&stmt.expression, scope, &is_shadowed)
+                    {
                         has_safe_logging = true;
                     } else {
                         has_unsafe_effect = true;

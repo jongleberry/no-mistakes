@@ -4,7 +4,7 @@ use super::{
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use oxc_ast::ast::{Expression, FunctionBody, Statement};
-use std::collections::BTreeSet;
+use oxc_span::GetSpan;
 use std::path::Path;
 
 pub(super) fn call_project_options(
@@ -16,23 +16,41 @@ pub(super) fn call_project_options(
         return Ok(None);
     };
     let name = identifier.name.as_str();
-    let key = format!("root-call:{name}");
-    if !ctx.local_seen.insert(key.clone()) {
-        return Ok(None);
-    }
-    let result = if let Some(expression) = ctx.bindings.get(name).copied() {
-        ctx.with_binding_scope(name, expression, |scope_ctx| {
+    if let Some(expression) = ctx.bindings.get(name).copied() {
+        let key = format!(
+            "root-call-binding:{}:{}",
+            expression.span().start,
+            expression.span().end
+        );
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
             helper_project_options(expression, scope_ctx, scope)
-        })
-    } else if let Some(body) = ctx.functions.get(name).copied() {
-        ctx.with_module_scope(|module_ctx| body_return_project_options(body, module_ctx, scope))
-    } else if let Some(import) = ctx.imports.get(name).cloned() {
-        imported_project_options(&import, ctx.path, ctx, scope)
-    } else {
-        Ok(None)
-    };
-    ctx.local_seen.remove(&key);
-    result
+        });
+        ctx.local_seen.remove(&key);
+        return result;
+    }
+    if let Some(body) = ctx.functions.get(name).copied() {
+        let key = format!("root-call-fn:{}:{}", body.span.start, body.span.end);
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        let result = ctx
+            .with_module_scope(|module_ctx| body_return_project_options(body, module_ctx, scope));
+        ctx.local_seen.remove(&key);
+        return result;
+    }
+    if let Some(import) = ctx.imports.get(name).cloned() {
+        let key = format!("root-call-import:{name}");
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        let result = imported_project_options(&import, ctx.path, ctx, scope);
+        ctx.local_seen.remove(&key);
+        return result;
+    }
+    Ok(None)
 }
 
 fn imported_project_options(
@@ -90,8 +108,6 @@ fn body_return_project_options(
     let result = if !body_bindings.is_empty() {
         let mut bindings = ctx.bindings.clone();
         bindings.extend(body_bindings);
-        let mut local_seen = BTreeSet::new();
-        let mut object_seen = BTreeSet::new();
         let mut scoped = Ctx {
             is_test_object: ctx.is_test_object,
             source: ctx.source,
@@ -108,8 +124,8 @@ fn body_return_project_options(
             resolver: ctx.resolver,
             path: ctx.path,
             seen: ctx.seen,
-            local_seen: &mut local_seen,
-            object_seen: &mut object_seen,
+            local_seen: ctx.local_seen,
+            object_seen: ctx.object_seen,
             reassigned: ctx.reassigned.clone(),
         };
         body_return_project_options_without_locals(body, &mut scoped, scope)?

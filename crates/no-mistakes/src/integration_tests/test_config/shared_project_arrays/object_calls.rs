@@ -3,8 +3,8 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared;
 use anyhow::Result;
 use oxc_ast::ast::{Expression, FunctionBody, Program, Statement};
+use oxc_span::GetSpan;
 use std::collections::BTreeMap;
-use std::collections::BTreeSet;
 use std::path::Path;
 
 type ExpressionObjectOptions<T> = fn(&Expression<'_>, &mut Context<'_, '_>) -> Result<Option<T>>;
@@ -25,23 +25,41 @@ pub(in crate::integration_tests::test_config) fn call_object_options<T>(
         return Ok(None);
     };
     let name = identifier.name.as_str();
-    let key = format!("object-call:{name}");
-    if !ctx.local_seen.insert(key.clone()) {
-        return Ok(None);
-    }
-    let result = if let Some(expression) = ctx.bindings.get(name).copied() {
-        ctx.with_binding_scope(name, expression, |scope_ctx| {
+    if let Some(expression) = ctx.bindings.get(name).copied() {
+        let key = format!(
+            "object-call-binding:{}:{}",
+            expression.span().start,
+            expression.span().end
+        );
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
             helper_object_options(expression, scope_ctx, ops)
-        })
-    } else if let Some(body) = ctx.functions.get(name).copied() {
-        ctx.with_module_scope(|module_ctx| body_return_object_options(body, module_ctx, ops))
-    } else if let Some(import) = ctx.imports.get(name).cloned() {
-        imported_object_options(&import, ctx.path, ctx, ops)
-    } else {
-        Ok(None)
-    };
-    ctx.local_seen.remove(&key);
-    result
+        });
+        ctx.local_seen.remove(&key);
+        return result;
+    }
+    if let Some(body) = ctx.functions.get(name).copied() {
+        let key = format!("object-call-fn:{}:{}", body.span.start, body.span.end);
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        let result =
+            ctx.with_module_scope(|module_ctx| body_return_object_options(body, module_ctx, ops));
+        ctx.local_seen.remove(&key);
+        return result;
+    }
+    if let Some(import) = ctx.imports.get(name).cloned() {
+        let key = format!("object-call-import:{name}");
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        let result = imported_object_options(&import, ctx.path, ctx, ops);
+        ctx.local_seen.remove(&key);
+        return result;
+    }
+    Ok(None)
 }
 
 fn imported_object_options<T>(
@@ -101,8 +119,6 @@ fn body_return_object_options<T>(
         }
         bindings.extend(body_bindings);
         reassigned.extend(local_written);
-        let mut local_seen = BTreeSet::new();
-        let mut object_seen = BTreeSet::new();
         let mut scoped = Context {
             is_test_object: ctx.is_test_object,
             source: ctx.source,
@@ -117,8 +133,8 @@ fn body_return_object_options<T>(
             resolver: ctx.resolver,
             path: ctx.path,
             seen: ctx.seen,
-            local_seen: &mut local_seen,
-            object_seen: &mut object_seen,
+            local_seen: ctx.local_seen,
+            object_seen: ctx.object_seen,
             reassigned,
         };
         body_return_object_options_without_locals(body, &mut scoped, ops)?

@@ -128,3 +128,25 @@ fn local_function_names_collects_nested_declarations() {
         );
     }
 }
+
+#[test]
+fn nested_static_literal_closure_recovers_playwright_project() {
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-implicit-coercion/fixture"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let config = load_selected(
+        &root,
+        &["nested-static-literal-closure.config.ts".into()],
+        None,
+        Some(&graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(config.projects.len(), 1);
+    assert_eq!(config.projects[0].name.as_deref(), Some("browser"));
+    assert_eq!(config.projects[0].test_dir, "browser");
+}

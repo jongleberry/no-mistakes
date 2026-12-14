@@ -4,7 +4,7 @@ use super::{
 };
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, FunctionBody, Statement};
-use std::collections::BTreeSet;
+use oxc_span::GetSpan;
 
 pub(super) fn extend_call_exclusions(
     callee: &Expression<'_>,
@@ -15,28 +15,43 @@ pub(super) fn extend_call_exclusions(
         return;
     };
     let name = identifier.name.as_str();
-    let key = format!("call:{name}");
-    if !ctx.local_seen.insert(key.clone()) {
-        return;
-    }
     if let Some(expression) = ctx.bindings.get(name).copied() {
         if let Some(import) = ctx.module_require_import(name, expression) {
-            ctx.with_module_scope(|module_ctx| {
-                extend_imported_call_exclusions(&import, module_ctx, excluded);
-            });
+            let key = format!("excl-call-import:{name}");
+            if ctx.local_seen.insert(key.clone()) {
+                ctx.with_module_scope(|module_ctx| {
+                    extend_imported_call_exclusions(&import, module_ctx, excluded);
+                });
+                ctx.local_seen.remove(&key);
+            }
         } else {
-            ctx.with_binding_scope(name, expression, |scope_ctx| {
-                extend_callable_exclusions(expression, scope_ctx, excluded)
-            });
+            let key = format!(
+                "excl-call-binding:{}:{}",
+                expression.span().start,
+                expression.span().end
+            );
+            if ctx.local_seen.insert(key.clone()) {
+                ctx.with_binding_scope(name, expression, |scope_ctx| {
+                    extend_callable_exclusions(expression, scope_ctx, excluded);
+                });
+                ctx.local_seen.remove(&key);
+            }
         }
     } else if let Some(body) = ctx.functions.get(name).copied() {
-        ctx.with_module_scope(|module_ctx| {
-            extend_function_body_exclusions(body, module_ctx, excluded)
-        });
+        let key = format!("excl-call-fn:{}:{}", body.span.start, body.span.end);
+        if ctx.local_seen.insert(key.clone()) {
+            ctx.with_module_scope(|module_ctx| {
+                extend_function_body_exclusions(body, module_ctx, excluded);
+            });
+            ctx.local_seen.remove(&key);
+        }
     } else if let Some(import) = ctx.imports.get(name).cloned() {
-        extend_imported_call_exclusions(&import, ctx, excluded);
+        let key = format!("excl-call-import:{name}");
+        if ctx.local_seen.insert(key.clone()) {
+            extend_imported_call_exclusions(&import, ctx, excluded);
+            ctx.local_seen.remove(&key);
+        }
     }
-    ctx.local_seen.remove(&key);
 }
 
 pub(super) fn extend_callable_exclusions(
@@ -72,8 +87,6 @@ pub(super) fn extend_function_body_exclusions(
     }
     let mut bindings = ctx.bindings.clone();
     bindings.extend(body_bindings);
-    let mut local_seen = BTreeSet::new();
-    let mut object_seen = BTreeSet::new();
     let mut scoped = Ctx {
         is_test_object: ctx.is_test_object,
         source: ctx.source,
@@ -90,8 +103,8 @@ pub(super) fn extend_function_body_exclusions(
         resolver: ctx.resolver,
         path: ctx.path,
         seen: ctx.seen,
-        local_seen: &mut local_seen,
-        object_seen: &mut object_seen,
+        local_seen: ctx.local_seen,
+        object_seen: ctx.object_seen,
         reassigned: ctx.reassigned.clone(),
     };
     extend_return_exclusions(body, &mut scoped, excluded);

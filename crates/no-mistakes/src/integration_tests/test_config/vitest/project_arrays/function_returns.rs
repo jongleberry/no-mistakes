@@ -3,7 +3,6 @@ use crate::integration_tests::test_config::shared_project_arrays::static_initial
 use anyhow::Result;
 use oxc_ast::ast::{ObjectExpression, ObjectPropertyKind, Program};
 use oxc_span::GetSpan;
-use std::collections::BTreeSet;
 
 pub(super) fn unresolved_entry() -> Options {
     Options {
@@ -26,11 +25,15 @@ pub(super) fn body_return_options(
 ) -> Result<Vec<Options>> {
     let uncertain = body_has_uncertain_statements(body, ctx);
     let body_bindings = shared::function_body_bindings(body);
-    let mut options = if !body_bindings.is_empty() {
+    let declared = shared::declared_body_binding_names(body);
+    let mut options = if !body_bindings.is_empty() || !declared.is_empty() {
         let mut bindings = ctx.bindings.clone();
+        let mut imports = ctx.imports.clone();
+        for name in &declared {
+            bindings.remove(name);
+            imports.remove(name);
+        }
         bindings.extend(body_bindings);
-        let mut local_seen = BTreeSet::new();
-        let mut object_seen = BTreeSet::new();
         let mut scoped = Ctx {
             is_test_object: ctx.is_test_object,
             source: ctx.source,
@@ -43,12 +46,12 @@ pub(super) fn body_return_options(
                 },
             )),
             functions: ctx.functions.clone(),
-            imports: ctx.imports.clone(),
+            imports,
             resolver: ctx.resolver,
             path: ctx.path,
             seen: ctx.seen,
-            local_seen: &mut local_seen,
-            object_seen: &mut object_seen,
+            local_seen: ctx.local_seen,
+            object_seen: ctx.object_seen,
             reassigned: ctx.reassigned.clone(),
         };
         body_return_options_without_locals(body, &mut scoped)?

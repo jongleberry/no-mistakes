@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "both.sql",
           "line": 10,
-          "message": "PostgreSQL schema replay could not verify postgres-required-comments: unqualified comment may target a temporary relation. Use static DDL or supply a catalog with the missing schema evidence.",
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON TABLE items IS 'current inventory';",
           "target": "unanalyzable"
@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "both.sql",
           "line": 11,
-          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
           "target": "unanalyzable"
@@ -93,7 +93,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "direct.sql",
           "line": 8,
-          "message": "PostgreSQL schema replay could not verify postgres-required-comments: unqualified comment may target a temporary relation. Use static DDL or supply a catalog with the missing schema evidence.",
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON TABLE items IS 'current inventory';",
           "target": "unanalyzable"
@@ -101,7 +101,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "direct.sql",
           "line": 9,
-          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: an earlier search_path entry may shadow the comment target. Use static DDL or supply a catalog with the missing schema evidence.",
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
           "target": "unanalyzable"

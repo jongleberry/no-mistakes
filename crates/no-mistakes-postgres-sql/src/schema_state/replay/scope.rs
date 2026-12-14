@@ -149,4 +149,3 @@ pub(super) fn apply_comment(
         _ => unreachable!("comment events only"),
     }
 }
-

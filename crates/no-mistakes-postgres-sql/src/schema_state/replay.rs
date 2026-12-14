@@ -1,7 +1,7 @@
-use super::events::{SqlSchemaEvent, SqlSchemaEventKind as Kind};
-use super::{model::SchemaProvenance, SchemaState};
+use super::{SchemaProvenance, SchemaState, SqlSchemaEvent, SqlSchemaEventKind as Kind};
 use crate::migration_order::cmp_sql_rel;
 use crate::types::SqlSchemaFileFacts;
+use steps::Step;
 mod alter;
 mod apply_constraints;
 mod apply_table;
@@ -21,7 +21,6 @@ mod scope_tests;
 mod steps;
 mod type_inventory;
 pub(super) use alter::AttachmentCoverage;
-use steps::Step;
 pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState {
     let mut ordered: Vec<_> = files.to_vec();
     ordered.sort_by(|left, right| cmp_sql_rel(left.0, right.0));

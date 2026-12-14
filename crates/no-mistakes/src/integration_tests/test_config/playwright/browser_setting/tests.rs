@@ -145,6 +145,21 @@ fn reassigned_direct_compat_binding_stays_unknown_instead_of_inheriting_root() {
         Some("imported-reassigned-primitive")
     );
     assert_eq!(imported.projects[1].base_url, None);
+
+    let mutated_factory = load_selected(
+        &root,
+        &["imported-factory-mutated-use.config.ts".into()],
+        None,
+        Some(&*graph.sources),
+        Some(&graph),
+    )
+    .unwrap();
+    assert_eq!(mutated_factory.projects.len(), 1);
+    assert_eq!(
+        mutated_factory.projects[0].name.as_deref(),
+        Some("mutated-use-factory")
+    );
+    assert_eq!(mutated_factory.projects[0].base_url, None);
 }
 
 #[test]

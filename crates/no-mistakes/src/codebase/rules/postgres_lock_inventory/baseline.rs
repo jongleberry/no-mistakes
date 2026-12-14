@@ -2,6 +2,7 @@ use super::{LockInventoryBaseline, RULE_ID};
 use crate::codebase::postgres::normalize_schema_catalog_path;
 use crate::codebase::ts_source::{is_portably_absolute_path, SourceStore};
 use anyhow::{anyhow, ensure, Context, Result};
+use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -31,7 +32,7 @@ pub(super) fn read_baseline(
     file: &str,
     sources: &SourceStore,
 ) -> Result<Option<LockInventoryBaseline>> {
-    let path = root.join(relative_path(file)?);
+    let path = RepoPath::resolve_native_path(root, &relative_path(file)?);
     let canonical_root = root.canonicalize().context("resolve repository root")?;
     let context = || format!("read {RULE_ID} baseline {file}");
     let mut exists = true;

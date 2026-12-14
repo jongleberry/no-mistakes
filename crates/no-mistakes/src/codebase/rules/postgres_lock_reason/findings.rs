@@ -5,6 +5,7 @@ use crate::codebase::postgres::{
     SqlFunctionCallFact, SqlStatementFileFacts, UndeclaredExecutorType,
 };
 use crate::codebase::rules::RuleFinding;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use std::path::{Path, PathBuf};
 
@@ -81,8 +82,12 @@ impl SiteIdentity {
     }
 
     pub(super) fn use_report_file(&mut self, root: &Path, report_file: &str) {
-        self.source_file
-            .get_or_insert_with(|| root.join(report_file));
+        self.source_file.get_or_insert_with(|| {
+            crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_native_path(
+                root,
+                Path::new(report_file),
+            ))
+        });
     }
 }
 

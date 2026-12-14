@@ -1,5 +1,6 @@
 use crate::codebase::{analysis_session::AnalysisSession, rules::postgres_lock_inventory as rule};
 use anyhow::{Context, Result};
+use no_mistakes_invocation::RepoPath;
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -62,7 +63,7 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
                 .collect::<Vec<_>>()
                 .join(", ")
         );
-        let path = root.join(&report.baseline_file);
+        let path = RepoPath::resolve_os_path(&root, &report.baseline_file);
         let existing = match sources.read_path(&path) {
             Ok(_) => true,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,

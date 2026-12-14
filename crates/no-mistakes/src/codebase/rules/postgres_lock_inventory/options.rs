@@ -186,7 +186,7 @@ impl CompiledOptions {
         )?;
         Ok(Self {
             scan,
-            baseline_file: baseline_file.to_string_lossy().replace('\\', "/"),
+            baseline_file: no_mistakes_invocation::RepoPath::slash_portable_display(&baseline_file),
             baseline_unanalyzed: opts.baseline_unanalyzed,
             reason_marker,
         })

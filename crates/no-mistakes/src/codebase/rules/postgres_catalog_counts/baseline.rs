@@ -1,6 +1,7 @@
 use super::RULE_ID;
 use crate::codebase::ts_source::SourceStore;
 use anyhow::{ensure, Context, Result};
+use no_mistakes_invocation::RepoPath;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -10,7 +11,9 @@ type Baseline = BTreeMap<String, BTreeSet<String>>;
 pub(super) fn read(root: &Path, sources: &SourceStore, file: &Path) -> Result<Baseline> {
     let root = root.canonicalize().context("resolve repository root")?;
     let context = || format!("read {RULE_ID} baseline {}", file.display());
-    let path = root.join(file).canonicalize().with_context(context)?;
+    let path = RepoPath::resolve_native_path(&root, file)
+        .canonicalize()
+        .with_context(context)?;
     ensure!(
         path.starts_with(&root) && path.is_file(),
         "{RULE_ID} baseline must be a file within the repository"
@@ -40,12 +43,18 @@ fn baseline_errors_distinguish_a_missing_root_from_malformed_json() {
     use crate::codebase::ts_source::FileInventory;
     use std::sync::Arc;
 
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-catalog-counts/fixture");
+    let root = crate::test_support::rule_fixture_root("postgres-catalog-counts");
     let file = Path::new("invalid-baseline/malformed.json");
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[root.join(file)])));
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[
+        RepoPath::resolve_os_path(&root, "invalid-baseline/malformed.json"),
+    ])));
 
-    let missing_root = read(&root.join("missing-root"), &sources, file).unwrap_err();
+    let missing_root = read(
+        &RepoPath::resolve_os_path(&root, "missing-root"),
+        &sources,
+        file,
+    )
+    .unwrap_err();
     assert_eq!(missing_root.to_string(), "resolve repository root");
 
     let malformed = read(&root, &sources, file).unwrap_err();

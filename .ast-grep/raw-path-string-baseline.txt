@@ -12,11 +12,7 @@ crates/no-mistakes/src/codebase/postgres/sql_integration_tests/migration_recover
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/bodies.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/column_bound_advice.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/scan/groups.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_catalog_counts/baseline.rs 4
 crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids/fingerprint.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_lock_inventory/baseline.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_lock_inventory/options.rs 2
-crates/no-mistakes/src/codebase/rules/postgres_lock_reason/findings.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_no_add_column.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_no_generated_column_writes/catalog/live.rs 4
 crates/no-mistakes/src/codebase/rules/postgres_no_offset/effort_tests/helper_recovery.rs 1
@@ -28,4 +24,3 @@ crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests
 crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests/options.rs 2
 crates/no-mistakes/src/codebase/rules/postgres_sql_cross_file.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_sql_fragment_escape/mod.rs 1
-crates/no-mistakes/src/postgres_lock_inventory.rs 1

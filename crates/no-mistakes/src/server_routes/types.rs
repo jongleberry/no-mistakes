@@ -69,10 +69,9 @@ impl ServerRoute {
 }
 
 fn has_terminal_param_regex(pattern: &str) -> bool {
-    pattern
-        .rsplit('/')
-        .next()
-        .is_some_and(|segment| segment.starts_with(':') && segment.contains('{'))
+    pattern.rsplit('/').next().is_some_and(|segment| {
+        segment.starts_with(':') && segment.contains('{') && !segment.ends_with('?')
+    })
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]

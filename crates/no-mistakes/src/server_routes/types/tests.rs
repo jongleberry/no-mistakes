@@ -61,4 +61,22 @@ fn client_matching_patterns_preserve_optional_and_catchall_modifiers() {
         patterns(&route("/users/*/posts", "/users/:id{[0-9]+}/posts", vec![])),
         vec!["/users/:id{[0-9]+}/posts"]
     );
+    let optional_regex = patterns(&route(
+        "/items/*",
+        "/items/:id",
+        vec!["/items/:id{[0-9]+}?"],
+    ));
+    assert_eq!(optional_regex, vec!["/items/:id{[0-9]+}?"]);
+    assert!(no_mistakes_ts_analysis::ts_routes::matcher::matches_any(
+        "/items",
+        &optional_regex
+    ));
+    assert!(no_mistakes_ts_analysis::ts_routes::matcher::matches_any(
+        "/items/42",
+        &optional_regex
+    ));
+    assert!(!no_mistakes_ts_analysis::ts_routes::matcher::matches_any(
+        "/items/42/history",
+        &optional_regex
+    ));
 }

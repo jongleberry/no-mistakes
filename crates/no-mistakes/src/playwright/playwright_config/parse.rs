@@ -4,6 +4,7 @@ use super::ast_nav::projects_line;
 use super::ast_nav::{default_export_object, project_objects, top_level_object_bindings};
 use super::merge::{merge_project, parse_options};
 use super::types::{ParsedOptions, PlaywrightConfig};
+use super::GraphProjects;
 use crate::playwright::ast;
 use anyhow::Result;
 use oxc_ast::ast::Program;
@@ -38,7 +39,7 @@ pub(super) fn parse_selection(
     source: &str,
     path: &Path,
     config_dir: &Path,
-    graph: Option<(&super::GraphProjects<'_>, Option<&str>)>,
+    graph: Option<(&GraphProjects<'_>, Option<&str>)>,
     unfiltered_single: bool,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
     ast::with_program(path, source, |program, source| {
@@ -51,7 +52,7 @@ fn parse_program_partial(
     source: &str,
     path: &Path,
     config_dir: &Path,
-    graph: Option<(&super::GraphProjects<'_>, Option<&str>)>,
+    graph: Option<(&GraphProjects<'_>, Option<&str>)>,
     unfiltered_single: bool,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
     let mut bindings = top_level_object_bindings(program);
@@ -65,10 +66,11 @@ fn parse_program_partial(
     };
     let line = projects_line(root_object, source);
     let unresolved = |cause| UnresolvedProjects(path.to_owned(), line, cause);
-    let (lost, opaque_name) = super::writes::filter_writes(program, &mut bindings, false);
+    let filter = super::writes::filter_writes(program, &mut bindings, false);
+    let opaque_name = filter.opaque;
     let invalid = merged
         .then_some(Cause::Merged)
-        .or_else(|| lost.map(Cause::Mutation))
+        .or_else(|| filter.lost.map(Cause::Mutation))
         .or_else(|| (opaque_name && !unfiltered_single).then_some(Cause::Wrapper));
     if let Some(cause) = invalid {
         // Recovery from the initializer would reintroduce stale projects.
@@ -93,7 +95,8 @@ fn parse_program_partial(
         config.name = root_options.name;
         return Ok((config, Vec::new()));
     }
-    let mut project_objects = project_objects(root_object, &bindings, graph.is_some());
+    let (mut project_objects, unresolved_binding) =
+        project_objects(root_object, &bindings, graph.is_some());
     if graph.is_some() && super::ast_nav::may_override_selection(root_object) {
         // A spread or computed key can replace even a literal project list.
         project_objects.push(None);
@@ -125,6 +128,15 @@ fn parse_program_partial(
             super::ast_nav::lookup(root_object, &bindings, "projects"),
             super::ast_nav::Property::Value(..)
         );
+    let missing_cause = || {
+        diagnostic::list_or_directory_cause(
+            default_dir_unknown,
+            root_object,
+            &bindings,
+            unresolved_binding,
+            &filter.invalidated,
+        )
+    };
     let (mut projects, mut failures, browser_unknown) = entries::collect_project_entries(
         project_objects,
         &entries::ProjectLoopInputs {
@@ -134,7 +146,7 @@ fn parse_program_partial(
             bindings: &bindings,
             root_options: &root_options,
             root_unknown,
-            default_dir_unknown,
+            missing_cause: &missing_cause,
             opaque_name,
             graph: graph.is_some(),
             projects_line: line,

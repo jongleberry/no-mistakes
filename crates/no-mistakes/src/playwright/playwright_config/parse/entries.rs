@@ -13,7 +13,7 @@ pub(super) struct ProjectLoopInputs<'a> {
     pub(super) bindings: &'a BTreeMap<String, &'a Expression<'a>>,
     pub(super) root_options: &'a ParsedOptions,
     pub(super) root_unknown: bool,
-    pub(super) default_dir_unknown: bool,
+    pub(super) missing_cause: &'a dyn Fn() -> Cause,
     pub(super) opaque_name: bool,
     pub(super) graph: bool,
     pub(super) projects_line: u32,
@@ -33,7 +33,7 @@ pub(super) fn collect_project_entries(
                 UnresolvedProjects(
                     inputs.path.to_owned(),
                     inputs.projects_line,
-                    Cause::missing_project(inputs.default_dir_unknown),
+                    (inputs.missing_cause)(),
                 )
             });
             continue;

@@ -1,3 +1,4 @@
+use super::elements::{array_element_object, element_identifier_name};
 use crate::ast::js_literal;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKey};
 
@@ -33,20 +34,33 @@ pub fn project_objects<'a>(
     root: &'a ObjectExpression<'a>,
     bindings: &std::collections::BTreeMap<String, &'a Expression<'a>>,
     graph: bool,
-) -> Vec<Option<&'a ObjectExpression<'a>>> {
-    let (value, inherited) = match lookup(root, bindings, "projects") {
+) -> (Vec<Option<&'a ObjectExpression<'a>>>, Option<&'a str>) {
+    let mut unresolved = None;
+    let (value, inherited) = match lookup_skipping(
+        root,
+        bindings,
+        "projects",
+        &Default::default(),
+        &mut unresolved,
+    ) {
         Property::Value(p, inherited) => (&p.value, inherited),
-        Property::Absent => return Vec::new(),
-        Property::Unknown(_) | Property::Accessor(_) => return vec![None],
+        Property::Absent => return (Vec::new(), None),
+        Property::Unknown(_) | Property::Accessor(_) => return (vec![None], unresolved),
     };
     let Expression::ArrayExpression(array) = value.get_inner_expression() else {
-        return vec![None];
+        if let Expression::Identifier(id) = value.get_inner_expression() {
+            unresolved = Some(id.name.as_str());
+        }
+        return (vec![None], unresolved);
     };
-    array
+    let objects = array
         .elements
         .iter()
         .map(|element| {
-            let object = array_element_object(element)?;
+            let Some(object) = array_element_object(element) else {
+                unresolved = unresolved.or_else(|| element_identifier_name(element));
+                return None;
+            };
             // Keep directory accessor failures visible to the literal parser.
             // Graphs use runner semantics for aliases and nested use spreads.
             if inherited
@@ -57,7 +71,8 @@ pub fn project_objects<'a>(
             }
             Some(object)
         })
-        .collect()
+        .collect();
+    (objects, unresolved)
 }
 
 pub enum Property<'a> {
@@ -167,21 +182,4 @@ pub fn lookup_skipping<'a>(
         }
     }
     Property::Absent
-}
-
-fn array_element_object<'a>(
-    element: &'a oxc_ast::ast::ArrayExpressionElement<'a>,
-) -> Option<&'a ObjectExpression<'a>> {
-    match element {
-        oxc_ast::ast::ArrayExpressionElement::ObjectExpression(object) => Some(object),
-        _ => None,
-    }
-}
-
-pub fn may_override_selection(root: &ObjectExpression<'_>) -> bool {
-    root.properties.iter().any(|property| match property {
-        ObjectPropertyKind::SpreadProperty(_) => true,
-        ObjectPropertyKind::ObjectProperty(p) => p.key.is_computed(),
-        ObjectPropertyKind::MethodProperty(p) => p.key.is_computed(),
-    })
 }

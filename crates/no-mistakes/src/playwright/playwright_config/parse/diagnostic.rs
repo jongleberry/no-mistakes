@@ -38,12 +38,29 @@ impl std::fmt::Display for UnresolvedProjects {
 
 impl std::error::Error for UnresolvedProjects {}
 
-impl Cause {
-    pub(super) fn missing_project(default_dir_unknown: bool) -> Self {
-        if default_dir_unknown {
-            Self::Directory
-        } else {
-            Self::List
+pub(super) fn list_or_directory_cause(
+    default_dir_unknown: bool,
+    root_object: &oxc_ast::ast::ObjectExpression<'_>,
+    bindings: &std::collections::BTreeMap<String, &oxc_ast::ast::Expression<'_>>,
+    unresolved_binding: Option<&str>,
+    invalidated: &std::collections::BTreeMap<String, Mutation>,
+) -> Cause {
+    if default_dir_unknown {
+        let mut dir_unresolved = None;
+        super::super::ast_nav::lookup_skipping(
+            root_object,
+            bindings,
+            "testDir",
+            &Default::default(),
+            &mut dir_unresolved,
+        );
+        if let Some(mutation) = dir_unresolved.and_then(|name| invalidated.get(name).copied()) {
+            return Cause::Mutation(mutation);
         }
+        return Cause::Directory;
     }
+    if let Some(mutation) = unresolved_binding.and_then(|name| invalidated.get(name).copied()) {
+        return Cause::Mutation(mutation);
+    }
+    Cause::List
 }

@@ -6,5 +6,8 @@ obscured-dir.ts — playwright.config.ts: cannot determine Playwright projects. 
 obscured-empty.ts — playwright.config.ts: cannot determine Playwright projects. The effective testDir is unknown. Set a literal testDir after any spreads or computed keys.
 written-root.ts — playwright.config.ts: cannot determine Playwright projects. A write can change the exported config. Set the final values in its initializer and remove later writes.
 mutation-other-call.ts — playwright.config.ts: cannot determine Playwright projects. A call may mutate the exported config. Keep the config and its project settings out of calls that can change them.
+spread-mutated-projects-call.ts — playwright.config.ts: cannot determine Playwright projects. A call may mutate the exported config. Keep the config and its project settings out of calls that can change them.
+spread-mutated-projects-write.ts — playwright.config.ts: cannot determine Playwright projects. A write can change the exported config. Set the final values in its initializer and remove later writes.
+spread-shared-projects-call.ts — playwright.config.ts: cannot determine Playwright projects. A call may mutate the exported config. Keep the config and its project settings out of calls that can change them.
 mutation-merged-literal.ts — playwright.config.ts: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.
 mutation-merged-wrapper.ts — playwright.config.ts: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.

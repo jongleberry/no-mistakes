@@ -4,10 +4,10 @@ use oxc_ast::ast::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+mod elements;
 mod properties;
-pub use properties::{
-    lookup, lookup_skipping, may_override_selection, project_objects, property_expression, Property,
-};
+pub use elements::may_override_selection;
+pub use properties::{lookup, lookup_skipping, project_objects, property_expression, Property};
 
 pub(super) fn export_expression<'a>(program: &'a Program<'a>) -> Option<&'a Expression<'a>> {
     // Only the last top-level CommonJS assignment survives module initialization.

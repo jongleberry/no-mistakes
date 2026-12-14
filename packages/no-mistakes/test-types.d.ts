@@ -61,7 +61,7 @@ export interface TestsPlanOptionsBase {
    * JSON asset keys can narrow traced module-level reader exports.
    */
   includeSymbols?: boolean;
-  /** Playwright run-all plans reject testDir accessors only where used, including inherited roots. */
+  /** Playwright run-all plans reject effective testDir accessors and unresolved dynamic directories. */
   environment?: string;
   limitPercent?: number;
   limitFiles?: number;

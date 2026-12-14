@@ -37,3 +37,13 @@ impl std::fmt::Display for UnresolvedProjects {
 }
 
 impl std::error::Error for UnresolvedProjects {}
+
+impl Cause {
+    pub(super) fn missing_project(default_dir_unknown: bool) -> Self {
+        if default_dir_unknown {
+            Self::Directory
+        } else {
+            Self::List
+        }
+    }
+}

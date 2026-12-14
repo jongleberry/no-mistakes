@@ -6,7 +6,6 @@ use anyhow::Result;
 use oxc_ast::ast::Program;
 use oxc_span::GetSpan;
 use std::path::{Path, PathBuf};
-
 mod patterns;
 mod project_arrays;
 mod projects;

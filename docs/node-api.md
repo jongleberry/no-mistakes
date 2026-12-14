@@ -20,5 +20,10 @@ and JSON Lines storage.
 Standalone and batched checks retain PostgreSQL migration evidence when
 an optional catalog is absent. Both reports identify the missing file.
 
+For Playwright, `testsPlan()` rejects its promise if a project uses a
+`testDir` accessor or an unresolved dynamic directory. A later opaque spread
+does not establish a usable directory. Projects with explicit directories
+can still run when the root directory is unreadable.
+
 The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md)
 contains the CLI mapping, runtime exports, call examples and report fields.

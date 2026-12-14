@@ -190,6 +190,10 @@ directory also bypasses a root accessor. A missing or empty project list
 uses the root directory.
 Static object spreads take effect in source order. A directory supplied
 by a later spread replaces an earlier directory on the same project.
+A project with `testDir: getDirectory()` cannot fall back to the root.
+An opaque spread after a dynamic root or project directory leaves the error
+in place. Set a literal `testDir` after the spread to restore discovery.
+
 A variable such as `projects: projectList` can point elsewhere. The check reports
 incomplete project selection because scanning only the root could miss those tests.
 Flow checks still run for known projects and explicit `testInclude` paths.

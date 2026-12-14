@@ -314,6 +314,10 @@ reserves specs in sibling Playwright projects with known directories.
 When every project supplies its own directory, an unused root getter
 does not block the plan. A default project still needs the root directory.
 
+An unresolved project `testDir` such as `getDirectory()` also causes exit 2.
+Spreading unknown options after a dynamic project or inherited root directory
+does not clear this error. Supply a literal directory after the spread.
+
 Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.
 When a nested config matches only through a fallback matcher, the plan keeps

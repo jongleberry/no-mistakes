@@ -82,13 +82,11 @@ fn parse_program_partial(
         config.name = super::partial_identity::stable_name(program, source);
         return Ok((config, vec![(None, unresolved(cause).into())]));
     }
-    let mut root_options = match parse_options(root_object, source, path, &bindings) {
-        Err(_) if opaque_name => {
-            return Ok((empty(), vec![(None, unresolved(Cause::Directory).into())]))
-        }
-        result => result?,
-    };
+    let mut root_options = parse_options(root_object, source, path, &bindings)?;
     if opaque_name {
+        if root_options.directory_error.is_some() || root_options.directory_accessor.is_some() {
+            return Ok((empty(), vec![(None, unresolved(Cause::Directory).into())]));
+        }
         root_options.name = None;
         root_options.uncertain_config_line = Some(projects_line(root_object, source));
     }
@@ -141,11 +139,7 @@ fn parse_program_partial(
                 .iter()
                 .any(|(_, error)| error.is::<UnresolvedProjects>())
             {
-                let cause = if default_dir_unknown {
-                    Cause::Directory
-                } else {
-                    Cause::List
-                };
+                let cause = Cause::missing_project(default_dir_unknown);
                 failures.push((None, unresolved(cause).into()));
             }
             continue;

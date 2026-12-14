@@ -1609,6 +1609,11 @@ appears as an `invalid-baseline` finding. See the
 
 ## pnpm peer changes
 
+For Playwright, `testsPlan()` rejects when discovery encounters an effective
+`testDir` accessor or an unresolved expression such as `getDirectory()`.
+A subsequent opaque spread cannot establish a replacement. Give each project
+a literal directory or supply a readable root directory for inheriting projects.
+
 `testsPlan` and `impactedChecks` share the CLI's dependency selection.
 When only a resolved pnpm peer suffix changes, a peer that a workspace
 directly resolves at its old or new version supplies the dependency reason.

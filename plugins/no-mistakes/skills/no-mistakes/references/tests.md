@@ -324,6 +324,10 @@ as `testDir: "mobile"`. A run-all environment still needs this directory.
 An explicit directory on every project bypasses a root accessor. With an
 empty project list or any inheriting project, provide a literal root directory.
 
+For an unresolved dynamic `testDir`, replace the expression with a string.
+Put the directory after any opaque spread. Otherwise the CLI plan can exit
+with code 2 and the Node `testsPlan()` promise can reject.
+
 For `tests impact`, a malformed or unavailable optional Vitest config does not
 block unrelated native test impact. A successfully prepared Vitest config is
 still strict: discovery errors such as invalid include patterns are returned.

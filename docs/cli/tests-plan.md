@@ -15,4 +15,8 @@ support so class filters can skip them. A static factory such as
 `func testParsing() throws` can run through XCTest even when the base class
 is declared elsewhere.
 
+Playwright planning exits with code 2 when a project depends on a `testDir`
+accessor or a dynamic value that discovery cannot resolve. Even a run-all
+plan needs a directory to assign tests to the right project.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

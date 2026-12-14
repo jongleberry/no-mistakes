@@ -46,6 +46,9 @@ mod extra_cases {
             .output();
         let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .current_dir(repo_root())
+            .args(["check", "--root", "."]);
+        let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(repo_root())
             .args(["check", "--root"])
             .arg(&p);
     }

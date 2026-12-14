@@ -117,18 +117,29 @@ fn record_single_arg(
     }
     if let Some(s) = literal_str(arg) {
         if track.expect_root_value {
-            track.explicit_non_live_root |= live.is_none();
+            track.explicit_non_live_root |= live.is_none() && !literal_stays_cwd(&s);
             track.expect_root_value = false;
         } else if s == "--root" {
             track.expect_root_value = true;
-        } else if s.starts_with("--root=") {
-            track.explicit_non_live_root |= live.is_none();
+        } else if let Some(val) = s.strip_prefix("--root=") {
+            track.explicit_non_live_root |= live.is_none() && !literal_stays_cwd(val);
         }
         track.args.push(s);
     } else if track.expect_root_value {
         track.explicit_non_live_root |= live.is_none();
         track.expect_root_value = false;
     }
+}
+
+fn literal_stays_cwd(value: &str) -> bool {
+    let trimmed = value.trim_end_matches(['/', '\\']);
+    trimmed.is_empty()
+        || trimmed == "."
+        || trimmed == ".."
+        || trimmed.starts_with("./")
+        || trimmed.starts_with(".\\")
+        || trimmed.starts_with("../")
+        || trimmed.starts_with("..\\")
 }
 
 fn command_new_name(call: &ExprCall) -> Option<String> {

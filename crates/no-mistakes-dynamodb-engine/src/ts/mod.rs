@@ -155,21 +155,27 @@ impl<'a> TsCollector<'a> {
         self.local_paginator_scopes.push(FxHashMap::default());
     }
 
+    fn record_deferred_paginator(&mut self, (op, span, captured): LocalPaginatorEntry) {
+        let prev_fn = self.current_fn.take();
+        self.record_captured_op(span, op, captured, None);
+        self.current_fn = prev_fn;
+    }
+
     pub(super) fn pop_paginator_scope(&mut self) {
         let Some(scope) = self.local_paginator_scopes.pop() else {
             return;
         };
         let mut pending: Vec<_> = scope.into_values().collect();
         pending.sort_by_key(|(_, span, _)| span.start);
-        for (op, span, captured) in pending {
-            self.record_captured_op(span, op, captured, None);
+        for entry in pending {
+            self.record_deferred_paginator(entry);
         }
     }
 
     pub(super) fn insert_local_paginator(&mut self, name: String, entry: LocalPaginatorEntry) {
         let scope = self.local_paginator_scopes.last_mut();
         if let Some(old) = scope.and_then(|s| s.insert(name, entry)) {
-            self.record_captured_op(old.1, old.0, old.2, None);
+            self.record_deferred_paginator(old);
         }
     }
 

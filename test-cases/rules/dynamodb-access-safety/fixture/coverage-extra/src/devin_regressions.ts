@@ -1,5 +1,6 @@
 import {
   BatchWriteItemCommand,
+  DeleteItemCommand,
   DynamoDBClient,
   paginateQuery,
   paginateScan,
@@ -50,6 +51,10 @@ export async function shadowedScanPaginatorFirst() {
   return pages;
 }
 
+export async function callAllowedScanFactory() {
+  return shadowedScanPaginatorFirst();
+}
+
 export async function shadowedQueryPaginatorSecond() {
   const pages = paginateQuery(
     { client },
@@ -70,6 +75,12 @@ export async function wrongTenantAndUpdateMissingTenant() {
     new UpdateItemCommand({
       TableName: "tenant_records",
       Key: { sk: { S: "V1" } },
+    }),
+  );
+  await client.send(
+    new DeleteItemCommand({
+      TableName: "unlisted_table",
+      Key: { sk: { S: "1" } },
     }),
   );
   await client.send(

@@ -48,21 +48,6 @@ impl<'a> RustCollector<'a> {
         false
     }
 
-    fn lookup_local_builder(&self, name: &str) -> Option<(DynamoOperationFact, bool)> {
-        for scope in self.local_builder_scopes.iter().rev() {
-            if let Some(entry) = scope.get(name) {
-                return entry.clone();
-            }
-        }
-        None
-    }
-
-    fn bind_local_builder(&mut self, name: String, entry: Option<(DynamoOperationFact, bool)>) {
-        if let Some(scope) = self.local_builder_scopes.last_mut() {
-            scope.insert(name, entry);
-        }
-    }
-
     fn visit_wrapper_call(&mut self, expr: &Expr) -> bool {
         let Expr::Call(call) = expr else {
             return false;
@@ -147,27 +132,8 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
             if let Some(len) = count_vec_expr(&init.expr) {
                 self.local_vecs.insert(name.clone(), len);
             }
-            let (_, chain) = unwind_method_chain(&init.expr);
-            if !has_iterator_adapter(&chain)
-                && !chain
-                    .iter()
-                    .any(|(m, _, _)| matches!(m.to_string().as_str(), "send" | "collect"))
-            {
-                if let Some((op, line)) = chain
-                    .iter()
-                    .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
-                {
-                    let is_pag = chain.iter().any(|(m, _, _)| *m == "into_paginator");
-                    let base = DynamoOperationFact::new(
-                        DynamoLanguage::Rust,
-                        self.rel_path.to_owned(),
-                        line,
-                        op,
-                    );
-                    let built = self.build_chain_fact(base, &chain);
-                    self.bind_local_builder(name, Some((built, is_pag)));
-                    return;
-                }
+            if self.try_bind_local_builder(&name, &init.expr) {
+                return;
             }
             visit::visit_local(self, node);
             self.bind_local_builder(name, None);

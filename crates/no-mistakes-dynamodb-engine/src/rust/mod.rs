@@ -2,6 +2,7 @@ mod builder;
 mod builder_batch;
 mod builder_setters;
 mod control_flow;
+mod scope;
 mod visit;
 
 use crate::facts::{

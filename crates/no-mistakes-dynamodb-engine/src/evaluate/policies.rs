@@ -74,11 +74,11 @@ pub(super) fn check_item_policies(
                 fact.operation,
                 DynamoOpKind::GetItem | DynamoOpKind::DeleteItem | DynamoOpKind::UpdateItem
             );
-            let check_omission = !is_key_only
-                || schema.and_then(|s| s.tables.get(table)).is_some_and(|t| {
-                    t.partition_key == tk.attribute
-                        || t.sort_key.as_deref() == Some(tk.attribute.as_str())
-                });
+            let is_proven_non_key = schema.and_then(|s| s.tables.get(table)).is_some_and(|t| {
+                t.partition_key != tk.attribute
+                    && t.sort_key.as_deref() != Some(tk.attribute.as_str())
+            });
+            let check_omission = !is_key_only || !is_proven_non_key;
             if !attrs.contains(&tk.attribute) {
                 if check_omission {
                     emit(

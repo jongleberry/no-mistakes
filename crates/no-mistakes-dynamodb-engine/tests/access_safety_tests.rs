@@ -412,8 +412,12 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
     let extra_opts = DynamodbAccessSafetyOptions {
         warnings: DynamoWarningPolicy::Ignore,
         custom_wrappers: vec!["myDynamoWrapper".into()],
+        allow_scans: serde_yaml::from_str(
+            "- file: src/devin_regressions.ts\n  table: orders\n  reason: allowed\n",
+        )
+        .unwrap(),
         tenant_key: serde_yaml::from_str(
-            "attribute: tenantId\nrequiredPrefix: TENANT#\ntables:\n  - orders\n  - tenant_records\n",
+            "attribute: tenantId\nrequiredPrefix: TENANT#\ntables:\n  - orders\n  - tenant_records\n  - unlisted_table\n",
         )
         .unwrap(),
         ..Default::default()
@@ -436,7 +440,24 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
         "discarded-unprocessed-items"
     ));
     assert!(has("src/devin_regressions.ts", "unbounded-paginator"));
-    assert!(has("src/devin_regressions.ts", "scan"));
+    assert_eq!(
+        extra_facts
+            .iter()
+            .filter(|f| f.file == "src/devin_regressions.ts")
+            .flat_map(|f| &f.operations)
+            .filter(
+                |op| op.operation == no_mistakes_dynamodb_engine::facts::DynamoOpKind::PaginateScan
+            )
+            .count(),
+        1
+    );
+    assert!(!has("src/devin_regressions.ts", "scan"));
+    assert!(has("src/devin_regressions.rs", "scan"));
+    assert!(extra_eval.findings.iter().any(|f| {
+        f.file == "src/devin_regressions.ts"
+            && f.target.as_deref() == Some("missing-tenant-key")
+            && f.message.contains("unlisted_table")
+    }));
     assert!(extra_eval.findings.iter().any(|f| {
         f.file == "src/devin_regressions.ts"
             && f.target.as_deref() == Some("missing-tenant-key")

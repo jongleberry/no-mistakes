@@ -40,3 +40,9 @@ pub async fn rust_other_fn_reuses_builder_name(client: &aws_sdk_dynamodb::Client
         .limit(1);
     let _ = req.send().await;
 }
+
+pub async fn rust_scan_builder_rebound_setter(client: &aws_sdk_dynamodb::Client) {
+    let req = client.scan().table_name("orders");
+    let req = req.limit(10);
+    let _ = req.send().await;
+}

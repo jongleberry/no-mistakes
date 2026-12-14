@@ -11,7 +11,7 @@ and uncertain column comments. Ordering snapshots cannot prove comment text.
 A complete catalog can supply an uncertain comment or a missing column.
 An explicit SQL comment or removal on a known column survives an inventory
 fill. Refresh stale catalog rows when they disagree with replay.
-After a conditional drop or rename, supply a complete catalog or repeat the
+If a branch reuses a dropped or renamed column name, supply a catalog or repeat the
 comment after the branch to document the column that now owns the name.
 
 The rule replays SQL files selected by `postgresCatalog.sqlInclude` or

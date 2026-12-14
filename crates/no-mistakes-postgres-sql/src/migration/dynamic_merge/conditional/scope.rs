@@ -125,6 +125,7 @@ pub(super) fn conditional_table_change(
         invalidate_incoming_foreign_keys: false,
         rename_target: None,
         displaced_columns: Vec::new(),
+        introduced_column: None,
         preserves_namespace,
     }
 }
@@ -147,5 +148,13 @@ pub(super) fn conditional_add_column(
         (true, false) => vec![Cat::Columns, Cat::Constraints],
         (false, _) => vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
     };
-    conditional_table_change(table, if_exists, only, categories, preserves_namespace)
+    let mut event =
+        conditional_table_change(table, if_exists, only, categories, preserves_namespace);
+    if let Kind::OpaqueAlter {
+        introduced_column, ..
+    } = &mut event
+    {
+        *introduced_column = Some(column.name.clone());
+    }
+    event
 }

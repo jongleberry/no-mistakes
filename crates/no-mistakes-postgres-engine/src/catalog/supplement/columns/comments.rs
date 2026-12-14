@@ -16,9 +16,7 @@ pub(super) fn restore(
         };
         let authored = column.authored_comment_at();
         if column.comment_uncertain.is_some()
-            || (authored.is_none()
-                && (!relation.coverage.column_comments.is_proven()
-                    || column.type_uncertainty.is_some()))
+            || (authored.is_none() && column.type_uncertainty.is_some())
         {
             continue;
         }

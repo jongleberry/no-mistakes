@@ -109,6 +109,7 @@ pub(super) fn extract_alter_table(
                 invalidate_incoming_foreign_keys: false,
                 rename_target: None,
                 displaced_columns: Vec::new(),
+                introduced_column: None,
                 preserves_namespace: false,
             };
         }

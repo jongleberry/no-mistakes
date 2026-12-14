@@ -73,8 +73,12 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                     },
                     displaced_columns: match mutation {
                         Mutation::DropColumns { columns, .. } => columns.clone(),
-                        Mutation::RenameColumn { old, new } => vec![old.clone(), new.clone()],
+                        Mutation::RenameColumn { old, .. } => vec![old.clone()],
                         _ => Vec::new(),
+                    },
+                    introduced_column: match mutation {
+                        Mutation::RenameColumn { new, .. } => Some(new.clone()),
+                        _ => None,
                     },
                     preserves_namespace: false,
                 };

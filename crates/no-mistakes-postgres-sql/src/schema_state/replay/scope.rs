@@ -5,11 +5,13 @@ use crate::schema_state::events::{
 mod coverage;
 mod incoming_keys;
 pub(super) use incoming_keys::invalidate_incoming_keys;
+mod displacement;
 mod foreign_keys;
 mod partition;
 pub(super) mod partition_rename;
 mod search_path;
-pub(super) use coverage::{invalidate_displaced_comments, mark_index_change, mark_table_change};
+pub(super) use coverage::{mark_index_change, mark_table_change};
+pub(super) use displacement::invalidate_displaced_comments;
 pub(super) use foreign_keys::PendingAlterTable;
 pub(super) use partition::{
     allow_detached_replacement, mark_opaque_partition, scope_conditional_attachment,
@@ -133,6 +135,7 @@ pub(super) fn apply_comment(
                     return;
                 }
                 col.comment_uncertain = None;
+                col.possibly_displaced = false;
                 col.comment = comment.clone();
                 if comment.is_some() {
                     col.comment_provenance = Some(provenance);

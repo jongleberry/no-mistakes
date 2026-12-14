@@ -113,6 +113,7 @@ pub(in crate::schema_state::replay) fn scope_conditional_attachment(
         invalidate_incoming_foreign_keys: false,
         rename_target: None,
         displaced_columns: Vec::new(),
+        introduced_column: None,
         preserves_namespace: false,
     };
     if let Some(parent) = parent {

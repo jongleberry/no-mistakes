@@ -43,11 +43,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "CREATE TABLE public.parcels (added text, removed text, changed text, observed text, inherited integer);",
           "target": "column:parcels.added"
+        },
+        {
+          "file": "replacement.sql",
+          "line": 1,
+          "message": "replacement.sql: column:parcels.inherited: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.parcels (added text, removed text, changed text, observed text, inherited integer);",
+          "target": "column:parcels.inherited"
         }
       ],
       "warnings": [
         "PostgreSQL catalog conflict column:public.parcels.changed (comment), replacement.sql:16: migration value [redacted], catalog value [redacted]",
-        "PostgreSQL catalog conflict column:public.parcels.observed (comment), replacement.sql:6: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict column:public.parcels.inherited (comment), replacement.sql:1: migration value null, catalog value [redacted]",
+        "PostgreSQL catalog conflict column:public.parcels.observed (comment), replacement.sql:5: migration value [redacted], catalog value [redacted]",
         "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }

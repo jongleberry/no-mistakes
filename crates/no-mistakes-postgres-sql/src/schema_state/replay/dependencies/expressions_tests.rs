@@ -130,6 +130,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         comment: None,
         comment_provenance: None,
         comment_removed_at: None,
+        possibly_displaced: false,
         comment_uncertain: None,
         provenance: prov.clone(),
     });

@@ -60,6 +60,7 @@ fn opaque_alter_marks_only_non_only_descendants_mutation_unknown() {
         rename_target: None,
         attaches_partition: false,
         displaced_columns: Vec::new(),
+        introduced_column: None,
         preserves_namespace: false,
     };
     opaque_alter(
@@ -93,7 +94,9 @@ fn displaced_comments_follow_only_and_search_path_scope() {
     let state = replay(sql);
     for (table, expected) in [
         ("bins", vec![true, true, false]),
-        ("small_bins", vec![false, true, false]),
+        ("small_bins", vec![true, true, false]),
+        ("local_bins", vec![false, true, false]),
+        ("shared_bins", vec![false, true, false]),
         ("other", vec![true]),
     ] {
         let relation = state.relation("public", table).unwrap();

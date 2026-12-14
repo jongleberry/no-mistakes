@@ -65,6 +65,7 @@ fn complete_catalog_comment_overlay_check_json_snapshot() {
     assert_eq!(rules.len(), 1, "{output}");
     assert_eq!(rules[0]["target"], "column:parcels.removed");
     let rules = output["replacement"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 1, "{output}");
+    assert_eq!(rules.len(), 2, "{output}");
     assert_eq!(rules[0]["target"], "column:parcels.added");
+    assert_eq!(rules[1]["target"], "column:parcels.inherited");
 }

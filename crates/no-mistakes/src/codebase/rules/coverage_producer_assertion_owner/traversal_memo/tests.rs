@@ -121,14 +121,14 @@ fn run_producer_mode(
     )
     .unwrap();
     let mut visits = 0;
-    let outcome = traversal::analyze_counted(
+    let outcome = traversal::counted::analyze_counted(
         &node,
         &options,
         graph,
         facts,
         (&sites, &calls),
         (&[], &paths),
-        (memo_enabled, Some(&mut visits)),
+        (memo_enabled, &mut visits),
     );
     (outcome, visits)
 }

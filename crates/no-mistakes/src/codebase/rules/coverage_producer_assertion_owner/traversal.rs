@@ -1,4 +1,7 @@
 use super::*;
+#[cfg(test)]
+#[path = "traversal/tests.rs"]
+pub(super) mod counted;
 #[path = "forwarded_traversal.rs"]
 mod forwarded;
 #[path = "traversal_site.rs"]
@@ -8,6 +11,16 @@ use forwarded::{
 };
 use site::visit_site;
 pub(super) use uncertainty::Outcome;
+trait Mode {
+    const MEMO_ENABLED: bool;
+    fn on_visit(&mut self);
+}
+struct ProdMode;
+impl Mode for ProdMode {
+    const MEMO_ENABLED: bool = true;
+    #[inline(always)]
+    fn on_visit(&mut self) {}
+}
 struct Context<'a, 'f> {
     sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
     options: &'a Options,
@@ -25,16 +38,16 @@ pub(super) fn analyze<'f>(
     site_inputs: (&FxHashMap<NodeId, Vec<&ResolvedCallSite>>, &builtins::CallIndex<'f>),
     contracts_and_paths: (&[ownership::Contract], &table_paths::TablePaths),
 ) -> Outcome {
-    analyze_counted(root, options, graph, facts, site_inputs, contracts_and_paths, (true, None))
+    analyze_with_mode(root, options, graph, facts, site_inputs, contracts_and_paths, &mut ProdMode)
 }
-pub(super) fn analyze_counted<'f>(
+fn analyze_with_mode<'f, M: Mode>(
     root: &NodeId,
     options: &Options,
     graph: &DepGraph,
     facts: &'f dyn TsFactLookup,
     (sites, calls): (&FxHashMap<NodeId, Vec<&ResolvedCallSite>>, &builtins::CallIndex<'f>),
     (contracts, table_paths): (&[ownership::Contract], &table_paths::TablePaths),
-    (memo_enabled, mut visits): (bool, Option<&mut usize>),
+    mode: &mut M,
 ) -> Outcome {
     let cx = Context { sites, options, graph, facts, calls, contracts, table_paths };
     let mut required = RequiredFrontier::default();
@@ -42,23 +55,23 @@ pub(super) fn analyze_counted<'f>(
     let mut budget = Budget::new(&root);
     let mut memo = WalkMemo::default();
     // Skip tracing the root walk so producers without runner tables pay zero cache overhead.
-    let mut out = walk(&cx, root, &mut budget, &mut required, (&memo, None), visits.as_deref_mut());
+    let mut out = walk(&cx, root, &mut budget, &mut required, (&memo, None), mode);
     required.record(&out);
     while let Some(visit) = required.pop(options, &mut budget, &mut out) {
-        let proof = match memo_enabled
+        let proof = match M::MEMO_ENABLED
             .then(|| memo.reuse_member(&visit, options))
             .flatten()
         {
             Some(proof) => proof,
             None => {
-                let mut trace = (memo_enabled && required.has_pending()).then(WalkTrace::default);
+                let mut trace = (M::MEMO_ENABLED && required.has_pending()).then(WalkTrace::default);
                 let proof = walk(
                     &cx,
                     visit,
                     &mut budget,
                     &mut required,
                     (&memo, trace.as_mut()),
-                    visits.as_deref_mut(),
+                    mode,
                 );
                 if let Some(trace) = trace {
                     if required.has_pending() {
@@ -75,20 +88,18 @@ pub(super) fn analyze_counted<'f>(
     required.finish(&mut out);
     out
 }
-fn walk<'a>(
+fn walk<'a, M: Mode>(
     cx: &Context<'a, '_>,
     visit: Visit<'a>,
     budget: &mut Budget<'a>,
     required: &mut RequiredFrontier<'a>,
     (memo, mut trace): (&WalkMemo<'a>, Option<&mut WalkTrace<'a>>),
-    mut visits: Option<&mut usize>,
+    mode: &mut M,
 ) -> Outcome {
     let mut out = Outcome::default();
     let mut frontier = Frontier::new(visit);
     while let Some(Visit { node, depth, entry }) = frontier.pop() {
-        if let Some(count) = visits.as_deref_mut() {
-            *count += 1;
-        }
+        mode.on_visit();
         let node_id = trace
             .as_deref_mut()
             .map_or(0, |t| t.begin_node((node.clone(), entry.key())));

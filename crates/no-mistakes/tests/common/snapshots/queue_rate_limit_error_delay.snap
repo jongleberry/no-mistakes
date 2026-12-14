@@ -779,6 +779,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "limits.ts",
+          "import": "GroupRateLimitError",
+          "line": 175,
+          "message": "`GroupRateLimitError` (glide-mq#GroupRateLimitError) delay argument 0 is undefined or non-finite; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "export function overflow() { throw new GroupRateLimitError(1e309); }",
+          "target": "glide-mq#GroupRateLimitError"
+        },
+        {
+          "file": "limits.ts",
+          "import": "OptionsError",
+          "line": 176,
+          "message": "`OptionsError` (./errors#OptionsError) options property `delay` is undefined or non-finite; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "export function negativeOverflow() { throw new OptionsError({ delay: -1e309 }); }",
+          "target": "./errors#OptionsError"
+        },
+        {
+          "file": "limits.ts",
           "import": "OptionsError",
           "line": 99,
           "message": "`OptionsError` (./errors#OptionsError) options property `delay` is undefined or non-finite; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
@@ -803,6 +821,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "throw new RetryError([",
           "target": "./errors#RetryError"
+        },
+        {
+          "file": "limits.ts",
+          "import": "Worker.RateLimitError",
+          "line": 178,
+          "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) instance property `delayMs` is undefined or non-finite; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw Object.assign(new Worker.RateLimitError(), { delayMs: +1e309 });",
+          "target": "glide-mq#Worker.RateLimitError"
         }
       ],
       "warnings": []

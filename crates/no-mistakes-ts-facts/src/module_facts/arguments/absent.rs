@@ -85,7 +85,7 @@ impl<'a> Projector<'a, '_> {
             return DelayFlag::Incomplete;
         }
         match expr.get_inner_expression() {
-            Expression::NumericLiteral(_) => DelayFlag::NeedsNumber,
+            Expression::NumericLiteral(number) => numeric_flag(number.value),
             Expression::ArrayExpression(_)
             | Expression::ObjectExpression(_)
             | Expression::ArrowFunctionExpression(_)
@@ -99,21 +99,16 @@ impl<'a> Projector<'a, '_> {
             | Expression::TemplateLiteral(_) => DelayFlag::NonNumeric,
             Expression::UnaryExpression(unary) => match unary.operator {
                 UnaryOperator::Void => DelayFlag::Absent,
-                UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus
-                    if matches!(
-                        unary.argument.get_inner_expression(),
-                        Expression::NumericLiteral(_)
-                    ) =>
-                {
-                    DelayFlag::NeedsNumber
-                }
-                UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus
-                    if matches!(
-                        unary.argument.get_inner_expression(),
-                        Expression::Identifier(id) if self.is_unshadowed_ident(id, &["Infinity", "NaN"])
-                    ) =>
-                {
-                    DelayFlag::Absent
+                UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus => {
+                    match unary.argument.get_inner_expression() {
+                        Expression::NumericLiteral(number) => numeric_flag(number.value),
+                        Expression::Identifier(id)
+                            if self.is_unshadowed_ident(id, &["Infinity", "NaN"]) =>
+                        {
+                            DelayFlag::Absent
+                        }
+                        _ => DelayFlag::Other,
+                    }
                 }
                 _ => DelayFlag::Other,
             },
@@ -193,5 +188,13 @@ impl<'a> Projector<'a, '_> {
         (binding.symbol_id.get() == Some(symbol) && use_start >= decl.span.end)
             .then_some(decl.init.as_ref())
             .flatten()
+    }
+}
+
+fn numeric_flag(value: f64) -> DelayFlag {
+    if value.is_finite() {
+        DelayFlag::NeedsNumber
+    } else {
+        DelayFlag::Absent
     }
 }

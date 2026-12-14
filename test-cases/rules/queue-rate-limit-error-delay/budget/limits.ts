@@ -171,3 +171,9 @@ export function nonNumeric() {
     1152,
   ], (() => 500) as unknown as number);
 }
+
+export function overflow() { throw new GroupRateLimitError(1e309); }
+export function negativeOverflow() { throw new OptionsError({ delay: -1e309 }); }
+export function positiveOverflow() {
+  throw Object.assign(new Worker.RateLimitError(), { delayMs: +1e309 });
+}

@@ -70,7 +70,25 @@ impl LiveTables<'_> {
         }
     }
 
-    pub(super) fn record_unresolved_mutation(
+    pub(super) fn column_target<'a>(
+        &mut self,
+        scope: Option<&SqlCreationNamespace>,
+        key: &'a str,
+        add: Option<(&str, bool)>,
+    ) -> Option<std::borrow::Cow<'a, str>> {
+        let target =
+            super::replay::mutation_key(&self.relations, scope, self.namespace.as_deref(), key);
+        if target.is_some() || relation_suffix_key(key) != key {
+            return target;
+        }
+        self.record_unresolved_mutation(scope, key, add);
+        // An ambient write through the same bare lookup sees its own ALTER.
+        // Qualified candidates still need the unresolved mutation evidence.
+        (matches!(scope, None | Some(SqlCreationNamespace::Ambient)) && self.contains_key(key))
+            .then_some(std::borrow::Cow::Borrowed(key))
+    }
+
+    fn record_unresolved_mutation(
         &mut self,
         scope: Option<&SqlCreationNamespace>,
         bare: &str,
@@ -116,13 +134,9 @@ impl LiveTables<'_> {
         }
         for (name, table) in &mut self.relations {
             if !name.starts_with("pg_temp.") && relation_suffix_key(name) == key {
-                // A guarded recreation may keep this table or replace it entirely.
-                table.columns.clear();
-                table.creation_uncertain = true;
-                table.complete = false;
-                table.ordered = false;
-                table.catalog_order = None;
-                table.unreplayed_drops.clear();
+                // A qualified write can only succeed on a surviving table.
+                // Keep its definition until a guarded CREATE can replace it.
+                table.possibly_dropped = true;
             }
         }
     }

@@ -1,0 +1,14 @@
+CREATE TABLE app.replaced_items (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE audit.replaced_items (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE app.survivors (id int);
+CREATE TABLE audit.survivors (id int);
+SET search_path TO public, audit;
+CREATE TABLE replaced_items (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE survivors (id int);
+RESET search_path;
+ALTER TABLE replaced_items DROP COLUMN g;
+ALTER TABLE replaced_items ADD COLUMN g int;
+UPDATE replaced_items SET g = 7;
+UPDATE app.replaced_items SET g = 7;
+DROP TABLE survivors;
+UPDATE app.survivors SET id = 7;

@@ -55,6 +55,7 @@ pub(crate) struct LiveTable<'a> {
     pub(super) unreplayed_drops: BTreeMap<&'a str, bool>,
     pub(super) temporary: bool,
     pub(in super::super) identity: Identity,
+    pub(super) possibly_dropped: bool,
     pub(in super::super) creation_uncertain: bool,
 }
 

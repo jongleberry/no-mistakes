@@ -347,10 +347,11 @@ fn generated_column_replay_does_not_infer_missing_peers_from_an_earlier_path() {
     for key in ["public.dropped_path", "public.renamed_path"] {
         assert!(live[key].columns.iter().any(|col| col.name == "g" && col.generated), "{key}");
     }
-    for key in ["public.maybe_dropped", "app.maybe_dropped"] {
-        assert!(live[key].creation_uncertain);
-        assert!(live[key].columns.is_empty());
-    }
+    assert!(live["public.maybe_dropped"].creation_uncertain);
+    assert!(live["public.maybe_dropped"].columns.is_empty());
+    assert!(live["app.maybe_dropped"].possibly_dropped);
+    assert!(!live["app.maybe_dropped"].creation_uncertain);
+    assert_eq!(live["app.maybe_dropped"].columns[0].name, "id");
     assert!(!live.contains_key("public.first_peer"));
     assert!(!live["public.role_peer"].columns[1].generated);
     assert!(live.unresolved_adds.iter().any(|add| add.bare == "role_peer" && add.generated));
@@ -379,8 +380,25 @@ fn generated_column_bare_mutations_preserve_qualified_namesakes() {
     let pending = &live.unresolved_adds[0];
     assert_eq!((pending.bare.as_str(), pending.column.as_str()), ("ordered_peer", "g"));
     assert!(pending.generated && pending.retired_schemas.is_empty());
-    assert_eq!(live["ordered_peer"].columns.len(), 1);
+    assert!(live["ordered_peer"].columns[1].generated);
     let catalog = super::super::catalog_from_tables(&live, &[]);
     assert!(catalog.get("single_match").is_none());
     assert!(catalog.get("audit.single_match").unwrap().generated.contains("g"));
+}
+
+#[test]
+fn generated_column_replacements_keep_qualified_survivor_definitions() {
+    let file = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/replacements.sql"
+    )));
+    let live = live_tables(&[&file], &LiveTables::default());
+    assert!(!live["replaced_items"].columns[1].generated);
+    for schema in ["app", "audit"] {
+        assert!(live[&format!("{schema}.replaced_items")].columns[1].generated);
+        let survivor = &live[&format!("{schema}.survivors")];
+        assert!(survivor.possibly_dropped);
+        assert!(!survivor.creation_uncertain);
+        assert_eq!(survivor.columns[0].name, "id");
+    }
 }

@@ -125,11 +125,10 @@ fn apply_event<'a>(
             table_if_exists,
             ..
         } => {
-            if let Some(key) = replay::mutation_key(
-                &tables.relations,
+            if let Some(key) = tables.column_target(
                 scope,
-                tables.namespace.as_deref(),
                 relation_key,
+                Some((&column.name, column.is_generated)),
             ) {
                 add(
                     tables,
@@ -143,12 +142,6 @@ fn apply_event<'a>(
                 {
                     tables.retire_unresolved_add(&key, Some(&column.name));
                 }
-            } else if relation_suffix_key(relation_key) == relation_key {
-                tables.record_unresolved_mutation(
-                    scope,
-                    relation_key,
-                    Some((&column.name, column.is_generated)),
-                );
             }
         }
         SqlTableSchemaEvent::DropColumn {
@@ -157,20 +150,13 @@ fn apply_event<'a>(
             cascade,
             ..
         } => {
-            if let Some(key) = replay::mutation_key(
-                &tables.relations,
-                scope,
-                tables.namespace.as_deref(),
-                relation_key,
-            ) {
+            if let Some(key) = tables.column_target(scope, relation_key, None) {
                 drop_columns(tables, &key, columns, *cascade);
                 if relation_suffix_key(relation_key) != relation_key {
                     for col in columns {
                         tables.retire_unresolved_add(relation_key, Some(col));
                     }
                 }
-            } else if relation_suffix_key(relation_key) == relation_key {
-                tables.record_unresolved_mutation(scope, relation_key, None);
             } else {
                 for col in columns {
                     tables.retire_unresolved_add(relation_key, Some(col));

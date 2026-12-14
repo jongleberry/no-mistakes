@@ -76,6 +76,7 @@ pub(crate) fn before_migrations<'a>(
             unreplayed_drops: Default::default(),
             temporary: false,
             identity: Default::default(),
+            possibly_dropped: false,
             creation_uncertain: false,
         });
     }

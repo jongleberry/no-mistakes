@@ -27,7 +27,7 @@ pub(super) fn create<'a>(
     if if_not_exists && !temporary && tables.view_occupies(&target, bare) {
         return;
     }
-    if matches!(plan.guard, replay::Guard::Keep)
+    if (matches!(plan.guard, replay::Guard::Keep) && !tables[&target].possibly_dropped)
         || (if_not_exists
             && tables
                 .get(&target)
@@ -62,6 +62,7 @@ pub(super) fn create<'a>(
             } else {
                 plan.identity
             },
+            possibly_dropped: false,
             creation_uncertain,
         },
     );
@@ -87,6 +88,7 @@ pub(super) fn add<'a>(
         unreplayed_drops: Default::default(),
         temporary: key.starts_with("pg_temp."),
         identity: Identity::inferred(&key),
+        possibly_dropped: false,
         creation_uncertain: false,
     });
     if entry.creation_uncertain && if_not_exists {

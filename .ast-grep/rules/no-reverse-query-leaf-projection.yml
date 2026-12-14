@@ -7,21 +7,33 @@ message: >-
   collection and SymbolIndex construction belong only in the reverse module's
   prepared build owner.
 rule:
-  any:
-    - pattern: collect_ts_facts($$$)
-    - pattern: crate::codebase::ts_source::facts::collect_ts_facts($$$)
-    - pattern: collect_ts_facts_with_context_sources_and_session($$$)
-    - pattern: crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session($$$)
-    - pattern: SymbolIndex::build($$$)
-    - pattern: SymbolIndex::build_from_root($$$)
-    - pattern: SymbolIndex::build_from_files($$$)
-    - pattern: SymbolIndex::build_from_facts($$$)
-    - pattern: SymbolIndex::build_from_facts_with_session($$$)
-    - pattern: SymbolIndex::build_from_facts_workspace_resolution_cache_and_session($$$)
+  all:
+    - any:
+        - pattern: collect_ts_facts($$$)
+        - pattern: crate::codebase::ts_source::facts::collect_ts_facts($$$)
+        - pattern: collect_ts_facts_with_context_sources_and_session($$$)
+        - pattern: crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session($$$)
+        - pattern: SymbolIndex::build($$$)
+        - pattern: SymbolIndex::build_from_root($$$)
+        - pattern: SymbolIndex::build_from_files($$$)
+        - pattern: SymbolIndex::build_from_facts($$$)
+        - pattern: SymbolIndex::build_from_facts_with_session($$$)
+        - pattern: SymbolIndex::build_from_facts_workspace_resolution_cache_and_session($$$)
+    # Permit only the prepared build owner's three projection functions. A new
+    # caller anywhere else in the reverse module, including build.rs, is caught.
+    - not:
+        inside:
+          any:
+            - kind: function_item
+              regex: '^pub\(crate\) fn collect_target_import_facts\(\s+owner: &Target,\s+targets: &\[Target\],'
+            - kind: function_item
+              regex: '^pub\(crate\) fn collect_prepared_reverse_facts\(\s+target: &Target,\s+prepared: &ReversePrepared,'
+            - kind: function_item
+              regex: '^pub\(crate\) fn build_reverse_index_from_prepared\(\s+target: &Target,\s+prepared: &ReversePrepared,'
+          stopBy: end
 files:
   - "crates/no-mistakes/src/codebase/queries/**"
 ignores:
-  - "crates/no-mistakes/src/codebase/queries/reverse/build.rs"
   - "crates/no-mistakes/src/codebase/queries/**/tests/**"
   - "crates/no-mistakes/src/codebase/queries/**/*_tests.rs"
   - "crates/no-mistakes/src/codebase/queries/**/tests.rs"

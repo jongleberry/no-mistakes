@@ -8,6 +8,49 @@ valid:
     fn importers(prepared: &ReverseAnalysis, file: &Path) {
         let importers = prepared.index.file_importers(file);
     }
+  - |
+    pub(crate) fn collect_target_import_facts(
+        owner: &Target,
+        targets: &[Target],
+    ) -> TsFactMap {
+        crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
+            &owner.session,
+            &files,
+            plan,
+            &context,
+            &owner.sources,
+        )
+    }
+  - |
+    pub(crate) fn collect_prepared_reverse_facts(
+        target: &Target,
+        prepared: &ReversePrepared,
+        additional_plan: crate::codebase::ts_source::facts::TsFactPlan,
+    ) -> TsFactMap {
+        collect_ts_facts_with_context_sources_and_session(
+            &target.session,
+            prepared.graph_files.indexable(),
+            plan,
+            &context,
+            &target.sources,
+        )
+    }
+  - |
+    pub(crate) fn build_reverse_index_from_prepared(
+        target: &Target,
+        prepared: &ReversePrepared,
+        facts: &crate::codebase::ts_source::facts::TsFactMap,
+    ) -> SymbolIndex {
+        SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
+            prepared.tsconfig_catalog.config_for(&target.abs_file),
+            Some(&prepared.tsconfig_catalog),
+            &prepared.graph_files,
+            facts,
+            &prepared.workspace,
+            None,
+            &target.session,
+        )
+    }
 invalid:
   - |
     fn importers(target: &Target) {
@@ -21,4 +64,30 @@ invalid:
             target.files(),
             facts,
         );
+    }
+  - |
+    pub(crate) fn collect_prepared_reverse_facts(target: &Target) -> TsFactMap {
+        collect_ts_facts_with_context_sources_and_session(
+            &target.session,
+            files,
+            plan,
+            &context,
+            &target.sources,
+        )
+    }
+  - |
+    fn build_reverse_index_helper(
+        target: &Target,
+        prepared: &ReversePrepared,
+        facts: &crate::codebase::ts_source::facts::TsFactMap,
+    ) -> SymbolIndex {
+        SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
+            prepared.tsconfig_catalog.config_for(&target.abs_file),
+            Some(&prepared.tsconfig_catalog),
+            &prepared.graph_files,
+            facts,
+            &prepared.workspace,
+            None,
+            &target.session,
+        )
     }

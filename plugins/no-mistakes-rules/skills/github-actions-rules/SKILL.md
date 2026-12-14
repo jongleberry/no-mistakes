@@ -30,6 +30,10 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT cancel in-progress runs on the default branch when each commit needs check results; the cancelled commit is left without them.
 - MUST NOT use a local action before checking out its repository, or workflow-only keys in composite steps.
 - MUST NOT assume runner-local state survives on ephemeral runners; use keyed caches.
+- MUST set `timeout-minutes` and `continue-on-error: true` on cache restore steps. Build cold if a restore fails or times out so it cannot fail a required check or eject a queued change.
+- SHOULD keep each entry at or below 1 GB unless a step comment gives cold and warm timings that justify a larger entry. Keep total usage below about half the repository's default 10 GB budget.
+- SHOULD key large caches on the lockfile, toolchain, OS and architecture. Avoid hashing the project's own sources (for example `hashFiles('**/*.rs')`).
+- SHOULD use `actions/cache/restore` on every branch and `actions/cache/save` only on the default branch after a cache miss.
 - SHOULD NOT add a step that runs a tool (`node`, `python`, a compiler) to a job that neither sets that tool up nor runs on an image that provides it. When a change adds or edits a step, check every job that runs it, not only the job in the diff, and use the version the repository pins; a minimal image otherwise fails the step on every run.
 - SHOULD NOT let a cached downloaded binary survive a version bump. Put the version in its path, or in the cache key with a checksum check before use, so a stale binary is never reused.
 - SHOULD NOT publish container ports to fixed host ports on a runner shared by concurrent jobs. Use dynamically allocated ports to avoid collisions.

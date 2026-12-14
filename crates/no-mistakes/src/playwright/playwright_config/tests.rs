@@ -181,6 +181,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     for (file, directory) in [
         ("empty-override.config.ts", "default"),
         ("deadline-only.config.ts", "desktop"),
+        ("nested-controls.config.ts", "desktop"),
         ("deadline-root.config.ts", "desktop"),
         ("visible-star.config.ts", "desktop"),
         ("visible-star-root.config.ts", "desktop"),
@@ -272,6 +273,8 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         "written-profile-member.config.ts",
         "written-import.config.ts",
         "written-workers.config.ts",
+        "nested-write.config.ts",
+        "nested-alias.config.ts",
         "written-timeout.config.ts",
         "deadline-first.config.ts",
         "local-worker-map.config.ts",

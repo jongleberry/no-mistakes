@@ -10,15 +10,25 @@ pub(super) struct Target {
 }
 
 impl Target {
-    fn affects_selection(&self, name_only: bool, exported: bool) -> bool {
-        let Some(Some(field)) = self.path.first() else {
+    fn affects_selection(&self, name_only: bool, exported: bool, selected: bool) -> bool {
+        // Within a selected profile, interpret settings relative to its value.
+        // Replacing the profile itself leaves an empty path and invalidates it.
+        let path = if selected {
+            &self.path[1..]
+        } else {
+            &self.path[..]
+        };
+        if path.last().and_then(Option::as_deref) == Some("timeout") {
+            return false;
+        }
+        let Some(Some(field)) = path.first() else {
             return true;
         };
         if name_only {
             return matches!(field.as_str(), "name" | "defineConfig");
         }
         // A field on a profile map can itself hold an entire config.
-        if !exported && self.path.len() > 1 {
+        if !selected && !exported && path.len() > 1 {
             return true;
         }
         !matches!(
@@ -59,7 +69,8 @@ impl Writes<'_, '_> {
                 target.symbol,
                 cause,
                 target.path.first().cloned(),
-                target.path.len().min(2),
+                target.path.get(1).cloned(),
+                target.path.len().min(3),
                 deadline,
             )) {
                 continue;
@@ -67,9 +78,9 @@ impl Writes<'_, '_> {
             let direct = matches!(self.semantic.symbol_declaration(target.symbol).kind(),
                 oxc_ast::AstKind::VariableDeclarator(decl) if matches!(decl.init.as_ref().map(Expression::get_inner_expression),
                     Some(Expression::ObjectExpression(object)) if Some(object.span) == exported));
-            let replaces_profile = matches!(target.path.as_slice(), [Some(key)]
+            let selected = matches!(target.path.first(), Some(Some(key))
                 if profile == Some(key.as_str()) || self.maps.contains(&(target.symbol, key.clone())));
-            if replaces_profile || (!deadline && target.affects_selection(self.name_only, direct)) {
+            if target.affects_selection(self.name_only, direct, selected) {
                 self.invalid
                     .entry(target.symbol)
                     .and_modify(|prior| *prior = (*prior).min(cause))

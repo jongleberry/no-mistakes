@@ -20,7 +20,9 @@ two non-empty labelled parts.
 
 Give each sibling arrow its own reason beside the lock call, even when the
 arrows share a line. A trailing reason after a standalone arrow declaration
-also counts.
+also counts. Inside a callback, put the reason on the local declaration.
+For a single binding whose concise arrows return one another and end in the
+lock call, you can put the reason immediately above the declaration.
 
 ```sql
 -- lock-reason: prevents: double refund; writer: refund worker retry

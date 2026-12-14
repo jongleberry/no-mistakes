@@ -16,6 +16,7 @@ fn lock_reason_check_respects_function_scopes() {
         ("callback-semicolons", &[14][..]),
         ("callback-reason-scope", &[4, 9][..]),
         ("concise-arrow-reasons", &[9, 14][..]),
+        ("nested-arrow-declarations", &[6, 14][..]),
         ("standalone-arrow-scope", &[4][..]),
         ("standalone-arrow-claims", &[14][..]),
         ("standalone-arrow-outside", &[5, 22, 23][..]),

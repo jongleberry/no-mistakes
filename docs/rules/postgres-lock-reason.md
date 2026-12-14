@@ -54,7 +54,9 @@ covers only that arrow, even when both locks appear on the same line.
 A reason just outside an arrow can also apply when only that arrow has
 a configured lock that can use the comment. This includes a reason above an
 object property or after an array element's comma. A declaration reason
-can reach through curried arrows. Unrelated calls do not compete for it.
+can reach through a direct chain of concise curried arrows across lines.
+Inside a callback, a reason above or after a local arrow declaration belongs
+to that declaration. A reason outside the callback cannot cover its locks. Unrelated calls do not compete for it.
 
 Only the second call below needs a reason.
 

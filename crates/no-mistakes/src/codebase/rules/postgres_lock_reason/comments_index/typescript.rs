@@ -17,6 +17,7 @@ impl CommentIndex {
             .iter()
             .map(|&byte| index.position(byte as usize))
             .collect();
+        index.declarations.clone_from(&syntax.declarations);
         index.call_ends = syntax
             .call_ends
             .iter()
@@ -61,11 +62,14 @@ impl CommentIndex {
                 .any(|ancestor| ancestor == c.function_scope)
             };
             let (comments, above) = self.ts_comments(start, offset);
-            let preceding = above.then(|| self.contiguous_above(start.0, eligible));
+            let preceding = above
+                .into_iter()
+                .flatten()
+                .map(|line| self.contiguous_above(line, eligible));
             for comment in comments
                 .iter()
                 .filter(|c| eligible(c))
-                .chain(preceding.into_iter().flatten())
+                .chain(preceding.flatten())
             {
                 let key = (execution, comment.start_line, comment.start_col);
                 if execution == offset {
@@ -87,7 +91,11 @@ impl CommentIndex {
         self.inherited_by = claims;
     }
 
-    pub(super) fn ts_comments(&self, start: (usize, usize), offset: u32) -> (&[CommentSpan], bool) {
+    pub(super) fn ts_comments(
+        &self,
+        start: (usize, usize),
+        offset: u32,
+    ) -> (&[CommentSpan], [Option<usize>; 2]) {
         let line = start.0;
         let end = self.call_ends.get(&offset).copied().unwrap_or(start);
         let end_line = end.0;
@@ -114,7 +122,22 @@ impl CommentIndex {
             .partition_point(|c| (c.end_line, c.end_col) < after_prev.max((line, 1)));
         let rest = &self.comments[first..];
         let count = rest.partition_point(|c| (c.start_line, c.start_col) <= trailing_limit);
-        (&rest[..count], prev_semi.is_none())
+        let declaration = self
+            .declarations
+            .get(&offset)
+            .map(|&byte| self.position(byte as usize))
+            .filter(|&(row, col)| {
+                row < line
+                    && self
+                        .semicolons
+                        .get(self.semicolons.partition_point(|&pos| pos < (row, 1)))
+                        .is_none_or(|&pos| pos >= (row, col))
+            })
+            .map(|pos| pos.0);
+        (
+            &rest[..count],
+            [prev_semi.is_none().then_some(line), declaration],
+        )
     }
 
     fn position(&self, offset: usize) -> (usize, usize) {

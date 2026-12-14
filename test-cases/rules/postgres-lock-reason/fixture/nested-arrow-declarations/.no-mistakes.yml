@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["locks.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      helpers: [takeLock, acquire_lock]

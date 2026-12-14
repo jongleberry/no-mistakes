@@ -81,6 +81,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "nested-arrow-declarations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "locks.ts",
+          "line": 14,
+          "message": "locks.ts:14: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const nested = () => takeLock(id);",
+          "target": "helper"
+        },
+        {
+          "file": "locks.ts",
+          "line": 6,
+          "message": "locks.ts:6: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const undocumented = () => takeLock(id);",
+          "target": "helper"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "standalone-arrow-claims": {
     "exitCode": 1,
     "report": {

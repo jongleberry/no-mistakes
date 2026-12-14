@@ -29,7 +29,7 @@ impl CommentIndex {
         let (comments, above) = self.ts_comments((line, col), offset);
         let in_stmt: Vec<_> = comments.iter().filter(|c| same_scope(c)).collect();
         let mut status = eval_group(&in_stmt, &self.tag);
-        if above {
+        for line in above.into_iter().flatten() {
             status = status.merge(self.eval_contiguous_above(line, same_scope));
         }
         status

@@ -27,6 +27,7 @@ pub(super) struct CommentIndex {
     line_starts: Vec<usize>,
     source_len: usize,
     inherited_by: crate::fx::FxHashMap<(usize, usize), Option<u32>>,
+    declarations: crate::fx::FxHashMap<u32, u32>,
     call_ends: crate::fx::FxHashMap<u32, (usize, usize)>,
     function_scope_changes: Vec<(u32, Option<u32>)>,
 }
@@ -52,6 +53,7 @@ impl CommentIndex {
             line_starts: Vec::new(),
             source_len: source.len(),
             inherited_by: Default::default(),
+            declarations: Default::default(),
             call_ends: Default::default(),
             function_scope_changes: Vec::new(),
         }

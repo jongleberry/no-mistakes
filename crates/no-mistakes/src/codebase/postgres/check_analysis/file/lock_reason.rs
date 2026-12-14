@@ -1,6 +1,7 @@
 use oxc_allocator::Vec as ArenaVec;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, CallExpression, Comment, Function, Program, Statement,
+    Argument, ArrowFunctionExpression, CallExpression, Comment, Expression, Function, FunctionBody,
+    Program, Statement, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -10,6 +11,7 @@ use oxc_syntax::scope::ScopeFlags;
 #[derive(Default)]
 pub(crate) struct LockReasonSyntax {
     pub(crate) semicolons: Vec<u32>,
+    pub(crate) declarations: crate::fx::FxHashMap<u32, u32>,
     pub(crate) call_ends: crate::fx::FxHashMap<u32, u32>,
     pub(crate) arrow_parents: crate::fx::FxHashMap<u32, Option<u32>>,
     pub(crate) function_scope_changes: Vec<(u32, Option<u32>)>,
@@ -119,6 +121,31 @@ impl<'a> Visit<'a> for Collector<'_> {
             .and_modify(|end| *end = (*end).max(call.span.end))
             .or_insert(call.span.end);
         walk::walk_call_expression(self, call);
+    }
+
+    fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
+        // A callback still isolates its own locks, but declarations in its
+        // block belong to that block, independent of the surrounding call.
+        let previous = std::mem::take(&mut self.inside_argument);
+        walk::walk_function_body(self, body);
+        self.inside_argument = previous;
+    }
+
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        // Only a single binding and a direct concise chain identify one
+        // owner. Never descend through a wrapper call into its callbacks.
+        if let [binding] = declaration.declarations.as_slice() {
+            let mut expression = binding.init.as_ref();
+            while let Some(Expression::ArrowFunctionExpression(arrow)) = expression {
+                expression = arrow.get_expression();
+                if let Some(Expression::CallExpression(call)) = expression {
+                    self.syntax
+                        .declarations
+                        .insert(call.span.start, declaration.span.start);
+                }
+            }
+        }
+        walk::walk_variable_declaration(self, declaration);
     }
 
     fn visit_arguments(&mut self, arguments: &ArenaVec<'a, Argument<'a>>) {

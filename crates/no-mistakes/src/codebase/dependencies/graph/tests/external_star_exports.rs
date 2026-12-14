@@ -112,6 +112,8 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
         ("typed-named", EdgeKind::SymbolImport),
         ("types", EdgeKind::SymbolTypeImport),
         ("workspace-type-star", EdgeKind::SymbolTypeImport),
+        ("mixed-namespace", EdgeKind::SymbolImport),
+        ("mixed-namespace", EdgeKind::SymbolTypeImport),
     ] {
         let symbol = NodeId::symbol(dir.path().join(format!("src/{barrel}.mts")), "Queue");
         assert!(edges

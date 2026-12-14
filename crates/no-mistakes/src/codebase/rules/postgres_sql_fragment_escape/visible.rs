@@ -1,9 +1,9 @@
-use super::alias::{hop, source_alias};
+use super::alias::{hop, hop_kind, source_alias};
 use super::fragments::{dedup, Catalog, Fragment};
 use super::modules::module_file;
-use super::tags::{exported_name, imported};
+use super::tags::{exported_name, imported_with_kind};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::ExportedBinding;
+use crate::codebase::dependencies::extract::{ExportedBinding, ImportKind};
 use crate::codebase::dependencies::graph::{DepGraph, TsFactLookup};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::{Path, PathBuf};
@@ -49,7 +49,8 @@ pub(super) fn visible_all(
             .map(|binding| binding.exported.clone())
             .collect();
         for spec in &ts.star_reexport_specifiers {
-            if let Some(next) = module_file(graph, facts, catalog, module, spec) {
+            if let Some(next) = module_file(graph, facts, catalog, module, spec, ImportKind::Static)
+            {
                 found.extend(super::alias::star_fragments(
                     catalog, graph, facts, &next, &blocked, stack,
                 ));
@@ -88,7 +89,8 @@ fn follow(
             .any(|binding| binding.exported == name);
     if !shadowed {
         for spec in &ts.star_reexport_specifiers {
-            if let Some(next) = module_file(graph, facts, catalog, module, spec) {
+            if let Some(next) = module_file(graph, facts, catalog, module, spec, ImportKind::Static)
+            {
                 found.extend(visible(catalog, graph, facts, &next, name, stack));
             }
         }
@@ -118,15 +120,15 @@ fn relay_all(
             &mut Vec::new(),
         );
     }
-    imported(ts, &binding.local)
-        .map(|import| {
-            hop(
+    imported_with_kind(ts, &binding.local)
+        .map(|(import, kind)| {
+            hop_kind(
                 catalog,
                 graph,
                 facts,
                 module,
                 &import.specifier,
-                &exported_name(import),
+                (&exported_name(import), kind),
                 &mut Vec::new(),
             )
         })
@@ -145,15 +147,15 @@ fn relay_one(
     if let Some(spec) = &binding.specifier {
         return hop(catalog, graph, facts, module, spec, &binding.local, stack);
     }
-    imported(ts, &binding.local)
-        .map(|import| {
-            hop(
+    imported_with_kind(ts, &binding.local)
+        .map(|(import, kind)| {
+            hop_kind(
                 catalog,
                 graph,
                 facts,
                 module,
                 &import.specifier,
-                &exported_name(import),
+                (&exported_name(import), kind),
                 stack,
             )
         })

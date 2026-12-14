@@ -237,34 +237,6 @@ fn postgres_sql_fragment_escape_slash_lexing_snapshot() {
 }
 
 #[test]
-fn postgres_sql_fragment_escape_import_resolution_snapshot() {
-    let root = rules_path(
-        "postgres-sql-fragment-escape",
-        "fixtures",
-        "import-resolution",
-    );
-    let reports = assert_saved_fixture_report(
-        "postgres_sql_fragment_escape_import_resolution",
-        &[("imports", root.clone(), root.join(".no-mistakes.yml"))],
-        &[],
-        &[],
-    );
-    let report = &reports["imports"]["report"];
-    let findings = report["rules"].as_array().expect("findings");
-    assert_eq!(findings.len(), 2, "{findings:?}");
-    assert!(findings
-        .iter()
-        .all(|finding| finding["file"] == "confirmed.ts"));
-    let gaps = report["incomplete"].as_array().expect("incomplete");
-    assert_eq!(gaps.len(), 1, "{gaps:?}");
-    assert_eq!(gaps[0]["file"], "relevant.ts");
-    assert!(gaps[0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("`./missing-columns`"));
-}
-
-#[test]
 fn postgres_sql_fragment_escape_bounds_import_resolution_work() {
     let root = rules_path(
         "postgres-sql-fragment-escape",

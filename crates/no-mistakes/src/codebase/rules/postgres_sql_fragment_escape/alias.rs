@@ -1,14 +1,16 @@
 use super::fragments::{Catalog, Fragment};
 use super::modules::module_file;
 use super::source_text::file_text;
-use super::tags::{exported_name, imported};
+use super::tags::{exported_name, imported_with_kind};
 use super::text::{export_alias_local, import_specifier};
 use super::visible::{visible, visible_all};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::ImportedBindingKind;
+use crate::codebase::dependencies::extract::{ImportKind, ImportedBindingKind};
 use crate::codebase::dependencies::graph::{DepGraph, TsFactLookup};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::{Path, PathBuf};
+
+type NamedLoad<'a> = (&'a str, ImportKind);
 
 pub(super) fn hop(
     catalog: &Catalog,
@@ -19,8 +21,28 @@ pub(super) fn hop(
     name: &str,
     stack: &mut Vec<(PathBuf, String)>,
 ) -> Vec<Fragment> {
-    module_file(graph, facts, catalog, module, spec)
-        .map(|next| visible(catalog, graph, facts, &next, name, stack))
+    hop_kind(
+        catalog,
+        graph,
+        facts,
+        module,
+        spec,
+        (name, ImportKind::Static),
+        stack,
+    )
+}
+
+pub(super) fn hop_kind(
+    catalog: &Catalog,
+    graph: Option<&DepGraph>,
+    facts: &CheckFactMap,
+    module: &Path,
+    spec: &str,
+    named: NamedLoad,
+    stack: &mut Vec<(PathBuf, String)>,
+) -> Vec<Fragment> {
+    module_file(graph, facts, catalog, module, spec, named.1)
+        .map(|next| visible(catalog, graph, facts, &next, named.0, stack))
         .unwrap_or_default()
 }
 
@@ -47,7 +69,7 @@ pub(super) fn source_alias(
         return Vec::new();
     };
     if star_import(source, local) {
-        return reexported_namespace(catalog, graph, facts, module, spec);
+        return reexported_namespace(catalog, graph, facts, module, spec, ImportKind::Static);
     }
     hop(catalog, graph, facts, module, spec, local, stack)
 }
@@ -64,7 +86,7 @@ fn alias_from_facts(
     let export = ts.exported_bindings.iter().find(|binding| {
         binding.specifier.is_none() && binding.exported == name && binding.local != name
     })?;
-    let import = imported(ts, &export.local)?;
+    let (import, kind) = imported_with_kind(ts, &export.local)?;
     if import.kind == ImportedBindingKind::Namespace {
         return Some(reexported_namespace(
             catalog,
@@ -72,15 +94,16 @@ fn alias_from_facts(
             facts,
             module,
             &import.specifier,
+            kind,
         ));
     }
-    Some(hop(
+    Some(hop_kind(
         catalog,
         graph,
         facts,
         module,
         &import.specifier,
-        &exported_name(import),
+        (&exported_name(import), kind),
         stack,
     ))
 }
@@ -91,8 +114,9 @@ fn reexported_namespace(
     facts: &CheckFactMap,
     module: &Path,
     spec: &str,
+    kind: ImportKind,
 ) -> Vec<Fragment> {
-    module_file(graph, facts, catalog, module, spec)
+    module_file(graph, facts, catalog, module, spec, kind)
         .map(|next| visible_all(catalog, graph, facts, &next, &mut Vec::new()))
         .unwrap_or_default()
 }
@@ -145,7 +169,7 @@ pub(super) fn star_fragments(
             .map(|binding| binding.exported.clone()),
     );
     for spec in &ts.star_reexport_specifiers {
-        if let Some(next) = module_file(graph, facts, catalog, module, spec) {
+        if let Some(next) = module_file(graph, facts, catalog, module, spec, ImportKind::Static) {
             found.extend(star_fragments(
                 catalog,
                 graph,

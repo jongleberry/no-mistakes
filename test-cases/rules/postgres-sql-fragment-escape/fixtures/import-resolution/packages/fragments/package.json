@@ -1,5 +1,10 @@
 {
   "name": "@example/fragments",
   "type": "module",
-  "exports": {".": "./src/columns.ts"}
+  "exports": {
+    ".": {
+      "import": "./src/columns.ts",
+      "require": "./src/columns.cts"
+    }
+  }
 }

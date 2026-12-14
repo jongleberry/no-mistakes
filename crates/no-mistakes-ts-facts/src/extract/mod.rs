@@ -96,6 +96,8 @@ include!("extract_visit.rs");
 include!("extract_visit_callables.rs");
 include!("extract_visit_modules.rs");
 include!("extract_visit_exports.rs");
+#[path = "extract_collector_import_push.rs"]
+mod extract_collector_import_push;
 #[path = "extract_collector_resource_roots.rs"]
 mod extract_collector_resource_roots;
 include!("extract_collector_scopes.rs");

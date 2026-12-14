@@ -1,93 +1,10 @@
 impl ImportCollector {
-    fn push(&mut self, specifier: &str, kind: ImportKind, byte_offset: usize) {
-        self.push_with_side_effect(
-            specifier,
-            kind,
-            byte_offset,
-            ImportOperationFlags::default(),
-        );
-    }
-
-    fn push_computed(&mut self, specifier: &str, kind: ImportKind, byte_offset: usize) {
-        self.push_with_side_effect(
-            specifier,
-            kind,
-            byte_offset,
-            ImportOperationFlags {
-                computed: true,
-                ..ImportOperationFlags::default()
-            },
-        );
-    }
-
-    fn push_reexport(
-        &mut self,
-        specifier: &str,
-        kind: ImportKind,
-        byte_offset: usize,
-        mixed_type_and_value: bool,
-    ) {
-        self.push_with_side_effect(
-            specifier,
-            kind,
-            byte_offset,
-            ImportOperationFlags {
-                re_export: true,
-                mixed_type_and_value,
-                ..ImportOperationFlags::default()
-            },
-        );
-    }
-
     fn is_exported_top_level_name(&self, name: &str) -> bool {
         self.export_depth > 0 || self.exported_functions.contains(name)
     }
 
     fn is_exported_top_level_type_name(&self, name: &str) -> bool {
         self.export_depth > 0 || self.later_exported_type_names.contains(name)
-    }
-
-    fn push_with_side_effect(
-        &mut self,
-        specifier: &str,
-        kind: ImportKind,
-        byte_offset: usize,
-        flags: ImportOperationFlags,
-    ) {
-        let runtime_import = matches!(
-            kind,
-            ImportKind::Dynamic | ImportKind::Require | ImportKind::RequireResolve
-        );
-        if self.suppress_imports && !(self.collect_suppressed_runtime_imports && runtime_import) {
-            return;
-        }
-        if !specifier.is_empty() {
-            record_eager_require(self, specifier, kind, flags.computed);
-            // Flag a runtime import in the callback directly forming an exported
-            // value (e.g. `next/dynamic(() => import('./Foo'))`) so the edge
-            // survives reachability analysis. Limit it to one function level below
-            // the exported initializer so deeper, uninvoked nested imports keep
-            // their normal call-scope pruning.
-            let runtime_reachable = runtime_import
-                && self
-                    .runtime_reachable_base_depth
-                    .is_some_and(|base| self.function_stack.len() <= base + 1);
-            if self.deferred_field_owner.is_some() {
-                self.instance_field_imports.push(self.imports.len());
-            }
-            self.imports.push(ExtractedImport {
-                specifier: specifier.to_string(),
-                kind,
-                line: import_line_at(&self.line_starts, byte_offset),
-                function_scope: self.function_stack.last().cloned(),
-                function_scope_id: self.current_function_id(),
-                side_effect_only: flags.side_effect_only,
-                re_export: flags.re_export,
-                runtime_reachable,
-                mixed_type_and_value: flags.mixed_type_and_value,
-                computed: flags.computed,
-            });
-        }
     }
 
     fn push_function_scope(&mut self, name: Option<String>, id: CallableId) {

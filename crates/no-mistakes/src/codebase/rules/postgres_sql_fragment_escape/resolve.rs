@@ -3,7 +3,7 @@ use super::fragments::{dedup, Catalog, Fragment};
 use super::modules::import_hit_fragments;
 use super::mutate::receiver_mutations;
 use super::names::{binding_named, expr_module, import_fragments, locally_bound, namespace_of};
-use super::tags::{binding_is_tag, imported, is_fragment_binding};
+use super::tags::{binding_is_tag, imported_with_kind, is_fragment_binding};
 use super::text::import_equals_member;
 use super::visible::{visible, visible_all};
 use crate::codebase::check_facts::CheckFactMap;
@@ -118,7 +118,7 @@ fn use_name(ctx: &FileCtx<'_>, name: &str, depth: u8) -> Vec<Fragment> {
         return visible_all(ctx.catalog, ctx.graph, ctx.facts, &module, &mut Vec::new());
     }
     if !locally_bound(ctx, name) {
-        if let Some(import) = imported(ctx.ts, name) {
+        if let Some((import, kind)) = imported_with_kind(ctx.ts, name) {
             let is_tag = binding_is_tag(ctx.ts, ctx.tags, name);
             return import_hit_fragments(
                 ctx.catalog,
@@ -126,6 +126,7 @@ fn use_name(ctx: &FileCtx<'_>, name: &str, depth: u8) -> Vec<Fragment> {
                 ctx.facts,
                 ctx.file,
                 import,
+                kind,
                 is_tag,
             );
         }

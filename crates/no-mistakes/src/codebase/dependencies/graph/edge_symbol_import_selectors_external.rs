@@ -8,7 +8,7 @@ struct ExternalStarSymbol {
     blocked: bool,
 }
 
-type ExternalStarExports = FxHashMap<String, ExternalStarSymbol>;
+type ExternalStarExports = FxHashMap<StarExportKey, ExternalStarSymbol>;
 
 struct ExternalStarProjection<'a> {
     input: &'a GraphEdgeBuildInputs<'a>,
@@ -65,11 +65,11 @@ impl<'a> ExternalStarProjection<'a> {
             return;
         };
         self.remove_blocked_edges(path, &exports, edges);
-        for (name, origin) in exports
+        for (key, origin) in exports
             .iter()
             .filter(|(_, origin)| origin.external && !origin.blocked)
         {
-            let symbol = NodeId::symbol_in(&self.input.interner, path, name);
+            let symbol = NodeId::symbol_in(&self.input.interner, path, &key.name);
             let kind = if origin.typed {
                 EdgeKind::SymbolTypeReexport
             } else {
@@ -139,7 +139,7 @@ impl<'a> ExternalStarProjection<'a> {
                 if let ExportKind::ReExport { source, imported } = &export.kind {
                     let origin =
                         self.named_reexport(path, source, imported, export.is_type_only, active)?;
-                    exports.insert(export.name.clone(), origin);
+                    exports.insert(external_star_key(&export.name, origin.typed), origin);
                     continue;
                 }
                 if imported.contains(export.local.as_deref().unwrap_or(&export.name)) {
@@ -147,7 +147,7 @@ impl<'a> ExternalStarProjection<'a> {
                 }
             }
             exports.insert(
-                export.name.clone(),
+                external_star_key(&export.name, export.is_type_only),
                 ExternalStarSymbol {
                     file: path.to_path_buf(),
                     name: export.name.clone(),
@@ -175,16 +175,17 @@ impl<'a> ExternalStarProjection<'a> {
             }
             let (target, is_external) = self.target(path, source, external, export.is_type_only)?;
             let nested = self.exports(&target, is_external, active)?;
-            for (name, origin) in nested.iter() {
-                let (name, mut origin) = (name.clone(), origin.clone());
-                if name == "default" || explicit.contains(&name) {
-                    continue;
-                }
+            for (key, origin) in nested.iter() {
+                let (key, mut origin) = (key.clone(), origin.clone());
                 if export.is_type_only && !origin.type_capable {
                     continue;
                 }
                 origin.typed |= export.is_type_only;
-                merge_external_star_origin(&mut exports, name, origin);
+                let key = external_star_key(&key.name, origin.typed);
+                if key.name == "default" || explicit.contains(&key) {
+                    continue;
+                }
+                merge_external_star_origin(&mut exports, key, origin);
             }
         }
         Some(exports)

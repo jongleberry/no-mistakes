@@ -1,3 +1,5 @@
+use crate::codebase::dependencies::extract::ImportKind;
+
 pub(super) fn quoted(text: &str) -> Option<&str> {
     let quote = text.chars().next()?;
     if quote != '"' && quote != '\'' {
@@ -103,16 +105,23 @@ fn is_simple(text: &str) -> bool {
     }
 }
 
-pub(super) fn import_call_specifier(text: &str) -> Option<&str> {
+pub(super) fn import_call_operation(text: &str) -> Option<(&str, ImportKind)> {
     let head = text
         .split_once(".then")
         .map(|(head, _)| head)
         .unwrap_or(text);
-    let after = head
-        .split("import(")
-        .nth(1)
-        .or_else(|| head.split("require(").nth(1))?;
-    whole_quoted(after)
+    let import = head
+        .find("import(")
+        .map(|index| (index, "import(", ImportKind::Dynamic));
+    let require = head
+        .find("require(")
+        .map(|index| (index, "require(", ImportKind::Require));
+    let (index, token, kind) = match (import, require) {
+        (Some(import), Some(require)) if require.0 < import.0 => require,
+        (Some(import), _) => import,
+        (None, require) => require?,
+    };
+    whole_quoted(&head[index + token.len()..]).map(|specifier| (specifier, kind))
 }
 
 fn alias_local<'a>(body: &'a str, name: &str) -> Option<&'a str> {

@@ -96,9 +96,13 @@ impl ExternalStarProjection<'_> {
                 .map(|path| (path, true));
         }
         let kind = import_kind_for_type_only(type_only);
-        let classification =
-            self.resolver
-                .classify_import(source, from, self.workspace, self.input.graph_files, kind);
+        let classification = self.resolver.classify_import(
+            source,
+            from,
+            self.workspace,
+            self.input.graph_files,
+            kind,
+        );
         if classification.resolver_path().is_none()
             && self.resolver.matches_paths_alias(source, from)
         {
@@ -141,7 +145,13 @@ impl ExternalStarProjection<'_> {
         }
         let (target, external) = self.target(path, source, true, type_only)?;
         let nested = self.exports(&target, external, active)?;
-        let mut origin = nested.get(imported)?.clone();
+        let typed_key = external_star_key(imported, type_only);
+        let origin = nested.get(&typed_key).or_else(|| {
+            type_only
+                .then(|| nested.get(&external_star_key(imported, false)))
+                .flatten()
+        })?;
+        let mut origin = origin.clone();
         if origin.blocked {
             return None;
         }
@@ -160,31 +170,21 @@ impl ExternalStarProjection<'_> {
         exports: &ExternalStarExports,
         edges: &mut Vec<Edge>,
     ) {
-        edges.retain(|(from, to, _)| {
-            let blocked = |node: &NodeId| match node {
-                NodeId::Symbol { file, symbol, .. } if file.as_ref() == path => exports
-                    .get(symbol.as_ref())
-                    .is_some_and(|origin| origin.blocked && origin.external),
-                _ => false,
+        edges.retain(|(from, to, kind)| {
+            let blocked = |node: &NodeId, kind: &EdgeKind| {
+                let typed = match star_edge_namespace(kind) {
+                    Some(StarExportNamespace::Type) => true,
+                    Some(StarExportNamespace::Value) => false,
+                    None => return false,
+                };
+                match node {
+                    NodeId::Symbol { file, symbol, .. } if file.as_ref() == path => exports
+                        .get(&external_star_key(symbol, typed))
+                        .is_some_and(|origin| origin.blocked && origin.external),
+                    _ => false,
+                }
             };
-            !blocked(from) && !(matches!(from, NodeId::File(_)) && blocked(to))
+            !blocked(from, kind) && !(matches!(from, NodeId::File(_)) && blocked(to, kind))
         });
     }
-}
-
-fn merge_external_star_origin(
-    exports: &mut ExternalStarExports,
-    name: String,
-    mut origin: ExternalStarSymbol,
-) {
-    if let Some(prior) = exports.get(&name) {
-        if prior.blocked || origin.blocked || prior.file != origin.file || prior.name != origin.name
-        {
-            origin.blocked = true;
-            origin.external |= prior.external;
-        } else {
-            origin.typed &= prior.typed;
-        }
-    }
-    exports.insert(name, origin);
 }

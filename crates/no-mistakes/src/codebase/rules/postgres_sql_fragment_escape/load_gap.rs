@@ -97,7 +97,14 @@ fn sourced_offset_recorded(ts: &TsFileFacts, specifier: &str, local: &str, expor
 }
 
 fn sourced_target_hides_fragment(ctx: &FileCtx<'_>, specifier: &str, local: &str) -> bool {
-    let Some(module) = module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, specifier) else {
+    let Some(module) = module_file(
+        ctx.graph,
+        ctx.facts,
+        ctx.catalog,
+        ctx.file,
+        specifier,
+        crate::codebase::dependencies::extract::ImportKind::Static,
+    ) else {
         return false;
     };
     if local == "*" {

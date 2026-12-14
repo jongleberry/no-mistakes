@@ -38,3 +38,7 @@ import { Queue as BaseUrlOwned } from './baseurl-owned.mts';
 console.log(BaseUrlOwned);
 import type { Queue as WorkspaceQueue } from './workspace-type-star.mts';
 export type WorkspaceResult = WorkspaceQueue;
+import { Queue as MixedNamespace } from './mixed-namespace.mts';
+import type { Queue as MixedNamespaceType } from './mixed-namespace.mts';
+console.log(MixedNamespace);
+export type MixedNamespaceResult = MixedNamespaceType;

@@ -1,4 +1,4 @@
-use super::super::fact_reads::{depth_zero_module_specifier, window_loads_module};
+use super::super::fact_reads::{depth_zero_module_load, window_loads_module};
 use super::super::load_gap::missing_static_load_gap;
 use crate::codebase::dependencies::extract::extract_import_facts_from_program_with_source_and_demands;
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -102,8 +102,8 @@ fn recorded_loads_use_the_call_offset_for_named_callees() {
             callee == "load("
         );
         assert_eq!(
-            depth_zero_module_specifier(&ts, window, start as u32).as_deref(),
-            (callee == "load(").then_some(specifier)
+            depth_zero_module_load(&ts, window, start as u32).map(|(specifier, _)| specifier),
+            (callee == "load(").then(|| specifier.to_string())
         );
     }
 }

@@ -3,7 +3,9 @@ use super::super::{alias, dynamic, modules, names, resolve, scan, tags, visible}
 use super::support::{
     assert_from, bind, call, catalog, ctx, fragment_facts, import, named, span, sql_tag, world,
 };
-use crate::codebase::dependencies::extract::{CallableId, ImportedBindingKind, ValueExpression};
+use crate::codebase::dependencies::extract::{
+    CallableId, ImportKind, ImportedBindingKind, ValueExpression,
+};
 use crate::codebase::postgres::embedded::TrustedSqlTag;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::NoMistakesConfig;
@@ -193,7 +195,8 @@ fn aliases_stars_and_module_paths_resolve_one_file() {
             &world.facts,
             &catalog,
             &world.escape,
-            "./columns"
+            "./columns",
+            ImportKind::Static
         ),
         Some(world.columns.clone())
     );
@@ -203,7 +206,8 @@ fn aliases_stars_and_module_paths_resolve_one_file() {
             &world.facts,
             &catalog,
             &world.ambient,
-            "./orders"
+            "./orders",
+            ImportKind::Static
         ),
         Some(world.index.clone())
     );
@@ -213,7 +217,8 @@ fn aliases_stars_and_module_paths_resolve_one_file() {
             &world.facts,
             &catalog,
             &world.escape,
-            "widgets.mts"
+            "widgets.mts",
+            ImportKind::Static
         ),
         None
     );
@@ -223,7 +228,8 @@ fn aliases_stars_and_module_paths_resolve_one_file() {
             &world.facts,
             &catalog,
             &world.escape,
-            "widget-mod"
+            "widget-mod",
+            ImportKind::Static
         ),
         Some(world.ambient.clone())
     );
@@ -233,7 +239,8 @@ fn aliases_stars_and_module_paths_resolve_one_file() {
             &world.facts,
             &catalog,
             &world.escape,
-            "dir/"
+            "dir/",
+            ImportKind::Static
         ),
         None
     );
@@ -243,7 +250,8 @@ fn aliases_stars_and_module_paths_resolve_one_file() {
             &world.facts,
             &catalog,
             Path::new("/repo/unknown.ts"),
-            "absent"
+            "absent",
+            ImportKind::Static
         ),
         None
     );
@@ -253,7 +261,8 @@ fn aliases_stars_and_module_paths_resolve_one_file() {
             &world.facts,
             &catalog,
             Path::new("/"),
-            "./columns"
+            "./columns",
+            ImportKind::Static
         ),
         None
     );
@@ -263,7 +272,8 @@ fn aliases_stars_and_module_paths_resolve_one_file() {
             &world.facts,
             &catalog,
             &world.escape,
-            "./../.."
+            "./../..",
+            ImportKind::Static
         ),
         None
     );

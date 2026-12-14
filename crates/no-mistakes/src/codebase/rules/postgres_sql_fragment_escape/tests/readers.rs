@@ -80,36 +80,34 @@ fn text_readers_keep_static_module_and_export_names() {
     );
 
     assert_eq!(
-        text::import_call_specifier("import(\"./columns\").then(ns)"),
-        Some("./columns")
+        text::import_call_operation("import(\"./columns\").then(ns)"),
+        Some(("./columns", ImportKind::Dynamic))
     );
     assert_eq!(
-        text::import_call_specifier("require(\"./columns\")"),
-        Some("./columns")
+        text::import_call_operation("require(\"./columns\")"),
+        Some(("./columns", ImportKind::Require))
     );
-    assert_eq!(text::import_call_specifier("import(name)"), None);
+    assert_eq!(text::import_call_operation("import(name)"), None);
 }
 
 #[test]
 fn literal_require_needs_a_recorded_specifier() {
     let [literal, _, _] = module_load_windows();
     let mut facts = TsFileFacts::default();
-    facts
-        .namespaces
-        .literal_import_spans
-        .push((0, "./resolved-columns".to_string(), ImportKind::Require));
+    facts.namespaces.literal_import_spans.push((
+        0,
+        "./resolved-columns".to_string(),
+        ImportKind::Require,
+    ));
     assert_eq!(
-        fact_reads::depth_zero_module_specifier(&facts, literal, 0).as_deref(),
-        Some("./resolved-columns")
+        fact_reads::depth_zero_module_load(&facts, literal, 0),
+        Some(("./resolved-columns".to_string(), ImportKind::Require))
     );
 
     assert!(!fact_reads::unrecorded_static_specifier(&facts, literal, 0));
 
     facts.namespaces.literal_import_spans.clear();
-    assert_eq!(
-        fact_reads::depth_zero_module_specifier(&facts, literal, 0),
-        None
-    );
+    assert_eq!(fact_reads::depth_zero_module_load(&facts, literal, 0), None);
     assert!(fact_reads::unrecorded_static_specifier(&facts, literal, 0));
 }
 
@@ -186,8 +184,8 @@ fn recorded_load_lookup_advances_past_quoted_spans() {
         (offset, "./columns".into(), ImportKind::Require),
     ];
     assert_eq!(
-        fact_reads::depth_zero_module_specifier(&ts, source, 0).as_deref(),
-        Some("./columns")
+        fact_reads::depth_zero_module_load(&ts, source, 0).map(|(specifier, _)| specifier),
+        Some("./columns".to_string())
     );
     assert!(!fact_reads::unrecorded_static_specifier(&ts, source, 0));
 }

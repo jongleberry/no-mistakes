@@ -2,7 +2,7 @@ use super::fragments::Fragment;
 use super::modules::module_file;
 use super::names::{expr_module, namespace_of};
 use super::resolve::FileCtx;
-use super::text::{import_call_specifier, quoted};
+use super::text::{import_call_operation, quoted};
 use super::visible::{visible, visible_all};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use crate::fx::{fx_map, FxHashMap};
@@ -17,8 +17,10 @@ pub(super) fn then_module(
 }
 
 fn specifier_module(ctx: &FileCtx<'_>, start: u32, end: u32) -> Option<PathBuf> {
-    let spec = import_call_specifier(source_slice(ctx.source, start, end)?)?;
-    module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, spec)
+    let text = source_slice(ctx.source, start, end)?;
+    let (spec, kind) = super::fact_reads::specifier_operation_at_offset(ctx.ts, start)
+        .or_else(|| import_call_operation(text))?;
+    module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, spec, kind)
 }
 
 pub(super) fn callback_modules(ctx: &FileCtx<'_>) -> FxHashMap<CallableId, PathBuf> {

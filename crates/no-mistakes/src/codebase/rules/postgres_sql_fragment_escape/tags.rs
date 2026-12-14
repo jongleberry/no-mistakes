@@ -1,5 +1,5 @@
 use crate::codebase::dependencies::extract::{
-    ImportedBinding, ImportedBindingKind, ValueBinding, ValueCall, ValueExpression,
+    ImportKind, ImportedBinding, ImportedBindingKind, ValueBinding, ValueCall, ValueExpression,
 };
 use crate::codebase::postgres::embedded::TrustedSqlTag;
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -54,8 +54,33 @@ fn tag_matches(ts: &TsFileFacts, local: &str, tag: &TrustedSqlTag) -> bool {
     })
 }
 
-pub(super) fn imported<'a>(ts: &'a TsFileFacts, local: &str) -> Option<&'a ImportedBinding> {
-    bindings(ts).find(|binding| !binding.is_type_only && binding.local == local)
+pub(super) fn imported_with_kind<'a>(
+    ts: &'a TsFileFacts,
+    local: &str,
+) -> Option<(&'a ImportedBinding, ImportKind)> {
+    imported_bindings_with_kind(ts)
+        .find(|(binding, _)| !binding.is_type_only && binding.local == local)
+}
+
+pub(super) fn imported_bindings_with_kind(
+    ts: &TsFileFacts,
+) -> impl Iterator<Item = (&ImportedBinding, ImportKind)> {
+    ts.imported_bindings
+        .iter()
+        .map(|binding| {
+            let kind = if binding.is_type_only {
+                ImportKind::Type
+            } else {
+                ImportKind::Static
+            };
+            (binding, kind)
+        })
+        .chain(
+            ts.value_flow
+                .commonjs_imported_bindings
+                .iter()
+                .map(|binding| (binding, ImportKind::Require)),
+        )
 }
 
 pub(super) fn binding_is_tag(ts: &TsFileFacts, tags: &[TrustedSqlTag], local: &str) -> bool {

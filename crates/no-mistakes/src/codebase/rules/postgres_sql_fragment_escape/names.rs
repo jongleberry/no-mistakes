@@ -1,11 +1,15 @@
 use super::fragments::Fragment;
 use super::modules::module_file;
 use super::resolve::FileCtx;
-use super::tags::{imported, is_fragment_binding};
-use super::text::{declarator_text, import_alias, whole_quoted};
+use super::tags::{imported_with_kind, is_fragment_binding};
+use super::text::{declarator_text, import_alias};
 use super::visible::visible_all;
-use crate::codebase::dependencies::extract::{ImportedBindingKind, ValueBinding, ValueExpression};
+use crate::codebase::dependencies::extract::{ValueBinding, ValueExpression};
 use std::path::PathBuf;
+
+#[path = "names_imports.rs"]
+mod imports;
+use imports::{import_equals, import_module, import_namespace};
 
 pub(super) fn namespace_of(ctx: &FileCtx<'_>, name: &str, depth: u8) -> Option<PathBuf> {
     if depth > 4 {
@@ -16,6 +20,9 @@ pub(super) fn namespace_of(ctx: &FileCtx<'_>, name: &str, depth: u8) -> Option<P
     }
     if let Some(module) = imported_namespace(ctx, name) {
         return Some(module);
+    }
+    if !locally_bound(ctx, name) && imported_with_kind(ctx.ts, name).is_some() {
+        return None;
     }
     if !locally_bound(ctx, name) {
         if let Some(alias) = super::fact_reads::equals_alias(ctx.ts, name) {
@@ -40,8 +47,8 @@ pub(super) fn initializer_module(ctx: &FileCtx<'_>, binding: &ValueBinding) -> O
     if !super::fact_reads::window_loads_module(ctx.ts, window, start) {
         return None;
     }
-    let spec = super::fact_reads::depth_zero_module_specifier(ctx.ts, window, start)?;
-    module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, &spec)
+    let (spec, kind) = super::fact_reads::depth_zero_module_load(ctx.ts, window, start)?;
+    module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, &spec, kind)
 }
 
 fn initializer_window<'a>(
@@ -128,20 +135,6 @@ pub(super) fn locally_bound(ctx: &FileCtx<'_>, name: &str) -> bool {
             .any(|binding| binding.owner == Some(owner) && binding.name == name)
 }
 
-fn import_namespace(ctx: &FileCtx<'_>, name: &str) -> Option<PathBuf> {
-    let binding = imported(ctx.ts, name)?;
-    if binding.kind != ImportedBindingKind::Namespace {
-        return None;
-    }
-    module_file(
-        ctx.graph,
-        ctx.facts,
-        ctx.catalog,
-        ctx.file,
-        &binding.specifier,
-    )
-}
-
 fn callback_param(ctx: &FileCtx<'_>, name: &str) -> Option<PathBuf> {
     let context = ctx.context?;
     let module = ctx.callbacks.get(&context)?.clone();
@@ -153,34 +146,4 @@ fn callback_param(ctx: &FileCtx<'_>, name: &str) -> Option<PathBuf> {
             parameter.owner == context && parameter.index == 0 && parameter.name == name
         })
         .then_some(module)
-}
-
-fn import_equals(ctx: &FileCtx<'_>, name: &str) -> Option<PathBuf> {
-    if let Some(spec) = super::fact_reads::require_specifier(ctx.ts, name) {
-        return module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, spec);
-    }
-    let marker = format!("import {name} = require(");
-    let mut rest = ctx.source;
-    while let Some(index) = rest.find(&marker) {
-        let after = &rest[index + marker.len()..];
-        if let Some(spec) = whole_quoted(after) {
-            if ctx
-                .ts
-                .namespaces
-                .opaque_specifiers
-                .iter()
-                .any(|item| item == spec)
-            {
-                return module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, spec);
-            }
-        }
-        rest = &rest[index + marker.len()..];
-    }
-    None
-}
-
-fn import_module(ctx: &FileCtx<'_>, start: u32, end: u32) -> Option<PathBuf> {
-    let window = ctx.source.get(start as usize..end as usize).unwrap_or("");
-    let spec = super::fact_reads::depth_zero_module_specifier(ctx.ts, window, start)?;
-    module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, &spec)
 }

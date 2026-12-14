@@ -10,6 +10,9 @@ use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+#[path = "closure_edges_injected.rs"]
+mod injected;
+
 pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLookup) -> bool {
     frontier.iter().all(|path| {
         facts
@@ -56,33 +59,7 @@ pub(super) fn advance_frontier<'a>(
         .collect();
     admit_targets(per_file.into_iter().flatten(), scope, files, &mut next);
     if next.is_empty() {
-        // Both sides of a call can arrive in different import waves. Project
-        // only after ordinary imports close, then admit new origins as usual.
-        let resolve = |path: &Path, source: &str| {
-            let import =
-                scope
-                    .resolver
-                    .classify_import(source, path, scope.workspace, scope.lookup);
-            import
-                .resolver_path()
-                .or_else(|| import.workspace_path())
-                .and_then(|target| scope.lookup.visible_path(target))
-                .map(Path::to_owned)
-        };
-        let injected = crate::codebase::dependencies::graph::injected_dependencies(
-            files
-                .paths
-                .iter()
-                .filter_map(|path| Some((path.as_path(), facts_for(path)?))),
-            resolve,
-            resolve,
-        );
-        admit_targets(
-            injected.into_iter().map(|(_, target)| target),
-            scope,
-            files,
-            &mut next,
-        );
+        injected::admit_injected_frontier(&facts_for, scope, files, &mut next);
     }
     crate::codebase::ts_source::sort_os_str_paths(&mut next);
     next.dedup();

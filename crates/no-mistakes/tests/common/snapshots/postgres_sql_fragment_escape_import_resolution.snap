@@ -35,6 +35,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-fragment-escape",
           "sourceLine": "workspaceColumns.append(suffix);",
           "target": "workspaceColumns"
+        },
+        {
+          "file": "require-consumer.cjs",
+          "import": "packages/fragments/src/columns.cts",
+          "line": 4,
+          "message": "exported SQL fragment `requireColumns` from `packages/fragments/src/columns.cts` is written, rebound, or escaped",
+          "rule": "postgres-sql-fragment-escape",
+          "sourceLine": "requireColumns.append(suffix);",
+          "target": "requireColumns"
         }
       ],
       "warnings": []

@@ -329,7 +329,6 @@ fn same_origin_star_reexports_stay_bound_and_distinct_definitions_do_not() {
     let found = findings("shared-star");
     for (file, name) in [
         ("packages/kit/direct.mts", "sharedValue"),
-        ("packages/kit/runtime.mts", "pooledRead"),
         ("packages/kit/partial-def.mts", "partial"),
     ] {
         assert!(
@@ -344,6 +343,18 @@ fn same_origin_star_reexports_stay_bound_and_distinct_definitions_do_not() {
             "{needle} in {found:?}"
         );
     }
+    assert!(
+        found
+            .iter()
+            .all(|row| row.target.as_deref() != Some("pooledRead")),
+        "production mixed-namespace consumer must keep pooledRead used: {found:?}"
+    );
+    assert!(
+        found
+            .iter()
+            .all(|row| !row.message.contains("unresolved symbol `pooledRead`")),
+        "pooledRead namespaces must not collide: {found:?}"
+    );
     for name in ["clash", "ghost", "looped"] {
         let needle = format!("unresolved symbol `{name}`");
         assert!(

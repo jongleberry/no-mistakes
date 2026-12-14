@@ -1,6 +1,8 @@
 use super::fragments::{Catalog, Fragment};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::{is_indexable, ImportedBinding, ImportedBindingKind};
+use crate::codebase::dependencies::extract::{
+    is_indexable, ImportKind, ImportedBinding, ImportedBindingKind,
+};
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
 use std::path::{Path, PathBuf};
 
@@ -10,8 +12,9 @@ pub(super) fn module_file(
     catalog: &Catalog<'_>,
     importer: &Path,
     specifier: &str,
+    kind: ImportKind,
 ) -> Option<PathBuf> {
-    module_lookup(graph, catalog, importer, specifier, true)
+    module_lookup(graph, catalog, importer, specifier, kind, true)
 }
 
 enum NonFileTarget {
@@ -26,25 +29,21 @@ pub(super) fn module_lookup(
     catalog: &Catalog<'_>,
     importer: &Path,
     specifier: &str,
+    kind: ImportKind,
     record_gap: bool,
 ) -> Option<PathBuf> {
     use crate::codebase::ts_resolver::{has_explicit_non_source_extension, is_bare_node_builtin};
     if specifier.starts_with("node:") || is_bare_node_builtin(specifier) {
         return None;
     }
-    let target = match graph.and_then(|graph| {
-        graph.import_target_for_kind(
-            importer,
-            specifier,
-            crate::codebase::dependencies::extract::ImportKind::Static,
-        )
-    }) {
-        Some(ImportTarget::File(path)) => return is_indexable(path).then(|| path.clone()),
-        Some(ImportTarget::External) => NonFileTarget::External,
-        Some(ImportTarget::Ambiguous) => NonFileTarget::Ambiguous,
-        Some(ImportTarget::Unresolved) => NonFileTarget::Unresolved,
-        None => NonFileTarget::Unrecorded,
-    };
+    let target =
+        match graph.and_then(|graph| graph.import_target_for_kind(importer, specifier, kind)) {
+            Some(ImportTarget::File(path)) => return is_indexable(path).then(|| path.clone()),
+            Some(ImportTarget::External) => NonFileTarget::External,
+            Some(ImportTarget::Ambiguous) => NonFileTarget::Ambiguous,
+            Some(ImportTarget::Unresolved) => NonFileTarget::Unresolved,
+            None => NonFileTarget::Unrecorded,
+        };
     let specifier_path = Path::new(specifier);
     let relative = specifier.starts_with('.') || specifier_path.is_absolute();
     let non_source = has_explicit_non_source_extension(specifier_path);
@@ -55,7 +54,7 @@ pub(super) fn module_lookup(
         NonFileTarget::External => resolve_ambient(catalog, importer, specifier, record_gap),
         NonFileTarget::Ambiguous => {
             if matches!(
-                resolve_with_catalog(catalog, importer, specifier, relative, record_gap),
+                resolve_with_catalog(catalog, importer, specifier, kind, relative, record_gap),
                 Some(Some(path)) if !is_indexable(&path)
             ) {
                 return None;
@@ -69,13 +68,13 @@ pub(super) fn module_lookup(
             catalog,
             importer,
             specifier,
+            kind,
             relative,
-            non_source,
             record_gap,
             !specifier.starts_with('#'),
         ),
         NonFileTarget::Unrecorded => resolve_local_or_unrecorded(
-            catalog, importer, specifier, relative, non_source, record_gap, false,
+            catalog, importer, specifier, kind, relative, record_gap, false,
         ),
     }
 }
@@ -84,6 +83,7 @@ fn resolve_with_catalog(
     catalog: &Catalog<'_>,
     importer: &Path,
     specifier: &str,
+    kind: ImportKind,
     relative: bool,
     record_gap: bool,
 ) -> Option<Option<PathBuf>> {
@@ -92,9 +92,12 @@ fn resolve_with_catalog(
             && !tag.name.is_empty()
             && super::tags::module_matches(specifier, &tag.module)
     });
-    catalog
-        .resolution?
-        .resolve(specifier, importer, relative || (trusted && record_gap))
+    catalog.resolution?.resolve(
+        specifier,
+        importer,
+        relative || (trusted && record_gap),
+        kind,
+    )
 }
 
 fn resolve_ambient(
@@ -117,12 +120,14 @@ fn resolve_local_or_unrecorded(
     catalog: &Catalog<'_>,
     importer: &Path,
     specifier: &str,
+    kind: ImportKind,
     relative: bool,
-    non_source: bool,
     record_gap: bool,
     graph_unresolved: bool,
 ) -> Option<PathBuf> {
-    let resolution = resolve_with_catalog(catalog, importer, specifier, relative, record_gap);
+    let non_source =
+        crate::codebase::ts_resolver::has_explicit_non_source_extension(Path::new(specifier));
+    let resolution = resolve_with_catalog(catalog, importer, specifier, kind, relative, record_gap);
     if let Some(Some(path)) = &resolution {
         return is_indexable(path).then(|| path.clone());
     }
@@ -151,9 +156,11 @@ pub(super) fn import_hit_fragments(
     facts: &CheckFactMap,
     importer: &Path,
     import: &ImportedBinding,
+    kind: ImportKind,
     is_tag: bool,
 ) -> Vec<Fragment> {
-    let Some(module) = module_lookup(graph, catalog, importer, &import.specifier, !is_tag) else {
+    let Some(module) = module_lookup(graph, catalog, importer, &import.specifier, kind, !is_tag)
+    else {
         return Vec::new();
     };
     if import.kind == ImportedBindingKind::Namespace {

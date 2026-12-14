@@ -1,5 +1,6 @@
 pub(super) use super::load_windows::window_loads_module;
 use super::load_windows::{depth_zero_callee, depth_zero_callee_with_jumps};
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::FxHashMap;
 
@@ -35,18 +36,22 @@ pub(super) fn require_specifier<'a>(ts: &'a TsFileFacts, name: &str) -> Option<&
         .map(|(_, specifier)| specifier.as_str())
 }
 
-pub(super) fn depth_zero_module_specifier(
+pub(super) fn depth_zero_module_load(
     ts: &TsFileFacts,
     window: &str,
     window_start: u32,
-) -> Option<String> {
+) -> Option<(String, ImportKind)> {
     if let Some((index, _)) = depth_zero_callee(ts, window, window_start) {
         let offset = window_start.checked_add(u32::try_from(index).ok()?)?;
-        return specifier_at_offset(ts, offset).map(str::to_string);
+        return specifier_operation_at_offset(ts, offset)
+            .map(|(specifier, kind)| (specifier.to_string(), kind));
     }
     window
         .is_empty()
-        .then(|| specifier_at_offset(ts, window_start).map(str::to_string))
+        .then(|| {
+            specifier_operation_at_offset(ts, window_start)
+                .map(|(specifier, kind)| (specifier.to_string(), kind))
+        })
         .flatten()
 }
 
@@ -78,6 +83,13 @@ pub(super) fn unrecorded_static_specifier_with_jumps(
 }
 
 pub(super) fn specifier_at_offset(ts: &TsFileFacts, offset: u32) -> Option<&str> {
+    specifier_operation_at_offset(ts, offset).map(|(specifier, _)| specifier)
+}
+
+pub(super) fn specifier_operation_at_offset(
+    ts: &TsFileFacts,
+    offset: u32,
+) -> Option<(&str, ImportKind)> {
     if ts
         .namespaces
         .literal_require_resolve_offsets
@@ -91,5 +103,5 @@ pub(super) fn specifier_at_offset(ts: &TsFileFacts, offset: u32) -> Option<&str>
     spans
         .get(index)
         .filter(|(start, ..)| *start == offset)
-        .map(|(_, specifier, _)| specifier.as_str())
+        .map(|(_, specifier, kind)| (specifier.as_str(), *kind))
 }

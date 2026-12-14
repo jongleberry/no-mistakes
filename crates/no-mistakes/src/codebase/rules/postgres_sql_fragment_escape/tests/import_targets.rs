@@ -1,7 +1,7 @@
 use super::super::{alias, modules, resolve, visible};
 use super::support::{assert_from, catalog, ctx, fragment_facts, import, insert, world};
 use crate::codebase::check_facts::CheckFileFacts;
-use crate::codebase::dependencies::extract::{ExportedBinding, ImportedBindingKind};
+use crate::codebase::dependencies::extract::{ExportedBinding, ImportKind, ImportedBindingKind};
 use crate::codebase::dependencies::graph::{test_support::merge_import_target, ImportTarget};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::sync::Arc;
@@ -42,7 +42,8 @@ fn recorded_import_targets_replace_neighbor_stems() {
             &world.facts,
             &catalog,
             &escape,
-            "widgets.mts"
+            "widgets.mts",
+            ImportKind::Static
         ),
         Some(columns),
     );
@@ -51,7 +52,8 @@ fn recorded_import_targets_replace_neighbor_stems() {
         &world.facts,
         &catalog,
         &escape,
-        "pkg/sql"
+        "pkg/sql",
+        ImportKind::Static
     )
     .is_none());
     let open = alias::hop(
@@ -206,6 +208,7 @@ impl super::super::import_resolution::FragmentResolver for StubAssetResolver {
         _specifier: &str,
         _importer: &std::path::Path,
         _force: bool,
+        _kind: ImportKind,
     ) -> Option<Option<std::path::PathBuf>> {
         Some(Some(self.0.clone()))
     }
@@ -230,7 +233,8 @@ fn ambiguous_target_resolving_to_non_source_asset_records_no_gap() {
             &world.facts,
             &catalog,
             &escape,
-            "pkg/asset"
+            "pkg/asset",
+            ImportKind::Static
         ),
         None
     );
@@ -307,7 +311,8 @@ fn one_ambient_module_names_an_external_specifier() {
             &world.facts,
             &catalog,
             &escape,
-            "ambient-cols"
+            "ambient-cols",
+            ImportKind::Static
         ),
         Some(declared)
     );
@@ -472,6 +477,7 @@ fn ambient_declarations_name_external_specifiers() {
             &catalog,
             &escape,
             specifier,
+            ImportKind::Static,
         )
     };
     assert_eq!(hit("orders-widget"), Some(declared));

@@ -22,14 +22,11 @@ pub(super) fn reaches_fragment(
     if !catalog.local_all(file).is_empty() {
         return true;
     }
-    if ts
-        .imported_bindings
-        .iter()
-        .chain(&ts.value_flow.commonjs_imported_bindings)
-        .filter(|binding| !binding.is_type_only)
-        .any(|binding| {
+    if super::tags::imported_bindings_with_kind(ts)
+        .filter(|(binding, _)| !binding.is_type_only)
+        .any(|(binding, kind)| {
             let is_tag = binding_is_tag(ts, catalog.tags, &binding.local);
-            !import_hit_fragments(catalog, graph, facts, file, binding, is_tag).is_empty()
+            !import_hit_fragments(catalog, graph, facts, file, binding, kind, is_tag).is_empty()
         })
     {
         return true;

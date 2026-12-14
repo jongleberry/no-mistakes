@@ -168,6 +168,8 @@ mod cli_postgres_snapshot_no_add_column;
 mod cli_postgres_snapshot_no_mutable_sql_registry;
 #[path = "cli_postgres_snapshot_sql_fragment_escape.rs"]
 mod cli_postgres_snapshot_sql_fragment_escape;
+#[path = "cli_postgres_snapshot_sql_fragment_escape_import_resolution.rs"]
+mod cli_postgres_snapshot_sql_fragment_escape_import_resolution;
 #[path = "cli_postgres_snapshot_no_offset.rs"]
 mod cli_postgres_snapshot_no_offset;
 #[path = "cli_postgres_snapshot_no_test_state_mutation.rs"]

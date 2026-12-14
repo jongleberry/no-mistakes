@@ -2,6 +2,21 @@
 
 ## Breaking
 
+### Stale SQL helper allowances can change the check exit code
+
+With an existing baseline, `no-mistakes check` can now exit 1 where it
+previously exited 0. Once all callers are fixed, a helper that only appends
+SQL to a parameter can leave a stale allowance. A live check can also detect
+stale standalone builder allowances when every enabled SQL shape is
+independent of the catalog.
+
+Review the entries in `baselineRatchet.stale`. Run the same check with
+`--write-baseline` to prune them and commit the reviewed baseline.
+The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
+cover both cases and a helper that still executes SQL.
+
+### PostgreSQL lock inventories use JSON Lines
+
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
 existing configurations still find it. It uses JSON Lines despite the suffix.
 The first line is `{"version":2}`. Each following line holds one resolved

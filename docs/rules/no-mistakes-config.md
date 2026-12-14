@@ -8,11 +8,14 @@ globs otherwise make a policy appear active while silently selecting nothing.
 ## What it catches
 
 It validates configuration path references, scoped project globs, full-suite
-trigger paths, empty ignore/exclude patterns, and incompatible `limit` plus
-`direct` groups. Findings for invalid paths and valid globs that select nothing
-point to the offending configuration entry's source line. Invalid glob syntax
-remains a fatal configuration error; it includes the selected config filename,
-source line, field path, and rule ID when the entry belongs to a named rule
+trigger paths, empty ignore/exclude patterns, `limit` plus `direct` groups,
+and configured `checks.commands` route expectations. Findings for invalid paths,
+empty globs, and route mismatches point to the offending configuration entry's
+source line. Route verification evaluates `checks.commands` `include`,
+`exclude`, `always`, `supersedes`, and direct `entrypoints` globs against
+tracked files without building a module graph. Invalid glob syntax remains a
+fatal configuration error; it includes the selected config filename, source
+line, field path, and rule ID when the entry belongs to a named rule
 application.
 
 The `roots` options for `rust-max-lines-per-file`, `rust-no-inline-allows`, and

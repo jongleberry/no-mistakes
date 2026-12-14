@@ -1,0 +1,50 @@
+checks:
+  commands:
+    - name: always-check
+      command: [echo, always]
+      fileArgs: none
+      always: true
+    - name: crate-validation
+      include: ["crates/a/**"]
+      command: [cargo, test, --locked, -p, a]
+      fileArgs: none
+    - name: crate-contract
+      include:
+        - "crates/a/**"
+        - crates/core/adapter.rs
+      command: [cargo, test, --locked, -p, core, --test, suite_contracts, "a_contract::"]
+      fileArgs: none
+    - name: lint
+      include: ["crates/**/*.rs"]
+      command: [pnpm, run, lint]
+      fileArgs: none
+
+rules:
+  - rule: no-mistakes-config
+    name: sample-routes
+    scope: repository
+    options:
+      checkRoutes:
+        - files:
+            - crates/a/src/lib.rs
+          programs: [cargo]
+          expect:
+            - crate-contract
+            - crate-validation
+        - files:
+            - crates/core/adapter.rs
+          programs: [cargo]
+          include: [crate-contract]
+          forbid: [crate-validation]
+        - files:
+            - crates/a/src/deleted.rs
+          allowMissing: true
+          skipAlways: true
+          expect:
+            - crate-contract
+            - crate-validation
+            - lint
+        - files:
+            - docs/readme.md
+          skipAlways: true
+          expect: []

@@ -3,12 +3,14 @@
 
 pub mod generic;
 pub mod glob;
+pub mod prepared;
 pub mod render;
 pub mod test_checks;
 pub mod types;
 
 pub use generic::{dedupe_checks, dedupe_warnings, generic_checks, merge_generic_checks};
 pub use glob::{build_globset, normalize_glob};
+pub use prepared::PreparedGenericChecks;
 pub use render::{render, shell_quote, RenderFormat};
 pub use test_checks::{
     append_test_checks, append_test_checks_with_budget, split_runner_file_arg,

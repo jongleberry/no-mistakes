@@ -48,6 +48,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::no_empty_or_comments_only_files::RULE_ID,
         decode::<rules::no_empty_or_comments_only_files::Options>,
     ),
+    (rules::NO_MISTAKES_CONFIG, |rule, _| {
+        rule.strict_rule_options::<rules::no_mistakes_config::options::Options>()?
+            .validate()
+    }),
     (
         rules::package_json_export_target_prefix::RULE_ID,
         decode::<rules::package_json_export_target_prefix::Options>,

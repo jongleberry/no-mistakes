@@ -8,11 +8,14 @@ globs otherwise make a policy appear active while silently selecting nothing.
 ## What it catches
 
 It validates configuration path references, scoped project globs, full-suite
-trigger paths, empty ignore/exclude patterns, and incompatible `limit` plus
-`direct` groups. Findings for invalid paths and valid globs that select nothing
-point to the offending configuration entry's source line. Invalid glob syntax
-remains a fatal configuration error; it includes the selected config filename,
-source line, field path, and rule ID when the entry belongs to a named rule
+trigger paths, empty ignore/exclude patterns, `limit` plus `direct` groups,
+and configured `checks.commands` route expectations. Findings for invalid paths,
+empty globs, and route mismatches point to the offending configuration entry's
+source line. Route verification evaluates `checks.commands` `include`,
+`exclude`, `always`, `supersedes`, and direct `entrypoints` globs against
+tracked files without building a module graph. Invalid glob syntax remains a
+fatal configuration error; it includes the selected config filename, source
+line, field path, and rule ID when the entry belongs to a named rule
 application.
 
 `tests.playwright.navigationHelpers` contains bare or dotted callee names,
@@ -21,8 +24,37 @@ do not require corresponding files.
 
 ## Options and defaults
 
-There are no rule-specific options or defaults. It validates the active
-configuration; generic application fields only decide where config loads.
+Supports optional `checkRoutes` entries that assert which `checks.commands`
+entries select configured files during `no-mistakes check`:
+
+- `files`: non-empty list of repository-relative file paths to evaluate one at a
+  time against `checks.commands`.
+- `programs`: optional executable filter (`command[0]`, e.g. `["cargo"]`).
+  Omit to check all matched commands.
+- `expect`: optional exact set of check names expected to match each file.
+- `include`: check names that must match each file.
+- `forbid`: check names that must not match each file (e.g. workspace fallbacks).
+- `allowMissing` (default `false`): allow paths absent from tracked files to
+  test deleted-file routing; otherwise missing files are reported.
+- `skipAlways` (default `false`): ignore `always: true` commands, matching
+  `impacted-checks --skip-always`.
+
+Each entry must set non-empty `files` and at least one of `expect`, `include`,
+or `forbid`. Multiple named `no-mistakes-config` applications can declare their
+own `checkRoutes` lists.
+
+```yaml
+rules:
+  - rule: no-mistakes-config
+    name: crate-routing
+    scope: repository
+    options:
+      checkRoutes:
+        - files: [crates/app/src/lib.rs]
+          programs: [cargo]
+          expect: [rust-app-validation]
+          forbid: [rust-workspace-validation]
+```
 
 ## Valid example
 

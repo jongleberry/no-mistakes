@@ -63,7 +63,10 @@ pub(super) fn classify(rule_id: &str, repository_scoped: bool) -> CandidateClass
             || markdown
             || matches!(
                 rule_id,
-                CONFIG_PATH_REFERENCES | AST_GREP_IGNORE_FRESHNESS | TSCONFIG_FILE_COVERAGE
+                CONFIG_PATH_REFERENCES
+                    | AST_GREP_IGNORE_FRESHNESS
+                    | NO_MISTAKES_CONFIG
+                    | TSCONFIG_FILE_COVERAGE
             ),
         inventory_only: markdown,
     }

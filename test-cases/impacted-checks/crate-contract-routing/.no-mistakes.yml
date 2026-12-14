@@ -1,0 +1,54 @@
+checks:
+  commands:
+    - name: rust-crate-validation
+      include:
+        - "crates/sample-rules/**"
+        - "test-cases/rules/rule-a/fixture/pass/**"
+        - "test-cases/rules/rule-a/fixture/fail/**"
+        - "fixtures/shared/**"
+      command: [cargo, test, --locked, -p, sample-rules]
+      fileArgs: none
+    - name: rust-crate-contract
+      include:
+        - "crates/sample-rules/**"
+        - crates/app/src/rules/adapter.rs
+        - crates/app/tests/sample_rules_contract.rs
+        - "test-cases/rules/rule-a/fixture/fail/**"
+        - "test-cases/rules/rule-a/fixture/fail-stale-allow/**"
+      command: [cargo, test, --locked, -p, app, --test, suite_contracts, "sample_rules_contract::"]
+      fileArgs: none
+    - name: rust-shared-validation
+      include:
+        - "fixtures/shared/**"
+      command: [cargo, test, --locked, -p, shared-sql]
+      fileArgs: none
+    - name: rust-shared-contract
+      include:
+        - "fixtures/shared/**"
+      command: [cargo, test, --locked, -p, app, --test, suite_contracts, "shared_sql_contract::"]
+      fileArgs: none
+    - name: rust-architecture-validation
+      include:
+        - "crates/app/src/**/*.rs"
+        - .no-mistakes.yml
+      command: [cargo, test, --locked, -p, app, --lib, architecture]
+      fileArgs: none
+    - name: rust-integration-validation
+      include:
+        - "crates/app/tests/**/*.rs"
+      exclude:
+        - crates/app/tests/sample_rules_contract.rs
+      command: [cargo, test, --locked, -p, app, --all-features, --lib, --bins, --tests]
+      fileArgs: none
+    - name: rust-workspace-validation
+      supersedes: [rust-integration-validation]
+      include:
+        - Cargo.toml
+        - .no-mistakes.yml
+      command: [cargo, test, --locked, --workspace]
+      fileArgs: none
+    - name: lint
+      include:
+        - "crates/**/*.rs"
+      command: [pnpm, run, lint]
+      fileArgs: none

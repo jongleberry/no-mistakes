@@ -1,5 +1,6 @@
 use super::{dedupe_checks, dedupe_warnings, generic_checks, merge_generic_checks};
 use crate::types::{CheckCommand, CheckKind, WarningRecord};
+use crate::PreparedGenericChecks;
 use no_mistakes_rule_kernel::config::ci_checks::{CheckCommandDef, CheckFileArgs};
 use std::collections::BTreeSet;
 
@@ -207,4 +208,63 @@ fn dedupe_warnings_collapses_and_sorts() {
     let deduped = dedupe_warnings(vec![warn("b.ts"), warn("a.ts"), warn("b.ts")]);
     assert_eq!(deduped.len(), 2);
     assert_eq!(deduped[0].file, "a.ts");
+}
+
+#[test]
+fn prepared_generic_checks_matches_generic_checks_and_supersedes() {
+    let commands = vec![
+        CheckCommandDef {
+            name: "always".into(),
+            command: vec!["always".into()],
+            file_args: CheckFileArgs::None,
+            always: true,
+            ..Default::default()
+        },
+        CheckCommandDef {
+            name: "eslint".into(),
+            include: vec!["src/**/*.ts".into()],
+            command: vec!["eslint".into()],
+            file_args: CheckFileArgs::Append,
+            ..Default::default()
+        },
+        CheckCommandDef {
+            name: "narrow".into(),
+            include: vec!["crates/**".into()],
+            command: vec!["cargo".into(), "-p".into(), "narrow".into()],
+            file_args: CheckFileArgs::None,
+            ..Default::default()
+        },
+        CheckCommandDef {
+            name: "wide".into(),
+            include: vec!["Cargo.toml".into()],
+            entrypoints: vec!["entry.ts".into()],
+            command: vec!["cargo".into(), "--workspace".into()],
+            file_args: CheckFileArgs::None,
+            supersedes: vec!["narrow".into()],
+            ..Default::default()
+        },
+    ];
+    let prepared = PreparedGenericChecks::new(&commands).unwrap();
+    let changed = vec![
+        "Cargo.toml".into(),
+        "crates/a.rs".into(),
+        "entry.ts".into(),
+        "src/live.ts".into(),
+        "src/deleted.ts".into(),
+    ];
+    let missing = BTreeSet::from(["src/deleted.ts".to_string()]);
+    for skip_always in [false, true] {
+        let expected = merge_generic_checks(
+            &commands,
+            Vec::new(),
+            generic_checks(&commands, &changed, &missing, skip_always, |f, s| {
+                Ok(s.is_match(f))
+            })
+            .unwrap(),
+        );
+        let actual = prepared
+            .evaluate_files(&changed, &missing, skip_always, |f, s| Ok(s.is_match(f)))
+            .unwrap();
+        assert_eq!(actual, expected);
+    }
 }

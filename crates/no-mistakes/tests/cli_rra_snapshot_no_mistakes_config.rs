@@ -35,6 +35,16 @@ fn no_mistakes_config_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "missing-dockerfile-glob"),
                 rules_path(RULE, "fixture", "missing-dockerfile-glob/.no-mistakes.yml"),
             ),
+            (
+                "check_routes_pass",
+                rules_path(RULE, "fixture", "check-routes-pass"),
+                rules_path(RULE, "fixture", "check-routes-pass/.no-mistakes.yml"),
+            ),
+            (
+                "check_routes_fail",
+                rules_path(RULE, "fixture", "check-routes-fail"),
+                rules_path(RULE, "fixture", "check-routes-fail/.no-mistakes.yml"),
+            ),
         ],
     );
 }

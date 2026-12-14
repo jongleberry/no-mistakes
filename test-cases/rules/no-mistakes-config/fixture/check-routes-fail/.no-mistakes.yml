@@ -1,0 +1,43 @@
+checks:
+  commands:
+    - name: crate-validation
+      include: ["crates/a/**"]
+      command: [cargo, test, --locked, -p, a]
+      fileArgs: none
+    - name: crate-contract
+      include:
+        - "crates/a/**"
+        - crates/core/adapter.rs
+      command: [cargo, test, --locked, -p, core, --test, suite_contracts, "a_contract::"]
+      fileArgs: none
+    - name: other-check
+      include: ["other/**"]
+      command: [echo, other]
+      fileArgs: none
+
+rules:
+  - rule: no-mistakes-config
+    name: sample-routes
+    scope: repository
+    options:
+      checkRoutes:
+        - files:
+            - crates/a/src/missing.rs
+          expect: [crate-validation]
+        - files:
+            - crates/a/src/lib.rs
+          expect: [unknown-check]
+        - files:
+            - crates/core/adapter.rs
+          programs: [cargo]
+          expect: [crate-validation]
+        - files:
+            - crates/a/src/lib.rs
+          programs: [cargo]
+          include: [other-check]
+          forbid: [crate-validation]
+        - files:
+            # no-mistakes-disable-next-line no-mistakes-config -- intentional waiver
+            - crates/core/adapter.rs
+          programs: [cargo]
+          expect: [other-check]

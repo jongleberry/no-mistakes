@@ -1,8 +1,8 @@
-use crate::glob::build_globset;
+use crate::prepared::PreparedGenericChecks;
 use crate::types::{CheckCommand, CheckKind, WarningRecord};
 use anyhow::Result;
 use globset::GlobSet;
-use no_mistakes_rule_kernel::config::ci_checks::{CheckCommandDef, CheckFileArgs};
+use no_mistakes_rule_kernel::config::ci_checks::CheckCommandDef;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Evaluate configured `checks.commands` against changed files.
@@ -11,65 +11,14 @@ pub fn generic_checks(
     changed_files: &[String],
     missing: &BTreeSet<String>,
     skip_always: bool,
-    mut matches_entrypoint: impl FnMut(&str, &GlobSet) -> Result<bool>,
+    matches_entrypoint: impl FnMut(&str, &GlobSet) -> Result<bool>,
 ) -> Result<Vec<CheckCommand>> {
-    let mut out = Vec::new();
-    for def in commands {
-        if skip_always && def.always {
-            continue;
-        }
-        let include = build_globset(&def.include)?;
-        let exclude = build_globset(&def.exclude)?;
-        let entrypoints = build_globset(&def.entrypoints)?;
-        let matched = if def.always {
-            changed_files.to_vec()
-        } else {
-            let mut matched = Vec::new();
-            for file in changed_files {
-                if exclude.as_ref().is_some_and(|set| set.is_match(file)) {
-                    continue;
-                }
-                let included = include.as_ref().is_some_and(|set| set.is_match(file));
-                let via_entrypoint = if included {
-                    false
-                } else if let Some(set) = entrypoints.as_ref() {
-                    matches_entrypoint(file, set)?
-                } else {
-                    false
-                };
-                if included || via_entrypoint {
-                    matched.push(file.clone());
-                }
-            }
-            matched
-        };
-        if matched.is_empty() && !def.always {
-            continue;
-        }
-        let mut command = def.command.clone();
-        let files = if def.file_args == CheckFileArgs::Append {
-            // Append only surviving files — a per-file command (e.g. eslint) on a
-            // deleted path would fail. Whole-project checks still trigger below.
-            let appended: Vec<String> = matched
-                .into_iter()
-                .filter(|file| !missing.contains(file))
-                .collect();
-            if appended.is_empty() {
-                continue;
-            }
-            command.extend(appended.iter().cloned());
-            appended
-        } else {
-            matched
-        };
-        out.push(CheckCommand {
-            name: def.name.clone(),
-            kind: CheckKind::Generic,
-            command,
-            files,
-        });
-    }
-    Ok(out)
+    PreparedGenericChecks::new(commands)?.match_files(
+        changed_files,
+        missing,
+        skip_always,
+        matches_entrypoint,
+    )
 }
 
 /// Apply `supersedes` overrides among generic checks and merge with test checks.

@@ -9,7 +9,9 @@ mod context;
 mod field;
 mod globs;
 mod limits;
+pub(crate) mod options;
 pub(crate) mod paths;
+mod routes;
 
 pub const RULE_ID: &str = "no-mistakes-config";
 
@@ -36,6 +38,7 @@ pub(crate) fn check_with_files_and_sources(
     let mut findings = paths::lint(root, config, &tracked, &context)?;
     findings.extend(globs::lint(config, &tracked, &context)?);
     findings.extend(limits::lint(config, &context));
+    findings.extend(routes::lint(config, &tracked, &context)?);
     super::sort_findings(&mut findings);
     Ok(findings)
 }
@@ -52,6 +55,8 @@ pub(crate) use super::configured_root::config_rel;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod location_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod routes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 

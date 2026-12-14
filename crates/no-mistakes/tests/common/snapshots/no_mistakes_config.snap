@@ -2,6 +2,66 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "check_routes_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 25,
+          "message": "rules[0] (no-mistakes-config).options.checkRoutes[0].files[0]: missing file `crates/a/src/missing.rs`",
+          "rule": "no-mistakes-config",
+          "sourceLine": "- crates/a/src/missing.rs"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 29,
+          "message": "rules[0] (no-mistakes-config).options.checkRoutes[1].expect[0]: unknown check `unknown-check` in `checks.commands`",
+          "rule": "no-mistakes-config",
+          "sourceLine": "expect: [unknown-check]"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 31,
+          "message": "rules[0] (no-mistakes-config).options.checkRoutes[2].files[0]: check route mismatch for `crates/core/adapter.rs`: expected [crate-validation], got [crate-contract]",
+          "rule": "no-mistakes-config",
+          "sourceLine": "- crates/core/adapter.rs"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 35,
+          "message": "rules[0] (no-mistakes-config).options.checkRoutes[3].files[0]: check route for `crates/a/src/lib.rs` missing required check(s) [other-check] (got [crate-contract, crate-validation])",
+          "rule": "no-mistakes-config",
+          "sourceLine": "- crates/a/src/lib.rs"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 35,
+          "message": "rules[0] (no-mistakes-config).options.checkRoutes[3].files[0]: check route for `crates/a/src/lib.rs` triggered forbidden check(s) [crate-validation] (got [crate-contract, crate-validation])",
+          "rule": "no-mistakes-config",
+          "sourceLine": "- crates/a/src/lib.rs"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "check_routes_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "env_all_limit": {
     "exitCode": 0,
     "report": {

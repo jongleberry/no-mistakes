@@ -107,6 +107,7 @@ pub(super) fn returned_projects(
                 bindings,
                 module: Some(ctx.module.unwrap_or(ModuleScope {
                     bindings: &ctx.bindings,
+                    imports: &ctx.imports,
                     reassigned: &ctx.reassigned,
                 })),
                 functions: ctx.functions.clone(),

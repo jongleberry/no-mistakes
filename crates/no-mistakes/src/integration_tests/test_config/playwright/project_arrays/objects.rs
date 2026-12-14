@@ -156,23 +156,24 @@ fn expression_object_options_inner(
     match unwrap_ts_wrappers(expression) {
         Expression::Identifier(identifier) => {
             let name = identifier.name.as_str();
+            if let Some(expression) = ctx.bindings.get(name).copied() {
+                return ctx.with_binding_scope(name, expression, |scope_ctx| {
+                    let Some(object) = expression_object(expression, &scope_ctx.bindings) else {
+                        return Ok(None);
+                    };
+                    let key = format!("object:{}:{}", object.span.start, object.span.end);
+                    if !scope_ctx.object_seen.insert(key.clone()) {
+                        return Ok(None);
+                    }
+                    let result = project_object_options(object, scope_ctx).map(Some);
+                    scope_ctx.object_seen.remove(&key);
+                    result
+                });
+            }
             if let Some(import) = ctx.imports.get(name).cloned() {
                 return imported_object_options(&import, ctx);
             }
-            let Some(object) = ctx
-                .bindings
-                .get(name)
-                .and_then(|expression| expression_object(expression, &ctx.bindings))
-            else {
-                return Ok(None);
-            };
-            let key = format!("object:{}:{}", object.span.start, object.span.end);
-            if !ctx.object_seen.insert(key.clone()) {
-                return Ok(None);
-            }
-            let result = project_object_options(object, ctx).map(Some);
-            ctx.object_seen.remove(&key);
-            return result;
+            return Ok(None);
         }
         Expression::StaticMemberExpression(member) => {
             return super::root_spreads::namespace_member_project_options(member, ctx);

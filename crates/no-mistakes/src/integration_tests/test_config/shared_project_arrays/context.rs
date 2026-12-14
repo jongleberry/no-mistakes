@@ -15,6 +15,7 @@ pub(in crate::integration_tests::test_config) type FnMap<'a> =
 #[derive(Clone, Copy)]
 pub(in crate::integration_tests::test_config) struct ModuleScope<'a, 'r> {
     pub(in crate::integration_tests::test_config) bindings: &'r ExprMap<'a>,
+    pub(in crate::integration_tests::test_config) imports: &'r BTreeMap<String, ImportBinding>,
     pub(in crate::integration_tests::test_config) reassigned: &'r BTreeSet<String>,
 }
 
@@ -36,6 +37,43 @@ pub(in crate::integration_tests::test_config) struct Context<'a, 'r> {
 }
 
 impl<'a, 'r> Context<'a, 'r> {
+    pub(in crate::integration_tests::test_config) fn with_binding_scope<T>(
+        &mut self,
+        name: &str,
+        expr: &Expression<'_>,
+        run: impl FnOnce(&mut Context<'a, '_>) -> T,
+    ) -> T {
+        if self.is_module_binding(name, expr) {
+            self.with_module_scope(run)
+        } else {
+            run(self)
+        }
+    }
+
+    pub(in crate::integration_tests::test_config) fn with_module_scope<T>(
+        &mut self,
+        run: impl FnOnce(&mut Context<'a, '_>) -> T,
+    ) -> T {
+        let Some(module) = self.module else {
+            return run(self);
+        };
+        let mut scoped = Context {
+            is_test_object: self.is_test_object,
+            source: self.source,
+            bindings: module.bindings.clone(),
+            module: None,
+            functions: self.functions.clone(),
+            imports: module.imports.clone(),
+            resolver: self.resolver,
+            path: self.path,
+            seen: self.seen,
+            local_seen: self.local_seen,
+            object_seen: self.object_seen,
+            reassigned: module.reassigned.clone(),
+        };
+        run(&mut scoped)
+    }
+
     pub(in crate::integration_tests::test_config) fn is_module_binding(
         &self,
         name: &str,
@@ -95,7 +133,6 @@ fn is_primitive_literal(expression: &Expression<'_>) -> bool {
         _ => false,
     }
 }
-
 impl ImportContext for Context<'_, '_> {
     fn resolver(&self) -> &dyn ImportResolution {
         self.resolver

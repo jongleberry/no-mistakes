@@ -21,9 +21,11 @@ pub(super) fn call_project_options(
         return Ok(None);
     }
     let result = if let Some(expression) = ctx.bindings.get(name).copied() {
-        helper_project_options(expression, ctx, scope)
+        ctx.with_binding_scope(name, expression, |scope_ctx| {
+            helper_project_options(expression, scope_ctx, scope)
+        })
     } else if let Some(body) = ctx.functions.get(name).copied() {
-        body_return_project_options(body, ctx, scope)
+        ctx.with_module_scope(|module_ctx| body_return_project_options(body, module_ctx, scope))
     } else if let Some(import) = ctx.imports.get(name).cloned() {
         imported_project_options(&import, ctx.path, ctx, scope)
     } else {
@@ -97,6 +99,7 @@ fn body_return_project_options(
             module: Some(ctx.module.unwrap_or(
                 crate::integration_tests::test_config::shared_project_arrays::ModuleScope {
                     bindings: &ctx.bindings,
+                    imports: &ctx.imports,
                     reassigned: &ctx.reassigned,
                 },
             )),

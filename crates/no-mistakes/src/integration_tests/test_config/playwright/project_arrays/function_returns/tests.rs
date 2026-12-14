@@ -32,6 +32,7 @@ fn fresh_factory_literals_succeed_after_logging_while_refs_branches_and_mutation
         "spread-fresh-details.config.ts",
         "local-shadow-module-callee.config.ts",
         "same-name-local-binding.config.ts",
+        "module-alias-local-shadow.config.ts",
     ] {
         let config = load(file).unwrap();
         assert_eq!(config.projects.len(), 1, "{file}");
@@ -61,6 +62,7 @@ fn fresh_factory_literals_succeed_after_logging_while_refs_branches_and_mutation
         "array-spread-elem-log.config.ts",
         "object-spread-log.config.ts",
         "computed-key-log.config.ts",
+        "shadowed-recursive-param-arrow.config.ts",
     ] {
         let err = load(file).err().expect(file);
         assert!(err.is::<UnresolvedProjects>(), "{file}: {err}");

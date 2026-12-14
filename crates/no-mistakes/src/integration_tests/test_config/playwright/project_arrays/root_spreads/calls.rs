@@ -20,13 +20,21 @@ pub(super) fn call_project_options(
         if !ctx.local_seen.insert(key.clone()) {
             return Ok(None);
         }
-        (key, helper_project_options(expression, ctx))
+        (
+            key,
+            ctx.with_binding_scope(name, expression, |scope_ctx| {
+                helper_project_options(expression, scope_ctx)
+            }),
+        )
     } else if let Some(body) = ctx.functions.get(name).copied() {
         let key = format!("root-call-fn:{}:{}", body.span.start, body.span.end);
         if !ctx.local_seen.insert(key.clone()) {
             return Ok(None);
         }
-        (key, body_return_project_options(body, ctx))
+        (
+            key,
+            ctx.with_module_scope(|module_ctx| body_return_project_options(body, module_ctx)),
+        )
     } else if let Some(import) = ctx.imports.get(name).cloned() {
         let key = format!("root-call-import:{name}");
         if !ctx.local_seen.insert(key.clone()) {

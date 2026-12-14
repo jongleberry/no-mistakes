@@ -30,9 +30,11 @@ pub(in crate::integration_tests::test_config) fn call_object_options<T>(
         return Ok(None);
     }
     let result = if let Some(expression) = ctx.bindings.get(name).copied() {
-        helper_object_options(expression, ctx, ops)
+        ctx.with_binding_scope(name, expression, |scope_ctx| {
+            helper_object_options(expression, scope_ctx, ops)
+        })
     } else if let Some(body) = ctx.functions.get(name).copied() {
-        body_return_object_options(body, ctx, ops)
+        ctx.with_module_scope(|module_ctx| body_return_object_options(body, module_ctx, ops))
     } else if let Some(import) = ctx.imports.get(name).cloned() {
         imported_object_options(&import, ctx.path, ctx, ops)
     } else {
@@ -107,6 +109,7 @@ fn body_return_object_options<T>(
             bindings,
             module: Some(ctx.module.unwrap_or(ModuleScope {
                 bindings: &ctx.bindings,
+                imports: &ctx.imports,
                 reassigned: &ctx.reassigned,
             })),
             functions: ctx.functions.clone(),

@@ -7,8 +7,7 @@ use oxc_ast::ast::{
     ObjectExpression, Program, Statement,
 };
 use oxc_span::GetSpan;
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::{collections::BTreeSet, path::Path};
 
 mod calls {
     use super::{body_return_options, helper_expression_options, imported_options, Ctx, Options};
@@ -33,19 +32,17 @@ use bindings::stable_bindings;
 mod exports;
 mod function_returns;
 mod imports;
-use crate::integration_tests::test_config::shared_project_arrays::members::{self, MemberOps};
+use crate::integration_tests::test_config::shared_project_arrays::{
+    members::{self, MemberOps},
+    parameterless_functions as top_level_function_bodies, written_binding_names, Context as Ctx,
+    ExprMap,
+};
 mod objects;
 mod root_options;
 mod root_spreads;
-
-use crate::integration_tests::test_config::shared_project_arrays::parameterless_functions as top_level_function_bodies;
 use function_returns::body_return_options;
 use imports::{import_bindings, ImportBinding};
 pub(super) use root_options::{root_options, root_options_inner};
-
-use crate::integration_tests::test_config::shared_project_arrays::{
-    written_binding_names, Context as Ctx, ExprMap,
-};
 
 fn member_ops() -> MemberOps<Options> {
     MemberOps {
@@ -140,7 +137,9 @@ fn identifier_options(name: &str, ctx: &mut Ctx<'_, '_>) -> Result<Vec<Options>>
         if !ctx.local_seen.insert(key.clone()) {
             return Ok(Vec::new());
         }
-        let result = expression_options(expression, ctx);
+        let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
+            expression_options(expression, scope_ctx)
+        });
         ctx.local_seen.remove(&key);
         return result;
     }

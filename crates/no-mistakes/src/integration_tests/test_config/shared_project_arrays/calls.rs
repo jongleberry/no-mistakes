@@ -54,25 +54,23 @@ fn call_identifier_options<T>(
     if let Some(expression) = ctx.bindings.get(name).copied() {
         let span = expression.span();
         let key = format!("call-binding:{}:{}", span.start, span.end);
-        if ctx.local_seen.insert(key.clone()) {
-            let options = expression_options(expression, ctx);
-            ctx.local_seen.remove(&key);
-            let options = options?;
-            if !options.is_empty() {
-                return Ok(options);
-            }
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(Vec::new());
         }
+        let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
+            expression_options(expression, scope_ctx)
+        });
+        ctx.local_seen.remove(&key);
+        return result;
     }
     if let Some(body) = ctx.functions.get(name).copied() {
         let key = format!("call-fn:{}:{}", body.span.start, body.span.end);
-        if ctx.local_seen.insert(key.clone()) {
-            let options = body_options(body, ctx);
-            ctx.local_seen.remove(&key);
-            let options = options?;
-            if !options.is_empty() {
-                return Ok(options);
-            }
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(Vec::new());
         }
+        let result = ctx.with_module_scope(|module_ctx| body_options(body, module_ctx));
+        ctx.local_seen.remove(&key);
+        return result;
     }
     if let Some(import) = ctx.imports.get(name).cloned() {
         let key = format!("call-import:{name}");

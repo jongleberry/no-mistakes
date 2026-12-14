@@ -3,9 +3,10 @@ use super::{
     ImportBinding, Options,
 };
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::runner_config::{read_request_source, with_program};
 use anyhow::Result;
 use deadline_projection::spread_project_options;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program, Statement};
 use std::path::Path;
 
 mod calls;
@@ -59,19 +60,24 @@ fn spread_project_options_inner(
         }
         Expression::Identifier(identifier) => {
             let name = identifier.name.as_str();
+            if let Some(expression) = ctx.bindings.get(name).copied() {
+                return ctx.with_binding_scope(name, expression, |scope_ctx| {
+                    let Some(object) = calls::bound_object(name, scope_ctx) else {
+                        return Ok(None);
+                    };
+                    let key = format!("object:{}:{}", object.span.start, object.span.end);
+                    if !scope_ctx.object_seen.insert(key.clone()) {
+                        return Ok(None);
+                    }
+                    let result = project_options(object, scope_ctx).map(Some);
+                    scope_ctx.object_seen.remove(&key);
+                    result
+                });
+            }
             if let Some(import) = ctx.imports.get(name).cloned() {
                 return imported_project_options(&import, ctx.path, ctx);
             }
-            let Some(object) = calls::bound_object(name, ctx) else {
-                return Ok(None);
-            };
-            let key = format!("object:{}:{}", object.span.start, object.span.end);
-            if !ctx.object_seen.insert(key.clone()) {
-                return Ok(None);
-            }
-            let result = project_options(object, ctx).map(Some);
-            ctx.object_seen.remove(&key);
-            result
+            Ok(None)
         }
         Expression::StaticMemberExpression(member) => namespace_member_project_options(member, ctx),
         Expression::CallExpression(call) if call.arguments.is_empty() => {
@@ -104,13 +110,11 @@ pub(super) fn namespace_member_project_options<T: members::Profile>(
         )
         .map(Option::flatten);
     }
-    T::namespace(
-        &ImportBinding {
-            source: import.source,
-            imported: member.property.name.to_string(),
-        },
-        ctx,
-    )
+    let binding = ImportBinding {
+        source: import.source,
+        imported: member.property.name.to_string(),
+    };
+    T::namespace(&binding, ctx)
 }
 
 fn imported_project_options(
@@ -124,15 +128,11 @@ fn imported_project_options(
     if !ctx.seen.insert(path.clone()) {
         return Ok(None);
     }
-    let result = match crate::integration_tests::runner_config::read_request_source(&path) {
+    let result = match read_request_source(&path) {
         Err(_) => Ok(None),
-        Ok(source) => crate::integration_tests::runner_config::with_program(
-            &path,
-            &source,
-            |program, source| {
-                exported_project_options(program, source, import.imported.as_str(), &path, ctx)
-            },
-        )
+        Ok(source) => with_program(&path, &source, |program, source| {
+            exported_project_options(program, source, import.imported.as_str(), &path, ctx)
+        })
         .and_then(|options| options),
     };
     ctx.seen.remove(&path);
@@ -165,7 +165,7 @@ fn exported_project_options(
             return Ok(None);
         }
         for statement in &program.body {
-            let oxc_ast::ast::Statement::ExportAllDeclaration(export) = statement else {
+            let Statement::ExportAllDeclaration(export) = statement else {
                 continue;
             };
             if export.export_kind.is_type() || export.exported.is_some() {

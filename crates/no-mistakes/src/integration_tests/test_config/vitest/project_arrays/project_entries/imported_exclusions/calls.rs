@@ -20,9 +20,13 @@ pub(super) fn extend_call_exclusions(
         return;
     }
     if let Some(expression) = ctx.bindings.get(name).copied() {
-        extend_callable_exclusions(expression, ctx, excluded);
+        ctx.with_binding_scope(name, expression, |scope_ctx| {
+            extend_callable_exclusions(expression, scope_ctx, excluded)
+        });
     } else if let Some(body) = ctx.functions.get(name).copied() {
-        extend_function_body_exclusions(body, ctx, excluded);
+        ctx.with_module_scope(|module_ctx| {
+            extend_function_body_exclusions(body, module_ctx, excluded)
+        });
     } else if let Some(import) = ctx.imports.get(name).cloned() {
         extend_imported_call_exclusions(&import, ctx, excluded);
     }
@@ -71,6 +75,7 @@ pub(super) fn extend_function_body_exclusions(
         module: Some(ctx.module.unwrap_or(
             crate::integration_tests::test_config::shared_project_arrays::ModuleScope {
                 bindings: &ctx.bindings,
+                imports: &ctx.imports,
                 reassigned: &ctx.reassigned,
             },
         )),

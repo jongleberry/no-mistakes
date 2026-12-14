@@ -38,6 +38,7 @@ pub(super) fn body_return_options(
             module: Some(ctx.module.unwrap_or(
                 crate::integration_tests::test_config::shared_project_arrays::ModuleScope {
                     bindings: &ctx.bindings,
+                    imports: &ctx.imports,
                     reassigned: &ctx.reassigned,
                 },
             )),

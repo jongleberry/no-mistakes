@@ -119,7 +119,13 @@ impl<'a> Writes<'_, 'a> {
             };
             receiver = object.as_ref();
         }
-        true
+        // An assignment may invoke a setter on the destination itself.
+        path.last().and_then(Option::as_deref).is_some_and(|key| {
+            matches!(
+                lookup(receiver, &Default::default(), key),
+                Property::Absent | Property::Value(..)
+            )
+        })
     }
 
     pub(super) fn array_read(

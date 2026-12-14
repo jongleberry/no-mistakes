@@ -76,6 +76,12 @@ pub(super) fn filter_bindings<'a>(
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
     writes.invalidate(profile);
+    // A var redeclaration can replace an initializer without an assignment reference.
+    for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
+        if !scope.symbol_redeclarations(symbol).is_empty() {
+            writes.invalid.insert(symbol, Mutation::Write);
+        }
+    }
     let opaque =
         super::ast_nav::export_value(program, bindings, |callee| writes.config_wrapper(callee))
             .is_some_and(|(_, uncertain)| uncertain);

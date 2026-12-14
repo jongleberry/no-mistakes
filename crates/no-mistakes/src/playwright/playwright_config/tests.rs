@@ -132,11 +132,13 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
     ] {
         assert!(load(file).is_err(), "{file}");
     }
-    assert!(load("reassigned-directory.config.ts")
-        .err()
-        .unwrap()
-        .to_string()
-        .contains("testDir"));
+    for file in [
+        "reassigned-directory.config.ts",
+        "redeclared-directory.config.js",
+    ] {
+        let error = load(file).err().expect(file);
+        assert!(error.to_string().contains("testDir"), "{file}: {error}");
+    }
     assert!(load("override.config.ts")
         .err()
         .unwrap()

@@ -24,7 +24,7 @@ pub(super) fn body_return_options(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
-    let uncertain = body_has_uncertain_statements(body, &ctx.bindings);
+    let uncertain = body_has_uncertain_statements(body, ctx);
     let body_bindings = shared::function_body_bindings(body);
     let mut options = if !body_bindings.is_empty() {
         let mut bindings = ctx.bindings.clone();

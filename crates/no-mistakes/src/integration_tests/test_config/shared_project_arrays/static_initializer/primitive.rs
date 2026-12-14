@@ -1,6 +1,6 @@
 use super::coercion::is_static_read;
 use super::scope::{is_process_env_prop, literal_key, Scope};
-use super::source::{resolve_source, safe_read};
+use super::source::{resolve_source, resolve_source_in_scope, safe_read};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared_project_arrays::ExprMap;
 use oxc_ast::ast::{BinaryOperator, Expression, UnaryOperator};
@@ -36,11 +36,12 @@ fn is_known_primitive_inner(
         | Expression::NullLiteral(_)
         | Expression::BigIntLiteral(_) => true,
         Expression::Identifier(id) => identifier_is_primitive(id.name.as_str(), scope, seen),
-        Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
-            safe_read(value, scope)
-                && (is_array_length(value, scope)
-                    || resolve_source(value, scope)
-                        .is_some_and(|resolved| is_known_primitive(resolved, scope, seen)))
+        Expression::StaticMemberExpression(member) => {
+            member_is_primitive(value, &member.object, scope, seen)
+        }
+        Expression::ComputedMemberExpression(member) => {
+            literal_key(&member.expression).is_some()
+                && member_is_primitive(value, &member.object, scope, seen)
         }
         Expression::TemplateLiteral(template) => template
             .expressions
@@ -53,12 +54,31 @@ fn is_known_primitive_inner(
                 && is_known_primitive(&logical.right, scope, seen)
         }
         Expression::ConditionalExpression(choice) => {
-            is_static_read(&choice.test, scope, false)
+            is_static_read(&choice.test, scope, false, seen)
                 && is_known_primitive(&choice.consequent, scope, seen)
                 && is_known_primitive(&choice.alternate, scope, seen)
         }
         _ => false,
     }
+}
+
+fn member_is_primitive(
+    value: &Expression<'_>,
+    object: &Expression<'_>,
+    scope: Scope<'_, '_>,
+    seen: &mut BTreeSet<usize>,
+) -> bool {
+    safe_read(value, scope)
+        && is_static_read(object, scope, false, seen)
+        && (is_array_length(value, scope)
+            || resolve_source_in_scope(value, scope).is_some_and(|(resolved, in_local)| {
+                if in_local {
+                    is_known_primitive(resolved, scope, seen)
+                } else {
+                    let empty = ExprMap::new();
+                    is_known_primitive(resolved, scope.in_outer(&empty), seen)
+                }
+            }))
 }
 
 fn identifier_is_primitive(name: &str, scope: Scope<'_, '_>, seen: &mut BTreeSet<usize>) -> bool {
@@ -74,8 +94,7 @@ fn identifier_is_primitive(name: &str, scope: Scope<'_, '_>, seen: &mut BTreeSet
         return false;
     }
     let empty = ExprMap::new();
-    let outer_scope = Scope::new(&empty, scope.outer)
-        .with_extra_shadows(scope.shadows_process, scope.shadows_undefined);
+    let outer_scope = scope.in_outer(&empty);
     scope
         .outer
         .get(name)
@@ -89,7 +108,7 @@ fn unary_is_primitive(
 ) -> bool {
     match unary.operator {
         UnaryOperator::Typeof | UnaryOperator::LogicalNot | UnaryOperator::Void => {
-            is_static_read(&unary.argument, scope, false)
+            is_static_read(&unary.argument, scope, false, seen)
         }
         UnaryOperator::UnaryPlus | UnaryOperator::UnaryNegation | UnaryOperator::BitwiseNot => {
             is_known_primitive(&unary.argument, scope, seen)
@@ -105,8 +124,8 @@ fn binary_is_primitive(
 ) -> bool {
     match binary.operator {
         BinaryOperator::StrictEquality | BinaryOperator::StrictInequality => {
-            is_static_read(&binary.left, scope, false)
-                && is_static_read(&binary.right, scope, false)
+            is_static_read(&binary.left, scope, false, seen)
+                && is_static_read(&binary.right, scope, false, seen)
         }
         BinaryOperator::In | BinaryOperator::Instanceof => false,
         _ => {

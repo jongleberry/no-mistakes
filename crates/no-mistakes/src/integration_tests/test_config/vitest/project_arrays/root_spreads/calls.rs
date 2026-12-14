@@ -84,7 +84,7 @@ fn body_return_project_options(
     let uncertain =
         crate::integration_tests::test_config::shared_project_arrays::static_initializer::body_has_uncertain_statements(
             body,
-            &ctx.bindings,
+            ctx,
         );
     let body_bindings = shared::function_body_bindings(body);
     let result = if !body_bindings.is_empty() {

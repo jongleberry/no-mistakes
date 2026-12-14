@@ -1,4 +1,3 @@
-use super::super::ExprMap;
 use super::{shared, unwrap_ts_wrappers, Ctx, Expression, ObjectPropertyKind};
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::{
     self, Scope,
@@ -11,10 +10,7 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
     expression: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
 ) -> bool {
-    let scope = Scope::new(&ctx.bindings, &ctx.bindings).with_extra_shadows(
-        ctx.functions.contains_key("process") || ctx.imports.contains_key("process"),
-        ctx.functions.contains_key("undefined") || ctx.imports.contains_key("undefined"),
-    );
+    let scope = Scope::from_context(&ctx.bindings, &ctx.bindings, &ctx.functions, &ctx.imports);
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {
@@ -83,8 +79,7 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
 // Calls and writes can change a previously bound list while the spread runs.
 pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_static_initializer(
     expression: &Expression<'_>,
-    local: &ExprMap<'_>,
-    outer: &ExprMap<'_>,
+    scope: Scope<'_, '_>,
 ) -> bool {
-    static_initializer::is_static_initializer(expression, Scope::new(local, outer))
+    static_initializer::is_static_initializer(expression, scope)
 }

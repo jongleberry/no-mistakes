@@ -11,6 +11,13 @@ pub(in crate::integration_tests::test_config) fn resolve_source<'a>(
     value: &'a Expression<'a>,
     scope: Scope<'_, 'a>,
 ) -> Option<&'a Expression<'a>> {
+    resolve_source_in_scope(value, scope).map(|(resolved, _)| resolved)
+}
+
+pub(in crate::integration_tests::test_config) fn resolve_source_in_scope<'a>(
+    value: &'a Expression<'a>,
+    scope: Scope<'_, 'a>,
+) -> Option<(&'a Expression<'a>, bool)> {
     let mut local = true;
     let mut seen = BTreeSet::new();
     let mut keys = Vec::new();
@@ -41,7 +48,7 @@ pub(in crate::integration_tests::test_config) fn resolve_source<'a>(
             }
             _ => {
                 let Some(key) = keys.pop() else {
-                    return Some(value);
+                    return Some((value, local));
                 };
                 static_data_property(value, &key)?
             }

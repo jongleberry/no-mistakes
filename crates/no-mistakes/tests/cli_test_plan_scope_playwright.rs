@@ -487,6 +487,27 @@ fn playwright_implicit_coercion_and_getters_fail_strict_plans_while_controls_pas
     assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
     assert_eq!(plan["selected_tests"][0]["test_file"], "browser/orders.spec.ts");
 
+    let node_process_plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        "node-process-import.yml",
+        "--changed-file",
+        "app/orders/page.tsx",
+        "--unresolved-config",
+        "error",
+        "--json",
+    ]);
+    assert_eq!(node_process_plan["fallback_triggered"], false, "{node_process_plan}");
+    assert_eq!(node_process_plan["warnings"], serde_json::json!([]), "{node_process_plan}");
+    assert_eq!(
+        node_process_plan["selected_tests"][0]["test_file"],
+        "browser/orders.spec.ts"
+    );
+
     for config in ["template-coercion.yml", "getter-in-guard.yml"] {
         let strict = run(&[
             "tests",

@@ -1,4 +1,4 @@
-use super::ExprMap;
+use super::{Context, ExprMap};
 use oxc_ast::ast::{
     ArrayExpressionElement, BindingPattern, Expression, FunctionBody, ObjectMethodKind,
     ObjectPropertyKind, Statement,
@@ -9,6 +9,8 @@ mod coercion;
 mod primitive;
 mod scope;
 pub(in crate::integration_tests::test_config) mod source;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
 pub(in crate::integration_tests::test_config) use scope::Scope;
 use source::resolve_source;
 
@@ -16,12 +18,21 @@ use source::resolve_source;
 /// bindings, run arbitrary code, or exit early on another branch.
 pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'a>(
     body: &'a FunctionBody<'a>,
-    outer_bindings: &ExprMap<'a>,
+    ctx: &Context<'a, '_>,
 ) -> bool {
     let mut local = ExprMap::new();
-    let mut outer = outer_bindings.clone();
+    let mut outer = ctx.bindings.clone();
     let mut shadows_process = false;
     let mut shadows_undefined = false;
+    for statement in &body.statements {
+        if let Statement::FunctionDeclaration(function) = statement {
+            if let Some(id) = &function.id {
+                shadows_process |= id.name == "process";
+                shadows_undefined |= id.name == "undefined";
+                outer.remove(id.name.as_str());
+            }
+        }
+    }
     for statement in &body.statements {
         match statement {
             Statement::ReturnStatement(_) => return false,
@@ -31,8 +42,9 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
                         return true;
                     };
                     if let Some(init) = &binding.init {
-                        let scope = Scope::new(&local, &outer)
-                            .with_extra_shadows(shadows_process, shadows_undefined);
+                        let scope =
+                            Scope::from_context(&local, &outer, &ctx.functions, &ctx.imports)
+                                .with_local_shadows(shadows_process, shadows_undefined);
                         if !is_static_read_with_sparse(init, scope, true) {
                             return true;
                         }
@@ -45,15 +57,8 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
                     }
                 }
             }
-            Statement::FunctionDeclaration(function) => {
-                if let Some(id) = &function.id {
-                    shadows_process |= id.name == "process";
-                    shadows_undefined |= id.name == "undefined";
-                    local.remove(id.name.as_str());
-                    outer.remove(id.name.as_str());
-                }
-            }
-            Statement::TSTypeAliasDeclaration(_)
+            Statement::FunctionDeclaration(_)
+            | Statement::TSTypeAliasDeclaration(_)
             | Statement::TSInterfaceDeclaration(_)
             | Statement::EmptyStatement(_) => {}
             _ => return true,
@@ -66,7 +71,7 @@ pub(in crate::integration_tests::test_config) fn is_static_initializer(
     expression: &Expression<'_>,
     scope: Scope<'_, '_>,
 ) -> bool {
-    coercion::is_static_read(expression, scope, false)
+    coercion::is_static_read(expression, scope, false, &mut BTreeSet::new())
 }
 
 fn is_static_read_with_sparse(
@@ -74,7 +79,7 @@ fn is_static_read_with_sparse(
     scope: Scope<'_, '_>,
     allow_sparse: bool,
 ) -> bool {
-    coercion::is_static_read(expression, scope, allow_sparse)
+    coercion::is_static_read(expression, scope, allow_sparse, &mut BTreeSet::new())
 }
 
 fn push_array_elements<'a>(

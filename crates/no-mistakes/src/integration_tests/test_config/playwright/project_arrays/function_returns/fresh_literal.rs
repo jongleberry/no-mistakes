@@ -1,6 +1,6 @@
-use super::super::root_spreads::conditional::is_static_initializer;
-use super::super::ExprMap;
+use super::super::{root_spreads::conditional::is_static_initializer, ExprMap};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::Scope;
 use oxc_ast::ast::{
     ArrayExpressionElement, ChainElement, Expression, ObjectPropertyKind, UnaryOperator,
 };
@@ -114,8 +114,7 @@ fn push_chain_children<'a>(chain: &'a ChainElement<'a>, pending: &mut Vec<&'a Ex
 
 pub(super) fn is_safe_console_log(
     expression: &Expression<'_>,
-    local: &ExprMap<'_>,
-    outer: &ExprMap<'_>,
+    scope: Scope<'_, '_>,
     is_shadowed: &dyn Fn(&str) -> bool,
 ) -> bool {
     let Expression::CallExpression(call) = unwrap_ts_wrappers(expression) else {
@@ -135,7 +134,7 @@ pub(super) fn is_safe_console_log(
         )
         && call.arguments.iter().all(|arg| {
             arg.as_expression()
-                .is_some_and(|expr| is_static_initializer(expr, local, outer))
+                .is_some_and(|expr| is_static_initializer(expr, scope))
         })
 }
 

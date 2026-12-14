@@ -32,6 +32,16 @@ pub(super) fn returned_projects(
     let body_bindings = shared::function_body_bindings(body);
     let local_fns = local_function_names(body);
     let outer_bindings = outer_bindings_excluding(&ctx.bindings, &local_fns);
+    let scope = crate::integration_tests::test_config::shared_project_arrays::static_initializer::Scope::from_context(
+        &body_bindings,
+        outer_bindings.as_ref(),
+        &ctx.functions,
+        &ctx.imports,
+    )
+    .with_local_shadows(
+        local_fns.contains("process"),
+        local_fns.contains("undefined"),
+    );
     let is_shadowed = |name: &str| {
         local_fns.contains(name)
             || body_bindings.contains_key(name)
@@ -47,22 +57,14 @@ pub(super) fn returned_projects(
                 Statement::VariableDeclaration(declaration) => {
                     has_unsafe_effect |= declaration.declarations.iter().any(|binding| {
                         !matches!(binding.id, BindingPattern::BindingIdentifier(_))
-                            || binding.init.as_ref().is_none_or(|init| {
-                                !is_static_initializer(
-                                    init,
-                                    &body_bindings,
-                                    outer_bindings.as_ref(),
-                                )
-                            })
+                            || binding
+                                .init
+                                .as_ref()
+                                .is_none_or(|init| !is_static_initializer(init, scope))
                     });
                 }
                 Statement::ExpressionStatement(stmt) => {
-                    if fresh_literal::is_safe_console_log(
-                        &stmt.expression,
-                        &body_bindings,
-                        outer_bindings.as_ref(),
-                        &is_shadowed,
-                    ) {
+                    if fresh_literal::is_safe_console_log(&stmt.expression, scope, &is_shadowed) {
                         has_safe_logging = true;
                     } else {
                         has_unsafe_effect = true;

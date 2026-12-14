@@ -86,7 +86,7 @@ fn body_return_object_options<T>(
     ops: &ObjectCallOps<T>,
 ) -> Result<Option<T>> {
     let uncertain = ops.mark_uncertain.is_some()
-        && super::static_initializer::body_has_uncertain_statements(body, &ctx.bindings);
+        && super::static_initializer::body_has_uncertain_statements(body, ctx);
     let body_bindings = shared::function_body_bindings(body);
     let declared = shared::declared_body_binding_names(body);
     let result = if !body_bindings.is_empty() || !declared.is_empty() {

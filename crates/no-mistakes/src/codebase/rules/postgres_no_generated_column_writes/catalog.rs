@@ -177,7 +177,7 @@ fn empty_catalog_for_tables(tables: &LiveTables<'_>) -> GeneratedTableColumns {
         {
             catalog.restrict_to_bare_name(key);
         }
-        if table.identity.visible_by_bare {
+        if tables.preferred_by_bare(key) {
             catalog.prefer_relation(key, &base);
         }
     }

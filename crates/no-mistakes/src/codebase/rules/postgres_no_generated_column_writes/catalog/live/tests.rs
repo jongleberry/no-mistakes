@@ -375,5 +375,12 @@ fn generated_column_bare_mutations_preserve_qualified_namesakes() {
     assert!(live["audit.items"].columns[1].generated);
     assert!(!live.contains_key("retired"));
     assert!(live.contains_key("app.retired") && live.contains_key("audit.retired"));
-    assert!(live.unresolved_adds.is_empty());
+    assert_eq!(live.unresolved_adds.len(), 1);
+    let pending = &live.unresolved_adds[0];
+    assert_eq!((pending.bare.as_str(), pending.column.as_str()), ("ordered_peer", "g"));
+    assert!(pending.generated && pending.retired_schemas.is_empty());
+    assert_eq!(live["ordered_peer"].columns.len(), 1);
+    let catalog = super::super::catalog_from_tables(&live, &[]);
+    assert!(catalog.get("single_match").is_none());
+    assert!(catalog.get("audit.single_match").unwrap().generated.contains("g"));
 }

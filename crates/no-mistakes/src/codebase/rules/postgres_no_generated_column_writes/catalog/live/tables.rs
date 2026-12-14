@@ -44,6 +44,16 @@ pub(crate) struct LiveTables<'a> {
 }
 
 impl LiveTables<'_> {
+    // Keep named and positional writes on the relation used for ambient DDL.
+    pub(crate) fn preferred_by_bare(&self, key: &str) -> bool {
+        let bare = relation_suffix_key(key);
+        if self.get(bare).is_some_and(|table| table.identity.ambient()) {
+            return key == bare;
+        }
+        self.get(key)
+            .is_some_and(|table| table.identity.visible_by_bare)
+    }
+
     pub(super) fn view_occupies(&self, target: &str, bare: &str) -> bool {
         target != bare && self.occupied_views.contains(target)
     }

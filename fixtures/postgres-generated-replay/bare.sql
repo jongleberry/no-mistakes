@@ -18,3 +18,12 @@ RESET search_path;
 ALTER TABLE single_match DROP COLUMN g;
 ALTER TABLE single_match ADD COLUMN IF NOT EXISTS g text;
 UPDATE single_match SET g = 'ordinary';
+
+CREATE TABLE public.ordered_peer (id int);
+CREATE TABLE app.ordered_peer (id int);
+CREATE SCHEMA IF NOT EXISTS audit;
+SET search_path TO audit, public;
+CREATE TABLE ordered_peer (id int);
+RESET search_path;
+ALTER TABLE ordered_peer ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE public.ordered_peer SET g = 7;

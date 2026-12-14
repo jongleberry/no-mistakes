@@ -100,6 +100,7 @@ fn lifecycle_domains_check_json_snapshot() {
             ("omitted", root.clone(), root.join("omitted.yml")),
             ("controls", root.clone(), root.join("controls.yml")),
             ("storage", root.clone(), root.join("storage.yml")),
+            ("pg-timestamp", root.clone(), root.join("pg-timestamp.yml")),
             ("qualified", root.clone(), root.join("qualified.yml")),
             ("builtin", root.clone(), root.join("builtin.yml")),
             ("ordering", root.clone(), root.join("ordering.yml")),
@@ -112,6 +113,12 @@ fn lifecycle_domains_check_json_snapshot() {
         false,
         &[],
         &mut |reports| {
+            let timestamp = &reports["pg-timestamp"]["report"];
+            assert_eq!(
+                timestamp["rules"][0]["target"],
+                "table:public.qualified_events"
+            );
+            assert_eq!(timestamp["warnings"], serde_json::json!([]));
             for case in ["catalog-only", "incomplete", "supplement", "qualified"] {
                 let warnings = reports[case]["report"]["warnings"].as_array().unwrap();
                 assert_eq!(warnings.len(), 1, "{case}: {warnings:?}");

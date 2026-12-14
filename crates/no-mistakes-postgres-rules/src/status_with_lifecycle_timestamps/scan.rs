@@ -159,7 +159,8 @@ fn is_lifecycle(column: &CatalogColumn, verbs: &[String]) -> bool {
 
 pub(super) fn is_scalar_timestamp(data_type: &str) -> bool {
     let data_type = data_type.trim().to_ascii_lowercase();
-    if is_array(&data_type) {
+    let data_type = data_type.strip_prefix("pg_catalog.").unwrap_or(&data_type);
+    if is_array(data_type) {
         return false;
     }
     let rest = if let Some(rest) = data_type.strip_prefix("timestamptz") {

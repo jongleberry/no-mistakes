@@ -133,6 +133,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "pg-timestamp": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "07-qualified.sql",
+          "line": 1,
+          "message": "07-qualified.sql: table:public.qualified_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE qualified_events (status text, sent_at pg_catalog.timestamptz, failed_at timestamp);",
+          "target": "table:public.qualified_events"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "qualified": {
     "exitCode": 0,
     "report": {

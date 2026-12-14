@@ -24,3 +24,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT open a later page by URL (`page.goto`, a navigation helper, or a query string such as `?status=dismissed`) when a link, button, or control in the interface leads there; the test passes even when no control reaches that page. Open the starting page by URL once, click through, then assert the landed URL with `expect(page).toHaveURL(...)`, so the goto becomes a URL assertion. State the reason in a comment beside a goto that stays: the URL itself is under test (an emailed or shared link), or the test checks how one page behaves rather than how a user reaches it (a route sweep, or a page loaded right after seeding its state).
 - SHOULD NOT log in or build state through the UI; use fixtures or APIs.
 - SHOULD NOT mock the network except for third parties, fault injection, or states you cannot seed; seed data instead.
+- MUST seed data a test asserts on a shared page (a URL that other spec files also open) in the global seed, which runs once before any test and then clears app caches, not in a spec's `beforeAll` or `beforeEach`.
+  - Exceptions: the test reads through a URL unique to the run; the test reads while signed in and signed-in reads skip the shared cache; or the test's assertion does not depend on the seeded rows.
+  - A query string added only to bust the cache is not a fix.
+  - Flag: a hook that inserts rows and then opens a fixed path that other specs open, or a fixed shared slug seeded from more than one spec file.

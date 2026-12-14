@@ -82,34 +82,43 @@ fn test_plan_diff_command_runs_and_parses() {
     );
 }
 
-#[test]
-fn test_plan_diff_stdin_parses() {
-    let root = fixture("tests-impact-diff");
-    let diff_content = std::fs::read_to_string(root.join("sample.diff")).unwrap();
+const SAMPLE_DIFF: &str =
+    include_str!("../../../test-cases/codebase-analysis/tests-impact-diff/fixture/sample.diff");
 
+fn plan_from_stdin(diff: &[u8]) -> Output {
     let mut child = Command::new(bin())
-        .args([
-            "tests",
-            "plan",
-            "--root",
-            root.to_str().unwrap(),
-            "--diff-stdin",
-            "--json",
-        ])
+        .args(["tests", "plan", "--root"])
+        .arg(fixture("tests-impact-diff"))
+        .args(["--diff-stdin", "--json"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
 
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(diff_content.as_bytes())
-        .unwrap();
+    child.stdin.take().unwrap().write_all(diff).unwrap();
+    child.wait_with_output().unwrap()
+}
 
-    let output = child.wait_with_output().unwrap();
+#[test]
+fn test_plan_rejects_missing_first_git_header() {
+    let (_, truncated) = SAMPLE_DIFF.split_once('\n').unwrap();
+    let deletion =
+        include_str!("../../../test-cases/codebase-analysis/tests-impact-diff/fixture/delete.diff");
+    let paths = SAMPLE_DIFF.find("--- ").unwrap();
+    let hunk = SAMPLE_DIFF.find("@@ ").unwrap();
+    let multi = format!("{truncated}{deletion}");
+    for diff in [&SAMPLE_DIFF[paths..], &SAMPLE_DIFF[hunk..], &multi] {
+        let output = plan_from_stdin(diff.as_bytes());
+        assert_eq!(output.status.code(), Some(2), "{diff}");
+        assert!(output.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("diff --git"));
+    }
+}
+
+#[test]
+fn test_plan_diff_stdin_parses() {
+    let output = plan_from_stdin(SAMPLE_DIFF.as_bytes());
     assert!(
         output.status.success(),
         "stderr: {}",

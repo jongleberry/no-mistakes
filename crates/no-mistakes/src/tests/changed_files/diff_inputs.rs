@@ -2,7 +2,7 @@ use super::super::diff_parser::{DiffFile, DiffFileStatus};
 use super::super::PlanArgs;
 use anyhow::{Context, Result};
 use std::fs;
-use std::io::Read;
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// Whether the caller supplied an explicit unified-diff source
@@ -25,13 +25,11 @@ pub(super) fn collect_diff_files(
     deleted: &mut Vec<PathBuf>,
     diff_files_out: &mut Vec<DiffFile>,
 ) -> Result<()> {
-    let diff_content = read_diff_content(args, root)?;
-    let Some(content) = diff_content else {
+    let Some(content) = read_diff_content(args, root)? else {
         return Ok(());
     };
 
-    let diff_files = super::super::diff_parser::parse_unified_diff_checked(&content)
-        .context("provided unified diff contains a malformed path")?;
+    let diff_files = super::super::diff_parser::parse_unified_diff_checked(&content)?;
     apply_diff_files(&diff_files, root, files, deleted);
     diff_files_out.extend(diff_files);
     Ok(())
@@ -45,10 +43,7 @@ fn read_diff_content(args: &PlanArgs, root: &Path) -> Result<Option<String>> {
     }
 
     if args.diff_stdin {
-        let mut content = String::new();
-        std::io::stdin()
-            .read_to_string(&mut content)
-            .context("Failed to read diff from stdin")?;
+        let content = io::read_to_string(io::stdin()).context("Failed to read diff from stdin")?;
         return Ok(Some(content));
     }
 
@@ -57,11 +52,7 @@ fn read_diff_content(args: &PlanArgs, root: &Path) -> Result<Option<String>> {
         return Ok(Some(content));
     }
 
-    if let Some(ref content) = args.diff_content {
-        return Ok(Some(content.clone()));
-    }
-
-    Ok(None)
+    Ok(args.diff_content.clone())
 }
 
 pub(super) fn apply_diff_files(

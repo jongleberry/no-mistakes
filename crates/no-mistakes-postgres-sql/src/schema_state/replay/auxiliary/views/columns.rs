@@ -27,7 +27,6 @@ pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option
     };
     if !relation.coverage.columns.is_proven()
         || query.with.is_some()
-        || query.order_by.is_some()
         || !source.joins.is_empty()
         || alias
             .as_ref()

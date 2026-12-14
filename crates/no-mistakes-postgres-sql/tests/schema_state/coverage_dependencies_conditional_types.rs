@@ -76,7 +76,7 @@ fn unknown_path_routine_drop_matches_only_the_explicit_builtin_overload() {
 #[test]
 fn conditional_enum_cascade_marks_predicate_only_and_dependent_views_uncertain() {
     let state = replay("enum_conditional_predicate_view_cascade.sql");
-    for name in ["filtered_counts", "filtered_summary"] {
+    for name in ["filtered_counts", "filtered_summary", "ordered_enum_view"] {
         let view = state
             .relation("public", name)
             .expect("view should stay present as uncertain")
@@ -85,13 +85,19 @@ fn conditional_enum_cascade_marks_predicate_only_and_dependent_views_uncertain()
             .unwrap();
         assert!(!view.has_proven_presence(), "{name}");
     }
-    let unrelated = state
-        .relation("public", "unrelated_view")
-        .unwrap()
-        .view
-        .as_ref()
-        .unwrap();
-    assert!(unrelated.has_proven_presence());
+    for name in [
+        "unrelated_view",
+        "unrelated_ordered_view",
+        "unrelated_ordinal_only_view",
+    ] {
+        let unrelated = state
+            .relation("public", name)
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap();
+        assert!(unrelated.has_proven_presence(), "{name}");
+    }
 }
 
 #[test]

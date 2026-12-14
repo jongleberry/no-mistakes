@@ -17,6 +17,21 @@ CREATE VIEW unrelated_view AS
 SELECT id
 FROM events;
 
+CREATE VIEW unrelated_ordered_view AS
+SELECT id AS event_id
+FROM events
+ORDER BY event_id, 1, id;
+
+CREATE VIEW unrelated_ordinal_only_view AS
+SELECT id + 1 AS next_id, id
+FROM events
+ORDER BY 1, next_id;
+
+CREATE VIEW ordered_enum_view AS
+SELECT id
+FROM events
+ORDER BY status;
+
 DO $$
 BEGIN
   IF current_setting('app.drop_status', true) = 'yes' THEN

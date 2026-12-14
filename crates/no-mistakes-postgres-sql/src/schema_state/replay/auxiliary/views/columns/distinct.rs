@@ -1,8 +1,17 @@
 use crate::idents::{ident_key, unwrap_expr};
 use crate::output_label::implicit_output_label;
 use crate::schema_state::SchemaColumn;
-use sqlparser::ast::{Distinct, Expr, GroupByExpr, Query, Select, SelectItem, SetExpr};
+use sqlparser::ast::{
+    Distinct, Expr, GroupByExpr, OrderBy, OrderByExpr, OrderByKind, Query, Select, SelectItem,
+    SetExpr, Value,
+};
 use std::borrow::Cow;
+
+enum OrderUpdate {
+    Unchanged,
+    Clear,
+    Expressions(Vec<OrderByExpr>),
+}
 
 pub(super) fn column_query<'a>(
     query: &'a Query,
@@ -23,7 +32,11 @@ pub(super) fn column_query<'a>(
         return None;
     }
     let grouping = source_keys(keys, &select.projection, columns)?;
-    if distinct.is_none() && grouping.is_none() {
+    let order = match &query.order_by {
+        Some(order) => source_order(order, &select.projection, columns)?,
+        None => OrderUpdate::Unchanged,
+    };
+    if distinct.is_none() && grouping.is_none() && matches!(order, OrderUpdate::Unchanged) {
         return Some(Cow::Borrowed(query));
     }
     let mut query = query.clone();
@@ -36,7 +49,60 @@ pub(super) fn column_query<'a>(
     if let Some(keys) = grouping {
         select.group_by = GroupByExpr::Expressions(keys, modifiers.clone());
     }
+    match order {
+        OrderUpdate::Unchanged => {}
+        OrderUpdate::Clear => query.order_by = None,
+        OrderUpdate::Expressions(exprs) => {
+            if let Some(order_by) = &mut query.order_by {
+                order_by.kind = OrderByKind::Expressions(exprs);
+            }
+        }
+    }
     Some(Cow::Owned(query))
+}
+
+fn source_order(
+    order: &OrderBy,
+    projection: &[SelectItem],
+    input_columns: &[SchemaColumn],
+) -> Option<OrderUpdate> {
+    let OrderByKind::Expressions(exprs) = &order.kind else {
+        return None;
+    };
+    if order.interpolate.is_some() || exprs.iter().any(|item| item.with_fill.is_some()) {
+        return None;
+    }
+    let mut kept = Vec::new();
+    for item in exprs {
+        if order_item_ordinal(&item.expr, projection.len())?
+            || targets_alias(&item.expr, projection, &[])?
+        {
+            continue;
+        }
+        if let Expr::Identifier(ident) = unwrap_expr(&item.expr) {
+            let name = ident_key(ident);
+            if !input_columns.iter().any(|column| column.name == name) {
+                return None;
+            }
+        }
+        kept.push(item.clone());
+    }
+    Some(match kept.len() {
+        len if len == exprs.len() => OrderUpdate::Unchanged,
+        0 => OrderUpdate::Clear,
+        _ => OrderUpdate::Expressions(kept),
+    })
+}
+
+fn order_item_ordinal(expr: &Expr, projection_len: usize) -> Option<bool> {
+    let Expr::Value(value) = unwrap_expr(expr) else {
+        return Some(false);
+    };
+    let Value::Number(raw, false) = &value.value else {
+        return Some(false);
+    };
+    let index = raw.parse::<usize>().ok()?;
+    (1..=projection_len).contains(&index).then_some(true)
 }
 
 fn source_keys(

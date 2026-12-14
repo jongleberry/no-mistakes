@@ -19,10 +19,14 @@ pub(super) fn apply_structured_setter(
     match name {
         "item" | "key" => {
             if let Some(k) = args.first().and_then(|e| eval_rust_str(e)) {
+                let lit = args.get(1).and_then(|e| eval_attr_s(e));
                 if fact.partition_key_literal.is_none()
                     && matches!(k.as_str(), "pk" | "PK" | "partitionKey")
                 {
-                    fact.partition_key_literal = args.get(1).and_then(|e| eval_attr_s(e));
+                    fact.partition_key_literal = lit.clone();
+                }
+                if let Some(val) = lit {
+                    fact.written_string_attributes.insert(k.clone(), val);
                 }
                 attrs.insert(k);
             } else {

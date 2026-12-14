@@ -57,6 +57,8 @@ struct RustCollector<'a> {
     current_fn: Option<String>,
     local_vecs: FxHashMap<String, usize>,
     local_builders: FxHashMap<String, DynamoOperationFact>,
+    local_paginator_builders: FxHashSet<String>,
+    direct_return_call_line: Option<usize>,
     operations: Vec<DynamoOperationFact>,
 }
 
@@ -73,6 +75,8 @@ impl<'a> RustCollector<'a> {
             current_fn: None,
             local_vecs: FxHashMap::default(),
             local_builders: FxHashMap::default(),
+            local_paginator_builders: FxHashSet::default(),
+            direct_return_call_line: None,
             operations: Vec::new(),
         }
     }
@@ -113,6 +117,7 @@ impl<'a> RustCollector<'a> {
         &mut self,
         mut fact: DynamoOperationFact,
         chain: &[(&syn::Ident, Vec<&Expr>, usize)],
+        saved_paginator: bool,
     ) {
         let chain_names: Vec<String> = chain.iter().map(|(m, _, _)| m.to_string()).collect();
         let block = self
@@ -120,7 +125,18 @@ impl<'a> RustCollector<'a> {
             .last()
             .map_or_else(|| self.source.to_owned(), |(s, e)| self.slice_lines(*s, *e));
         let hdr = self.loop_header.map(|(s, e)| self.slice_lines(s, e));
-        control_flow::apply_rust_block_context(&mut fact, &chain_names, &block, hdr.as_deref());
+        let direct_return = self.direct_return_call_line == Some(fact.line)
+            || chain
+                .iter()
+                .any(|(_, _, l)| self.direct_return_call_line == Some(*l));
+        control_flow::apply_rust_block_context(
+            &mut fact,
+            &chain_names,
+            &block,
+            hdr.as_deref(),
+            saved_paginator,
+            direct_return,
+        );
         if let Some(fn_name) = &self.current_fn {
             self.wrapper_ops
                 .entry(fn_name.clone())
@@ -139,4 +155,37 @@ impl<'a> RustCollector<'a> {
         self.loop_depth -= 1;
         self.loop_header = prev;
     }
+}
+
+pub(super) fn has_iterator_adapter(chain: &[(&syn::Ident, Vec<&Expr>, usize)]) -> bool {
+    chain.iter().any(|(m, _, _)| {
+        matches!(
+            m.to_string().as_str(),
+            "iter" | "into_iter" | "iter_mut" | "par_iter" | "chars" | "bytes" | "lines"
+        )
+    })
+}
+
+pub(super) fn unwrap_return_call_line(mut expr: &Expr) -> Option<usize> {
+    for _ in 0..8 {
+        match expr {
+            Expr::Await(a) => expr = &a.base,
+            Expr::Try(t) => expr = &t.expr,
+            Expr::Paren(p) => expr = &p.expr,
+            Expr::Call(call)
+                if call.args.len() == 1
+                    && matches!(&*call.func, Expr::Path(p) if p.path.is_ident("Ok")) =>
+            {
+                expr = call.args.first()?;
+            }
+            Expr::MethodCall(mc) => {
+                if matches!(mc.method.to_string().as_str(), "send" | "collect") {
+                    return Some(mc.method.span().start().line);
+                }
+                expr = &mc.receiver;
+            }
+            _ => return None,
+        }
+    }
+    None
 }

@@ -78,15 +78,17 @@ pub(super) fn check_item_policies(
                         tk.attribute
                     ),
                 );
-            } else if let (Some(prefix), Some(lit)) =
-                (&tk.required_prefix, &fact.partition_key_literal)
-            {
+            } else if let (Some(prefix), Some(lit)) = (
+                &tk.required_prefix,
+                fact.written_string_attributes.get(&tk.attribute),
+            ) {
                 if !lit.starts_with(prefix) {
                     emit(
                         "missing-tenant-key",
                         fact.line,
                         format!(
-                            "DynamoDB partition key literal `{lit}` on table `{table}` must start with tenant prefix `{prefix}`."
+                            "DynamoDB tenant key `{}` = `{lit}` on table `{table}` must start with tenant prefix `{prefix}`.",
+                            tk.attribute
                         ),
                     );
                 }

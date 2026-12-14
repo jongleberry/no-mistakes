@@ -65,6 +65,7 @@ export interface DynamoOperationFact {
   batchSize: DynamoStaticValue<number>;
   transactionTargets: DynamoTransactionTarget[];
   writtenAttributes: DynamoStaticValue<string[]>;
+  writtenStringAttributes: Record<string, string>;
   partitionKeyLiteral?: string;
   inLoop: boolean;
   postReadFilter: boolean;
@@ -83,6 +84,7 @@ export interface DynamoFileFacts {
 }
 
 export interface DynamodbAnalyzeOptions {
+  /** Project root. Defaults to the current working directory. */
   root?: string;
   include?: string[];
   exclude?: string[];

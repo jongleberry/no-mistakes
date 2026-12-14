@@ -366,4 +366,93 @@ fn key_condition_and_options_validation_cover_edge_branches() {
     let bad_ttl: DynamodbAccessSafetyOptions =
         serde_yaml::from_str("ttl:\n  attribute: ''\n").unwrap();
     assert!(bad_ttl.validate().is_err());
+
+    // Multibyte UTF-8 at byte index 11 must never panic in strip_begins_with.
+    assert!(!check_key_condition("éééééééééééé = :v", &names, "pk", Some("sk")).valid);
+}
+
+#[test]
+fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
+    let ts_root = fixture_dir("ts-fail");
+    let ts_facts = load_facts_in(&ts_root, &["dynamoHelper.exec".into()]);
+    let ts_schema = load_schema(&ts_root);
+    let ts_opts = DynamodbAccessSafetyOptions {
+        warnings: DynamoWarningPolicy::Advise,
+        custom_wrappers: vec!["dynamoHelper.exec".into()],
+        tenant_key: serde_yaml::from_str(
+            "attribute: tenantId\nrequiredPrefix: TENANT#\ntables:\n  - orders\n",
+        )
+        .unwrap(),
+        ttl: serde_yaml::from_str("attribute: expiresAt\ntables:\n  - sessions\n").unwrap(),
+        ..Default::default()
+    };
+    let ts_eval = evaluate_facts(
+        "dynamodb-access-safety",
+        &ts_facts,
+        Some(&ts_schema),
+        &ts_opts,
+    )
+    .unwrap();
+    assert!(ts_eval.findings.iter().any(|f| {
+        f.file == "src/bad-reads.ts" && f.line == 18 && f.target.as_deref() == Some("scan")
+    }));
+    assert!(!ts_eval.findings.iter().any(|f| {
+        f.file == "src/bad-writes.ts"
+            && f.line == 12
+            && f.target.as_deref() == Some("discarded-unprocessed-items")
+    }));
+
+    let extra_root = fixture_dir("coverage-extra");
+    let extra_facts = load_facts_in(&extra_root, &["myDynamoWrapper".into()]);
+    let extra_schema = DynamoSchema::parse_str(
+        &extra_root.join("schema.yml"),
+        &std::fs::read_to_string(extra_root.join("schema.yml")).unwrap(),
+    )
+    .unwrap();
+    let extra_opts = DynamodbAccessSafetyOptions {
+        warnings: DynamoWarningPolicy::Ignore,
+        custom_wrappers: vec!["myDynamoWrapper".into()],
+        tenant_key: serde_yaml::from_str(
+            "attribute: tenantId\nrequiredPrefix: TENANT#\ntables:\n  - orders\n",
+        )
+        .unwrap(),
+        ..Default::default()
+    };
+    let extra_eval = evaluate_facts(
+        "dynamodb-access-safety",
+        &extra_facts,
+        Some(&extra_schema),
+        &extra_opts,
+    )
+    .unwrap();
+    let has = |file: &str, target: &str| {
+        extra_eval
+            .findings
+            .iter()
+            .any(|f| f.file == file && f.target.as_deref() == Some(target))
+    };
+    assert!(has(
+        "src/devin_regressions.ts",
+        "discarded-unprocessed-items"
+    ));
+    assert!(has("src/devin_regressions.ts", "unbounded-paginator"));
+    assert!(has("src/devin_regressions.ts", "missing-tenant-key"));
+    assert!(extra_eval.findings.iter().any(|f| {
+        f.file == "src/devin_regressions.ts"
+            && f.target.as_deref() == Some("missing-tenant-key")
+            && f.message.contains("WRONG#2")
+    }));
+    assert!(has("src/devin_regressions.rs", "unbounded-paginator"));
+    assert!(!has(
+        "src/devin_regressions.rs",
+        "discarded-unprocessed-items"
+    ));
+    assert!(
+        !extra_eval.findings.iter().any(|f| {
+            f.file == "src/devin_regressions.ts"
+                && f.line <= 17
+                && f.target.as_deref() == Some("discarded-unprocessed-items")
+        }),
+        "direct batch return should not flag discarded-unprocessed-items"
+    );
 }

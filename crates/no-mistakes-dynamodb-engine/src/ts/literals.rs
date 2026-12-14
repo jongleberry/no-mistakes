@@ -111,7 +111,7 @@ pub(super) fn prop_key_name(key: &PropertyKey<'_>) -> Option<String> {
     property_key_name(key).map(|cow| cow.into_owned())
 }
 
-fn extract_attr_s(val: &StaticExpr) -> Option<String> {
+pub(super) fn extract_attr_s(val: &StaticExpr) -> Option<String> {
     match val {
         StaticExpr::Str(s) => Some(s.clone()),
         StaticExpr::Object { fields, .. } => {

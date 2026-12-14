@@ -52,7 +52,23 @@ const RUST_TOKENS: ControlFlowTokens = ControlFlowTokens {
     returns_raw_query: |text| {
         text.contains("Ok(res)") || text.contains("Ok(response)") || text.contains("Ok(output)")
     },
-    returns_raw_batch: |text| text.contains("Ok(res)") || text.contains("Ok(output)"),
+    returns_raw_batch: |text| {
+        text.lines().map(str::trim).any(|t| {
+            (t.starts_with("Ok(") || t.starts_with("return "))
+                && has_any(
+                    t,
+                    &[
+                        "Ok(res)",
+                        "Ok(resp)",
+                        "Ok(response)",
+                        "Ok(output)",
+                        "unprocessed_keys",
+                        "unprocessed_items",
+                        "unprocessed",
+                    ],
+                )
+        })
+    },
 };
 
 /// Classify pagination, unprocessed batch handling, retry loops, and post-read
@@ -62,8 +78,10 @@ pub(super) fn apply_rust_block_context(
     chain_names: &[String],
     block_text: &str,
     loop_header_text: Option<&str>,
+    saved_paginator: bool,
+    direct_return: bool,
 ) {
-    let is_paginator = chain_names.iter().any(|n| n == "into_paginator");
+    let is_paginator = saved_paginator || chain_names.iter().any(|n| n == "into_paginator");
     if is_paginator {
         fact.operation = match fact.operation {
             DynamoOpKind::Scan => DynamoOpKind::PaginateScan,
@@ -85,5 +103,6 @@ pub(super) fn apply_rust_block_context(
         loop_header_text,
         &RUST_TOKENS,
         is_paginator,
+        direct_return,
     );
 }

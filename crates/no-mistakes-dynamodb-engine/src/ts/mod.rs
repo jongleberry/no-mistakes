@@ -61,20 +61,37 @@ fn analyze_program(
         imports,
         consts,
         command_vars: FxHashMap::default(),
+        local_paginators: FxHashMap::default(),
         loop_depth: 0,
         loop_header: None,
         for_await_paginator: false,
+        direct_return_call_start: None,
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,
         operations: Vec::new(),
     };
     collector.visit_program(program);
+    let pending: Vec<_> = collector.local_paginators.drain().collect();
+    for (_, (op, span, captured)) in pending {
+        collector.record_captured_op(span, op, captured, None);
+    }
     DynamoFileFacts {
         file: rel_path.to_owned(),
         language: DynamoLanguage::TypeScript,
         operations: collector.operations,
         parse_error: None,
+    }
+}
+
+pub(super) fn member_callee_path(expr: &Expression<'_>) -> Option<String> {
+    match expr {
+        Expression::Identifier(id) => Some(id.name.as_str().to_owned()),
+        Expression::StaticMemberExpression(m) => {
+            let prefix = member_callee_path(&m.object)?;
+            Some(format!("{prefix}.{}", m.property.name.as_str()))
+        }
+        _ => None,
     }
 }
 

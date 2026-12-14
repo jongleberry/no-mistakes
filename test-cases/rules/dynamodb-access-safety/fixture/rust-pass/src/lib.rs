@@ -75,3 +75,13 @@ pub async fn rust_unknown_dynamic(client: &aws_sdk_dynamodb::Client, table_name:
         .send()
         .await;
 }
+
+pub fn rust_iterator_scan_not_dynamodb(values: &[i32]) -> Vec<i32> {
+    values
+        .iter()
+        .scan(0, |acc, &x| {
+            *acc += x;
+            Some(*acc)
+        })
+        .collect()
+}

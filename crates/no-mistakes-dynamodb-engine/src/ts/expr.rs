@@ -1,6 +1,6 @@
 use super::batch_expr::{extract_request_items, extract_transact_items};
-use super::literals::{capture_static_expr, ConstBindings, StaticExpr};
-use crate::facts::{DynamoOpKind, DynamoOperationFact, StaticValue};
+use super::literals::{capture_static_expr, extract_attr_s, ConstBindings, StaticExpr};
+use crate::facts::{DynamoOperationFact, StaticValue};
 use oxc_ast::ast::Expression;
 use std::collections::BTreeSet;
 
@@ -43,13 +43,7 @@ pub fn populate_from_static_expr(captured: StaticExpr, fact: &mut DynamoOperatio
         }
     }
 
-    if !has_dynamic_write_shape
-        && !written_attrs.is_empty()
-        && matches!(
-            fact.operation,
-            DynamoOpKind::PutItem | DynamoOpKind::GetItem | DynamoOpKind::DeleteItem
-        )
-    {
+    if !has_dynamic_write_shape && !written_attrs.is_empty() && fact.operation.is_single_keyed() {
         fact.written_attributes = StaticValue::Known(written_attrs);
     }
 }
@@ -117,7 +111,10 @@ fn apply_structured_field(
                 ..
             } = val
             {
-                for (attr, _) in attrs {
+                for (attr, attr_val) in attrs {
+                    if let Some(lit) = extract_attr_s(&attr_val) {
+                        fact.written_string_attributes.insert(attr.clone(), lit);
+                    }
                     written_attrs.insert(attr);
                 }
                 if fact.partition_key_literal.is_none() {

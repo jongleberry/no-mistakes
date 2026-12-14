@@ -29,6 +29,7 @@ pub(crate) fn apply_common_block_context(
     loop_header_text: Option<&str>,
     tokens: &ControlFlowTokens,
     skip_pagination: bool,
+    direct_return: bool,
 ) {
     if !skip_pagination && matches!(fact.operation, DynamoOpKind::Query | DynamoOpKind::Scan) {
         classify_query_or_scan(fact, block_text, loop_header_text, tokens);
@@ -38,7 +39,7 @@ pub(crate) fn apply_common_block_context(
         fact.operation,
         DynamoOpKind::BatchGetItem | DynamoOpKind::BatchWriteItem
     ) {
-        classify_batch_and_retry(fact, block_text, loop_header_text, tokens);
+        classify_batch_and_retry(fact, block_text, loop_header_text, tokens, direct_return);
     } else if fact.in_loop && has_any(block_text, tokens.retry_triggers) {
         fact.retry = classify_loop_retry(block_text, loop_header_text, tokens);
     }
@@ -95,21 +96,22 @@ fn classify_batch_and_retry(
     block_text: &str,
     loop_header_text: Option<&str>,
     tokens: &ControlFlowTokens,
+    direct_return: bool,
 ) {
     let refs_unprocessed = has_any(block_text, tokens.unprocessed_keys);
-    let returns_raw = (tokens.returns_raw_batch)(block_text);
+    let returns_raw = direct_return || (tokens.returns_raw_batch)(block_text);
 
-    if !refs_unprocessed && !returns_raw {
-        fact.unprocessed = DynamoBatchUnprocessedState::Discarded;
+    if !fact.in_loop {
+        fact.unprocessed = if returns_raw {
+            DynamoBatchUnprocessedState::ReturnedToCaller
+        } else {
+            DynamoBatchUnprocessedState::Discarded
+        };
         return;
     }
 
-    if !fact.in_loop {
-        fact.unprocessed = if refs_unprocessed || returns_raw {
-            DynamoBatchUnprocessedState::ReturnedToCaller
-        } else {
-            DynamoBatchUnprocessedState::Unknown
-        };
+    if !refs_unprocessed && !returns_raw {
+        fact.unprocessed = DynamoBatchUnprocessedState::Discarded;
         return;
     }
 

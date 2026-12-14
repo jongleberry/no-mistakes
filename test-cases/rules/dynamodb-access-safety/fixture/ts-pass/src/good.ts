@@ -1,6 +1,7 @@
 import {
   BatchWriteItemCommand as BWCmd,
   DynamoDBClient,
+  paginateQuery,
   PutItemCommand,
   QueryCommand as QCmd,
 } from "@aws-sdk/client-dynamodb";
@@ -72,5 +73,26 @@ export async function batchWriteWithBackoffRetry(tenantId: string, orderPk: stri
     pending = res.UnprocessedItems;
     if (!pending || Object.keys(pending).length === 0) break;
     await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+  }
+}
+
+export async function boundedPaginatorWithPutInBody(pk: string) {
+  let pageCount = 0;
+  for await (const page of paginateQuery(
+    { client },
+    {
+      TableName: "orders",
+      KeyConditionExpression: "pk = :pk",
+      ExpressionAttributeValues: { ":pk": { S: pk } },
+    },
+  )) {
+    pageCount += 1;
+    if (pageCount >= 2) break;
+    await client.send(
+      new PutItemCommand({
+        TableName: "orders",
+        Item: { pk: { S: pk }, tenantId: { S: "TENANT#1" } },
+      }),
+    );
   }
 }

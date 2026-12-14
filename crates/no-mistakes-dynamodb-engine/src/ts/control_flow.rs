@@ -78,6 +78,7 @@ pub fn apply_block_context(
     block_text: &str,
     loop_header_text: Option<&str>,
     in_for_await_paginator: bool,
+    direct_return: bool,
 ) {
     if in_for_await_paginator {
         fact.pagination = if has_any(block_text, TS_TOKENS.page_caps) {
@@ -92,17 +93,26 @@ pub fn apply_block_context(
         loop_header_text,
         &TS_TOKENS,
         in_for_await_paginator,
+        direct_return,
     );
 }
 
 fn returns_whole_response(text: &str, include_batch: bool) -> bool {
     text.lines().map(str::trim).any(|t| {
-        ["res", "result", "response"]
-            .into_iter()
-            .any(|id| t == format!("return {id};") || t == format!("return {id}"))
-            || (include_batch
-                && (t == "return batch;"
-                    || t == "return batch"
-                    || (t.starts_with("return {") && t.contains("batch"))))
+        if !t.starts_with("return ") {
+            return false;
+        }
+        let body = t.trim_start_matches("return ").trim_end_matches(';').trim();
+        let whole_var = matches!(body, "res" | "result" | "response");
+        if include_batch {
+            whole_var
+                || body == "batch"
+                || body.contains("UnprocessedKeys")
+                || body.contains("UnprocessedItems")
+                || has_any(body, &["res.", "result.", "response.", "unprocessed"])
+                || (body.starts_with('{') && has_any(body, &["res", "result", "response", "batch"]))
+        } else {
+            whole_var
+        }
     })
 }

@@ -216,6 +216,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/bad-reads.ts",
+          "line": 18,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return dynamoHelper.exec(new ScanCommand({ TableName: \"orders\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "src/bad-reads.ts",
           "line": 23,
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
@@ -269,14 +277,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
           "target": "dropped-continuation-token"
-        },
-        {
-          "file": "src/bad-writes.ts",
-          "line": 12,
-          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "return client.send(",
-          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/bad-writes.ts",
@@ -363,7 +363,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/good.ts",
-          "line": 15,
+          "line": 16,
           "message": "Index `by-customer` is not declared on DynamoDB table `orders`.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
@@ -371,7 +371,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/good.ts",
-          "line": 36,
+          "line": 37,
           "message": "Index `by-status` is not declared on DynamoDB table `orders`.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
@@ -453,14 +453,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
           "target": "dropped-continuation-token"
-        },
-        {
-          "file": "src/bad-writes.ts",
-          "line": 12,
-          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "return client.send(",
-          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/bad-writes.ts",
@@ -594,14 +586,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
           "target": "immediate-retry"
-        },
-        {
-          "file": "src/bad-writes.ts",
-          "line": 12,
-          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "return client.send(",
-          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/bad-writes.ts",

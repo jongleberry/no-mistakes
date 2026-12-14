@@ -1,7 +1,8 @@
 use super::control_flow;
 use super::expr::{populate_command_input, populate_from_static_expr};
 use super::imports::{map_client_method, map_paginator_symbol};
-use super::literals::line_for_offset;
+use super::literals::{line_for_offset, StaticExpr};
+use super::member_callee_path;
 use super::visit::TsCollector;
 use crate::facts::{DynamoLanguage, DynamoOpKind, DynamoOperationFact};
 use oxc_ast::ast::{CallExpression, Expression};
@@ -15,14 +16,21 @@ impl<'a> TsCollector<'a> {
             .unwrap_or_default()
     }
 
-    pub(super) fn finish_fact(&mut self, mut fact: DynamoOperationFact) {
+    pub(super) fn finish_fact(&mut self, mut fact: DynamoOperationFact, call_start: u32) {
         fact.in_loop = self.loop_depth > 0;
         let block = self
             .scope_stack
             .last()
             .map_or(self.source, |s| self.span_str(*s));
         let hdr = self.loop_header.map(|s| self.span_str(s));
-        control_flow::apply_block_context(&mut fact, block, hdr, self.for_await_paginator);
+        let direct_return = self.direct_return_call_start == Some(call_start);
+        control_flow::apply_block_context(
+            &mut fact,
+            block,
+            hdr,
+            self.for_await_paginator,
+            direct_return,
+        );
         if let Some(fn_name) = &self.current_fn {
             self.wrapper_ops
                 .entry(fn_name.clone())
@@ -49,7 +57,28 @@ impl<'a> TsCollector<'a> {
         if let Some(expr) = input {
             populate_command_input(expr, self.source, &self.consts, &mut fact);
         }
-        self.finish_fact(fact);
+        self.finish_fact(fact, span.start);
+    }
+
+    pub(super) fn record_captured_op(
+        &mut self,
+        span: Span,
+        op: DynamoOpKind,
+        input: Option<StaticExpr>,
+        via: Option<String>,
+    ) {
+        let line = line_for_offset(self.source, span.start as usize);
+        let mut fact = DynamoOperationFact::new(
+            DynamoLanguage::TypeScript,
+            self.rel_path.to_owned(),
+            line,
+            op,
+        );
+        fact.via_wrapper = via;
+        if let Some(expr) = input {
+            populate_from_static_expr(expr, &mut fact);
+        }
+        self.finish_fact(fact, span.start);
     }
 
     pub(super) fn match_command_new<'b>(
@@ -94,6 +123,33 @@ impl<'a> TsCollector<'a> {
         }
     }
 
+    fn handle_wrapper_call(&mut self, call: &CallExpression<'a>, callee: &str) -> bool {
+        let wrapper_op = self.wrapper_ops.get(callee).copied().or_else(|| {
+            self.imports
+                .custom_wrappers
+                .contains(callee)
+                .then_some(DynamoOpKind::Unknown)
+        });
+        let Some(default_op) = wrapper_op else {
+            return false;
+        };
+        let arg0 = call.arguments.first().and_then(|a| a.as_expression());
+        if let Some(arg) = arg0 {
+            if let Some((op, input)) = self.match_command_new(arg) {
+                self.record_op(call.span, op, input, Some(callee.to_owned()));
+                return true;
+            }
+            if let Expression::Identifier(id) = arg {
+                if let Some((op, captured)) = self.command_vars.get(id.name.as_str()).cloned() {
+                    self.record_captured_op(call.span, op, captured, Some(callee.to_owned()));
+                    return true;
+                }
+            }
+        }
+        self.record_op(call.span, default_op, arg0, Some(callee.to_owned()));
+        true
+    }
+
     pub(super) fn handle_call(&mut self, call: &CallExpression<'a>) -> bool {
         if let Expression::StaticMemberExpression(member) = &call.callee {
             let prop = member.property.name.as_str();
@@ -107,17 +163,7 @@ impl<'a> TsCollector<'a> {
                         if let Some((op, captured)) =
                             self.command_vars.get(id.name.as_str()).cloned()
                         {
-                            let line = line_for_offset(self.source, call.span.start as usize);
-                            let mut fact = DynamoOperationFact::new(
-                                DynamoLanguage::TypeScript,
-                                self.rel_path.to_owned(),
-                                line,
-                                op,
-                            );
-                            if let Some(expr) = captured {
-                                populate_from_static_expr(expr, &mut fact);
-                            }
-                            self.finish_fact(fact);
+                            self.record_captured_op(call.span, op, captured, None);
                             return true;
                         }
                     }
@@ -130,40 +176,21 @@ impl<'a> TsCollector<'a> {
             } else if let Expression::Identifier(obj) = &member.object {
                 if self.imports.client_vars.contains(obj.name.as_str()) {
                     if let Some(op) = map_client_method(prop) {
-                        self.record_op(
-                            call.span,
-                            op,
-                            call.arguments.first().and_then(|a| a.as_expression()),
-                            None,
-                        );
+                        let arg0 = call.arguments.first().and_then(|a| a.as_expression());
+                        self.record_op(call.span, op, arg0, None);
                         return true;
                     }
                 }
             }
-        } else if let Expression::Identifier(id) = &call.callee {
-            let name = id.name.as_str();
-            let arg0 = call.arguments.first().and_then(|a| a.as_expression());
-            if let Some(&op) = self.wrapper_ops.get(name) {
-                self.record_op(call.span, op, arg0, Some(name.to_owned()));
-                return true;
-            }
-            if self.imports.custom_wrappers.contains(name) {
-                self.record_op(
-                    call.span,
-                    DynamoOpKind::Unknown,
-                    arg0,
-                    Some(name.to_owned()),
-                );
+        }
+        if let Some(callee_path) = member_callee_path(&call.callee) {
+            if self.handle_wrapper_call(call, &callee_path) {
                 return true;
             }
         }
         if let Some(op) = self.match_paginator_call(call) {
-            self.record_op(
-                call.span,
-                op,
-                call.arguments.get(1).and_then(|a| a.as_expression()),
-                None,
-            );
+            let arg1 = call.arguments.get(1).and_then(|a| a.as_expression());
+            self.record_op(call.span, op, arg1, None);
             return true;
         }
         false

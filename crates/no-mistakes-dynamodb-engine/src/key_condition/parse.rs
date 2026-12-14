@@ -119,7 +119,10 @@ fn strip_outer_parens(s: &str) -> &str {
 
 fn strip_begins_with(s: &str) -> Option<&str> {
     let prefix = "begins_with";
-    if s.len() <= prefix.len() || !s[..prefix.len()].eq_ignore_ascii_case(prefix) {
+    if !s
+        .get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+    {
         return None;
     }
     let rest = s[prefix.len()..].trim_start();

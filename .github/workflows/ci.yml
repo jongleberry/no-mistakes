@@ -505,7 +505,7 @@ jobs:
       - name: Install nextest
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (matrix.name == 'PostgreSQL source identities') }}
         timeout-minutes: 3
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.151
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
@@ -2414,7 +2414,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: &coverage-tools
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Identify restored coverage input manifest
@@ -2588,7 +2588,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *coverage-tools
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build and archive instrumented Rust tests
@@ -2647,7 +2647,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests (attempt 1 of 2)
@@ -2719,7 +2719,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests (attempt 1 of 2)
@@ -2819,7 +2819,7 @@ jobs:
       - name: Install coverage tools
         if: ${{ needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
@@ -3048,7 +3048,7 @@ jobs:
       - name: Install nextest
         if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs-contracts == 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.151
       - name: Run docs contracts and executable rule examples
@@ -3118,7 +3118,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.151
       - name: Start isolated PostgreSQL for catalog fixtures

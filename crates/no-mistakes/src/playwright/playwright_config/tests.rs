@@ -182,6 +182,7 @@ fn graph_distinguishes_empty_spreads_from_partial_imports() {
         ("empty-override.config.ts", "default"),
         ("deadline-only.config.ts", "desktop"),
         ("nested-controls.config.ts", "desktop"),
+        ("metadata-profile.config.ts", "desktop"),
         ("deadline-root.config.ts", "desktop"),
         ("visible-star.config.ts", "desktop"),
         ("visible-star-root.config.ts", "desktop"),

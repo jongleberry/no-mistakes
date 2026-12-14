@@ -64,6 +64,10 @@ impl Writes<'_, '_> {
         }
         let mut seen = BTreeSet::new();
         while let Some((target, cause)) = self.pending.pop() {
+            let selected = matches!(target.path.first(), Some(Some(key))
+                if profile == Some(key.as_str()) || self.maps.contains(&(target.symbol, key.clone())));
+            let private = cause == Mutation::Write
+                && self.metadata_write(target.symbol, &target.path, selected);
             // Deadline writes and directory writes can share the same prefix.
             let deadline = target.path.last().and_then(Option::as_deref) == Some("timeout");
             if !seen.insert((
@@ -73,14 +77,11 @@ impl Writes<'_, '_> {
                 target.path.get(1).cloned(),
                 target.path.len().min(3),
                 deadline,
+                private,
             )) {
                 continue;
             }
-            let selected = matches!(target.path.first(), Some(Some(key))
-                if profile == Some(key.as_str()) || self.maps.contains(&(target.symbol, key.clone())));
-            if target.affects_selection(self.name_only, selected, cause)
-                && (selected || !self.fresh_metadata(target.symbol, &target.path))
-            {
+            if !private && target.affects_selection(self.name_only, selected, cause) {
                 self.invalid
                     .entry(target.symbol)
                     .and_modify(|prior| *prior = (*prior).min(cause))

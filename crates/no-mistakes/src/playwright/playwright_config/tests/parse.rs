@@ -8,6 +8,8 @@ fn shadowed_writes_and_reads_preserve_exported_projects() {
         "shadow-parameter.ts",
         "read-import.ts",
         "read-use-timeout.ts",
+        "metadata-literal.ts",
+        "metadata-nested.ts",
         "read-use-workers.ts",
         "read-use-array.ts",
         "read-namespace.ts",

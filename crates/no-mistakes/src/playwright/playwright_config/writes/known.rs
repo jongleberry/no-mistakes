@@ -87,23 +87,39 @@ impl<'a> Writes<'_, 'a> {
         decl.init.as_ref().map(Expression::get_inner_expression)
     }
 
-    // A fresh, empty metadata object cannot initially share a project. Keep
-    // writes to its own fields separate from paths through a shared value.
-    pub(super) fn fresh_metadata(&self, symbol: super::SymbolId, path: &[Option<String>]) -> bool {
-        if !matches!(path, [Some(key), _] if key == "metadata") {
+    // Replacing a field on an inline metadata object cannot mutate a project
+    // stored in that field. Stop at aliases, accessors and dynamic receivers.
+    pub(super) fn metadata_write(
+        &self,
+        symbol: super::SymbolId,
+        path: &[Option<String>],
+        selected: bool,
+    ) -> bool {
+        let start = usize::from(selected);
+        if path.len() < start + 2 || path[start].as_deref() != Some("metadata") {
             return false;
         }
         let AstKind::VariableDeclarator(decl) = self.semantic.symbol_declaration(symbol).kind()
         else {
             return false;
         };
-        let Some(Expression::ObjectExpression(object)) =
+        let Some(Expression::ObjectExpression(mut_receiver)) =
             decl.init.as_ref().map(Expression::get_inner_expression)
         else {
             return false;
         };
-        matches!(lookup(object, &Default::default(), "metadata"), Property::Value(property, _)
-            if matches!(property.value.get_inner_expression(), Expression::ObjectExpression(value) if value.properties.is_empty()))
+        let mut receiver = mut_receiver.as_ref();
+        for key in &path[..path.len() - 1] {
+            let Some(key) = key else { return false };
+            let Property::Value(property, _) = lookup(receiver, &Default::default(), key) else {
+                return false;
+            };
+            let Expression::ObjectExpression(object) = property.value.get_inner_expression() else {
+                return false;
+            };
+            receiver = object.as_ref();
+        }
+        true
     }
 
     pub(super) fn array_read(

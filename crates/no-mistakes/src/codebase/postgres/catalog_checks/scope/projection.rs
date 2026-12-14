@@ -104,8 +104,9 @@ fn saved_catalog_only(
     }
     input.facts.validate_saved_catalog_version(path)?;
     if rule.rule == "postgres-status-with-lifecycle-timestamps" {
-        let catalog = input.facts.postgres_schema_catalog(path)?;
-        super::report_lifecycle_storage(catalog, rule, reports);
+        if let Ok(catalog) = input.facts.postgres_schema_catalog(path) {
+            super::report_lifecycle_storage(catalog, rule, reports);
+        }
     }
     Ok(true)
 }

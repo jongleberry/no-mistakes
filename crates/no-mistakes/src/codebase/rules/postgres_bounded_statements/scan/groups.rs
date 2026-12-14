@@ -118,7 +118,7 @@ fn merge(
         let finding = &located.finding;
         let source = no_mistakes_rule_kernel::source_access::read_language_source(
             sources,
-            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &finding.file),
+            &no_mistakes_invocation::RepoPath::resolve_native_path(root, Path::new(&finding.file)),
         );
         let disabled = source.as_deref().is_some_and(|source| {
             matching_disable_directive(source, u32::try_from(finding.line).ok(), RULE_ID).is_some()

@@ -108,9 +108,9 @@ pub(crate) fn check_with_graph(
             resolution.map(|projection| projection as &dyn import_resolution::FragmentResolver),
         );
         next.findings.retain(|finding| {
-            filter.is_match(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            filter.is_match(&no_mistakes_invocation::RepoPath::resolve_native_path(
                 &root,
-                &finding.file,
+                Path::new(&finding.file),
             ))
         });
         next.gaps

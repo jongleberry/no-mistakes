@@ -81,7 +81,10 @@ pub(super) fn finish(
             let finding = &located.finding;
             let source = no_mistakes_rule_kernel::source_access::read_language_source(
                 sources,
-                &no_mistakes_invocation::RepoPath::resolve_os_path(root, &finding.file),
+                &no_mistakes_invocation::RepoPath::resolve_native_path(
+                    root,
+                    std::path::Path::new(&finding.file),
+                ),
             );
             let prefix = format!("{}:{}: ", finding.file, finding.line);
             advise(

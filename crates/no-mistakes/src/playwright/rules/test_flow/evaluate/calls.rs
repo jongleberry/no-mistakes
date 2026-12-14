@@ -152,6 +152,9 @@ pub(super) fn container_fixture(binding: &Runtime<'_>) -> bool {
 }
 
 fn unknown<'a>(args: &[Runtime<'a>]) -> Result<Runtime<'a>, &'static str> {
+    if args.iter().any(|arg| matches!(arg, Runtime::UnknownEvent)) {
+        return Err("could not resolve the Playwright event name");
+    }
     args.iter()
         .all(|arg| !carries_fixture(arg))
         .then_some(Runtime::Other)

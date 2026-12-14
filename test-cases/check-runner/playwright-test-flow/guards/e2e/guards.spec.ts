@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test, popupEvent, buildRegistrar } from "../support";
+import { test, popupEvent, buildRegistrar, confirmPopup, Dialog } from "../support";
 
 test("conditional", process.env.MODE ? async ({ page }) => page.goto("/") : async () => {});
 
@@ -23,6 +23,24 @@ test("unrelated event", async ({ page }) => {
 
 test("unused result", async ({ page }) => {
   await page.waitForEvent(popupEvent);
+});
+
+test("unresolved popup passed to helper", async ({ page }) => {
+  const popup = await page.waitForEvent(popupEvent);
+  await confirmPopup(popup);
+});
+
+test("unresolved popup passed to constructor", async ({ page }) => {
+  const popup = await page.waitForEvent(popupEvent);
+  const dialog = new Dialog(popup);
+  await dialog.confirm();
+});
+
+test("known non-popup passed to helper and constructor", async ({ page }) => {
+  const download = await page.waitForEvent("download");
+  await confirmPopup(download);
+  const dialog = new Dialog(download);
+  await dialog.confirm();
 });
 
 test("same frame @smoke", async ({ page }) => {

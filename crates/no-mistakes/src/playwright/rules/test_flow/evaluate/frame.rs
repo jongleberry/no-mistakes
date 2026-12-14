@@ -118,6 +118,9 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let args = self.arguments(args, line, modules, effects)?;
+        if args.iter().any(|arg| matches!(arg, Runtime::UnknownEvent)) {
+            return Err("could not resolve the Playwright event name");
+        }
         if !args.iter().any(super::calls::carries_fixture) {
             return Ok(Runtime::Other);
         }

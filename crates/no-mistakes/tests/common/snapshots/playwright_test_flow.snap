@@ -1430,17 +1430,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/guards.spec.ts",
-          "message": "test on line 34: could not establish a shared page and frame for composed locators at the statement on line 36"
+          "message": "test on line 28: could not resolve the Playwright event name at the statement on line 30"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/guards.spec.ts",
-          "message": "test on line 39: could not establish a shared page and frame for composed locators at the statement on line 41"
+          "message": "test on line 33: could not resolve the Playwright event name at the statement on line 35"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/guards.spec.ts",
           "message": "test on line 4: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/guards.spec.ts",
+          "message": "test on line 52: could not establish a shared page and frame for composed locators at the statement on line 54"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/guards.spec.ts",
+          "message": "test on line 57: could not establish a shared page and frame for composed locators at the statement on line 59"
         },
         {
           "consumer": "playwright-test-flow",

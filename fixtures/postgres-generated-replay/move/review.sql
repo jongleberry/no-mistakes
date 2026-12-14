@@ -1,0 +1,14 @@
+CREATE SCHEMA audit;
+CREATE SCHEMA archive;
+CREATE TABLE audit.outside (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+ALTER TABLE IF EXISTS outside SET SCHEMA archive;
+UPDATE audit.outside SET g = 1;
+CREATE TABLE public.items (id uuid PRIMARY KEY, created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) STORED);
+SELECT * FROM public.items WHERE created_at > now();
+ALTER TABLE public.items SET SCHEMA archive;
+SELECT * FROM archive.items WHERE created_at > now();
+CREATE TABLE public.t (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+ALTER TABLE public.t SET SCHEMA audit;
+CREATE TABLE IF NOT EXISTS public.t (id int, g int);
+UPDATE public.t SET g = 2;
+UPDATE audit.t SET g = 3;

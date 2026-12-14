@@ -102,11 +102,6 @@ impl<'a> TemporaryCursor<'a> {
         match event.kind {
             ReplayEventKind::Table(table_event) => {
                 if let Some(key) = apply_event(&mut self.tables, table_event, self.file) {
-                    if matches!(table_event, super::SqlTableSchemaEvent::SetSchema { .. }) {
-                        if let Some(permanent) = &mut self.columns.live_permanent {
-                            permanent.retain(|name| self.tables.contains_key(name));
-                        }
-                    }
                     changed.push(key);
                 }
             }

@@ -15,7 +15,17 @@ pub(crate) fn move_table<T: Relation>(
     if tables.contains_key(&destination) {
         return None;
     }
-    let target = mutation_key(tables, scope, declared, relation)?;
+    // IF EXISTS supplies no evidence that an ambient name resolved to a
+    // unique peer outside the default search path.
+    let target = if guarded
+        && relation == bare
+        && matches!(scope, None | Some(SqlCreationNamespace::Ambient))
+        && !tables.contains_key(bare)
+    {
+        std::borrow::Cow::Owned(format!("{}.{bare}", declared.unwrap_or("public")))
+    } else {
+        mutation_key(tables, scope, declared, relation)?
+    };
     let source = alter_key(tables, &target, guarded)?;
     if source.starts_with("pg_temp.") {
         return None;

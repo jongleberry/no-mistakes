@@ -1,0 +1,17 @@
+version: 2
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include: [review.sql]
+    options:
+      schemaCatalogPath: review.json
+      unanalyzableSql: fail
+      executorNames: []
+      sqlInclude: [review.sql]
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    include: [review.sql]
+    options:
+      executorNames: []
+      unanalyzableSql: fail
+      sqlInclude: [review.sql]

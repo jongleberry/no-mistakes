@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
   "ignore": {
@@ -166,6 +165,53 @@ assertion_line: 189
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO uncertain VALUES (1, 2);",
           "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review.sql",
+          "import": "audit.t.g",
+          "line": 14,
+          "message": "review.sql:14: do not write generated column `audit.t.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.t SET g = 3;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "outside.g",
+          "line": 5,
+          "message": "review.sql:5: do not write generated column `outside.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.outside SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "line": 7,
+          "message": "review.sql:7: WHERE filters public.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.items WHERE created_at > now();",
+          "target": "created_at"
+        },
+        {
+          "file": "review.sql",
+          "line": 9,
+          "message": "review.sql:9: WHERE filters archive.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM archive.items WHERE created_at > now();",
+          "target": "created_at"
         }
       ],
       "warnings": []

@@ -90,10 +90,11 @@ fn live_columns_internal<'a>(
     let mut prefixes = BTreeMap::new();
     for file in schema {
         tables.retain(|key, _| !key.starts_with("pg_temp."));
-        if collect_prefixes && has_temporary_tables(file) {
+        let moves = file.table_events.iter().any(|e| matches!(e, SqlTableSchemaEvent::SetSchema { .. }));
+        if collect_prefixes && (moves || has_temporary_tables(file)) {
             prefixes.entry(file.path.as_path()).or_insert_with(|| {
                 let mut snapshot = tables.clone();
-                for entry in snapshot.values_mut() {
+                for entry in snapshot.values_mut().filter(|_| !moves) {
                     entry.columns.clear();
                 }
                 snapshot
@@ -101,7 +102,11 @@ fn live_columns_internal<'a>(
         }
         apply_file_tables(&mut tables, file);
     }
-    let live = tables
+    (permanent_columns(tables), prefixes)
+}
+
+pub(super) fn permanent_columns(tables: BTreeMap<String, LiveEntry>) -> LiveColumns {
+    tables
         .into_iter()
         .filter(|(key, _)| !key.starts_with("pg_temp."))
         .map(|(key, entry)| {
@@ -114,8 +119,7 @@ fn live_columns_internal<'a>(
                 },
             )
         })
-        .collect();
-    (live, prefixes)
+        .collect()
 }
 
 fn apply_file_tables(tables: &mut BTreeMap<String, LiveEntry>, file: &SqlSchemaFileFacts) {

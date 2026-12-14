@@ -68,9 +68,10 @@ fn stored_client_call_relationships(
         .iter()
         .flat_map(|route| {
             route.client_matching_patterns().map(move |pattern| {
-                let pattern = match pattern {
-                    std::borrow::Cow::Borrowed(path) => normalize_route_pattern(path),
-                    std::borrow::Cow::Owned(path) => path,
+                let pattern = if pattern.split('/').any(|segment| segment.starts_with('{')) {
+                    normalize_route_pattern(pattern.as_ref())
+                } else {
+                    pattern.into_owned()
                 };
                 (&route.route, pattern)
             })

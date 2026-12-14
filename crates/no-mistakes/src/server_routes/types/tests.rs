@@ -52,4 +52,13 @@ fn client_matching_patterns_preserve_optional_and_catchall_modifiers() {
         )),
         vec!["/api/users/:id?"]
     );
+    assert_eq!(
+        patterns(&route("/files/*", "/files/:filename{.+\\.png}", vec![])),
+        vec!["/files/*"]
+    );
+    assert_eq!(patterns(&route("/*", "/:slug{[a-z]+}", vec![])), vec!["/*"]);
+    assert_eq!(
+        patterns(&route("/users/*/posts", "/users/:id{[0-9]+}/posts", vec![])),
+        vec!["/users/:id{[0-9]+}/posts"]
+    );
 }

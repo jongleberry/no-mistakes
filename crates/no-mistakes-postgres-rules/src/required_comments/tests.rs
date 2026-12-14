@@ -92,18 +92,25 @@ fn temporary_shadow_does_not_turn_uncertain_comments_into_missing_comments() {
     let base = extract_migration_facts(include_str!(
         "../../../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/direct-temp/base.sql"
     ));
-    let statements = extract_migration_facts(include_str!(
-        "../../../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/direct-temp/direct.sql"
-    ));
-    let state = SchemaState::from_named_files(&[("base.sql", &base), ("direct.sql", &statements)]);
+    let direct = include_str!("../../../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/direct-temp/direct.sql");
+    let dynamic = include_str!("../../../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/direct-temp/execute.sql");
+    let explicit = include_str!("../../../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/direct-temp/explicit.sql");
     let options: Options =
         serde_yaml::from_str("schemaCatalogPath: schema.json\nobjects: [table, column]\n").unwrap();
     let compiled = compile_options(&options).unwrap();
-    for (schema, known) in [("public", false), ("tenant", true)] {
+    for (file, sql, schema, known, missing) in [
+        ("direct.sql", direct, "public", false, 0),
+        ("execute.sql", dynamic, "public", false, 0),
+        ("explicit.sql", explicit, "public", true, 0),
+        ("direct.sql", direct, "tenant", true, 2),
+        ("execute.sql", dynamic, "tenant", true, 2),
+    ] {
+        let statements = extract_migration_facts(sql);
+        let state = SchemaState::from_named_files(&[("base.sql", &base), (file, &statements)]);
         let catalog = migration_shape_projection(&state, Some(schema), None).unwrap();
         assert_eq!(catalog.shape_relation_comment_known("items"), known);
         assert_eq!(catalog.shape_column_comment_known("items", "id"), known);
         let findings = evaluate(&compiled, &catalog).findings;
-        assert_eq!(findings.len(), if known { 2 } else { 0 }, "{findings:?}");
+        assert_eq!(findings.len(), missing, "{file} {schema}: {findings:?}");
     }
 }

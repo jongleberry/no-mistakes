@@ -15,13 +15,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
     let columns = compiled.objects.contains(&ObjectKind::Column);
     if tables || columns {
         for table in catalog.logical_tables() {
-            if tables
-                && catalog.shape_relation_comment_known(&table.name)
-                && catalog.shape_category_known(
-                    &table.name,
-                    no_mistakes_postgres_engine::SchemaCoverageCategory::TableComments,
-                )
-            {
+            if tables && catalog.shape_relation_comment_known(&table.name) {
                 push(
                     &mut findings,
                     compiled,

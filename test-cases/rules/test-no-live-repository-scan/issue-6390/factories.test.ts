@@ -251,3 +251,19 @@ function ignored(pattern: string) {
   return tiny(pattern, { cwd: selected, ignore: ["live/**"] });
 }
 await ignored("**/*.txt");
+
+function recursive(root: string, pattern: string, repeat: boolean): string[] {
+  if (repeat) return recursive(root, "*.txt", false);
+  return globSync(pattern, { cwd: root });
+}
+recursive(fresh(), "*.txt", true);
+function recurseLinked(root: string, pattern: string, repeat: boolean): string[] {
+  if (repeat) return recurseLinked(root, "live/*.txt", false);
+  return globSync(pattern, { cwd: root });
+}
+recurseLinked(selected, "*.txt", true);
+function swap(root: string, other: string, pattern: string, repeat: boolean): string[] {
+  if (repeat) return swap(other, root, "live/*.txt", false);
+  return globSync(pattern, { cwd: root });
+}
+swap(fresh(), selected, "*.txt", true);

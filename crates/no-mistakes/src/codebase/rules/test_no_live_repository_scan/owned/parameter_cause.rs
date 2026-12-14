@@ -47,6 +47,9 @@ impl Owners<'_> {
             parents,
             origin.require_scalar,
         )];
+        // Pair the pattern and cwd only on the first edge. A recursive
+        // follow must revisit that parameter with all callers available.
+        let mut initial_call = glob.and_then(|g| g.paired);
         let mut seen = FxHashSet::default();
         let mut seeded = false;
         let mut forwarded = None;
@@ -54,7 +57,9 @@ impl Owners<'_> {
         while let Some((source, index, member, line, default, relative, parents, require_scalar)) =
             pending.pop()
         {
+            let paired = initial_call.take();
             if !seen.insert((
+                paired.is_some(),
                 source.clone(),
                 index,
                 member.clone(),
@@ -92,7 +97,6 @@ impl Owners<'_> {
                     .clone()
                     .unwrap_or_else(|| missing_caller(facts, &source, line)));
             };
-            let paired = glob.and_then(|g| g.paired).filter(|_| source == start);
             let calls = paired
                 .as_ref()
                 .map_or(callers.as_slice(), std::slice::from_ref);

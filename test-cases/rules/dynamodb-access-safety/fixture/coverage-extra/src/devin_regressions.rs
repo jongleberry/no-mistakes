@@ -46,3 +46,19 @@ pub async fn rust_scan_builder_rebound_setter(client: &aws_sdk_dynamodb::Client)
     let req = req.limit(10);
     let _ = req.send().await;
 }
+
+pub async fn rust_split_item_setters_preserve_ttl_and_tenant(client: &aws_sdk_dynamodb::Client) {
+    let put_session = client
+        .put_item()
+        .table_name("sessions")
+        .item("expiresAt", AttributeValue::S("999".to_owned()));
+    let put_session = put_session.item("pk", AttributeValue::S("S1".to_owned()));
+    let _ = put_session.send().await;
+
+    let put_order = client
+        .put_item()
+        .table_name("orders")
+        .item("tenantId", AttributeValue::S("TENANT#1".to_owned()));
+    let put_order = put_order.item("pk", AttributeValue::S("ORD#1".to_owned()));
+    let _ = put_order.send().await;
+}

@@ -344,28 +344,19 @@ fn key_condition_and_options_validation_cover_edge_branches() {
 
     assert!(DynamoSchema::parse_str(Path::new("bad.json"), "{").is_err());
 
-    let bad_lang: DynamodbAccessSafetyOptions =
-        serde_yaml::from_str("languages: [python]").unwrap();
-    assert!(bad_lang.validate().is_err());
-    let bad_get: DynamodbAccessSafetyOptions = serde_yaml::from_str("maxBatchGetItems: 0").unwrap();
-    assert!(bad_get.validate().is_err());
-    let bad_write: DynamodbAccessSafetyOptions =
-        serde_yaml::from_str("maxBatchWriteItems: 0").unwrap();
-    assert!(bad_write.validate().is_err());
-    let bad_tx: DynamodbAccessSafetyOptions = serde_yaml::from_str("maxTransactItems: 0").unwrap();
-    assert!(bad_tx.validate().is_err());
-    let bad_allow: DynamodbAccessSafetyOptions =
-        serde_yaml::from_str("allowScans:\n  - reason: ' '\n").unwrap();
-    assert!(bad_allow.validate().is_err());
-    let unscoped_allow: DynamodbAccessSafetyOptions =
-        serde_yaml::from_str("allowScans:\n  - reason: admin\n").unwrap();
-    assert!(unscoped_allow.validate().is_err());
-    let bad_tk: DynamodbAccessSafetyOptions =
-        serde_yaml::from_str("tenantKey:\n  attribute: ''\n").unwrap();
-    assert!(bad_tk.validate().is_err());
-    let bad_ttl: DynamodbAccessSafetyOptions =
-        serde_yaml::from_str("ttl:\n  attribute: ''\n").unwrap();
-    assert!(bad_ttl.validate().is_err());
+    for bad_yaml in [
+        "languages: [python]",
+        "maxBatchGetItems: 0",
+        "maxBatchWriteItems: 0",
+        "maxTransactItems: 0",
+        "allowScans:\n  - reason: ' '\n",
+        "allowScans:\n  - reason: admin\n",
+        "tenantKey:\n  attribute: ''\n",
+        "ttl:\n  attribute: ''\n",
+    ] {
+        let bad: DynamodbAccessSafetyOptions = serde_yaml::from_str(bad_yaml).unwrap();
+        assert!(bad.validate().is_err(), "{bad_yaml}");
+    }
 
     // Multibyte UTF-8 at byte index 11 must never panic in strip_begins_with.
     assert!(!check_key_condition("éééééééééééé = :v", &names, "pk", Some("sk")).valid);
@@ -420,6 +411,7 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
             "attribute: tenantId\nrequiredPrefix: TENANT#\ntables:\n  - orders\n  - tenant_records\n  - unlisted_table\n",
         )
         .unwrap(),
+        ttl: serde_yaml::from_str("attribute: expiresAt\ntables: [sessions]").unwrap(),
         ..Default::default()
     };
     let extra_eval = evaluate_facts(
@@ -453,27 +445,25 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
     );
     assert!(!has("src/devin_regressions.ts", "scan"));
     assert!(has("src/devin_regressions.rs", "scan"));
-    assert!(extra_eval.findings.iter().any(|f| {
-        f.file == "src/devin_regressions.ts"
-            && f.target.as_deref() == Some("missing-tenant-key")
-            && f.message.contains("unlisted_table")
-    }));
-    assert!(extra_eval.findings.iter().any(|f| {
-        f.file == "src/devin_regressions.ts"
-            && f.target.as_deref() == Some("missing-tenant-key")
-            && f.message.contains("tenant_records")
-    }));
-    assert!(!extra_eval.findings.iter().any(|f| {
-        f.file == "src/devin_regressions.ts"
-            && f.target.as_deref() == Some("missing-tenant-key")
-            && f.message.contains("omits required tenant key attribute")
-            && f.message.contains("`orders`")
-    }));
-    assert!(extra_eval.findings.iter().any(|f| {
-        f.file == "src/devin_regressions.ts"
-            && f.target.as_deref() == Some("missing-tenant-key")
-            && f.message.contains("WRONG#2")
-    }));
+    assert!(!has("src/devin_regressions.rs", "missing-ttl"));
+    let has_msg = |file: &str, target: &str, needle: &str| {
+        extra_eval.findings.iter().any(|f| {
+            f.file == file && f.target.as_deref() == Some(target) && f.message.contains(needle)
+        })
+    };
+    assert!(!has("src/devin_regressions.rs", "missing-tenant-key"));
+    for expected in ["unlisted_table", "tenant_records", "WRONG#2"] {
+        assert!(has_msg(
+            "src/devin_regressions.ts",
+            "missing-tenant-key",
+            expected
+        ));
+    }
+    assert!(!has_msg(
+        "src/devin_regressions.ts",
+        "missing-tenant-key",
+        "on table `orders` omits required tenant key attribute"
+    ));
     assert_eq!(
         extra_eval
             .findings

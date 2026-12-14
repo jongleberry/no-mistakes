@@ -80,7 +80,10 @@ fn is_string_from_or_some(call: &ExprCall) -> bool {
 
 /// Apply builder setter calls (`.table_name(...)`, `.limit(...)`, etc.) to `fact`.
 pub(super) fn apply_chain_setters(chain: &[ChainStep<'_>], fact: &mut DynamoOperationFact) {
-    let mut attrs = BTreeSet::new();
+    let mut attrs = match &fact.written_attributes {
+        StaticValue::Known(existing) => existing.clone(),
+        StaticValue::Unknown => BTreeSet::new(),
+    };
     let mut dynamic_item = false;
     let mut request_items_count = 0usize;
     let mut transact_count = 0usize;
@@ -100,13 +103,21 @@ pub(super) fn apply_chain_setters(chain: &[ChainStep<'_>], fact: &mut DynamoOper
         }
     }
 
-    if request_items_count > 0 && fact.batch_size == StaticValue::Unknown {
-        fact.batch_size = StaticValue::Known(request_items_count);
+    if request_items_count > 0 {
+        fact.batch_size = match fact.batch_size {
+            StaticValue::Known(existing) => StaticValue::Known(existing + request_items_count),
+            StaticValue::Unknown => StaticValue::Known(request_items_count),
+        };
     }
-    if transact_count > 0 && fact.batch_size == StaticValue::Unknown {
-        fact.batch_size = StaticValue::Known(transact_count);
+    if transact_count > 0 {
+        fact.batch_size = match fact.batch_size {
+            StaticValue::Known(existing) => StaticValue::Known(existing + transact_count),
+            StaticValue::Unknown => StaticValue::Known(transact_count),
+        };
     }
-    if !dynamic_item && !attrs.is_empty() {
+    if dynamic_item {
+        fact.written_attributes = StaticValue::Unknown;
+    } else if !attrs.is_empty() {
         fact.written_attributes = StaticValue::Known(attrs);
     }
 }

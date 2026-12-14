@@ -133,4 +133,13 @@ fn actions_rules_edits_route_to_crate_and_contract_without_workspace_fallback() 
         generic_checks(&["crates/no-mistakes/tests/actions-rules-contract.cjs"]),
         vec!["rust-actions-rules-native-contract"],
     );
+    assert_eq!(
+        generic_checks(&[
+            "test-cases/rules/github-actions-cache-key-policy/configs/broad-hash.yml",
+        ]),
+        vec![
+            "rust-actions-rules-native-contract",
+            "rust-actions-rules-validation",
+        ],
+    );
 }

@@ -122,6 +122,48 @@ checks:
         - crates/no-mistakes/tests/common/native-artifacts.cjs
         - "test-cases/rules/github-actions-*/contract-output.snap"
         - test-cases/rules/shell-compatibility/contract-output.snap
+        - "test-cases/rules/github-actions-action-input-policy/fixture/violations/**"
+        - test-cases/rules/github-actions-action-input-policy/configs/policy.yml
+        - "test-cases/rules/github-actions-action-timeout-pair/fixture/fail-step/**"
+        - "test-cases/rules/github-actions-cache-key-policy/fixture/broad-hash/**"
+        - test-cases/rules/github-actions-cache-key-policy/configs/broad-hash.yml
+        - "test-cases/rules/github-actions-cache-setup-policy/fixture/workflows/**"
+        - test-cases/rules/github-actions-cache-setup-policy/configs/report.yml
+        - "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/**"
+        - "test-cases/rules/github-actions-composite-step-schema/fixture/fail/**"
+        - "test-cases/rules/github-actions-docker-host-ports/fixture/fail/**"
+        - "test-cases/rules/github-actions-download-integrity/fixture/helpers/**"
+        - "test-cases/rules/github-actions-env-policy/fixture/violations/**"
+        - test-cases/rules/github-actions-env-policy/configs/policy.yml
+        - "test-cases/rules/github-actions-job-permissions/fixture/fail/**"
+        - test-cases/rules/github-actions-job-permissions/configs/default.yml
+        - "test-cases/rules/github-actions-job-timeouts/fixture/step-sum/**"
+        - "test-cases/rules/github-actions-local-action-checkout/fixture/unit/**"
+        - test-cases/rules/github-actions-local-action-checkout/configs/default.yml
+        - "test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/demo/**"
+        - test-cases/rules/github-actions-no-insta-snapshot-updates/configs/enabled.yml
+        - "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/**"
+        - test-cases/rules/github-actions-no-poll-wait-job/configs/report.yml
+        - "test-cases/rules/github-actions-no-required-pr-path-filters/fixture/**"
+        - test-cases/rules/github-actions-no-required-pr-path-filters/configs/default.yml
+        - "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/**"
+        - test-cases/rules/github-actions-max-inline-script-lines/configs/three.yml
+        - "test-cases/rules/github-actions-pinned-hash/fixture/fail/**"
+        - "test-cases/rules/github-actions-pr-diff-range/fixture/report/**"
+        - test-cases/rules/github-actions-pr-diff-range/configs/report.yml
+        - "test-cases/rules/github-actions-reusable-workflow-permissions/fixture/main/**"
+        - test-cases/rules/github-actions-reusable-workflow-permissions/configs/default.yml
+        - "test-cases/rules/github-actions-run-command-policy/fixture/reported/**"
+        - test-cases/rules/github-actions-run-command-policy/configs/policy.yml
+        - "test-cases/rules/github-actions-runner-policy/fixture/matrix-scalars/**"
+        - test-cases/rules/github-actions-runner-policy/configs/matrix-scalars.yml
+        - "test-cases/rules/github-actions-script-expressions/fixture/suppression/**"
+        - "test-cases/rules/github-actions-step-timeouts/fixture/missing/**"
+        - "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/**"
+        - "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/**"
+        - "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/**"
+        - test-cases/rules/github-actions-workflow-script-paths/configs/policy.yml
+        - "test-cases/rules/shell-compatibility/fixture/**"
       command: [node, --test, crates/no-mistakes/tests/actions-rules-contract.cjs]
       fileArgs: none
     - name: rust-invocation-validation

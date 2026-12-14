@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [base.sql, both.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [table, column]
+unanalyzable: error

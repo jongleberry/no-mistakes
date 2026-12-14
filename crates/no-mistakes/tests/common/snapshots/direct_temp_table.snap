@@ -2,6 +2,93 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "base.sql",
+          "line": 3,
+          "message": "base.sql: table:items: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.items (id integer);",
+          "target": "table:items"
+        },
+        {
+          "file": "both.sql",
+          "line": 10,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: unqualified comment may target a temporary relation. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS 'current inventory';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "both.sql",
+          "line": 11,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: unqualified comment may target a temporary relation. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "clear": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "explicit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "other-name": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "permanent-first": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "public": {
     "exitCode": 1,
     "report": {
@@ -13,10 +100,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "base.sql",
-          "line": 7,
-          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "line": 3,
+          "message": "base.sql: table:items: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
           "rule": "postgres-required-comments",
-          "sourceLine": "COMMENT ON TABLE public.items IS 'conditional';",
+          "sourceLine": "CREATE TABLE public.items (id integer);",
+          "target": "table:items"
+        },
+        {
+          "file": "direct.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: unqualified comment may target a temporary relation. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS 'current inventory';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "direct.sql",
+          "line": 9,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: unqualified comment may target a temporary relation. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
           "target": "unanalyzable"
         }
       ],

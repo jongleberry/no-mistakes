@@ -80,6 +80,18 @@ pub(super) fn apply_comment(
     provenance: crate::schema_state::SchemaProvenance,
 ) {
     use super::resolve;
+    if let Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } = kind {
+        if temporary_shadow(state, table) {
+            resolve::apply_scoped_opaque(
+                state,
+                table,
+                &[crate::schema_state::SchemaCoverageCategory::Columns],
+                "unqualified comment may target a temporary relation",
+                &provenance,
+            );
+            return;
+        }
+    }
     match kind {
         Kind::CommentTable { table, comment } => {
             if let Some(rel) = resolve::existing_mut(state, table) {
@@ -120,4 +132,18 @@ pub(super) fn apply_comment(
         }
         _ => unreachable!("comment events only"),
     }
+}
+
+// A conditional CREATE TEMP records only a name, so relation_key can
+// still return the permanent relation behind that possible binding.
+fn temporary_shadow(state: &crate::schema_state::SchemaState, table: &SqlQualifiedName) -> bool {
+    use super::{possible_tables, resolve};
+    table.schema.is_none()
+        && possible_tables::may_have_untracked_binding(state, "pg_temp", &table.name)
+        && resolve::relation_key(state, table).is_some_and(|(schema, _)| {
+            resolve::effective_search_path(state)
+                .iter()
+                .take_while(|owner| **owner != schema)
+                .any(|owner| owner == "pg_temp")
+        })
 }

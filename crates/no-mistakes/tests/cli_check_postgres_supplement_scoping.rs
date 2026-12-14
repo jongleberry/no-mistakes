@@ -324,7 +324,16 @@ fn direct_temp_table_check_json_snapshot() {
             .nth(2)
             .unwrap(),
     );
-    let cases = ["tenant", "public"].map(|schema| {
+    let cases = [
+        "tenant",
+        "public",
+        "permanent-first",
+        "explicit",
+        "other-name",
+        "both",
+        "clear",
+    ]
+    .map(|schema| {
         (
             schema,
             fixture.clone(),

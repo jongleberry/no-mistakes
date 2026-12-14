@@ -338,3 +338,31 @@ fn temp_fixture(name: &str) -> String {
     )).unwrap();
     std::fs::read_to_string(path.to_os_path(root)).unwrap()
 }
+
+#[test]
+fn temporary_bindings_only_divert_comments_when_they_precede_the_target() {
+    let base = extract_migration_facts(&temp_fixture("base"));
+    for (name, definite) in [
+        ("direct", false),
+        ("both", false),
+        ("execute", false),
+        ("temporary", false),
+        ("permanent-first", true),
+        ("explicit", true),
+        ("other-name", true),
+        ("clear", true),
+    ] {
+        let facts = extract_migration_facts(&temp_fixture(name));
+        let state = crate::SchemaState::from_named_files(&[("01.sql", &base), ("02.sql", &facts)]);
+        for schema in ["public", "tenant"] {
+            let table = &state.relations[&(schema.into(), "items".into())];
+            let expected = definite && schema == "public";
+            assert_eq!(table.comment.is_some(), expected, "{name}: {schema}");
+            assert_eq!(
+                table.columns[0].comment.is_some(),
+                expected,
+                "{name}: {schema}"
+            );
+        }
+    }
+}

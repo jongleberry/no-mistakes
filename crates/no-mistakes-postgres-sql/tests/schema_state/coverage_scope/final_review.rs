@@ -171,3 +171,20 @@ fn do_commit_before_conditional_rollback_and_variable_assignments_stay_accurate(
         .dropped_tables
         .contains_key(&("public".into(), "events_2026".into())));
 }
+
+#[test]
+fn nested_begin_commit_and_continue_commit_loop_preserve_uncertainty() {
+    let state = replay("do_txn_nested_begin_and_continue_loop.sql");
+    let range_part = state
+        .relation("public", "range_part")
+        .expect("range_part must survive conditional drop after nested BEGIN COMMIT");
+    assert!(!range_part.coverage.columns.is_proven());
+    assert!(!state
+        .dropped_tables
+        .contains_key(&("public".into(), "range_part".into())));
+
+    let loop_kept = state
+        .relation("public", "loop_kept")
+        .expect("loop_kept created before COMMIT + CONTINUE must remain possible after ROLLBACK");
+    assert!(loop_kept.may_be_absent());
+}

@@ -91,7 +91,7 @@ impl Scope {
                 self.unmodeled_jump = true;
             }
             let skipped = was_stopped || was_raised || branch_stopped || was_skipped;
-            if !skipped {
+            if !skipped && (unquoted_word(token, "COMMIT") || unquoted_word(token, "ROLLBACK")) {
                 if let Some(is_commit) =
                     crate::migration::table_events::is_do_transaction_command(&code[at..])
                 {

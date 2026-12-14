@@ -100,6 +100,13 @@ impl Positions {
                         self.1.insert(order.clone(), schema_change);
                     }
                     ExecutionState::Unreachable => {
+                        if scope.closed_commit_loop() {
+                            possible_commit = true;
+                            self.2.push(transactions::Marker {
+                                order: order.clone(),
+                                command: transactions::Command::PossibleCommit,
+                            });
+                        }
                         self.1.insert(order.clone(), false);
                     }
                 }

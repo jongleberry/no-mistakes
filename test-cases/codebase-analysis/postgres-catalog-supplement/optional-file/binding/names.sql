@@ -1,0 +1,11 @@
+CREATE TABLE toggles (active integer, enabled boolean);
+SELECT COUNT(active) FROM toggles;
+ALTER TABLE toggles RENAME COLUMN active TO old_active;
+ALTER TABLE toggles RENAME COLUMN enabled TO active;
+SELECT COUNT(active) FROM toggles;
+CREATE TABLE switches (active integer);
+CREATE TABLE replacements (active boolean);
+SELECT COUNT(active) FROM switches;
+ALTER TABLE switches RENAME TO old_switches;
+ALTER TABLE replacements RENAME TO switches;
+SELECT COUNT(active) FROM switches;

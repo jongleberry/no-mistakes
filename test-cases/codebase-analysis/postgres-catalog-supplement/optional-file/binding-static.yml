@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ["binding/*.sql"]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["binding/*.sql"]
+      bannedShapes: [count-boolean-expression]

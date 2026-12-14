@@ -23,6 +23,7 @@ pub(super) enum Dependency {
 pub(super) struct State {
     /// Catalog type proof must retain possible temporary names after ambiguous DDL.
     pub retain_uncertain_shadows: bool,
+    pub pending_ddl: BTreeSet<String>,
     pub relations: BTreeMap<String, BTreeSet<Dependency>>,
     // Permanent-only views are dependency nodes, never temporary identities.
     pub physical_views: BTreeMap<Vec<String>, BTreeSet<Dependency>>,
@@ -43,6 +44,7 @@ pub(super) struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
+            pending_ddl: BTreeSet::new(),
             retain_uncertain_shadows: false,
             relations: BTreeMap::new(),
             physical_views: BTreeMap::new(),
@@ -141,6 +143,7 @@ impl State {
         self.remove(removed, cascade);
     }
     pub fn commit(&mut self) {
+        self.pending_ddl.clear();
         let removed = std::mem::take(&mut self.on_commit_drop);
         self.remove(removed, true);
     }

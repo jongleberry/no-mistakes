@@ -30,6 +30,9 @@ pub(super) fn relocate_relation(
     }
     relation.schema.clone_from(&new.0);
     relation.name.clone_from(&new.1);
+    for column in &mut relation.columns {
+        column.last_binding_change = Some(Box::new(provenance.clone()));
+    }
     for index in relation.indexes.values_mut() {
         expressions::render_index(index, &new);
     }

@@ -24,9 +24,9 @@ pub struct SchemaColumn {
     pub(crate) generated_domain_casts: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub type_uncertainty: Option<ColumnTypeUncertainty>,
-    /// The declaration site remains unchanged when ALTER changes the type.
+    /// The latest change to the type, column name or owning relation identity.
     #[serde(skip)]
-    pub last_type_change: Option<Box<SchemaProvenance>>,
+    pub last_binding_change: Option<Box<SchemaProvenance>>,
     pub nullable: bool,
     #[serde(default)]
     pub(crate) local_not_null: bool,

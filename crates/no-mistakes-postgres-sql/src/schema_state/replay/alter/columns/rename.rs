@@ -30,6 +30,7 @@ pub(in crate::schema_state::replay::alter) fn rename(
         for column in &mut relation.columns {
             if column.name == old {
                 column.name.clone_from(&new);
+                column.last_binding_change = Some(Box::new(at.clone()));
             }
             if let Some(expression) = &mut column.generated_ast {
                 expressions::rename(expression, old, &new);

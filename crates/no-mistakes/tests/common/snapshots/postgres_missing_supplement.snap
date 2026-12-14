@@ -2,6 +2,146 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "binding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "binding/names.sql",
+          "line": 11,
+          "message": "binding/names.sql:11: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM switches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/names.sql",
+          "line": 5,
+          "message": "binding/names.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM toggles;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 5,
+          "message": "binding/paths.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(l.active) FROM public.lamps AS l;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 7,
+          "message": "binding/paths.sql:7: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 12,
+          "message": "binding/transactions.sql:12: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 20,
+          "message": "binding/transactions.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 6,
+          "message": "binding/transactions.sql:6: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "binding-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "binding/names.sql",
+          "line": 11,
+          "message": "binding/names.sql:11: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM switches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/names.sql",
+          "line": 5,
+          "message": "binding/names.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM toggles;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 5,
+          "message": "binding/paths.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(l.active) FROM public.lamps AS l;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 7,
+          "message": "binding/paths.sql:7: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 12,
+          "message": "binding/transactions.sql:12: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 20,
+          "message": "binding/transactions.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 6,
+          "message": "binding/transactions.sql:6: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "bounded": {
     "exitCode": 0,
     "report": {

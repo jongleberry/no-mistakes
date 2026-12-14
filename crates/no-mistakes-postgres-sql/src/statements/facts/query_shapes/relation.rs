@@ -41,8 +41,14 @@ impl Relation {
         }
         base_table(name, ctes)?;
         let table = object_name_identity(name);
+        let possible_temporary = temporary.possible_temporary(&table);
+        let table = if possible_temporary.is_none() {
+            temporary.count_relation(table)?
+        } else {
+            table
+        };
         Some(Self {
-            possible_temporary: temporary.possible_temporary(&table),
+            possible_temporary,
             table,
             alias: alias
                 .as_ref()

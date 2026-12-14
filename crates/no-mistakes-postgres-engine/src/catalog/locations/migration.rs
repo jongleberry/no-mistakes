@@ -26,7 +26,7 @@ impl CatalogLocations {
             for column in &relation.columns {
                 if column.data_type == "boolean" && column.type_uncertainty.is_none() {
                     let since = column
-                        .last_type_change
+                        .last_binding_change
                         .as_deref()
                         .unwrap_or(&column.provenance);
                     self.boolean_since

@@ -1,6 +1,7 @@
 use super::{Context, ImportBinding};
 use anyhow::Result;
 use oxc_ast::ast::{Expression, FunctionBody};
+use oxc_span::GetSpan;
 
 type ExpressionOptions<T> = fn(&Expression<'_>, &mut Context<'_, '_>) -> Result<Vec<T>>;
 type BodyOptions<T> = fn(&FunctionBody<'_>, &mut Context<'_, '_>) -> Result<Vec<T>>;
@@ -50,43 +51,36 @@ fn call_identifier_options<T>(
     body_options: BodyOptions<T>,
     imported_options: ImportedOptions<T>,
 ) -> Result<Vec<T>> {
-    let key = format!("call:{name}");
-    if !ctx.local_seen.insert(key.clone()) {
-        return Ok(Vec::new());
-    }
-    let result = local_call_options(
-        name,
-        ctx,
-        expression_options,
-        body_options,
-        imported_options,
-    );
-    ctx.local_seen.remove(&key);
-    result
-}
-
-fn local_call_options<T>(
-    name: &str,
-    ctx: &mut Context<'_, '_>,
-    expression_options: ExpressionOptions<T>,
-    body_options: BodyOptions<T>,
-    imported_options: ImportedOptions<T>,
-) -> Result<Vec<T>> {
     if let Some(expression) = ctx.bindings.get(name).copied() {
-        let options = expression_options(expression, ctx)?;
-        if !options.is_empty() {
-            return Ok(options);
+        let span = expression.span();
+        let key = format!("call-binding:{}:{}", span.start, span.end);
+        if ctx.local_seen.insert(key.clone()) {
+            let options = expression_options(expression, ctx);
+            ctx.local_seen.remove(&key);
+            let options = options?;
+            if !options.is_empty() {
+                return Ok(options);
+            }
         }
     }
     if let Some(body) = ctx.functions.get(name).copied() {
-        let options = body_options(body, ctx)?;
-        if !options.is_empty() {
-            return Ok(options);
+        let key = format!("call-fn:{}:{}", body.span.start, body.span.end);
+        if ctx.local_seen.insert(key.clone()) {
+            let options = body_options(body, ctx);
+            ctx.local_seen.remove(&key);
+            let options = options?;
+            if !options.is_empty() {
+                return Ok(options);
+            }
         }
     }
     if let Some(import) = ctx.imports.get(name).cloned() {
-        imported_options(&import, ctx)
-    } else {
-        Ok(Vec::new())
+        let key = format!("call-import:{name}");
+        if ctx.local_seen.insert(key.clone()) {
+            let result = imported_options(&import, ctx);
+            ctx.local_seen.remove(&key);
+            return result;
+        }
     }
+    Ok(Vec::new())
 }

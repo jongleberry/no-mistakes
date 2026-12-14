@@ -2,6 +2,7 @@ use super::{import_bindings, objects, project_options, Ctx, ImportBinding, Optio
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use oxc_ast::ast::{Expression, FunctionBody};
+use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -13,18 +14,27 @@ pub(super) fn call_project_options(
         return Ok(None);
     };
     let name = identifier.name.as_str();
-    let key = format!("root-call:{name}");
-    if !ctx.local_seen.insert(key.clone()) {
-        return Ok(None);
-    }
-    let result = if let Some(expression) = ctx.bindings.get(name).copied() {
-        helper_project_options(expression, ctx)
+    let (key, result) = if let Some(expression) = ctx.bindings.get(name).copied() {
+        let span = expression.span();
+        let key = format!("root-call-binding:{}:{}", span.start, span.end);
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        (key, helper_project_options(expression, ctx))
     } else if let Some(body) = ctx.functions.get(name).copied() {
-        body_return_project_options(body, ctx)
+        let key = format!("root-call-fn:{}:{}", body.span.start, body.span.end);
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        (key, body_return_project_options(body, ctx))
     } else if let Some(import) = ctx.imports.get(name).cloned() {
-        imported_project_options(&import, ctx.path, ctx)
+        let key = format!("root-call-import:{name}");
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(None);
+        }
+        (key, imported_project_options(&import, ctx.path, ctx))
     } else {
-        Ok(None)
+        return Ok(None);
     };
     ctx.local_seen.remove(&key);
     result

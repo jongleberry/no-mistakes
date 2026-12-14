@@ -31,6 +31,7 @@ fn fresh_factory_literals_succeed_after_logging_while_refs_branches_and_mutation
         "spread-fresh-log.config.ts",
         "spread-fresh-details.config.ts",
         "local-shadow-module-callee.config.ts",
+        "same-name-local-binding.config.ts",
     ] {
         let config = load(file).unwrap();
         assert_eq!(config.projects.len(), 1, "{file}");

@@ -159,18 +159,19 @@ fn expression_object_options_inner(
             if let Some(import) = ctx.imports.get(name).cloned() {
                 return imported_object_options(&import, ctx);
             }
-            if !ctx.object_seen.insert(name.to_string()) {
-                return Ok(None);
-            }
-            let result = match ctx
+            let Some(object) = ctx
                 .bindings
                 .get(name)
                 .and_then(|expression| expression_object(expression, &ctx.bindings))
-            {
-                Some(object) => project_object_options(object, ctx).map(Some),
-                None => Ok(None),
+            else {
+                return Ok(None);
             };
-            ctx.object_seen.remove(name);
+            let key = format!("object:{}:{}", object.span.start, object.span.end);
+            if !ctx.object_seen.insert(key.clone()) {
+                return Ok(None);
+            }
+            let result = project_object_options(object, ctx).map(Some);
+            ctx.object_seen.remove(&key);
             return result;
         }
         Expression::StaticMemberExpression(member) => {

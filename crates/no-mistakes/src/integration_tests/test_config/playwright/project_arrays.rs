@@ -134,18 +134,26 @@ pub(super) fn expression_options(
 }
 
 fn identifier_options(name: &str, ctx: &mut Ctx<'_, '_>) -> Result<Vec<Options>> {
-    if !ctx.local_seen.insert(name.to_string()) {
-        return Ok(Vec::new());
+    if let Some(expression) = ctx.bindings.get(name).copied() {
+        let span = expression.span();
+        let key = format!("binding:{}:{}", span.start, span.end);
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(Vec::new());
+        }
+        let result = expression_options(expression, ctx);
+        ctx.local_seen.remove(&key);
+        return result;
     }
-    let result = if let Some(expression) = ctx.bindings.get(name).copied() {
-        expression_options(expression, ctx)
-    } else if let Some(import) = ctx.imports.get(name).cloned() {
-        imported_options(&import, ctx)
-    } else {
-        Ok(Vec::new())
-    };
-    ctx.local_seen.remove(name);
-    result
+    if let Some(import) = ctx.imports.get(name).cloned() {
+        let key = format!("import:{name}");
+        if !ctx.local_seen.insert(key.clone()) {
+            return Ok(Vec::new());
+        }
+        let result = imported_options(&import, ctx);
+        ctx.local_seen.remove(&key);
+        return result;
+    }
+    Ok(Vec::new())
 }
 
 pub(super) fn helper_expression_options(

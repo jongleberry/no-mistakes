@@ -62,14 +62,15 @@ fn spread_project_options_inner(
             if let Some(import) = ctx.imports.get(name).cloned() {
                 return imported_project_options(&import, ctx.path, ctx);
             }
-            if !ctx.object_seen.insert(name.to_string()) {
+            let Some(object) = calls::bound_object(name, ctx) else {
+                return Ok(None);
+            };
+            let key = format!("object:{}:{}", object.span.start, object.span.end);
+            if !ctx.object_seen.insert(key.clone()) {
                 return Ok(None);
             }
-            let result = match calls::bound_object(name, ctx) {
-                Some(object) => project_options(object, ctx).map(Some),
-                None => Ok(None),
-            };
-            ctx.object_seen.remove(name);
+            let result = project_options(object, ctx).map(Some);
+            ctx.object_seen.remove(&key);
             result
         }
         Expression::StaticMemberExpression(member) => namespace_member_project_options(member, ctx),

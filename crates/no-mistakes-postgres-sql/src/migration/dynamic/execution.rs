@@ -7,6 +7,7 @@ mod rollback;
 mod transfers;
 pub(super) use rollback::mark_rollbackable;
 pub(in crate::migration) use rollback::RollbackableBlocks;
+use transfers::SkipTarget;
 
 pub(in crate::migration) use blocks::has_exception_handler;
 
@@ -33,7 +34,7 @@ pub(in crate::migration) struct Scope {
     // Block depth of an unconditional RAISE EXCEPTION; the rest of that block is
     // unreachable until its EXCEPTION handler (or the block end) is reached.
     raised_at: Option<usize>,
-    skipped_until: Option<usize>,
+    skipped_until: Option<SkipTarget>,
     jump_targets: BTreeSet<usize>,
 }
 

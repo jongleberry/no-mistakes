@@ -20,6 +20,7 @@ pub(super) struct Block {
     pub(super) label: Option<String>,
     statement: usize,
     pub(super) has_commit: bool,
+    pub(super) has_continue_after_commit: bool,
 }
 
 impl Scope {
@@ -33,6 +34,7 @@ impl Scope {
             label,
             statement,
             has_commit: false,
+            has_continue_after_commit: false,
         });
     }
 
@@ -51,7 +53,7 @@ impl Scope {
         if kind == "LOOP"
             && self.blocks[position..]
                 .iter()
-                .any(|block| block.kind == "LOOP" && block.has_commit)
+                .any(|block| self.restarts_commit_loop(position, block))
         {
             self.closed_commit_loop = true;
         }
@@ -65,7 +67,10 @@ impl Scope {
             self.returned_at = None;
             *branch_stopped = false;
         }
-        if self.skipped_until.is_some_and(|depth| position < depth) {
+        if self
+            .skipped_until
+            .is_some_and(|skip| position < skip.until_depth)
+        {
             self.skipped_until = None;
         }
         if self

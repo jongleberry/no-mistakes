@@ -1,6 +1,22 @@
-use super::{unquoted_word, Scope, Token, TokenWithSpan};
+use super::{blocks::Block, unquoted_word, Scope, Token, TokenWithSpan};
+
+#[derive(Clone, Copy)]
+pub(super) struct SkipTarget {
+    pub(super) until_depth: usize,
+    target_depth: usize,
+    is_continue: bool,
+}
 
 impl Scope {
+    pub(super) fn restarts_commit_loop(&self, position: usize, block: &Block) -> bool {
+        block.kind == "LOOP"
+            && block.has_commit
+            && (block.has_continue_after_commit
+                || !self.skipped_until.is_some_and(|skip| {
+                    position < skip.until_depth
+                        && (!skip.is_continue || skip.target_depth != position + 1)
+                }))
+    }
     pub(super) fn stop_at_transfer(&mut self, code: &[&TokenWithSpan], skipped: bool) -> bool {
         let [first, rest @ ..] = code else {
             return false;
@@ -53,6 +69,9 @@ impl Scope {
         }) else {
             return;
         };
+        if loop_only && self.blocks[position].has_commit {
+            self.blocks[position].has_continue_after_commit = true;
+        }
         let depth = position + 1;
         self.jump_targets.insert(depth);
         // Inside the target, only plain nested blocks guarantee this jump.
@@ -62,7 +81,15 @@ impl Scope {
                 .all(|block| block.kind == "BEGIN")
         {
             // An earlier conditional jump to a deeper block can resume first.
-            self.skipped_until = self.jump_targets.last().copied();
+            self.skipped_until = self
+                .jump_targets
+                .last()
+                .copied()
+                .map(|until_depth| SkipTarget {
+                    until_depth,
+                    target_depth: depth,
+                    is_continue: loop_only,
+                });
         }
     }
 }

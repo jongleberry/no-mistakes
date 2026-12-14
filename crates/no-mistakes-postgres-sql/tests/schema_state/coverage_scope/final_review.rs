@@ -188,3 +188,24 @@ fn nested_begin_commit_and_continue_commit_loop_preserve_uncertainty() {
         .expect("loop_kept created before COMMIT + CONTINUE must remain possible after ROLLBACK");
     assert!(loop_kept.may_be_absent());
 }
+
+#[test]
+fn loop_exit_drops_post_commit_partitions_on_rollback_while_continue_preserves_them() {
+    let state = replay("do_txn_loop_commit_exit_vs_continue.sql");
+    assert!(
+        state.relation("public", "p_exit").is_none(),
+        "p_exit created after COMMIT before unconditional EXIT must drop on ROLLBACK"
+    );
+    let parent = state
+        .relation("public", "exit_only_parent")
+        .expect("exit_only_parent must exist");
+    assert!(!state.has_descendants("public", "exit_only_parent"));
+    assert!(parent.coverage.partitions.is_proven());
+
+    for surviving in ["p_continue", "p_cond_continue_exit"] {
+        let part = state
+            .relation("public", surviving)
+            .unwrap_or_else(|| panic!("{surviving} must survive ROLLBACK as possible partition"));
+        assert!(part.may_be_absent(), "{surviving} should be may_be_absent");
+    }
+}

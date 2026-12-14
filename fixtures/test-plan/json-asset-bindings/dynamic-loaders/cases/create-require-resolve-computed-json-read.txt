@@ -1,0 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const load = createRequire(import.meta.url);
+const op = 'resolve';
+
+test('falls back when computed createRequire resolve feeds a raw catalog read', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  const raw = JSON.parse(readFileSync(load[op]('./phrases.json'), 'utf8')) as Record<
+    string,
+    string
+  >;
+  expect(raw['kiln.banner']).toBe('Old banner');
+});

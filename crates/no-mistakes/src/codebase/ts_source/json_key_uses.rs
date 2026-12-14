@@ -40,6 +40,7 @@ pub struct JsonKeyUses {
     pub exports: BTreeMap<String, Binding>,
     pub dynamic_loader: bool,
     pub opaque_modules: BTreeSet<String>,
+    pub resolved_paths: BTreeSet<String>,
     pub star_exports: BTreeSet<String>,
     pub assets: AssetUses,
 }

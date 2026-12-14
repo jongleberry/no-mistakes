@@ -1,0 +1,9 @@
+import { caption as text } from './captions';
+
+function loadFrom(entry, target) {
+  return entry.require(target);
+}
+
+export function banner() {
+  return [text('glaze'), loadFrom(require.main, './captions').caption('kiln.banner')];
+}

@@ -147,7 +147,7 @@ pub(super) fn chain_step<'s, 'a>(
     }
 }
 
-pub(super) fn member_parts<'s, 'a>(
+pub(in super::super) fn member_parts<'s, 'a>(
     semantic: &Semantic<'a>,
     expression: &'s Expression<'a>,
 ) -> Option<(&'s Expression<'a>, Cow<'a, str>)> {

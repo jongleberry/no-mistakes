@@ -1,0 +1,11 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+function loadFrom(entry: NodeModule | undefined, target: string) {
+  return entry!.require(target);
+}
+
+test('falls back when require.main is passed to a helper', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(loadFrom(require.main, './captions').caption('kiln.banner')).toBe('Old banner');
+});

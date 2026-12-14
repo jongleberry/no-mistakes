@@ -16,6 +16,14 @@ impl<'a> KeyVisitor<'a, '_> {
             Some(LoaderOrigin::Factory) if self.captured_factory_call != Some(call.span) => {
                 self.uses.dynamic_loader = true;
             }
+            _ if self.is_loader_resolve_callee(callee) => {
+                if let Some(source) = first_arg_module_path(call) {
+                    self.assets.opaque_source(Some(&source));
+                    self.uses.resolved_paths.insert(source);
+                } else {
+                    self.uses.dynamic_loader = true;
+                }
+            }
             _ => {}
         }
         if let Some(accessor) = self.callee(callee) {

@@ -479,11 +479,15 @@ A loader may use a different spelling from an import of that module.
 If the graph cannot resolve a static loader path, or a dynamic `import()`,
 `require`, or `createRequire` path is computed or its loader escapes
 through an alias, the planner keeps whole-file selection for catalogs on
-which the file depends. Direct `.resolve(...)` calls and `.main` metadata
-reads on `require` or `createRequire(...)` loaders (including local aliases)
-do not mark the loader as escaped, whereas callable members (`.call`,
-`.apply`, `.bind`), `require.main.require(...)`, and unknown computed keys on
-`module` or loader objects retain whole-file selection.
+which the file depends. Direct `.resolve(...)` calls on `require` or `createRequire(...)` loaders
+keep narrowing when the argument resolves to a non-catalog module or builtin,
+while resolving the affected catalog or a non-static path retains whole-file
+selection. Metadata comparisons, unary checks, and safe property reads
+(`.filename`, `.id`, `.path`, `.loaded`) on `require.main` or `createRequire(...).main`
+do not mark the loader as escaped, whereas passing `require.main` as a value,
+calling `.call`/`.apply`/`.bind`, calling `require.main.require(...)`, or
+reading unknown computed keys on `module` or loader objects retains whole-file
+selection.
 
 Symbol-level planning checks the exported binding against the specific
 catalog it reads. A matching name alone cannot establish ownership.

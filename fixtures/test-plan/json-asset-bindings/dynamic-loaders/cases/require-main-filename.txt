@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('keeps narrowed plan for safe require.main metadata properties and unary checks', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(typeof require.main).toBe('object');
+  expect(!require.main).toBe(false);
+  expect(typeof require.main?.filename).toBe('string');
+});

@@ -6,11 +6,11 @@ use std::collections::HashMap;
 
 mod bindings;
 mod constants;
-pub(super) use bindings::is_node_module_specifier;
 use bindings::{
     apply_member, apply_step, chain_step, is_module_object_global, is_node_module_call_arg,
-    member_parts, symbol_source, Step, SymbolSource,
+    symbol_source, Step, SymbolSource,
 };
+pub(super) use bindings::{is_node_module_specifier, member_parts};
 pub(super) use constants::{inner_loader_span, static_property_name};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

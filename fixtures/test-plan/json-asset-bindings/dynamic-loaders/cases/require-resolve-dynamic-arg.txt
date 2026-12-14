@@ -1,0 +1,11 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+function locate(target: string) {
+  return require.resolve(target);
+}
+
+test('falls back when require.resolve receives a dynamic path argument', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(locate('./captions')).toContain('captions');
+});

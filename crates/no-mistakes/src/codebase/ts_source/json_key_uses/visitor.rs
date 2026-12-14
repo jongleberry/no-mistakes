@@ -36,6 +36,7 @@ pub(super) fn collect<'a>(
         loader_member_object: None,
         captured_factory_call: None,
         captured_loader_expr: None,
+        safe_main_expr: None,
         uses: JsonKeyUses::default(),
     };
     visitor.visit_program(program);
@@ -55,6 +56,7 @@ struct KeyVisitor<'a, 's> {
     loader_member_object: Option<Span>,
     captured_factory_call: Option<Span>,
     captured_loader_expr: Option<Span>,
+    safe_main_expr: Option<Span>,
     uses: JsonKeyUses,
 }
 
@@ -170,5 +172,13 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.walk_call(call);
+    }
+
+    fn visit_binary_expression(&mut self, expr: &BinaryExpression<'a>) {
+        self.walk_binary(expr);
+    }
+
+    fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
+        self.walk_unary(expr);
     }
 }

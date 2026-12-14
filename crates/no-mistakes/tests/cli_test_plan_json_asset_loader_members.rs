@@ -62,6 +62,23 @@ fn json_asset_computed_loader_and_member_precision_cases() {
             Some("untraceable catalog namespace in reader.test.ts"),
         ),
         ("cases/create-require-main-dot.txt", None),
+        (
+            "cases/create-require-resolve-computed-json-read.txt",
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "cases/require-resolve-json-read.txt",
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "cases/require-resolve-dynamic-arg.txt",
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "cases/require-main-passed-to-helper.txt",
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        ("cases/require-main-filename.txt", None),
     ];
 
     for &(case, fallback) in cases {
@@ -176,6 +193,8 @@ fn json_asset_loader_member_cases_match_across_vitest_jest_and_playwright() {
         ("cases/runner-require-main-require.txt", true),
         ("cases/runner-module-computed-const.txt", true),
         ("cases/runner-module-computed-unknown.txt", true),
+        ("cases/runner-require-main-passed-to-helper.txt", true),
+        ("cases/runner-create-require-resolve-json.txt", true),
     ];
     let source_root = no_mistakes_invocation::RepoPath::resolve_native_path(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")),

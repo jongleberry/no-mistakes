@@ -86,6 +86,33 @@ fn record_class_base_symbol_reference(
     });
 }
 
+fn record_inline_anonymous_subclass_new(
+    collector: &mut ImportCollector,
+    new: &NewExpression<'_>,
+) -> bool {
+    let Expression::ClassExpression(class) = new.callee.get_inner_expression() else {
+        return false;
+    };
+    if class.id.is_some() || class.heritage_expression().and_then(simple_callee_name).is_none() {
+        return false;
+    }
+    collector.function_calls.push(FunctionCall {
+        caller: collector.current_function(),
+        caller_id: collector.current_function_id(),
+        syntactic_caller: collector.current_syntactic_caller(),
+        static_cwd: None,
+        callee: format!("<class@{}>", class.span.start),
+        line: import_line_at(&collector.line_starts, new.span.start as usize),
+        offset: new.span.start,
+        is_callback: false,
+        invocation: InvocationKind::Construct,
+        target_identity: CallTargetIdentity::RepositoryFunction,
+        callee_binding_scope: Some(collector.current_lexical_scope_id()),
+        static_arg: new.arguments.first().and_then(static_path_argument),
+    });
+    true
+}
+
 fn visit_anonymous_subclass_expression<'a>(
     collector: &mut ImportCollector,
     class: &Class<'a>,
@@ -96,6 +123,7 @@ fn visit_anonymous_subclass_expression<'a>(
     let name = format!("<class@{}>", class.span.start);
     let scope = collector.callable_scope_name(&name);
     let class_id = CallableId(class.span.start);
+    collector.record_callable_binding_id(&name, class_id);
     collector.callable_scope_ids.insert((class_id, scope.clone()));
     let decorated_members = record_class_member_calls(collector, Some(&scope), class_id, class);
     record_class_base_construction_inner(collector, &scope, class_id, class, false);

@@ -93,8 +93,8 @@ fn mixed_language_receivers_check_json_snapshot() {
     queue_lines.sort_unstable();
     assert_eq!(
         queue_lines,
-        vec![6, 20, 28, 42, 49, 56, 77, 84, 91, 98, 105, 112],
-        "expected JS-overridden, exported-JS, and protected receivers only"
+        vec![6, 20, 28, 42, 49, 56, 77, 84, 91, 98, 105, 112, 126],
+        "expected JS-overridden, exported-JS, delegated-getter, and protected receivers only"
     );
     let mut finding_lines: Vec<_> = reports["forbidden_finding"]["report"]["rules"]
         .as_array()
@@ -104,7 +104,10 @@ fn mixed_language_receivers_check_json_snapshot() {
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     finding_lines.sort_unstable();
-    assert_eq!(finding_lines, queue_lines);
+    assert_eq!(
+        finding_lines,
+        vec![6, 20, 28, 42, 49, 56, 77, 84, 91, 98, 105, 112, 126, 140]
+    );
     let mut transitive: Vec<_> = reports["forbidden_transitive"]["report"]["rules"]
         .as_array()
         .unwrap()
@@ -121,14 +124,16 @@ fn mixed_language_receivers_check_json_snapshot() {
         transitive,
         vec![
             ("src/js-cjs.cjs".to_owned(), 7),
-            ("src/js-sub.mjs".to_owned(), 21),
-            ("src/js-sub.mjs".to_owned(), 29),
-            ("src/js-sub.mjs".to_owned(), 48),
-            ("src/js-sub.mjs".to_owned(), 56),
-            ("src/js-sub.mjs".to_owned(), 83),
-            ("src/js-sub.mjs".to_owned(), 95),
-            ("src/js-sub.mjs".to_owned(), 103),
-            ("src/js-sub.mjs".to_owned(), 123),
+            ("src/js-sub.mjs".to_owned(), 25),
+            ("src/js-sub.mjs".to_owned(), 33),
+            ("src/js-sub.mjs".to_owned(), 52),
+            ("src/js-sub.mjs".to_owned(), 60),
+            ("src/js-sub.mjs".to_owned(), 87),
+            ("src/js-sub.mjs".to_owned(), 99),
+            ("src/js-sub.mjs".to_owned(), 107),
+            ("src/js-sub.mjs".to_owned(), 127),
+            ("src/js-sub.mjs".to_owned(), 144),
+            ("src/js-sub.mjs".to_owned(), 158),
             ("src/ts-sub.ts".to_owned(), 9),
         ]
     );
@@ -160,6 +165,8 @@ fn forbidden_calls_super_class_aliases_check_json_snapshot() {
     assert_eq!(
         hits,
         vec![
+            ("src/inline-subclass.mjs".to_owned(), 5),
+            ("src/inline-subclass.mjs".to_owned(), 19),
             ("src/same-name.ts".to_owned(), 1),
             ("src/single-hop.ts".to_owned(), 1),
             ("src/static-alias.ts".to_owned(), 1),

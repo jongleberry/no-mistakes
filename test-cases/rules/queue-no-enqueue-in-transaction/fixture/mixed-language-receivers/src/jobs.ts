@@ -112,3 +112,31 @@ export abstract class NsOutbox {
     return withTx(async () => this.items().push('receipt'))
   }
 }
+
+export abstract class BlockedFieldRunOutbox {
+  private items() { return ['first'] }
+  run() {
+    return withTx(async () => this.items().push('receipt'))
+  }
+}
+
+export abstract class DelegatedGetterOutbox {
+  private items() { return ['first'] }
+  get value() {
+    return withTx(async () => this.items().push('receipt'))
+  }
+}
+
+export abstract class DirectCtorFieldOutbox {
+  private items() { return ['first'] }
+  constructor() {
+    this.items()
+  }
+}
+
+export abstract class DirectCtorMethodOutbox {
+  private items() { return ['first'] }
+  constructor() {
+    this.items()
+  }
+}

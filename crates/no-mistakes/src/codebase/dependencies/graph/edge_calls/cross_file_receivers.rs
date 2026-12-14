@@ -5,10 +5,20 @@ struct CrossFileOverrideCollect<'a> {
     base_file: &'a std::path::Path,
     member: &'a str,
     is_private: bool,
+    direct_base_constructor: bool,
     source_node: NodeId,
     interner: &'a PathInterner,
     known: Vec<ResolvedCallCandidate>,
     has_unknown: bool,
+}
+
+struct ReceiverSiteSeed<'a> {
+    owner_id: CallableId,
+    caller: String,
+    member: &'a str,
+    is_private: bool,
+    direct_base_constructor: bool,
+    entry_access: (bool, bool),
 }
 
 fn project_cross_file_receivers(
@@ -76,23 +86,21 @@ fn extend_site_with_cross_file_overrides(
     indexes: &CallableResolutionIndexes,
     edges: &mut Vec<Edge>,
 ) {
-    let Some((owner_id, caller, member, is_private)) =
-        cross_file_receiver_site(site, subclasses, facts, indexes)
-    else {
+    let Some(seed) = cross_file_receiver_site(site, subclasses, facts, indexes) else {
         return;
     };
     let mut collect = CrossFileOverrideCollect {
         base_file: &site.file,
-        member,
-        is_private,
+        member: seed.member,
+        is_private: seed.is_private,
+        direct_base_constructor: seed.direct_base_constructor,
         source_node: site.source_node(&edge_inputs.interner),
         interner: &edge_inputs.interner,
         known: Vec::new(),
         has_unknown: false,
     };
     walk_cross_file_descendants(
-        owner_id,
-        caller,
+        &seed,
         subclasses,
         facts,
         indexes,
@@ -109,7 +117,7 @@ fn cross_file_receiver_site<'a>(
     subclasses: &SubclassMap,
     facts: &dyn TsFactLookup,
     indexes: &CallableResolutionIndexes,
-) -> Option<(CallableId, String, &'a str, bool)> {
+) -> Option<ReceiverSiteSeed<'a>> {
     if site.invocation != InvocationKind::Call {
         return None;
     }
@@ -138,8 +146,42 @@ fn cross_file_receiver_site<'a>(
     if !subclasses.contains_key(&(site.file.clone(), owner.class_id)) {
         return None;
     }
-    let is_private = base_index.private_instance_method(owner, member);
-    Some((owner.class_id, caller.to_owned(), member, is_private))
+    let direct_base_constructor = caller == "constructor"
+        && site
+            .caller
+            .as_deref()
+            .and_then(|scope| scope.strip_prefix(&owner.scope))
+            == Some("/constructor");
+    let entry_access = facts
+        .get_ts_facts(&site.file)
+        .map_or((false, false), |file| {
+            accessor_kinds(file, owner.class_id, caller)
+        });
+    Some(ReceiverSiteSeed {
+        owner_id: owner.class_id,
+        caller: caller.to_owned(),
+        member,
+        is_private: base_index.private_instance_method(owner, member),
+        direct_base_constructor,
+        entry_access,
+    })
+}
+
+fn accessor_kinds(file: &TsFileFacts, class_id: CallableId, member: &str) -> (bool, bool) {
+    let dispatch = &file.receiver_dispatch;
+    let getter = dispatch
+        .getters
+        .get(&class_id)
+        .is_some_and(|names| names.contains(member));
+    let setter = dispatch
+        .setters
+        .get(&class_id)
+        .is_some_and(|names| names.contains(member));
+    (getter, setter)
+}
+
+fn is_javascript_file(path: &std::path::Path) -> bool {
+    oxc_span::SourceType::from_path(path).is_ok_and(|source| source.is_javascript())
 }
 
 include!("cross_file_receivers/overrides.rs");

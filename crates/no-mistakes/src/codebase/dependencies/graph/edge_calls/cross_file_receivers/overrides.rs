@@ -1,16 +1,20 @@
 fn walk_cross_file_descendants(
-    owner_id: CallableId,
-    caller: String,
+    seed: &ReceiverSiteSeed<'_>,
     subclasses: &SubclassMap,
     facts: &dyn TsFactLookup,
     indexes: &CallableResolutionIndexes,
     collect: &mut CrossFileOverrideCollect<'_>,
     edges: &mut Vec<Edge>,
 ) {
-    let mut pending = vec![(collect.base_file.to_path_buf(), owner_id, caller)];
+    let mut pending = vec![(
+        collect.base_file.to_path_buf(),
+        seed.owner_id,
+        seed.caller.clone(),
+        seed.entry_access,
+    )];
     let mut visited = fx_set();
-    while let Some((cur_file, cur_id, entry)) = pending.pop() {
-        if !visited.insert((cur_file.clone(), cur_id, entry.clone())) {
+    while let Some((cur_file, cur_id, entry, access)) = pending.pop() {
+        if !visited.insert((cur_file.clone(), cur_id, entry.clone(), access)) {
             continue;
         }
         let Some(children) = subclasses.get(&(cur_file, cur_id)) else {
@@ -28,12 +32,13 @@ fn walk_cross_file_descendants(
                 *child_id,
                 child_scope,
                 &entry,
+                access,
             );
             if next_entries.is_empty() {
                 continue;
             }
-            for next in next_entries {
-                pending.push((child_file.clone(), *child_id, next));
+            for (next, next_access) in next_entries {
+                pending.push((child_file.clone(), *child_id, next, next_access));
             }
             let applies = if collect.is_private {
                 is_javascript_file(child_file)
@@ -60,21 +65,38 @@ fn cross_file_next_entries(
     child_id: CallableId,
     child_scope: &str,
     entry: &str,
-) -> Vec<String> {
+    entry_access: (bool, bool),
+) -> Vec<(String, (bool, bool))> {
     let mut next = Vec::new();
+    let has_field = |name: &str| {
+        child_index
+            .initialized_fields
+            .get(&child_id)
+            .is_some_and(|names| names.contains(name))
+    };
     if entry == "constructor"
-        || (!child_index.has_class_instance_accessor(child_id, child_scope, entry)
-            && child_index
-                .class_instance_member_id(child_id, child_scope, entry)
-                .is_none())
+        || (!has_field(entry)
+            && !child_index.has_class_instance_accessor(child_id, child_scope, entry)
+            && child_index.class_instance_member_id(child_id, child_scope, entry).is_none())
     {
-        next.push(entry.to_owned());
+        next.push((entry.to_owned(), entry_access));
     }
     let prefix = format!("{child_scope}/");
-    for call in &child_facts.function_calls {
-        if call.invocation != InvocationKind::Call
-            || call.callee.strip_prefix("super.") != Some(entry)
-        {
+    let calls = child_facts.function_calls.iter().map(|call| (call, None));
+    let super_reads = child_facts
+        .receiver_dispatch
+        .super_access
+        .iter()
+        .map(|(&index, &access)| (&child_facts.symbol_references[index], Some(access)));
+    for (call, super_access) in calls.chain(super_reads) {
+        if call.callee.strip_prefix("super.") != Some(entry) {
+            continue;
+        }
+        let matches = match super_access {
+            None => call.invocation == InvocationKind::Call,
+            Some((read, write)) => (read && entry_access.0) || (write && entry_access.1),
+        };
+        if !matches {
             continue;
         }
         if let Some((class, is_static, _)) =
@@ -93,12 +115,11 @@ fn cross_file_next_entries(
             continue;
         };
         let is_instance = delegate == "constructor"
-            || child_index
-                .class_instance_member_id(child_id, child_scope, delegate)
-                .is_some()
+            || has_field(delegate)
+            || child_index.class_instance_member_id(child_id, child_scope, delegate).is_some()
             || child_index.has_class_instance_accessor(child_id, child_scope, delegate);
-        if is_instance && !next.iter().any(|name| name == delegate) {
-            next.push(delegate.to_owned());
+        if is_instance && !next.iter().any(|(name, _)| name == delegate) {
+            next.push((delegate.to_owned(), accessor_kinds(child_facts, child_id, delegate)));
         }
     }
     next
@@ -141,12 +162,12 @@ fn record_child_member_override(
             .class_binding_by_id(child_id)
             .and_then(|class| class.receiver.as_deref())
             .is_some_and(|receiver| receiver.exported);
-    if child_index
-        .initialized_fields
-        .get(&child_id)
-        .is_some_and(|names| names.contains(member))
-        || (collect.is_private && exported)
-    {
+    let field_override = !collect.direct_base_constructor
+        && child_index
+            .initialized_fields
+            .get(&child_id)
+            .is_some_and(|names| names.contains(member));
+    if field_override || (collect.is_private && exported) {
         collect.has_unknown = true;
     }
 }
@@ -175,8 +196,4 @@ fn merge_receiver_alternatives(
     site.target = ResolvedCallTarget::Alternatives(
         ResolvedCallAlternatives::new(known, combined_unknown).into(),
     );
-}
-
-fn is_javascript_file(path: &std::path::Path) -> bool {
-    oxc_span::SourceType::from_path(path).is_ok_and(|source| source.is_javascript())
 }

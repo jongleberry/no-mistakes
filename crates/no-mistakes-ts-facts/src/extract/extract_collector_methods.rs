@@ -122,7 +122,7 @@ fn visit_new_expression_with_imports(collector: &mut ImportCollector, new: &NewE
                 );
             }
         }
-    } else {
+    } else if !record_inline_anonymous_subclass_new(collector, new) {
         collector.record_unknown_call(
             import_line_at(&collector.line_starts, new.span.start as usize),
             new.span.start,

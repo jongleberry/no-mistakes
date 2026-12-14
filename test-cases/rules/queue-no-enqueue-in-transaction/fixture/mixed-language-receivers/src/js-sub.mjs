@@ -4,8 +4,12 @@ import * as Jobs from './jobs'
 import {
   AliasedOutbox,
   AnonJsOutbox,
+  BlockedFieldRunOutbox,
   BlockedRunOutbox,
   CleanJsOutbox,
+  DelegatedGetterOutbox,
+  DirectCtorFieldOutbox,
+  DirectCtorMethodOutbox,
   FieldJsOutbox,
   GetterJsOutbox,
   NativeOutbox,
@@ -124,3 +128,39 @@ new (class extends AnonJsOutbox {
     return ['anon']
   }
 })().run()
+
+class JsBlockedFieldRunSub extends BlockedFieldRunOutbox {
+  items() {
+    enqueue('receipt')
+    setTimeout(() => {}, 14)
+    return ['blocked-field']
+  }
+  run = () => Promise.resolve(0)
+}
+
+class JsDelegatedGetterSub extends DelegatedGetterOutbox {
+  items() {
+    enqueue('receipt')
+    setTimeout(() => {}, 15)
+    return ['delegated-getter']
+  }
+  get value() {
+    return super.value
+  }
+}
+
+class JsDirectCtorFieldSub extends DirectCtorFieldOutbox {
+  items = () => ['ctor-field']
+}
+
+class JsDirectCtorMethodSub extends DirectCtorMethodOutbox {
+  items() {
+    setTimeout(() => {}, 16)
+    return ['ctor-method']
+  }
+}
+
+new JsBlockedFieldRunSub().run()
+void new JsDelegatedGetterSub().value
+new JsDirectCtorFieldSub()
+new JsDirectCtorMethodSub()

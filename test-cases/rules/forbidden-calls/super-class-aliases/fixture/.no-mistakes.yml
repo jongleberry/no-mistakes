@@ -11,5 +11,8 @@ rules:
         - function: { file: src/two-hop.ts, symbol: boot }
         - function: { file: src/static-alias.ts, symbol: boot }
         - function: { file: src/non-class-shadow.mjs, symbol: boot }
+        - function: { file: src/inline-subclass.mjs, symbol: bootConstructed }
+        - function: { file: src/inline-subclass.mjs, symbol: bootCreatedOnly }
+        - function: { file: src/inline-subclass.mjs, symbol: bootCtor }
       targets:
         - global: setTimeout

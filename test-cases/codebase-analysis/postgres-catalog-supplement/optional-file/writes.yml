@@ -1,0 +1,17 @@
+postgresCatalog:
+  sqlInclude: [writes.sql]
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      executorNames: []
+      include: [update.sql]
+      sqlInclude: [writes.sql]
+      schemaCatalogPath: absent.json
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [update.sql]
+      bannedShapes: [literal-limit]
+      schemaCatalogPath: absent.json

@@ -47,6 +47,8 @@ and rules out a later application schema.
 A missing saved supplement leaves matching migration files available.
 The check warns once per missing path and uses the same evidence as a run
 without that file configured. Database-only checks still report their skips.
+Rules that read SQL directly keep that behavior, including generated
+column writes and SQL shape checks that need no catalog facts.
 A catalog-only rule has no migration evidence to fall back on. An invalid
 file follows the rule's existing format checks.
 

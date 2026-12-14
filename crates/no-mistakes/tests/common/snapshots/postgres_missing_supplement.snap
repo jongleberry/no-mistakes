@@ -196,5 +196,85 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "unmatched": {
     "exitCode": 2,
     "stderr": "error: failed to read schemaCatalogPath absent.json: <io-error>\n"
+  },
+  "writes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 1,
+          "message": "update.sql:1: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE measures SET doubled = 4;",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 2,
+          "message": "update.sql:2: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO measures (id, doubled) VALUES (1, 2);",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "line": 3,
+          "message": "update.sql:3: LIMIT 7 is a literal batch size that cannot be tuned without a deploy; bind it (LIMIT $1) or list 7 in shapeOptions.literalLimit.allowedValues",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM measures LIMIT 7;",
+          "target": "literal-limit"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "writes-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 1,
+          "message": "update.sql:1: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE measures SET doubled = 4;",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 2,
+          "message": "update.sql:2: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO measures (id, doubled) VALUES (1, 2);",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "line": 3,
+          "message": "update.sql:3: LIMIT 7 is a literal batch size that cannot be tuned without a deploy; bind it (LIMIT $1) or list 7 in shapeOptions.literalLimit.allowedValues",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM measures LIMIT 7;",
+          "target": "literal-limit"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

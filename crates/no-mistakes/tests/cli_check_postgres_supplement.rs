@@ -427,6 +427,8 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         "project-static",
         "mixed",
         "mixed-static",
+        "writes",
+        "writes-static",
         "old",
         "invalid",
         "unmatched",
@@ -443,6 +445,7 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         ("missing", "static"),
         ("project", "project-static"),
         ("mixed", "mixed-static"),
+        ("writes", "writes-static"),
     ] {
         assert_eq!(reports[name]["exitCode"], 1, "{name}");
         assert_eq!(
@@ -458,6 +461,20 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
             1
         );
     }
+    assert_eq!(
+        reports["writes"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+    assert_eq!(
+        reports["writes"]["report"]["warnings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
     assert_eq!(reports["bounded"]["exitCode"], 0);
     for name in ["old", "invalid", "unmatched"] {
         assert_eq!(reports[name]["exitCode"], 2, "{name}");

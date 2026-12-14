@@ -18,6 +18,10 @@ generated-column message.
 Catalogs use the final CREATE/ALTER/DROP table state in migration-file and
 statement order, including statically recovered routine DDL. Dropping and
 recreating a table replaces its generated status and positional column order.
+When a saved catalog is missing and migration files matched, the rule
+still checks writes using its SQL history. An unknown index on another
+table does not hide a proven generated column.
+
 When a catalog shows a generated column added back by a guarded migration, the
 rule also checks named writes before the earlier drop. The final catalog can
 identify the column while leaving its earlier generated status uncertain.

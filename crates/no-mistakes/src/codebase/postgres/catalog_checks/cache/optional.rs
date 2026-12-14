@@ -14,9 +14,9 @@ impl Projections {
         scope: &mut Scope,
         input: &CatalogCheckInputs<'_>,
         reports: &mut Reports,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         if scope.path.is_empty() || input.request.connection_env.is_some() {
-            return Ok(());
+            return Ok(false);
         }
         let relative = normalize_schema_catalog_path(&scope.path)?;
         let path = RepoPath::resolve_native_path(input.root, &relative);
@@ -30,7 +30,8 @@ impl Projections {
         {
             reports.missing_supplement(&RepoPath::slash_os_display(&relative));
             scope.path.clear();
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
     }
 }

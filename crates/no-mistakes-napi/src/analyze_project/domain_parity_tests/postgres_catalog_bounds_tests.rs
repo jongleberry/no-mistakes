@@ -88,7 +88,12 @@ fn prepared_postgres_missing_supplement_matches_standalone() {
         "postgres-catalog-supplement",
         "optional-file",
     ]);
-    for (config, expected) in [("bounded.yml", 0), ("missing.yml", 1), ("mixed.yml", 2)] {
+    for (config, expected) in [
+        ("bounded.yml", 0),
+        ("missing.yml", 1),
+        ("mixed.yml", 2),
+        ("writes.yml", 3),
+    ] {
         let standalone = parse_json(
             crate::check_json_impl(crate::options::test_json_arg(
                 json!({"root": root, "config": config}),

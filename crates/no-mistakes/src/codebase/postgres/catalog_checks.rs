@@ -79,7 +79,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     let mut changed = false;
     let mut unresolved = BTreeSet::new();
     for (index, rule) in applications(config) {
-        let options: RuleInput = rule.try_rule_options()?;
+        let mut options: RuleInput = rule.try_rule_options()?;
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
         let migrations = scope::migration_scope(config, rule, &options);
         if !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty())
@@ -102,8 +102,17 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         else {
             continue;
         };
-        projections.omit_missing_supplement(&mut scope, &input, &mut reports)?;
         changed = true;
+        if projections.omit_missing_supplement(&mut scope, &input, &mut reports)? {
+            options.schema_catalog_path.clear();
+            unbind_catalog(&mut effective.rules[index]);
+            // SQL-only scanners can use their own migration history even
+            // when a shared catalog projection has incomplete coverage.
+            if !options.uses_catalog(&rule.rule, false, true) {
+                reports.warn_without_catalog(rule, spec.warning_without_catalog);
+                continue;
+            }
+        }
         if live.is_none() && scope.path.is_empty() && spec.requires_database {
             effective.rules[index].enabled = false;
             reports.skipped(&rule.rule);

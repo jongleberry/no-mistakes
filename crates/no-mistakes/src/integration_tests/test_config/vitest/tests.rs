@@ -334,4 +334,12 @@ fn vitest_factory_initializer_flags_implicit_coercion_and_keeps_primitive_contro
     let (_, outer_shadow_unresolved) =
         parse_with_unresolved(&root, "vitest-outer-process-shadow.config.ts");
     assert_eq!(outer_shadow_unresolved.len(), 1);
+
+    let (_, nested_caller_unresolved) =
+        parse_with_unresolved(&root, "vitest-nested-caller-local-getter.config.ts");
+    assert_eq!(nested_caller_unresolved.len(), 1);
+
+    let (_, nested_local_closure_unresolved) =
+        parse_with_unresolved(&root, "vitest-nested-local-closure-shadow.config.ts");
+    assert_eq!(nested_local_closure_unresolved.len(), 1);
 }

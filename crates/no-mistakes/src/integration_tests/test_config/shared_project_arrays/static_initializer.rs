@@ -33,6 +33,9 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
         match statement {
             Statement::ReturnStatement(_) => return false,
             Statement::VariableDeclaration(declaration) => {
+                if ctx.module_bindings.is_some() {
+                    return true;
+                }
                 for binding in &declaration.declarations {
                     let BindingPattern::BindingIdentifier(id) = &binding.id else {
                         return true;

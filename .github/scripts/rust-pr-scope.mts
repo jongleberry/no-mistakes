@@ -61,16 +61,30 @@ export function validationScope(changes) {
   return { source, contracts };
 }
 
+function selectScope(changes) {
+  const full = { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
+  if (!changes) return { selection: full };
+  const selection = selectRustCrates(changes, { triggersRust });
+  // A nonempty diff without a crate set already failed graph loading. Never retry it.
+  if (process.env.PR_VALIDATION !== "true" || (changes.length && !selection.selectedCrates)) {
+    return { selection };
+  }
+  try {
+    return { selection, validation: validationScope(changes) };
+  } catch (error) {
+    console.error(`Could not resolve Rust path owners; selecting all crates: ${error.message}`);
+    return { selection: full };
+  }
+}
+
 if (import.meta.main) {
   const all = process.argv.includes("--all");
   const changes = all ? null : readChangedFiles();
-  const selection = all
-    ? { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) }
-    : selectRustCrates(changes, { triggersRust });
+  const { selection, validation } = selectScope(changes);
   if (internalRustOnly(changes, selection)) process.stdout.write("internal-rust=true\n");
   if (!all && !shadowRequired(changes)) process.stdout.write("shadow=false\n");
-  if (!all && process.env.PR_VALIDATION === "true") {
-    const { source, contracts } = validationScope(changes);
+  if (validation) {
+    const { source, contracts } = validation;
     process.stdout.write(`rust-source=${source}\ndocs-contracts=${contracts}\n`);
   }
   const native = all ? true : nativeRequired(changes);

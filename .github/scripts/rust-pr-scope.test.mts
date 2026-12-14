@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
@@ -343,9 +344,9 @@ test("docs contracts replace coverage only for Rust-visible docs on PRs", () => 
   }
   assert.deepEqual(scope(), { source: true, contracts: false });
   const jobs = parse(workflow).jobs;
-  assert.match(
+  assert.equal(
     jobs.changes.steps.find((step) => step.id === "rust-paths").env.PR_VALIDATION,
-    /pull_request/,
+    "${{ github.event_name == 'pull_request' }}",
   );
   assert.match(job("docs-tests"), /--test suite_contracts -E 'test\(\/\^docs_\/\)'/);
   const results = {
@@ -356,6 +357,44 @@ test("docs contracts replace coverage only for Rust-visible docs on PRs", () => 
   assert.equal(gate("tests-gate", results, "false").status, 0);
   results["docs-tests"].result = "skipped";
   assert.equal(gate("tests-gate", results, "false").status, 1);
+});
+
+function assertFullRustScope(input, searchPath, warning) {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "rust-pr-scope.mts")],
+    {
+      input,
+      env: { ...process.env, PR_VALIDATION: "true", PATH: searchPath },
+      encoding: "utf8",
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, warning);
+  assert.match(result.stdout, /^rust=true\nrust-coverage-packages=null$/m);
+  assert.doesNotMatch(
+    result.stdout,
+    /^(rust-source|docs-contracts|internal-rust)=|^rust-.*=false$/m,
+  );
+}
+
+test("PR docs keep full Rust validation when the workspace graph is unavailable", () => {
+  assertFullRustScope("M\0docs/rules/test-no-duplicate-bodies.md\0", "", /selecting all crates/);
+});
+
+test("PR docs keep full Rust validation if only the later owner lookup fails", (t) => {
+  const bin = mkdtempSync(path.join(tmpdir(), "scope-python-only-"));
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
+  const python = execFileSync("python3", ["-c", "import sys; print(sys.executable)"], {
+    encoding: "utf8",
+  });
+  symlinkSync(python.trim(), path.join(bin, "python3"));
+  // Cargo.toml selects all crates without ast-grep. The docs lookup still needs it.
+  assertFullRustScope(
+    "M\0docs/graph-edges.md\0M\0Cargo.toml\0",
+    bin,
+    /Could not resolve Rust path owners; selecting all crates/,
+  );
 });
 
 test("only PR scope emits the docs contract override", () => {

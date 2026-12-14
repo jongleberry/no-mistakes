@@ -191,8 +191,8 @@ fn apply_event<'a>(
             .and_then(|key| replay::drop_table(&mut tables.relations, &key, *on_commit_only))
             {
                 tables.retire_unresolved_add(&key, None);
-            } else if !*on_commit_only && relation_suffix_key(relation_key) != relation_key {
-                tables.retire_unresolved_add(relation_key, None);
+            } else if !*on_commit_only {
+                tables.unresolved_drop(relation_key, scope);
             }
         }
     }

@@ -113,6 +113,12 @@ pub(crate) fn creation_namespace<'a>(
             let known = file.schema_events.iter().any(|prior| {
                 prior.source_order.as_slice() < event.source_order()
                     && matches!(&prior.kind, SqlSchemaEventKind::CreateSchema { name, conditional: false } if name == first)
+                    && !file.statement_kinds.iter().any(|statement| {
+                        // These facts carry lines but no schema identity. A same-line
+                        // change can invalidate the proof too.
+                        matches!(statement.kind.as_str(), "DROP SCHEMA" | "ALTER SCHEMA")
+                            && (prior.execution_position().0..=event.execution_position().0).contains(&statement.line)
+                    })
             });
             if known {
                 return Cow::Owned(SqlCreationNamespace::Single(first.clone()));

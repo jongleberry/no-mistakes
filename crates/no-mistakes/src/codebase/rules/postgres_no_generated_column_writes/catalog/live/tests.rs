@@ -344,6 +344,13 @@ fn generated_column_replay_does_not_infer_missing_peers_from_an_earlier_path() {
     assert!(live["public.guarded_peer"].creation_uncertain);
     assert!(live["app.reset_peer"].columns[1].generated);
     assert!(live["verified.first_peer"].columns[1].generated);
+    for key in ["public.dropped_path", "public.renamed_path"] {
+        assert!(live[key].columns.iter().any(|col| col.name == "g" && col.generated), "{key}");
+    }
+    for key in ["public.maybe_dropped", "app.maybe_dropped"] {
+        assert!(live[key].creation_uncertain);
+        assert!(live[key].columns.is_empty());
+    }
     assert!(!live.contains_key("public.first_peer"));
     assert!(!live["public.role_peer"].columns[1].generated);
     assert!(live.unresolved_adds.iter().any(|add| add.bare == "role_peer" && add.generated));

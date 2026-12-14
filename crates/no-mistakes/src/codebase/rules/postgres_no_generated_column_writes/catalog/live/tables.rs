@@ -95,6 +95,28 @@ impl LiveTables<'_> {
         }
     }
 
+    pub(super) fn unresolved_drop(&mut self, key: &str, scope: Option<&SqlCreationNamespace>) {
+        if relation_suffix_key(key) != key {
+            self.retire_unresolved_add(key, None);
+            return;
+        }
+        if matches!(scope, Some(SqlCreationNamespace::Ordered(_))) {
+            // An ordered lookup already checked every candidate.
+            return;
+        }
+        for (name, table) in &mut self.relations {
+            if !name.starts_with("pg_temp.") && relation_suffix_key(name) == key {
+                // A guarded recreation may keep this table or replace it entirely.
+                table.columns.clear();
+                table.creation_uncertain = true;
+                table.complete = false;
+                table.ordered = false;
+                table.catalog_order = None;
+                table.unreplayed_drops.clear();
+            }
+        }
+    }
+
     pub(super) fn retire_unresolved_add(&mut self, resolved_key: &str, column: Option<&str>) {
         let bare = relation_suffix_key(resolved_key);
         if bare == resolved_key || resolved_key.starts_with("pg_temp.") {

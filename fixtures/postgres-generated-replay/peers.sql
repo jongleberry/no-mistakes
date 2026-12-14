@@ -35,3 +35,24 @@ CREATE TABLE first_peer (id text PRIMARY KEY);
 ALTER TABLE IF EXISTS verified.first_peer ADD COLUMN g text GENERATED ALWAYS AS (lower(id)) STORED;
 ALTER TABLE IF EXISTS public.first_peer ADD COLUMN stray text;
 SELECT id FROM verified.first_peer WHERE g = 'x';
+
+CREATE SCHEMA scratch;
+DROP SCHEMA scratch;
+SET search_path TO scratch, public;
+CREATE TABLE dropped_path (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+ALTER TABLE public.dropped_path ADD COLUMN note text;
+UPDATE public.dropped_path SET g = 7;
+
+CREATE SCHEMA former;
+ALTER SCHEMA former RENAME TO renamed;
+SET search_path TO former, public;
+CREATE TABLE renamed_path (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+ALTER TABLE public.renamed_path ADD COLUMN note text;
+UPDATE public.renamed_path SET g = 7;
+
+RESET search_path;
+CREATE TABLE public.maybe_dropped (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE app.maybe_dropped (id int);
+DROP TABLE maybe_dropped;
+CREATE TABLE IF NOT EXISTS public.maybe_dropped (g int);
+UPDATE public.maybe_dropped SET g = 7;

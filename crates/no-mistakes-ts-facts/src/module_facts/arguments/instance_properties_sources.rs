@@ -120,7 +120,7 @@ impl<'a> Projector<'a, '_> {
             DelayFlag::Absent => return Some(InstancePropertyValue::AbsentOrNonFinite),
             DelayFlag::NonNumeric => return Some(InstancePropertyValue::Invalid),
             DelayFlag::Incomplete => return None,
-            DelayFlag::Other => {}
+            DelayFlag::Other | DelayFlag::NeedsNumber => {}
         }
         match self.value(expr, 0) {
             ArgumentValue::Scalar(Value::Number(num))

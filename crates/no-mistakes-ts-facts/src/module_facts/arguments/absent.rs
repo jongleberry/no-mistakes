@@ -8,6 +8,7 @@ pub(super) enum DelayFlag {
     Absent,
     NonNumeric,
     Incomplete,
+    NeedsNumber,
     Other,
 }
 
@@ -16,6 +17,7 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         arguments: &'a [Argument<'a>],
         spread_from: Option<usize>,
+        values: &[ArgumentValue],
     ) -> (DelaySlots, DelaySlots, DelaySlots) {
         let mut absent = Vec::new();
         let mut non_numeric = Vec::new();
@@ -25,7 +27,16 @@ impl<'a> Projector<'a, '_> {
             let Some(expr) = argument.as_expression() else {
                 continue;
             };
-            let mut record = |key, flag| match flag {
+            let mut record = |key: Option<String>, flag| match flag {
+                DelayFlag::NeedsNumber => {
+                    let value = match (&values[index], key.as_ref()) {
+                        (ArgumentValue::Object(map), Some(key)) => map.get(key),
+                        (value, _) => Some(value),
+                    };
+                    if matches!(value, Some(ArgumentValue::Unknown)) {
+                        incomplete.push((index, key));
+                    }
+                }
                 DelayFlag::Absent => absent.push((index, key)),
                 DelayFlag::NonNumeric => non_numeric.push((index, key)),
                 DelayFlag::Incomplete => incomplete.push((index, key)),
@@ -33,7 +44,7 @@ impl<'a> Projector<'a, '_> {
             };
             let flag = self.delay_flag(expr, 0);
             record(None, flag);
-            if flag != DelayFlag::NonNumeric {
+            if !matches!(values[index], ArgumentValue::Object(_)) {
                 continue;
             }
             if let Some(states) = self
@@ -74,6 +85,7 @@ impl<'a> Projector<'a, '_> {
             return DelayFlag::Incomplete;
         }
         match expr.get_inner_expression() {
+            Expression::NumericLiteral(_) => DelayFlag::NeedsNumber,
             Expression::ArrayExpression(_)
             | Expression::ObjectExpression(_)
             | Expression::ArrowFunctionExpression(_)
@@ -90,6 +102,14 @@ impl<'a> Projector<'a, '_> {
                 UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus
                     if matches!(
                         unary.argument.get_inner_expression(),
+                        Expression::NumericLiteral(_)
+                    ) =>
+                {
+                    DelayFlag::NeedsNumber
+                }
+                UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus
+                    if matches!(
+                        unary.argument.get_inner_expression(),
                         Expression::Identifier(id) if self.is_unshadowed_ident(id, &["Infinity", "NaN"])
                     ) =>
                 {
@@ -103,7 +123,6 @@ impl<'a> Projector<'a, '_> {
                 }
                 match self.immutable_const_init(id) {
                     Some(init) => self.delay_flag(init, depth + 1),
-                    None if self.remaining == 0 => DelayFlag::Incomplete,
                     None => DelayFlag::Other,
                 }
             }

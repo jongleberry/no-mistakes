@@ -104,6 +104,7 @@ impl MdxExpressionScanner {
             (b'/', Some(b'/')) => return ByteAction::Break,
             (b'/', Some(b'*')) => {
                 self.literal = Literal::BlockComment;
+                self.esm_line_complete = false;
                 return ByteAction::Advance(1);
             }
             (b'/', _) if self.can_start_regex => {

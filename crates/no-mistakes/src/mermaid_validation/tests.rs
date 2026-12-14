@@ -161,7 +161,7 @@ fn reports_final_diagram_after_indented_mdx_module_and_expression_templates() {
     for (fixture_name, expected_line) in [
         ("mdx-esm-indented-template.mdx", 37),
         ("mdx-esm-indented-siblings.mdx", 40),
-        ("mdx-esm-indented-glob.mdx", 24),
+        ("mdx-esm-indented-glob.mdx", 28),
     ] {
         let content = fixture(fixture_name);
         for file in [Some(fixture_name), None] {

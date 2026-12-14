@@ -31,7 +31,7 @@ impl MdxExpressionScanner {
     }
 
     pub(super) fn resolve_deferred_esm(&mut self, line: &[u8]) {
-        if !self.esm_line_complete {
+        if !self.esm_line_complete || !matches!(self.literal, super::Literal::None) {
             return;
         }
         if self.last_js_code_byte == Some(b';')

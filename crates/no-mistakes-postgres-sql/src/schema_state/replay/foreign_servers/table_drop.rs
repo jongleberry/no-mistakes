@@ -49,19 +49,35 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
             .filter_map(|key| state.relations[key].rename_peer().cloned())
             .collect();
         possible.extend(peers);
-        for target in &possible {
-            dependencies::invalidate_referencing_constraints(
-                state,
-                Some(target.clone()),
-                reason,
-                provenance,
-            );
-        }
         let possible_set: BTreeSet<_> = possible.iter().cloned().collect();
+        invalidate_referencing_foreign_keys(state, &possible_set, reason, provenance);
         dependencies::invalidate_possible_relation_dependencies(state, &possible_set, provenance);
         auxiliary::invalidate_possible_relation_removals(
             state, &possible, true, reason, provenance,
         );
+    }
+}
+
+fn invalidate_referencing_foreign_keys(
+    state: &mut SchemaState,
+    targets: &BTreeSet<(String, String)>,
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    let affected: Vec<_> = state
+        .relations
+        .iter()
+        .filter(|(_, rel)| {
+            rel.foreign_keys.values().any(|fk| {
+                targets.iter().any(|(schema, table)| {
+                    fk.referenced_schema == *schema && fk.referenced_table == *table
+                })
+            })
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+    for key in affected {
+        resolve::mark_non_primary_constraint_gap(state, key, reason, provenance);
     }
 }
 
@@ -71,7 +87,12 @@ fn mark_possible_unknown_cascade(
     if_exists: bool,
     provenance: &SchemaProvenance,
 ) {
+    let excluded_fresh_schema = table
+        .schema
+        .as_deref()
+        .is_some_and(|schema| state.fresh_schema_excludes_type(schema, &table.name));
     let target_may_exist = (state.has_relation_opacity()
+        && !excluded_fresh_schema
         && !apply_table::is_proven_absent(state, table))
         || resolve::may_drop_commented_table(state, table);
     if !if_exists || target_may_exist {

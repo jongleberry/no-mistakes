@@ -238,7 +238,7 @@ fn possibly_rolled_back_cascade_drop_invalidates_referencing_fk_while_retaining_
     let c = state
         .relation("public", "c")
         .expect("c must remain present");
-    assert!(!c.coverage.constraints.is_proven());
+    assert!(c.coverage.primary_key_proven());
     assert!(!c.coverage.non_primary_constraints_proven());
     assert_eq!(c.foreign_keys.len(), 1);
     assert!(c.coverage.columns.is_proven());
@@ -260,4 +260,11 @@ fn possibly_rolled_back_cascade_drop_invalidates_referencing_fk_while_retaining_
         .expect("c_ext must remain present");
     assert!(!c_ext.coverage.constraints.is_proven());
     assert_eq!(c_ext.foreign_keys.len(), 1);
+
+    let noop_state = replay("do_txn_possible_cascade_drop_fresh_schema_noop.sql");
+    let accounts = noop_state
+        .relation("public", "accounts")
+        .expect("accounts must remain present");
+    assert!(accounts.coverage.columns.is_proven());
+    assert!(accounts.coverage.constraints.is_proven());
 }

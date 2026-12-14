@@ -40,6 +40,26 @@ pub(in crate::schema_state::replay) fn mark_resolved_gap(
     record_gap(state, key, categories, reason, provenance, false);
 }
 
+pub(in crate::schema_state::replay) fn mark_non_primary_constraint_gap(
+    state: &mut SchemaState,
+    key: (String, String),
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    let relation = state.relations.get_mut(&key).expect("resolved DDL target");
+    relation
+        .coverage
+        .mark_non_primary_constraint_unknown(reason, provenance);
+    record_gap(
+        state,
+        key,
+        &[SchemaCoverageCategory::Constraints],
+        reason,
+        provenance,
+        false,
+    );
+}
+
 pub(in crate::schema_state::replay) fn record_query_catalog_gap(
     state: &mut SchemaState,
     key: (String, String),

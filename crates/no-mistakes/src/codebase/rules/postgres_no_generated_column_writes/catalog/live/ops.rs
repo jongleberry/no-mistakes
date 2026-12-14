@@ -14,7 +14,7 @@ pub(super) fn create<'a>(
     let complete = creation.complete;
     let bare = relation_suffix_key(key);
     let plan = replay::creation(
-        &tables.relations,
+        &mut tables.relations,
         key,
         creation.namespace,
         tables.namespace.as_deref(),

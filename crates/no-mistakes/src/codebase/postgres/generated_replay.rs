@@ -56,6 +56,9 @@ pub(crate) trait Relation {
     // A write catalog can identify a relation by its sole schema-qualified
     // candidate. Predicate evidence must stay attached to the original table.
     const RESOLVE_UNIQUE_SCHEMA: bool;
+    fn definitely_present(&self) -> bool {
+        true
+    }
     fn identity(&self) -> &Identity;
     fn identity_mut(&mut self) -> &mut Identity;
 }

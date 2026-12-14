@@ -17,7 +17,7 @@ pub(crate) struct Creation {
 }
 
 pub(crate) fn creation<T: Relation>(
-    tables: &BTreeMap<String, T>,
+    tables: &mut BTreeMap<String, T>,
     key: &str,
     namespace: &SqlCreationNamespace,
     declared: Option<&str>,
@@ -41,10 +41,14 @@ pub(crate) fn creation<T: Relation>(
     } else {
         Guard::Apply
     };
+    let mut qualification = (target == bare).then(|| namespace.clone());
+    if !guarded && !temporary {
+        exclude_occupied(tables, &target, bare, &mut qualification);
+    }
     let identity = Identity {
         visible_by_bare: !temporary && key == bare && schema.is_some(),
         on_commit_drop: temporary && on_commit_drop,
-        qualification: (target == bare).then(|| namespace.clone()),
+        qualification,
     };
     Creation {
         target,
@@ -126,4 +130,31 @@ pub(crate) fn creation_namespace<'a>(
         }
     }
     Cow::Borrowed(namespace)
+}
+
+// Two successful unguarded CREATEs cannot occupy the same slot. Keep this
+// evidence on the ordered identity even after the qualified peer is dropped.
+fn exclude_occupied<T: Relation>(
+    tables: &mut BTreeMap<String, T>,
+    target: &str,
+    bare: &str,
+    qualification: &mut Option<SqlCreationNamespace>,
+) {
+    if let Some(SqlCreationNamespace::Ordered(path)) = qualification {
+        path.retain(|schema| {
+            !tables
+                .get(&format!("{schema}.{bare}"))
+                .is_some_and(Relation::definitely_present)
+        });
+    } else if target != bare {
+        if let Some(entry) = tables.get_mut(bare) {
+            if entry.definitely_present() {
+                if let Some(SqlCreationNamespace::Ordered(path)) =
+                    &mut entry.identity_mut().qualification
+                {
+                    path.retain(|schema| target != format!("{schema}.{bare}"));
+                }
+            }
+        }
+    }
 }

@@ -65,3 +65,16 @@ RESET search_path;
 ALTER TABLE provisional ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
 DROP TABLE audit.provisional;
 UPDATE provisional SET g = 7;
+
+CREATE TABLE public.occupied (id int);
+SET search_path TO audit, public;
+CREATE TABLE occupied (id int, g int);
+CREATE TABLE occupied_later (id int, g int);
+CREATE TABLE public.occupied_later (id int);
+DROP TABLE public.occupied;
+DROP TABLE public.occupied_later;
+CREATE TABLE app.occupied (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE app.occupied_later (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+SET search_path TO public, app;
+UPDATE occupied SET g = 7;
+UPDATE occupied_later SET g = 7;

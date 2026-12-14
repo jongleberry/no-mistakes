@@ -62,6 +62,10 @@ pub(crate) struct LiveTable<'a> {
 impl Relation for LiveTable<'_> {
     const RESOLVE_UNIQUE_SCHEMA: bool = true;
 
+    fn definitely_present(&self) -> bool {
+        !self.possibly_dropped && !self.creation_uncertain
+    }
+
     fn identity(&self) -> &Identity {
         &self.identity
     }

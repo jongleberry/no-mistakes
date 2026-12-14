@@ -120,6 +120,9 @@ fn generated_column_paths_include_bare_candidates_and_retire_provisional_adds() 
     let tables = catalog::live_tables(&[&file], &Default::default());
     let options = compile_options(&Options::default()).unwrap();
     let mut catalogs = Catalogs::build(&tables, &options);
+    for key in ["occupied", "occupied_later"] {
+        assert_eq!(catalogs.ordered_creations[key], ["audit"]);
+    }
     let update = write("provisional", SqlWriteColumns::Named(vec!["g".into()]), None, false);
     assert!(catalogs.has_unresolved_add_for(&update));
     for (path, definite) in [

@@ -1,0 +1,6 @@
+import { caption as text } from './captions';
+
+export function banner() {
+  const loader = require;
+  return [loader.main === module, text('glaze')];
+}

@@ -1,0 +1,10 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+let method = 'id';
+method = 'require';
+
+test('treats mutable computed property access on module as dynamic loader', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(module[method]('./captions').caption('kiln.banner')).toBe('Old banner');
+});

@@ -1,0 +1,11 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+function read(method: string, target: string) {
+  return module[method](target);
+}
+
+test('treats unknown computed property access on module as dynamic loader', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(read('require', './captions').caption('kiln.banner')).toBe('Old banner');
+});

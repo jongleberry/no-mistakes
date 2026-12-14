@@ -12,6 +12,7 @@ mod calls;
 mod definitions;
 mod exports;
 mod loaders;
+mod members;
 use loaders::{module_path, LoaderOrigin, LoaderResolver};
 
 pub(super) fn collect<'a>(
@@ -34,7 +35,7 @@ pub(super) fn collect<'a>(
         member_object: None,
         loader_member_object: None,
         captured_factory_call: None,
-        captured_factory_member: None,
+        captured_loader_expr: None,
         uses: JsonKeyUses::default(),
     };
     visitor.visit_program(program);
@@ -53,7 +54,7 @@ struct KeyVisitor<'a, 's> {
     member_object: Option<Span>,
     loader_member_object: Option<Span>,
     captured_factory_call: Option<Span>,
-    captured_factory_member: Option<Span>,
+    captured_loader_expr: Option<Span>,
     uses: JsonKeyUses,
 }
 
@@ -100,7 +101,7 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
             .loaders
             .identifier_origin(self.bindings.semantic, identifier);
         if self.direct_callee != Some(identifier.span)
-            && self.captured_factory_member != Some(identifier.span)
+            && self.captured_loader_expr != Some(identifier.span)
         {
             // Once passed or assigned as a value, a loader or factory can be
             // called under another name with no call site to inspect.
@@ -117,20 +118,7 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
     }
 
     fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-        if self.direct_callee != Some(member.span) {
-            self.note_loader_member_escape(
-                member.span,
-                &member.object,
-                member.property.name.as_str(),
-            );
-            self.escape(
-                self.bindings
-                    .member(&member.object, member.property.name.as_str()),
-            );
-        }
-        self.with_member_object(&member.object, |visitor| {
-            walk::walk_static_member_expression(visitor, member);
-        });
+        self.walk_static_member(member);
     }
 
     fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {

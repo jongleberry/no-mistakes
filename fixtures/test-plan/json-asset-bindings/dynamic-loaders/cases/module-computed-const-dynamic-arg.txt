@@ -1,0 +1,13 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const method = 'require';
+
+function read(target: string) {
+  return module[method](target);
+}
+
+test('loads the banner through computed module[method] with dynamic arg', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(read('./captions').caption('kiln.banner')).toBe('Old banner');
+});

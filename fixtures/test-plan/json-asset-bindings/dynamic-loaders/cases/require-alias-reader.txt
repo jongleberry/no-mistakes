@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('falls back when loading through a local alias of require', () => {
+  const loader = require;
+  expect(caption('glaze')).toBe('Glaze');
+  expect(loader('./captions').caption('kiln.banner')).toBe('Old banner');
+});

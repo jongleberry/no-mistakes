@@ -5,11 +5,13 @@ use oxc_syntax::symbol::SymbolId;
 use std::collections::HashMap;
 
 mod bindings;
+mod constants;
 pub(super) use bindings::is_node_module_specifier;
 use bindings::{
     apply_member, apply_step, chain_step, is_module_object_global, is_node_module_call_arg,
     member_parts, symbol_source, Step, SymbolSource,
 };
+pub(super) use constants::{inner_loader_span, static_property_name};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum LoaderOrigin {
@@ -56,12 +58,12 @@ impl LoaderResolver {
                 Ok(&call.callee)
             }
             Expression::ChainExpression(chain) => {
-                let (step, next) = chain_step(chain).ok_or(None)?;
+                let (step, next) = chain_step(semantic, chain).ok_or(None)?;
                 steps.push(step);
                 Ok(next)
             }
             other => {
-                let (object, property) = member_parts(other).ok_or(None)?;
+                let (object, property) = member_parts(semantic, other).ok_or(None)?;
                 steps.push(Step::Member(property));
                 Ok(object)
             }

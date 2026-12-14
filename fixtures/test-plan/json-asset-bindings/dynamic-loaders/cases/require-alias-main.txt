@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('keeps narrowed plan when checking require.main via local alias', () => {
+  const loader = require;
+  expect(caption('glaze')).toBe('Glaze');
+  expect(loader.main === module).toBe(false);
+});

@@ -1,4 +1,6 @@
-use super::loaders::{inner_call_span, object_pattern_escapes_node_module, LoaderOrigin};
+use super::loaders::{
+    inner_call_span, inner_loader_span, object_pattern_escapes_node_module, LoaderOrigin,
+};
 use super::KeyVisitor;
 use oxc_ast::ast::*;
 use oxc_ast_visit::walk;
@@ -76,13 +78,15 @@ impl<'a> KeyVisitor<'a, '_> {
                 self.captured_factory_call = outer;
                 return true;
             }
+            let outer = self.captured_loader_expr.replace(inner_loader_span(init));
+            walk::walk_variable_declarator(self, variable);
+            self.captured_loader_expr = outer;
+            return true;
         }
         if origin == Some(LoaderOrigin::Factory) {
-            let outer = self
-                .captured_factory_member
-                .replace(init.get_inner_expression().span());
+            let outer = self.captured_loader_expr.replace(inner_loader_span(init));
             walk::walk_variable_declarator(self, variable);
-            self.captured_factory_member = outer;
+            self.captured_loader_expr = outer;
             return true;
         }
         if origin == Some(LoaderOrigin::ModuleNamespace)

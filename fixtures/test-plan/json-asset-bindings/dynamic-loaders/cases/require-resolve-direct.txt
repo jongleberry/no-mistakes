@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('keeps narrowed plan when calling require.resolve directly', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(require.resolve('./captions')).toContain('captions');
+});

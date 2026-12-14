@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const op = 'resolve';
+
+test('keeps narrowed plan when calling computed require[op] resolve', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(require[op]('./captions')).toContain('captions');
+});

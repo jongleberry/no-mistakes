@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('falls back when reading require.cache', () => {
+  const cached = require.cache;
+  expect(caption('glaze')).toBe('Glaze');
+  expect(typeof cached).toBe('object');
+});

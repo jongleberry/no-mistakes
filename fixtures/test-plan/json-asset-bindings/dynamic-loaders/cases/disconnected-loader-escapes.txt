@@ -1,0 +1,4 @@
+export function probeDisconnectedLoader() {
+  const isEntry = require.main === module;
+  return [isEntry, require.call(null, './captions')];
+}

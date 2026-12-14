@@ -1,0 +1,14 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const method = 'require';
+
+function invoke(loader: NodeJS.Require) {
+  return loader('./captions');
+}
+
+test('treats escaped alias of computed module[method] as dynamic loader', () => {
+  const load = module[method];
+  expect(caption('glaze')).toBe('Glaze');
+  expect(invoke(load).caption('kiln.banner')).toBe('Old banner');
+});

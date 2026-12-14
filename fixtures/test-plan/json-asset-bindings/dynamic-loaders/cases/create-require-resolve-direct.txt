@@ -1,0 +1,10 @@
+import { expect, test } from 'vitest';
+import { createRequire } from 'node:module';
+import { caption } from './captions';
+
+const load = createRequire(import.meta.url);
+
+test('keeps narrowed plan when calling createRequire().resolve via local const', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(load.resolve('./captions')).toContain('captions');
+});

@@ -1,0 +1,13 @@
+import { expect, test } from 'vitest';
+import { createRequire } from 'node:module';
+import { caption } from './captions';
+
+function pass(resolver: NodeRequire['resolve']) {
+  return resolver('./captions');
+}
+
+test('falls back when createRequire().resolve is passed as a value', () => {
+  const load = createRequire(import.meta.url);
+  expect(caption('glaze')).toBe('Glaze');
+  expect(pass(load.resolve)).toContain('captions');
+});

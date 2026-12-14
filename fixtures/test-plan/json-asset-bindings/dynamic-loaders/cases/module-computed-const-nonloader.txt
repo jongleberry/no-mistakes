@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const prop = 'id';
+
+test('ignores computed non-loader property access on module', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(typeof module[prop]).toBe('string');
+});

@@ -1,53 +1,10 @@
-use super::loaders::{first_arg_module_path, inner_call_span, module_path, LoaderOrigin};
+use super::loaders::{first_arg_module_path, inner_call_span, LoaderOrigin};
 use super::{string_literal, Accessor, KeyVisitor};
 use oxc_ast::ast::*;
 use oxc_ast_visit::walk;
-use oxc_span::{GetSpan, Span};
+use oxc_span::GetSpan;
 
 impl<'a> KeyVisitor<'a, '_> {
-    pub(super) fn note_loader_member_escape(
-        &mut self,
-        span: Span,
-        object: &Expression<'a>,
-        property: &str,
-    ) {
-        if self.captured_factory_member != Some(span) {
-            self.uses.dynamic_loader |= matches!(
-                self.loaders
-                    .member_origin(self.bindings.semantic, object, property),
-                Some(LoaderOrigin::Loader | LoaderOrigin::Factory)
-            );
-        }
-    }
-
-    pub(super) fn walk_computed_member(&mut self, member: &ComputedMemberExpression<'a>) {
-        if let Some(name) = module_path(&member.expression) {
-            if self.direct_callee != Some(member.span) {
-                self.note_loader_member_escape(member.span, &member.object, name.as_str());
-                if let Some(literal) = string_literal(&member.expression) {
-                    self.escape(self.bindings.member(&member.object, literal));
-                }
-            }
-            if string_literal(&member.expression).is_some() {
-                self.with_member_object(&member.object, |visitor| {
-                    walk::walk_computed_member_expression(visitor, member);
-                });
-                return;
-            }
-            if self
-                .loaders
-                .origin(self.bindings.semantic, &member.object)
-                .is_some()
-            {
-                self.with_loader_member_object(&member.object, |visitor| {
-                    walk::walk_computed_member_expression(visitor, member);
-                });
-                return;
-            }
-        }
-        walk::walk_computed_member_expression(self, member);
-    }
-
     pub(super) fn walk_call(&mut self, call: &CallExpression<'a>) {
         let callee = call.callee.get_inner_expression();
         let mut captured_factory = None;
@@ -77,30 +34,6 @@ impl<'a> KeyVisitor<'a, '_> {
             self.captured_factory_call = previous;
         }
         self.direct_callee = outer;
-    }
-
-    pub(super) fn with_member_object(
-        &mut self,
-        object: &Expression<'a>,
-        visit: impl FnOnce(&mut Self),
-    ) {
-        let outer = self
-            .member_object
-            .replace(object.get_inner_expression().span());
-        visit(self);
-        self.member_object = outer;
-    }
-
-    pub(super) fn with_loader_member_object(
-        &mut self,
-        object: &Expression<'a>,
-        visit: impl FnOnce(&mut Self),
-    ) {
-        let outer = self
-            .loader_member_object
-            .replace(object.get_inner_expression().span());
-        visit(self);
-        self.loader_member_object = outer;
     }
 
     pub(super) fn escape_namespace(&mut self, identifier: &IdentifierReference<'a>) {

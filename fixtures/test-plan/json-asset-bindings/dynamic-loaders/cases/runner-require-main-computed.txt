@@ -1,0 +1,8 @@
+import { caption as text } from './captions';
+
+const prop = 'main';
+
+export function banner() {
+  const isMain = require['main'] === module || require[prop] === module;
+  return [isMain, text('glaze')];
+}

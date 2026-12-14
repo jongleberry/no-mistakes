@@ -1,4 +1,4 @@
-use super::{first_arg_module_path, module_path, LoaderOrigin};
+use super::{first_arg_module_path, static_property_name, LoaderOrigin};
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
@@ -39,6 +39,7 @@ pub(super) fn apply_member(origin: Option<LoaderOrigin>, property: &str) -> Opti
     match (origin, property) {
         (Some(LoaderOrigin::ModuleObject), "require") => Some(LoaderOrigin::Loader),
         (Some(LoaderOrigin::ModuleNamespace), "createRequire") => Some(LoaderOrigin::Factory),
+        (Some(LoaderOrigin::Loader), "main") => Some(LoaderOrigin::ModuleObject),
         _ => None,
     }
 }
@@ -127,6 +128,7 @@ fn variable_source<'a>(
 }
 
 pub(super) fn chain_step<'s, 'a>(
+    semantic: &Semantic<'a>,
     chain: &'s ChainExpression<'a>,
 ) -> Option<(Step<'a>, &'s Expression<'a>)> {
     match &chain.expression {
@@ -138,7 +140,7 @@ pub(super) fn chain_step<'s, 'a>(
             &member.object,
         )),
         ChainElement::ComputedMemberExpression(member) => Some((
-            Step::Member(module_path(&member.expression)?.into()),
+            Step::Member(static_property_name(semantic, &member.expression)?.into()),
             &member.object,
         )),
         _ => None,
@@ -146,15 +148,17 @@ pub(super) fn chain_step<'s, 'a>(
 }
 
 pub(super) fn member_parts<'s, 'a>(
+    semantic: &Semantic<'a>,
     expression: &'s Expression<'a>,
 ) -> Option<(&'s Expression<'a>, Cow<'a, str>)> {
     match expression {
         Expression::StaticMemberExpression(member) => {
             Some((&member.object, member.property.name.as_str().into()))
         }
-        Expression::ComputedMemberExpression(member) => {
-            Some((&member.object, module_path(&member.expression)?.into()))
-        }
+        Expression::ComputedMemberExpression(member) => Some((
+            &member.object,
+            static_property_name(semantic, &member.expression)?.into(),
+        )),
         _ => None,
     }
 }

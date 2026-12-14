@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('falls back when calling callable member require.call', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(require.call(null, './captions').caption('kiln.banner')).toBe('Old banner');
+});

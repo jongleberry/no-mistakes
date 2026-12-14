@@ -1,0 +1,9 @@
+import { caption as text } from './captions';
+
+function load(method) {
+  return module[method]('./captions');
+}
+
+export function banner() {
+  return [text('glaze'), load('require').caption('kiln.banner')];
+}

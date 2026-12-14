@@ -1,0 +1,8 @@
+import { createRequire } from 'node:module';
+import { caption as text } from './captions';
+
+const load = createRequire(__filename);
+
+export function banner() {
+  return [text('glaze'), load.resolve('./captions')];
+}

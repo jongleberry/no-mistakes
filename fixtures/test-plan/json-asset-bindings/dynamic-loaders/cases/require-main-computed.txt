@@ -1,0 +1,10 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const prop = 'main';
+
+test('keeps narrowed plan when checking computed require.main metadata', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(require['main'] === module).toBe(false);
+  expect(require[prop] === module).toBe(false);
+});

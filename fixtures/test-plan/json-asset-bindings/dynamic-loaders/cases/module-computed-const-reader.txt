@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const method = 'require';
+
+test('loads the banner through computed module[method]', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(module[method]('./captions').caption('kiln.banner')).toBe('Old banner');
+});

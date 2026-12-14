@@ -1,0 +1,5 @@
+import { caption as text } from './captions';
+
+export function banner() {
+  return [text('glaze'), require.resolve('./captions')];
+}

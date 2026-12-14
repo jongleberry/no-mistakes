@@ -1,0 +1,12 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+function pass(resolver: RequireResolve) {
+  return resolver('./captions');
+}
+
+test('falls back when require.resolve is passed as a value', () => {
+  const resolver = require.resolve;
+  expect(caption('glaze')).toBe('Glaze');
+  expect(pass(resolver)).toContain('captions');
+});

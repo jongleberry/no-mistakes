@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('falls back when calling require.main.require', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(require.main?.require('./captions').caption('kiln.banner')).toBe('Old banner');
+});

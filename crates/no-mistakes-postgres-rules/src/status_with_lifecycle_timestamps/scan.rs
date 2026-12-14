@@ -2,7 +2,6 @@ use super::{Compiled, RULE_ID};
 use no_mistakes_postgres_engine::{
     catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog, SchemaProvenance,
 };
-use no_mistakes_postgres_sql::decoded_parts;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 mod gap;
@@ -57,9 +56,14 @@ fn table_finding(
     catalog_finding(RULE_ID, &compiled.schema_catalog_path, object, &text)
 }
 
-pub fn first_unknown_type(catalog: &SchemaCatalog, compiled: &Compiled) -> Option<String> {
+pub fn first_unknown_type(
+    catalog: &SchemaCatalog,
+    compiled: &Compiled,
+    selected: impl Fn(&str) -> bool,
+) -> Option<String> {
     catalog
         .logical_tables()
+        .filter(|table| selected(&table.name))
         .filter_map(|table| match table_evidence(catalog, compiled, table) {
             Some(TableEvidence::Unresolved(origin)) => Some(origin),
             _ => None,
@@ -94,7 +98,7 @@ fn table_evidence<'a>(
                     .is_some_and(is_array)
         })
         .find(|column| {
-            if let Some(origin) = unknown_status_type(column) {
+            if let Some(origin) = gap::unknown_status_type(column) {
                 unresolved_status = unresolved_status
                     .into_iter()
                     .chain([Gap::Status(origin)])
@@ -141,19 +145,6 @@ fn table_evidence<'a>(
         }),
         None => unresolved_status.map(TableEvidence::Unresolved),
     }
-}
-
-fn unknown_status_type(column: &CatalogColumn) -> Option<&SchemaProvenance> {
-    let uncertainty = column.type_uncertainty.as_ref()?;
-    // A shadowing type can be a generated array only under an underscore name.
-    if column.uncertain_type_owner()
-        && decoded_parts(&column.data_type)
-            .last()
-            .is_none_or(|name| !name.starts_with('_'))
-    {
-        return None;
-    }
-    Some(&uncertainty.origin)
 }
 
 fn is_lifecycle(column: &CatalogColumn, verbs: &[String]) -> bool {

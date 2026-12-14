@@ -20,6 +20,9 @@ impl<'a> Gap<'a> {
         if catalog.shape_domain_storage(table, &column.name).is_some()
             || super::is_scalar_timestamp(ty)
             || no_mistakes_postgres_sql::schema_state::is_builtin_format_type(ty)
+            || no_mistakes_postgres_sql::schema_state::is_catalog_builtin_type_name(
+                ty.strip_prefix("pg_catalog.").unwrap_or(ty),
+            )
             || catalog.enum_type(ty).is_some()
         {
             return None;
@@ -38,4 +41,17 @@ impl<'a> Gap<'a> {
         };
         format!("{RULE_ID} could not determine lifecycle timestamp storage for {location}. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions")
     }
+}
+
+pub(super) fn unknown_status_type(column: &CatalogColumn) -> Option<&SchemaProvenance> {
+    let uncertainty = column.type_uncertainty.as_ref()?;
+    // A shadowing type can be a generated array only under an underscore name.
+    if column.uncertain_type_owner()
+        && no_mistakes_postgres_sql::decoded_parts(&column.data_type)
+            .last()
+            .is_none_or(|name| !name.starts_with('_'))
+    {
+        return None;
+    }
+    Some(&uncertainty.origin)
 }

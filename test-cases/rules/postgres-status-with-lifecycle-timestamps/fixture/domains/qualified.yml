@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-status-with-lifecycle-timestamps
+    scope: repository
+    options:
+      schemaCatalogPath: qualified.json
+      statusColumns: [status]
+      lifecycleVerbs: [sent, failed]
+      minLifecycleColumns: 2

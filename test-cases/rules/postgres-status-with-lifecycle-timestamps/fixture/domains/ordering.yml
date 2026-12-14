@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-status-with-lifecycle-timestamps
+    scope: repository
+    options:
+      schemaCatalogPath: ordering.json
+      statusColumns: [status]
+      lifecycleVerbs: [sent, failed]
+      minLifecycleColumns: 2
+  - rule: rust-max-lines-per-file
+    scope: repository
+    include: ["independent.rs"]
+    options:
+      srcMax: 1

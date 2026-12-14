@@ -105,8 +105,57 @@ fn saved_catalog_only(
     input.facts.validate_saved_catalog_version(path)?;
     if rule.rule == "postgres-status-with-lifecycle-timestamps" {
         if let Ok(catalog) = input.facts.postgres_schema_catalog(path) {
-            super::report_lifecycle_storage(catalog, rule, reports);
+            report_lifecycle_storage(|_| true, catalog, rule, reports);
         }
     }
     Ok(true)
+}
+
+pub(in crate::codebase::postgres::catalog_checks) fn report_projected_storage(
+    input: &CatalogCheckInputs<'_>,
+    rule: &RuleDef,
+    projections: &super::super::Projections,
+    reports: &mut Reports,
+) -> Result<()> {
+    if !rule.enabled || rule.rule != "postgres-status-with-lifecycle-timestamps" {
+        return Ok(());
+    }
+    let options: RuleInput = rule.try_rule_options()?;
+    if let Some(catalog) = projections.primary.get(&options.schema_catalog_path) {
+        let filter = crate::codebase::rules::path_filter::RulePathFilter::new(
+            input.root,
+            input.config,
+            rule,
+        )?;
+        report_lifecycle_storage(
+            |table| {
+                catalog
+                    .migration_object_location(&format!("table:{table}"))
+                    .is_none_or(|origin| filter.is_match(Path::new(&origin.file)))
+            },
+            catalog,
+            rule,
+            reports,
+        );
+    }
+    Ok(())
+}
+
+fn report_lifecycle_storage(
+    selected: impl Fn(&str) -> bool,
+    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    rule: &RuleDef,
+    reports: &mut Reports,
+) {
+    use no_mistakes_postgres_rules::status_with_lifecycle_timestamps::{
+        compile_options, first_unknown_type,
+    };
+    if let Some(warning) = rule
+        .try_rule_options()
+        .and_then(|options| compile_options(&options, None))
+        .ok()
+        .and_then(|compiled| first_unknown_type(catalog, &compiled, selected))
+    {
+        reports.warnings.insert(warning);
+    }
 }

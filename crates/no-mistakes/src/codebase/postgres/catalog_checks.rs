@@ -130,6 +130,12 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             &mut projections,
             &mut reports,
         );
+        scope::report_projected_storage(
+            &input,
+            &effective.rules[index],
+            &projections,
+            &mut reports,
+        )?;
     }
     let (warnings, errors) = reports.finish();
     if !changed && warnings.is_empty() && errors.is_empty() {

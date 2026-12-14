@@ -93,9 +93,9 @@ impl Projections {
         let fallback_key = self.fallback_keys.get(key)?.clone();
         self.can_bind(&fallback_key, rule).then_some(fallback_key)
     }
+
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
         let catalog = &self.primary[key];
-        super::scope::report_lifecycle_storage(catalog, rule, reports);
         if catalog.migration_anchor().is_some() {
             super::scope::report_incomplete(catalog, rule, reports);
         } else {

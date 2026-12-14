@@ -166,22 +166,4 @@ pub fn has_migration_scope(config: &NoMistakesConfig, rule: &RuleDef) -> bool {
     !migration_scope(config, rule, &input).is_empty()
 }
 
-pub(super) fn report_lifecycle_storage(
-    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
-    rule: &RuleDef,
-    reports: &mut super::Reports,
-) {
-    if rule.rule == "postgres-status-with-lifecycle-timestamps" {
-        use no_mistakes_postgres_rules::status_with_lifecycle_timestamps::{
-            compile_options, first_unknown_type,
-        };
-        if let Some(warning) = rule
-            .try_rule_options()
-            .and_then(|options| compile_options(&options, None))
-            .ok()
-            .and_then(|compiled| first_unknown_type(catalog, &compiled))
-        {
-            reports.warnings.insert(warning);
-        }
-    }
-}
+pub(super) use projection::report_projected_storage;

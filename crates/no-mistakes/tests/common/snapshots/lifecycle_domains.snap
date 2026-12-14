@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "builtin": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "builtin.json",
+          "line": 1,
+          "message": "builtin.json: stale postgres-status-with-lifecycle-timestamps allow entry: table:notices",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "{",
+          "target": "table:notices"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "catalog-only": {
     "exitCode": 0,
     "report": {
@@ -34,6 +55,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:public.archived"
         }
       ],
+      "warnings": []
+    }
+  },
+  "excluded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -71,6 +104,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": [
         "postgres-status-with-lifecycle-timestamps could not determine lifecycle timestamp storage for 02-tables.sql:1. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions"
+      ]
+    }
+  },
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-status-with-lifecycle-timestamps",
+          "message": "schemaCatalogPath ordering.json has ordering-only coverage; this rule requires a complete schema catalog"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "independent.rs",
+          "line": 1,
+          "message": "3 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "pub fn independent() -> bool {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "qualified": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-status-with-lifecycle-timestamps could not determine lifecycle timestamp storage for notices.sent_at. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions"
       ]
     }
   },

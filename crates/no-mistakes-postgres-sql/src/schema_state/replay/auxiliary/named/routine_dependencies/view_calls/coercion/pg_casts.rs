@@ -27,7 +27,7 @@ pub(super) fn implicit_cast_preferred(arg: &str, param: &str) -> Option<bool> {
         return (a < p).then_some(p == 5);
     }
     if is_string(arg) && is_string(param) {
-        return Some(param == "text");
+        return (arg != "name" || param == "text").then_some(param == "text");
     }
     if (matches!(arg, "smallint" | "integer" | "bigint" | "oid") && is_reg(param))
         || (matches!(arg, "smallint" | "integer" | "bigint") && param == "oid")

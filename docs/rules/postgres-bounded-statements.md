@@ -17,7 +17,7 @@ replay proves the dependencies of a conditional index drop. The scoped warning
 identifies each omitted relation and its available migration locations.
 
 When a configured catalog file is missing, matching migrations can still
-prove a primary key lookup is bounded. A lookup on a nonunique column can
+prove a primary key lookup is bounded. A lookup on a column without a unique key can
 still produce a finding. The report names the missing file in a warning.
 
 A subquery's row cap can bound an outer key lookup when its bare column reads

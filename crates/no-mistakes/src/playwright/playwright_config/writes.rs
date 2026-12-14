@@ -40,13 +40,7 @@ pub(super) fn filter_writes(
         .build(program)
         .semantic;
     let scope = semantic.scoping();
-    let mut writes = Writes {
-        semantic: &semantic,
-        invalid: BTreeMap::new(),
-        name_only,
-        pending: Vec::new(),
-        aliases: BTreeMap::new(),
-    };
+    let mut writes = Writes::new(&semantic, name_only);
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
@@ -78,6 +72,27 @@ struct Writes<'s, 'a> {
     pending: Vec<(Target, Mutation)>,
     aliases: BTreeMap<SymbolId, Vec<Target>>,
     name_only: bool,
+}
+
+pub(super) fn playwright_merges(program: &Program<'_>, wrappers: &[&Expression<'_>]) -> bool {
+    let semantic = SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(program)
+        .semantic;
+    let writes = Writes::new(&semantic, false);
+    wrappers.iter().all(|callee| writes.merge_wrapper(callee))
+}
+
+impl<'s, 'a> Writes<'s, 'a> {
+    fn new(semantic: &'s Semantic<'a>, name_only: bool) -> Self {
+        Self {
+            semantic,
+            invalid: BTreeMap::new(),
+            name_only,
+            pending: Vec::new(),
+            aliases: BTreeMap::new(),
+        }
+    }
 }
 
 impl<'a> Visit<'a> for Writes<'_, '_> {

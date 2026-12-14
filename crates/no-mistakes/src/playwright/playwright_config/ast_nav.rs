@@ -12,7 +12,7 @@ pub use properties::{
 pub fn default_export_object<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
-) -> Option<(&'a ObjectExpression<'a>, bool)> {
+) -> Option<(&'a ObjectExpression<'a>, Vec<&'a Expression<'a>>)> {
     // Only the last top-level CommonJS assignment survives module initialization.
     let mut value = program
         .body
@@ -23,16 +23,19 @@ pub fn default_export_object<'a>(
             _ => commonjs_config_expression(statement),
         })?;
     let mut seen = BTreeSet::new();
-    let mut merged = false;
+    let mut wrappers = Vec::new();
     loop {
         value = match value.get_inner_expression() {
-            Expression::ObjectExpression(object) => return Some((object, merged)),
+            Expression::ObjectExpression(object) => return Some((object, wrappers)),
             Expression::Identifier(id) if seen.insert(id.name.as_str()) => {
                 bindings.get(id.name.as_str())?
             }
             Expression::CallExpression(call) => {
-                // Additional config arguments can override any part of the first.
-                merged |= call.arguments.len() > 1;
+                // Keep every multi-argument callee. A nested helper can take
+                // parameters even when the outer call merges configurations.
+                if call.arguments.len() > 1 {
+                    wrappers.push(&call.callee);
+                }
                 call.arguments.first()?.as_expression()?
             }
             _ => return None,

@@ -27,8 +27,12 @@ For standalone project selection errors, use the fix for the reported cause.
   Build the final `projects` array there instead of editing it later.
 - Keep the config and its project objects out of calls that may mutate
   them. Compute the values first and use them in a fresh config object.
-- Combine multiple `defineConfig` arguments into one object. Set the final
-  `projects` and `testDir` explicitly so later arguments cannot replace them.
+- For Playwright's imported `defineConfig`, combine multiple config objects
+  into one with the final `projects` and `testDir`. This also applies to an
+  imported alias and a namespace call such as `runner.defineConfig`.
+- Keep a custom helper's parameters separate. For `configure(options, mode)`,
+  preserve the mode argument. Use `--playwright-config` to select a config
+  that directly exports the effective projects and directories for that mode.
 
 Use `playwright check` before finishing any Next.js App Router or Playwright
 work — it validates that configured routes and selectors are covered by tests.

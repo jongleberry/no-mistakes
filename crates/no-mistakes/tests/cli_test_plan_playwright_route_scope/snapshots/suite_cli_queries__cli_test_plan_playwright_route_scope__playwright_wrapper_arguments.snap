@@ -1,0 +1,17 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_route_scope/root_order.rs
+expression: "messages.join(\"\\n\")"
+---
+playwright.config.ts: cannot determine Playwright projects. The config helper takes multiple arguments. Keep its arguments separate. For static analysis, select a config that exports the final projects and testDir explicitly.
+local.ts: cannot determine Playwright projects. The config helper takes multiple arguments. Keep its arguments separate. For static analysis, select a config that exports the final projects and testDir explicitly.
+other.ts: cannot determine Playwright projects. The config helper takes multiple arguments. Keep its arguments separate. For static analysis, select a config that exports the final projects and testDir explicitly.
+nested.ts: cannot determine Playwright projects. The config helper takes multiple arguments. Keep its arguments separate. For static analysis, select a config that exports the final projects and testDir explicitly.
+shadowed.cjs: cannot determine Playwright projects. The config helper takes multiple arguments. Keep its arguments separate. For static analysis, select a config that exports the final projects and testDir explicitly.
+reassigned.cjs: cannot determine Playwright projects. The config helper takes multiple arguments. Keep its arguments separate. For static analysis, select a config that exports the final projects and testDir explicitly.
+named.ts: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.
+alias.ts: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.
+namespace.ts: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.
+computed.ts: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.
+require.cjs: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.
+namespace.cjs: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.
+direct.cjs: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.

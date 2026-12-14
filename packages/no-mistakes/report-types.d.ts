@@ -20,7 +20,8 @@ export interface PlaywrightOptions {
   config?: string;
   /**
    * Root spreads apply in order. Standalone reports reject an unresolved project list
-   * or directory, writes or calls that can change the exported selection, and merged config arguments.
+   * or directory, writes or calls that can change the exported selection, and multi-argument wrappers.
+   * Merge advice applies to Playwright defineConfig. Keep custom helper parameters separate.
    */
   playwrightConfig?: string[];
   project?: string;

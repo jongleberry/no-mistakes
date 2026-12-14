@@ -1039,7 +1039,10 @@ spreads follow property order. A final opaque spread makes project selection
 uncertain even when an earlier list was literal. Standalone reports also
 reject unresolved selection after a write to a spread source, an unknown
 computed override or an obscured test directory. Matcher getters produce
-uncertainty warnings in coverage reports.
+uncertainty warnings in coverage reports. A multi-argument wrapper also
+rejects unresolved selection. Merge advice applies to Playwright's imported
+`defineConfig`. For a custom helper, preserve its arguments and pass a
+config with explicit final settings in `playwrightConfig`.
 
 Playwright file selection uses the same static string/RegExp/mixed-array config
 matchers as the CLI. `check()` and `check` reports in `analyzeProject()` retain scoped

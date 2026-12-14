@@ -67,7 +67,7 @@ fn parse_program_partial(
         name: None,
         projects: Vec::new(),
     };
-    let Some((root_object, merged)) = default_export_object(program, &bindings) else {
+    let Some((root_object, wrappers)) = default_export_object(program, &bindings) else {
         let mut config = empty();
         config
             .projects
@@ -76,11 +76,11 @@ fn parse_program_partial(
     };
     let unresolved =
         |cause| UnresolvedProjects(path.to_owned(), projects_line(root_object, source), cause);
-    let invalid = if merged {
-        Some(Cause::Merged)
-    } else {
-        super::writes::filter_writes(program, &mut bindings, false).map(Cause::Mutation)
-    };
+    if !wrappers.is_empty() {
+        let cause = Cause::wrapper(program, &wrappers);
+        return Ok((empty(), vec![(None, unresolved(cause).into())]));
+    }
+    let invalid = super::writes::filter_writes(program, &mut bindings, false).map(Cause::Mutation);
     if let Some(cause) = invalid {
         // Recovery from the initializer would reintroduce stale projects.
         let mut config = empty();

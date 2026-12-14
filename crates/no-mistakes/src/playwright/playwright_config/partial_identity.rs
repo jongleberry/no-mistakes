@@ -14,9 +14,10 @@ pub(super) fn stable_name(program: &oxc_ast::ast::Program<'_>, source: &str) -> 
     use super::ast_nav::{default_export_object, lookup, top_level_object_bindings, Property};
     let mut bindings = top_level_object_bindings(program);
     super::writes::filter_writes(program, &mut bindings, true);
-    let (object, false) = default_export_object(program, &bindings)? else {
+    let (object, wrappers) = default_export_object(program, &bindings)?;
+    if !wrappers.is_empty() {
         return None;
-    };
+    }
     let Property::Value(property, _) = lookup(object, &bindings, "name") else {
         return None;
     };

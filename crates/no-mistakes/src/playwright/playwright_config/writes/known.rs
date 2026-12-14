@@ -1,24 +1,54 @@
 use super::super::ast_nav::{lookup, Property};
 use super::Writes;
 use oxc_ast::{
-    ast::{BindingPattern, CallExpression, Expression},
+    ast::{BindingPattern, CallExpression, Expression, IdentifierReference},
     AstKind,
 };
 
 impl<'a> Writes<'_, 'a> {
     pub(super) fn config_wrapper(&self, callee: &Expression<'_>) -> bool {
-        let (id, namespace) = match callee {
-            Expression::Identifier(id) => (id, false),
+        match callee {
+            Expression::Identifier(id) => self.wrapper_binding(id, false),
             Expression::StaticMemberExpression(member)
                 if member.property.name == "defineConfig" =>
             {
-                let Expression::Identifier(id) = member.object.get_inner_expression() else {
+                matches!(member.object.get_inner_expression(), Expression::Identifier(id) if self.wrapper_binding(id, true))
+            }
+            _ => false,
+        }
+    }
+
+    // Advice can recognize static bracket access and a direct require without
+    // expanding the set of calls treated as read-only by mutation analysis.
+    pub(super) fn merge_wrapper(&self, callee: &Expression<'_>) -> bool {
+        let (id, namespace) = match callee.get_inner_expression() {
+            Expression::Identifier(id) => (id, false),
+            expr => {
+                let Some(member) = expr.as_member_expression() else {
                     return false;
                 };
-                (id, true)
+                if member.static_property_name().and_then(|name| name.as_str())
+                    != Some("defineConfig")
+                {
+                    return false;
+                }
+                match member.object().get_inner_expression() {
+                    Expression::Identifier(id) => (id, true),
+                    Expression::CallExpression(call) => return self.playwright_require(call),
+                    _ => return false,
+                }
             }
-            _ => return false,
         };
+        let Some(symbol) = self.symbol(id) else {
+            return false;
+        };
+        let scope = self.semantic.scoping();
+        !scope.symbol_is_mutated(symbol)
+            && scope.symbol_redeclarations(symbol).is_empty()
+            && self.wrapper_binding(id, namespace)
+    }
+
+    fn wrapper_binding(&self, id: &IdentifierReference<'_>, namespace: bool) -> bool {
         let Some(symbol) = self.symbol(id) else {
             return false;
         };
@@ -28,15 +58,7 @@ impl<'a> Writes<'_, 'a> {
             let Some(Expression::CallExpression(call)) = &decl.init else {
                 return false;
             };
-            let Some(source) = call.common_js_require() else {
-                return false;
-            };
-            if !matches!(&call.callee, Expression::Identifier(require) if self.symbol(require).is_none())
-                || !matches!(
-                    crate::ast::js_literal(source).as_ref(),
-                    "@playwright/test" | "playwright/test"
-                )
-            {
+            if !self.playwright_require(call) {
                 return false;
             }
             return match &decl.id {
@@ -66,6 +88,16 @@ impl<'a> Writes<'_, 'a> {
             AstKind::ImportNamespaceSpecifier(_) => namespace,
             _ => false,
         }
+    }
+
+    fn playwright_require(&self, call: &CallExpression<'_>) -> bool {
+        matches!(&call.callee, Expression::Identifier(require) if self.symbol(require).is_none())
+            && call.common_js_require().is_some_and(|source| {
+                matches!(
+                    crate::ast::js_literal(source).as_ref(),
+                    "@playwright/test" | "playwright/test"
+                )
+            })
     }
 
     fn initializer(&self, value: &Expression<'_>) -> Option<&'a Expression<'a>> {

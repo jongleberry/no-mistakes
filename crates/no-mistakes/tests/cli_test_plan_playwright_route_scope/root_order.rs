@@ -283,3 +283,67 @@ fn playwright_candidate_report_migration_preserves_the_same_spec() {
         assert!(selected.get("possibleTests").is_none());
     }
 }
+
+#[test]
+fn playwright_wrapper_arguments_preserve_helper_parameters() {
+    let root = fixture("playwright-wrapper-arguments");
+    let mut messages = Vec::new();
+    for (file, merge) in [
+        ("playwright.config.ts", false),
+        ("local.ts", false),
+        ("other.ts", false),
+        ("nested.ts", false),
+        ("shadowed.cjs", false),
+        ("reassigned.cjs", false),
+        ("named.ts", true),
+        ("alias.ts", true),
+        ("namespace.ts", true),
+        ("computed.ts", true),
+        ("require.cjs", true),
+        ("namespace.cjs", true),
+        ("direct.cjs", true),
+    ] {
+        let output = run(&[
+            "playwright",
+            "tests",
+            "--root",
+            root.to_str().unwrap(),
+            "--playwright-config",
+            file,
+            "--json",
+        ]);
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{file}: {error}");
+        assert!(output.stdout.is_empty());
+        assert!(
+            error.contains("cannot determine Playwright projects"),
+            "{error}"
+        );
+        assert_eq!(
+            error.contains("Combine them into one config object"),
+            merge,
+            "{error}"
+        );
+        assert_eq!(
+            error.contains("Keep its arguments separate"),
+            !merge,
+            "{error}"
+        );
+        let (_, message) = error.split_once("cannot determine").unwrap();
+        messages.push(format!("{file}: cannot determine{}", message.trim_end()));
+    }
+    insta::assert_snapshot!("playwright_wrapper_arguments", messages.join("\n"));
+}
+
+#[test]
+fn playwright_explicit_config_selects_the_helpers_final_project() {
+    let report = report_for(
+        "playwright-wrapper-arguments",
+        &["playwright", "check", "--playwright-config", "explicit.ts"],
+    );
+    assert_eq!(report["summary"]["coveredRoutes"], 1);
+    assert_eq!(
+        report["routes"][0]["tests"],
+        json!(["browser/inbox.spec.ts"])
+    );
+}

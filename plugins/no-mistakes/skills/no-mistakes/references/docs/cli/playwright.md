@@ -41,8 +41,11 @@ destructuring targets, array mutators and object mutation APIs can all
 invalidate a static list. Passing a config or its members to an unknown
 call also makes selection uncertain because the call may change them.
 Playwright's imported `defineConfig` remains a read under a local alias.
-Standalone reports flag merged config arguments as unresolved because a
-later argument can replace the first project's directory or list.
+Standalone reports reject unresolved selection in multi-argument wrappers.
+An imported Playwright `defineConfig` can merge later settings over the first
+object, including through an import alias or namespace. A custom helper
+such as `configure(options, mode)` can use its second argument to select
+projects. Its diagnostic preserves that separate parameter.
 Changing an aliased reporter list leaves the project list intact. Read-only
 array methods such as `at` and `slice` preserve a known list. Editing a
 project returned by those methods still invalidates the list. Callback

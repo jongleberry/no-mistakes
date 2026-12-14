@@ -18,6 +18,7 @@ pub(in crate::integration_tests::test_config) struct ExportScanOps<T> {
     pub default_options: DefaultOptions<T>,
     pub commonjs_options: CommonJsOptions<T>,
     pub preserve_test_scope: bool,
+    pub exclude_written_objects: bool,
 }
 
 pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
@@ -31,10 +32,16 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
 ) -> Result<Option<Vec<T>>> {
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
+    let bindings = shared::top_level_object_bindings(program);
+    let reassigned = if ops.exclude_written_objects {
+        super::written_binding_names(program, &bindings)
+    } else {
+        shared::reassigned_program_names(program)
+    };
     let mut ctx = Context {
         is_test_object: ops.preserve_test_scope && parent.is_test_object,
         source,
-        bindings: shared::top_level_object_bindings(program),
+        bindings,
         functions: top_level_function_bodies(program),
         imports: (ops.import_bindings)(program),
         resolver: parent.resolver,
@@ -42,7 +49,7 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: shared::reassigned_program_names(program),
+        reassigned,
     };
     let mut export_all_sources = Vec::new();
     for statement in &program.body {

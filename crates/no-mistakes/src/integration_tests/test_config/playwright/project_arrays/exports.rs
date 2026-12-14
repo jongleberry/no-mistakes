@@ -42,6 +42,7 @@ fn export_scan_ops() -> ExportScanOps<Options> {
         default_options: default_export_options,
         commonjs_options,
         preserve_test_scope: false,
+        exclude_written_objects: true,
     }
 }
 

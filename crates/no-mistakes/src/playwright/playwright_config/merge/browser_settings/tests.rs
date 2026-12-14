@@ -488,6 +488,7 @@ fn read_browser_settings_reads_direct_and_nested_use_overrides() {
         Some(&graph),
     )
     .unwrap();
-    assert_eq!(parsed_cfg.projects.len(), 1);
+    assert_eq!(parsed_cfg.projects.len(), 2);
     assert_eq!(parsed_cfg.projects[0].test_id_attribute, None);
+    assert_eq!(parsed_cfg.projects[1].test_id_attribute, None);
 }

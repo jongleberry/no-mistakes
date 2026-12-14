@@ -34,7 +34,6 @@ pub(super) fn merge_property(
     if name == Some("timeout") {
         options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
     }
-    let value = shared::expression_value(value, &ctx.bindings);
     match name {
         Some("use") => {
             let bindings = browser_bindings(ctx);
@@ -68,6 +67,7 @@ pub(super) fn merge_property(
                 }
             };
             options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
+            return Ok(());
         }
         Some("baseURL") | Some("testIdAttribute") => {
             let bindings = browser_bindings(ctx);
@@ -83,7 +83,12 @@ pub(super) fn merge_property(
             } else {
                 options.test_id_attribute = literal;
             }
+            return Ok(());
         }
+        _ => {}
+    }
+    let value = shared::expression_value(value, &ctx.bindings);
+    match name {
         Some("name") => options.name = shared::optional_string(value, ctx.source),
         Some("testDir") => {
             // A later spread or declaration can replace an unreadable directory.

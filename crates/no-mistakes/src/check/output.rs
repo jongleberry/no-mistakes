@@ -9,6 +9,8 @@ use no_mistakes::codebase::rules::{
     test_no_duplicate_bodies, RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY,
 };
 
+use no_mistakes::text::starts_with_workflow_command_prefix;
+
 fn has_literal_finding_fields(finding: &RuleFinding) -> bool {
     has_literal_rule_fields(&finding.rule) || is_disable_audit(&finding.rule)
 }
@@ -63,7 +65,7 @@ impl std::fmt::Display for SafeText<'_> {
         for (index, character) in self.0.char_indices() {
             if self.0[index..].starts_with("::") {
                 formatter.write_str("\\u{3a}")?;
-            } else if self.0[index..].starts_with("##[") {
+            } else if starts_with_workflow_command_prefix(&self.0[index..]) {
                 formatter.write_str("\\u{23}")?;
             } else if no_mistakes::text::should_escape(character) {
                 write!(formatter, "{}", character.escape_default())?;
@@ -172,16 +174,13 @@ pub(super) fn print_incomplete(results: &CheckResults) {
 }
 
 fn incomplete_diagnostic(failure: &no_mistakes::codebase::check_outcome::CheckFailure) -> String {
-    let file = failure
-        .file
-        .as_ref()
-        .map(|file| format!(" {}", SafeText(&file.to_string_lossy())))
-        .unwrap_or_default();
+    let file = failure.file.as_ref().map_or_else(String::new, |f| {
+        format!(" {}", SafeText(&f.to_string_lossy()))
+    });
     let property = failure
         .property
         .as_ref()
-        .map(|property| format!(" [{}]", SafeText(property)))
-        .unwrap_or_default();
+        .map_or_else(String::new, |p| format!(" [{}]", SafeText(p)));
     format!(
         "incomplete {}{file}{property}: {}",
         SafeText(&failure.consumer),

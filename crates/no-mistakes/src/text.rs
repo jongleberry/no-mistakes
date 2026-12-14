@@ -1,4 +1,14 @@
 pub const LEGACY_WORKFLOW_COMMAND_PREFIX: &str = "##[";
+pub const AZURE_WORKFLOW_COMMAND_PREFIX: &str = "##vso[";
+
+pub fn starts_with_workflow_command_prefix(value: &str) -> bool {
+    value.starts_with(LEGACY_WORKFLOW_COMMAND_PREFIX)
+        || value.starts_with(AZURE_WORKFLOW_COMMAND_PREFIX)
+}
+
+pub fn contains_workflow_command_prefix(value: &str) -> bool {
+    value.contains(LEGACY_WORKFLOW_COMMAND_PREFIX) || value.contains(AZURE_WORKFLOW_COMMAND_PREFIX)
+}
 
 pub fn should_escape(character: char) -> bool {
     character.is_control()
@@ -26,7 +36,7 @@ pub fn escape_workflow_log_line(line: &str, escaped: &mut String) {
     for (index, character) in line.char_indices() {
         if command == Some(index) {
             escaped.push_str(r"\u{3a}");
-        } else if line[index..].starts_with("##[") {
+        } else if starts_with_workflow_command_prefix(&line[index..]) {
             escaped.push_str(r"\u{23}");
         } else if should_escape(character) {
             escaped.extend(character.escape_default());

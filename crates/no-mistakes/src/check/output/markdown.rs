@@ -121,7 +121,9 @@ fn format_stale_baseline_line(entry: &no_mistakes::check_ratchet::BaselineEntry)
     } else {
         format!(
             "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
-            entry.kind, entry.file, entry.count
+            SafeText(&entry.kind),
+            SafeText(&entry.file),
+            entry.count
         )
     }
 }

@@ -79,3 +79,33 @@ fn runner_policy_baseline_sites_and_entries_escape_markdown_and_workflow_command
     assert!(growth_line.contains("`advisory:github-actions-runner-policy` +2 (1 -> 3:"));
     assert!(growth_line.contains("``.github/workflows/`new`.yml`` +2"));
 }
+
+#[test]
+fn ordinary_backtick_paths_and_generic_stale_baseline_entries_escape_safely() {
+    let finding = RuleFinding {
+        rule: "postgres-table-shape".into(),
+        file: "src/`odd`/schema.sql".into(),
+        line: 3,
+        message: "table comment missing".into(),
+        import: None,
+        target: None,
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    };
+    assert_eq!(
+        format_rule(&finding),
+        "- ``src/`odd`/schema.sql``:3 postgres-table-shape table comment missing"
+    );
+
+    let generic_stale = BaselineEntry {
+        kind: "unanalyzable".into(),
+        file: "src/a\n##vso[task.logissue]b.sql".into(),
+        fingerprint: "0".repeat(32),
+        count: 2,
+        analysis_profiles: BTreeSet::new(),
+    };
+    assert_eq!(
+        format_stale_baseline_line(&generic_stale),
+        r"Stale unanalyzable in src/a\n\u{23}#vso[task.logissue]b.sql (2); prune with no-mistakes check --write-baseline"
+    );
+}

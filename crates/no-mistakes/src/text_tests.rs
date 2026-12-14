@@ -29,3 +29,18 @@ fn test_no_duplicate_bodies_borrows_crlf_and_lf_sources() {
         );
     }
 }
+
+#[test]
+fn workflow_log_escaping_neutralizes_github_and_azure_command_delimiters() {
+    let mut escaped = String::new();
+    super::escape_workflow_log_line(
+        "prefix ##[error]a ##vso[task.logissue type=error]b",
+        &mut escaped,
+    );
+    assert!(!escaped.contains("##["));
+    assert!(!escaped.contains("##vso["));
+    assert_eq!(
+        escaped,
+        r"prefix \u{23}#[error]a \u{23}#vso[task.logissue type=error]b"
+    );
+}

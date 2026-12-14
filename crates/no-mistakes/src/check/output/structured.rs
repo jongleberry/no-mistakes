@@ -27,8 +27,8 @@ impl serde_json::ser::Formatter for CheckJson {
         writer: &mut W,
         mut fragment: &str,
     ) -> io::Result<()> {
-        // GitHub Actions recognizes the legacy prefix inside a log line.
-        // JSON escaping keeps the prefix inert on the wire and intact when decoded.
+        // GitHub Actions and Azure Pipelines recognize command prefixes inside a log line.
+        // JSON escaping keeps each prefix inert on the wire and intact when decoded.
         while let Some(index) = fragment.find(|ch| {
             matches!(ch, '#' | '\u{FEFF}' | '\u{FFFE}' | '\u{FFFF}')
                 || no_mistakes::text::should_escape(ch)
@@ -37,7 +37,7 @@ impl serde_json::ser::Formatter for CheckJson {
             writer.write_all(before.as_bytes())?;
             let ch = rest.chars().next().expect("matched character");
             match ch {
-                '#' if rest.starts_with(no_mistakes::text::LEGACY_WORKFLOW_COMMAND_PREFIX) => {
+                '#' if no_mistakes::text::starts_with_workflow_command_prefix(rest) => {
                     writer.write_all(br"\u0023")?;
                 }
                 '#' => writer.write_all(b"#")?,
@@ -57,7 +57,7 @@ pub(super) fn print_check_yml(results: &CheckResults) {
 
 fn write_check_yml(writer: &mut impl Write, value: &serde_json::Value) -> io::Result<()> {
     let yaml = no_mistakes::cli::yaml_string(value);
-    if yaml.contains(no_mistakes::text::LEGACY_WORKFLOW_COMMAND_PREFIX)
+    if no_mistakes::text::contains_workflow_command_prefix(&yaml)
         || yaml.lines().any(|line| line.trim_start().starts_with("::"))
     {
         // YAML accepts JSON flow syntax, whose quoted strings preserve escaped characters.

@@ -10,6 +10,10 @@ fn diagnostic_text_retains_unicode_paths_and_escapes_record_separators() {
     );
     assert_eq!(escaped("::error.sql:1"), r"\u{3a}:error.sql:1");
     assert_eq!(escaped("  ::error.sql:1"), r"  \u{3a}:error.sql:1");
+    assert_eq!(
+        escaped("##vso[task.logissue type=error]boom"),
+        r"\u{23}#vso[task.logissue type=error]boom"
+    );
 }
 
 #[test]

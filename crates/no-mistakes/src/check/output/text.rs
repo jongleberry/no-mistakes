@@ -26,15 +26,17 @@ fn escaped(line: &str) -> Cow<'_, str> {
     let command = trimmed
         .starts_with("::")
         .then_some(line.len() - trimmed.len());
-    let legacy_prefix = no_mistakes::text::LEGACY_WORKFLOW_COMMAND_PREFIX;
-    if !line.contains(escape_required) && command.is_none() && !line.contains(legacy_prefix) {
+    if !line.contains(escape_required)
+        && command.is_none()
+        && !no_mistakes::text::contains_workflow_command_prefix(line)
+    {
         return Cow::Borrowed(line);
     }
     let mut output = String::with_capacity(line.len());
     for (index, character) in line.char_indices() {
         if command == Some(index) {
             output.push_str(r"\u{3a}");
-        } else if line[index..].starts_with(legacy_prefix) {
+        } else if no_mistakes::text::starts_with_workflow_command_prefix(&line[index..]) {
             output.push_str(r"\u{23}");
         } else if escape_required(character) {
             output.extend(character.escape_default());

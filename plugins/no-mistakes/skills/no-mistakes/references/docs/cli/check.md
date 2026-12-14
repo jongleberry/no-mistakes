@@ -9,10 +9,12 @@ to preserve existing allowances. The check report format stays the same.
 
 Run configured repository checks from `.no-mistakes.yml`.
 
-JSON and YAML check reports escape CI command delimiters and preserve the
-original values when parsed. YAML uses flow syntax when delimiters require
-escaping. Human and Markdown rule findings display the delimiters as visible
-escapes.
+JSON and YAML check reports escape GitHub Actions and Azure Pipelines (`##vso[`)
+CI command delimiters and preserve the original values when parsed. YAML uses
+flow syntax when delimiters require escaping. Human and Markdown rule findings
+and advisories display the delimiters as visible escapes; Markdown also renders
+finding paths as literal code spans and escapes diagnostic text so it renders
+literally.
 
 Set [`baselineRatchet`](../configuration/baseline-ratchet.md) to gate new
 unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.
@@ -280,20 +282,19 @@ applications of that rule. Text formats identify the application as `rule#N`.
 See [suppression diagnostics during partial runs](../configuration/suppressions.md)
 for how skipped applications affect directive reporting.
 
-For `github-actions-runner-policy`, human and Markdown findings and advisories,
-and paths findings, display control characters and GitHub Actions command markers
-as visible escapes. Suppression-audit (`invalid-disable-directive` and
-`unused-disable-directive`) diagnostic fields receive the same escaping regardless
-of the rule a directive names. Markdown also renders diagnostic text literally.
-In paths output, control characters and line separators display as visible
-escapes to keep each finding on one line. This changes the paths format for
-existing rules as well. For example, a `banned-paths` finding in a file named
+For `github-actions-runner-policy` findings and advisories, suppression-audit
+(`invalid-disable-directive` and `unused-disable-directive`) diagnostics, and
+baseline ratchet reports, human output displays control characters and CI
+command markers as visible escapes. In paths output, control characters, line
+separators, and CI command delimiters display as visible escapes to keep each
+finding on one line. This changes the paths format for existing rules as well.
+For example, a `banned-paths` finding in a file named
 `e2e/sample<LINE SEPARATOR>record-##[sample].spec.ts` previously printed a literal
 U+2028 between `sample` and `record`. It now prints
 `e2e/sample\u{2028}record-##[sample].spec.ts:1`. Read `rules[].file` from JSON when
 opening files by their literal names. Warnings on stderr display control
-characters, line separators, and GitHub Actions command markers as visible
-escapes. JSON and YAML preserve the original diagnostic values.
+characters, line separators, and CI command markers as visible escapes. JSON and
+YAML preserve the original diagnostic values.
 
 Invocation effort overrides rule and repository defaults. A rule that requires
 a partner check warns and falls back to `max` when that partner is absent or

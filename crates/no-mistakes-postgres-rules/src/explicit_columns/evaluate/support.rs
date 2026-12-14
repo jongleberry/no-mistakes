@@ -84,8 +84,7 @@ pub(super) fn record_width_uncertainty(
         evaluation.advisories.push(native_advisory(
             &opts.policy,
             file,
-            source.as_deref().unwrap_or_default(),
-            line,
+            LineSpans::new(source.as_deref().unwrap_or_default()).span(line),
             subcheck,
             &detail,
         ));
@@ -124,11 +123,33 @@ pub(super) fn physical_source(
     )
 }
 
+pub(super) struct LineSpans {
+    starts: Vec<usize>,
+    length: usize,
+}
+
+impl LineSpans {
+    pub(super) fn new(source: &str) -> Self {
+        Self {
+            starts: std::iter::once(0)
+                .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
+                .collect(),
+            length: source.len(),
+        }
+    }
+
+    pub(super) fn span(&self, line: usize) -> (u32, u32) {
+        let index = line.saturating_sub(1).min(self.starts.len() - 1);
+        let start = self.starts[index];
+        let end = self.starts.get(index + 1).copied().unwrap_or(self.length);
+        (start as u32, end as u32)
+    }
+}
+
 pub(super) fn native_advisory(
     opts: &StarPolicy,
     file: &str,
-    source: &str,
-    line: usize,
+    span: (u32, u32),
     subcheck: &str,
     reason: &str,
 ) -> SqlObligationVerdict {
@@ -138,7 +159,7 @@ pub(super) fn native_advisory(
         application: None,
         subcheck: subcheck.into(),
         file: file.into(),
-        span: native_line_span(source, line),
+        span,
         status: SqlVerdictStatus::Abstain,
         advisory: true,
         evidence: None,
@@ -146,14 +167,4 @@ pub(super) fn native_advisory(
         helper_lines: Vec::new(),
         residual_reasons: vec![reason.into()],
     }
-}
-
-fn native_line_span(source: &str, line: usize) -> (u32, u32) {
-    let starts: Vec<usize> = std::iter::once(0)
-        .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
-        .collect();
-    let index = line.saturating_sub(1).min(starts.len() - 1);
-    let start = starts[index];
-    let end = starts.get(index + 1).copied().unwrap_or(source.len());
-    (start as u32, end as u32)
 }

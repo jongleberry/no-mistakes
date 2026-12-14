@@ -10,7 +10,7 @@ use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::{read_language_source, RuleSources};
 use std::path::Path;
 use std::sync::Arc;
-use support::{native_advisory, physical_source, record_width_uncertainty};
+use support::{native_advisory, physical_source, record_width_uncertainty, LineSpans};
 
 pub use support::{evaluate_unanalyzable_calls, verdict_checks};
 
@@ -43,13 +43,12 @@ pub fn evaluate_statement_file(
         advisories: Vec::new(),
     };
     if is_native && opts.advise_unanalyzable && file.parse_failed {
-        let text = source.as_deref().unwrap_or_default();
+        let spans = LineSpans::new(source.as_deref().unwrap_or_default());
         for (_, line) in file.parse_failure_sites() {
             evaluation.advisories.push(native_advisory(
                 &opts.policy,
                 &rel,
-                text,
-                line,
+                spans.span(line),
                 "native-sql-parse",
                 "SQL could not be analyzed",
             ));

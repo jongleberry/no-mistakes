@@ -1,0 +1,34 @@
+id: no-domain-fact-collection-owner
+valid:
+  - |
+    pub(crate) fn collect_file_facts_from_program_with_semantic(
+        path: &Path,
+        plan: TsFactPlan,
+        context: &TsFactContext,
+        source: &str,
+        program: &oxc_ast::ast::Program<'_>,
+        source_state: (Option<String>, Option<Arc<str>>),
+        semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
+    ) -> TsFileFacts {
+        domain::collect_domain_facts(program, path, source, plan, context, queue_waits)
+    }
+  - |
+    fn collect_prepared(facts: &dyn TsFactLookup, path: &Path) {
+        let domain = facts.get_ts_facts(path).and_then(|facts| facts.domain.as_ref());
+    }
+invalid:
+  - |
+    fn collect_domain_helper(program: &Program, path: &Path, source: &str, plan: TsFactPlan) {
+        let domain = collect_domain_facts(program, path, source, plan, &TsFactContext::default());
+    }
+  - |
+    pub(crate) fn collect_file_facts_from_program_with_semantic(
+        program: &oxc_ast::ast::Program<'_>,
+    ) -> TsFileFacts {
+        domain::collect_domain_facts(program, path, source, plan, context, queue_waits)
+    }
+  - |
+    fn collect_domain_helper(program: &Program, path: &Path, source: &str, plan: TsFactPlan) {
+        // fn collect_file_facts_from_program_with_semantic is not an exemption when mentioned here.
+        let domain = collect_domain_facts(program, path, source, plan, &TsFactContext::default());
+    }

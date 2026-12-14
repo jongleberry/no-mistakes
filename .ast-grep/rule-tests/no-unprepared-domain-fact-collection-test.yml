@@ -19,3 +19,15 @@ invalid:
             &TsFactContext::default(),
         );
     }
+  - |
+    pub(crate) fn collect_file_facts_from_program_with_semantic(
+        path: &Path,
+        plan: TsFactPlan,
+        context: &TsFactContext,
+        source: &str,
+        program: &oxc_ast::ast::Program<'_>,
+        source_state: (Option<String>, Option<Arc<str>>),
+        semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
+    ) -> TsFileFacts {
+        domain::collect_domain_facts(program, path, source, plan, context, queue_waits)
+    }

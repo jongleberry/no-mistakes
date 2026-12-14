@@ -200,9 +200,12 @@ generic Rust/JS patterns can observe:
 
 - `no-unprepared-domain-fact-collection` reserves
   `collect_domain_facts` for the canonical TS fact gateway's per-file
-  extraction submodule. The unified check-fact pass declares its graph fact
-  plan there and consumes the prepared facts from the same per-file program;
-  every leaf consumer must use those prepared facts.
+  extraction submodule. Its companion `no-domain-fact-collection-owner` covers
+  that submodule and permits the operation only inside the exact per-file
+  extraction owner function rather than exempting the whole file. The unified
+  check-fact pass declares its graph fact plan there and consumes the prepared
+  facts from the same per-file program; every leaf consumer must use those
+  prepared facts.
 - `no-reverse-query-standalone-index` covers `codebase/queries/**`. Reverse
   queries may not rediscover graph files, including in the projection owner.
   Its companion `no-reverse-query-leaf-projection` prevents query leaves from

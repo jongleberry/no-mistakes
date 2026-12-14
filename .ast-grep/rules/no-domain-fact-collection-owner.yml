@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+id: no-domain-fact-collection-owner
+language: rust
+severity: error
+message: >-
+  Per-file extraction helpers must consume the prepared fact plan. Domain fact
+  collection is permitted only in the canonical per-file extraction owner.
+rule:
+  all:
+    - any:
+        - pattern: collect_domain_facts($$$)
+        - pattern: domain::collect_domain_facts($$$)
+        - pattern: facts::domain::collect_domain_facts($$$)
+        - pattern: crate::codebase::ts_source::facts::domain::collect_domain_facts($$$)
+    - not:
+        inside:
+          all:
+            - kind: function_item
+            - has:
+                field: name
+                regex: '^collect_file_facts_from_program_with_semantic$'
+            - has:
+                field: parameters
+                regex: '^\(\s*path: &Path,\s*plan: TsFactPlan,\s*context: &TsFactContext,\s*source: &str,\s*program: &oxc_ast::ast::Program<''_>,\s*source_state: \(Option<String>, Option<Arc<str>>\),\s*semantic: Option<&oxc_semantic::SemanticBuilderReturn<''_>>,?\s*\)$'
+          stopBy: end
+files:
+  - "crates/no-mistakes/src/codebase/ts_source/facts/collect/**"
+ignores:
+  - "crates/no-mistakes/src/codebase/ts_source/facts/collect/**/tests/**"
+  - "crates/no-mistakes/src/codebase/ts_source/facts/collect/**/*_tests.rs"
+  - "crates/no-mistakes/src/codebase/ts_source/facts/collect/**/tests.rs"
+  - "crates/no-mistakes/src/codebase/ts_source/facts/collect/**/test_support.rs"

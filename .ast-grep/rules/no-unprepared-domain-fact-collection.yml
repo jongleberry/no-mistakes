@@ -18,10 +18,10 @@ rule:
 files:
   - "crates/no-mistakes/src/**"
 ignores:
-  # This is the per-file extraction half of the single canonical owner that
-  # translates a declared fact plan into domain facts. Keep every consumer
-  # outside this gateway caught.
-  - "crates/no-mistakes/src/codebase/ts_source/facts/collect/program.rs"
+  # The per-file extraction directory is covered by
+  # no-domain-fact-collection-owner, which permits only its owner function
+  # instead of exempting one whole file.
+  - "crates/no-mistakes/src/codebase/ts_source/facts/collect/**"
   - "crates/no-mistakes/src/**/tests/**"
   - "crates/no-mistakes/src/**/*_tests.rs"
   - "crates/no-mistakes/src/**/tests.rs"

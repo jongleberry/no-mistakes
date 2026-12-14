@@ -394,6 +394,8 @@ fn generated_column_replay_does_not_infer_missing_peers_from_an_earlier_path() {
     )));
     let live = live_columns(&[&file]);
     assert!(live["app.reset_peer"]["g"].is_generated);
+    assert!(live["verified.first_peer"]["g"].is_generated);
+    assert!(!live.contains_key("public.first_peer"));
     assert!(live.contains_key("guarded_peer"));
     assert!(!live["public.guarded_peer"]["g"].is_generated);
 }

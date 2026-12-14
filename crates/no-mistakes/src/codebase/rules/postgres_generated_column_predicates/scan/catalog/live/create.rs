@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 pub(super) fn apply(
     tables: &mut BTreeMap<String, LiveEntry>,
     event: &SqlTableSchemaEvent,
+    file: &super::SqlSchemaFileFacts,
 ) -> Option<String> {
     let SqlTableSchemaEvent::Create {
         table,
@@ -25,7 +26,7 @@ pub(super) fn apply(
     let creation = replay::creation(
         tables,
         relation_key,
-        creation_namespace,
+        &replay::creation_namespace(file, event, creation_namespace),
         None,
         *temporary,
         *on_commit_drop,

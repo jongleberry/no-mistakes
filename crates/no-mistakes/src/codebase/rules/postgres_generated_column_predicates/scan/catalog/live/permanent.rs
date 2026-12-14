@@ -137,13 +137,7 @@ fn apply_file_tables(tables: &mut BTreeMap<String, LiveEntry>, file: &SqlSchemaF
     for event in replay_file_events_by_order(file) {
         match event.kind {
             ReplayEventKind::Table(table_event) => {
-                apply_event(
-                    tables,
-                    table_event,
-                    table_event
-                        .search_path()
-                        .or_else(|| file.search_path_before(table_event.execution_position())),
-                );
+                apply_event(tables, table_event, file);
             }
             ReplayEventKind::Rename {
                 table,

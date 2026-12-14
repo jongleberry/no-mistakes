@@ -1,6 +1,6 @@
 use crate::codebase::postgres::generated_replay::{self as replay, Identity, Relation};
+use crate::codebase::postgres::SqlSchemaFileFacts;
 use crate::codebase::postgres::{SqlColumnMetadata, SqlTableSchemaEvent};
-use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::BTreeMap;
 mod create;
 mod permanent;
@@ -33,10 +33,13 @@ impl Relation for LiveEntry {
 fn apply_event(
     tables: &mut BTreeMap<String, LiveEntry>,
     event: &SqlTableSchemaEvent,
-    scope: Option<&SqlCreationNamespace>,
+    file: &SqlSchemaFileFacts,
 ) -> Option<String> {
+    let scope = event
+        .search_path()
+        .or_else(|| file.search_path_before(event.execution_position()));
     match event {
-        event @ SqlTableSchemaEvent::Create { .. } => create::apply(tables, event),
+        event @ SqlTableSchemaEvent::Create { .. } => create::apply(tables, event, file),
         SqlTableSchemaEvent::AddColumn {
             table,
             relation_key,

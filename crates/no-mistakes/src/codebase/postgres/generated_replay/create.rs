@@ -98,3 +98,26 @@ fn guard<T: Relation>(
         Guard::Apply
     }
 }
+
+// An ordered path by itself does not establish which schemas exist. A prior
+// unconditional CREATE SCHEMA proves the first entry was available at CREATE.
+pub(crate) fn creation_namespace<'a>(
+    file: &super::super::SqlSchemaFileFacts,
+    event: &super::super::SqlTableSchemaEvent,
+    namespace: &'a SqlCreationNamespace,
+) -> std::borrow::Cow<'a, SqlCreationNamespace> {
+    use no_mistakes_postgres_sql::schema_state::SqlSchemaEventKind;
+    use std::borrow::Cow;
+    if let SqlCreationNamespace::Ordered(path) = namespace {
+        if let Some(first) = path.first() {
+            let known = file.schema_events.iter().any(|prior| {
+                prior.source_order.as_slice() < event.source_order()
+                    && matches!(&prior.kind, SqlSchemaEventKind::CreateSchema { name, conditional: false } if name == first)
+            });
+            if known {
+                return Cow::Owned(SqlCreationNamespace::Single(first.clone()));
+            }
+        }
+    }
+    Cow::Borrowed(namespace)
+}

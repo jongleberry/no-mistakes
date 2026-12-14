@@ -1,4 +1,3 @@
-CREATE SCHEMA app;
 CREATE TABLE app.single_peer (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
 ALTER TABLE single_peer DROP COLUMN g;
 ALTER TABLE app.single_peer ADD COLUMN IF NOT EXISTS g int;
@@ -21,3 +20,18 @@ SELECT id FROM app.reset_peer WHERE g = 'x';
 ALTER TABLE mixed_peer DROP COLUMN g;
 ALTER TABLE public.mixed_peer ADD COLUMN IF NOT EXISTS g int;
 INSERT INTO public.mixed_peer (id, g) VALUES (1, 2);
+
+CREATE TABLE public.role_peer (id int, g int);
+SET search_path TO app;
+CREATE TABLE role_peer (id int);
+RESET search_path;
+ALTER TABLE role_peer ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE public.role_peer SET g = 2;
+UPDATE app.role_peer SET g = 2;
+
+CREATE SCHEMA verified;
+SET search_path TO verified, public;
+CREATE TABLE first_peer (id text PRIMARY KEY);
+ALTER TABLE IF EXISTS verified.first_peer ADD COLUMN g text GENERATED ALWAYS AS (lower(id)) STORED;
+ALTER TABLE IF EXISTS public.first_peer ADD COLUMN stray text;
+SELECT id FROM verified.first_peer WHERE g = 'x';

@@ -101,11 +101,7 @@ impl<'a> TemporaryCursor<'a> {
         let mut changed = Vec::new();
         match event.kind {
             ReplayEventKind::Table(table_event) => {
-                let scope = table_event.search_path().or_else(|| {
-                    self.file
-                        .search_path_before(table_event.execution_position())
-                });
-                if let Some(key) = apply_event(&mut self.tables, table_event, scope) {
+                if let Some(key) = apply_event(&mut self.tables, table_event, self.file) {
                     changed.push(key);
                 }
             }

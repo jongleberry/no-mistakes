@@ -343,6 +343,10 @@ fn generated_column_replay_does_not_infer_missing_peers_from_an_earlier_path() {
     assert!(live.contains_key("guarded_peer"));
     assert!(live["public.guarded_peer"].creation_uncertain);
     assert!(live["app.reset_peer"].columns[1].generated);
+    assert!(live["verified.first_peer"].columns[1].generated);
+    assert!(!live.contains_key("public.first_peer"));
+    assert!(!live["public.role_peer"].columns[1].generated);
+    assert!(live.unresolved_adds.iter().any(|add| add.bare == "role_peer" && add.generated));
     for name in ["public.mixed_peer", "app.single_peer"] {
         let column = live[name].columns.iter().find(|col| col.name == "g").unwrap();
         assert!(!column.generated, "{name}");

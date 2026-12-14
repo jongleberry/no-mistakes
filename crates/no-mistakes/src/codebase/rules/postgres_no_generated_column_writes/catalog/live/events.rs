@@ -76,10 +76,7 @@ pub(super) fn apply_file<'a>(
             if replay::creates_temporary(event) {
                 temp_active = true;
             }
-            let scope = event
-                .search_path()
-                .or_else(|| file.search_path_before(event.execution_position()));
-            apply_event(tables, event, scope);
+            apply_event(tables, event, file);
         } else {
             let event = view_events[v_idx];
             v_idx += 1;
@@ -91,8 +88,11 @@ pub(super) fn apply_file<'a>(
 fn apply_event<'a>(
     tables: &mut LiveTables<'a>,
     event: &'a SqlTableSchemaEvent,
-    scope: Option<&SqlCreationNamespace>,
+    file: &SqlSchemaFileFacts,
 ) {
+    let scope = event
+        .search_path()
+        .or_else(|| file.search_path_before(event.execution_position()));
     match event {
         SqlTableSchemaEvent::Create {
             relation_key,
@@ -114,7 +114,7 @@ fn apply_event<'a>(
                 temporary: *temporary,
                 on_commit_drop: *on_commit_drop,
                 complete: *columns_complete,
-                namespace: creation_namespace,
+                namespace: &replay::creation_namespace(file, event, creation_namespace),
             },
         ),
         SqlTableSchemaEvent::AddColumn {

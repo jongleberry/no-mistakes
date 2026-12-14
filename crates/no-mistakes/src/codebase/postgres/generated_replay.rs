@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod create;
-pub(crate) use create::{creation, Guard};
+pub(crate) use create::{creation, creation_namespace, Guard};
 
 pub(crate) fn creates_temporary(event: &super::SqlTableSchemaEvent) -> bool {
     matches!(event, super::SqlTableSchemaEvent::Create { temporary, relation_key, .. }
@@ -53,13 +53,34 @@ pub(crate) trait Relation {
     fn identity_mut(&mut self) -> &mut Identity;
 }
 
-pub(crate) fn mutation_key<'a, T>(
+pub(crate) fn mutation_key<'a, T: Relation>(
     tables: &BTreeMap<String, T>,
     scope: Option<&SqlCreationNamespace>,
     declared: Option<&str>,
     key: &'a str,
 ) -> Option<Cow<'a, str>> {
-    SqlCreationNamespace::mutation_key(scope, key, declared, |name| tables.contains_key(name))
+    let target =
+        SqlCreationNamespace::mutation_key(scope, key, declared, |name| tables.contains_key(name))?;
+    if T::RESOLVE_UNIQUE_SCHEMA && target == key && relation_suffix_key(key) == key {
+        let temp = format!("pg_temp.{key}");
+        if tables.contains_key(&temp) {
+            return Some(Cow::Owned(temp));
+        }
+        let mut qualified = tables
+            .iter()
+            .filter(|(name, _)| name.as_str() != key && relation_suffix_key(name) == key);
+        if let Some((name, table)) = qualified.next() {
+            // The ambient role schema can precede public. Neither historical
+            // visibility nor a public namesake disambiguates competing schemas.
+            if qualified.next().is_some() {
+                return None;
+            }
+            if table.identity().visible_by_bare {
+                return Some(Cow::Owned(name.clone()));
+            }
+        }
+    }
+    Some(target)
 }
 
 // Only promote an ambient entry after a qualified operation establishes its
@@ -76,9 +97,6 @@ pub(crate) fn alter_key<T: Relation>(
             return Some(temp);
         }
         let public = format!("public.{key}");
-        if T::RESOLVE_UNIQUE_SCHEMA && tables.contains_key(&public) {
-            return Some(public);
-        }
         if tables.contains_key(key) {
             return Some(key.to_owned());
         }

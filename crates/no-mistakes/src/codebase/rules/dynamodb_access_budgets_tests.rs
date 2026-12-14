@@ -287,4 +287,26 @@ rules:
             .any(|f| f.target.as_deref() == Some("missing-fault-scenario")),
         "{discovery_findings:?}"
     );
+
+    let out_of_scope_cfg = parse_config(
+        r#"
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    include: ["apps/orders/**"]
+    options:
+      include: ["**/cost.json"]
+      defaultBudget:
+        requiredFaults: [throttling]
+"#,
+    );
+    let out_of_scope_findings =
+        check_with_files(&root, &out_of_scope_cfg, &[root.join("metrics/cost.json")])
+            .expect("out-of-scope metrics do not satisfy discovery");
+    assert!(
+        out_of_scope_findings
+            .iter()
+            .any(|f| f.target.as_deref() == Some("missing-fault-scenario")),
+        "{out_of_scope_findings:?}"
+    );
 }

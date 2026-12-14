@@ -104,8 +104,18 @@ fn resolve_candidate_paths(
         if !options.include.is_empty() {
             super::path_filter::retain_scoped(root, RULE_ID, &options.include, &[], &mut raw)?;
         }
-        let empty = raw.is_empty();
-        (raw, empty)
+        let mut positive_rule = rule.clone();
+        positive_rule.exclude.clear();
+        let positive = super::selected_rule_files_matching_with_sources(
+            root,
+            config,
+            &positive_rule,
+            &raw,
+            sources,
+            |_| true,
+        )?;
+        let empty = positive.is_empty();
+        (positive, empty)
     } else {
         return Ok((Vec::new(), false));
     };

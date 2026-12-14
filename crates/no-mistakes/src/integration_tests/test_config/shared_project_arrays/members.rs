@@ -177,6 +177,7 @@ fn exported_member_options<T>(
         is_test_object: parent.is_test_object,
         source,
         bindings,
+        module: None,
         functions: top_level_function_bodies(program),
         imports: (ops.import_bindings)(program),
         resolver: parent.resolver,

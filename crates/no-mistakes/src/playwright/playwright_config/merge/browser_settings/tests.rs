@@ -448,49 +448,47 @@ export default {
 
 #[test]
 fn read_browser_settings_reads_direct_and_nested_use_overrides() {
-    use super::read_browser_settings;
-    use oxc_allocator::Allocator;
-    use oxc_ast::ast::{Expression, Statement};
-    use oxc_parser::Parser;
-    use oxc_span::SourceType;
-    use std::collections::BTreeMap;
-
-    let source =
-        "const cfg = { use: { baseURL: 'https://a.invalid' }, testIdAttribute: 'data-pw' };";
-    let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
-    let Statement::VariableDeclaration(decl) = &parsed.program.body[0] else {
+    let (src, alloc) = (
+        "const cfg = { use: { baseURL: 'https://a.invalid' }, testIdAttribute: 'data-pw' };",
+        oxc_allocator::Allocator::default(),
+    );
+    let parsed = oxc_parser::Parser::new(&alloc, src, oxc_span::SourceType::ts()).parse();
+    let Some(oxc_ast::ast::Statement::VariableDeclaration(decl)) = parsed.program.body.first()
+    else {
         panic!("expected declaration");
     };
-    let Some(Expression::ObjectExpression(object)) = decl.declarations[0].init.as_ref() else {
+    let Some(oxc_ast::ast::Expression::ObjectExpression(obj)) = decl.declarations[0].init.as_ref()
+    else {
         panic!("expected object");
     };
-    let empty = BTreeMap::new();
-    let (base, id) = read_browser_settings(object, source, &empty);
-    assert!(matches!(
-        base,
-        BrowserSetting::Override(Some(ref v)) if v == "https://a.invalid"
-    ));
-    assert!(matches!(
-        id,
-        BrowserSetting::Override(Some(ref v)) if v == "data-pw"
-    ));
+    let (base, id) = super::read_browser_settings(obj, src, &Default::default());
+    assert!(matches!(base, BrowserSetting::Override(Some(v)) if v == "https://a.invalid"));
+    assert!(matches!(id, BrowserSetting::Override(Some(v)) if v == "data-pw"));
 
-    let root = recovery_fixture_root();
-    let snapshot = VisiblePathSnapshot::new(&root);
-    let tsconfig = TsConfig::default();
-    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
-    for (file, want) in [
-        ("reassigned-project-use.config.ts", [None, None]),
-        ("logged-alias-factory.config.ts", [Some("data-pw"), None]),
-    ] {
-        let srcs = Some(&*graph.sources);
+    let (root, tsconfig) = (recovery_fixture_root(), TsConfig::default());
+    let store = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let graph = GraphProjects::new(&tsconfig, store);
+    let srcs = Some(&*graph.sources);
+    let cases: [(&str, &[Option<&str>]); 5] = [
+        ("reassigned-project-use.config.ts", &[None, None]),
+        ("logged-alias-factory.config.ts", &[Some("data-pw"), None]),
+        (
+            "shadowed-logged-alias-factory.config.ts",
+            &[Some("data-pw")],
+        ),
+        ("shadowed-module-use-factory.config.ts", &[Some("data-pw")]),
+        (
+            "imported-shadowing-local-use.config.ts",
+            &[Some("data-pw"), None, None],
+        ),
+    ];
+    for (file, want) in cases {
         let cfg = load_selected(&root, &[file.into()], None, srcs, Some(&graph)).unwrap();
         let got: Vec<_> = cfg
             .projects
             .iter()
             .map(|p| p.test_id_attribute.as_deref())
             .collect();
-        assert_eq!(got, want, "{file}");
+        assert_eq!(got.as_slice(), want, "{file}");
     }
 }

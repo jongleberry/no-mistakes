@@ -1,4 +1,4 @@
-use super::{Context, ImportBinding};
+use super::{body_written_locals, Context, ImportBinding, ModuleScope};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared;
 use anyhow::Result;
@@ -88,19 +88,27 @@ fn body_return_object_options<T>(
     let body_bindings = shared::function_body_bindings(body);
     let declared = shared::declared_body_binding_names(body);
     let result = if !body_bindings.is_empty() || !declared.is_empty() {
+        let local_written = body_written_locals(body, &body_bindings);
         let mut bindings = ctx.bindings.clone();
         let mut imports = ctx.imports.clone();
+        let mut reassigned = ctx.reassigned.clone();
         for name in &declared {
             bindings.remove(name);
             imports.remove(name);
+            reassigned.remove(name);
         }
         bindings.extend(body_bindings);
+        reassigned.extend(local_written);
         let mut local_seen = BTreeSet::new();
         let mut object_seen = BTreeSet::new();
         let mut scoped = Context {
             is_test_object: ctx.is_test_object,
             source: ctx.source,
             bindings,
+            module: Some(ctx.module.unwrap_or(ModuleScope {
+                bindings: &ctx.bindings,
+                reassigned: &ctx.reassigned,
+            })),
             functions: ctx.functions.clone(),
             imports,
             resolver: ctx.resolver,
@@ -108,7 +116,7 @@ fn body_return_object_options<T>(
             seen: ctx.seen,
             local_seen: &mut local_seen,
             object_seen: &mut object_seen,
-            reassigned: ctx.reassigned.clone(),
+            reassigned,
         };
         body_return_object_options_without_locals(body, &mut scoped, ops)?
     } else {

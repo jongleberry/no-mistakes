@@ -1,5 +1,8 @@
 use super::root_spreads::conditional::is_static_initializer;
 use super::{expression_options, shared, Ctx, Expression, FunctionBody, Options, Statement};
+use crate::integration_tests::test_config::shared_project_arrays::{
+    body_written_locals, ModuleScope,
+};
 use anyhow::Result;
 use oxc_ast::ast::BindingPattern;
 use std::collections::BTreeSet;
@@ -46,25 +49,39 @@ pub(super) fn returned_projects(
         let Some(argument) = &return_statement.argument else {
             continue;
         };
-        let recovered = if body_bindings.is_empty() {
+        let declared = shared::declared_body_binding_names(body);
+        let recovered = if body_bindings.is_empty() && declared.is_empty() {
             recover(argument, ctx)?
         } else {
+            let local_written = body_written_locals(body, &body_bindings);
             let mut bindings = ctx.bindings.clone();
+            let mut imports = ctx.imports.clone();
+            let mut reassigned = ctx.reassigned.clone();
+            for name in &declared {
+                bindings.remove(name);
+                imports.remove(name);
+                reassigned.remove(name);
+            }
             bindings.extend(body_bindings);
+            reassigned.extend(local_written);
             let mut local_seen = BTreeSet::new();
             let mut object_seen = BTreeSet::new();
             let mut scoped = Ctx {
                 is_test_object: false,
                 source: ctx.source,
                 bindings,
+                module: Some(ctx.module.unwrap_or(ModuleScope {
+                    bindings: &ctx.bindings,
+                    reassigned: &ctx.reassigned,
+                })),
                 functions: ctx.functions.clone(),
-                imports: ctx.imports.clone(),
+                imports,
                 resolver: ctx.resolver,
                 path: ctx.path,
                 seen: ctx.seen,
                 local_seen: &mut local_seen,
                 object_seen: &mut object_seen,
-                reassigned: ctx.reassigned.clone(),
+                reassigned,
             };
             recover(argument, &mut scoped)?
         };

@@ -155,10 +155,9 @@ fn exported_project_options(
         named_export_object(program, exported, &bindings)
     };
     let Some(object) = object else {
-        if let Some(import) = sourced_reexport(program, exported) {
-            return imported_project_options(&import, path, parent);
-        }
-        if let Some(import) = imported_reexport(program, exported) {
+        if let Some(import) =
+            sourced_reexport(program, exported).or_else(|| imported_reexport(program, exported))
+        {
             return imported_project_options(&import, path, parent);
         }
         if shadows_star(program, exported) {
@@ -186,6 +185,7 @@ fn exported_project_options(
         is_test_object: false,
         source,
         bindings,
+        module: None,
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver: parent.resolver,

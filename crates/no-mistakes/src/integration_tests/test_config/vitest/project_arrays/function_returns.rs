@@ -35,6 +35,12 @@ pub(super) fn body_return_options(
             is_test_object: ctx.is_test_object,
             source: ctx.source,
             bindings,
+            module: Some(ctx.module.unwrap_or(
+                crate::integration_tests::test_config::shared_project_arrays::ModuleScope {
+                    bindings: &ctx.bindings,
+                    reassigned: &ctx.reassigned,
+                },
+            )),
             functions: ctx.functions.clone(),
             imports: ctx.imports.clone(),
             resolver: ctx.resolver,

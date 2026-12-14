@@ -5,6 +5,7 @@ use super::super::{
     top_level_function_bodies, Ctx, ImportBinding,
 };
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::runner_config::{read_request_source, with_program};
 use crate::integration_tests::test_config::vitest::project_arrays::exports::commonjs::commonjs_reexport;
 use oxc_ast::ast::{ArrayExpressionElement, Expression};
 use std::collections::BTreeSet;
@@ -106,44 +107,40 @@ fn extend_imported_exclusions(
     if !parent.seen.insert(path.clone()) {
         return;
     }
-    let _ =
-        crate::integration_tests::runner_config::read_request_source(&path).and_then(|source| {
-            crate::integration_tests::runner_config::with_program(
-                &path,
-                &source,
-                |program, source| {
-                    let bindings = shared::top_level_object_bindings(program);
-                    let imports = import_bindings(program);
-                    let expression = exported_expression(program, &bindings, &import.imported);
-                    let commonjs_reexport = commonjs_reexport(program, &import.imported);
-                    let reexports = reexported_imports(program, &import.imported);
-                    let mut local_seen = BTreeSet::new();
-                    let mut object_seen = BTreeSet::new();
-                    let mut ctx = Ctx {
-                        is_test_object: parent.is_test_object,
-                        source,
-                        bindings,
-                        functions: top_level_function_bodies(program),
-                        imports,
-                        resolver: parent.resolver,
-                        path: &path,
-                        seen: parent.seen,
-                        local_seen: &mut local_seen,
-                        object_seen: &mut object_seen,
-                        reassigned: shared::reassigned_program_names(program),
-                    };
-                    if let Some(expression) = expression {
-                        extend_expression_exclusions(expression, &mut ctx, excluded);
-                    } else if let Some(reexport) = commonjs_reexport {
-                        extend_imported_exclusions(&reexport, &mut ctx, excluded);
-                    } else {
-                        for reexport in reexports {
-                            extend_imported_exclusions(&reexport, &mut ctx, excluded);
-                        }
-                    }
-                },
-            )
-        });
+    let _ = read_request_source(&path).and_then(|source| {
+        with_program(&path, &source, |program, source| {
+            let bindings = shared::top_level_object_bindings(program);
+            let imports = import_bindings(program);
+            let expression = exported_expression(program, &bindings, &import.imported);
+            let commonjs_reexport = commonjs_reexport(program, &import.imported);
+            let reexports = reexported_imports(program, &import.imported);
+            let mut local_seen = BTreeSet::new();
+            let mut object_seen = BTreeSet::new();
+            let mut ctx = Ctx {
+                is_test_object: parent.is_test_object,
+                source,
+                bindings,
+                module: None,
+                functions: top_level_function_bodies(program),
+                imports,
+                resolver: parent.resolver,
+                path: &path,
+                seen: parent.seen,
+                local_seen: &mut local_seen,
+                object_seen: &mut object_seen,
+                reassigned: shared::reassigned_program_names(program),
+            };
+            if let Some(expression) = expression {
+                extend_expression_exclusions(expression, &mut ctx, excluded);
+            } else if let Some(reexport) = commonjs_reexport {
+                extend_imported_exclusions(&reexport, &mut ctx, excluded);
+            } else {
+                for reexport in reexports {
+                    extend_imported_exclusions(&reexport, &mut ctx, excluded);
+                }
+            }
+        })
+    });
     parent.seen.remove(&path);
 }
 
@@ -158,43 +155,39 @@ pub(super) fn extend_imported_call_exclusions(
     if !parent.seen.insert(path.clone()) {
         return;
     }
-    let _ =
-        crate::integration_tests::runner_config::read_request_source(&path).and_then(|source| {
-            crate::integration_tests::runner_config::with_program(
-                &path,
-                &source,
-                |program, source| {
-                    let bindings = shared::top_level_object_bindings(program);
-                    let imports = import_bindings(program);
-                    let expression = exported_expression(program, &bindings, &import.imported);
-                    let function = exported_function_body(program, &import.imported);
-                    let reexports = reexported_imports(program, &import.imported);
-                    let mut local_seen = BTreeSet::new();
-                    let mut object_seen = BTreeSet::new();
-                    let mut ctx = Ctx {
-                        is_test_object: parent.is_test_object,
-                        source,
-                        bindings,
-                        functions: top_level_function_bodies(program),
-                        imports,
-                        resolver: parent.resolver,
-                        path: &path,
-                        seen: parent.seen,
-                        local_seen: &mut local_seen,
-                        object_seen: &mut object_seen,
-                        reassigned: shared::reassigned_program_names(program),
-                    };
-                    if let Some(expression) = expression {
-                        calls::extend_callable_exclusions(expression, &mut ctx, excluded);
-                    } else if let Some(function) = function {
-                        calls::extend_function_body_exclusions(function, &mut ctx, excluded);
-                    } else {
-                        for reexport in reexports {
-                            extend_imported_call_exclusions(&reexport, &mut ctx, excluded);
-                        }
-                    }
-                },
-            )
-        });
+    let _ = read_request_source(&path).and_then(|source| {
+        with_program(&path, &source, |program, source| {
+            let bindings = shared::top_level_object_bindings(program);
+            let imports = import_bindings(program);
+            let expression = exported_expression(program, &bindings, &import.imported);
+            let function = exported_function_body(program, &import.imported);
+            let reexports = reexported_imports(program, &import.imported);
+            let mut local_seen = BTreeSet::new();
+            let mut object_seen = BTreeSet::new();
+            let mut ctx = Ctx {
+                is_test_object: parent.is_test_object,
+                source,
+                bindings,
+                module: None,
+                functions: top_level_function_bodies(program),
+                imports,
+                resolver: parent.resolver,
+                path: &path,
+                seen: parent.seen,
+                local_seen: &mut local_seen,
+                object_seen: &mut object_seen,
+                reassigned: shared::reassigned_program_names(program),
+            };
+            if let Some(expression) = expression {
+                calls::extend_callable_exclusions(expression, &mut ctx, excluded);
+            } else if let Some(function) = function {
+                calls::extend_function_body_exclusions(function, &mut ctx, excluded);
+            } else {
+                for reexport in reexports {
+                    extend_imported_call_exclusions(&reexport, &mut ctx, excluded);
+                }
+            }
+        })
+    });
     parent.seen.remove(&path);
 }

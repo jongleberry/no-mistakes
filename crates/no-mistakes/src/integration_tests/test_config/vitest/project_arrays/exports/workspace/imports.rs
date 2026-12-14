@@ -24,6 +24,7 @@ pub(super) fn imported_workspace_options(
                     is_test_object: ctx.is_test_object,
                     source,
                     bindings: crate::integration_tests::test_config::vitest::shared::top_level_object_bindings(program),
+                    module: None,
                     functions: super::super::super::top_level_function_bodies(program),
                     imports: super::super::super::import_bindings(program),
                     resolver: ctx.resolver,

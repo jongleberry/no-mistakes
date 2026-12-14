@@ -1,0 +1,37 @@
+use super::super::Options;
+
+pub(in crate::integration_tests::test_config::playwright::project_arrays::objects) fn merge_options(
+    base: &mut Options,
+    next: Options,
+) {
+    base.deadlines.overlay(next.deadlines);
+    if next.base_url.is_some() {
+        base.base_url = next.base_url;
+    }
+    if next.test_id_attribute.is_some() {
+        base.test_id_attribute = next.test_id_attribute;
+    }
+    if next.browser_use.is_some() {
+        base.browser_use = next.browser_use;
+    }
+    if next.name.is_some() {
+        base.name = next.name;
+    }
+    if next.test_dir.is_some()
+        || next.directory_accessor.is_some()
+        || next.directory_error.is_some()
+    {
+        base.directory_accessor = next.directory_accessor;
+        base.directory_error = next.directory_error;
+        base.test_dir = next.test_dir;
+        base.directory_unknown = next.directory_unknown;
+    } else {
+        base.directory_unknown |= next.directory_unknown;
+    }
+    if next.test_match.is_some() {
+        base.test_match = next.test_match;
+    }
+    if next.test_ignore.is_some() {
+        base.test_ignore = next.test_ignore;
+    }
+}

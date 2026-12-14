@@ -38,6 +38,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
         is_test_object: false,
         source,
         bindings,
+        module: None,
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver,

@@ -42,6 +42,7 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
         is_test_object: ops.preserve_test_scope && parent.is_test_object,
         source,
         bindings,
+        module: None,
         functions: top_level_function_bodies(program),
         imports: (ops.import_bindings)(program),
         resolver: parent.resolver,

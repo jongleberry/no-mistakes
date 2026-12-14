@@ -5,6 +5,9 @@ use crate::integration_tests::test_config::playwright::BrowserSetting;
 use anyhow::Result;
 use oxc_ast::ast::Expression;
 
+mod merge;
+pub(super) use merge::merge_options;
+
 fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
     value.is_void()
         || (value.is_undefined()
@@ -13,15 +16,47 @@ fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
             && !ctx.functions.contains_key("undefined"))
 }
 
-fn browser_bindings<'a, 'r>(
-    ctx: &'r Ctx<'a, '_>,
-) -> std::borrow::Cow<'r, super::super::ExprMap<'a>> {
-    if ctx.reassigned.is_empty() {
-        return std::borrow::Cow::Borrowed(&ctx.bindings);
+fn filtered_bindings<'a, 'r>(
+    bindings: &'r super::ExprMap<'a>,
+    written: &std::collections::BTreeSet<String>,
+) -> std::borrow::Cow<'r, super::ExprMap<'a>> {
+    if written.is_empty() {
+        return std::borrow::Cow::Borrowed(bindings);
     }
-    let mut filtered = ctx.bindings.clone();
-    filtered.retain(|name, _| !ctx.reassigned.contains(name));
+    let mut filtered = bindings.clone();
+    filtered.retain(|name, _| !written.contains(name));
     std::borrow::Cow::Owned(filtered)
+}
+
+fn resolve_browser_value<'a>(
+    expr: &'a Expression<'a>,
+    ctx: &Ctx<'a, '_>,
+) -> (&'a Expression<'a>, bool) {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut current = expr;
+    while let Expression::Identifier(id) = crate::codebase::ts_source::unwrap_ts_wrappers(current) {
+        let name = id.name.as_str();
+        if !seen.insert(name) {
+            break;
+        }
+        let Some(bound) = ctx.bindings.get(name).copied() else {
+            break;
+        };
+        if ctx.is_module_binding(name, bound) {
+            if let Some(m) = ctx.module {
+                if m.reassigned.contains(name) {
+                    return (current, true);
+                }
+                let bindings = filtered_bindings(m.bindings, m.reassigned);
+                return (shared::expression_value(bound, bindings.as_ref()), true);
+            }
+        }
+        if ctx.reassigned.contains(name) {
+            return (current, false);
+        }
+        current = bound;
+    }
+    (current, false)
 }
 
 pub(super) fn merge_property(
@@ -36,8 +71,7 @@ pub(super) fn merge_property(
     }
     match name {
         Some("use") => {
-            let bindings = browser_bindings(ctx);
-            let value = shared::expression_value(value, bindings.as_ref());
+            let (value, in_module) = resolve_browser_value(value, ctx);
             let object = match crate::codebase::ts_source::unwrap_ts_wrappers(value) {
                 Expression::ObjectExpression(object) => Some(object),
                 expr if is_undefined(expr, ctx) => {
@@ -46,22 +80,29 @@ pub(super) fn merge_property(
                 }
                 _ => None,
             };
+            let (bindings, written) = match in_module.then_some(ctx.module).flatten() {
+                Some(m) => (filtered_bindings(m.bindings, m.reassigned), m.reassigned),
+                None => (
+                    filtered_bindings(&ctx.bindings, &ctx.reassigned),
+                    &ctx.reassigned,
+                ),
+            };
             let read = |key| {
                 let Some(object) = object else {
                     return BrowserSetting::Override(None);
                 };
-                match shared::property_lookup_literal_deep(
-                    object,
-                    key,
-                    bindings.as_ref(),
-                    &ctx.reassigned,
-                ) {
+                match shared::property_lookup_literal_deep(object, key, bindings.as_ref(), written)
+                {
                     shared::PropertyLookup::Missing => BrowserSetting::Missing,
                     shared::PropertyLookup::Invalidated(_)
                     | shared::PropertyLookup::OpaqueSpread(_) => BrowserSetting::Override(None),
                     shared::PropertyLookup::Value(expr) => {
-                        let value = shared::expression_value(expr, bindings.as_ref());
-                        let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
+                        let resolved = if in_module {
+                            shared::expression_value(expr, bindings.as_ref())
+                        } else {
+                            resolve_browser_value(expr, ctx).0
+                        };
+                        let value = crate::codebase::ts_source::unwrap_ts_wrappers(resolved);
                         BrowserSetting::read(value, ctx.source, is_undefined(value, ctx))
                     }
                 }
@@ -70,8 +111,7 @@ pub(super) fn merge_property(
             return Ok(());
         }
         Some("baseURL") | Some("testIdAttribute") => {
-            let bindings = browser_bindings(ctx);
-            let value = shared::expression_value(value, bindings.as_ref());
+            let (value, _) = resolve_browser_value(value, ctx);
             let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
             let literal = Some(BrowserSetting::read(
                 value,
@@ -139,37 +179,4 @@ pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: 
         ctx.path,
         "testIgnore",
     ));
-}
-
-pub(super) fn merge_options(base: &mut Options, next: Options) {
-    base.deadlines.overlay(next.deadlines);
-    if next.base_url.is_some() {
-        base.base_url = next.base_url;
-    }
-    if next.test_id_attribute.is_some() {
-        base.test_id_attribute = next.test_id_attribute;
-    }
-    if next.browser_use.is_some() {
-        base.browser_use = next.browser_use;
-    }
-    if next.name.is_some() {
-        base.name = next.name;
-    }
-    if next.test_dir.is_some()
-        || next.directory_accessor.is_some()
-        || next.directory_error.is_some()
-    {
-        base.directory_accessor = next.directory_accessor;
-        base.directory_error = next.directory_error;
-        base.test_dir = next.test_dir;
-        base.directory_unknown = next.directory_unknown;
-    } else {
-        base.directory_unknown |= next.directory_unknown;
-    }
-    if next.test_match.is_some() {
-        base.test_match = next.test_match;
-    }
-    if next.test_ignore.is_some() {
-        base.test_ignore = next.test_ignore;
-    }
 }

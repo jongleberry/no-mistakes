@@ -2,10 +2,8 @@ use crate::codebase::ts_resolver::ImportResolution;
 use anyhow::Result;
 use oxc_ast::ast::{FunctionBody, Program};
 use oxc_ast::ast::{ImportDeclaration, ImportDeclarationSpecifier};
-use std::collections::BTreeMap;
-use std::collections::BTreeSet;
-use std::path::Path;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 pub(super) mod calls;
 mod context;
@@ -18,7 +16,9 @@ pub(super) mod members;
 pub(super) mod object_calls;
 pub(super) mod object_members;
 pub(super) mod static_initializer;
-pub(super) use context::{written_binding_names, Context, ExprMap, FnMap};
+pub(super) use context::{
+    body_written_locals, written_binding_names, Context, ExprMap, FnMap, ModuleScope,
+};
 pub(super) use exports::{imported_reexport, named_export_object, sourced_reexport};
 pub(super) use functions::{parameterless_functions, top_level_function_bodies};
 
@@ -112,6 +112,7 @@ pub(super) fn imported_function_options<T: Default>(
             is_test_object,
             source,
             bindings,
+            module: None,
             functions: top_level_function_bodies(program),
             imports: import_bindings(program),
             resolver,

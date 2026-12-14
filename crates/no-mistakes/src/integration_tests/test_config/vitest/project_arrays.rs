@@ -58,13 +58,13 @@ pub(in crate::integration_tests::test_config::vitest) use string_projects::{
 };
 use string_projects::{string_project_options_for_paths, string_project_paths};
 
-pub(super) fn project_options(
+fn with_program_ctx<T>(
     program: &Program<'_>,
-    object: &ObjectExpression<'_>,
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<(Vec<Options>, bool)> {
+    run: impl FnOnce(&mut Ctx<'_, '_>) -> Result<T>,
+) -> Result<T> {
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
@@ -72,6 +72,7 @@ pub(super) fn project_options(
         is_test_object: false,
         source,
         bindings: shared::top_level_object_bindings(program),
+        module: None,
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver,
@@ -81,8 +82,20 @@ pub(super) fn project_options(
         object_seen: &mut object_seen,
         reassigned: shared::reassigned_program_names(program),
     };
-    root_spreads::project_options(object, &mut ctx)
-        .map(|options| finish_project_options(options.unwrap_or_default()))
+    run(&mut ctx)
+}
+
+pub(super) fn project_options(
+    program: &Program<'_>,
+    object: &ObjectExpression<'_>,
+    source: &str,
+    path: &Path,
+    resolver: &dyn ImportResolution,
+) -> Result<(Vec<Options>, bool)> {
+    with_program_ctx(program, source, path, resolver, |ctx| {
+        root_spreads::project_options(object, ctx)
+            .map(|options| finish_project_options(options.unwrap_or_default()))
+    })
 }
 
 /// A `vitest.workspace.*` or `vitest.projects.*` file exports projects directly, rather than nesting
@@ -94,23 +107,9 @@ pub(super) fn workspace_options(
     path: &Path,
     resolver: &dyn ImportResolution,
 ) -> Result<(Vec<Options>, bool)> {
-    let mut seen = BTreeSet::new();
-    let mut local_seen = BTreeSet::new();
-    let mut object_seen = BTreeSet::new();
-    let mut ctx = Ctx {
-        is_test_object: false,
-        source,
-        bindings: shared::top_level_object_bindings(program),
-        functions: top_level_function_bodies(program),
-        imports: import_bindings(program),
-        resolver,
-        path,
-        seen: &mut seen,
-        local_seen: &mut local_seen,
-        object_seen: &mut object_seen,
-        reassigned: shared::reassigned_program_names(program),
-    };
-    exports::workspace_default_options(program, &mut ctx).map(finish_project_options)
+    with_program_ctx(program, source, path, resolver, |ctx| {
+        exports::workspace_default_options(program, ctx).map(finish_project_options)
+    })
 }
 
 pub(super) fn array_options(

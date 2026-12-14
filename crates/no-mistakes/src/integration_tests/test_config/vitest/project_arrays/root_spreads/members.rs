@@ -99,6 +99,7 @@ fn exported_member_project_options(
         is_test_object: parent.is_test_object,
         source,
         bindings,
+        module: None,
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver: parent.resolver,

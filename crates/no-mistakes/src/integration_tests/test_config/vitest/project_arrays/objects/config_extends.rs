@@ -42,6 +42,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
                     is_test_object: ctx.is_test_object,
                     source,
                     bindings,
+                    module: None,
                     functions: super::super::top_level_function_bodies(program),
                     imports: super::super::import_bindings(program),
                     resolver: ctx.resolver,

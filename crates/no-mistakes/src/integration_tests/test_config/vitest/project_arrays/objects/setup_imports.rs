@@ -67,6 +67,7 @@ fn imported_setup_dependencies_inner(
                         // locate an exported local while nested object parsing
                         // needs an owned map in its context.
                         bindings: bindings.clone(),
+                        module: None,
                         functions: top_level_function_bodies(program),
                         imports: import_bindings(program),
                         resolver: parent.resolver,

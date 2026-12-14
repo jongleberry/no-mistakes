@@ -70,6 +70,7 @@ fn exported_pattern_expr(
         is_test_object: parent.is_test_object,
         source,
         bindings: bindings.clone(),
+        module: None,
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
         resolver: parent.resolver,

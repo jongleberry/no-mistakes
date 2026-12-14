@@ -51,7 +51,7 @@ fn push_dynamic_selectors(
     specifier: &str,
     line: usize,
     names: &[&str],
-    exported: &FxHashSet<NodeId>,
+    exported: &ExportedSymbols,
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
 ) -> bool {
@@ -60,7 +60,7 @@ fn push_dynamic_selectors(
     };
     for name in names {
         let symbol = NodeId::symbol_in(inputs.interner, &target, name);
-        if !exported.contains(&symbol) {
+        if !exported.contains(&symbol, false) {
             let site = SelectorImportSite {
                 line,
                 specifier: specifier.to_string(),
@@ -80,7 +80,7 @@ fn push_dynamic_selectors(
 fn collect_dynamic_and_side_effect_selectors(
     inputs: &ExportEdgeInputs<'_>,
     file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    exported: &FxHashSet<NodeId>,
+    exported: &ExportedSymbols,
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
     imports: bool,

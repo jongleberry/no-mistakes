@@ -142,7 +142,7 @@ fn relay_selector_site_index(
 fn collect_selector_relay_edges(
     inputs: ExportEdgeInputs<'_>,
     relay_edges: Vec<Edge>,
-    exported: &FxHashSet<NodeId>,
+    exported: &ExportedSymbols,
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
 ) {
@@ -156,7 +156,15 @@ fn collect_selector_relay_edges(
             continue;
         };
         if let NodeId::Symbol { file, symbol, .. } = &to {
-            if !exported.contains(&to) {
+            // Each relay edge already says whether its own export (or star) is
+            // type-only; a type-only `export type *` must not retag value relays.
+            let type_only = matches!(relay_kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport)
+                || inputs
+                    .symbols
+                    .exports
+                    .iter()
+                    .any(|export| export.is_type_only && export.name == **export_name);
+            if !exported.contains(&to, type_only) {
                 for site in relay_sites
                     .get(export_name.as_ref())
                     .into_iter()
@@ -166,14 +174,6 @@ fn collect_selector_relay_edges(
                     selector_unknown_symbol(&inputs, file.as_ref(), symbol, site, edges, sites);
                 }
             }
-            // Each relay edge already says whether its own export (or star) is
-            // type-only; a type-only `export type *` must not retag value relays.
-            let type_only = matches!(relay_kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport)
-                || inputs
-                    .symbols
-                    .exports
-                    .iter()
-                    .any(|export| export.is_type_only && export.name == **export_name);
             let kind = if type_only {
                 EdgeKind::SymbolTypeReexport
             } else {

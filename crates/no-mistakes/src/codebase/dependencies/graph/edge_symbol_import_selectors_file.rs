@@ -2,7 +2,7 @@ fn collect_symbol_import_selectors_file(
     inputs: ExportEdgeInputs<'_>,
     file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
     export_edges: &[Edge],
-    exported: &FxHashSet<NodeId>,
+    exported: &ExportedSymbols,
     imports: bool,
 ) -> (Vec<Edge>, SelectorImportSites) {
     let mut edges = Vec::new();
@@ -109,7 +109,7 @@ fn collect_symbol_import_selectors_file(
             referenced.get(import.local.as_str()).copied().unwrap_or(0) > *aliases
         }) {
             let symbol = NodeId::symbol_in(inputs.interner, &target, &import.imported);
-            if !exported.contains(&symbol) {
+            if !exported.contains(&symbol, import.is_type_only) {
                 selector_unknown_symbol(
                     &inputs,
                     &target,

@@ -22,12 +22,12 @@ fn push_type_selector(
     target: &Path,
     name: &str,
     site: SelectorImportSite,
-    exported: &FxHashSet<NodeId>,
+    exported: &ExportedSymbols,
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
 ) {
     let symbol = NodeId::symbol_in(inputs.interner, target, name);
-    if !exported.contains(&symbol) {
+    if !exported.contains(&symbol, true) {
         selector_unknown_symbol(inputs, target, name, site, edges, sites);
     }
     edges.push((
@@ -43,7 +43,7 @@ fn push_type_selector(
 fn collect_type_import_selectors(
     inputs: &ExportEdgeInputs<'_>,
     file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    exported: &FxHashSet<NodeId>,
+    exported: &ExportedSymbols,
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
 ) {

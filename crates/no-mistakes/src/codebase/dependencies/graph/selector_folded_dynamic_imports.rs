@@ -1,7 +1,7 @@
 fn folded_import_sites<'a>(
     inputs: &ExportEdgeInputs<'_>,
     facts: &'a crate::codebase::ts_source::facts::TsFileFacts,
-    exported: &FxHashSet<NodeId>,
+    exported: &ExportedSymbols,
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
     imports: bool,

@@ -145,6 +145,32 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
     assert!(edges
         .iter()
         .any(|(target, kind)| target == &plain_type && *kind == EdgeKind::SymbolTypeImport));
+    for consumer in [
+        "plain-type-runtime-consumer.mts",
+        "plain-type-dynamic-consumer.mts",
+        "plain-type-folded-consumer.mts",
+    ] {
+        let consumer_edges = graph
+            .dependencies_of_node(&NodeId::file(dir.path().join(format!("src/{consumer}"))))
+            .unwrap();
+        assert!(
+            consumer_edges.iter().any(|(target, kind)| {
+                *kind == EdgeKind::SymbolImportUnknown
+                    && matches!(target, NodeId::Module(name) if name.ends_with("plain-type-named.mts#Options"))
+            }),
+            "{consumer}: {consumer_edges:#?}"
+        );
+    }
+    let relay_edges = graph
+        .dependencies_of_node(&NodeId::file(dir.path().join("src/plain-type-relay.mts")))
+        .unwrap();
+    assert!(
+        relay_edges.iter().any(|(target, kind)| {
+            *kind == EdgeKind::SymbolImportUnknown
+                && matches!(target, NodeId::Module(name) if name.ends_with("plain-type-named.mts#Options"))
+        }),
+        "{relay_edges:#?}"
+    );
     let runtime_name = NodeId::symbol(dir.path().join("src/runtime-named.mts"), "Queue");
     assert!(graph.dependencies_of_node(&runtime_name).into_iter().flatten().any(|(target, kind)|
         *kind == EdgeKind::SymbolReexport && matches!(target, NodeId::Module(name) if name.replace('\\', "/").ends_with("runtime-named/queue.js#OriginalQueue"))));

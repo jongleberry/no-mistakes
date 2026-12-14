@@ -223,6 +223,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import { Queue as Distinct } from './distinct.mts';",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/plain-type-dynamic-consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: unresolved symbol `Options` from `./plain-type-named.mts` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "const module = await import('./plain-type-named.mts');",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/plain-type-folded-consumer.mts",
+          "line": 2,
+          "message": "cannot analyze production export importers: unresolved symbol `Options` from `./plain-type-named.mts` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "const { Options } = await import(specifier);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/plain-type-relay.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: unresolved symbol `Options` from `./plain-type-named.mts` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export { Options } from './plain-type-named.mts';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/plain-type-runtime-consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: unresolved symbol `Options` from `./plain-type-named.mts` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import { Options } from './plain-type-named.mts';",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],

@@ -1,5 +1,35 @@
 include!("edge_symbol_import_selectors_unknown.rs");
 
+#[derive(Default)]
+struct ExportedSymbols {
+    runtime: FxHashSet<NodeId>,
+    type_only: FxHashSet<NodeId>,
+}
+
+impl ExportedSymbols {
+    fn from_edges<'a>(edges: impl Iterator<Item = &'a Edge>) -> Self {
+        let mut exported = Self::default();
+        for (from, to, kind) in edges {
+            if !matches!(from, NodeId::File(_)) {
+                continue;
+            }
+            match star_edge_namespace(kind).unwrap_or(StarExportNamespace::Type) {
+                StarExportNamespace::Value => {
+                    exported.runtime.insert(to.clone());
+                }
+                StarExportNamespace::Type => {
+                    exported.type_only.insert(to.clone());
+                }
+            }
+        }
+        exported
+    }
+
+    fn contains(&self, symbol: &NodeId, type_only: bool) -> bool {
+        self.runtime.contains(symbol) || (type_only && self.type_only.contains(symbol))
+    }
+}
+
 /// A syntactic selector projection for policies that count declared imports,
 /// including unused ones. It shares the canonical graph, facts, and resolver,
 /// while remaining distinct from legacy symbol execution reachability.
@@ -49,11 +79,7 @@ fn collect_symbol_import_selectors(
         sites.extend_star_provenance(provenance);
         export_edges.insert(path, file_export_edges);
     }
-    let exported: FxHashSet<_> = export_edges
-        .values()
-        .flatten()
-        .filter_map(|(from, to, _)| matches!(from, NodeId::File(_)).then_some(to.clone()))
-        .collect();
+    let exported = ExportedSymbols::from_edges(export_edges.values().flatten());
     let chunks: Vec<_> = input
         .graph_files
         .indexable()

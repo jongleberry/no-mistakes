@@ -37,6 +37,18 @@ impl Mutations {
         origins.follow(expr, bindings, 0);
         self.accepts(&origins)
     }
+    pub(super) fn stable_job_token<'a>(
+        &self,
+        expr: &'a Expression<'a>,
+        bindings: &ObjectBindings<'a>,
+    ) -> bool {
+        // The worker frame proves the scalar's origin even though the job
+        // parameter has no initializer. Still reject writes along its path.
+        let mut origins = Origins::default();
+        origins.follow(expr, bindings, 0);
+        self.unmodified(&origins)
+    }
+
     pub(super) fn stable_local(&self, name: &str, at: u32, bindings: &ObjectBindings<'_>) -> bool {
         let mut origins = Origins::default();
         origins.local(name, at, bindings, 0);
@@ -48,8 +60,11 @@ impl Mutations {
     }
 
     fn accepts(&self, origins: &Origins) -> bool {
+        !origins.unknown && self.unmodified(origins)
+    }
+
+    fn unmodified(&self, origins: &Origins) -> bool {
         !self.unknown
-            && !origins.unknown
             && origins.locals.is_disjoint(&self.locals)
             && origins.objects.is_disjoint(&self.objects)
             && origins.imports.is_disjoint(&self.imports)

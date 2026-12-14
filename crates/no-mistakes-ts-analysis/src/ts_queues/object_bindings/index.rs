@@ -1,5 +1,4 @@
-use super::ObjectBinding;
-use oxc_ast::ast::Expression;
+use super::{mutations::expr_root, ObjectBinding};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::{OnceCell, RefCell};
 
@@ -24,26 +23,31 @@ impl<'a> ObjectBindings<'a> {
             .get_or_init(|| {
                 let mut mutated = FxHashSet::default();
                 for (name, at) in self.mutated_roots.take() {
-                    let mut current = self.lookup(name, at);
-                    let mut hops = 0u8;
+                    let mut current = self.mutation_binding(name, at);
                     while let Some(binding) = current {
-                        if !mutated.insert(binding.resolve_at) || hops >= 16 {
+                        // Each binding has at most one alias target, so a repeated
+                        // binding ends the walk even for cycles or shared tails.
+                        if !mutated.insert(binding.resolve_at) {
                             break;
                         }
-                        hops += 1;
                         current = binding
                             .init
-                            .and_then(|init| match init.get_inner_expression() {
-                                Expression::Identifier(id) => {
-                                    self.lookup(id.name.as_str(), binding.resolve_at)
-                                }
-                                _ => None,
-                            });
+                            .and_then(expr_root)
+                            .and_then(|(name, at)| self.mutation_binding(name, at));
                     }
                 }
                 mutated
             })
             .contains(&resolve_at)
+    }
+
+    fn mutation_binding(&self, name: &str, at: u32) -> Option<&ObjectBinding<'a>> {
+        let binding = self.lookup(name, at)?;
+        // Namespace masks hide sibling values, but writes still reach the export.
+        match binding.exported_at {
+            Some(origin) => self.lookup(name, origin),
+            None => Some(binding),
+        }
     }
 
     pub fn named(&self, name: &str) -> &[ObjectBinding<'a>] {

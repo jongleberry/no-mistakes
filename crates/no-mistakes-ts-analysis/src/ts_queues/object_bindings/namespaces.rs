@@ -8,7 +8,7 @@ type NamespaceKey<'a> = Vec<(u32, &'a str)>;
 pub(super) struct NamespaceTracker<'a> {
     stack: NamespaceKey<'a>,
     blocks: FxHashMap<NamespaceKey<'a>, Vec<Scope>>,
-    exports: FxHashMap<NamespaceKey<'a>, Vec<&'a str>>,
+    exports: FxHashMap<NamespaceKey<'a>, Vec<(&'a str, u32)>>,
 }
 
 impl<'a> NamespaceTracker<'a> {
@@ -36,9 +36,11 @@ impl<'a> NamespaceTracker<'a> {
         let Declaration::VariableDeclaration(decl) = &export.declaration else {
             return;
         };
-        let names = self.exports.entry(self.stack.clone()).or_default();
+        let exports = self.exports.entry(self.stack.clone()).or_default();
+        let mut names = Vec::new();
         for declarator in &decl.declarations {
-            super::visit::collect_names(&declarator.id, names);
+            super::visit::collect_names(&declarator.id, &mut names);
+            exports.extend(names.drain(..).map(|name| (name, declarator.span.end)));
         }
     }
 
@@ -51,13 +53,14 @@ impl<'a> NamespaceTracker<'a> {
                 continue;
             };
             for scope in blocks {
-                for &name in names {
+                for &(name, exported_at) in names {
                     bindings.insert(ObjectBinding {
                         name,
                         scope_start: scope.start,
                         scope_end: scope.end,
                         scope_depth: scope.depth,
                         bare_var: true,
+                        exported_at: Some(exported_at),
                         visible_from: scope.start,
                         resolve_at: scope.start,
                         binding_span: None,

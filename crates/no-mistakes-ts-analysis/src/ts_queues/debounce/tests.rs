@@ -55,13 +55,9 @@ fn fixture(name: &str) -> String {
     std::fs::read_to_string(path.join(name)).expect("saved queue fixture")
 }
 
-#[test]
-fn evaluates_saved_enqueue_options_with_scoping_and_spread_order() {
-    use DebounceTtlVerdict::{Abstain, Clean, Finding};
-
-    let source = fixture("debounce-ttl-review/fixture/cases.ts");
+fn enqueue_verdicts(source: &str) -> BTreeMap<String, DebounceTtlVerdict> {
     let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
     assert!(parsed.diagnostics.is_empty());
     let semantic = SemanticBuilder::new().build(&parsed.program);
     let mut collector = Collector::default();
@@ -78,6 +74,27 @@ fn evaluates_saved_enqueue_options_with_scoping_and_spread_order() {
         verdicts: BTreeMap::new(),
     };
     calls.visit_program(&parsed.program);
+    calls.verdicts
+}
+
+#[test]
+fn abstains_on_mutations_through_long_aliases_members_and_merged_exports() {
+    use DebounceTtlVerdict::{Abstain, Finding};
+
+    let source = fixture("debounce-ttl-followups/mutation-aliases.ts");
+    let verdicts = enqueue_verdicts(&source);
+    assert_eq!(verdicts["long-chain"], Abstain);
+    assert_eq!(verdicts["nested-property"], Abstain);
+    assert_eq!(verdicts["merged-export"], Abstain);
+    assert_eq!(verdicts["shadowed-export"], Finding);
+}
+
+#[test]
+fn evaluates_saved_enqueue_options_with_scoping_and_spread_order() {
+    use DebounceTtlVerdict::{Abstain, Clean, Finding};
+
+    let source = fixture("debounce-ttl-review/fixture/cases.ts");
+    let verdicts = enqueue_verdicts(&source);
 
     for (expected, names) in [
         (Clean, &["alias-absent", "void-ttl", "mode-null"][..]),
@@ -147,7 +164,7 @@ fn evaluates_saved_enqueue_options_with_scoping_and_spread_order() {
         ),
     ] {
         for name in names {
-            assert_eq!(calls.verdicts[*name], expected, "{name}");
+            assert_eq!(verdicts[*name], expected, "{name}");
         }
     }
 }
@@ -177,24 +194,7 @@ fn followup_cases_scope_modes_abstain_on_mutations_and_accept_absent_options() {
     use DebounceTtlVerdict::{Abstain, Clean, Finding};
 
     let source = fixture("debounce-ttl-followups/fixture/cases.ts");
-    let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
-    assert!(parsed.diagnostics.is_empty());
-    let semantic = SemanticBuilder::new().build(&parsed.program);
-    let mut collector = Collector::default();
-    collector.visit_program(&parsed.program);
-    let bindings = collector.into_bindings();
-    let evaluator = DebounceEvaluator {
-        object_bindings: &bindings,
-        const_strings: &Default::default(),
-        scoping: Some(semantic.semantic.scoping()),
-        job_frames: &[],
-    };
-    let mut calls = Enqueues {
-        evaluator: &evaluator,
-        verdicts: BTreeMap::new(),
-    };
-    calls.visit_program(&parsed.program);
+    let verdicts = enqueue_verdicts(&source);
 
     for (expected, names) in [
         (
@@ -242,7 +242,7 @@ fn followup_cases_scope_modes_abstain_on_mutations_and_accept_absent_options() {
         ),
     ] {
         for name in names {
-            assert_eq!(calls.verdicts[*name], expected, "{name}");
+            assert_eq!(verdicts[*name], expected, "{name}");
         }
     }
 }

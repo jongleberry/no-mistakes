@@ -115,17 +115,19 @@ fn record_mutating_call<'a>(
     }
 }
 
-fn record_expr_root<'a>(bindings: &mut ObjectBindings<'a>, mut expr: &Expression<'a>) {
+fn record_expr_root<'a>(bindings: &mut ObjectBindings<'a>, expr: &Expression<'a>) {
+    if let Some((name, at)) = expr_root(expr) {
+        bindings.record_mutated_root(name, at);
+    }
+}
+
+pub(super) fn expr_root<'a>(mut expr: &Expression<'a>) -> Option<(&'a str, u32)> {
     loop {
         expr = expr.get_inner_expression();
         if let Expression::Identifier(id) = expr {
-            bindings.record_mutated_root(id.name.as_str(), id.span.start);
-            return;
+            return Some((id.name.as_str(), id.span.start));
         }
-        let Some(member) = expr_member(expr) else {
-            return;
-        };
-        expr = member.object();
+        expr = expr_member(expr)?.object();
     }
 }
 

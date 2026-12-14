@@ -349,6 +349,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "feedback.ts",
           "job": "aliased",
           "kind": "self-dedup-enqueue",
+          "line": 11,
+          "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active",
+          "queueFile": "controls.ts",
+          "queueName": "wrapper-unit",
+          "sourceLine": "send({}, { deduplication: job.id });"
+        },
+        {
+          "file": "feedback.ts",
+          "job": "aliased",
+          "kind": "self-dedup-enqueue",
+          "line": 13,
+          "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active",
+          "queueFile": "controls.ts",
+          "queueName": "wrapper-unit",
+          "sourceLine": "send({}, { deduplication: token });"
+        },
+        {
+          "file": "feedback.ts",
+          "job": "aliased",
+          "kind": "self-dedup-enqueue",
           "line": 9,
           "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active",
           "queueFile": "controls.ts",

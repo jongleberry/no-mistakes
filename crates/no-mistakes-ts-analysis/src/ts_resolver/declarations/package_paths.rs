@@ -1,17 +1,11 @@
 use crate::source_access::SourceAccess;
-use crate::ts_resolver::normalize_path;
+use crate::ts_resolver::{is_declaration_path, normalize_path};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-pub(super) fn is_declaration(path: &Path) -> bool {
-    path.to_str().is_some_and(|name| {
-        name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts")
-    })
-}
-
 pub(super) fn declaration(path: &Path, sources: &dyn SourceAccess) -> Result<Option<PathBuf>, ()> {
     let path = normalize_path(path);
-    if is_declaration(&path) {
+    if is_declaration_path(&path) {
         return unique(vec![path], sources);
     }
     match path.extension().and_then(|extension| extension.to_str()) {

@@ -228,6 +228,16 @@ fn normalize_path_preserves_non_utf8_normal_components() {
 }
 
 #[test]
+fn declaration_path_covers_every_typescript_declaration_suffix() {
+    for file in ["types.d.ts", "types.d.mts", "types.d.cts"] {
+        assert!(is_declaration_path(Path::new(file)), "{file}");
+    }
+    for file in ["types.ts", "types.mts", "types.cts", "types.d.tsx"] {
+        assert!(!is_declaration_path(Path::new(file)), "{file}");
+    }
+}
+
+#[test]
 fn match_alias_captures_wildcard_segment() {
     assert_eq!(match_alias("@/*", "@/foo"), Some("foo".to_string()));
 }

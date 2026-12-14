@@ -1,5 +1,11 @@
 pub use no_mistakes_ts_facts::path_norm::normalize_path;
 
+pub fn is_declaration_path(path: &Path) -> bool {
+    path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
+        name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts")
+    })
+}
+
 fn absolute_normalized_path(path: &Path, cwd: Option<&Path>) -> Option<PathBuf> {
     if path.is_absolute() {
         return Some(normalize_path(path));

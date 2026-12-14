@@ -61,8 +61,9 @@ fn collect_symbol_import_selectors_file(
             .unwrap_or(&reference.callee);
         *referenced.entry(root).or_insert(0usize) += 1;
     }
-    let verbatim_module_syntax =
-        !inputs.symbols.imports.is_empty() && inputs.resolver.verbatim_module_syntax(inputs.path);
+    let verbatim_module_syntax = !inputs.symbols.imports.is_empty()
+        && !is_declaration_path(inputs.path)
+        && inputs.resolver.verbatim_module_syntax(inputs.path);
     for import in &inputs.symbols.imports {
         let type_only = import.is_type_only
             || (!verbatim_module_syntax && erased_type_import(file_facts, &import.local));

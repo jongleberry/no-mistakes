@@ -1,0 +1,10 @@
+{
+  "extends": "../base.json",
+  "compilerOptions": {
+    "composite": true,
+    "verbatimModuleSyntax": null
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
+}

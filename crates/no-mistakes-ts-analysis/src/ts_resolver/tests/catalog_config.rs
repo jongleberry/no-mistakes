@@ -86,6 +86,40 @@ fn catalog_extends_merge_preserves_independent_fields() {
 }
 
 #[test]
+fn automatic_catalog_honors_verbatim_null_reset_without_losing_aliases() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/verbatim-module-syntax"),
+    );
+    let importer = root.join("null-reset/src/entry.ts");
+    let target = root.join("src/value.ts");
+    let visible = vec![
+        root.join("tsconfig.json"),
+        root.join("base.json"),
+        root.join("null-reset/tsconfig.json"),
+        importer.clone(),
+        target.clone(),
+    ];
+    let catalog = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible);
+    let resolver = ScopedImportResolver::unbounded(&catalog);
+
+    assert_eq!(
+        catalog.provenance_for(&importer).config,
+        Some(root.join("null-reset/tsconfig.json"))
+    );
+    assert!(!resolver.verbatim_module_syntax_for(&importer));
+    assert_eq!(
+        resolver.resolve("@app/value", &importer),
+        Some(normalize_path(&target))
+    );
+    assert!(
+        catalog.diagnostics().is_empty(),
+        "{:?}",
+        catalog.diagnostics()
+    );
+}
+
+#[test]
 fn catalog_effective_config_rejects_invalid_compiler_and_project_fields() {
     let root = workspace_tsconfig_fixture();
     let path = root.join("invalid.json");

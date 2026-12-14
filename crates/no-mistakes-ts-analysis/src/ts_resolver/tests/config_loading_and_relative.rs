@@ -302,6 +302,56 @@ fn resolve_tsconfig_arg_handles_relative_and_absolute_paths_across_source_entryp
 }
 
 #[test]
+fn package_declaration_resolution_covers_direct_and_emitted_sidecar_spellings() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/queries-kinds/fixture"),
+    );
+    let importer = root.join("dts-user.ts");
+    let sources = TestSources {
+        entries: std::collections::HashMap::new(),
+    };
+    for (specifier, expected) in [
+        ("./types.d.ts", "types.d.ts"),
+        ("./types.js", "types.d.ts"),
+        ("./types", "types.d.ts"),
+        ("./tm.mjs", "tm.d.mts"),
+        ("./decl", "decl/index.d.ts"),
+    ] {
+        assert_eq!(
+            crate::ts_resolver::declarations_package::resolve_in_context(
+                specifier, &importer, &root, &sources,
+            ),
+            Some(root.join(expected)),
+            "{specifier}"
+        );
+    }
+    assert!(
+        crate::ts_resolver::declarations_package::resolve_in_context(
+            "./types.ts",
+            &importer,
+            &root,
+            &sources,
+        )
+        .is_none()
+    );
+
+    let cjs_root = normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/vitest-test-correspondence/fixture/declarations-pass/backend",
+    ));
+    let cjs_importer = cjs_root.join("types.d.ts");
+    assert_eq!(
+        crate::ts_resolver::declarations_package::resolve_in_context(
+            "./legacy.cjs",
+            &cjs_importer,
+            &cjs_root,
+            &sources,
+        ),
+        Some(cjs_root.join("legacy.d.cts"))
+    );
+}
+
+#[test]
 fn type_config_inherited_expands_config_dir_extends() {
     let temp_dir = tempfile::tempdir().expect("tempdir");
     let base = normalize_path(temp_dir.path());

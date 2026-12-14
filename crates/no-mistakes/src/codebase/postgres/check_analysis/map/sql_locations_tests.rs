@@ -1,4 +1,5 @@
-use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
+use super::{resolve_verdict_path, CheckFactMap};
+use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::postgres::check_analysis::file::PostgresFileFacts;
 use crate::codebase::postgres::sql_identifier_syntax::{Input, SqlCall};
 use crate::codebase::postgres::verdict::{SqlRuleApplication, SqlVerdictStatus};
@@ -40,7 +41,7 @@ fn low_sql_display_line_prefers_native_backslash_identity_before_portable_fallba
     let mut facts = CheckFactMap::default();
     let only_nested = crate::codebase::ts_resolver::normalize_path(&root.join("src/only.mts"));
     facts.ts.insert(
-        only_nested,
+        only_nested.clone(),
         file_with_low_call(&profile, rule, vec![((10, 20), 19)]),
     );
 
@@ -61,6 +62,7 @@ fn low_sql_display_line_prefers_native_backslash_identity_before_portable_fallba
         helper_lines: Vec::new(),
         residual_reasons: Vec::new(),
     };
+    assert_eq!(resolve_verdict_path(&facts, &root, &verdict), only_nested);
     assert_eq!(
         facts.prepared_low_sql_display_line(&root, &verdict),
         Some(19)

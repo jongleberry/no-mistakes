@@ -114,73 +114,7 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
     assert!(line_digest(&py_path, &facts, 2, Some((15, 25))).is_some());
     assert!(line_digest(&py_path, &facts, 2, Some((100, 120))).is_none());
 
-    let expected_digest = advisory_digest(&root, &facts, &verdict);
-    assert!(expected_digest.is_some());
-    let mut backslash_verdict = verdict.clone();
-    backslash_verdict.file = r"src\query.ts".to_string();
-    assert_eq!(
-        advisory_digest(&root, &facts, &backslash_verdict),
-        expected_digest
-    );
-    let mut py_verdict = verdict.clone();
-    py_verdict.file = "src/query.py".to_string();
-    py_verdict.known_prefix = None;
-    let py_digest = advisory_digest(&root, &facts, &py_verdict);
-    assert!(py_digest.is_some());
-    let mut py_backslash = py_verdict.clone();
-    py_backslash.file = r"src\query.py".to_string();
-    assert_eq!(advisory_digest(&root, &facts, &py_backslash), py_digest);
-    let literal_backslash =
-        crate::codebase::ts_resolver::normalize_path(&root.join(r"src/query\daily.ts"));
-    let nested_slash =
-        crate::codebase::ts_resolver::normalize_path(&root.join("src/query/daily.ts"));
-    if literal_backslash != nested_slash {
-        let mut lit_pg =
-            crate::codebase::postgres::check_analysis::file::PostgresFileFacts::default();
-        lit_pg
-            .ratchet_calls
-            .calls
-            .insert((10, 40), "literal-backslash-digest".to_string());
-        facts.ts.insert(
-            literal_backslash,
-            Arc::new(crate::codebase::check_facts::CheckFileFacts {
-                postgres_file: lit_pg.into_payload(),
-                ..Default::default()
-            }),
-        );
-        let mut nested_pg =
-            crate::codebase::postgres::check_analysis::file::PostgresFileFacts::default();
-        nested_pg
-            .ratchet_calls
-            .calls
-            .insert((10, 40), "nested-slash-digest".to_string());
-        nested_pg
-            .ratchet_calls
-            .calls
-            .insert((50, 70), "nested-only-span-digest".to_string());
-        facts.ts.insert(
-            nested_slash,
-            Arc::new(crate::codebase::check_facts::CheckFileFacts {
-                postgres_file: nested_pg.into_payload(),
-                ..Default::default()
-            }),
-        );
-        let mut lit_verdict = verdict.clone();
-        lit_verdict.file = r"src/query\daily.ts".to_string();
-        lit_verdict.known_prefix = None;
-        let mut nested_verdict = lit_verdict.clone();
-        nested_verdict.file = "src/query/daily.ts".to_string();
-        let lit_digest = advisory_digest(&root, &facts, &lit_verdict);
-        let nested_digest = advisory_digest(&root, &facts, &nested_verdict);
-        assert!(lit_digest.is_some());
-        assert!(nested_digest.is_some());
-        assert_ne!(lit_digest, nested_digest);
-        // Selecting the file by identity before span matching keeps an unmatched
-        // span on the literal-backslash file from switching to `src/query/daily.ts`.
-        let mut unmatched_span = lit_verdict;
-        unmatched_span.span = (50, 70);
-        assert!(advisory_digest(&root, &facts, &unmatched_span).is_none());
-    }
+    assert!(advisory_digest(&root, &facts, &verdict).is_some());
     let mut overlap_verdict = verdict.clone();
     overlap_verdict.span = (15, 25);
     assert!(advisory_digest(&root, &facts, &overlap_verdict).is_some());

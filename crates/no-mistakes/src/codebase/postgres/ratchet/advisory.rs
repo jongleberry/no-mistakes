@@ -173,3 +173,6 @@ pub(crate) fn call_digest(
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "advisory_tests.rs"]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "advisory/tests.rs"]
+mod verdict_paths_tests;

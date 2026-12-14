@@ -12,6 +12,10 @@ Pass `--symbols` to enable symbol traversal, then use `file#symbol` to start
 from that export and narrow the result. A `file#symbol` entrypoint without
 `--symbols` is an error.
 
+A Swift or .NET test project can include helper sources. An entrypoint
+matching such a source also reaches dependent tests, including a runnable
+test defined in another part of the same partial class.
+
 Key options: `--root`, `--config`, `--tsconfig`, `--symbols`, `--format`, and
 `--json`. Omitted `--format` defaults to `json`.
 Supported formats are `json`, `paths`, `commands`, `markdown`, and `md`.

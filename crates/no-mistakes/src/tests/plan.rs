@@ -81,7 +81,6 @@ fn generate_plan_with_prepared_inner(
                     args,
                     graph,
                     test_filter: &test_filter,
-                    native_members: &native_test_set,
                     root,
                     changed_files: &changed_files,
                 },

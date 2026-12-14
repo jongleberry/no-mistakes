@@ -123,7 +123,9 @@ Key flags:
   parses and legacy plans. Keep a fallback for unknown classes.
   Keep support files in the plan when scheduling targets. A directly changed
   helper can also select runnable tests that depend on it. Implicit .NET
-  discovery includes all compile members. Swift uses the manifest target path.
+  discovery includes all compile members. Use `--entrypoint` to trace a
+  helper to its dependent tests. When MSBuild is unavailable, allow for
+  extra local candidates from unevaluated imports. Swift uses the manifest target path.
 - Check `unaccounted_changed_files` (Node `unaccountedChangedFiles`) for
   changes with no selected test or reason. For a disk read, map the asset
   under `testPlan.dotnet.fullSuiteTriggers` with an entry such as

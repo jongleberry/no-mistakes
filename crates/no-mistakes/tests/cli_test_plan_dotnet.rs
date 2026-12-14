@@ -6,6 +6,8 @@ mod compile_items;
 mod helper_files;
 #[path = "cli_test_plan_dotnet/implicit_support.rs"]
 mod implicit_support;
+#[path = "cli_test_plan_dotnet/native_entrypoints.rs"]
+mod native_entrypoints;
 #[path = "cli_test_plan_dotnet/semantic.rs"]
 mod semantic;
 #[path = "cli_test_plan_dotnet/unaccounted.rs"]

@@ -1,7 +1,7 @@
 use tree_sitter::{Node, Parser};
 
 // Only a complete parse can establish the absence of a runnable declaration.
-pub(super) fn is_support(source: &str) -> bool {
+pub(super) fn collect(source: &str, references: &mut Vec<String>) -> bool {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_swift::LANGUAGE.into())
@@ -9,15 +9,26 @@ pub(super) fn is_support(source: &str) -> bool {
     let Some(tree) = parser.parse(source, None) else {
         return false;
     };
+    let mut support = !tree.root_node().has_error();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
-        if is_test_declaration(node, source) {
-            return false;
+        support &= !is_test_declaration(node, source);
+        // Unqualified helper calls have neither a leading dot nor a type's
+        // capital letter. Keep walking after the first test declaration.
+        if node.kind() == "call_expression" {
+            if let Some(callee) = node
+                .named_child(0)
+                .filter(|n| n.kind() == "simple_identifier")
+            {
+                references.push(source[callee.byte_range()].to_owned());
+            }
         }
         let mut cursor = node.walk();
         stack.extend(node.named_children(&mut cursor));
     }
-    !tree.root_node().has_error()
+    references.sort();
+    references.dedup();
+    support
 }
 
 fn is_test_declaration(node: Node<'_>, source: &str) -> bool {

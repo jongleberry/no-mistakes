@@ -1,0 +1,25 @@
+tests:
+  dotnet:
+    projects:
+      checks:
+        project: checks/Checks.csproj
+        test: true
+      empty:
+        project: empty/Empty.csproj
+        test: true
+      props:
+        project: props/Checks.csproj
+        test: true
+      targets:
+        project: targets/Checks.csproj
+        test: true
+      expression:
+        project: expression/Checks.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

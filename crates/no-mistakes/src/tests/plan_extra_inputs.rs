@@ -22,16 +22,18 @@ pub(crate) fn trace_deleted_files(
                         root,
                         selected_map,
                     );
-                } else {
-                    add_deleted_transitive(
-                        neighbor_path,
-                        &rel_deleted,
-                        graph,
-                        test_filter,
-                        root,
-                        selected_map,
-                    );
+                    if !test_filter.is_native_member(root, neighbor_path) {
+                        continue;
+                    }
                 }
+                add_deleted_transitive(
+                    neighbor_path,
+                    &rel_deleted,
+                    graph,
+                    test_filter,
+                    root,
+                    selected_map,
+                );
             }
         }
         let warn = Warning {

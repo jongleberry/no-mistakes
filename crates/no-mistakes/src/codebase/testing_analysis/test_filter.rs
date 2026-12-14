@@ -21,6 +21,7 @@ pub struct TestFileFilter {
 
 #[derive(Clone)]
 struct TestSuiteFilter {
+    runner: TestRunner,
     filter: ProjectTestFilter,
 }
 
@@ -69,7 +70,7 @@ impl TestFileFilter {
             config_filter,
             suites: filters
                 .into_iter()
-                .map(|(_runner, filter)| TestSuiteFilter { filter })
+                .map(|(runner, filter)| TestSuiteFilter { runner, filter })
                 .collect(),
         }
     }
@@ -100,6 +101,16 @@ impl TestFileFilter {
     pub fn is_match(&self, root: &Path, path: &Path) -> bool {
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         self.is_match_rel(&rel)
+    }
+
+    /// Native suite members can supply helpers to other tests. Selecting a
+    /// direct match must not terminate traversal at that file.
+    pub fn is_native_member(&self, root: &Path, path: &Path) -> bool {
+        let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+        self.suites.iter().any(|suite| {
+            matches!(suite.runner, TestRunner::Swift | TestRunner::Dotnet)
+                && suite.filter.is_match(&rel)
+        })
     }
 
     pub fn is_configured_suite_match(&self, root: &Path, path: &Path) -> bool {

@@ -4,7 +4,6 @@ pub(super) struct TraceChangedContext<'a> {
     pub args: &'a PlanArgs,
     pub graph: &'a DepGraph,
     pub test_filter: &'a TestFileFilter,
-    pub native_members: &'a HashSet<PathBuf>,
     pub root: &'a Path,
     pub changed_files: &'a [PathBuf],
 }
@@ -20,7 +19,6 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
         args,
         graph,
         test_filter,
-        native_members,
         root,
         changed_files,
     } = context;
@@ -66,7 +64,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                 entry.reasons.push(reason);
             }
             // Native compile members can also supply helpers to other tests.
-            if !native_members.contains(changed) {
+            if !test_filter.is_native_member(root, changed) {
                 continue;
             }
         }

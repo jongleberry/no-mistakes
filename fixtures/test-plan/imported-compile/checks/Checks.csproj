@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <Import Project="Members.props" />
+  <Import Project="Extra.targets" />
+  <ItemGroup><Compile Remove="Excluded.cs" /></ItemGroup>
+</Project>

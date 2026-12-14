@@ -442,6 +442,9 @@ A native test target can contain helpers alongside runnable tests. JSON marks
 a selected helper with `kind: "support"` so a consumer can skip it when
 assembling class filters. The file still counts toward selection limits and
 retains its reasons and execution targets, including when changed directly.
+An explicit entrypoint keeps the native helper and follows its dependents,
+just like a changed file. This includes Swift tests calling a free helper
+function and C# tests using another part of a partial class.
 Both plain and framework-specific plans trace a direct native match to
 dependent files, such as the other half of a partial test class. Swift
 discovery uses the manifest target root, including the repository root,
@@ -482,6 +485,11 @@ When MSBuild is unavailable, static discovery applies compile item includes
 and removals in declaration order against visible files. XML escapes are
 decoded before splitting file lists, so a directory such as `R&D` stays
 intact. Each `Exclude` filters only its own `Include`.
+An unevaluated import or compile expression can add files even when default
+compile items are disabled. Static analysis keeps visible C# candidates under
+that project, excluding build directories. This can select extra files.
+An unconditional removal after an import still takes effect. Successful
+MSBuild evaluation remains authoritative, including an empty compile list.
 Wildcards (`*`, `?` and `**`) ignore case on
 Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and

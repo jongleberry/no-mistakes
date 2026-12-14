@@ -1630,6 +1630,9 @@ only labels entries. Without explicit includes, .NET discovery keeps every
 test project compile member. Swift discovery includes helpers under both
 default and custom test target paths, subject to literal SwiftPM source and
 exclusion lists. A shared .NET helper can have multiple execution targets.
+Native helper entrypoints retain dependent tests in both planning and
+impact results. When static analysis cannot evaluate imported compile items,
+the plan keeps local C# candidates. A successful MSBuild result takes precedence.
 
 ### Unaccounted changes
 

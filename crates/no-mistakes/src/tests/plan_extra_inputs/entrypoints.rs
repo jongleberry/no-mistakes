@@ -49,7 +49,7 @@ pub(crate) fn trace_entrypoints(
                     reasons: Vec::new(),
                 });
             let reason = ImpactReason {
-                changed_file: rel_changed,
+                changed_file: rel_changed.clone(),
                 path: vec![slash_node_name(&display_start_node, root)],
                 via: vec!["self".to_string()],
                 via_details: Vec::new(),
@@ -57,7 +57,9 @@ pub(crate) fn trace_entrypoints(
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            continue;
+            if !test_filter.is_native_member(root, &normalized) {
+                continue;
+            }
         }
 
         for start_node in start_nodes {

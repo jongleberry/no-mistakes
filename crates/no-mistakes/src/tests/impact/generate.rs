@@ -94,7 +94,9 @@ pub(crate) fn generate_impact_plan_with_prepared(
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            continue;
+            if !test_filter.is_native_member(root, &normalized) {
+                continue;
+            }
         }
 
         for start_node in start_nodes {

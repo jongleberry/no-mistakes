@@ -6,13 +6,20 @@ pub(super) struct CommandTrack {
     pub(super) name: String,
     pub(super) args: Vec<String>,
     pub(super) live_origins: Vec<(usize, &'static str)>,
+    pub(super) cwd_live_origin: Option<(usize, &'static str)>,
+    pub(super) expect_root_value: bool,
+    pub(super) explicit_non_live_root: bool,
 }
 
 pub(super) fn matched_analyzer<'a>(
     track: &CommandTrack,
     analyzers: &'a [AnalyzerCommand],
 ) -> Option<(&'a AnalyzerCommand, usize, &'static str)> {
-    let &(line, origin) = track.live_origins.first()?;
+    let (line, origin) = track
+        .live_origins
+        .first()
+        .copied()
+        .or_else(|| (!track.explicit_non_live_root).then_some(track.cwd_live_origin).flatten())?;
     let analyzer = analyzers.iter().find(|analyzer| {
         analyzer.command == track.name
             && track.args.len() >= analyzer.args.len()
@@ -34,6 +41,9 @@ pub(super) fn extract_chain(
             name,
             args: Vec::new(),
             live_origins: Vec::new(),
+            cwd_live_origin: None,
+            expect_root_value: false,
+            explicit_non_live_root: false,
         }),
         Expr::MethodCall(call) => extract_chain_method(call, find_live),
         _ => None,
@@ -51,7 +61,7 @@ pub(super) fn extract_chain_method(
 
 pub(super) fn record_chain_on_bound(
     call: &ExprMethodCall,
-    commands: &mut std::collections::HashMap<String, CommandTrack>,
+    commands: &mut std::collections::BTreeMap<String, CommandTrack>,
     find_live: &impl Fn(&Expr) -> Option<(usize, &'static str)>,
 ) -> bool {
     let mut chain = Vec::new();
@@ -80,26 +90,44 @@ pub(super) fn record_method(
     find_live: &impl Fn(&Expr) -> Option<(usize, &'static str)>,
 ) {
     match call.method.to_string().as_str() {
-        "arg" if call.args.len() == 1 => {
-            if let Some(hit) = find_live(&call.args[0]) {
-                track.live_origins.push(hit);
-            }
-            if let Some(s) = literal_str(&call.args[0]) {
-                track.args.push(s);
-            }
-        }
+        "arg" if call.args.len() == 1 => record_single_arg(track, &call.args[0], find_live),
         "args" if call.args.len() == 1 => {
             if let Some(hit) = find_live(&call.args[0]) {
                 track.live_origins.push(hit);
             }
-            track.args.extend(literal_strs_in_collection(&call.args[0]));
+            record_args_collection(track, &call.args[0], find_live);
         }
         "current_dir" if call.args.len() == 1 => {
             if let Some(hit) = find_live(&call.args[0]) {
-                track.live_origins.push(hit);
+                track.cwd_live_origin.get_or_insert(hit);
             }
         }
         _ => {}
+    }
+}
+
+fn record_single_arg(
+    track: &mut CommandTrack,
+    arg: &Expr,
+    find_live: &impl Fn(&Expr) -> Option<(usize, &'static str)>,
+) {
+    let live = find_live(arg);
+    if let Some(hit) = live {
+        track.live_origins.push(hit);
+    }
+    if let Some(s) = literal_str(arg) {
+        if track.expect_root_value {
+            track.explicit_non_live_root |= live.is_none();
+            track.expect_root_value = false;
+        } else if s == "--root" {
+            track.expect_root_value = true;
+        } else if s.starts_with("--root=") {
+            track.explicit_non_live_root |= live.is_none();
+        }
+        track.args.push(s);
+    } else if track.expect_root_value {
+        track.explicit_non_live_root |= live.is_none();
+        track.expect_root_value = false;
     }
 }
 
@@ -133,15 +161,27 @@ fn literal_str(expr: &Expr) -> Option<String> {
     }
 }
 
-fn literal_strs_in_collection(expr: &Expr) -> Vec<String> {
+fn record_args_collection(
+    track: &mut CommandTrack,
+    expr: &Expr,
+    find_live: &impl Fn(&Expr) -> Option<(usize, &'static str)>,
+) {
     match expr {
-        Expr::Reference(r) => literal_strs_in_collection(&r.expr),
-        Expr::Array(arr) => arr.elems.iter().filter_map(literal_str).collect(),
-        Expr::Macro(m) if m.mac.path.is_ident("vec") => m
-            .mac
-            .parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated)
-            .map(|items| items.iter().filter_map(literal_str).collect())
-            .unwrap_or_default(),
-        _ => Vec::new(),
+        Expr::Reference(r) => record_args_collection(track, &r.expr, find_live),
+        Expr::Array(arr) => arr
+            .elems
+            .iter()
+            .for_each(|item| record_single_arg(track, item, find_live)),
+        Expr::Macro(m) if m.mac.path.is_ident("vec") => {
+            if let Ok(items) = m
+                .mac
+                .parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated)
+            {
+                items
+                    .iter()
+                    .for_each(|item| record_single_arg(track, item, find_live));
+            }
+        }
+        _ => {}
     }
 }

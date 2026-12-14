@@ -84,7 +84,8 @@ pub fn check_rust(
             super::super::suppress_rule_findings_with_sources(root, &mut findings, sources);
         }
 
-        let mut after_baseline = baseline::apply(baseline.as_ref(), findings);
+        findings.sort();
+        let mut after_baseline = baseline::apply(baseline.as_ref(), findings, &uncertainty);
         after_baseline.extend(suppressed);
 
         diagnostics.append(super::super::file_diagnostics::application(
@@ -130,7 +131,7 @@ fn scan_one(
     };
     let display = relative_slash_path(root, path);
     match syn::parse_file(&source) {
-        Ok(parsed) => (scan::scan_file(&display, path, &parsed, options), Vec::new()),
+        Ok(parsed) => (scan::scan_file(&display, &parsed, options), Vec::new()),
         Err(error) => (
             Vec::new(),
             vec![RuleFinding {

@@ -1,5 +1,7 @@
 use super::super::config::Options;
+use super::super::RULE_ID;
 use super::provenance::{eval_block, eval_expr, FileEnv, PathKind};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashMap;
 use std::path::Path;
 use syn::punctuated::Punctuated;
@@ -80,6 +82,27 @@ pub(super) fn find_live_arg(
                 .map(|origin| (expr.span().start().line, origin))
         }
         _ => None,
+    }
+}
+
+pub(super) fn build_finding(
+    file: &str,
+    line: usize,
+    target: String,
+    origin: &str,
+    subject: &str,
+) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: file.to_string(),
+        line: line.max(1),
+        message: format!(
+            "test passes live repository path ({origin}) to {subject} — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead"
+        ),
+        import: None,
+        target: Some(target),
     }
 }
 

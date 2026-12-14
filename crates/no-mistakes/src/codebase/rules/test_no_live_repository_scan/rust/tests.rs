@@ -192,7 +192,9 @@ fn rust_extended_and_broken_fixtures_cover_variants_and_parse_errors() {
     assert!(targets.contains(&"glob::glob"), "{targets:?}");
     assert!(targets.contains(&"entrypoint:analyze_method"), "{targets:?}");
     assert!(targets.contains(&"analyzer:no-mistakes"), "{targets:?}");
-    assert!(!targets.contains(&"fs::read_dir"), "{targets:?}");
+    assert!(targets.contains(&"fs::read_dir"), "{targets:?}");
+    // One analyzer:no-mistakes (no --root); the explicit-fixture `--root &p` call stays clean.
+    assert_eq!(targets.iter().filter(|t| **t == "analyzer:no-mistakes").count(), 1, "{targets:?}");
 
     let broken = rust_fixture("broken");
     let b_config = load_v2_config(&broken, None).unwrap();

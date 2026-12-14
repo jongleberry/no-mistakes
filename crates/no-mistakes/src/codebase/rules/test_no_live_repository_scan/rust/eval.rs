@@ -101,10 +101,22 @@ pub(super) fn apply_join(
 }
 
 fn expr_names_fixture(expr: &Expr, fixture_dirs: &[&str]) -> bool {
-    if let Expr::Lit(lit) = expr {
-        if let Lit::Str(s) = &lit.lit {
-            return s.value().split(['/', '\\']).any(|seg| fixture_dirs.contains(&seg));
+    let Expr::Lit(lit) = expr else {
+        return false;
+    };
+    let Lit::Str(s) = &lit.lit else {
+        return false;
+    };
+    let value = s.value();
+    let mut segments = Vec::new();
+    for seg in value.split(['/', '\\']) {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                let _ = segments.pop();
+            }
+            _ => segments.push(seg),
         }
     }
-    false
+    segments.into_iter().any(|seg| fixture_dirs.contains(&seg))
 }

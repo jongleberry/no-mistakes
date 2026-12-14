@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "tests/broken.rs",
+      "target": "fs::read_dir"
+    }
+  ]
+}

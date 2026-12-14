@@ -6,3 +6,4 @@ rules:
       - "**/*.rs"
     options:
       language: rust
+      baselineFile: .test-no-live-repository-scan-rust-baseline.json

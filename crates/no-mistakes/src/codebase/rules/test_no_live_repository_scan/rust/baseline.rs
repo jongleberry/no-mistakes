@@ -71,10 +71,16 @@ pub(super) fn read(root: &Path, sources: &SourceStore, path: Option<&str>) -> Re
     Ok(Some(Baseline { display, entries }))
 }
 
-pub(super) fn apply(baseline: Option<&Baseline>, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
+pub(super) fn apply(
+    baseline: Option<&Baseline>,
+    findings: Vec<RuleFinding>,
+    uncertainty: &[RuleFinding],
+) -> Vec<RuleFinding> {
     let Some(baseline) = baseline else {
         return findings;
     };
+    let uncertain_files: std::collections::HashSet<&str> =
+        uncertainty.iter().map(|f| f.file.as_str()).collect();
     let mut consumed = vec![false; baseline.entries.len()];
     let mut remaining = Vec::new();
     for finding in findings {
@@ -94,7 +100,7 @@ pub(super) fn apply(baseline: Option<&Baseline>, findings: Vec<RuleFinding>) -> 
         }
     }
     for (idx, entry) in baseline.entries.iter().enumerate() {
-        if consumed[idx] {
+        if consumed[idx] || uncertain_files.contains(entry.file.as_str()) {
             continue;
         }
         remaining.push(RuleFinding {

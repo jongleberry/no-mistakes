@@ -1,23 +1,23 @@
 use super::super::config::Options;
-use super::super::RULE_ID;
 use super::commands::{
     extract_chain, extract_chain_method, matched_analyzer, record_chain_on_bound, CommandTrack,
 };
 use super::eval::apply_join;
 use super::functions::collect_fn_returns;
 use super::matchers::{
-    find_live_arg, has_cfg_test, has_test_attr, match_call_target, path_looks_like_test,
+    build_finding, find_live_arg, has_cfg_test, has_test_attr, match_call_target,
+    path_looks_like_test,
 };
 use super::provenance::{bind_pat, eval_expr, root_ident, FileEnv, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
+use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
-use syn::{Expr, ExprCall, ExprMethodCall, Item, Stmt};
+use syn::{Expr, ExprCall, ExprMethodCall, Item, Macro, Stmt, Token};
 
 pub(super) fn scan_file(
     display_file: &str,
-    path: &Path,
     parsed: &syn::File,
     options: &Options,
 ) -> Vec<RuleFinding> {
@@ -28,12 +28,12 @@ pub(super) fn scan_file(
     };
     let mut visitor = Scanner {
         display_file,
-        path_is_test: path_looks_like_test(path),
+        path_is_test: path_looks_like_test(Path::new(display_file)),
         in_test: false,
         options,
         file_env: &file_env,
         locals: HashMap::new(),
-        commands: HashMap::new(),
+        commands: BTreeMap::new(),
         findings: Vec::new(),
     };
     visitor.visit_file(parsed);
@@ -47,7 +47,7 @@ struct Scanner<'a> {
     options: &'a Options,
     file_env: &'a FileEnv<'a>,
     locals: HashMap<String, PathKind>,
-    commands: HashMap<String, CommandTrack>,
+    commands: BTreeMap<String, CommandTrack>,
     findings: Vec<RuleFinding>,
 }
 
@@ -57,18 +57,15 @@ impl Scanner<'_> {
     }
 
     fn emit(&mut self, line: usize, target: String, origin: &str, subject: &str) {
-        self.findings.push(RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: RULE_ID.to_string(),
-            file: self.display_file.to_string(),
-            line: line.max(1),
-            message: format!(
-                "test passes live repository path ({origin}) to {subject} — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead"
-            ),
-            import: None,
-            target: Some(target),
-        });
+        self.findings
+            .push(build_finding(self.display_file, line, target, origin, subject));
+    }
+
+    fn emit_analyzer(&mut self, track: &CommandTrack) {
+        if let Some((a, line, origin)) = matched_analyzer(track, &self.options.analyzers) {
+            let cmd = &a.command;
+            self.emit(line, format!("analyzer:{cmd}"), origin, &format!("subprocess analyzer `{cmd}`"));
+        }
     }
 
     fn find_live_arg(&self, expr: &Expr) -> Option<(usize, &'static str)> {
@@ -91,9 +88,7 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
             let prev_cmds = std::mem::take(&mut self.commands);
             visit::visit_item(self, item);
             for track in std::mem::take(&mut self.commands).into_values() {
-                if let Some((a, line, origin)) = matched_analyzer(&track, &self.options.analyzers) {
-                    self.emit(line, format!("analyzer:{}", a.command), origin, &format!("subprocess analyzer `{}`", a.command));
-                }
+                self.emit_analyzer(&track);
             }
             self.locals = prev_locals;
             self.commands = prev_cmds;
@@ -115,18 +110,14 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
         match stmt {
             Stmt::Local(local) => {
                 if let Some(init) = &local.init {
-                    let is_tracked_cmd = self.is_test_context()
-                        && matches!(&local.pat, syn::Pat::Ident(_))
-                        && extract_chain(&init.expr, &|e| self.find_live_arg(e)).is_some();
-                    if is_tracked_cmd {
-                        let env = self.file_env;
-                        let locals = &self.locals;
-                        if let (syn::Pat::Ident(pat), Some(track)) = (
-                            &local.pat,
-                            extract_chain(&init.expr, &|e| find_live_arg(e, env, locals)),
-                        ) {
-                            self.commands.insert(pat.ident.to_string(), track);
-                        }
+                    let tracked = if self.is_test_context() && matches!(&local.pat, syn::Pat::Ident(_)) {
+                        let (env, locals) = (self.file_env, &self.locals);
+                        extract_chain(&init.expr, &|e| find_live_arg(e, env, locals))
+                    } else {
+                        None
+                    };
+                    if let (syn::Pat::Ident(pat), Some(track)) = (&local.pat, tracked) {
+                        self.commands.insert(pat.ident.to_string(), track);
                     } else {
                         self.visit_expr(&init.expr);
                     }
@@ -163,20 +154,14 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
     fn visit_expr_method_call(&mut self, call: &'ast ExprMethodCall) {
         if self.is_test_context() {
             if let Some(track) = extract_chain_method(call, &|e| self.find_live_arg(e)) {
-                if let Some((a, line, origin)) = matched_analyzer(&track, &self.options.analyzers) {
-                    self.emit(line, format!("analyzer:{}", a.command), origin, &format!("subprocess analyzer `{}`", a.command));
-                }
-                for arg in &call.args {
-                    self.visit_expr(arg);
-                }
+                self.emit_analyzer(&track);
+                call.args.iter().for_each(|arg| self.visit_expr(arg));
                 return;
             }
             if record_chain_on_bound(call, &mut self.commands, &|e| {
                 find_live_arg(e, self.file_env, &self.locals)
             }) {
-                for arg in &call.args {
-                    self.visit_expr(arg);
-                }
+                call.args.iter().for_each(|arg| self.visit_expr(arg));
                 return;
             }
             let method = call.method.to_string();
@@ -195,5 +180,13 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
             }
         }
         visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_macro(&mut self, mac: &'ast Macro) {
+        if let Ok(exprs) = mac.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated) {
+            for expr in &exprs {
+                self.visit_expr(expr);
+            }
+        }
     }
 }

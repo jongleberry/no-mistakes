@@ -28,6 +28,9 @@ mod extra_cases {
         let safe_concat = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/data");
         let _ = glob::glob(safe_concat);
         let _ = glob::glob(Opts { root: repo_root() });
+        let escaped = repo_root().join("fixtures/..");
+        let _ = WalkDir::new(&escaped);
+        assert!(std::fs::read_dir(repo_root()).is_ok());
 
         let svc = Svc;
         svc.analyze_method(Some(repo_root()));
@@ -41,6 +44,10 @@ mod extra_cases {
             .args(vec!["check"])
             .current_dir(repo_root())
             .output();
+        let _ = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(repo_root())
+            .args(["check", "--root"])
+            .arg(&p);
     }
 
     struct WalkDir;

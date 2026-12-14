@@ -1,0 +1,186 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
+---
+{
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "moved.sql",
+          "import": "audit.items.g",
+          "line": 13,
+          "message": "moved.sql:13: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.items SET g = 5;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "audit.items.g",
+          "line": 15,
+          "message": "moved.sql:15: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.items VALUES (2, 3);",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "audit.items.g",
+          "line": 24,
+          "message": "moved.sql:24: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.items SET g = 8;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "audit.items.g",
+          "line": 30,
+          "message": "moved.sql:30: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.items SET g = 10;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "public.items.g",
+          "line": 10,
+          "message": "moved.sql:10: do not write generated column `public.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO items VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "public.items.g",
+          "line": 28,
+          "message": "moved.sql:28: do not write generated column `public.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET g = 9;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "public.items.g",
+          "line": 9,
+          "message": "moved.sql:9: do not write generated column `public.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET g = 3;",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "moved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "moved.sql",
+          "import": "audit.items.g",
+          "line": 13,
+          "message": "moved.sql:13: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.items SET g = 5;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "audit.items.g",
+          "line": 15,
+          "message": "moved.sql:15: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.items VALUES (2, 3);",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "audit.items.g",
+          "line": 24,
+          "message": "moved.sql:24: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.items SET g = 8;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "audit.items.g",
+          "line": 30,
+          "message": "moved.sql:30: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.items SET g = 10;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "public.items.g",
+          "line": 10,
+          "message": "moved.sql:10: do not write generated column `public.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO items VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "public.items.g",
+          "line": 28,
+          "message": "moved.sql:28: do not write generated column `public.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET g = 9;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "public.items.g",
+          "line": 9,
+          "message": "moved.sql:9: do not write generated column `public.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET g = 3;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "line": 21,
+          "message": "moved.sql:21: write to `uncertain` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE uncertain SET g = 7;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "moved.sql",
+          "line": 22,
+          "message": "moved.sql:22: write to `uncertain` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO uncertain VALUES (1, 2);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "writes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

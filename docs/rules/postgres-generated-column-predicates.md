@@ -2,6 +2,10 @@
 
 ## Why and when
 
+A static `ALTER TABLE ... SET SCHEMA` moves the table with its generated
+columns intact. After the move, an unqualified reference can reach a different
+table with the same name earlier in the search path.
+
 A virtual generated timestamp has no btree of its own, and a stored copy needs
 a second index. Filtering or sorting on `created_at` when it is
 `uuid_extract_timestamp(id)` cannot use the primary-key index. Comparing or

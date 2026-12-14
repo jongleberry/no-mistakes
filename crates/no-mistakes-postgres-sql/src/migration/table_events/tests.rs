@@ -82,6 +82,13 @@ fn live_events_exclude_dormant_and_conditional_ddl_but_preserve_policy_facts() {
         .table_events
         .iter()
         .map(|event| match event {
+            crate::SqlTableSchemaEvent::SetSchema {
+                relation_key,
+                schema,
+                ..
+            } => {
+                format!("move:{relation_key}:{schema}")
+            }
             SqlTableSchemaEvent::Create { table, .. } => format!("create:{table}"),
             SqlTableSchemaEvent::AddColumn { column, .. } => format!("add:{}", column.name),
             SqlTableSchemaEvent::DropColumn { columns, .. } => {
@@ -121,6 +128,13 @@ fn transaction_projection_keeps_only_committed_table_events() {
         .table_events
         .iter()
         .map(|event| match event {
+            crate::SqlTableSchemaEvent::SetSchema {
+                relation_key,
+                schema,
+                ..
+            } => {
+                format!("move:{relation_key}:{schema}")
+            }
             SqlTableSchemaEvent::Create {
                 relation_key,
                 temporary,
@@ -220,6 +234,13 @@ ALTER TABLE items
         .iter()
         .skip(1)
         .map(|event| match event {
+            crate::SqlTableSchemaEvent::SetSchema {
+                relation_key,
+                schema,
+                ..
+            } => {
+                format!("move:{relation_key}:{schema}")
+            }
             SqlTableSchemaEvent::DropColumn { columns, .. } => {
                 format!("drop:{}", columns.join(","))
             }

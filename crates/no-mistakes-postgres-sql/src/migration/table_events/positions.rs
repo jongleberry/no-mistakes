@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 mod coordinates;
 mod do_blocks;
 mod foreign;
+mod moves;
 mod procedural;
 use coordinates::{object_name, word, OrderIndex};
 use do_blocks::CatalogGuard;
@@ -23,6 +24,7 @@ pub(crate) struct Positions(
     BTreeSet<usize>,
     BTreeMap<Vec<usize>, CatalogGuard>,
     BTreeSet<usize>,
+    Vec<crate::types::SqlTableSchemaEvent>,
 );
 
 impl Positions {
@@ -35,15 +37,21 @@ impl Positions {
         if let Some(marker) = transactions::parse(code, vec![ordinal]) {
             self.2.push(marker);
         }
+        self.3.insert_statement(ordinal, code);
+        if let Some(event) = moves::parse(code, ordinal, procedural_body) {
+            self.9.push(event);
+            return;
+        }
         self.4.record(code, ordinal, procedural_body);
         self.record(code, &[ordinal]);
-        self.3.insert_statement(ordinal, code);
         if code.first().is_some_and(|token| word(token, "DO")) {
             self.record_do_block(code, ordinal, !procedural_body);
         }
     }
 
     pub(in crate::migration) fn retain_top_level(&mut self, starts: &[(usize, usize)]) {
+        self.9
+            .retain(|event| starts.binary_search(&event.position()).is_ok());
         self.4.retain_top_level(starts, &self.3, &mut self.5);
     }
 
@@ -61,7 +69,7 @@ impl Positions {
             word(code[at], kind)
                 && coordinates::table_head_foreign(&code, at).is_some_and(|(foreign, _)| foreign)
         });
-        self.take(queue_kind(kind, foreign), table)
+        self.take(moves::queue_kind(kind, foreign), table)
     }
 
     pub(super) fn take(&mut self, kind: &str, table: &str) -> Vec<usize> {
@@ -118,6 +126,7 @@ impl Positions {
             |pos| self.3.exact_order(pos),
             expire_autocommit,
         );
+        facts.table_events.extend_from_slice(&self.9);
         facts.unanalyzable_statements.sort_by_key(|item| item.line);
         facts
             .table_events
@@ -167,7 +176,7 @@ impl Positions {
                     break;
                 }
                 self.0
-                    .entry((queue_kind(kind, foreign).to_string(), name))
+                    .entry((moves::queue_kind(kind, foreign).to_string(), name))
                     .or_default()
                     .push_back(order.to_vec());
                 cursor = next;
@@ -181,16 +190,5 @@ impl Positions {
                 cursor += 1;
             }
         }
-    }
-}
-
-fn queue_kind(kind: &'static str, foreign: bool) -> &'static str {
-    if !foreign {
-        return kind;
-    }
-    match kind {
-        "CREATE" => "CREATE_FOREIGN",
-        "ALTER" => "ALTER_FOREIGN",
-        _ => "DROP_FOREIGN",
     }
 }

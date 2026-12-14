@@ -89,3 +89,14 @@ mod cli_postgres_snapshot_domain_cast_cascade;
 mod cli_postgres_snapshot_domain_identity;
 #[path = "cli_postgres_snapshot_explicit_columns/row_wildcards.rs"]
 mod cli_postgres_snapshot_explicit_columns_row_wildcards;
+
+#[test]
+fn generated_schema_move_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-generated-replay/move");
+    check_json_snapshot::assert_saved_fixture(
+        "generated_schema_move",
+        &["writes", "moved", "ignore"]
+            .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+    );
+}

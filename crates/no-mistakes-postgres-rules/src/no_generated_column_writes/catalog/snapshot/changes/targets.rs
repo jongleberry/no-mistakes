@@ -28,6 +28,7 @@ pub(super) fn permanent_target<'a>(
     was_dropped: impl Fn(&str) -> bool,
 ) -> Option<Cow<'a, str>> {
     match event {
+        SqlTableSchemaEvent::SetSchema { .. } => None,
         SqlTableSchemaEvent::Create {
             relation_key,
             temporary: true,

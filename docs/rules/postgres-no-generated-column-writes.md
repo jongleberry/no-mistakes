@@ -2,6 +2,10 @@
 
 ## Why and when
 
+A static `ALTER TABLE ... SET SCHEMA` moves the table with its generated
+columns intact. After the move, an unqualified reference can reach a different
+table with the same name earlier in the search path.
+
 Use this rule when PostgreSQL generated columns are maintained by the database
 and application writes must not try to supply their computed values.
 

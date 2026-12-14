@@ -54,6 +54,16 @@ pub enum SqlTableSchemaEvent {
         unqualified_table: String,
         columns: Vec<String>,
     },
+    SetSchema {
+        if_exists: bool,
+        schema: String,
+        source_order: Vec<usize>,
+        line: usize,
+        position_column: usize,
+        execution_position: Option<(usize, usize)>,
+        search_path: Option<SqlCreationNamespace>,
+        relation_key: String,
+    },
     Drop {
         if_exists: bool,
         #[doc(hidden)]
@@ -70,30 +80,15 @@ pub enum SqlTableSchemaEvent {
     },
 }
 
+mod positions;
+
 impl SqlTableSchemaEvent {
-    pub fn search_path(&self) -> Option<&SqlCreationNamespace> {
-        match self {
-            Self::Create { .. } => None,
-            Self::AddColumn { search_path, .. }
-            | Self::DropColumn { search_path, .. }
-            | Self::Drop { search_path, .. } => search_path.as_ref(),
-        }
-    }
-
-    pub fn source_order(&self) -> &[usize] {
-        match self {
-            Self::Create { source_order, .. }
-            | Self::AddColumn { source_order, .. }
-            | Self::DropColumn { source_order, .. }
-            | Self::Drop { source_order, .. } => source_order,
-        }
-    }
-
     pub(crate) fn line(&self) -> usize {
         match self {
             Self::Create { line, .. }
             | Self::AddColumn { line, .. }
             | Self::DropColumn { line, .. }
+            | Self::SetSchema { line, .. }
             | Self::Drop { line, .. } => *line,
         }
     }
@@ -107,6 +102,9 @@ impl SqlTableSchemaEvent {
                 position_column, ..
             }
             | Self::DropColumn {
+                position_column, ..
+            }
+            | Self::SetSchema {
                 position_column, ..
             }
             | Self::Drop {
@@ -127,6 +125,9 @@ impl SqlTableSchemaEvent {
             | Self::DropColumn {
                 execution_position, ..
             }
+            | Self::SetSchema {
+                execution_position, ..
+            }
             | Self::Drop {
                 execution_position, ..
             } => *execution_position,
@@ -145,6 +146,9 @@ impl SqlTableSchemaEvent {
             | Self::DropColumn {
                 execution_position, ..
             }
+            | Self::SetSchema {
+                execution_position, ..
+            }
             | Self::Drop {
                 execution_position, ..
             } => execution_position,
@@ -156,12 +160,12 @@ impl SqlTableSchemaEvent {
     pub fn precedes_write(&self, line: usize, column: usize) -> bool {
         self.execution_position() < (line, column)
     }
-
     pub(crate) fn line_mut(&mut self) -> &mut usize {
         match self {
             Self::Create { line, .. }
             | Self::AddColumn { line, .. }
             | Self::DropColumn { line, .. }
+            | Self::SetSchema { line, .. }
             | Self::Drop { line, .. } => line,
         }
     }
@@ -177,6 +181,9 @@ impl SqlTableSchemaEvent {
             | Self::DropColumn {
                 position_column, ..
             }
+            | Self::SetSchema {
+                position_column, ..
+            }
             | Self::Drop {
                 position_column, ..
             } => position_column,
@@ -188,6 +195,7 @@ impl SqlTableSchemaEvent {
             Self::Create { source_order, .. }
             | Self::AddColumn { source_order, .. }
             | Self::DropColumn { source_order, .. }
+            | Self::SetSchema { source_order, .. }
             | Self::Drop { source_order, .. } => source_order,
         }
     }

@@ -1,0 +1,16 @@
+version: 2
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include: [moved.sql]
+    options:
+      unanalyzableSql: fail
+      executorNames: []
+      sqlInclude: [moved.sql]
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    include: [moved.sql]
+    options:
+      executorNames: []
+      unanalyzableSql: fail
+      sqlInclude: [moved.sql]

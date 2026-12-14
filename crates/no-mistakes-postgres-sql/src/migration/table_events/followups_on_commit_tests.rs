@@ -9,6 +9,9 @@ fn on_commit_drop_lifecycle() {
             .table_events
             .into_iter()
             .map(|e| match e {
+                SqlTableSchemaEvent::SetSchema {
+                    relation_key, line, ..
+                } => ("move", relation_key, line),
                 SqlTableSchemaEvent::Create {
                     relation_key, line, ..
                 } => ("create", relation_key, line),

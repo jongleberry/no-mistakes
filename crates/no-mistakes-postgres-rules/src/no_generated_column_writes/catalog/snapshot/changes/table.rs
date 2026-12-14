@@ -41,6 +41,7 @@ impl<'a> TableChanges<'a> {
             return;
         }
         match event {
+            SqlTableSchemaEvent::SetSchema { .. } => {}
             SqlTableSchemaEvent::AddColumn {
                 column,
                 if_not_exists,

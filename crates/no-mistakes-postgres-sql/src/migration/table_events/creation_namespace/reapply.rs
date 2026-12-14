@@ -40,7 +40,8 @@ pub(in crate::migration) fn reapply(
                         && create_ns.schema(None) == Some("pg_temp"));
                 *creation_namespace = create_ns;
             }
-            SqlTableSchemaEvent::AddColumn { search_path, .. }
+            SqlTableSchemaEvent::SetSchema { search_path, .. }
+            | SqlTableSchemaEvent::AddColumn { search_path, .. }
             | SqlTableSchemaEvent::DropColumn { search_path, .. }
             | SqlTableSchemaEvent::Drop { search_path, .. } => *search_path = updated,
         },

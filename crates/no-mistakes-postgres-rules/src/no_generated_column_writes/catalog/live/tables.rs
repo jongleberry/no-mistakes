@@ -1,3 +1,4 @@
+mod moves;
 use super::LiveTable;
 use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::relation_suffix_key;

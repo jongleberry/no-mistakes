@@ -40,6 +40,11 @@ fn apply_event(
         .or_else(|| file.search_path_before(event.execution_position()));
     match event {
         event @ SqlTableSchemaEvent::Create { .. } => create::apply(tables, event, file),
+        SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } => {
+            let key = replay::move_table(tables, scope, None, relation_key, schema, *if_exists)?;
+            tables.get_mut(&key)?.display = key.clone();
+            Some(key)
+        }
         SqlTableSchemaEvent::AddColumn {
             table,
             relation_key,

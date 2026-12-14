@@ -117,6 +117,11 @@ fn apply_event<'a>(
                 namespace: &replay::creation_namespace(file, event, creation_namespace),
             },
         ),
+        SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } => {
+            if replay::move_table(&mut tables.relations, scope, tables.namespace.as_deref(), relation_key, schema, *if_exists).is_none() {
+                tables.unresolved_move(relation_key, schema, scope);
+            }
+        }
         SqlTableSchemaEvent::AddColumn {
             relation_key,
             unqualified_table,

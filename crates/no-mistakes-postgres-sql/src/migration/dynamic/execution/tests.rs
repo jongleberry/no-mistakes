@@ -17,6 +17,13 @@ fn immediate_do_returns_keep_unreachable_ddl_out_of_live_history() {
         .table_events
         .iter()
         .map(|event| match event {
+            crate::SqlTableSchemaEvent::SetSchema {
+                relation_key,
+                schema,
+                ..
+            } => {
+                format!("move:{relation_key}:{schema}")
+            }
             crate::SqlTableSchemaEvent::Create { table, .. } => {
                 format!("create:{table}")
             }

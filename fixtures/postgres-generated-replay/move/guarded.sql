@@ -1,0 +1,10 @@
+CREATE SCHEMA IF NOT EXISTS audit;
+CREATE SCHEMA IF NOT EXISTS app;
+CREATE TABLE public.t (id int);
+SET search_path TO missing, audit, public;
+CREATE TABLE t (id int, g int);
+DROP TABLE public.t;
+ALTER TABLE audit.t SET SCHEMA public;
+CREATE TABLE app.t (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+SET search_path TO public, app;
+UPDATE t SET g = 7;

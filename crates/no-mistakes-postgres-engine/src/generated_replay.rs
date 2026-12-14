@@ -7,6 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod create;
 pub use create::{creation, creation_namespace, Creation, Guard};
+mod moves;
+pub use moves::move_table;
 
 pub fn creates_temporary(event: &super::SqlTableSchemaEvent) -> bool {
     matches!(event, super::SqlTableSchemaEvent::Create { temporary, relation_key, .. }

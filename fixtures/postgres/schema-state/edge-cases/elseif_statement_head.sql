@@ -1,0 +1,1 @@
+IF false THEN SELECT 1; ELSEIF true THEN SELECT broken(; END IF

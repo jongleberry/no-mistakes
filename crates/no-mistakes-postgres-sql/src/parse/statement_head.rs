@@ -65,7 +65,7 @@ fn action_start(tokens: &[&TokenWithSpan]) -> usize {
             .any(|name| word(tokens, at, name))
         {
             at + 1
-        } else if ["IF", "ELSIF", "WHEN", "CASE"]
+        } else if ["IF", "ELSIF", "ELSEIF", "WHEN", "CASE"]
             .iter()
             .any(|name| word(tokens, at, name))
         {

@@ -8,7 +8,10 @@ pub(super) fn utility_start(tokens: &[Token], index: usize, procedural_body: boo
         .filter(|token| !matches!(token, Token::Whitespace(_)))
         .collect();
     let word = |at: usize, value: &str| matches!(code.get(at), Some(Token::Word(word)) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(value));
-    if word(0, "DROP") && word(1, "FOREIGN") && word(2, "TABLE") {
+    if (word(0, "CREATE") || word(0, "ALTER") || word(0, "DROP"))
+        && word(1, "FOREIGN")
+        && word(2, "TABLE")
+    {
         return guarded_prefix(&tokens[..index], true);
     }
     let modifier = if word(1, "LOCAL") || word(1, "GLOBAL") {

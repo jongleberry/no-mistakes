@@ -1,0 +1,28 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "retention": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "retention-rename.sql",
+          "line": 1,
+          "message": "retention-rename.sql: table:sole_default: (shape retention) add a table comment containing one of these reason tokens: owner:retention",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE sole_default (id integer) PARTITION BY RANGE (id);",
+          "target": "table:sole_default"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

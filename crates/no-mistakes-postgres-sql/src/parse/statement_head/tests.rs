@@ -43,3 +43,21 @@ fn incomplete_labels_and_conditions_keep_their_opener() {
     assert!(heads[1].1.starts_with("<< label"));
     assert!(heads[2].1.starts_with("IF true"));
 }
+
+#[test]
+fn elseif_branch_advances_to_the_guarded_sql_action() {
+    let source = std::fs::read_to_string(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/schema-state/edge-cases/elseif_statement_head.sql"),
+    )
+    .unwrap();
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, &source)
+        .tokenize_with_location()
+        .unwrap();
+    let heads: Vec<_> = tokens
+        .split(|token| token.token == sqlparser::tokenizer::Token::SemiColon)
+        .filter_map(super::head)
+        .collect();
+    assert_eq!(heads.len(), 3);
+    assert_eq!(heads[1].1, "SELECT broken (");
+}

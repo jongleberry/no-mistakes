@@ -81,7 +81,7 @@ pub(crate) fn mutation_key<'a, T: Relation>(
             // The ambient role schema can precede public. Neither historical
             // visibility nor a public namesake disambiguates competing schemas.
             if qualified.next().is_some() {
-                return tables.contains_key(key).then_some(target);
+                return None;
             }
             if table.identity().visible_by_bare {
                 return Some(Cow::Owned(name.clone()));

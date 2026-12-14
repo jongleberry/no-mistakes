@@ -40,11 +40,14 @@ impl Owners<'_> {
         let Some(cwd) = cwd.filter(|cwd| !cwd.inexact_components) else {
             return false;
         };
-        let owned_cwd = if cwd.anchor == PathAnchor::Temp {
-            !self.links.escapes(&site.file, cwd, site, facts)
-                && !cwd.dynamic
-                && cwd.root_tails.is_empty()
-                && !cwd.segments.iter().any(|part| part == "..")
+        let owned_cwd = if cwd.param.is_none() {
+            cwd.atoms().iter().all(|root| {
+                root.anchor == PathAnchor::Temp
+                    && !root.dynamic
+                    && !root.inexact_components
+                    && root.root_tails.is_empty()
+                    && !root.segments.iter().any(|part| part == "..")
+            }) && !self.links.escapes(&site.file, cwd, site, facts)
         } else {
             cwd.param.is_some_and(|index| {
                 (plain_parameter(cwd)

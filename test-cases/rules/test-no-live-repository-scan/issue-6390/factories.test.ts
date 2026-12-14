@@ -96,3 +96,48 @@ await fast("**/*.txt", { cwd: branch });
 
 const uncertain = () => process.env.FLAG ? fresh() : process.cwd();
 await fast("**/*.txt", { cwd: uncertain() });
+
+const base = choose(true);
+const same = base;
+link(join(base, "data"), join(same, "alias"), "dir");
+await fast("**/*.txt", { cwd: base });
+const independent = choose(false);
+link(join(base, "data"), join(independent, "alias"), "dir");
+await fast("**/*.txt", { cwd: independent });
+
+function scan(pattern: string) {
+  return fast(pattern, { cwd: choose(true) });
+}
+await scan("**/*.txt");
+function scanNode(pattern: string) {
+  return globSync(pattern, { cwd: alternatives() });
+}
+scanNode("**/*.txt");
+function linkedScan(pattern: string) {
+  return fast(pattern, { cwd: selected });
+}
+await linkedScan("**/*.txt");
+function unsafeScan(pattern: string) {
+  return tiny(pattern, { cwd: choose(false) });
+}
+await unsafeScan("../*.txt");
+
+const a = fresh();
+const b = fresh();
+const pick = () => process.env.FLAG ? a : b;
+const first = pick();
+const second = pick();
+link(join(first, "data"), join(second, "alias"), "dir");
+await fast("**/*.txt", { cwd: second });
+
+function wrapped() {
+  const local = choose(true);
+  return local;
+}
+const wrapper = wrapped();
+link(join(wrapper, "data"), join(wrapper, "alias"), "dir");
+await tiny("**/*.txt", { cwd: wrapper });
+function mixedScan(pattern: string) {
+  return fast(pattern, { cwd: captured() });
+}
+await mixedScan("**/*.txt");

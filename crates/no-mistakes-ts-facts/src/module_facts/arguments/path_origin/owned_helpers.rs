@@ -121,6 +121,12 @@ impl PathOrigin {
         {
             self.temp_sites.push(invocation);
         }
+        if self
+            .temp_choice
+            .is_some_and(|id| span.start <= id && id < span.end)
+        {
+            self.temp_choice = Some(invocation);
+        }
         for alternative in &mut self.alternatives {
             alternative.remap_factory(span, invocation);
         }

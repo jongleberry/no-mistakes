@@ -42,16 +42,14 @@ impl Links {
                 continue;
             };
             for (_, destination) in paths.iter().filter(|(i, _)| *i == 1) {
+                if paths
+                    .iter()
+                    .any(|(i, target)| *i == 0 && internal(target, destination))
+                {
+                    continue;
+                }
                 for dest in destination.atoms() {
                     if dest.temp_sites.is_empty() {
-                        continue;
-                    }
-                    if paths.iter().any(|(i, target)| {
-                        *i == 0
-                            && target.temp_sites == dest.temp_sites
-                            && !target.dynamic
-                            && !target.segments.iter().any(|part| part == "..")
-                    }) {
                         continue;
                     }
                     links
@@ -100,6 +98,22 @@ impl Links {
             })
         })
     }
+}
+
+// A matching set of possible roots alone does not prove that two
+// independent choices picked the same one.
+fn internal(target: &PathOrigin, destination: &PathOrigin) -> bool {
+    let targets = target.atoms();
+    let destinations = destination.atoms();
+    targets.len() == destinations.len()
+        && targets.iter().zip(destinations).all(|(src, dest)| {
+            !src.temp_sites.is_empty()
+                && src.temp_sites == dest.temp_sites
+                && (targets.len() == 1
+                    || (src.temp_choice.is_some() && src.temp_choice == dest.temp_choice))
+                && !src.dynamic
+                && !src.segments.iter().any(|part| part == "..")
+        })
 }
 
 impl Scope {

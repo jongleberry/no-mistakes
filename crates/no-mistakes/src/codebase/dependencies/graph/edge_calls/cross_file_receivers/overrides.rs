@@ -118,8 +118,11 @@ fn cross_file_next_entries(
             || has_field(delegate)
             || child_index.class_instance_member_id(child_id, child_scope, delegate).is_some()
             || child_index.has_class_instance_accessor(child_id, child_scope, delegate);
-        if is_instance && !next.iter().any(|(name, _)| name == delegate) {
-            next.push((delegate.to_owned(), accessor_kinds(child_facts, child_id, delegate)));
+        let delegate_access =
+            enclosing_accessor_kind(child_index, child_id, child_scope, delegate, call.caller_id);
+        let entry_next = (delegate.to_owned(), delegate_access);
+        if is_instance && !next.contains(&entry_next) {
+            next.push(entry_next);
         }
     }
     next
@@ -170,30 +173,4 @@ fn record_child_member_override(
     if field_override || (collect.is_private && exported) {
         collect.has_unknown = true;
     }
-}
-
-fn merge_receiver_alternatives(
-    site: &mut ResolvedCallSite,
-    mut known: Vec<ResolvedCallCandidate>,
-    has_unknown: bool,
-) {
-    let combined_unknown = has_unknown || site.has_unknown_target();
-    match &site.target {
-        ResolvedCallTarget::RepositoryFunction { file, scope } => {
-            known.push(ResolvedCallCandidate {
-                target: KnownCallTarget::RepositoryFunction {
-                    file: file.clone(),
-                    scope: scope.clone(),
-                },
-                node: site.target_node.take(),
-            });
-        }
-        ResolvedCallTarget::Alternatives(existing) => {
-            known.extend(existing.known.iter().cloned());
-        }
-        _ => return,
-    }
-    site.target = ResolvedCallTarget::Alternatives(
-        ResolvedCallAlternatives::new(known, combined_unknown).into(),
-    );
 }

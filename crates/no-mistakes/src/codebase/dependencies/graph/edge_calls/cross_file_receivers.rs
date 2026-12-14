@@ -152,11 +152,8 @@ fn cross_file_receiver_site<'a>(
             .as_deref()
             .and_then(|scope| scope.strip_prefix(&owner.scope))
             == Some("/constructor");
-    let entry_access = facts
-        .get_ts_facts(&site.file)
-        .map_or((false, false), |file| {
-            accessor_kinds(file, owner.class_id, caller)
-        });
+    let entry_access =
+        enclosing_accessor_kind(&base_index, owner.class_id, &owner.scope, caller, site.caller_id);
     Some(ReceiverSiteSeed {
         owner_id: owner.class_id,
         caller: caller.to_owned(),
@@ -167,21 +164,5 @@ fn cross_file_receiver_site<'a>(
     })
 }
 
-fn accessor_kinds(file: &TsFileFacts, class_id: CallableId, member: &str) -> (bool, bool) {
-    let dispatch = &file.receiver_dispatch;
-    let getter = dispatch
-        .getters
-        .get(&class_id)
-        .is_some_and(|names| names.contains(member));
-    let setter = dispatch
-        .setters
-        .get(&class_id)
-        .is_some_and(|names| names.contains(member));
-    (getter, setter)
-}
-
-fn is_javascript_file(path: &std::path::Path) -> bool {
-    oxc_span::SourceType::from_path(path).is_ok_and(|source| source.is_javascript())
-}
-
+include!("cross_file_receivers/helpers.rs");
 include!("cross_file_receivers/overrides.rs");

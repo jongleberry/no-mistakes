@@ -93,8 +93,8 @@ fn mixed_language_receivers_check_json_snapshot() {
     queue_lines.sort_unstable();
     assert_eq!(
         queue_lines,
-        vec![6, 20, 28, 42, 49, 56, 77, 84, 91, 98, 105, 112, 126],
-        "expected JS-overridden, exported-JS, delegated-getter, and protected receivers only"
+        vec![6, 20, 28, 42, 49, 56, 77, 84, 91, 98, 105, 112, 126, 164],
+        "expected JS-overridden, exported-JS, delegated-accessor, and protected receivers only"
     );
     let mut finding_lines: Vec<_> = reports["forbidden_finding"]["report"]["rules"]
         .as_array()
@@ -106,7 +106,7 @@ fn mixed_language_receivers_check_json_snapshot() {
     finding_lines.sort_unstable();
     assert_eq!(
         finding_lines,
-        vec![6, 20, 28, 42, 49, 56, 77, 84, 91, 98, 105, 112, 126, 140]
+        vec![6, 20, 28, 42, 49, 56, 77, 84, 91, 98, 105, 112, 126, 140, 164]
     );
     let mut transitive: Vec<_> = reports["forbidden_transitive"]["report"]["rules"]
         .as_array()
@@ -124,16 +124,17 @@ fn mixed_language_receivers_check_json_snapshot() {
         transitive,
         vec![
             ("src/js-cjs.cjs".to_owned(), 7),
-            ("src/js-sub.mjs".to_owned(), 25),
-            ("src/js-sub.mjs".to_owned(), 33),
-            ("src/js-sub.mjs".to_owned(), 52),
-            ("src/js-sub.mjs".to_owned(), 60),
-            ("src/js-sub.mjs".to_owned(), 87),
-            ("src/js-sub.mjs".to_owned(), 99),
-            ("src/js-sub.mjs".to_owned(), 107),
-            ("src/js-sub.mjs".to_owned(), 127),
-            ("src/js-sub.mjs".to_owned(), 144),
-            ("src/js-sub.mjs".to_owned(), 158),
+            ("src/js-sub.mjs".to_owned(), 28),
+            ("src/js-sub.mjs".to_owned(), 36),
+            ("src/js-sub.mjs".to_owned(), 55),
+            ("src/js-sub.mjs".to_owned(), 63),
+            ("src/js-sub.mjs".to_owned(), 90),
+            ("src/js-sub.mjs".to_owned(), 102),
+            ("src/js-sub.mjs".to_owned(), 110),
+            ("src/js-sub.mjs".to_owned(), 130),
+            ("src/js-sub.mjs".to_owned(), 147),
+            ("src/js-sub.mjs".to_owned(), 161),
+            ("src/js-sub.mjs".to_owned(), 194),
             ("src/ts-sub.ts".to_owned(), 9),
         ]
     );

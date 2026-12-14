@@ -77,6 +77,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/jobs.ts",
           "import": "<unknown>.push",
+          "line": 148,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "void withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 155,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 164,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "void withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
           "line": 20,
           "message": "forbidden call (application #1): unknown call",
           "rule": "forbidden-calls",
@@ -230,6 +257,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/jobs.ts",
           "import": "this.items",
+          "line": 164,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "void withTx(async () => this.items().push('receipt'))",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
           "line": 20,
           "message": "forbidden call (application #1): unknown call",
           "rule": "forbidden-calls",
@@ -342,7 +378,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 107,
+          "line": 102,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 10)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 110,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 11)",
@@ -351,7 +396,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 127,
+          "line": 130,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 12)",
@@ -360,7 +405,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 144,
+          "line": 147,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 15)",
@@ -369,7 +414,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 158,
+          "line": 161,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 16)",
@@ -378,7 +423,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 25,
+          "line": 194,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 19)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 28,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 2)",
@@ -387,7 +441,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 33,
+          "line": 36,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 3)",
@@ -396,7 +450,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 52,
+          "line": 55,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 6)",
@@ -405,7 +459,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 60,
+          "line": 63,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 7)",
@@ -414,19 +468,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 87,
+          "line": 90,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 9)",
-          "target": "global `setTimeout`"
-        },
-        {
-          "file": "src/js-sub.mjs",
-          "import": "setTimeout",
-          "line": 99,
-          "message": "forbidden call (application #1): global `setTimeout`",
-          "rule": "forbidden-calls",
-          "sourceLine": "setTimeout(() => {}, 10)",
           "target": "global `setTimeout`"
         },
         {
@@ -485,6 +530,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "<unknown>.push",
+          "line": 164,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "void withTx(async () => this.items().push('receipt'))",
           "target": "unanalyzable"
         },
         {
@@ -602,6 +656,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "return withTx(async () => this.items().push('receipt'))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "import": "this.items",
+          "line": 164,
+          "message": "ambiguous call target inside transaction callback may invoke a configured publisher; call a single known target or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "void withTx(async () => this.items().push('receipt'))",
           "target": "unanalyzable"
         },
         {

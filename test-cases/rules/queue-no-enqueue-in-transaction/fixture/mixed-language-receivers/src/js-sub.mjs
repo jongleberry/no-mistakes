@@ -15,6 +15,9 @@ import {
   NativeOutbox,
   OpenJsOutbox,
   Outbox,
+  PairedReadDelegateOutbox,
+  PairedWriteDelegateOutbox,
+  PairedWriteHitOutbox,
   SuperDelegateOutbox,
 } from './jobs'
 import { TsMidOutbox } from './ts-sub'
@@ -164,3 +167,36 @@ new JsBlockedFieldRunSub().run()
 void new JsDelegatedGetterSub().value
 new JsDirectCtorFieldSub()
 new JsDirectCtorMethodSub()
+
+class JsPairedReadSub extends PairedReadDelegateOutbox {
+  items() {
+    enqueue('receipt')
+    setTimeout(() => {}, 17)
+    return ['paired-read']
+  }
+  get value() { return super.value }
+  set value(_v) {}
+}
+
+class JsPairedWriteSub extends PairedWriteDelegateOutbox {
+  items() {
+    enqueue('receipt')
+    setTimeout(() => {}, 18)
+    return ['paired-write']
+  }
+  get value() { return Promise.resolve(0) }
+  set value(v) { super.value = v }
+}
+
+class JsPairedWriteHitSub extends PairedWriteHitOutbox {
+  items() {
+    enqueue('receipt')
+    setTimeout(() => {}, 19)
+    return ['paired-write-hit']
+  }
+  set value(v) { super.value = v }
+}
+
+void new JsPairedReadSub().value
+new JsPairedWriteSub().value = 1
+new JsPairedWriteHitSub().value = 1

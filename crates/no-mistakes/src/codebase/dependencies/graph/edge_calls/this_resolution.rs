@@ -78,7 +78,7 @@ impl CallableFileIndex {
             // A lexical callback has its own identity. Within one class,
             // namesake method bodies are disjoint and their parser IDs mark
             // their starts, so the last start before the callback owns it.
-            if nested && static_ids.iter().any(Option::is_some) {
+            if nested {
                 let owner = ids?.iter().copied().filter(|id| *id < caller_id).max()?;
                 return Some(is_static(owner));
             }

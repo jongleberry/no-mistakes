@@ -140,3 +140,27 @@ export abstract class DirectCtorMethodOutbox {
     this.items()
   }
 }
+
+export abstract class PairedReadDelegateOutbox {
+  private items() { return ['first'] }
+  get value() { return 1 }
+  set value(_v: number) {
+    void withTx(async () => this.items().push('receipt'))
+  }
+}
+
+export abstract class PairedWriteDelegateOutbox {
+  private items() { return ['first'] }
+  get value() {
+    return withTx(async () => this.items().push('receipt'))
+  }
+  set value(_v: unknown) {}
+}
+
+export abstract class PairedWriteHitOutbox {
+  private items() { return ['first'] }
+  get value() { return 1 }
+  set value(_v: number) {
+    void withTx(async () => this.items().push('receipt'))
+  }
+}

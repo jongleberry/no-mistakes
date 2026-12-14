@@ -15,39 +15,8 @@ fn catalog() -> SchemaCatalog {
     super::load_catalog(&root().join("schema.json"))
 }
 
-fn views(cap: Option<u64>) -> ViewBounds {
-    let mut views = ViewBounds::default();
-    views.domain_rows = cap;
-    views
-}
-
 fn summary(cap: Option<u64>) -> BTreeMap<String, usize> {
-    let catalog = catalog();
-    let views = views(cap);
-    let sql = std::fs::read_to_string(root().join("sql/lookups.sql")).unwrap();
-    let facts = extract_sql_statement_facts(&sql);
-    assert!(!facts.parse_failed, "{facts:?}");
-    let mut rows = BTreeMap::new();
-    for fact in &facts.bounds {
-        let judgment = evaluate::judgment_with_views(fact, &catalog, &views);
-        for offender in judgment.offenders {
-            let label = match offender.domain_over {
-                Some(product) => format!("over {table} {product}", table = offender.table),
-                None => format!("report {table}", table = offender.table),
-            };
-            *rows.entry(label).or_insert(0) += 1;
-        }
-        for accept in judgment.accepts {
-            let label = format!(
-                "accept {table} {product} {cap}",
-                table = accept.table,
-                product = accept.product,
-                cap = accept.cap
-            );
-            *rows.entry(label).or_insert(0) += 1;
-        }
-    }
-    rows
+    super::domain_rows_summary("domain-rows", "schema.json", "sql/lookups.sql", cap)
 }
 
 fn expect(rows: &[(&str, usize)]) -> BTreeMap<String, usize> {

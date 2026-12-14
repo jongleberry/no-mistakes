@@ -113,9 +113,10 @@ mod view_key_evidence;
 
 use no_mistakes_postgres_engine::{extract_sql_statement_facts, SchemaCatalog, SqlBoundFact};
 use no_mistakes_postgres_rules::bounded_statements::{
-    evaluate::{offenders_with_views, Offender},
+    evaluate::{self, offenders_with_views, Offender},
     view_bounds::ViewBounds,
 };
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 fn fixture_root() -> PathBuf {
@@ -133,6 +134,44 @@ fn load_catalog(path: &Path) -> SchemaCatalog {
 
 fn catalog() -> SchemaCatalog {
     load_catalog(&fixture_root().join("schema.json"))
+}
+
+fn domain_rows_summary(
+    fixture: &str,
+    schema: &str,
+    sql_path: &str,
+    cap: Option<u64>,
+) -> BTreeMap<String, usize> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-bounded-statements")
+        .join(fixture);
+    let catalog = load_catalog(&root.join(schema));
+    let mut views = ViewBounds::default();
+    views.domain_rows = cap;
+    let sql = std::fs::read_to_string(root.join(sql_path)).unwrap();
+    let facts = extract_sql_statement_facts(&sql);
+    assert!(!facts.parse_failed, "{facts:?}");
+    let mut rows = BTreeMap::new();
+    for fact in &facts.bounds {
+        let judgment = evaluate::judgment_with_views(fact, &catalog, &views);
+        for offender in judgment.offenders {
+            let label = match offender.domain_over {
+                Some(product) => format!("over {table} {product}", table = offender.table),
+                None => format!("report {table}", table = offender.table),
+            };
+            *rows.entry(label).or_insert(0) += 1;
+        }
+        for accept in judgment.accepts {
+            let label = format!(
+                "accept {table} {product} {cap}",
+                table = accept.table,
+                product = accept.product,
+                cap = accept.cap
+            );
+            *rows.entry(label).or_insert(0) += 1;
+        }
+    }
+    rows
 }
 
 #[test]

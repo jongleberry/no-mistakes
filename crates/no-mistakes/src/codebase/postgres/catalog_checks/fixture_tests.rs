@@ -6,6 +6,7 @@ use crate::codebase::rules::source_store_for_files;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::{load_v2_config, schema::CatalogConflictAllowance, NoMistakesConfig};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 fn root() -> PathBuf {
     normalize_path(
@@ -16,53 +17,6 @@ fn root() -> PathBuf {
 
 fn fixture(name: &str) -> PathBuf {
     root().join(name)
-}
-
-#[test]
-fn saved_live_payload_prefers_database_conflicts_and_rejects_wrong_scope() {
-    let root = root();
-    let catalog_path = root.join("catalog.json");
-    let sources = source_store_for_files(std::slice::from_ref(&catalog_path));
-    let prepared_payload =
-        serde_json::from_str(&std::fs::read_to_string(catalog_path).unwrap()).unwrap();
-    let file = "01_accounts.sql";
-    let facts = no_mistakes_postgres_sql::extract_migration_facts(
-        &std::fs::read_to_string(root.join(file)).unwrap(),
-    );
-    let state = SchemaState::from_named_files(&[(file, &facts)]);
-    let scope = Scope {
-        shape: false,
-        migrations: vec![file.into()],
-        path: "old.json".into(),
-    };
-    let input = ProjectInput {
-        root: &root,
-        sources: &sources,
-        schema: Some("public"),
-        live: Some(&prepared_payload),
-        treatment: CatalogConflictTreatment::Database,
-        severity: CatalogConflicts::Warn,
-        collect_gaps: false,
-    };
-    let mut reports = Reports::default();
-    let projection = project::project(&state, &scope, input, &mut reports)
-        .unwrap()
-        .unwrap();
-    assert!(projection.alternate.is_none());
-    let accounts = projection.source.table("accounts").unwrap();
-    assert_eq!(accounts.columns[1].name, "dbName");
-    assert_eq!(reports.warnings.len(), 2);
-
-    let mismatch = project::project(
-        &state,
-        &scope,
-        ProjectInput {
-            schema: Some("audit"),
-            ..input
-        },
-        &mut Reports::default(),
-    );
-    assert!(mismatch.err().unwrap().to_string().contains("incompatible"));
 }
 
 #[test]
@@ -154,26 +108,6 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
     assert_eq!(reports.warnings.len(), 2);
 }
 
-#[test]
-fn invalid_and_duplicate_catalog_allowances_are_rejected() {
-    let root = root();
-    let entries: Vec<Vec<CatalogConflictAllowance>> = serde_json::from_str(
-        &std::fs::read_to_string(root.join("invalid-allowances.json")).unwrap(),
-    )
-    .unwrap();
-    for (entries, expected) in entries
-        .iter()
-        .zip(["non-empty reason", "duplicate postgresCatalog.allow"])
-    {
-        assert!(Reports::new(entries)
-            .err()
-            .unwrap()
-            .to_string()
-            .contains(expected));
-    }
-}
-
 mod live_options;
 mod ordering_compatibility;
 mod request_errors;
-mod strict_gaps;

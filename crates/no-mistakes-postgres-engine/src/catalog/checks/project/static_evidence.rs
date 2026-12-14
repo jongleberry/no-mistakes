@@ -1,10 +1,11 @@
 use super::{Category, Evidence, SchemaState};
-use no_mistakes_postgres_engine::SchemaCatalog;
+use crate::catalog::supplement::static_query_projection;
+use crate::{SchemaCatalog, SchemaRelationKind};
 use no_mistakes_postgres_sql::CategoryCoverage;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-pub(super) fn for_queries(state: &SchemaState, schema: Option<&str>) -> Evidence {
+pub fn for_queries(state: &SchemaState, schema: Option<&str>) -> Evidence {
     let query_category_proven = |category| {
         state
             .relations
@@ -49,8 +50,7 @@ fn static_category_complete(state: &SchemaState, category: Category) -> bool {
         coverage.is_proven()
             || (category == Category::Partitions && coverage.has_proven_partition_links())
             || (category == Category::Partitions
-                && relation.kind
-                    != no_mistakes_postgres_engine::SchemaRelationKind::PartitionedTable
+                && relation.kind != SchemaRelationKind::PartitionedTable
                 && coverage.allows_only_removal())
     }) && state
         .opaque_statements
@@ -59,7 +59,7 @@ fn static_category_complete(state: &SchemaState, category: Category) -> bool {
 }
 
 /// Check unaffected relations when replay can identify every relevant gap.
-pub(super) fn scoped_projection(
+pub fn scoped_projection(
     state: &SchemaState,
     schema: Option<&str>,
     evidence: Evidence,
@@ -116,9 +116,7 @@ pub(super) fn scoped_projection(
     if skipped.is_empty() {
         return Ok(None);
     }
-    let catalog = no_mistakes_postgres_engine::catalog::supplement::static_query_projection(
-        state, schema, skipped,
-    )?;
+    let catalog = static_query_projection(state, schema, skipped)?;
     Ok(Some((
         Arc::new(catalog),
         Evidence {
@@ -139,9 +137,6 @@ fn query_category(category: Category) -> bool {
         Category::Columns | Category::Constraints | Category::Partitions | Category::Indexes
     )
 }
-
-#[cfg(test)]
-mod tests;
 
 pub(super) fn query_schema_complete(proven: impl FnMut(Category) -> bool) -> bool {
     use Category::{Columns, Constraints, Indexes, Partitions};

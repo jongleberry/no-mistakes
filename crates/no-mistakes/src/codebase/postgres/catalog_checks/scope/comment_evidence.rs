@@ -10,18 +10,6 @@ pub(in crate::codebase::postgres::catalog_checks) fn checks(rule: &RuleDef, kind
         })
 }
 
-pub(in crate::codebase::postgres::catalog_checks) fn view_comment_kind(
-    kind: no_mistakes_postgres_engine::SchemaRelationKind,
-    category: Category,
-) -> Option<&'static str> {
-    use no_mistakes_postgres_engine::SchemaRelationKind::{MaterializedView, View};
-    match (category, kind) {
-        (Category::TableComments, View) => Some("view"),
-        (Category::TableComments, MaterializedView) => Some("materialized-view"),
-        _ => None,
-    }
-}
-
 pub(in crate::codebase::postgres::catalog_checks) fn checks_column_comments(
     rule: &RuleDef,
 ) -> bool {

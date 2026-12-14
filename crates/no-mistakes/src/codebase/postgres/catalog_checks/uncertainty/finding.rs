@@ -1,18 +1,8 @@
 use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
 use crate::config::v2::schema::RuleDef;
+use no_mistakes_postgres_engine::catalog::checks::ReplayGap;
 use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-
-pub(in crate::codebase::postgres::catalog_checks) struct ReplayGap {
-    pub(super) file: String,
-    pub(super) line: usize,
-    pub(super) reason: String,
-    pub(super) view_kind: Option<&'static str>,
-    pub(super) category: Category,
-    pub(super) routine_applies: Option<bool>,
-    pub(super) ordering_partial: bool,
-    pub(super) routine_only: bool,
-}
 
 fn trigger_columns_configured(options: &serde_yaml::Value) -> bool {
     options

@@ -1,8 +1,8 @@
 use super::Reports;
-use crate::config::v2::Unanalyzable;
-use no_mistakes_postgres_engine::{SchemaCoverageCategory as Category, SchemaState};
+use crate::{SchemaCoverageCategory as Category, SchemaState};
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 
-pub(in super::super) fn migration_gaps(
+pub fn migration_gaps(
     reports: &mut Reports,
     state: &SchemaState,
     rule: &str,

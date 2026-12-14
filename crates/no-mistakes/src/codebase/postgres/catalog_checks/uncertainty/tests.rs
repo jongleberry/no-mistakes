@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::v2::schema::{RuleDef, RuleScope, RuleSeverity, RuleTestTargets};
+use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 
 fn rule(rule_id: &str) -> RuleDef {
     RuleDef {
@@ -111,29 +112,6 @@ fn finding_maps_rule_coverage_requirements_to_replay_categories() {
 }
 
 #[test]
-fn unresolved_skips_targeted_opaque_statements_outside_the_selected_schema() {
-    let facts = no_mistakes_postgres_sql::extract_migration_facts(
-        "CREATE SCHEMA audit; CREATE TABLE audit.accounts (id bigint); DO $$ BEGIN IF pg_is_in_recovery() THEN EXECUTE 'DROP TABLE audit.accounts'; END IF; END $$;",
-    );
-    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
-    let [targeted] = state.opaque_statements.as_slice() else {
-        panic!("expected exactly the conditional drop opaque statement");
-    };
-    assert_eq!(targeted.target, Some(("audit".into(), "accounts".into())));
-    assert!(unresolved(&state, Some("public"), |_, _, _| {
-        super::Resolution::Unresolved
-    })
-    .is_empty());
-    let audit_gaps = unresolved(&state, Some("audit"), |_, _, _| {
-        super::Resolution::Unresolved
-    });
-    assert!(!audit_gaps.is_empty());
-    assert!(audit_gaps
-        .iter()
-        .all(|gap| gap.file == targeted.file && gap.line == targeted.line));
-}
-
-#[test]
 fn shape_rules_ignore_gaps_in_categories_their_scan_never_consumes() {
     for (rule_id, category, expected) in [
         ("postgres-array-columns", Category::Indexes, false),
@@ -222,65 +200,19 @@ fn duplicate_function_body_uses_routine_scope_regardless_of_relation_category() 
     let mut outside = gap(Category::Triggers);
     outside.routine_applies = Some(false);
     assert!(finding(&rule("postgres-duplicate-function-body"), &outside).is_none());
-}
-#[test]
-fn routine_only_inventory_drops_emit_gaps_only_for_routine_consumers() {
-    let facts = no_mistakes_postgres_sql::extract_migration_facts(
-        "CREATE SCHEMA app;\nDROP ROUTINE IF EXISTS app.retired() RESTRICT;",
-    );
-    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
-    let gaps = unresolved(&state, Some("app"), |_, _, _| super::Resolution::Unresolved);
-    assert_eq!(gaps.len(), 1);
-    assert!(gaps[0].routine_only);
-    assert_eq!(gaps[0].line, 2);
-    assert!(finding(&rule("postgres-duplicate-function-body"), &gaps[0]).is_some());
+
+    let mut routine_only = gap(Category::Columns);
+    routine_only.routine_applies = Some(true);
+    routine_only.routine_only = true;
+    assert!(finding(&rule("postgres-duplicate-function-body"), &routine_only).is_some());
     for rule_id in ["postgres-table-shape", "postgres-lock-ordering"] {
         assert!(
-            finding(&rule(rule_id), &gaps[0]).is_none(),
+            finding(&rule(rule_id), &routine_only).is_none(),
             "{rule_id} must not see a routine-only gap"
         );
     }
-    // The schema-scoped drop never applies to an unrelated selection.
-    assert!(unresolved(&state, Some("public"), |_, _, _| {
-        super::Resolution::Unresolved
-    })
-    .is_empty());
 }
-#[test]
-fn unresolved_routine_scope_survives_complete_relation_resolution() {
-    // A failed routine parse shares its opaque record with relation
-    // categories. Even when catalog evidence resolves every one of them, the
-    // routine uncertainty has no evidence path and must still surface.
-    let facts = no_mistakes_postgres_sql::extract_migration_facts(
-        "CREATE SCHEMA app;\nCREATE TABLE app.accounts (id bigint NOT NULL);\nCREATE FUNCTION app.calc() RETURNS integer LANGUAGE plpgsql AS $$\nBEGIN\n    RETURN 1;\nEND",
-    );
-    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
-    let gaps = unresolved(&state, Some("app"), |_, _, _| super::Resolution::Full);
-    assert_eq!(
-        gaps.len(),
-        1,
-        "relation resolution must not clear the routine scope"
-    );
-    assert!(gaps[0].routine_only);
-    assert!(finding(&rule("postgres-duplicate-function-body"), &gaps[0]).is_some());
-    // While any relation category stays unresolved, the relation gap already
-    // flags the statement for routine consumers — no duplicate routine gap.
-    let gaps = unresolved(&state, Some("app"), |_, category, _| {
-        if category == Category::Columns {
-            super::Resolution::Unresolved
-        } else {
-            super::Resolution::Full
-        }
-    });
-    assert!(gaps.iter().all(|gap| !gap.routine_only));
-    assert_eq!(
-        gaps.iter()
-            .filter(|gap| gap.routine_applies == Some(true))
-            .count(),
-        1,
-        "the opaque statement flags routine consumers exactly once"
-    );
-}
+
 #[test]
 fn finding_evaluates_every_catalog_rule_spec_for_every_category() {
     // The sweep exercises every coverage-requirement arm so no rule's replay

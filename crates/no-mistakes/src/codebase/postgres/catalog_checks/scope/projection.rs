@@ -60,7 +60,7 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
     {
         if options.schema_catalog_path.trim().is_empty() {
             let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
-            reports.warn_without_catalog(rule, spec.warning_without_catalog);
+            super::super::report::warn_without_catalog(reports, rule, spec.warning_without_catalog);
         }
         return Ok(None);
     }

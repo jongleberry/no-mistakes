@@ -1,5 +1,5 @@
 use super::{uncertainty, Evidence, Projection};
-use no_mistakes_postgres_engine::{CatalogCoverage, SchemaCatalog, SchemaState};
+use crate::{CatalogCoverage, SchemaCatalog, SchemaState};
 use std::sync::Arc;
 
 pub(super) fn project(

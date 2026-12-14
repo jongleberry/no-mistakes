@@ -2,13 +2,11 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts, RuleDef};
 use anyhow::Result;
-use no_mistakes_postgres_engine::catalog::supplement::{supplement_from_value, CatalogTreatment};
 use no_mistakes_postgres_engine::catalog::RuntimeTablePatterns;
 use no_mistakes_postgres_engine::{CatalogCoverage, SchemaCatalog, SchemaState};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
-    sync::Arc,
 };
 
 mod bind;
@@ -48,7 +46,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     {
         return Ok(None);
     }
-    let mut reports = Reports::new(&config.postgres_catalog.allow)?;
+    let mut reports = report::new_reports(&config.postgres_catalog.allow)?;
     let severity = request
         .conflicts
         .unwrap_or(config.postgres_catalog.conflicts);
@@ -95,7 +93,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             // SQL-only scanners can use their own migration history even
             // when a shared catalog projection has incomplete coverage.
             if !strict_writes && !options.uses_catalog(&rule.rule, false, true) {
-                reports.warn_without_catalog(rule, spec.warning_without_catalog);
+                report::warn_without_catalog(&mut reports, rule, spec.warning_without_catalog);
                 continue;
             }
         }

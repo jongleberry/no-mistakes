@@ -187,7 +187,15 @@ checks:
         - "crates/no-mistakes/fixtures/postgres-lock-inventory-core/**"
         - "fixtures/postgres-facts/embedded/**"
         - "fixtures/postgres/catalog-logical-scope/**"
+        - fixtures/postgres/schema-supplement/review-scope.json
+        - fixtures/postgres/schema-supplement/review-scope.sql
         - "test-cases/check-runner/postgres-parse-failure-locations/fixture/**"
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/01_accounts.sql
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/catalog.json
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/incomplete-columns.json
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/invalid-allowances.json
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/report-safety.json
+        - test-cases/codebase-analysis/postgres-idempotent-guards/fixture/review-cross-schema.sql
         - "test-cases/postgres-facts/grouping/fixture/**"
         - "test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-shadow-drop.sql"
         - "test-cases/rules/postgres-lock-ordering/fixture/fail-scoped-relative-executors/**"
@@ -200,6 +208,11 @@ checks:
         - "crates/no-mistakes-postgres-engine/**"
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - fixtures/postgres-facts/embedded/closed-identifiers-exported-flat.ts
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/01_accounts.sql
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/ordering-with-migrations.json
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/ordering-with-migrations.yml
+        - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/partial-evidence.ts
+        - "crates/no-mistakes/src/codebase/postgres/catalog_checks{.rs,/**}"
         - "crates/no-mistakes/src/codebase/postgres/executed_source.rs"
         - "crates/no-mistakes/src/codebase/postgres/executed_source/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_engine_contract::"]

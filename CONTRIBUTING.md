@@ -307,8 +307,9 @@ fixtures under `fixtures/postgres*` and `test-cases/rules/postgres-*` select the
 Changes under `crates/no-mistakes-postgres-engine/` select
 `cargo test --locked -p no-mistakes-postgres-engine --features test-instrumentation`
 plus `cargo test --locked -p no-mistakes --test suite_contracts postgres_engine_contract::`,
-which projects one saved TypeScript fixture through the executed-SQL API. Engine
-behavior tests, including the embedded statement API, live in the crate.
+which projects saved TypeScript and catalog-supplement fixtures through the executed-SQL
+and `catalog_checks` APIs. Engine behavior tests, including catalog projection, conflict
+reporting, replay-uncertainty resolution, and the embedded statement API, live in the crate.
 
 Changes under `crates/no-mistakes-coverage/` or `fixtures/coverage/` select
 `cargo test --locked -p no-mistakes-coverage` plus

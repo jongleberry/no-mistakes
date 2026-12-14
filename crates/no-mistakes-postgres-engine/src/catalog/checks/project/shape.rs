@@ -1,5 +1,5 @@
 use super::*;
-use no_mistakes_postgres_engine::catalog::supplement::{
+use crate::catalog::supplement::{
     load_saved_shape_evidence, migration_shape_projection, ordering_shape_projection,
     OrderingEvidence, SavedShapeEvidence,
 };
@@ -56,11 +56,9 @@ pub(super) fn project_shape(
             }),
             (Some(supplement), None) => {
                 let primary = match input.treatment {
-                    CatalogConflictTreatment::Sql | CatalogConflictTreatment::Both => {
-                        CatalogTreatment::Sql
-                    }
-                    CatalogConflictTreatment::Database => CatalogTreatment::Database,
-                    CatalogConflictTreatment::Skip => CatalogTreatment::Skip,
+                    ConflictTreatment::Sql | ConflictTreatment::Both => CatalogTreatment::Sql,
+                    ConflictTreatment::Database => CatalogTreatment::Database,
+                    ConflictTreatment::Skip => CatalogTreatment::Skip,
                 };
                 uncertainty::unresolved_in(
                     state,

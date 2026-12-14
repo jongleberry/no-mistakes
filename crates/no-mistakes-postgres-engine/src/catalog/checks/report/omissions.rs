@@ -1,12 +1,8 @@
 use super::{escape_controls, Reports};
-use no_mistakes_postgres_engine::SchemaCatalog;
+use crate::SchemaCatalog;
 
 impl Reports {
-    pub(in super::super) fn scoped_query_projection(
-        &mut self,
-        rule: &str,
-        catalog: &SchemaCatalog,
-    ) {
+    pub fn scoped_query_projection(&mut self, rule: &str, catalog: &SchemaCatalog) {
         let message = if catalog.is_migration_only() {
             let omitted = catalog.scoped_query_omissions();
             let relations = omitted

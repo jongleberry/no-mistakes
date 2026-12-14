@@ -6,7 +6,7 @@ use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
 pub(super) fn apply_object_event(
     state: &mut SchemaState,
     event: &SqlSchemaEvent,
-    ctx: &super::columns::ReplayContext,
+    ctx: &mut super::columns::ReplayContext,
     provenance: &SchemaProvenance,
     unknown_path: bool,
 ) {
@@ -59,7 +59,7 @@ pub(super) fn apply_object_event(
             conditional: true,
         } => {
             super::foreign_servers::mark_possible_table_drop(
-                state, table, *if_exists, *cascade, *foreign, provenance,
+                state, ctx, table, *if_exists, *cascade, *foreign, provenance,
             );
         }
         Kind::DropTable {
@@ -173,6 +173,7 @@ pub(super) fn apply_object_event(
                 ) {
                     apply_table::record_conditional_drop(
                         state,
+                        ctx,
                         target,
                         ctx.uncertain_temp_names.contains(&target.name),
                         categories,

@@ -122,13 +122,10 @@ impl SchemaRelation {
         self.mark_possible_detachment(reason, provenance);
     }
 
-    pub(crate) fn refresh_replacement_parents(&mut self) {
-        self.possible_replacement_parents = self
-            .possible_replacements
+    pub fn possible_replacement_parents(&self) -> impl Iterator<Item = &RelationKey> {
+        self.possible_replacements
             .iter()
             .flat_map(PossibleTableReplacement::parents)
-            .cloned()
-            .collect();
     }
 
     pub(crate) fn allow_detached_replacement(&mut self, parents: &[RelationKey]) {
@@ -154,9 +151,6 @@ impl SchemaRelation {
                 }
             }
         }
-        if self.possible_replacement_parents.remove(old) {
-            self.possible_replacement_parents.insert(new.clone());
-        }
     }
 }
 
@@ -167,14 +161,10 @@ impl SchemaState {
         new: &RelationKey,
     ) {
         for relation in self.relations.values_mut() {
-            if !relation.possible_replacement_parents.contains(old) {
-                continue;
-            }
             for replacement in &mut relation.possible_replacements {
                 for group in &mut replacement.inheritance_parent_candidates {
                     if group.keys.contains(old) && !group.keys.contains(new) {
                         group.keys.push(new.clone());
-                        relation.possible_replacement_parents.insert(new.clone());
                     }
                 }
             }

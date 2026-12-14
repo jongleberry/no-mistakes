@@ -18,8 +18,7 @@ impl<'a> PartitionFacts<'a> {
         for (key, relation) in &state.relations {
             uncertain_parents.extend(
                 relation
-                    .possible_replacement_parents
-                    .iter()
+                    .possible_replacement_parents()
                     .map(|(schema, name)| (schema.as_str(), name.as_str())),
             );
             let edges = relation

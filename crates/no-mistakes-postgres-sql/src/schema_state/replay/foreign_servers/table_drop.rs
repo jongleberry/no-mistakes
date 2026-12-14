@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(in crate::schema_state::replay) fn mark_possible_table_drop(
     state: &mut SchemaState,
+    ctx: &mut super::super::columns::ReplayContext,
     table: &SqlQualifiedName,
     if_exists: bool,
     cascade: bool,
@@ -33,6 +34,9 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
     possible.extend(descendants.uncertain);
     for key in &possible {
         let relation = state.relations.get_mut(key).expect("known relation");
+        if key.0 == "pg_temp" || relation.temporary {
+            ctx.uncertain_temp_names.insert(key.1.clone());
+        }
         relation.mark_possible_removal(reason, provenance);
         for category in Cat::ALL
             .into_iter()
@@ -109,7 +113,6 @@ pub(super) fn drop_server_tables(
             apply_table::empty_relation(key.clone(), SchemaRelationKind::Table, provenance);
         replacement.possible_replacements = candidates;
         replacement.replacement_only = true;
-        replacement.refresh_replacement_parents();
         let reason = "a same-name replacement may survive the foreign server cascade";
         replacement.mark_possible_removal(reason, provenance);
         for category in Cat::ALL
@@ -139,7 +142,6 @@ pub(super) fn remove_definite_server_replacements(
     });
     if relation.possible_replacements.len() != before {
         relation.possibly_absent = true;
-        relation.refresh_replacement_parents();
     }
     relation.replacement_only && relation.possible_replacements.is_empty()
 }

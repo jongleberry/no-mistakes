@@ -106,11 +106,8 @@ fn drop_servers(
     if wrappers && !cascade {
         return;
     }
-    let (servers, possible_servers) = drop_targets(state, names, wrappers);
+    let (servers, possible_servers) = resolve_drop_targets(state, names, wrappers, conditional);
     if !conditional {
-        if wrappers {
-            forget_dropped_wrappers(state, names, &possible_servers);
-        }
         if cascade {
             state
                 .uncertain_foreign_servers
@@ -197,4 +194,4 @@ mod table_drop;
 pub(super) use table_drop::mark_possible_table_drop;
 
 mod targets;
-use targets::{drop_targets, forget_dropped_wrappers, rename_wrapper};
+use targets::{rename_wrapper, resolve_drop_targets};

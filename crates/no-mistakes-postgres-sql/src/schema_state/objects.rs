@@ -37,9 +37,6 @@ pub struct SchemaRelation {
     pub(crate) possible_replacements: Vec<PossibleTableReplacement>,
     #[serde(skip)]
     pub(crate) replacement_only: bool,
-    /// Parents of a possible same-name replacement after this relation's removal.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
-    pub possible_replacement_parents: BTreeSet<(String, String)>,
     pub partition_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) partition_key_ast: Option<Box<sqlparser::ast::Expr>>,

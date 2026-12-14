@@ -97,7 +97,6 @@ fn require_replacement_parent(
                 .push(group.clone());
         }
     }
-    relation.refresh_replacement_parents();
 }
 
 fn update_inheritance(count: &mut usize, local: &mut bool, inherit: bool) {
@@ -175,7 +174,6 @@ pub(super) fn detach_replacements(
                 replacement.partition_of = None;
             }
         }
-        relation.refresh_replacement_parents();
     }
     relation.partition_of.as_ref() == Some(parent)
 }

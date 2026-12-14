@@ -98,8 +98,8 @@ fn possible_table_cascade_can_free_an_inherited_table_name_for_a_partition() {
     let state = SchemaState::from_named_files(&[("cascade-replacement.sql", &facts)]);
     let archive = state.relation("public", "archive").unwrap();
     assert!(archive
-        .possible_replacement_parents
-        .contains(&("public".into(), "events".into())));
+        .possible_replacement_parents()
+        .any(|parent| parent == &("public".into(), "events".into())));
     let parent = state.relation("public", "events").unwrap();
     assert_eq!(
         PartitionFacts::from_state(&state).default_only(parent),
@@ -122,7 +122,7 @@ fn possible_detach_preserves_an_existing_table_name() {
         archive.coverage.partitions,
         state.opaque_statements
     );
-    assert!(archive.possible_replacement_parents.is_empty());
+    assert!(archive.possible_replacement_parents().next().is_none());
     let partitions = PartitionFacts::from_state(&state);
     let old_parent = state.relation("public", "old_events").unwrap();
     assert_eq!(partitions.default_only(old_parent), (None, None));
@@ -272,7 +272,7 @@ fn detached_replacements_survive_a_former_parent_drop() {
             ("06.sql", &detach),
         ]);
         let archive = state.relation("public", "events_archive").unwrap();
-        assert!(archive.possible_replacement_parents.is_empty());
+        assert!(archive.possible_replacement_parents().next().is_none());
         assert!(!state
             .dropped_tables
             .contains_key(&("public".into(), "events_archive".into())));

@@ -215,3 +215,54 @@ fn parent_cascade_removes_an_uncertain_descendant_with_no_remaining_replacement(
         assert!(dropped(&state, "public", table), "{table}");
     }
 }
+
+#[test]
+fn possible_temp_drop_marks_later_unqualified_permanent_target_uncertain() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/temp_drop_shadow_reconcile.sql"
+    ));
+    let state = replay(sql);
+    let items = state.relation("public", "items").unwrap();
+    assert!(!items.coverage.columns.is_proven());
+    let staged = state.relation("public", "staged").unwrap();
+    assert!(!staged.coverage.columns.is_proven());
+    assert!(state
+        .opaque_statements
+        .iter()
+        .any(|gap| gap.target == Some(("public".into(), "item_view".into()))));
+}
+
+#[test]
+fn multi_wrapper_drop_indexes_wrappers_for_definite_and_conditional_cascades() {
+    let definite = replay(
+        "CREATE FOREIGN DATA WRAPPER w1;
+         CREATE FOREIGN DATA WRAPPER w2;
+         CREATE SERVER s1 FOREIGN DATA WRAPPER w1;
+         CREATE FOREIGN TABLE public.t1 (id integer) SERVER s1;
+         DO $$ BEGIN IF current_setting('app.alt', true) = 'yes' THEN
+             DROP SERVER s1 CASCADE;
+             CREATE SERVER s1 FOREIGN DATA WRAPPER w2;
+         END IF; END $$;
+         DROP FOREIGN DATA WRAPPER w1, w2 CASCADE;",
+    );
+    assert!(!definite.foreign_servers.contains_key("s1"));
+    assert!(definite.relation("public", "t1").is_none());
+
+    let conditional = replay(
+        "CREATE FOREIGN DATA WRAPPER w1;
+         CREATE FOREIGN DATA WRAPPER w2;
+         CREATE SERVER s1 FOREIGN DATA WRAPPER w1;
+         CREATE FOREIGN TABLE public.t1 (id integer) SERVER s1;
+         DO $$ BEGIN IF current_setting('app.drop_fdw', true) = 'yes' THEN
+             DROP FOREIGN DATA WRAPPER w1, w2 CASCADE;
+         END IF; END $$;",
+    );
+    assert!(conditional.foreign_servers.contains_key("s1"));
+    assert!(
+        conditional
+            .relation("public", "t1")
+            .unwrap()
+            .possibly_absent
+    );
+}

@@ -29,7 +29,6 @@ pub(super) fn inherit(
         replacement.partition_of = Some(parent.clone());
         replacement.unresolved_partition_parent = None;
     }
-    relation.refresh_replacement_parents();
     for column in &mut relation.columns {
         column.local = false;
         column.inheritance_count = 1;
@@ -92,7 +91,6 @@ pub(super) fn mark_possible_attachment(
         };
         if !child.possible_replacements.contains(&candidate) {
             child.possible_replacements.push(candidate);
-            child.refresh_replacement_parents();
         }
     }
 }

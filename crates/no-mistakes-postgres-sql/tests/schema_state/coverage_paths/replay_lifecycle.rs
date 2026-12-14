@@ -25,8 +25,8 @@ fn postgres_replay_keeps_alternate_conditional_attachment_parents() {
         Some(("public".to_owned(), "east_events".to_owned()))
     );
     assert!(child
-        .possible_replacement_parents
-        .contains(&("public".to_owned(), "west_events".to_owned())));
+        .possible_replacement_parents()
+        .any(|parent| parent == &("public".to_owned(), "west_events".to_owned())));
 }
 
 #[test]

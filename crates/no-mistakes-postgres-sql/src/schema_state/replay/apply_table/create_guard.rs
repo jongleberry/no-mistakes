@@ -47,7 +47,6 @@ fn record_same_name_replacement(
     }
     if !relation.possible_replacements.contains(&replacement) {
         relation.possible_replacements.push(replacement);
-        relation.refresh_replacement_parents();
     }
 }
 

@@ -129,7 +129,6 @@ pub(in crate::schema_state::replay) fn create(
             possibly_absent: false,
             possible_replacements: Vec::new(),
             replacement_only: false,
-            possible_replacement_parents: Default::default(),
             schema,
             name: create.name.name.clone(),
             kind: view_kind(create.materialized),

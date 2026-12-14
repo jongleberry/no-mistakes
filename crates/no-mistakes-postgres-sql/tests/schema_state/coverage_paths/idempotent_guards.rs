@@ -480,7 +480,10 @@ fn foreign_replacement_cascades_retire_only_exhausted_parent_bindings() {
     let fallback = state.relation("public", "fallback_events").unwrap();
     assert!(fallback.may_be_absent());
     assert_eq!(
-        fallback.possible_replacement_parents,
+        fallback
+            .possible_replacement_parents()
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>(),
         [("public".into(), "shadow_parent".into())].into(),
     );
 }

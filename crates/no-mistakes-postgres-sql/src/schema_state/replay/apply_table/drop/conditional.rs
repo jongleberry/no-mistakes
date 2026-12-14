@@ -5,6 +5,7 @@ use crate::schema_state::{
 
 pub(in crate::schema_state::replay) fn record_conditional_drop(
     state: &mut SchemaState,
+    ctx: &mut super::super::super::columns::ReplayContext,
     table: &SqlQualifiedName,
     temporary_may_be_absent: bool,
     categories: &[SchemaCoverageCategory],
@@ -22,13 +23,16 @@ pub(in crate::schema_state::replay) fn record_conditional_drop(
     }
     let affected = super::dependencies::possible_partition_descendants(state, candidates);
     for key in affected {
-        if state.relations.get(&key).is_some_and(|relation| {
-            matches!(
+        if let Some(relation) = state.relations.get(&key) {
+            if key.0 == "pg_temp" || relation.temporary {
+                ctx.uncertain_temp_names.insert(key.1.clone());
+            }
+            if matches!(
                 relation.kind,
                 SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
-            )
-        }) {
-            state.possibly_removed_tables.insert(key.clone());
+            ) {
+                state.possibly_removed_tables.insert(key.clone());
+            }
         }
         let target = SqlQualifiedName {
             schema: Some(key.0),

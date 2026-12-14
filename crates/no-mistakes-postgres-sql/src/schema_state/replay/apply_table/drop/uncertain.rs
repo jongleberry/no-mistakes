@@ -58,7 +58,6 @@ pub(super) fn remove_replacements_of_dropped_parents(
             replacement.retain_after_parent_drop(dropped, cascade, &mut changed)
         });
         if changed {
-            relation.refresh_replacement_parents();
             if relation.replacement_only && relation.possible_replacements.is_empty() {
                 exhausted.push(key.clone());
             } else if !dropped.contains(key) {

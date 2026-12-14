@@ -1,37 +1,53 @@
 use super::{BTreeSet, SchemaState};
 
-pub(super) fn drop_targets(
-    state: &SchemaState,
+pub(super) fn resolve_drop_targets(
+    state: &mut SchemaState,
     names: &[String],
     wrappers: bool,
+    conditional: bool,
 ) -> (BTreeSet<String>, BTreeSet<String>) {
     if !wrappers {
         return (names.iter().cloned().collect(), BTreeSet::new());
     }
+    let dropped: BTreeSet<&str> = names.iter().map(String::as_str).collect();
+    let (servers, possible_servers) = drop_targets(state, &dropped);
+    if !conditional {
+        forget_dropped_wrappers(state, &dropped, &possible_servers);
+    }
+    (servers, possible_servers)
+}
+
+fn drop_targets(
+    state: &SchemaState,
+    dropped: &BTreeSet<&str>,
+) -> (BTreeSet<String>, BTreeSet<String>) {
     let mut servers = BTreeSet::new();
     let mut possible = BTreeSet::new();
     for (server, wrapper) in &state.foreign_servers {
-        let selected = names.contains(wrapper);
+        let selected = dropped.contains(wrapper.as_str());
         let mut alternatives = state
             .possible_foreign_wrappers
             .get(server)
             .into_iter()
             .flatten();
-        if selected && alternatives.clone().all(|name| names.contains(name)) {
+        if selected
+            && alternatives
+                .clone()
+                .all(|name| dropped.contains(name.as_str()))
+        {
             servers.insert(server.clone());
-        } else if selected || alternatives.any(|name| names.contains(name)) {
+        } else if selected || alternatives.any(|name| dropped.contains(name.as_str())) {
             possible.insert(server.clone());
         }
     }
     (servers, possible)
 }
 
-pub(super) fn forget_dropped_wrappers(
+fn forget_dropped_wrappers(
     state: &mut SchemaState,
-    names: &[String],
+    dropped: &BTreeSet<&str>,
     possible_servers: &BTreeSet<String>,
 ) {
-    let dropped: BTreeSet<_> = names.iter().map(String::as_str).collect();
     for server in possible_servers {
         let wrapper = state
             .foreign_servers

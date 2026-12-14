@@ -26,6 +26,13 @@ pub(super) struct RuleInput {
 }
 
 impl RuleInput {
+    pub(super) fn write_migrations(&self) -> Vec<String> {
+        crate::codebase::postgres::effective_sql_include(
+            self.sql_include.as_deref().unwrap_or_default(),
+            self.sql_include_locked,
+        )
+    }
+
     pub(super) fn uses_catalog(&self, rule: &str, live: bool, migrations: bool) -> bool {
         let supplied = live || !self.schema_catalog_path.trim().is_empty();
         match rule {

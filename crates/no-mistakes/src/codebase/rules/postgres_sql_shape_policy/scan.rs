@@ -170,6 +170,9 @@ pub(super) fn scan(
             let catalog = catalog_checks
                 .iter()
                 .flat_map(|checks| checks.check(&rel, source.as_deref(), file, None));
+            // The replay result describes the schema after the last migration.
+            // Keep syntactic checks in migrations without assuming final column types.
+            let schema = schema.filter(|catalog| !catalog.replayed_file(&rel));
             for (site, finding) in
                 statement_shapes::located_findings(&rel, file, opts, schema, |line| line.max(1))
                     .into_iter()

@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: ["0*.sql"]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["0*.sql", outside.sql]
+      bannedShapes: [count-boolean-expression]

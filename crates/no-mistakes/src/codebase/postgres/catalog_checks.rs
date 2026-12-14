@@ -125,6 +125,9 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         // A strict write scan needs replay gaps, but the scanner still
         // derives its table history from SQL when no supplement exists.
         let gaps_only = strict_writes && live.is_none() && scope.path.is_empty();
+        if gaps_only {
+            scope.migrations = options.write_migrations();
+        }
         let patterns = gaps::migration_patterns(rule, live.is_some(), &scope);
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
         gaps::collect(

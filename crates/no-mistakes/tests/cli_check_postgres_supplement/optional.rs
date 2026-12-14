@@ -21,6 +21,11 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         "trigger-static",
         "no-trigger",
         "columns",
+        "history",
+        "history-static",
+        "separate",
+        "separate-static",
+        "local-gap",
         "old",
         "invalid",
         "unmatched",
@@ -39,6 +44,7 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         ("mixed", "mixed-static"),
         ("writes", "writes-static"),
         ("counts", "counts-static"),
+        ("history", "history-static"),
         ("trigger", "trigger-static"),
     ] {
         assert_eq!(reports[name]["exitCode"], 1, "{name}");
@@ -70,6 +76,10 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         1
     );
     for (name, expected) in [
+        ("history", 2),
+        ("separate", 0),
+        ("separate-static", 0),
+        ("local-gap", 1),
         ("counts", 3),
         ("trigger", 1),
         ("no-trigger", 0),

@@ -7,7 +7,8 @@ and application writes must not try to supply their computed values.
 
 With `unanalyzable: error`, migration replay reports unresolved column evidence
 and, when `triggerMaintainedColumns` is configured, unresolved trigger evidence.
-This also applies when a saved catalog is absent.
+Without a supplement, these gaps come from the write rule’s effective
+`sqlInclude`. Separate repository migrations do not contribute gaps.
 
 ## What it catches/requires
 

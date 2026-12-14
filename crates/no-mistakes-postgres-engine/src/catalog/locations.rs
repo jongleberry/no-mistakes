@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct CatalogLocations {
     pub(super) object_locations:
         BTreeMap<super::CatalogObjectRef, no_mistakes_postgres_sql::SchemaProvenance>,
-    pub(super) from_migrations: bool,
+    pub(super) migration_files: BTreeSet<String>,
     pub(super) indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,
     pub(super) unique_indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,
     migration_view_indexes: BTreeMap<String, std::collections::BTreeSet<String>>,
@@ -161,7 +161,7 @@ impl super::SchemaCatalog {
     }
 
     pub fn from_migrations(&self) -> bool {
-        self.locations.from_migrations
+        !self.locations.migration_files.is_empty()
     }
 }
 

@@ -115,9 +115,92 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "history": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02-count.sql",
+          "line": 3,
+          "message": "02-count.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "COUNT(active > 0) FROM public.signals;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "outside.sql",
+          "line": 1,
+          "message": "outside.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.signals;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "history-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02-count.sql",
+          "line": 3,
+          "message": "02-count.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "COUNT(active > 0) FROM public.signals;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "outside.sql",
+          "line": 1,
+          "message": "outside.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.signals;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "invalid": {
     "exitCode": 2,
     "stderr": "error: schemaCatalogPath invalid.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with \"public\" and CATALOG_PATH with the path shown above\n"
+  },
+  "local-gap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "uncertain.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-no-generated-column-writes: CREATE TABLE AS SELECT columns are not statically enumerated. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "CREATE TABLE measures AS SELECT 1 AS id;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
   },
   "missing": {
     "exitCode": 1,
@@ -282,6 +365,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:public.parcels"
         }
       ],
+      "warnings": []
+    }
+  },
+  "separate": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "separate-static": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

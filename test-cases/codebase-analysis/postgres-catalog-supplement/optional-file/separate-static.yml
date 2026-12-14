@@ -1,0 +1,10 @@
+unanalyzable: error
+postgresCatalog:
+  sqlInclude: [uncertain.sql]
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      include: [insert.sql]
+      sqlInclude: [writes.sql]
+      executorNames: []

@@ -32,6 +32,9 @@ counts false values as well as true. With migration or supplemental schema evide
 rule also checks bare column arguments that resolve to a boolean column in a
 SELECT with one direct base table. Use `COUNT(*) FILTER (WHERE ...)` to count
 true values.
+In files used for migration replay, the final schema cannot establish the
+type at an earlier statement. Only explicit boolean expressions are checked
+there. Queries outside the migration history can use final column types.
 
 Correlation is a syntax heuristic: only qualified references count, an
 aliased inner relation hides its base name, `schema.table.col` uses the table

@@ -16,7 +16,7 @@ impl CatalogLocations {
         schema: Option<&str>,
         migration_only: bool,
     ) {
-        self.from_migrations = !state.migration_order.is_empty();
+        self.migration_files = state.migration_order.iter().cloned().collect();
         let mut migration = migration_only.then(MigrationLocations::default);
         for ((owner, name), relation) in &state.relations {
             if relation.temporary || schema.is_some_and(|schema| owner != schema) {
@@ -98,6 +98,11 @@ impl crate::catalog::SchemaCatalog {
             finding.line = site.line;
         }
         finding
+    }
+
+    /// A final schema cannot prove column types at earlier statements in these files.
+    pub fn replayed_file(&self, relative_path: &str) -> bool {
+        self.locations.migration_files.contains(relative_path)
     }
 
     pub fn is_migration_only(&self) -> bool {

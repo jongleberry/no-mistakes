@@ -58,7 +58,7 @@ impl CatalogBase {
             .collect();
         let known_visible = tables
             .iter()
-            .filter(|(_, table)| table.visible_by_bare)
+            .filter(|(_, table)| table.identity.visible_by_bare)
             .map(|(name, _)| (relation_suffix_key(name).to_owned(), name.clone()))
             .collect();
         let unresolved_adds = tables

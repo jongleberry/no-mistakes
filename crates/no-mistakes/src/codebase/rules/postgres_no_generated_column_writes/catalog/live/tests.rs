@@ -111,7 +111,7 @@ CREATE TABLE audit.items (id int);
 ALTER TABLE public.items ADD COLUMN note text;";
     let facts = extract_migration_facts(sql);
     let replayed = live_tables(&[&facts], &LiveTables::default());
-    assert!(replayed["public.items"].visible_by_bare);
+    assert!(replayed["public.items"].identity.visible_by_bare);
     let catalog = super::super::catalog_from_tables(&replayed, &[]);
     assert!(catalog.get("items").is_some_and(|table| table.generated.contains("g")));
 }
@@ -138,7 +138,7 @@ CREATE TABLE archive.items (id int, g int);
 ALTER TABLE audit.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;";
     let facts = extract_migration_facts(sql);
     let replayed = live_tables(&[&facts], &LiveTables::default());
-    assert!(replayed["audit.items"].visible_by_bare);
+    assert!(replayed["audit.items"].identity.visible_by_bare);
     let catalog = super::super::catalog_from_tables(&replayed, &[]);
     let resolved = catalog.get("items").expect("bare items resolves to audit.items");
     assert_eq!(resolved.name, "audit.items");
@@ -151,7 +151,7 @@ CREATE TABLE public.items (id int, g int);
 ALTER TABLE audit.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;";
     let ambient_facts = extract_migration_facts(ambient_sql);
     let ambient_replayed = live_tables(&[&ambient_facts], &LiveTables::default());
-    assert!(!ambient_replayed["audit.items"].visible_by_bare);
+    assert!(!ambient_replayed["audit.items"].identity.visible_by_bare);
     let ambient_catalog = super::super::catalog_from_tables(&ambient_replayed, &[]);
     assert!(ambient_catalog.get("items").is_none());
 }
@@ -309,4 +309,26 @@ fn baseline_view_rewind_downgrade_rename_and_set_schema() {
     assert!(single_base.occupied_views.contains("br"));
     assert!(single_base.occupied_views.contains("public.av"));
     assert!(single_base.occupied_views.contains("missing_r"));
+}
+
+#[test]
+fn generated_column_replay_respects_guards_temp_order_and_cascade() {
+    let file = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/schema.sql"
+    )));
+    let live = live_tables(&[&file], &LiveTables::default());
+    let columns = |key: &str| {
+        live[key]
+            .columns
+            .iter()
+            .map(|column| (column.name, column.generated))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(columns("items"), [("id", false), ("g", true)]);
+    assert!(!live.contains_key("audit.items"));
+    assert!(live["public.items"].creation_uncertain);
+    assert!(columns("public.items").is_empty());
+    assert_eq!(columns("app.entries"), [("id", false), ("g", false)]);
+    assert_eq!(columns("app.\"a.b\""), [("id", false), ("normalized", true)]);
 }

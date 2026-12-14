@@ -1,8 +1,6 @@
 use super::super::{LiveColumns, LiveTable};
-use super::{apply_event, column_map, create, has_temporary_tables, LiveEntry, QualifyScope};
-use crate::codebase::postgres::idents::{
-    parse_relation_identity, relation_part_key, relation_suffix_key,
-};
+use super::{apply_event, column_map, create, has_temporary_tables, Identity, LiveEntry};
+use crate::codebase::postgres::idents::{parse_relation_identity, relation_part_key};
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::schema_state::{
     SqlQualifiedName, SqlSchemaEventKind, SqlSchemaTableMutation,
@@ -112,7 +110,7 @@ fn live_columns_internal<'a>(
                 LiveTable {
                     display: entry.display,
                     columns: entry.columns,
-                    created_unqualified: entry.created_unqualified,
+                    created_unqualified: entry.identity.visible_by_bare,
                 },
             )
         })
@@ -125,19 +123,13 @@ fn apply_file_tables(tables: &mut BTreeMap<String, LiveEntry>, file: &SqlSchemaF
         for table in &file.tables {
             let key = parse_relation_identity(&table.table_name)
                 .unwrap_or_else(|| relation_part_key(&table.table_name));
-            let qualify_scope = if relation_suffix_key(&key) == key {
-                QualifyScope::Any
-            } else {
-                QualifyScope::None
-            };
+            let identity = Identity::inferred(&key);
             tables.insert(
                 key,
                 LiveEntry {
                     display: table.table_name.clone(),
                     columns: column_map(&table.columns),
-                    qualify_scope,
-                    created_unqualified: false,
-                    on_commit_drop: false,
+                    identity,
                 },
             );
         }

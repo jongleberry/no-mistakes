@@ -369,3 +369,19 @@ DO $$ BEGIN NULL; ALTER TABLE public.items RENAME TO discarded; ROLLBACK; END $$
     assert!(rb_live.contains_key("public.items"));
     assert!(!rb_live.contains_key("public.discarded"));
 }
+
+#[test]
+fn generated_column_replay_respects_guards_temp_order_and_cascade() {
+    let file = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/schema.sql"
+    )));
+    let live = live_columns(&[&file]);
+    assert!(live["items"]["g"].is_generated);
+    assert_eq!(live["items"].len(), 2);
+    assert!(!live.contains_key("audit.items"));
+    assert!(!live.contains_key("public.items"));
+    assert_eq!(live["app.entries"].len(), 2);
+    assert!(!live["app.entries"]["g"].is_generated);
+    assert!(live["app.\"a.b\""]["normalized"].is_generated);
+}

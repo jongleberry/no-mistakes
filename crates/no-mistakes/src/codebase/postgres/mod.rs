@@ -6,6 +6,7 @@ pub(crate) use no_mistakes_postgres_engine::catalog;
 pub(crate) use no_mistakes_postgres_sql::annotation;
 pub(crate) mod check_analysis;
 mod collect;
+pub(crate) mod generated_replay;
 pub(crate) use conflict::may_have_insert_conflict;
 pub use function_calls::{SqlFunctionCallFact, SqlFunctionClause};
 pub(crate) use no_mistakes_postgres_engine::embedded;

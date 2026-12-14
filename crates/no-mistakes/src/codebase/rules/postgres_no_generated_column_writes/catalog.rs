@@ -173,11 +173,11 @@ fn empty_catalog_for_tables(tables: &LiveTables<'_>) -> GeneratedTableColumns {
     for (key, table) in tables.iter() {
         let base = crate::codebase::postgres::idents::relation_suffix_name(key);
         catalog.register_relation(key, &base);
-        if !table.can_qualify && crate::codebase::postgres::idents::relation_suffix_key(key) == key
+        if !table.identity.ambient() && crate::codebase::postgres::idents::relation_suffix_key(key) == key
         {
             catalog.restrict_to_bare_name(key);
         }
-        if table.visible_by_bare {
+        if table.identity.visible_by_bare {
             catalog.prefer_relation(key, &base);
         }
     }

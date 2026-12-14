@@ -75,10 +75,8 @@ pub(crate) fn before_migrations<'a>(
             catalog_order,
             unreplayed_drops: Default::default(),
             temporary: false,
-            on_commit_drop: false,
-            can_qualify: false,
+            identity: Default::default(),
             creation_uncertain: false,
-            visible_by_bare: false,
         });
     }
     let changes = MigrationChanges::collect(schema, namespace.as_deref(), &tables);

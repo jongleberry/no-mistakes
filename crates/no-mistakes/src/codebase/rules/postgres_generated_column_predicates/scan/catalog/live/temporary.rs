@@ -2,14 +2,14 @@ use super::super::tracked::{tracked_extras_for_temp, tracked_for_table};
 use super::super::{ColumnIndex, LiveTable, Tracked};
 use super::permanent::{replay_file_events, ReplayEvent, ReplayEventKind};
 use super::{apply_event, create, LiveEntry};
-use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
+use crate::codebase::postgres::{generated_replay, SqlSchemaFileFacts};
 use crate::codebase::rules::postgres_generated_column_predicates::CompiledOptions;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(in super::super::super) fn has_temporary_tables(file: &SqlSchemaFileFacts) -> bool {
-    file.table_events.iter().any(|event| {
-        matches!(event, SqlTableSchemaEvent::Create { temporary: true, .. })
-    })
+    file.table_events
+        .iter()
+        .any(generated_replay::creates_temporary)
 }
 
 pub(in super::super::super) fn has_tracked_temporary_tables(
@@ -83,9 +83,7 @@ impl<'a> TemporaryCursor<'a> {
         }
     }
 
-    pub(in super::super::super) fn active_catalog(
-        &mut self,
-    ) -> Option<(&[Tracked], &ColumnIndex)> {
+    pub(in super::super::super) fn active_catalog(&mut self) -> Option<(&[Tracked], &ColumnIndex)> {
         if self.temp_keys.is_empty() {
             return None;
         }
@@ -103,9 +101,10 @@ impl<'a> TemporaryCursor<'a> {
         let mut changed = Vec::new();
         match event.kind {
             ReplayEventKind::Table(table_event) => {
-                let scope = table_event
-                    .search_path()
-                    .or_else(|| self.file.search_path_before(table_event.execution_position()));
+                let scope = table_event.search_path().or_else(|| {
+                    self.file
+                        .search_path_before(table_event.execution_position())
+                });
                 if let Some(key) = apply_event(&mut self.tables, table_event, scope) {
                     changed.push(key);
                 }

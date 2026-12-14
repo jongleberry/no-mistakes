@@ -1,0 +1,12 @@
+CREATE TABLE items (id text, g text GENERATED ALWAYS AS (lower(id)) STORED);
+ALTER TABLE IF EXISTS audit.items ADD COLUMN stray text;
+CREATE TABLE IF NOT EXISTS public.items (replacement text);
+CREATE TABLE app.entries (id text, src text, g text GENERATED ALWAYS AS (lower(src)) STORED);
+CREATE TEMP TABLE entries (src text);
+SET search_path TO app;
+ALTER TABLE entries ADD COLUMN shadow text;
+SET search_path TO app, pg_temp;
+ALTER TABLE entries DROP COLUMN src CASCADE;
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS g text;
+CREATE TABLE app."a.b" (id text);
+ALTER TABLE "a.b" ADD COLUMN normalized text GENERATED ALWAYS AS (lower(id)) STORED;

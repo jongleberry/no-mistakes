@@ -1,0 +1,149 @@
+//! Shared migration decisions for generated-column catalogs. Each rule keeps
+//! its own column payload and chooses which events are visible at a query.
+use super::idents::{relation_part_key, relation_suffix_key};
+use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
+
+mod create;
+pub(crate) use create::{creation, Guard};
+
+pub(crate) fn creates_temporary(event: &super::SqlTableSchemaEvent) -> bool {
+    matches!(event, super::SqlTableSchemaEvent::Create { temporary, relation_key, .. }
+        if *temporary || relation_key.starts_with("pg_temp."))
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct Identity {
+    pub(crate) visible_by_bare: bool,
+    pub(crate) on_commit_drop: bool,
+    qualification: Option<SqlCreationNamespace>,
+}
+
+impl Identity {
+    pub(crate) fn inferred(key: &str) -> Self {
+        Self {
+            qualification: (relation_suffix_key(key) == key)
+                .then_some(SqlCreationNamespace::Ambient),
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn ambient(&self) -> bool {
+        matches!(self.qualification, Some(SqlCreationNamespace::Ambient))
+    }
+
+    pub(crate) fn without_qualification(mut self) -> Self {
+        self.qualification = None;
+        self
+    }
+
+    fn accepts(&self, schema: &str) -> bool {
+        self.ambient()
+            || matches!(&self.qualification,
+            Some(SqlCreationNamespace::Ordered(path)) if path.iter().any(|s| relation_part_key(s) == schema))
+    }
+}
+
+pub(crate) trait Relation {
+    fn identity(&self) -> &Identity;
+    fn identity_mut(&mut self) -> &mut Identity;
+}
+
+pub(crate) fn mutation_key<'a, T>(
+    tables: &BTreeMap<String, T>,
+    scope: Option<&SqlCreationNamespace>,
+    declared: Option<&str>,
+    key: &'a str,
+) -> Option<Cow<'a, str>> {
+    SqlCreationNamespace::mutation_key(scope, key, declared, |name| tables.contains_key(name))
+}
+
+// Only promote an ambient entry after a qualified operation establishes its
+// schema. A guarded ALTER of a missing peer must leave that entry untouched.
+pub(crate) fn alter_key<T: Relation>(
+    tables: &mut BTreeMap<String, T>,
+    key: &str,
+    guarded: bool,
+) -> Option<String> {
+    let bare = relation_suffix_key(key);
+    if bare == key {
+        let temp = format!("pg_temp.{key}");
+        if tables.contains_key(&temp) {
+            return Some(temp);
+        }
+        if tables.contains_key(key) {
+            return Some(key.to_owned());
+        }
+        let mut candidates = tables
+            .iter()
+            .filter(|(name, _)| relation_suffix_key(name) == key);
+        if let Some((first, table)) = candidates.next() {
+            if let Some(second) = candidates.next() {
+                let mut visible = [(first, table), second]
+                    .into_iter()
+                    .chain(candidates)
+                    .filter(|(_, entry)| entry.identity().visible_by_bare);
+                let (name, _) = visible.next()?;
+                return visible.next().is_none().then(|| name.clone());
+            }
+            if table.identity().visible_by_bare || first == &format!("public.{key}") {
+                return Some(first.clone());
+            }
+        }
+    } else if !tables.contains_key(key) && !key.starts_with("pg_temp.") {
+        let schema = &key[..key.len() - bare.len() - 1];
+        if let Some(table) = tables.get(bare) {
+            let identity = table.identity();
+            if identity.accepts(schema) && (!guarded || schema == "public" || !identity.ambient()) {
+                let mut table = tables.remove(bare)?;
+                let identity = table.identity_mut();
+                identity.visible_by_bare |= schema == "public" || !identity.ambient();
+                identity.qualification = None;
+                tables.insert(key.to_owned(), table);
+            }
+        }
+    }
+    (!guarded || tables.contains_key(key)).then(|| key.to_owned())
+}
+
+pub(crate) fn drop_table<T: Relation>(
+    tables: &mut BTreeMap<String, T>,
+    key: &str,
+    on_commit_only: bool,
+) -> Option<String> {
+    let key = if on_commit_only {
+        let temp = format!("pg_temp.{}", relation_suffix_key(key));
+        tables
+            .get(&temp)?
+            .identity()
+            .on_commit_drop
+            .then_some(temp)?
+    } else {
+        alter_key(tables, key, false)?
+    };
+    tables.remove(&key);
+    Some(key)
+}
+
+pub(crate) fn removed_columns<'a>(
+    columns: &[String],
+    cascade: bool,
+    live: impl Iterator<Item = (&'a str, &'a [String])> + Clone,
+) -> BTreeSet<String> {
+    let mut removed: BTreeSet<_> = columns.iter().cloned().collect();
+    if cascade {
+        loop {
+            let before = removed.len();
+            for (name, dependencies) in live.clone() {
+                if !removed.contains(name) && dependencies.iter().any(|arg| removed.contains(arg)) {
+                    removed.insert(name.to_owned());
+                }
+            }
+            if removed.len() == before {
+                break;
+            }
+        }
+    }
+    removed
+}

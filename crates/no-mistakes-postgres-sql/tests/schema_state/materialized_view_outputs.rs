@@ -219,3 +219,75 @@ fn grouped_view_rename_keeps_non_key_outputs_but_rejects_a_renamed_bare_key() {
     assert_eq!(ids.columns[0].name, "widget_id");
     assert!(!ids.view.as_ref().unwrap().has_proven_definition());
 }
+
+#[test]
+fn materialized_view_resolves_unique_implicit_argument_widening() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-auxiliary-replay"),
+        &["materialized-view-routine-widening.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    for view in [
+        "sole_bigint",
+        "smallint_to_int",
+        "int_to_numeric",
+        "widened_defaulted",
+        "widened_over_incompatible",
+        "preferred_double",
+        "exact_count_tiebreak",
+        "varchar_to_text",
+        "date_to_timestamptz",
+        "cidr_to_inet",
+        "int_to_oid",
+    ] {
+        let relation = state.relation("public", view).unwrap();
+        let meta = relation.view.as_ref().unwrap();
+        assert!(
+            meta.has_proven_definition(),
+            "{view}: {:?}",
+            meta.definition_gap()
+        );
+        assert!(relation.coverage.columns.is_proven(), "{view}");
+        assert_eq!(relation.columns[0].data_type, "bigint", "{view}");
+    }
+    for (view, routine) in [
+        ("narrow_rejected", "public.narrow_only"),
+        ("bool_rejected", "public.is_active"),
+        ("text_rejected", "public.is_active"),
+        ("ambiguous_numeric", "public.ambig_num"),
+        ("ambiguous_preferred", "public.ambig_pref"),
+        ("ambiguous_regclass", "public.ambig_reg"),
+        ("ambiguous_exact_tie", "public.ambig_exact"),
+        ("ambiguous_default_tie", "public.ambig_default"),
+        ("polymorphic_guarded", "public.poly_guard"),
+        ("domain_guarded", "public.domain_guard"),
+        ("variadic_guarded", "public.variadic_guard"),
+        ("opaque_guarded", "public.opaque_guard"),
+        ("mixed_calls_unbound", "public.is_active"),
+        ("array_guarded", "public.arr_guard"),
+    ] {
+        let relation = state.relation("public", view).unwrap();
+        let meta = relation.view.as_ref().unwrap();
+        assert_eq!(
+            meta.definition_gap(),
+            Some(format!("unbound function call {routine}")),
+            "{view}"
+        );
+        assert!(!relation.coverage.columns.is_proven(), "{view}");
+    }
+    let drops = load_sql_files(
+        &fixture_dir("ddl-auxiliary-replay"),
+        &["materialized-view-routine-widening-drops.sql"],
+    );
+    let drop_state = SchemaState::from_named_files(&[(&drops[0].0, &drops[0].1)]);
+    for uncertain_view in [
+        "drop_widened_survives_uncertain",
+        "untracked_drop_uncertain",
+    ] {
+        let relation = drop_state.relation("public", uncertain_view).unwrap();
+        let meta = relation.view.as_ref().unwrap();
+        assert!(!meta.has_proven_presence(), "{uncertain_view}");
+        assert!(!meta.has_proven_definition(), "{uncertain_view}");
+        assert!(!relation.coverage.columns.is_proven(), "{uncertain_view}");
+    }
+}

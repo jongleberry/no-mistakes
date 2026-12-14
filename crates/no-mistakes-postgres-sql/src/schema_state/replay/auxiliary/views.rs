@@ -82,7 +82,7 @@ pub(in crate::schema_state::replay) fn create(
         .map(|query| definition::render(query, &create.column_aliases));
     let grouping_unproven = matches!(rendered, Some(Err(definition::RelabelError::Grouping)));
     let definition = rendered.and_then(Result::ok);
-    let function_calls = named::view_function_dependencies(state, calls);
+    let function_calls = named::view_function_dependencies(state, calls, known_path);
     let definition_stale = definition.is_none()
         || function_calls
             .candidates

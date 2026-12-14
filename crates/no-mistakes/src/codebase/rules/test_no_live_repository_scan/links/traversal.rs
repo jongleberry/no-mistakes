@@ -85,11 +85,16 @@ impl<'a> Traversal<'a> {
         policy
     }
 
+    pub(super) fn version_dependent(&self) -> bool {
+        self.fast.has_discovery()
+    }
+
     pub(super) fn reaches(
         &self,
         root: &PathOrigin,
         scan: &PathOrigin,
         destinations: &[Vec<String>],
+        modern: bool,
     ) -> bool {
         let mut prefix = Vec::new();
         if scan.anchor == PathAnchor::Temp {
@@ -125,7 +130,10 @@ impl<'a> Traversal<'a> {
                 offset.is_some(),
             );
         }
-        if self.fast.discovers(&prefix, destinations) {
+        if self
+            .fast
+            .discovers(&prefix, destinations, modern, self.follows)
+        {
             return true;
         }
         let unfiltered = self.fast.bypass && fixed < pattern.len();

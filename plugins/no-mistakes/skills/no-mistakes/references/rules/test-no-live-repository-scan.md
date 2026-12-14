@@ -79,7 +79,10 @@ with `baseNameMatch` in fast-glob or `matchBase` in glob. An explicit
 still descend below the fixed base of a wildcard pattern with
 `baseNameMatch` enabled. Globby also searches for `gitignore` or
 `ignoreFiles` inputs separately and can follow links during that search
-even when the result scan disables symlink following. Tinyglobby can read a matching
+even when the result scan disables symlink following. Globby 14 and
+16.2 differ on depth and link following during discovery. When only one
+would enter the link, the rule reports an unresolved scan. A literal
+`live/**` exclusion can prune a directory where `live/` cannot. Tinyglobby can read a matching
 directory even when `expandDirectories: false` prevents returning its
 children. Its crawl root can itself be a symlink. Array patterns share
 one crawl root. The depth limit applies from the working directory, and

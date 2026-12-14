@@ -11,6 +11,13 @@ type Destinations = FxHashMap<Vec<u32>, Vec<Vec<String>>>;
 #[derive(Default)]
 pub(super) struct Links(FxHashMap<PathBuf, Destinations>);
 
+#[derive(PartialEq)]
+enum Exposure {
+    None,
+    Possible,
+    Live,
+}
+
 impl Links {
     pub(super) fn collect(graph: &DepGraph, scope: &Scope, facts: &dyn TsFactLookup) -> Self {
         let mut links = Self::default();
@@ -63,16 +70,6 @@ impl Links {
         links
     }
 
-    pub(super) fn escapes(
-        &self,
-        file: &Path,
-        root: &PathOrigin,
-        site: &ResolvedCallSite,
-        facts: &dyn TsFactLookup,
-    ) -> bool {
-        self.escapes_pattern(file, root, site, facts, None)
-    }
-
     pub(super) fn escapes_pattern(
         &self,
         file: &Path,
@@ -81,35 +78,56 @@ impl Links {
         facts: &dyn TsFactLookup,
         literal: Option<(&PathOrigin, &ArgumentValue)>,
     ) -> bool {
+        self.exposure(file, root, site, facts, literal) != Exposure::None
+    }
+
+    fn exposure(
+        &self,
+        file: &Path,
+        root: &PathOrigin,
+        site: &ResolvedCallSite,
+        facts: &dyn TsFactLookup,
+        literal: Option<(&PathOrigin, &ArgumentValue)>,
+    ) -> Exposure {
         let Some(links) = self.0.get(file) else {
-            return false;
+            return Exposure::None;
         };
         if !super::enumerators::is_glob(site) {
-            return false;
+            return Exposure::None;
         }
         let Some(ts) = facts.get_ts_facts(&site.file) else {
-            return false;
+            return Exposure::None;
         };
         let Some(pattern) = literal
             .map(|(path, _)| path)
             .or_else(|| super::provenance::scan_origin(ts, site))
         else {
-            return false;
+            return Exposure::None;
         };
         let traversal =
             traversal::Traversal::new(site, ts, pattern, literal.map(|(_, value)| value));
-        root.atoms().iter().any(|atom| {
-            (1..=atom.temp_sites.len()).any(|end| {
-                links
-                    .get(&atom.temp_sites[..end])
-                    .is_some_and(|destinations| {
-                        pattern
-                            .atoms()
-                            .iter()
-                            .any(|scan| traversal.reaches(atom, scan, destinations))
-                    })
+        let reaches = |modern| {
+            root.atoms().iter().any(|atom| {
+                (1..=atom.temp_sites.len()).any(|end| {
+                    links
+                        .get(&atom.temp_sites[..end])
+                        .is_some_and(|destinations| {
+                            pattern
+                                .atoms()
+                                .iter()
+                                .any(|scan| traversal.reaches(atom, scan, destinations, modern))
+                        })
+                })
             })
-        })
+        };
+        let legacy = reaches(false);
+        if traversal.version_dependent() && legacy != reaches(true) {
+            Exposure::Possible
+        } else if legacy {
+            Exposure::Live
+        } else {
+            Exposure::None
+        }
     }
 }
 
@@ -140,19 +158,18 @@ impl Scope {
         dirs: &[&str],
         root: &Path,
         facts: &dyn TsFactLookup,
-    ) -> super::Verdict {
-        match scan {
-            super::Scan::Unresolved => {
-                super::Verdict::Unresolved("the receiver of this call is not resolved")
-            }
-            super::Scan::Resolved
-                if origin.is_some_and(|path| self.links.escapes(&site.file, path, site, facts)) =>
-            {
-                super::Verdict::Live(
-                    "a glob that can follow a symlink outside the temporary directory",
-                )
-            }
-            super::Scan::Resolved => super::provenance::classify_scan(origin, site, dirs, root),
+    ) -> (super::Verdict, bool) {
+        use super::Verdict;
+        if scan == super::Scan::Unresolved {
+            return (
+                Verdict::Unresolved("the receiver of this call is not resolved"),
+                false,
+            );
+        }
+        match origin.map(|path| self.links.exposure(&site.file, path, site, facts, None)) {
+            Some(Exposure::Live) => (Verdict::Live("a glob that can follow a symlink outside the temporary directory"), false),
+            Some(Exposure::Possible) => (Verdict::Unresolved("globby versions differ on whether ignore-file discovery follows this directory link"), false),
+            _ => (super::provenance::classify_scan(origin, site, dirs, root), true),
         }
     }
 }

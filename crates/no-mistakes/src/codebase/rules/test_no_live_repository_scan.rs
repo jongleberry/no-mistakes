@@ -114,12 +114,13 @@ pub(crate) fn check_with_graph(
                     continue;
                 };
                 let origin = origin.as_deref();
-                let verdict = scope.verdict(scan, origin, site, &fixture_dirs, &root, facts);
+                let (verdict, check_ownership) =
+                    scope.verdict(scan, origin, site, &fixture_dirs, &root, facts);
                 let ownership = ((matches!(verdict, Verdict::Unresolved(_))
                     || origin.is_some_and(|origin| {
                         origin.anchor == PathAnchor::SharedTemp && origin.environment().is_some()
                     }))
-                    && scan == Scan::Resolved
+                    && check_ownership
                     && !provenance::unsafe_glob_pattern(origin, site, &root))
                 .then_some(origin)
                 .flatten()

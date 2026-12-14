@@ -9,6 +9,7 @@ pub(super) struct Fast {
     deep: Option<f64>,
     ignored: Vec<Vec<String>>,
     discovery: Vec<Vec<String>>,
+    exclusions: Vec<Vec<String>>,
 }
 
 impl Fast {
@@ -26,16 +27,7 @@ impl Fast {
         if let Some(ArgumentValue::Array(ignored)) = map.get("ignore") {
             for item in ignored {
                 if let ArgumentValue::Scalar(Value::String(text)) = item {
-                    let dir = text.strip_suffix("/**").unwrap_or(text);
-                    if !dir.is_empty()
-                        && !dir.contains(['*', '?'])
-                        && PathOrigin::is_simple_glob(dir)
-                    {
-                        let path = PathOrigin::literal(dir);
-                        if !path.dynamic && !path.segments.is_empty() && !dir.starts_with('/') {
-                            walk.ignored.push(path.segments);
-                        }
-                    }
+                    walk.ignored.extend(exclusion(text));
                 }
             }
         }
@@ -60,9 +52,10 @@ impl Fast {
                     self.add_files(item);
                 }
             }
-            ArgumentValue::Scalar(Value::String(text))
-                if !text.is_empty() && !text.starts_with('!') =>
-            {
+            ArgumentValue::Scalar(Value::String(text)) if text.starts_with('!') => {
+                self.exclusions.extend(exclusion(&text[1..]));
+            }
+            ArgumentValue::Scalar(Value::String(text)) if !text.is_empty() => {
                 let path = PathOrigin::literal(text);
                 if path.dynamic || !PathOrigin::is_simple_glob(text) || text.starts_with('/') {
                     self.discovery.push(vec!["**".into()]);
@@ -79,7 +72,17 @@ impl Fast {
             && relative.is_none_or(|path| !self.ignored.iter().any(|dir| path.starts_with(dir)))
     }
 
-    pub(super) fn discovers(&self, cwd: &[String], links: &[Vec<String>]) -> bool {
+    pub(super) fn has_discovery(&self) -> bool {
+        !self.discovery.is_empty()
+    }
+
+    pub(super) fn discovers(
+        &self,
+        cwd: &[String],
+        links: &[Vec<String>],
+        modern: bool,
+        follows: bool,
+    ) -> bool {
         self.discovery.iter().any(|pattern| {
             let fixed = pattern
                 .iter()
@@ -99,8 +102,17 @@ impl Fast {
                 let Some(tail) = relative.strip_prefix(base) else {
                     return false;
                 };
+                // Globby 14 delegates deep unchanged and always follows.
+                // 16.2 counts from zero and forwards followSymbolicLinks.
+                let depth = self.deep.map(|n| if modern { n.max(0.0) + 1.0 } else { n });
                 fixed < pattern.len()
-                    && self.allows(tail, Some(relative))
+                    && (!modern || follows)
+                    && depth.is_none_or(|limit| (tail.len() as f64) < limit)
+                    && !self
+                        .ignored
+                        .iter()
+                        .chain(&self.exclusions)
+                        .any(|dir| relative.starts_with(dir))
                     && !tail.iter().any(|dir| {
                         matches!(
                             dir.as_str(),
@@ -111,6 +123,17 @@ impl Fast {
             })
         })
     }
+}
+
+// Fast-glob tests directory entries without a trailing slash. Only
+// canonical literal directory names and their subtree forms prove pruning.
+fn exclusion(text: &str) -> Option<Vec<String>> {
+    let dir = text.strip_suffix("/**").unwrap_or(text);
+    if dir.contains(['*', '?']) || !PathOrigin::is_simple_glob(dir) {
+        return None;
+    }
+    let path = PathOrigin::literal(dir);
+    (!path.dynamic && !dir.is_empty() && path.segments.join("/") == dir).then_some(path.segments)
 }
 
 // A globstar can consume any number of directories. Only rule out a

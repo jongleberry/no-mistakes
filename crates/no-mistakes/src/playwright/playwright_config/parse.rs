@@ -12,7 +12,7 @@ use oxc_ast::ast::Program;
 use std::path::Path;
 
 mod diagnostic;
-pub(super) use diagnostic::Cause;
+pub(super) use crate::codebase::playwright_hooks::UnresolvedPlaywrightCause as Cause;
 pub(crate) use diagnostic::UnresolvedProjects;
 
 pub fn parse(source: &str, config_dir: &Path) -> Result<PlaywrightConfig> {
@@ -71,7 +71,7 @@ fn parse_program_partial(
     let opaque_name = filter.opaque;
     let invalid = merged
         .then_some(Cause::Merged)
-        .or_else(|| filter.lost.map(Cause::Mutation))
+        .or_else(|| filter.lost.map(Cause::from))
         .or_else(|| (opaque_name && !unfiltered_single).then_some(Cause::Wrapper));
     if let Some(cause) = invalid {
         // Recovery from the initializer would reintroduce stale projects.

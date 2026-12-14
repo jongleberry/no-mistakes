@@ -49,7 +49,7 @@ pub(crate) fn load(
                     crate::codebase::playwright_hooks::UnresolvedPlaywrightProject {
                         path: entry.0.clone(),
                         line: unresolved.1,
-                        cause: unresolved.2.into(),
+                        cause: unresolved.2,
                     },
                 );
                 continue;

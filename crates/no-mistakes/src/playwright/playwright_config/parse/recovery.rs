@@ -106,14 +106,18 @@ pub(super) fn apply(
         failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
     } else if let Some((line, cause)) = unresolved {
         let preserves_mutation = failures.iter().any(|(_, e)| {
-            e.downcast_ref::<UnresolvedProjects>()
-                .is_some_and(|u| matches!(u.2, super::diagnostic::Cause::Mutation(_)))
+            e.downcast_ref::<UnresolvedProjects>().is_some_and(|u| {
+                matches!(
+                    u.2,
+                    super::Cause::MutationWrite | super::Cause::MutationCall
+                )
+            })
         });
         if !preserves_mutation {
             failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
             failures.push((
                 None,
-                UnresolvedProjects(path.to_owned(), line, cause.into()).into(),
+                UnresolvedProjects(path.to_owned(), line, cause).into(),
             ));
         }
     }

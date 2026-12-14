@@ -1,52 +1,11 @@
 use super::super::writes::Mutation;
-use crate::codebase::playwright_hooks::UnresolvedPlaywrightCause;
+use super::Cause;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in super::super) enum Cause {
-    Import,
-    Wrapper,
-    List,
-    Directory,
-    SpreadOverride,
-    RootSpread,
-    ComputedKey,
-    RootComputedKey,
-    Mutation(Mutation),
-    Merged,
-}
-
-impl From<Cause> for UnresolvedPlaywrightCause {
-    fn from(cause: Cause) -> Self {
-        match cause {
-            Cause::Import => Self::Import,
-            Cause::Wrapper => Self::Wrapper,
-            Cause::List => Self::List,
-            Cause::Directory => Self::Directory,
-            Cause::SpreadOverride => Self::SpreadOverride,
-            Cause::RootSpread => Self::RootSpread,
-            Cause::ComputedKey => Self::ComputedKey,
-            Cause::RootComputedKey => Self::RootComputedKey,
-            Cause::Mutation(Mutation::Write) => Self::MutationWrite,
-            Cause::Mutation(Mutation::Call) => Self::MutationCall,
-            Cause::Merged => Self::Merged,
-        }
-    }
-}
-
-impl From<UnresolvedPlaywrightCause> for Cause {
-    fn from(cause: UnresolvedPlaywrightCause) -> Self {
-        match cause {
-            UnresolvedPlaywrightCause::Import => Self::Import,
-            UnresolvedPlaywrightCause::Wrapper => Self::Wrapper,
-            UnresolvedPlaywrightCause::List => Self::List,
-            UnresolvedPlaywrightCause::Directory => Self::Directory,
-            UnresolvedPlaywrightCause::SpreadOverride => Self::SpreadOverride,
-            UnresolvedPlaywrightCause::RootSpread => Self::RootSpread,
-            UnresolvedPlaywrightCause::ComputedKey => Self::ComputedKey,
-            UnresolvedPlaywrightCause::RootComputedKey => Self::RootComputedKey,
-            UnresolvedPlaywrightCause::MutationWrite => Self::Mutation(Mutation::Write),
-            UnresolvedPlaywrightCause::MutationCall => Self::Mutation(Mutation::Call),
-            UnresolvedPlaywrightCause::Merged => Self::Merged,
+impl From<Mutation> for Cause {
+    fn from(mutation: Mutation) -> Self {
+        match mutation {
+            Mutation::Write => Self::MutationWrite,
+            Mutation::Call => Self::MutationCall,
         }
     }
 }
@@ -60,7 +19,7 @@ pub(crate) struct UnresolvedProjects(
 
 impl std::fmt::Display for UnresolvedProjects {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let advice = UnresolvedPlaywrightCause::from(self.2).advice();
+        let advice = self.2.advice();
         write!(
             f,
             "{}: cannot determine Playwright projects. {advice}",
@@ -92,7 +51,7 @@ pub(super) fn list_or_directory_error(
         );
         let cause = dir_unresolved
             .and_then(|name| invalidated.get(name).copied())
-            .map_or(Cause::Directory, Cause::Mutation);
+            .map_or(Cause::Directory, Cause::from);
         (default_line(), cause)
     } else {
         match lookup_info {
@@ -101,16 +60,13 @@ pub(super) fn list_or_directory_error(
                 invalidated
                     .get(*name)
                     .copied()
-                    .map_or(Cause::List, Cause::Mutation),
+                    .map_or(Cause::List, Cause::from),
             ),
             Some(super::super::ast_nav::ProjectsLookup::Override(binding, offset, cause)) => {
                 if let Some(mutation) = binding.and_then(|name| invalidated.get(name).copied()) {
-                    (default_line(), Cause::Mutation(mutation))
+                    (default_line(), Cause::from(mutation))
                 } else {
-                    (
-                        super::super::ast_nav::source_line(source, *offset),
-                        Cause::from(*cause),
-                    )
+                    (super::super::ast_nav::source_line(source, *offset), *cause)
                 }
             }
             None => (default_line(), Cause::List),

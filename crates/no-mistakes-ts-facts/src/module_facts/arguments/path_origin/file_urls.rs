@@ -120,6 +120,7 @@ impl<'a> Projector<'a, '_> {
         if depth >= 16 {
             return false;
         }
+        let direct_file = meta_property(expression, "filename") || meta_property(expression, "url");
         match expression.get_inner_expression() {
             Expression::Identifier(id) => {
                 (id.name == "__filename"
@@ -139,7 +140,7 @@ impl<'a> Projector<'a, '_> {
                         .is_some_and(|arg| meta_property(arg, "url"))
                     && self.module_meta_paths_stable()
             }
-            other => meta_property(other, "filename") && self.module_meta_paths_stable(),
+            _ => direct_file && self.module_meta_paths_stable(),
         }
     }
 }

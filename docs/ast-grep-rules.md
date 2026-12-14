@@ -199,10 +199,10 @@ The following path-scoped rules protect performance and DRY boundaries that
 generic Rust/JS patterns can observe:
 
 - `no-unprepared-domain-fact-collection` reserves
-  `collect_domain_facts` for the canonical TS fact gateway (including its
-  per-file extraction submodule) and the unified check-fact pass. Both own an
-  explicit graph fact plan and collect from the same per-file program; every
-  leaf consumer must use their prepared facts.
+  `collect_domain_facts` for the canonical TS fact gateway's per-file
+  extraction submodule. The unified check-fact pass declares its graph fact
+  plan there and consumes the prepared facts from the same per-file program;
+  every leaf consumer must use those prepared facts.
 - `no-reverse-query-standalone-index` covers `codebase/queries/**`. Reverse
   queries may not rediscover graph files, including in the projection owner.
   Its companion `no-reverse-query-leaf-projection` prevents query leaves from

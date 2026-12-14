@@ -129,7 +129,7 @@ fn apply_event<'a>(
                 scope,
                 relation_key,
                 Some((&column.name, column.is_generated)),
-                *if_not_exists || *table_if_exists,
+                *if_not_exists,
             ) {
                 add(
                     tables,

@@ -12,11 +12,7 @@ pub(super) fn array_element_object<'a>(
 pub(super) fn element_identifier_name<'a>(
     element: &'a ArrayExpressionElement<'a>,
 ) -> Option<&'a str> {
-    let expr = match element {
-        ArrayExpressionElement::SpreadElement(s) => s.argument.get_inner_expression(),
-        _ => element.as_expression()?.get_inner_expression(),
-    };
-    match expr {
+    match element.as_expression()?.get_inner_expression() {
         Expression::Identifier(id) => Some(id.name.as_str()),
         _ => None,
     }

@@ -369,3 +369,21 @@ fn playwright_matcher_accessors_preserve_uncertainty() {
         );
     }
 }
+
+#[test]
+fn array_spread_copy_push_keeps_inline_array_advice() {
+    let source = fixture_source(&[
+        "ast-snippets",
+        "playwright_config",
+        "spread-element-copy-mutation.ts",
+    ]);
+    let error = parse(&source, Path::new("/repo"))
+        .err()
+        .expect("unresolved");
+    assert!(
+        error
+            .to_string()
+            .contains("Use an inline array of project objects"),
+        "{error}"
+    );
+}

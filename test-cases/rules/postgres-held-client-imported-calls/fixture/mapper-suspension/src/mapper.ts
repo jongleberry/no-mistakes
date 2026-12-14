@@ -113,3 +113,59 @@ export async function destructuring(out, getKey, wrap) {
   }
   await finish();
 }
+
+export async function finalizer(wrap, prepare) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      return [1].map(async () => {
+        await wrap((await prepare())?.value, pool.query("select 10"));
+      });
+    } finally {
+      client.release();
+    }
+  }
+  await Promise.all(await finish());
+}
+
+export async function nested(wrap, prepare) {
+  const client = await pool.connect();
+  async function finish() {
+    const tasks = [1].map(async () => {
+      await Promise.all([2].map(async () => {
+        await wrap((await prepare())?.value, pool.query("select 11"));
+      }));
+    });
+    client.release();
+    await Promise.all(tasks);
+  }
+  await finish();
+}
+
+export async function returnedRace() {
+  const client = await pool.connect();
+  const gate = Promise.withResolvers<void>();
+  async function finish() {
+    return Promise.race([false, true].map(async slow => {
+      await (slow ? gate.promise : Promise.resolve());
+      if (slow) await pool.query("select 12");
+    }));
+  }
+  await finish();
+  client.release();
+  gate.resolve();
+}
+
+export async function returnedAny() {
+  const client = await pool.connect();
+  const gate = Promise.withResolvers<void>();
+  async function finish() {
+    return Promise.any(Array.from([false, true], async slow => {
+      await (slow ? gate.promise : Promise.resolve());
+      if (slow) await pool.query("select 13");
+    }));
+  }
+  await finish();
+  client.release();
+  gate.resolve();
+}

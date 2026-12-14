@@ -86,12 +86,15 @@ fn collect_promise_combinator_calls(call: &CallExpression<'_>, out: &mut FxHashS
 }
 
 // A top-level await suspends the callback after evaluating its operand.
-pub(super) fn suspension_end(stmt: &Statement<'_>) -> Option<u32> {
+pub(super) fn suspension_end(stmt: &Statement<'_>) -> Option<(u32, u32)> {
     let awaited = |expr: &Expression<'_>| match unwrap_ts_wrappers(expr) {
         Expression::AwaitExpression(wait) => {
-            let mut first = FirstAwait(wait.span.end);
+            let mut first = FirstAwait {
+                direct: wait.span.end,
+                guaranteed: wait.span.end,
+            };
             first.visit_expression(&wait.argument);
-            Some(first.0)
+            Some((first.direct, first.guaranteed))
         }
         _ => None,
     };
@@ -108,7 +111,11 @@ pub(super) fn suspension_end(stmt: &Statement<'_>) -> Option<u32> {
 
 // Nested operands finish before their enclosing await. Function bodies
 // execute on invocation, so their awaits belong to a different callback.
-struct FirstAwait(u32);
+#[derive(Clone, Copy)]
+struct FirstAwait {
+    direct: u32,
+    guaranteed: u32,
+}
 
 impl<'a> Visit<'a> for FirstAwait {
     // Only operands evaluated on every path establish a suspension.
@@ -131,10 +138,12 @@ impl<'a> Visit<'a> for FirstAwait {
         self.visit_expression(&expr.test);
         // Start both paths at the same cutoff. The later cutoff keeps calls
         // before either arm's await visible, including those in the second arm.
-        let mut consequent = FirstAwait(self.0);
+        let mut consequent = *self;
+        let direct = self.direct;
         consequent.visit_expression(&expr.consequent);
         self.visit_expression(&expr.alternate);
-        self.0 = self.0.max(consequent.0);
+        self.guaranteed = self.guaranteed.max(consequent.guaranteed);
+        self.direct = direct;
     }
 
     fn visit_chain_expression(&mut self, chain: &ChainExpression<'a>) {
@@ -143,11 +152,14 @@ impl<'a> Visit<'a> for FirstAwait {
             ChainElement::TSNonNullExpression(assertion) => &assertion.expression,
             member => member.to_member_expression().object(),
         };
+        let direct = self.direct;
         self.visit_expression(required_receiver(receiver));
+        self.direct = direct;
     }
 
     fn visit_await_expression(&mut self, wait: &AwaitExpression<'a>) {
-        self.0 = self.0.min(wait.span.end);
+        self.direct = self.direct.min(wait.span.end);
+        self.guaranteed = self.guaranteed.min(wait.span.end);
         self.visit_expression(&wait.argument);
     }
 

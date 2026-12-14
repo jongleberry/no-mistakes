@@ -20,7 +20,7 @@ impl SummaryIndex<'_> {
             key,
             sites,
             true,
-            guard.immediate_call,
+            Window::BeforeRelease(guard.immediate_call),
             &mut FxHashSet::default(),
         )
         .0
@@ -48,7 +48,13 @@ impl SummaryIndex<'_> {
         if !matched {
             return false;
         }
-        let (outside, _) = self.summarize_sites(key, other, true, None, &mut FxHashSet::default());
+        let (outside, _) = self.summarize_sites(
+            key,
+            other,
+            true,
+            Window::BeforeRelease(None),
+            &mut FxHashSet::default(),
+        );
         let inside = self.before_release(
             CallableKey {
                 file: key.file,
@@ -63,30 +69,19 @@ impl SummaryIndex<'_> {
     }
 }
 
-// Race and any may settle without waiting for the mapped promise. Both
-// the combinator and its underlying mapper appear as independent call sites.
-impl<'a> SummaryIndex<'a> {
-    pub(super) fn partial_joins(
-        &self,
-        key: CallableKey,
-        sites: &[&'a super::CallSite],
-    ) -> FxHashSet<u32> {
-        let mut offsets = FxHashSet::default();
-        for site in sites {
-            let ArgExpr::Member(receiver, method) = &site.callee_expr else {
-                continue;
-            };
-            if !site.awaited || !matches!(method.as_str(), "race" | "any") {
-                continue;
-            }
-            let resolve =
-                |arg: &'a ArgExpr| super::super::local_sites::argument(self.pools, key.file, arg);
-            if matches!(resolve(receiver), ArgExpr::Local { scope: 0, name } if name == "Promise") {
-                if let Some(ArgExpr::Call(offset)) = site.arguments.first().map(resolve) {
-                    offsets.extend([site.offset, *offset]);
-                }
-            }
+// The earlier branch-sensitive cutoff is safe only with a synchronous release.
+// Prefix summaries are uncached and pass that same window to nested callbacks.
+#[derive(Clone, Copy)]
+pub(super) enum Window {
+    BeforeRelease(Option<u32>),
+    Prefix,
+}
+
+impl Window {
+    pub(super) fn synchronous(self, offset: u32) -> bool {
+        match self {
+            Self::BeforeRelease(call) => call == Some(offset),
+            Self::Prefix => true,
         }
-        offsets
     }
 }

@@ -97,11 +97,7 @@ pub(super) fn guard_suppresses(
         })
 }
 
-pub(super) fn argument<'a>(
-    pools: &PoolResolver<'a>,
-    file: FileId,
-    arg: &'a ArgExpr,
-) -> &'a ArgExpr {
+fn argument<'a>(pools: &PoolResolver<'a>, file: FileId, arg: &'a ArgExpr) -> &'a ArgExpr {
     if let ArgExpr::Local { scope, name } = arg {
         return pools
             .aliases

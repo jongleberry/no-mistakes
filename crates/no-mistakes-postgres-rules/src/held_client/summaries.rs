@@ -21,6 +21,7 @@ pub(super) struct SummaryIndex<'a> {
 
 #[path = "continuation.rs"]
 mod continuation;
+use continuation::Window;
 
 impl<'a> SummaryIndex<'a> {
     pub(super) fn build(
@@ -84,7 +85,8 @@ impl<'a> SummaryIndex<'a> {
             .cloned()
             .unwrap_or_default();
 
-        let (summary, hit_cycle) = self.summarize_sites(key, sites, waited, None, active);
+        let (summary, hit_cycle) =
+            self.summarize_sites(key, sites, waited, Window::BeforeRelease(None), active);
         active.remove(&key);
         if !hit_cycle {
             self.cache.insert((key, waited), summary.clone());
@@ -95,14 +97,13 @@ impl<'a> SummaryIndex<'a> {
     fn summarize_sites(
         &mut self,
         key: CallableKey,
-        sites: Vec<&'a CallSite>,
+        sites: Vec<&CallSite>,
         waited: bool,
-        immediate_release: Option<u32>,
+        window: Window,
         active: &mut FxHashSet<CallableKey>,
     ) -> (CallableSummary, bool) {
         let mut summary = CallableSummary::default();
         let mut hit_cycle = false;
-        let partial_joins = self.partial_joins(key, &sites);
         for site in sites {
             if let ArgExpr::Member(receiver, prop) = &site.callee_expr {
                 if prop == "query" || prop == "connect" {
@@ -130,17 +131,14 @@ impl<'a> SummaryIndex<'a> {
             if let Some((target, joined)) =
                 super::local_sites::callback_run(self.pools, key.file, site, waits_for_site)
             {
-                // A mapper yielding does not release its caller's client. Keep
-                // its continuation unless the matching release runs immediately.
-                let eager_only = !joined
-                    && (immediate_release == Some(site.offset)
-                        || partial_joins.contains(&site.offset));
+                let synchronous = window.synchronous(site.offset);
                 let cutoff = self
                     .project
                     .file(target.file)
                     .first_suspension
-                    .get(&target.callable_id);
-                let (effects, cycle) = if let (true, Some(end)) = (eager_only, cutoff) {
+                    .get(&target.callable_id)
+                    .map(|&(direct, guaranteed)| if synchronous { guaranteed } else { direct });
+                let (effects, cycle) = if !joined && (synchronous || cutoff.is_some()) {
                     if !active.insert(target) {
                         hit_cycle = true;
                         continue;
@@ -150,10 +148,15 @@ impl<'a> SummaryIndex<'a> {
                         .get(&target)
                         .into_iter()
                         .flatten()
-                        .filter(|call| call.offset < *end)
+                        .filter(|call| cutoff.is_none_or(|end| call.offset < end))
                         .copied()
                         .collect();
-                    let result = self.summarize_sites(target, prefix, false, None, active);
+                    let nested = if synchronous {
+                        Window::Prefix
+                    } else {
+                        Window::BeforeRelease(None)
+                    };
+                    let result = self.summarize_sites(target, prefix, false, nested, active);
                     active.remove(&target);
                     result
                 } else {

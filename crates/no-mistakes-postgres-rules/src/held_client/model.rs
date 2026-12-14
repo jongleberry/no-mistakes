@@ -150,7 +150,8 @@ pub struct FileProjection {
     pub reassigned: FxHashSet<u32>,
     pub generator_callables: FxHashSet<u32>,
     pub call_sites: Vec<CallSite>,
-    pub first_suspension: FxHashMap<u32, u32>,
+    /// (direct await, earliest guaranteed await including branching operands).
+    pub first_suspension: FxHashMap<u32, (u32, u32)>,
 }
 
 #[derive(Debug, Default, Clone)]

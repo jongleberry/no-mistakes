@@ -138,7 +138,7 @@ fn mapper_cutoffs_keep_only_queries_that_can_run_before_suspension() {
         let cutoff = facts
             .first_suspension
             .values()
-            .map(|&offset| offset as usize)
+            .map(|&(_, offset)| offset as usize)
             .find(|offset| (body..=end).contains(offset))
             .unwrap();
         assert_eq!(query < cutoff, early, "{mapper}");

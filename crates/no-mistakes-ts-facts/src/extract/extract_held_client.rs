@@ -39,7 +39,8 @@ pub struct HeldClientFacts {
     pub capture_writes: FxHashMap<CallableId, FxHashMap<String, Vec<u32>>>,
     pub reassigned: FxHashSet<CallableId>,
     pub array_receivers: FxHashSet<(u32, u32)>,
-    pub first_suspension: FxHashMap<CallableId, u32>,
+    /// (direct await, earliest guaranteed await including branching operands).
+    pub first_suspension: FxHashMap<CallableId, (u32, u32)>,
     /// Links `(scope, binding_name)` of an immutable binding initialized directly
     /// by `new ...(...)` to `(new_expr.span.start, new_expr.span.end)`.
     pub binding_constructs: FxHashMap<(usize, String), (u32, u32)>,

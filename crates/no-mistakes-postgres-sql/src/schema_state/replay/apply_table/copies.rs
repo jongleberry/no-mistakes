@@ -79,7 +79,7 @@ fn copy_like(
     let mut identities = Vec::new();
     if source.coverage.columns.is_proven() {
         for mut column in source.columns.iter().cloned() {
-            column.provenance = provenance.clone();
+            column.bind_copy(&provenance);
             column.local = true;
             column.local_not_null = !column.nullable;
             column.inheritance_count = 0;

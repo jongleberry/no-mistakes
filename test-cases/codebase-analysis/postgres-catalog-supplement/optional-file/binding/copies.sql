@@ -1,0 +1,12 @@
+CREATE TABLE prototype (enabled boolean);
+ALTER TABLE prototype RENAME COLUMN enabled TO active;
+CREATE TABLE clones (active integer);
+SELECT COUNT(active) FROM clones;
+DROP TABLE clones;
+CREATE TABLE clones (LIKE prototype);
+SELECT COUNT(active) FROM clones;
+CREATE TABLE children (active integer);
+SELECT COUNT(active) FROM children;
+DROP TABLE children;
+CREATE TABLE children () INHERITS (prototype);
+SELECT COUNT(active) FROM children;

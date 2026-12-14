@@ -31,6 +31,13 @@ impl State {
     }
 
     pub fn record_path(&mut self, values: &[Expr]) -> Option<Vec<String>> {
+        // SET [LOCAL] search_path TO DEFAULT restores implicit lookup. A
+        // quoted identifier named "default" is an ordinary schema instead.
+        if matches!(values, [Expr::Identifier(name)] if name.quote_style.is_none() && name.value.eq_ignore_ascii_case("default"))
+        {
+            self.search_path = None;
+            return Some(Vec::new());
+        }
         let known = values.iter().all(|value| match value {
             Expr::Identifier(ident) => ident.value != "$user",
             Expr::Value(value) => matches!(value.value, Value::SingleQuotedString(_)),

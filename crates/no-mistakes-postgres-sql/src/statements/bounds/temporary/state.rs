@@ -23,7 +23,7 @@ pub(super) enum Dependency {
 pub(super) struct State {
     /// Catalog type proof must retain possible temporary names after ambiguous DDL.
     pub retain_uncertain_shadows: bool,
-    pub pending_ddl: BTreeSet<String>,
+    pub pending_ddl: BTreeSet<(String, Option<String>)>,
     pub relations: BTreeMap<String, BTreeSet<Dependency>>,
     // Permanent-only views are dependency nodes, never temporary identities.
     pub physical_views: BTreeMap<Vec<String>, BTreeSet<Dependency>>,

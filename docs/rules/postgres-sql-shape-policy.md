@@ -38,7 +38,10 @@ file or on an earlier line. A later type change cannot prove the earlier type.
 The current table and column names must also predate the query. For an
 explicit search path the first schema selects the candidate. During a
 transaction the check withholds type evidence for tables with pending DDL.
+Pending changes to a different known schema leave the read eligible.
 Rollback restores the prior evidence, including at a savepoint.
+`SET search_path TO DEFAULT` restores the same lookup as `RESET search_path`.
+Copied and inherited columns begin at the destination declaration.
 Explicit boolean expressions work independently of replay.
 
 Correlation is a syntax heuristic: only qualified references count, an

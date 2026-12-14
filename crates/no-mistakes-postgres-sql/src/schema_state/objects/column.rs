@@ -65,6 +65,11 @@ pub struct SchemaColumn {
 }
 
 impl SchemaColumn {
+    pub(crate) fn bind_copy(&mut self, site: &SchemaProvenance) {
+        self.provenance = site.clone();
+        self.last_binding_change = None;
+    }
+
     pub fn catalog_data_type(&self) -> &str {
         self.catalog_array.as_deref().unwrap_or(&self.data_type)
     }

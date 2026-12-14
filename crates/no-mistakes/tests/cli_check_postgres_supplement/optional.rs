@@ -82,7 +82,7 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
         1
     );
     for (name, expected) in [
-        ("binding", 7),
+        ("binding", 15),
         ("shared", 5),
         ("history", 2),
         ("separate", 0),

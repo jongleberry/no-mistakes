@@ -123,7 +123,7 @@ impl Inherited {
             let mut column = column.clone();
             self.columns
                 .insert(column.name.clone(), destination.columns.len());
-            column.provenance = destination.provenance.clone();
+            column.bind_copy(&destination.provenance);
             column.local = false;
             column.local_not_null = false;
             if column.not_null_no_inherit {

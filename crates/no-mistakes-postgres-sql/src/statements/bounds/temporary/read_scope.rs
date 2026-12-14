@@ -10,42 +10,75 @@ impl TemporaryRelations {
         if self.transaction.is_none() {
             return;
         }
-        let mut record = |name| {
-            self.state
-                .pending_ddl
-                .insert(super::state::key(&super::sql_name(name)));
+        let mut record = |name, inherited: Option<String>| {
+            let parts = crate::decoded_parts(&super::sql_name(name));
+            let schema = match parts.as_slice() {
+                [.., schema, _] => Some(schema.clone()),
+                _ => inherited.or_else(|| self.single_schema()),
+            };
+            if let Some(table) = parts.last() {
+                self.state
+                    .pending_ddl
+                    .insert((table.clone(), schema.clone()));
+            }
+            schema
         };
         match statement {
             Statement::AlterTable(table) => {
-                record(&table.name);
+                let owner = record(&table.name, None);
                 for operation in &table.operations {
                     if let AlterTableOperation::RenameTable { table_name } = operation {
                         let (RenameTableNameKind::To(name) | RenameTableNameKind::As(name)) =
                             table_name;
-                        record(name);
+                        record(name, owner.clone());
                     }
                 }
             }
-            Statement::CreateTable(table) => record(&table.name),
-            Statement::Drop { names, .. } => names.iter().for_each(record),
+            Statement::CreateTable(table) => {
+                record(&table.name, None);
+            }
+            Statement::Drop { names, .. } => {
+                for name in names {
+                    record(name, None);
+                }
+            }
             _ => {}
         }
     }
 
+    fn single_schema(&self) -> Option<String> {
+        match self.state.search_path.as_deref()? {
+            [schema] => Some(schema.clone()),
+            _ => None,
+        }
+    }
+
     pub(in crate::statements) fn count_relation(&self, name: String) -> Option<String> {
-        if self.state.pending_ddl.contains(&super::state::key(&name)) {
-            return None;
-        }
-        if crate::decoded_parts(&name).len() != 1 {
-            return Some(name);
-        }
-        // Only the first explicit schema can be used without proving the
-        // absence of a shadow in every preceding namespace.
-        if let Some(path) = &self.state.search_path {
-            let schema = crate::idents::relation_part_key(path.first()?);
-            return Some(format!("{schema}.{name}"));
-        }
-        self.state.temp_first.then_some(name)
+        let parts = crate::decoded_parts(&name);
+        let table = parts.last()?;
+        let (qualified, schema) = match parts.as_slice() {
+            [.., schema, _] => (name, Some(schema)),
+            _ => match &self.state.search_path {
+                Some(path) => {
+                    let schema = path.first()?;
+                    (
+                        format!("{}.{name}", crate::idents::relation_part_key(schema)),
+                        Some(schema),
+                    )
+                }
+                None if self.state.temp_first => (name, None),
+                None => return None,
+            },
+        };
+        // An unknown namespace can overlap any schema of the same relation.
+        let pending = self.state.pending_ddl.iter().any(|(relation, owner)| {
+            relation == table
+                && owner
+                    .as_ref()
+                    .zip(schema)
+                    .is_none_or(|(left, right)| left == right)
+        });
+        (!pending).then_some(qualified)
     }
 
     pub(in crate::statements) fn for_catalog_reads() -> Self {

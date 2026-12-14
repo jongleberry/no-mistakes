@@ -61,6 +61,32 @@ pub(super) fn identifier_config_object<'a>(
     object
 }
 
+fn property_target_object<'a>(
+    expression: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    seen: &mut BTreeSet<String>,
+    unwrap_calls: bool,
+) -> Option<&'a ObjectExpression<'a>> {
+    if unwrap_calls {
+        return expression_config_object(expression, bindings, seen);
+    }
+    match unwrap_ts_wrappers(expression) {
+        Expression::ObjectExpression(object) => Some(object),
+        Expression::Identifier(identifier) => {
+            let name = identifier.name.as_str();
+            if !seen.insert(name.to_string()) {
+                return None;
+            }
+            let object = bindings
+                .get(name)
+                .and_then(|expression| property_target_object(expression, bindings, seen, false));
+            seen.remove(name);
+            object
+        }
+        _ => None,
+    }
+}
+
 pub(in crate::integration_tests) fn property_expression_deep<'a>(
     object: &'a ObjectExpression<'a>,
     name: &str,
@@ -68,7 +94,9 @@ pub(in crate::integration_tests) fn property_expression_deep<'a>(
 ) -> Option<&'a Expression<'a>> {
     match property_lookup_deep(object, name, bindings) {
         PropertyLookup::Value(expression) => Some(expression),
-        PropertyLookup::Missing | PropertyLookup::Invalidated(_) => None,
+        PropertyLookup::Missing
+        | PropertyLookup::Invalidated(_)
+        | PropertyLookup::OpaqueSpread(_) => None,
     }
 }
 
@@ -78,13 +106,23 @@ pub(in crate::integration_tests) fn property_lookup_deep<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> PropertyLookup<'a> {
     let mut seen = BTreeSet::new();
-    property_expression_deep_inner(object, name, bindings, &mut seen)
+    property_expression_deep_inner(object, name, bindings, &mut seen, true)
+}
+
+pub(in crate::integration_tests) fn property_lookup_literal_deep<'a>(
+    object: &'a ObjectExpression<'a>,
+    name: &str,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> PropertyLookup<'a> {
+    let mut seen = BTreeSet::new();
+    property_expression_deep_inner(object, name, bindings, &mut seen, false)
 }
 
 pub(in crate::integration_tests) enum PropertyLookup<'a> {
     Missing,
     Value(&'a Expression<'a>),
     Invalidated(usize),
+    OpaqueSpread(Option<usize>),
 }
 
 fn property_expression_deep_inner<'a>(
@@ -92,34 +130,57 @@ fn property_expression_deep_inner<'a>(
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     seen: &mut BTreeSet<String>,
+    unwrap_calls: bool,
 ) -> PropertyLookup<'a> {
     let mut found = PropertyLookup::Missing;
+    let mut last_invalidated = None;
     for (index, property) in object.properties.iter().enumerate() {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
+                let key_name = property_key_name(&property.key);
                 if property.key.is_computed() {
-                    continue;
+                    if key_name.is_none() {
+                        last_invalidated = Some(index);
+                        found = PropertyLookup::Invalidated(index);
+                        continue;
+                    }
+                    if unwrap_calls {
+                        continue;
+                    }
                 }
-                if property_key_name(&property.key).as_deref() == Some(name) {
+                if key_name.as_deref() == Some(name) {
                     found = PropertyLookup::Value(&property.value);
                 }
             }
             ObjectPropertyKind::MethodProperty(property) => {
-                if property_key_name(&property.key).as_deref() == Some(name) {
+                let key_name = property_key_name(&property.key);
+                if (property.key.is_computed() && key_name.is_none())
+                    || key_name.as_deref() == Some(name)
+                {
+                    last_invalidated = Some(index);
                     found = PropertyLookup::Invalidated(index);
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Some(object) = expression_config_object(&spread.argument, bindings, seen) {
-                    match property_expression_deep_inner(object, name, bindings, seen) {
+                if let Some(object) =
+                    property_target_object(&spread.argument, bindings, seen, unwrap_calls)
+                {
+                    match property_expression_deep_inner(object, name, bindings, seen, unwrap_calls)
+                    {
                         PropertyLookup::Missing => {}
                         PropertyLookup::Value(expression) => {
                             found = PropertyLookup::Value(expression);
                         }
                         PropertyLookup::Invalidated(_) => {
-                            found = PropertyLookup::Invalidated(index)
+                            last_invalidated = Some(index);
+                            found = PropertyLookup::Invalidated(index);
+                        }
+                        PropertyLookup::OpaqueSpread(_) => {
+                            found = PropertyLookup::OpaqueSpread(last_invalidated);
                         }
                     }
+                } else {
+                    found = PropertyLookup::OpaqueSpread(last_invalidated);
                 }
             }
         }

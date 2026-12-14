@@ -1,6 +1,8 @@
 use super::types::{ParsedOptions, TestProject};
 use std::path::Path;
 
+mod browser_settings;
+
 pub const DEFAULT_TEST_MATCH: &[&str] = &[
     "**/*.spec.ts",
     "**/*.spec.tsx",
@@ -52,14 +54,16 @@ pub(super) fn merge_project(
             test_match,
             test_ignore,
         },
-        base_url: project.base_url.or_else(|| root.base_url.clone()),
+        base_url: project
+            .base_url
+            .resolve(None, root.base_url.clone().into_option()),
         // Kept as `Option`: `None` means the attribute was not statically
         // readable from the config, which lets coverage fall back to the
         // configured `selectors.testIds`. `DEFAULT_TEST_ID_ATTRIBUTE` is only
         // applied at the final resolution step (see `analysis::context`).
         test_id_attribute: project
             .test_id_attribute
-            .or_else(|| root.test_id_attribute.clone()),
+            .resolve(None, root.test_id_attribute.clone().into_option()),
     })
 }
 
@@ -69,7 +73,7 @@ pub(super) fn parse_options<'a>(
     path: &Path,
     bindings: &std::collections::BTreeMap<String, &'a oxc_ast::ast::Expression<'a>>,
 ) -> anyhow::Result<ParsedOptions> {
-    use super::ast_nav::{expression_config_object, lookup, Property};
+    use super::ast_nav::{lookup, Property};
     use super::literals::{optional_string, required_string};
 
     let property_expression =
@@ -79,10 +83,6 @@ pub(super) fn parse_options<'a>(
             Property::Value(p, _) => Some(&p.value),
             _ => None,
         };
-    let use_object = property_expression(object, "use").and_then(|value| {
-        let mut seen = std::collections::BTreeSet::new();
-        expression_config_object(value, bindings, &mut seen)
-    });
     let directory_accessor = matches!(lookup(object, bindings, "testDir"), Property::Accessor(_))
         .then(|| path.to_owned());
     let directory = property_expression(object, "testDir")
@@ -101,6 +101,8 @@ pub(super) fn parse_options<'a>(
         ),
         _ => None,
     };
+    let (base_url, test_id_attribute) =
+        browser_settings::read_browser_settings(object, source, bindings);
     Ok(ParsedOptions {
         uncertain_config_line: None,
         directory_accessor,
@@ -113,14 +115,8 @@ pub(super) fn parse_options<'a>(
         directory_unknown: false,
         test_match: patterns("testMatch"),
         test_ignore: patterns("testIgnore"),
-        base_url: use_object
-            .and_then(|value| property_expression(value, "baseURL"))
-            .or_else(|| property_expression(object, "baseURL"))
-            .and_then(|value| optional_string(value, source)),
-        test_id_attribute: use_object
-            .and_then(|value| property_expression(value, "testIdAttribute"))
-            .or_else(|| property_expression(object, "testIdAttribute"))
-            .and_then(|value| optional_string(value, source)),
+        base_url,
+        test_id_attribute,
     })
 }
 

@@ -38,9 +38,10 @@ pub(super) fn merge_property(
                 let Some(object) = object else {
                     return BrowserSetting::Override(None);
                 };
-                match shared::property_lookup_deep(object, key, &ctx.bindings) {
+                match shared::property_lookup_literal_deep(object, key, &ctx.bindings) {
                     shared::PropertyLookup::Missing => BrowserSetting::Missing,
-                    shared::PropertyLookup::Invalidated(_) => BrowserSetting::Override(None),
+                    shared::PropertyLookup::Invalidated(_)
+                    | shared::PropertyLookup::OpaqueSpread(_) => BrowserSetting::Override(None),
                     shared::PropertyLookup::Value(expr) => {
                         let value = shared::expression_value(expr, &ctx.bindings);
                         let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
@@ -98,6 +99,9 @@ pub(super) fn merge_property(
 pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
     // An opaque spread cannot prove that an earlier invalid directory was replaced.
     options.directory_unknown = true;
+    options.browser_use = Some((BrowserSetting::unknown(), BrowserSetting::unknown()));
+    options.base_url = Some(BrowserSetting::unknown());
+    options.test_id_attribute = Some(BrowserSetting::unknown());
     options.test_match = Some(Patterns::opaque_spread(
         span,
         ctx.source,

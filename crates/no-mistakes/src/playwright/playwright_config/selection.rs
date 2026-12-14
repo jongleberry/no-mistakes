@@ -102,6 +102,10 @@ impl<'a> GraphProjects<'a> {
             .into_iter()
             .flatten()
             .any(|patterns| !patterns.warnings.is_empty());
+        let recover_root = root.directory_unknown
+            || uncertain_patterns
+            || root.base_url.is_unknown()
+            || root.test_id_attribute.is_unknown();
         let (projects, mut complete, recovered_root) =
             crate::integration_tests::runner_config::with_request_sources(
                 Arc::clone(&self.sources),
@@ -112,7 +116,7 @@ impl<'a> GraphProjects<'a> {
                         source,
                         path,
                         resolver,
-                        root.directory_unknown || uncertain_patterns,
+                        recover_root,
                     )
                 },
             )?;
@@ -124,6 +128,13 @@ impl<'a> GraphProjects<'a> {
             }
             root.test_match = resolved.test_match;
             root.test_ignore = resolved.test_ignore;
+            let (use_base, use_id) = resolved.browser_use.unwrap_or_default();
+            if root.base_url.is_unknown() {
+                root.base_url = use_base.combine(resolved.base_url);
+            }
+            if root.test_id_attribute.is_unknown() {
+                root.test_id_attribute = use_id.combine(resolved.test_id_attribute);
+            }
         }
         let projects = projects
             .into_iter()

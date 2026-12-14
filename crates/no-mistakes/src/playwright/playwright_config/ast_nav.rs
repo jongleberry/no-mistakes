@@ -1,6 +1,6 @@
 use crate::playwright::ast;
 use oxc_ast::ast::{
-    Argument, AssignmentTarget, BindingPattern, Expression, ObjectExpression, Program, Statement,
+    AssignmentTarget, BindingPattern, Expression, ObjectExpression, Program, Statement,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -113,66 +113,6 @@ fn assignment_target_path(target: &AssignmentTarget<'_>) -> Option<Vec<String>> 
         }
         _ => None,
     }
-}
-
-fn argument_config_object<'a>(
-    argument: &'a Argument<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-    seen: &mut BTreeSet<String>,
-) -> Option<&'a ObjectExpression<'a>> {
-    match argument {
-        Argument::ObjectExpression(object) => Some(object),
-        Argument::Identifier(identifier) => {
-            identifier_config_object(identifier.name.as_str(), bindings, seen)
-        }
-        Argument::ParenthesizedExpression(parenthesized) => {
-            expression_config_object(&parenthesized.expression, bindings, seen)
-        }
-        // Unwrap nested wrapper calls such as
-        // `defineConfig(createPlaywrightConfig({ ... }))`, where the inner helper
-        // receives the config object literal as its first argument. Options added
-        // inside the helper body are still invisible to static parsing (which is
-        // why `tests.playwright.testIdAttribute` exists), but the literal that is
-        // passed through is recovered.
-        Argument::CallExpression(call) => call
-            .arguments
-            .first()
-            .and_then(|argument| argument_config_object(argument, bindings, seen)),
-        _ => None,
-    }
-}
-
-pub fn expression_config_object<'a>(
-    expression: &'a Expression<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-    seen: &mut BTreeSet<String>,
-) -> Option<&'a ObjectExpression<'a>> {
-    match crate::codebase::ts_source::unwrap_ts_wrappers(expression) {
-        Expression::ObjectExpression(object) => Some(object),
-        Expression::Identifier(identifier) => {
-            identifier_config_object(identifier.name.as_str(), bindings, seen)
-        }
-        Expression::CallExpression(call) => call
-            .arguments
-            .first()
-            .and_then(|argument| argument_config_object(argument, bindings, seen)),
-        _ => None,
-    }
-}
-
-fn identifier_config_object<'a>(
-    name: &str,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-    seen: &mut BTreeSet<String>,
-) -> Option<&'a ObjectExpression<'a>> {
-    if !seen.insert(name.to_string()) {
-        return None;
-    }
-    let object = bindings
-        .get(name)
-        .and_then(|expression| expression_config_object(expression, bindings, seen));
-    seen.remove(name);
-    object
 }
 
 pub(super) fn projects_line(root: &ObjectExpression<'_>, source: &str) -> u32 {

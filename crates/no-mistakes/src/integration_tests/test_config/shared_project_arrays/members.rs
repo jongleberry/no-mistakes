@@ -45,20 +45,25 @@ pub(in crate::integration_tests::test_config) fn namespace_member_options<T>(
     {
         match shared::property_lookup_deep(object, member.property.name.as_str(), &ctx.bindings) {
             shared::PropertyLookup::Value(expression) => (ops.expression_options)(expression, ctx),
-            shared::PropertyLookup::Missing => imported_spread_member_options(
-                object,
-                member.property.name.as_str(),
-                None,
-                ctx,
-                ops,
-            ),
-            shared::PropertyLookup::Invalidated(invalidated_at) => imported_spread_member_options(
-                object,
-                member.property.name.as_str(),
-                Some(invalidated_at),
-                ctx,
-                ops,
-            ),
+            shared::PropertyLookup::Missing | shared::PropertyLookup::OpaqueSpread(None) => {
+                imported_spread_member_options(
+                    object,
+                    member.property.name.as_str(),
+                    None,
+                    ctx,
+                    ops,
+                )
+            }
+            shared::PropertyLookup::Invalidated(invalidated_at)
+            | shared::PropertyLookup::OpaqueSpread(Some(invalidated_at)) => {
+                imported_spread_member_options(
+                    object,
+                    member.property.name.as_str(),
+                    Some(invalidated_at),
+                    ctx,
+                    ops,
+                )
+            }
         }
     } else {
         Ok(Vec::new())

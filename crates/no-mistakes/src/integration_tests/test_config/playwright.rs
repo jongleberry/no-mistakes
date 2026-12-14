@@ -46,7 +46,7 @@ pub(in crate::integration_tests) struct PlaywrightProject {
 }
 
 mod browser_setting;
-use browser_setting::BrowserSetting;
+pub(crate) use browser_setting::BrowserSetting;
 
 #[derive(Default, Clone)]
 pub(crate) struct Options {

@@ -190,7 +190,7 @@ fn shared_config_helpers_cover_ast_edge_shapes() {
             panic!("expected object binding");
         };
         assert!(
-            test_config::shared::property_expression_deep(object, "quoted", &bindings).is_some()
+            test_config::shared::property_expression_deep(object, "quoted", &bindings).is_none()
         );
         let cyclic_object = test_config::shared::property_expression_deep(
             object, "cyclic", &bindings,

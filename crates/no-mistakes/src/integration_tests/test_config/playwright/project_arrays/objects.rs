@@ -69,6 +69,18 @@ pub(super) fn project_object_options(
                         options.directory_error = None;
                         options.directory_accessor = Some(ctx.path.to_owned());
                     }
+                    Some("use") => {
+                        options.browser_use = Some((
+                            super::super::BrowserSetting::unknown(),
+                            super::super::BrowserSetting::unknown(),
+                        ));
+                    }
+                    Some("baseURL") => {
+                        options.base_url = Some(super::super::BrowserSetting::unknown());
+                    }
+                    Some("testIdAttribute") => {
+                        options.test_id_attribute = Some(super::super::BrowserSetting::unknown());
+                    }
                     None if property.key.is_computed() => {
                         obscure_selection(&mut options, ctx, property.span())
                     }

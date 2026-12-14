@@ -217,14 +217,8 @@ fn parser_handles_ast_edge_shapes() {
     assert_eq!(parsed.projects[0].test_dir, "./project-tests");
     assert_eq!(parsed.projects[0].test_match, vec!["**/*.project.ts"]);
     assert_eq!(parsed.projects[0].test_ignore, vec!["**/skip/**"]);
-    assert_eq!(
-        parsed.projects[0].base_url.as_deref(),
-        Some("http://localhost:3000")
-    );
-    assert_eq!(
-        parsed.projects[0].test_id_attribute.as_deref(),
-        Some("data-test")
-    );
+    assert_eq!(parsed.projects[0].base_url, None);
+    assert_eq!(parsed.projects[0].test_id_attribute, None);
 }
 
 #[test]

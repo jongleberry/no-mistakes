@@ -34,8 +34,8 @@ pub(super) struct ParsedOptions {
     pub(super) directory_unknown: bool,
     pub(super) test_match: Option<crate::playwright::test_patterns::Patterns>,
     pub(super) test_ignore: Option<crate::playwright::test_patterns::Patterns>,
-    pub(super) base_url: Option<String>,
-    pub(super) test_id_attribute: Option<String>,
+    pub(super) base_url: crate::integration_tests::BrowserSetting,
+    pub(super) test_id_attribute: crate::integration_tests::BrowserSetting,
 }
 
 impl PlaywrightConfig {

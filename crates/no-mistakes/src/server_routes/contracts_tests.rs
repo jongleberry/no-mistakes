@@ -124,16 +124,20 @@ fn contract_helpers_match_routes_and_extract_query_parts() {
         file: "backend/api/users.ts".to_string(),
         line: 12,
         method: "GET".to_string(),
-        route: "/api/v1/users/:id".to_string(),
+        route: "/api/v1/users/*".to_string(),
         raw_path: "/api/v1/users/:id".to_string(),
         query_params: vec!["include".to_string(), "page".to_string()],
         framework: crate::server_routes::types::Framework::Express,
         matching_paths: Vec::new(),
     };
-    let patterns = [(&route, Cow::Borrowed(route.route.as_str()))];
+    let patterns: Vec<_> = route
+        .client_matching_patterns()
+        .map(|pattern| (&route, pattern))
+        .collect();
 
     let matched = matching_route(&patterns, "/api/v1/users/123", None).unwrap();
-    assert_eq!(matched.route, "/api/v1/users/:id");
+    assert_eq!(matched.route, "/api/v1/users/*");
+    assert!(matching_route(&patterns, "/api/v1/users/123/orders", None).is_none());
     assert!(matching_route(&patterns, "/api/v1/projects/123", None).is_none());
 
     assert_eq!(

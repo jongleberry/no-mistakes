@@ -115,7 +115,7 @@ fn configured_project_routes_reuse_prepared_server_facts() {
         test_filter: options.test_filter.as_ref(),
         session: &session,
     });
-    assert!(reused.contains(&(root.join("backend/api/users.ts"), "/api/users/*".into())));
+    assert!(reused.contains(&(root.join("backend/api/users.ts"), "/api/users/:id".into())));
 
     crate::ast::begin_parse_count(&root);
     let graph = DepGraph::build_with_plan(&root, &tsconfig, plan).unwrap();
@@ -170,7 +170,7 @@ fn prepared_project_route_facts_preserve_imported_mounts_and_test_exclusions() {
 
     assert!(reused.contains(&(
         root.join("backend/api/admin-router.ts"),
-        "/api/admin/*".into()
+        "/api/admin/:id".into()
     )));
     assert!(reused.iter().all(|(file, route)| {
         file != &root.join("backend/api/ignored.test.ts") && route != "/api/test-only"
@@ -228,7 +228,7 @@ fn workspace_project_routes_resolve_mount_aliases_with_the_owning_tsconfig() {
         test_filter: options.test_filter.as_ref(),
         session: &session,
     });
-    assert!(route_defs.contains(&(admin_router.clone(), "/api/admin/*".into())));
+    assert!(route_defs.contains(&(admin_router.clone(), "/api/admin/:id".into())));
 
     let graph = shared.canonical_graph().unwrap();
     assert!(graph

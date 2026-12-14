@@ -34,7 +34,7 @@ fn client_matching_patterns_preserve_optional_and_catchall_modifiers() {
     };
     assert_eq!(
         patterns(&route("/api/users/*", "/api/users/:id", vec![])),
-        vec!["/api/users/*"]
+        vec!["/api/users/:id"]
     );
     assert_eq!(
         patterns(&route("/files/*", "/files/:path*", vec![])),

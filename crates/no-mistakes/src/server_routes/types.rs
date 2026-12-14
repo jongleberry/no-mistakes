@@ -33,13 +33,8 @@ impl ServerRoute {
     }
 
     pub(crate) fn client_matching_patterns(&self) -> impl Iterator<Item = Cow<'_, str>> {
-        self.matching_sources().map(move |path| {
-            if path == self.raw_path && !has_param_modifier(path) {
-                Cow::Borrowed(self.route.as_str())
-            } else {
-                Cow::Owned(super::normalize::normalize_route_for_matching(path))
-            }
-        })
+        self.matching_sources()
+            .map(|path| Cow::Owned(super::normalize::normalize_route_for_matching(path)))
     }
 
     pub(super) fn merge_matching_paths(&mut self, other: &mut Self) -> bool {
@@ -65,11 +60,6 @@ impl ServerRoute {
         self.matching_paths.dedup();
         true
     }
-}
-
-fn has_param_modifier(path: &str) -> bool {
-    path.split('/')
-        .any(|part| part.starts_with(':') && part.ends_with(['?', '*', '+']))
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]

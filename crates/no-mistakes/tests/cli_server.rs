@@ -369,3 +369,30 @@ fn server_relative_root_is_resolved() {
 
     assert!(output.status.success());
 }
+
+#[test]
+fn server_routes_preserves_acyclic_paths_through_cyclic_shared_mounts() {
+    let root = server_fixture("cyclic-shared-mounts");
+    let output = run(&[
+        "server",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+        "routes",
+    ]);
+
+    assert!(output.status.success());
+    let routes: Vec<serde_json::Value> = serde_json::from_str(&stdout(&output)).unwrap();
+    let paths: Vec<_> = routes
+        .iter()
+        .filter_map(|route| route["route"].as_str())
+        .collect();
+    assert!(
+        paths.contains(&"/z/y/x/a/leaf"),
+        "expected /z/y/x/a/leaf in {paths:?}"
+    );
+    assert!(
+        paths.contains(&"/z/a/leaf"),
+        "expected /z/a/leaf in {paths:?}"
+    );
+}

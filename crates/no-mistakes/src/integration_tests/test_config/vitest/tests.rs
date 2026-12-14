@@ -93,6 +93,11 @@ fn static_vitest_factory_controls_stay_complete() {
             "static-shadowed-same-name.config.mts",
             vec!["plain"],
         ),
+        (
+            "siblings",
+            "static-return-method-spread.config.mts",
+            vec!["plain"],
+        ),
     ] {
         let root = fixture_dir(dir);
         let (projects, unresolved) = parse_with_unresolved(&root, file);
@@ -187,6 +192,21 @@ fn mutating_vitest_factory_siblings_report_unresolved_projects() {
         (
             "siblings",
             "mutating-class-accessor.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-return-getter-spread.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-return-test-getter-spread.config.mts",
+            vec!["plain"],
+        ),
+        (
+            "siblings",
+            "mutating-return-project-getter-spread.config.mts",
             vec!["plain"],
         ),
     ];

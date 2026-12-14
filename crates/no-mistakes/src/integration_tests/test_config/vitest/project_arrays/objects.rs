@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 use crate::integration_tests::test_config::shared_project_arrays::object_calls::{
     self as calls, ObjectCallOps,
 };
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::spread_has_getter;
 mod concurrent;
 mod config_extends;
 mod dynamic_triggers;
@@ -93,12 +94,14 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                 property_options::apply_method_property(&mut options, property, nested_test, ctx);
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
+                let getter_spread = spread_has_getter(&spread.argument, &ctx.bindings);
                 match spread_options(&spread.argument, ctx)? {
                     Some(imported) if !imported.unresolved_entry => {
                         merge_options(&mut options, imported);
+                        options.incomplete_projects |= getter_spread;
                     }
                     unresolved => {
-                        options.incomplete_projects |= unresolved.is_some();
+                        options.incomplete_projects |= unresolved.is_some() || getter_spread;
                         options.concurrent = Some(true);
                         deadlines::obscure(
                             &mut options.deadlines,

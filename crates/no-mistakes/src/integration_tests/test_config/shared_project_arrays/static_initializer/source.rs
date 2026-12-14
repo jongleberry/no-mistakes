@@ -125,6 +125,41 @@ fn object_member<'a>(
     None
 }
 
+pub(in crate::integration_tests::test_config) fn spread_has_getter(
+    value: &Expression<'_>,
+    bindings: &ExprMap<'_>,
+) -> bool {
+    let empty = ExprMap::new();
+    let scope = Scope {
+        local: &empty,
+        outer: bindings,
+    };
+    object_has_getter(value, scope, &mut BTreeSet::new())
+}
+
+fn object_has_getter(
+    value: &Expression<'_>,
+    scope: Scope<'_, '_>,
+    seen: &mut BTreeSet<usize>,
+) -> bool {
+    let Some(Expression::ObjectExpression(object)) = resolve_source(value, scope) else {
+        return false;
+    };
+    let address = std::ptr::from_ref(object.as_ref()) as usize;
+    if !seen.insert(address) {
+        return false;
+    }
+    let result = object.properties.iter().any(|property| match property {
+        ObjectPropertyKind::MethodProperty(method) => method.kind == ObjectMethodKind::Get,
+        ObjectPropertyKind::SpreadProperty(spread) => {
+            object_has_getter(&spread.argument, scope, seen)
+        }
+        ObjectPropertyKind::ObjectProperty(_) => false,
+    });
+    seen.remove(&address);
+    result
+}
+
 pub(in crate::integration_tests::test_config) fn static_data_property<'a>(
     value: &'a Expression<'a>,
     key: &str,

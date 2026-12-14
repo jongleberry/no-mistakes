@@ -63,16 +63,17 @@ export interface DynamoOperationFact {
   expressionAttributeNames: Record<string, string>;
   limit: DynamoStaticValue<number>;
   batchSize: DynamoStaticValue<number>;
+  batchMinSize?: number;
   transactionTargets: DynamoTransactionTarget[];
   writtenAttributes: DynamoStaticValue<string[]>;
   writtenStringAttributes: Record<string, string>;
-  partitionKeyLiteral?: string;
+  partitionKeyLiteral?: string | null;
   inLoop: boolean;
   postReadFilter: boolean;
   pagination: DynamoPaginationState;
   unprocessed: DynamoBatchUnprocessedState;
   retry: DynamoRetryState;
-  viaWrapper?: string;
+  viaWrapper?: string | null;
   unresolvedBuilder: boolean;
 }
 

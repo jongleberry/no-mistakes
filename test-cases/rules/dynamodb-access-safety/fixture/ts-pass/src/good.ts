@@ -96,3 +96,16 @@ export async function boundedPaginatorWithPutInBody(pk: string) {
     );
   }
 }
+
+export async function singleBatchThrowsOnUnprocessed(pk: string) {
+  const res = await client.send(
+    new BWCmd({
+      RequestItems: {
+        orders: [{ PutRequest: { Item: { pk: { S: pk }, tenantId: { S: "TENANT#1" } } } }],
+      },
+    }),
+  );
+  if (res.UnprocessedItems && Object.keys(res.UnprocessedItems).length > 0) {
+    throw new Error("unprocessed items");
+  }
+}

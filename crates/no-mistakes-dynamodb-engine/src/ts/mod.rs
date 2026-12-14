@@ -3,6 +3,7 @@ mod control_flow;
 mod expr;
 mod imports;
 mod literals;
+mod scope;
 mod visit;
 mod visit_calls;
 

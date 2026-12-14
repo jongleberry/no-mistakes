@@ -104,6 +104,8 @@ fn classify_batch_and_retry(
     if !fact.in_loop {
         fact.unprocessed = if returns_raw {
             DynamoBatchUnprocessedState::ReturnedToCaller
+        } else if refs_unprocessed {
+            DynamoBatchUnprocessedState::Unknown
         } else {
             DynamoBatchUnprocessedState::Discarded
         };

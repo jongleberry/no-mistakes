@@ -4,6 +4,7 @@ import {
   DynamoDBClient,
   paginateQuery,
   paginateScan,
+  QueryCommand,
   UpdateItemCommand,
 } from "@aws-sdk/client-dynamodb";
 
@@ -20,14 +21,13 @@ export async function batchDirectReturn() {
 }
 
 export async function batchLoggedNotReturned() {
-  const res = await client.send(
+  const _res = await client.send(
     new BatchWriteItemCommand({
       RequestItems: {
         orders: [{ PutRequest: { Item: { pk: { S: "P2" } } } }],
       },
     }),
   );
-  console.log(res.UnprocessedItems);
   return [];
 }
 
@@ -89,4 +89,27 @@ export async function wrongTenantAndUpdateMissingTenant() {
       Key: { pk: { S: "ORD#2" }, tenantId: { S: "WRONG#2" } },
     }),
   );
+}
+
+export async function scopedLimitFirst(pk: string) {
+  const limit = 1;
+  const res = await client.send(
+    new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :pk",
+      Limit: limit,
+    }),
+  );
+  return res.Items?.[0] ?? null;
+}
+
+export async function scopedLimitParamSecond(limit: number) {
+  const res = await client.send(
+    new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :pk",
+      Limit: limit,
+    }),
+  );
+  return res.Items ?? [];
 }

@@ -418,6 +418,10 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
         "discarded-unprocessed-items"
     ));
     assert!(has("src/devin_regressions.ts", "unbounded-paginator"));
+    assert!(has(
+        "src/devin_regressions.ts",
+        "dropped-continuation-token"
+    ));
     assert_eq!(
         extra_facts
             .iter()

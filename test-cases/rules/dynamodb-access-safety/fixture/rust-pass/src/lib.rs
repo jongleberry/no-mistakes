@@ -85,3 +85,18 @@ pub fn rust_iterator_scan_not_dynamodb(values: &[i32]) -> Vec<i32> {
         })
         .collect()
 }
+
+pub async fn rust_single_batch_checks_unprocessed(
+    client: &aws_sdk_dynamodb::Client,
+) -> Result<(), &'static str> {
+    let resp = client
+        .batch_write_item()
+        .request_items("orders", vec![w1])
+        .send()
+        .await
+        .map_err(|_| "send failed")?;
+    if resp.unprocessed_items().is_some_and(|u| !u.is_empty()) {
+        return Err("unprocessed");
+    }
+    Ok(())
+}

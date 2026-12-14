@@ -66,19 +66,21 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         if let Some(id) = &func.id {
             self.current_fn = Some(id.name.as_str().to_owned());
         }
-        walk::walk_function(self, func, flags);
+        self.with_function_scope(&func.params, |this| {
+            walk::walk_function(this, func, flags);
+        });
         self.current_fn = prev;
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        let prev = self.direct_return_call_start;
         if let Some(expr) = arrow.body.as_expression() {
-            let prev = self.direct_return_call_start;
             self.direct_return_call_start = unwrap_call_start(expr);
-            walk::walk_arrow_function_expression(self, arrow);
-            self.direct_return_call_start = prev;
-            return;
         }
-        walk::walk_arrow_function_expression(self, arrow);
+        self.with_function_scope(&arrow.params, |this| {
+            walk::walk_arrow_function_expression(this, arrow);
+        });
+        self.direct_return_call_start = prev;
     }
 
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {

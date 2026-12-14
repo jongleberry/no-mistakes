@@ -5,9 +5,15 @@ fn surviving_view_comments_check_json_snapshot() {
     let root = coverage_scoping_root()
         .with_file_name("schema-gap-policy")
         .join("view-comment-coverage");
-    let cases = [("complete", root.clone(), root.join("check.yml"))];
+    let cases = [
+        ("complete", root.clone(), root.join("check.yml")),
+        ("writes", root.clone(), root.join("writes.yml")),
+        ("path", root.clone(), root.join("path.yml")),
+        ("shadow", root.clone(), root.join("shadow.yml")),
+    ];
     let output = assert_saved_fixture_report("surviving_view_comments", &cases, &[], &[]);
     let report = &output["complete"]["report"];
+    assert_eq!(output["shadow"]["report"]["rules"], report["rules"]);
     let rules = report["rules"].as_array().unwrap();
     assert_eq!(rules.len(), 2, "{report}");
     for target in ["view:summary", "materialized-view:totals"] {
@@ -17,6 +23,16 @@ fn surviving_view_comments_check_json_snapshot() {
         );
     }
     assert_eq!(report["warnings"], serde_json::json!([]));
+    let writes = &output["writes"]["report"]["rules"];
+    assert_eq!(output["path"]["report"]["rules"], *writes);
+    let rules = writes.as_array().unwrap();
+    assert_eq!(rules.len(), 2, "{writes}");
+    for target in ["view:documented", "materialized-view:recorded"] {
+        assert!(
+            rules.iter().any(|finding| finding["target"] == target),
+            "{writes}"
+        );
+    }
 }
 
 #[test]

@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [views.sql, writes.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [view, materialized-view]
+      schemaCatalogPath: complete.json
+unanalyzable: error

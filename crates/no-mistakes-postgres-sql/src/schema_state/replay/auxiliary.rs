@@ -131,14 +131,7 @@ pub(super) fn apply(
             object_type: CommentObject::View | CommentObject::MaterializedView,
             comment,
             ..
-        } => {
-            if let Some(view) = resolve::existing_mut(state, name) {
-                if view.view.is_some() {
-                    view.comment.clone_from(comment);
-                    view.comment_provenance = Some(at.clone());
-                }
-            }
-        }
+        } => resolve::apply_view_comment(state, name, comment, at),
         event => named::apply(state, event, at),
     }
 }

@@ -141,7 +141,9 @@ pub(super) fn poison_all_defined(
 mod comment_targets;
 mod comments;
 pub(in crate::schema_state::replay) use comment_targets::may_drop_commented_table;
-pub(super) use comments::{finish_comments, shadowed_comment, unknown_path_gap};
+pub(super) use comments::{
+    apply_view_comment, finish_comments, shadowed_comment, unknown_path_gap,
+};
 
 fn record_unbound(
     state: &mut SchemaState,

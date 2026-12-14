@@ -4,6 +4,34 @@ use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlSchemaEventKind as Kind,
 };
 
+pub(in crate::schema_state::replay) fn apply_view_comment(
+    state: &mut SchemaState,
+    name: &super::SqlQualifiedName,
+    comment: &Option<String>,
+    at: &SchemaProvenance,
+) {
+    if name.schema.is_none() {
+        let bindings = super::super::possible_tables::replacement_parent_bindings(state, name);
+        if bindings.may_survive_without_known_parent || bindings.keys.len() > 1 {
+            for key in bindings.keys {
+                if let Some(view) = state
+                    .relations
+                    .get_mut(&key)
+                    .filter(|rel| rel.view.is_some())
+                {
+                    view.mark_mutation_unknown(SchemaCoverageCategory::TableComments, SHADOWED, at);
+                }
+            }
+            return;
+        }
+    }
+    if let Some(view) = super::existing_mut(state, name).filter(|rel| rel.view.is_some()) {
+        view.comment.clone_from(comment);
+        view.comment_provenance = Some(at.clone());
+        view.coverage.table_comments = crate::schema_state::CategoryCoverage::Proven;
+    }
+}
+
 /// A role schema or temporary table can precede the apparent binding.
 /// Do not apply a definitive write or retire a gap on the fallback table.
 pub(in crate::schema_state::replay) fn shadowed_comment(

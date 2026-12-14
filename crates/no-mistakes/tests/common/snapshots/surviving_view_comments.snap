@@ -30,5 +30,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "views.sql",
+          "line": 3,
+          "message": "views.sql: view:documented: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW public.documented AS SELECT 1 AS id;",
+          "target": "view:documented"
+        },
+        {
+          "file": "views.sql",
+          "line": 4,
+          "message": "views.sql: materialized-view:recorded: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.recorded AS SELECT 1 AS id;",
+          "target": "materialized-view:recorded"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict view:public.documented (comment), z-path.sql:4: migration value null, catalog value [redacted]",
+        "PostgreSQL catalog conflict view:public.recorded (comment), z-path.sql:5: migration value null, catalog value [redacted]",
+        "PostgreSQL catalog conflict view:public.summary (comment), z-path.sql:2: migration value [redacted], catalog value null",
+        "PostgreSQL catalog conflict view:public.totals (comment), z-path.sql:3: migration value [redacted], catalog value null"
+      ]
+    }
+  },
+  "shadow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "views.sql",
+          "line": 1,
+          "message": "views.sql: view:summary: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW public.summary AS SELECT 1 AS id;",
+          "target": "view:summary"
+        },
+        {
+          "file": "views.sql",
+          "line": 2,
+          "message": "views.sql: materialized-view:totals: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.totals AS SELECT 1 AS id;",
+          "target": "materialized-view:totals"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "writes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "views.sql",
+          "line": 3,
+          "message": "views.sql: view:documented: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW public.documented AS SELECT 1 AS id;",
+          "target": "view:documented"
+        },
+        {
+          "file": "views.sql",
+          "line": 4,
+          "message": "views.sql: materialized-view:recorded: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.recorded AS SELECT 1 AS id;",
+          "target": "materialized-view:recorded"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict view:public.documented (comment), writes.sql:3: migration value null, catalog value [redacted]",
+        "PostgreSQL catalog conflict view:public.recorded (comment), writes.sql:4: migration value null, catalog value [redacted]",
+        "PostgreSQL catalog conflict view:public.summary (comment), writes.sql:1: migration value [redacted], catalog value null",
+        "PostgreSQL catalog conflict view:public.totals (comment), writes.sql:2: migration value [redacted], catalog value null"
+      ]
+    }
   }
 }

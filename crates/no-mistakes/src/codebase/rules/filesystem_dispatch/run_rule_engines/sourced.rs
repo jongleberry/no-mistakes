@@ -82,6 +82,15 @@ pub(super) fn run(
                 root, config, files, sources,
             )
         }
+        DYNAMODB_ACCESS_BUDGETS => dynamodb_access_budgets::diagnostics_prepared(
+            root,
+            config,
+            files,
+            sources,
+            None,
+            defer_suppression,
+        )
+        .map(|d| d.findings),
         _ => return None,
     })
 }

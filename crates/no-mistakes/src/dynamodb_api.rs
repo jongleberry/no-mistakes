@@ -1,4 +1,4 @@
-//! Library entrypoint for `dynamodb` static analysis and N-API parity bindings.
+//! Library entrypoint for `dynamodb` static analysis, runtime metrics budgets, and N-API parity bindings.
 
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
@@ -8,7 +8,12 @@ use crate::codebase::rules::dynamodb_access_safety::is_dynamodb_source;
 use crate::codebase::rules::path_filter::retain_scoped;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{discover_files_from_visible, relative_slash_path};
-use anyhow::Result;
+use anyhow::{bail, Result};
+use no_mistakes_dynamodb_engine::budgets::evaluate_metrics_report;
+use no_mistakes_dynamodb_engine::budgets::model::{
+    DynamoMetricsInput, DynamoScenarioBudget, DynamodbAccessBudgetsOptions, DynamodbBudgetsReport,
+};
+use no_mistakes_dynamodb_engine::budgets::sanitize::parse_sanitized_metrics;
 use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoLanguage};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -30,6 +35,17 @@ pub struct DynamodbAnalyzeOptions {
 pub struct DynamodbAnalyzeReport {
     pub files: Vec<DynamoFileFacts>,
     pub operations_count: usize,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+pub struct DynamodbBudgetsApiOptions {
+    pub root: Option<PathBuf>,
+    pub metrics_paths: Vec<PathBuf>,
+    pub metrics: Option<DynamoMetricsInput>,
+    pub budget_config: Option<PathBuf>,
+    pub budgets: Vec<DynamoScenarioBudget>,
+    pub default_budget: Option<DynamoScenarioBudget>,
 }
 
 /// Discover and extract normalized DynamoDB SDK operations once via prepared `CheckFactMap` and `AnalysisSession`.
@@ -136,4 +152,49 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
         files: extracted,
         operations_count,
     })
+}
+
+/// Evaluate sanitized runtime/synthetic DynamoDB metrics against configured cost and contention budgets.
+pub fn budgets(options: &DynamodbBudgetsApiOptions) -> Result<DynamodbBudgetsReport> {
+    crate::invocation::check_timeout()?;
+    let cwd = std::env::current_dir()?;
+    let raw_root = options.root.as_deref().unwrap_or_else(|| Path::new("."));
+    let root = normalize_path(&crate::cli::resolve_root(raw_root, &cwd));
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    let _visible = session.visible_paths(&root);
+    let sources = session
+        .existing_sources_for(&root)
+        .expect("discovered inventory owns sources");
+
+    let mut eval_opts = if let Some(cfg_path) = &options.budget_config {
+        let resolved = crate::config::resolve(&root, cfg_path);
+        let raw = sources.read_source_path(&resolved)?;
+        serde_yaml::from_str::<DynamodbAccessBudgetsOptions>(&raw)?
+    } else {
+        DynamodbAccessBudgetsOptions::default()
+    };
+    if !options.budgets.is_empty() {
+        eval_opts.budgets = options.budgets.clone();
+    }
+    if options.default_budget.is_some() {
+        eval_opts.default_budget = options.default_budget.clone();
+    }
+    eval_opts.metrics = options.metrics.clone();
+
+    let mut metric_paths = options.metrics_paths.clone();
+    if metric_paths.is_empty() {
+        metric_paths.extend(eval_opts.metrics_paths.iter().map(PathBuf::from));
+    }
+    if metric_paths.is_empty() && eval_opts.metrics.is_none() {
+        bail!("dynamodb budgets requires --metrics / metricsPaths or inline metrics");
+    }
+
+    let mut inputs = Vec::with_capacity(metric_paths.len());
+    for p in metric_paths {
+        let resolved = crate::config::resolve(&root, &p);
+        let rel = relative_slash_path(&root, &resolved);
+        let raw = sources.read_source_path(&resolved)?;
+        inputs.push((rel, parse_sanitized_metrics(&resolved, &raw)?));
+    }
+    evaluate_metrics_report(&inputs, &eval_opts)
 }

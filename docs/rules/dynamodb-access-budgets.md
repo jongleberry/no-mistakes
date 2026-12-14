@@ -1,0 +1,77 @@
+# `dynamodb-access-budgets`
+
+Evaluates sanitized DynamoDB runtime or synthetic metrics against cost,
+amplification, capacity, and fault-resilience budgets without live AWS
+credentials or static SDK AST coupling.
+
+## Why and when
+
+Bounded operations can still incur excessive read amplification, consume
+unbounded capacity, or fail under contention (`transaction_conflict`,
+`throttling`, `partial_batch`, `stale_index_read`, `duplicate_delivery`).
+Enable this opt-in rule to enforce quantitative request, page, retry, scanned-item,
+amplification-ratio, and capacity budgets alongside fault-recovery invariants.
+
+## What it catches
+
+- Evaluations exceeding `maxRequests`, `maxPages`, `maxRetries`, `maxEvaluatedItems`, `maxReadCapacityUnits`, or `maxWriteCapacityUnits`.
+- Excessive scan amplification (`scannedCount / visibleRows > maxScanToVisibleRatio`), including application-level filters where `count == scannedCount` but `visibleRows` is small.
+- Missing consumed capacity when `requireCapacityKnown: true` (keeping omitted capacity as `unknown` and distinguishing `simulated` from `measured` sources).
+- Unbounded retries under fault injection, lost updates (`lostUpdates > 0`), duplicate side effects (`duplicateEffects > 0`), or missing `requiredFaults`.
+- Raw metrics payloads containing DynamoDB `item` / `items` / `attributes` or tenant key values (`tenantId`, `tenantKey`, `pkValue`, `skValue`).
+
+## Valid example
+
+```json
+// metrics/history.json
+{
+  "scenarios": [
+    {
+      "scenario": "bounded-sort-key-range",
+      "source": "measured",
+      "cardinality": 10000,
+      "events": [
+        {
+          "operation": "query",
+          "requests": 1,
+          "pages": 1,
+          "scannedCount": 12,
+          "count": 12,
+          "visibleRows": 12,
+          "readCapacityUnits": 3.0,
+          "writeCapacityUnits": 0.0
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Counterexample
+
+```json
+// metrics/history.json
+{
+  "scenarios": [
+    {
+      "scenario": "full-history-scan",
+      "source": "simulated",
+      "cardinality": 10000,
+      "events": [
+        {
+          "operation": "scan",
+          "requests": 10,
+          "pages": 10,
+          "scannedCount": 10000,
+          "count": 12,
+          "visibleRows": 12,
+          "readCapacityUnits": 1280.0
+        }
+      ]
+    }
+  ]
+}
+```
+
+Configuration, options, fix steps, suppression syntax, and contention fault
+settings live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/dynamodb-access-budgets.md).

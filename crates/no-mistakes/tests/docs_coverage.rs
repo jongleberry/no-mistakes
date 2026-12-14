@@ -498,3 +498,28 @@ fn dynamodb_access_safety_is_documented() {
         assert!(read(&root.join(path)).contains("dynamodb"), "{path}");
     }
 }
+
+#[test]
+fn dynamodb_access_budgets_is_documented() {
+    let root = repo_root();
+    let rule = no_mistakes::codebase::rules::DYNAMODB_ACCESS_BUDGETS;
+    assert_eq!(rule, "dynamodb-access-budgets");
+    assert!(rule_ids_from_source(&root).contains(rule));
+    for path in [
+        "docs/rules/dynamodb-access-budgets.md",
+        "docs/rules/README.md",
+        "docs/cli/dynamodb.md",
+        "docs/cli/dynamodb-budgets.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/dynamodb-access-budgets.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md",
+        "docs/feature-parity.md",
+    ] {
+        assert!(
+            read(&root.join(path)).contains("dynamodb-access-budgets")
+                || read(&root.join(path)).contains("dynamodbBudgets")
+                || read(&root.join(path)).contains("dynamodb budgets"),
+            "{path}"
+        );
+    }
+}

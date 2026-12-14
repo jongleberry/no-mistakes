@@ -1291,4 +1291,21 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
     readFileSync(join(packageRoot, "index-dynamodb.d.ts"), "utf8"),
     /export function analyzeDynamodb\(/,
   );
+  assert.match(
+    readFileSync(join(packageRoot, "index-dynamodb.d.ts"), "utf8"),
+    /export function dynamodbBudgets\(/,
+  );
+  const budgetsTypes = readFileSync(join(packageRoot, "dynamodb-budgets-types.d.ts"), "utf8");
+  for (const name of [
+    "DynamoMetricEvent",
+    "DynamoMetricsInput",
+    "DynamoScenarioBudget",
+    "DynamodbAccessBudgetsOptions",
+    "DynamoScenarioSummary",
+    "DynamoBudgetViolation",
+    "DynamodbBudgetsOptions",
+    "DynamodbBudgetsReport",
+  ]) {
+    assert.match(budgetsTypes, new RegExp(`export interface ${name}\\b`));
+  }
 });

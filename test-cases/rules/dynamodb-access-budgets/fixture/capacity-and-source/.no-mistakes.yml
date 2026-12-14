@@ -1,0 +1,8 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metricsPaths:
+        - metrics/unknown-capacity.json
+      defaultBudget:
+        requireCapacityKnown: true

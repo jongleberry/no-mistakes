@@ -20,7 +20,10 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
             "required-local-docs",
         ],
     ),
-    (RuleGroup::Dynamodb, &["dynamodb-access-safety"]),
+    (
+        RuleGroup::Dynamodb,
+        &["dynamodb-access-budgets", "dynamodb-access-safety"],
+    ),
     (
         RuleGroup::Http,
         &[

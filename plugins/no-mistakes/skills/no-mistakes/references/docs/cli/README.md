@@ -153,6 +153,7 @@ after the command name. See [Performance diagnostics](diagnostics.md).
 | [`postgres lock-inventory`](postgres-lock-inventory.md) | Inventory configured PostgreSQL lock sites against a shrinking baseline. |
 | [`dynamodb`](dynamodb.md) | DynamoDB static access analysis and related utilities. |
 | [`dynamodb analyze`](dynamodb-analyze.md) | Extract static AWS SDK DynamoDB access facts for Rust and TypeScript. |
+| [`dynamodb budgets`](dynamodb-budgets.md) | Evaluate sanitized DynamoDB metrics against cost and contention budgets. |
 | [`swift`](swift.md) | Swift package importers and covering test targets. |
 
 The [graph reference](graph.md) explains shared options and relationship

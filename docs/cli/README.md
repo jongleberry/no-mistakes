@@ -41,6 +41,7 @@ The CLI reports relationships, policy findings and test impact from repository s
 | [`postgres lock-inventory`](postgres-lock-inventory.md) | Inventory configured PostgreSQL lock sites against a shrinking baseline. |
 | [`dynamodb`](dynamodb.md) | DynamoDB static access analysis and related utilities. |
 | [`dynamodb analyze`](dynamodb-analyze.md) | Extract static AWS SDK DynamoDB access facts for Rust and TypeScript. |
+| [`dynamodb budgets`](dynamodb-budgets.md) | Evaluate sanitized DynamoDB metrics against cost and contention budgets. |
 | [`swift`](swift.md) | Swift package importers and covering test targets. |
 
 The [graph overview](graph.md) explains the direction of dependency paths.

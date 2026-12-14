@@ -1,0 +1,62 @@
+{
+  "scenarios": [
+    {
+      "scenario": "all-faults-clean",
+      "source": "simulated",
+      "cardinality": 1000,
+      "events": [
+        {
+          "operation": "transactWriteItems",
+          "requests": 2,
+          "retries": 1,
+          "fault": "transaction_conflict",
+          "retryBounded": true,
+          "lostUpdates": 0,
+          "duplicateEffects": 0,
+          "writeCapacityUnits": 4.0
+        },
+        {
+          "operation": "batchWriteItem",
+          "requests": 3,
+          "retries": 2,
+          "fault": "throttling",
+          "retryBounded": true,
+          "lostUpdates": 0,
+          "duplicateEffects": 0,
+          "writeCapacityUnits": 8.0
+        },
+        {
+          "operation": "batchWriteItem",
+          "requests": 2,
+          "retries": 1,
+          "fault": "partial_batch",
+          "retryBounded": true,
+          "lostUpdates": 0,
+          "duplicateEffects": 0,
+          "writeCapacityUnits": 6.0
+        },
+        {
+          "operation": "query",
+          "requests": 1,
+          "retries": 0,
+          "scannedCount": 5,
+          "count": 5,
+          "visibleRows": 5,
+          "fault": "stale_index_read",
+          "retryBounded": true,
+          "readCapacityUnits": 1.0
+        },
+        {
+          "operation": "putItem",
+          "requests": 2,
+          "retries": 1,
+          "fault": "duplicate_delivery",
+          "retryBounded": true,
+          "lostUpdates": 0,
+          "duplicateEffects": 0,
+          "writeCapacityUnits": 2.0
+        }
+      ]
+    }
+  ]
+}

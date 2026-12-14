@@ -1,0 +1,12 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metricsPaths:
+        - metrics/cost.json
+      defaultBudget:
+        maxRequests: 5
+        maxPages: 5
+        maxEvaluatedItems: 500
+        maxScanToVisibleRatio: 5.0
+        maxReadCapacityUnits: 100.0

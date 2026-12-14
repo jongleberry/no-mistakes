@@ -1,5 +1,6 @@
 //! Static DynamoDB SDK analysis and runtime access budget checking for no-mistakes.
 
+pub mod budgets;
 pub(crate) mod control_flow_shared;
 pub mod evaluate;
 pub mod facts;

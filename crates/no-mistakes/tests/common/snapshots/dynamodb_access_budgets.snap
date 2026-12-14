@@ -1,0 +1,253 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "capacity-and-source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "metrics/unknown-capacity.json",
+          "line": 1,
+          "message": "Scenario `empty-events` left readCapacityUnits as unknown while requireCapacityKnown is enabled.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-capacity"
+        },
+        {
+          "file": "metrics/unknown-capacity.json",
+          "line": 1,
+          "message": "Scenario `empty-events` left writeCapacityUnits as unknown while requireCapacityKnown is enabled.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-capacity"
+        },
+        {
+          "file": "metrics/unknown-capacity.json",
+          "line": 1,
+          "message": "Scenario `omitted-capacity` left readCapacityUnits as unknown while requireCapacityKnown is enabled.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-capacity"
+        },
+        {
+          "file": "metrics/unknown-capacity.json",
+          "line": 1,
+          "message": "Scenario `omitted-capacity` left writeCapacityUnits as unknown while requireCapacityKnown is enabled.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-capacity"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cost-amplification": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `app-level-filter-same-count` (measured) recorded 5000 evaluated items, exceeding budget 500.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-evaluated-items"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `app-level-filter-same-count` consumed 640.00 readCapacityUnits, exceeding budget 100.00.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-read-capacity"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `app-level-filter-same-count` scan-to-visible ratio 416.67 (5000/12 rows) exceeds budget 5.00.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-amplification"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-100k` (simulated) recorded 100 pages, exceeding budget 5.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-pages"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-100k` (simulated) recorded 100 requests, exceeding budget 5.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-requests"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-100k` (simulated) recorded 100000 evaluated items, exceeding budget 500.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-evaluated-items"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-100k` consumed 12800.00 readCapacityUnits, exceeding budget 100.00.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-read-capacity"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-100k` scan-to-visible ratio 8333.33 (100000/12 rows) exceeds budget 5.00.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-amplification"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-10k` (simulated) recorded 10 pages, exceeding budget 5.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-pages"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-10k` (simulated) recorded 10 requests, exceeding budget 5.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-requests"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-10k` (simulated) recorded 10000 evaluated items, exceeding budget 500.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-evaluated-items"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-10k` consumed 1280.00 readCapacityUnits, exceeding budget 100.00.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-read-capacity"
+        },
+        {
+          "file": "metrics/cost.json",
+          "line": 1,
+          "message": "Scenario `history-scan-10k` scan-to-visible ratio 833.33 (10000/12 rows) exceeds budget 5.00.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "budget-amplification"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "faults-fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "metrics/faults.json",
+          "line": 1,
+          "message": "Scenario `fault-failures` is missing required contention fault `partial_batch`.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "missing-fault-scenario"
+        },
+        {
+          "file": "metrics/faults.json",
+          "line": 1,
+          "message": "Scenario `fault-failures` is missing required contention fault `stale_index_read`.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "missing-fault-scenario"
+        },
+        {
+          "file": "metrics/faults.json",
+          "line": 1,
+          "message": "Scenario `fault-failures` lost 1 update(s).",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "lost-updates"
+        },
+        {
+          "file": "metrics/faults.json",
+          "line": 1,
+          "message": "Scenario `fault-failures` produced 2 duplicate side effect(s).",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "duplicate-effects"
+        },
+        {
+          "file": "metrics/faults.json",
+          "line": 1,
+          "message": "Scenario `fault-failures` recorded 1 fault event(s) with unbounded retries.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unbounded-fault-retry"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "faults-pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "sanitization-reject": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "metrics/raw.json",
+          "line": 1,
+          "message": "Cannot verify dynamodb-access-budgets: DynamoDB metrics input `metrics/raw.json` contains unsanitized field `item` at `$.scenarios[0].events[0].item`; omit raw items and tenant keys.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "sanitization-or-parse"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

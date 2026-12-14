@@ -16,6 +16,7 @@ pub use super::dependency_license_policy::RULE_ID as DEPENDENCY_LICENSE_POLICY;
 pub use super::doc_consistency::RULE_ID as DOC_CONSISTENCY;
 pub use super::docker_build_secrets::RULE_ID as DOCKER_BUILD_SECRETS;
 pub use super::duplication::RULE_ID as DUPLICATION;
+pub use super::dynamodb_access_budgets::RULE_ID as DYNAMODB_ACCESS_BUDGETS;
 pub use super::dynamodb_access_safety::RULE_ID as DYNAMODB_ACCESS_SAFETY;
 pub use super::file_extension_policy::RULE_ID as FILE_EXTENSION_POLICY;
 pub use super::finite_set_consistency::RULE_ID as FINITE_SET_CONSISTENCY;

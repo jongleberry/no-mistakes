@@ -12,7 +12,9 @@ pub(super) fn run(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    if !enabled || !config.rule_configured(rules::DYNAMODB_ACCESS_SAFETY) {
+    let run_safety = enabled && config.rule_configured(rules::DYNAMODB_ACCESS_SAFETY);
+    let run_budgets = enabled && config.rule_configured(rules::DYNAMODB_ACCESS_BUDGETS);
+    if !run_safety && !run_budgets {
         return super::terraform::run(
             root,
             config,
@@ -23,20 +25,42 @@ pub(super) fn run(
             defer_suppression,
         );
     }
-    let mut output =
-        no_mistakes::perf_trace::filesystem_rule(rules::DYNAMODB_ACCESS_SAFETY, || {
-            rules::dynamodb_access_safety::diagnostics_prepared(
-                root,
-                config,
-                files,
-                facts,
-                &prepared.sources,
-                prepared.session,
-                defer_suppression,
-            )
-        })?;
+    let mut output = AnalysisDiagnostics::default();
+    if run_safety {
+        output.append(no_mistakes::perf_trace::filesystem_rule(
+            rules::DYNAMODB_ACCESS_SAFETY,
+            || {
+                rules::dynamodb_access_safety::diagnostics_prepared(
+                    root,
+                    config,
+                    files,
+                    facts,
+                    &prepared.sources,
+                    prepared.session,
+                    defer_suppression,
+                )
+            },
+        )?);
+    }
+    if run_budgets {
+        output.append(no_mistakes::perf_trace::filesystem_rule(
+            rules::DYNAMODB_ACCESS_BUDGETS,
+            || {
+                rules::dynamodb_access_budgets::diagnostics_prepared(
+                    root,
+                    config,
+                    files,
+                    &prepared.sources,
+                    prepared.session,
+                    defer_suppression,
+                )
+            },
+        )?);
+    }
     let mut remaining = config.clone();
-    super::handled::mark(&mut remaining, |id| id == rules::DYNAMODB_ACCESS_SAFETY);
+    super::handled::mark(&mut remaining, |id| {
+        id == rules::DYNAMODB_ACCESS_SAFETY || id == rules::DYNAMODB_ACCESS_BUDGETS
+    });
     output.append(super::terraform::run(
         root,
         &remaining,

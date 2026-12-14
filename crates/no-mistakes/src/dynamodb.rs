@@ -1,7 +1,9 @@
 use anyhow::Result;
 use clap::{Args, Subcommand};
 use no_mistakes::cli::Format;
-use no_mistakes::dynamodb_api::{analyze, DynamodbAnalyzeOptions};
+use no_mistakes::dynamodb_api::{
+    analyze, budgets, DynamodbAnalyzeOptions, DynamodbBudgetsApiOptions,
+};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -39,6 +41,15 @@ enum DynamodbCommand {
         /// Additional local wrapper names to treat as DynamoDB entrypoints.
         #[arg(long = "custom-wrapper")]
         custom_wrappers: Vec<String>,
+    },
+    /// Check sanitized DynamoDB runtime/synthetic metrics against cost and contention budgets.
+    Budgets {
+        /// Sanitized JSON or YAML metrics file path(s).
+        #[arg(long = "metrics")]
+        metrics_paths: Vec<PathBuf>,
+        /// Optional YAML/JSON budget policy configuration file.
+        #[arg(long = "budget-config")]
+        budget_config: Option<PathBuf>,
     },
 }
 
@@ -81,6 +92,56 @@ pub(crate) fn run(args: DynamodbArgs) -> Result<ExitCode> {
                 }
             }
             Ok(ExitCode::SUCCESS)
+        }
+        DynamodbCommand::Budgets {
+            metrics_paths,
+            budget_config,
+        } => {
+            let report = budgets(&DynamodbBudgetsApiOptions {
+                root: Some(args.root),
+                metrics_paths,
+                budget_config,
+                ..Default::default()
+            })?;
+            render_budgets_report(&report, format);
+            Ok(if report.violations.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
+        }
+    }
+}
+
+fn render_budgets_report(
+    report: &no_mistakes_dynamodb_engine::budgets::model::DynamodbBudgetsReport,
+    format: Format,
+) {
+    match format {
+        Format::Json => {
+            if let Ok(text) = serde_json::to_string_pretty(report) {
+                println!("{text}");
+            }
+        }
+        Format::Yml => {
+            if let Ok(text) = serde_yaml::to_string(report) {
+                println!("{text}");
+            }
+        }
+        Format::Paths => {
+            for s in &report.scenarios {
+                println!("{}", s.file);
+            }
+        }
+        Format::Human | Format::Md => {
+            println!(
+                "DynamoDB budgets: {} scenario(s), {} violation(s)",
+                report.scenarios.len(),
+                report.violations.len()
+            );
+            for v in &report.violations {
+                println!("  [{}] {}: {}", v.scenario, v.target, v.message);
+            }
         }
     }
 }

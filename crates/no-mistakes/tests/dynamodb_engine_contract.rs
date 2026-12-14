@@ -103,3 +103,71 @@ fn dynamodb_analyze_cli_projects_facts_from_saved_fixtures() {
             .is_some_and(|m| m.contains("Custom DynamoDB notice"))
     }));
 }
+
+#[test]
+fn dynamodb_budgets_cli_evaluates_sanitized_metrics_and_rejects_raw_items() {
+    let faults_pass = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-budgets/fixture/faults-pass");
+    let ok = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "dynamodb",
+            "budgets",
+            "--root",
+            faults_pass.to_str().unwrap(),
+            "--metrics",
+            "metrics/faults.json",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
+    let json: serde_json::Value = serde_json::from_slice(&ok.stdout).unwrap();
+    assert_eq!(json["violations"], serde_json::json!([]));
+
+    let faults_fail = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-budgets/fixture/faults-fail");
+    for fmt in ["human", "yml", "paths"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "--lock-timeout",
+                "0",
+                "dynamodb",
+                "budgets",
+                "--root",
+                faults_fail.to_str().unwrap(),
+                "--metrics",
+                "metrics/faults.json",
+                "--format",
+                fmt,
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(1), "{fmt}");
+    }
+
+    let raw_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-budgets/fixture/sanitization-reject");
+    let bad = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "dynamodb",
+            "budgets",
+            "--root",
+            raw_root.to_str().unwrap(),
+            "--metrics",
+            "metrics/raw.json",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(bad.status.code(), Some(2));
+}

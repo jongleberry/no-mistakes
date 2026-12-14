@@ -1,0 +1,176 @@
+use no_mistakes_dynamodb_engine::budgets::evaluate_metrics_report;
+use no_mistakes_dynamodb_engine::budgets::model::{
+    DynamoCapacityTotal, DynamoFaultKind, DynamoMetricSource, DynamodbAccessBudgetsOptions,
+};
+use no_mistakes_dynamodb_engine::budgets::sanitize::parse_sanitized_metrics;
+use std::path::PathBuf;
+
+fn fixture_file(sub: &str, file: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-budgets/fixture")
+        .join(sub)
+        .join(file)
+}
+
+#[test]
+fn history_scan_amplification_and_sort_key_range_behave_as_expected() {
+    let path = fixture_file("cost-amplification", "metrics/cost.json");
+    let raw = std::fs::read_to_string(&path).unwrap();
+    let input = parse_sanitized_metrics(&path, &raw).unwrap();
+    let opts: DynamodbAccessBudgetsOptions = serde_yaml::from_str(
+        "defaultBudget:\n  maxRequests: 5\n  maxPages: 5\n  maxEvaluatedItems: 500\n  maxScanToVisibleRatio: 5.0\n  maxReadCapacityUnits: 100.0\n",
+    )
+    .unwrap();
+
+    let report = evaluate_metrics_report(&[("metrics/cost.json".into(), input)], &opts).unwrap();
+    assert_eq!(report.scenarios.len(), 4);
+
+    let sort_key = report
+        .scenarios
+        .iter()
+        .find(|s| s.scenario == "history-sortkey-range")
+        .unwrap();
+    assert_eq!(sort_key.source, DynamoMetricSource::Measured);
+    assert_eq!(sort_key.cardinality, Some(10000));
+    assert!(!report
+        .violations
+        .iter()
+        .any(|v| v.scenario == "history-sortkey-range"));
+
+    for bad in [
+        "history-scan-10k",
+        "history-scan-100k",
+        "app-level-filter-same-count",
+    ] {
+        assert!(
+            report
+                .violations
+                .iter()
+                .any(|v| v.scenario == bad && v.target == "budget-amplification"),
+            "missing amplification violation for {bad}: {report:#?}"
+        );
+    }
+
+    let app_filter = report
+        .scenarios
+        .iter()
+        .find(|s| s.scenario == "app-level-filter-same-count")
+        .unwrap();
+    assert_eq!(app_filter.returned_items, app_filter.evaluated_items);
+    assert_eq!(app_filter.visible_rows, 12);
+}
+
+#[test]
+fn empty_and_omitted_capacity_stay_unknown_and_source_is_preserved() {
+    let path = fixture_file("capacity-and-source", "metrics/unknown-capacity.json");
+    let raw = std::fs::read_to_string(&path).unwrap();
+    let input = parse_sanitized_metrics(&path, &raw).unwrap();
+    let opts: DynamodbAccessBudgetsOptions =
+        serde_yaml::from_str("defaultBudget:\n  requireCapacityKnown: true\n").unwrap();
+
+    let report =
+        evaluate_metrics_report(&[("metrics/unknown-capacity.json".into(), input)], &opts).unwrap();
+    let empty = report
+        .scenarios
+        .iter()
+        .find(|s| s.scenario == "empty-events")
+        .unwrap();
+    assert_eq!(empty.source, DynamoMetricSource::Simulated);
+    assert_eq!(empty.read_capacity_units, DynamoCapacityTotal::Unknown);
+    assert_eq!(empty.write_capacity_units, DynamoCapacityTotal::Unknown);
+
+    let omitted = report
+        .scenarios
+        .iter()
+        .find(|s| s.scenario == "omitted-capacity")
+        .unwrap();
+    assert_eq!(omitted.source, DynamoMetricSource::Measured);
+    assert_eq!(omitted.read_capacity_units, DynamoCapacityTotal::Unknown);
+    assert!(report
+        .violations
+        .iter()
+        .any(|v| v.scenario == "omitted-capacity" && v.target == "unknown-capacity"));
+}
+
+#[test]
+fn sanitization_rejects_raw_items_and_tenant_keys() {
+    let path = fixture_file("sanitization-reject", "metrics/raw.json");
+    let raw = std::fs::read_to_string(&path).unwrap();
+    let err = parse_sanitized_metrics(&path, &raw).unwrap_err();
+    let msg = format!("{err:#}");
+    assert!(msg.contains("unsanitized field"), "{msg}");
+}
+
+#[test]
+fn injected_fault_and_contention_scenarios_verify_invariants() {
+    let pass_path = fixture_file("faults-pass", "metrics/faults.json");
+    let pass_raw = std::fs::read_to_string(&pass_path).unwrap();
+    let pass_input = parse_sanitized_metrics(&pass_path, &pass_raw).unwrap();
+    let opts: DynamodbAccessBudgetsOptions = serde_yaml::from_str(
+        "defaultBudget:\n  maxRetries: 10\n  requiredFaults:\n    - transaction_conflict\n    - throttling\n    - partial_batch\n    - stale_index_read\n    - duplicate_delivery\n",
+    )
+    .unwrap();
+    let pass_report =
+        evaluate_metrics_report(&[("faults.json".into(), pass_input)], &opts).unwrap();
+    assert!(pass_report.violations.is_empty(), "{pass_report:#?}");
+    assert_eq!(
+        pass_report.scenarios[0].observed_faults,
+        vec![
+            DynamoFaultKind::TransactionConflict,
+            DynamoFaultKind::Throttling,
+            DynamoFaultKind::PartialBatch,
+            DynamoFaultKind::StaleIndexRead,
+            DynamoFaultKind::DuplicateDelivery,
+        ]
+    );
+
+    let fail_path = fixture_file("faults-fail", "metrics/faults.json");
+    let fail_raw = std::fs::read_to_string(&fail_path).unwrap();
+    let fail_input = parse_sanitized_metrics(&fail_path, &fail_raw).unwrap();
+    let fail_report =
+        evaluate_metrics_report(&[("faults.json".into(), fail_input)], &opts).unwrap();
+    for target in [
+        "lost-updates",
+        "unbounded-fault-retry",
+        "duplicate-effects",
+        "missing-fault-scenario",
+    ] {
+        assert!(
+            fail_report.violations.iter().any(|v| v.target == target),
+            "missing violation `{target}` in {fail_report:#?}"
+        );
+    }
+}
+
+#[test]
+fn yaml_metrics_and_invalid_budget_thresholds_are_handled() {
+    let yaml_path = PathBuf::from("synthetic.yml");
+    let parsed = parse_sanitized_metrics(
+        &yaml_path,
+        "scenarios:\n  - scenario: zero-visible\n    source: simulated\n    events:\n      - operation: scan\n        requests: 1\n        scannedCount: 50\n        visibleRows: 0\n        writeCapacityUnits: 2.0\n",
+    )
+    .unwrap();
+    let opts: DynamodbAccessBudgetsOptions = serde_yaml::from_str(
+        "defaultBudget:\n  maxScanToVisibleRatio: 2.0\n  maxWriteCapacityUnits: 1.0\n",
+    )
+    .unwrap();
+    let rep = evaluate_metrics_report(&[("synthetic.yml".into(), parsed)], &opts).unwrap();
+    assert!(rep
+        .violations
+        .iter()
+        .any(|v| v.target == "budget-amplification"));
+    assert!(rep
+        .violations
+        .iter()
+        .any(|v| v.target == "budget-write-capacity"));
+
+    let bad_ratio: DynamodbAccessBudgetsOptions =
+        serde_yaml::from_str("defaultBudget:\n  maxScanToVisibleRatio: 0.0\n").unwrap();
+    assert!(bad_ratio.validate().is_err());
+    let bad_rcu: DynamodbAccessBudgetsOptions =
+        serde_yaml::from_str("defaultBudget:\n  maxReadCapacityUnits: -1.0\n").unwrap();
+    assert!(bad_rcu.validate().is_err());
+    let bad_wcu: DynamodbAccessBudgetsOptions =
+        serde_yaml::from_str("defaultBudget:\n  maxWriteCapacityUnits: -1.0\n").unwrap();
+    assert!(bad_wcu.validate().is_err());
+}

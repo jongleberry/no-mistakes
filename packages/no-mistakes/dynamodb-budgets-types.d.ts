@@ -1,0 +1,103 @@
+export type DynamoMetricSource = "simulated" | "measured";
+
+export type DynamoCapacityTotal = { status: "known"; value: number } | { status: "unknown" };
+
+export type DynamoFaultKind =
+  | "transaction_conflict"
+  | "throttling"
+  | "partial_batch"
+  | "stale_index_read"
+  | "duplicate_delivery";
+
+export interface DynamoMetricEvent {
+  operation?: string;
+  requests?: number;
+  pages?: number;
+  retries?: number;
+  scannedCount?: number;
+  count?: number;
+  visibleRows?: number;
+  readCapacityUnits?: number;
+  writeCapacityUnits?: number;
+  fault?: DynamoFaultKind;
+  retryBounded?: boolean;
+  lostUpdates?: number;
+  duplicateEffects?: number;
+}
+
+export interface DynamoMetricsScenarioInput {
+  scenario: string;
+  source: DynamoMetricSource;
+  cardinality?: number;
+  events?: DynamoMetricEvent[];
+}
+
+export interface DynamoMetricsInput {
+  scenarios?: DynamoMetricsScenarioInput[];
+}
+
+export interface DynamoScenarioBudget {
+  scenario?: string;
+  maxRequests?: number;
+  maxPages?: number;
+  maxRetries?: number;
+  maxEvaluatedItems?: number;
+  maxScanToVisibleRatio?: number;
+  maxReadCapacityUnits?: number;
+  maxWriteCapacityUnits?: number;
+  requireCapacityKnown?: boolean;
+  requiredFaults?: DynamoFaultKind[];
+  allowUnboundedFaultRetries?: boolean;
+  allowLostUpdates?: boolean;
+  allowDuplicateEffects?: boolean;
+}
+
+export interface DynamodbAccessBudgetsOptions {
+  metricsPaths?: string[];
+  metrics?: DynamoMetricsInput;
+  budgets?: DynamoScenarioBudget[];
+  defaultBudget?: DynamoScenarioBudget;
+  include?: string[];
+  exclude?: string[];
+}
+
+export interface DynamoScenarioSummary {
+  file: string;
+  scenario: string;
+  source: DynamoMetricSource;
+  cardinality?: number;
+  requests: number;
+  pages: number;
+  retries: number;
+  evaluatedItems: number;
+  returnedItems: number;
+  visibleRows: number;
+  scanToVisibleRatio?: number;
+  readCapacityUnits: DynamoCapacityTotal;
+  writeCapacityUnits: DynamoCapacityTotal;
+  observedFaults: DynamoFaultKind[];
+  unboundedRetryFaults: number;
+  lostUpdates: number;
+  duplicateEffects: number;
+}
+
+export interface DynamoBudgetViolation {
+  file: string;
+  scenario: string;
+  target: string;
+  message: string;
+}
+
+export interface DynamodbBudgetsOptions {
+  root?: string;
+  metricsPaths?: string[];
+  metrics?: DynamoMetricsInput;
+  budgetConfig?: string;
+  budgets?: DynamoScenarioBudget[];
+  defaultBudget?: DynamoScenarioBudget;
+}
+
+export interface DynamodbBudgetsReport {
+  scenarios: DynamoScenarioSummary[];
+  violations: DynamoBudgetViolation[];
+}

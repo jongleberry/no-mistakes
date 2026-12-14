@@ -38,6 +38,7 @@ pub(in super::super) const FILESYSTEM_RULE_IDS: &[&str] = &[
     rules::COVERAGE_PATCH,
     rules::CRAP,
     rules::DUPLICATION,
+    rules::DYNAMODB_ACCESS_BUDGETS,
     rules::DYNAMODB_ACCESS_SAFETY,
     rules::CONFIG_PATH_REFERENCES,
     rules::CONTAINER_IMAGE_POLICY,

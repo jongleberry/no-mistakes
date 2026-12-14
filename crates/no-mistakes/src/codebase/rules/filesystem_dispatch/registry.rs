@@ -39,6 +39,7 @@ macro_rules! filesystem_rules {
             GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS => github_actions_test_timeout_literals::check_with_files => "",
             VERSION_PIN_CONSISTENCY => version_pin_consistency::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/version-pin-options.yml")),
             DUPLICATION => duplication::check_with_files => "",
+            DYNAMODB_ACCESS_BUDGETS => dynamodb_access_budgets::check_with_files => "",
             DYNAMODB_ACCESS_SAFETY => dynamodb_access_safety::check_with_files => "",
             $crate::codebase::rules::test_no_duplicate_bodies::RULE_ID => $crate::codebase::rules::test_no_duplicate_bodies::check_with_files => "",
             COMPLEXITY => complexity::check_with_files => "",

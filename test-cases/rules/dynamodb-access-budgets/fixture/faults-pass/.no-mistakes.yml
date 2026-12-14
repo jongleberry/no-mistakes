@@ -1,0 +1,14 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metricsPaths:
+        - metrics/faults.json
+      defaultBudget:
+        maxRetries: 10
+        requiredFaults:
+          - transaction_conflict
+          - throttling
+          - partial_batch
+          - stale_index_read
+          - duplicate_delivery

@@ -1372,3 +1372,10 @@ inline `options.schema`), scoped `options.allowScans`, `options.tenantKey`,
 `options.ttl`, `options.warnings` (`advise`, `report`, or `ignore`), and
 `options.customWrappers`.
 
+### DynamoDB access budgets
+
+Enable [`dynamodb-access-budgets`](../../rules/dynamodb-access-budgets.md) with
+`scope: repository` or `projects:` and point `options.metricsPaths` at sanitized
+JSON/YAML metrics files alongside `options.budgets` or `options.defaultBudget`.
+
+

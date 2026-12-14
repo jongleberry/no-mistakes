@@ -1,0 +1,23 @@
+{
+  "scenarios": [
+    {
+      "scenario": "empty-events",
+      "source": "simulated",
+      "events": []
+    },
+    {
+      "scenario": "omitted-capacity",
+      "source": "measured",
+      "events": [
+        {
+          "operation": "query",
+          "requests": 1,
+          "pages": 1,
+          "scannedCount": 10,
+          "count": 10,
+          "visibleRows": 10
+        }
+      ]
+    }
+  ]
+}

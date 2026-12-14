@@ -1,0 +1,37 @@
+{
+  "scenarios": [
+    {
+      "scenario": "fault-failures",
+      "source": "simulated",
+      "events": [
+        {
+          "operation": "transactWriteItems",
+          "requests": 2,
+          "retries": 1,
+          "fault": "transaction_conflict",
+          "retryBounded": true,
+          "lostUpdates": 1,
+          "duplicateEffects": 0
+        },
+        {
+          "operation": "batchWriteItem",
+          "requests": 4,
+          "retries": 3,
+          "fault": "throttling",
+          "retryBounded": false,
+          "lostUpdates": 0,
+          "duplicateEffects": 0
+        },
+        {
+          "operation": "putItem",
+          "requests": 2,
+          "retries": 1,
+          "fault": "duplicate_delivery",
+          "retryBounded": true,
+          "lostUpdates": 0,
+          "duplicateEffects": 2
+        }
+      ]
+    }
+  ]
+}

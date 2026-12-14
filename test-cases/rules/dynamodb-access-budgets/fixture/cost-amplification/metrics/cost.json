@@ -1,0 +1,72 @@
+{
+  "scenarios": [
+    {
+      "scenario": "history-scan-10k",
+      "source": "simulated",
+      "cardinality": 10000,
+      "events": [
+        {
+          "operation": "scan",
+          "requests": 10,
+          "pages": 10,
+          "retries": 0,
+          "scannedCount": 10000,
+          "count": 12,
+          "visibleRows": 12,
+          "readCapacityUnits": 1280.0
+        }
+      ]
+    },
+    {
+      "scenario": "history-scan-100k",
+      "source": "simulated",
+      "cardinality": 100000,
+      "events": [
+        {
+          "operation": "scan",
+          "requests": 100,
+          "pages": 100,
+          "retries": 0,
+          "scannedCount": 100000,
+          "count": 12,
+          "visibleRows": 12,
+          "readCapacityUnits": 12800.0
+        }
+      ]
+    },
+    {
+      "scenario": "history-sortkey-range",
+      "source": "measured",
+      "cardinality": 10000,
+      "events": [
+        {
+          "operation": "query",
+          "requests": 1,
+          "pages": 1,
+          "retries": 0,
+          "scannedCount": 12,
+          "count": 12,
+          "visibleRows": 12,
+          "readCapacityUnits": 3.0
+        }
+      ]
+    },
+    {
+      "scenario": "app-level-filter-same-count",
+      "source": "measured",
+      "cardinality": 5000,
+      "events": [
+        {
+          "operation": "query",
+          "requests": 5,
+          "pages": 5,
+          "retries": 0,
+          "scannedCount": 5000,
+          "count": 5000,
+          "visibleRows": 12,
+          "readCapacityUnits": 640.0
+        }
+      ]
+    }
+  ]
+}

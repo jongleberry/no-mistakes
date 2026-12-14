@@ -1,0 +1,16 @@
+{
+  "scenarios": [
+    {
+      "scenario": "unsanitized-payload",
+      "source": "measured",
+      "events": [
+        {
+          "operation": "getItem",
+          "requests": 1,
+          "item": { "pk": "USER#1" },
+          "tenantId": "TENANT#99"
+        }
+      ]
+    }
+  ]
+}

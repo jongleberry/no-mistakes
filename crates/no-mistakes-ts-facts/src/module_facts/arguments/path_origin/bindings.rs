@@ -91,21 +91,21 @@ impl<'a> Projector<'a, '_> {
         call: &CallExpression<'a>,
         depth: usize,
     ) -> Option<PathOrigin> {
-        if let Some((expression, has_parameters)) = self.getter_expression(call) {
-            let mut origin = self.origin(expression, depth + 1);
-            origin.remap_factory(expression.span(), call.span.start);
+        if let Some((expression, has_parameters, span)) = self.getter_expression(call) {
+            let mut origin = self.factory_return(expression, depth + 1);
+            origin.remap_factory(span, call.span.start);
             return super::patterns::accept_parameterized(has_parameters, origin);
         }
         self.owned_helper_origin(call, depth)
     }
 
-    /// The returned expression and whether the callee declares parameters.
+    /// The returned expression with the parameter flag and lexical extent of its helper.
     pub(super) fn getter_expression(
         &mut self,
         call: &CallExpression<'a>,
-    ) -> Option<(&'a Expression<'a>, bool)> {
+    ) -> Option<(&'a Expression<'a>, bool, oxc_span::Span)> {
         let (kind, symbol) = self.getter_kind(call)?;
-        match kind {
+        let (expression, parameters) = match kind {
             AstKind::Function(function) if !function.generator => {
                 let body = function.body.as_ref()?;
                 Some((
@@ -117,7 +117,8 @@ impl<'a> Projector<'a, '_> {
                 function_value(declaration.init.as_ref()?)
             }
             _ => None,
-        }
+        }?;
+        Some((expression, parameters, kind.span()))
     }
     pub(super) fn getter_kind(
         &mut self,

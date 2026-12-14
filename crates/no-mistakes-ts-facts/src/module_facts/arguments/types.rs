@@ -42,8 +42,8 @@ pub struct PathOrigin {
     pub require_scalar: bool,
     pub relative: bool,
     pub nullish: bool,
-    /// File-local allocation site of an owned temporary directory.
-    pub temp_offset: Option<u32>,
+    /// File-local allocation followed by enclosing factory calls, innermost first.
+    pub temp_sites: Vec<u32>,
     pub anchor: PathAnchor,
     /// Literal segments in source order, anchor excluded.
     pub segments: Vec<String>,

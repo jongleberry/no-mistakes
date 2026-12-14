@@ -63,8 +63,9 @@ impl<'a> Projector<'a, '_> {
                 if key == "path" && self.disposable_factory(call, false) {
                     return Some(super::composite::disposable_origin(call));
                 }
-                let (returned, parameterized) = self.getter_expression(call)?;
-                let origin = self.member_origin(returned, key, depth + 1)?;
+                let (returned, parameterized, span) = self.getter_expression(call)?;
+                let mut origin = self.member_origin(returned, key, depth + 1)?;
+                origin.remap_factory(span, call.span.start);
                 accept_parameterized(parameterized, origin)
             }
             Expression::AwaitExpression(awaited) => self

@@ -66,7 +66,10 @@ bounded:
 A temporary directory can still lead back to the checkout. For example,
 after `symlinkSync(process.cwd(), join(root, "checkout"), "dir")`, a recursive
 `fast-glob` scan of `root` can enumerate the repository. The rule tracks
-Node symlink writes to the same temporary allocation. A separate clean
+Node symlink writes to the same temporary allocation. Separate calls to
+a helper that creates a directory each time have distinct roots. A helper
+that returns a captured directory keeps its existing links, and links made
+inside a factory remain visible to the caller. A separate clean
 directory and a recursive wildcard scan with `followSymbolicLinks: false`
 stay eligible. A fixed prefix such as `checkout/*.json` opens the link
 directly. A Node lookup of `checkout` alone returns the entry without

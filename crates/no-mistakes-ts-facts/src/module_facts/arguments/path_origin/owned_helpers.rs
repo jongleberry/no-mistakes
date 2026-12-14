@@ -29,22 +29,39 @@ impl<'a> Projector<'a, '_> {
             _ => return None,
         };
         let mut origins = Vec::new();
-        if self.owned_statements(&body.statements, depth + 1, call.span.start, &mut origins)? {
+        if self.owned_statements(&body.statements, depth + 1, &mut origins)? {
             return None;
         }
-        Some(PathOrigin::alternatives(origins))
+        let mut result = PathOrigin::alternatives(origins);
+        result.remap_factory(body.span, call.span.start);
+        Some(result)
+    }
+
+    pub(super) fn factory_return(&mut self, expr: &Expression<'a>, depth: usize) -> PathOrigin {
+        let Expression::ConditionalExpression(choice) = expr.get_inner_expression() else {
+            return self.origin(expr, depth);
+        };
+        if depth >= 16 || !self.take() {
+            return PathOrigin::unknown();
+        }
+        let left = self.factory_return(&choice.consequent, depth + 1);
+        let right = self.factory_return(&choice.alternate, depth + 1);
+        if owned(&left) && owned(&right) {
+            PathOrigin::alternatives(vec![left, right])
+        } else {
+            PathOrigin::unknown()
+        }
     }
 
     fn owned_statements(
         &mut self,
         statements: &[Statement<'a>],
         depth: usize,
-        invocation: u32,
         origins: &mut Vec<PathOrigin>,
     ) -> Option<bool> {
         let mut falls_through = true;
         for statement in statements {
-            falls_through &= self.owned_statement(statement, depth + 1, invocation, origins)?;
+            falls_through &= self.owned_statement(statement, depth + 1, origins)?;
         }
         Some(falls_through)
     }
@@ -53,7 +70,6 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         statement: &Statement<'a>,
         depth: usize,
-        invocation: u32,
         origins: &mut Vec<PathOrigin>,
     ) -> Option<bool> {
         if depth >= 16 || !self.take() {
@@ -61,34 +77,31 @@ impl<'a> Projector<'a, '_> {
         }
         match statement {
             Statement::ReturnStatement(returned) => {
-                let mut origin = self.origin(returned.argument.as_ref()?, depth + 1);
-                if !(origin.anchor == PathAnchor::Temp
-                    && origin.root_tails.is_empty()
-                    && !origin.dynamic
-                    && !origin.segments.iter().any(|part| part == ".."))
-                {
+                let origin = self.factory_return(returned.argument.as_ref()?, depth + 1);
+                if !origin.atoms().iter().all(|origin| {
+                    origin.anchor == PathAnchor::Temp
+                        && origin.root_tails.is_empty()
+                        && !origin.dynamic
+                        && !origin.segments.iter().any(|part| part == "..")
+                }) {
                     return None;
                 }
-                origin.remap_factory(returned.span, invocation);
                 origins.push(origin);
                 Some(false)
             }
             Statement::BlockStatement(block) => {
-                self.owned_statements(&block.body, depth + 1, invocation, origins)
+                self.owned_statements(&block.body, depth + 1, origins)
             }
             Statement::IfStatement(branch) => {
-                let consequent =
-                    self.owned_statement(&branch.consequent, depth + 1, invocation, origins)?;
+                let consequent = self.owned_statement(&branch.consequent, depth + 1, origins)?;
                 let alternate = match &branch.alternate {
-                    Some(alternate) => {
-                        self.owned_statement(alternate, depth + 1, invocation, origins)?
-                    }
+                    Some(alternate) => self.owned_statement(alternate, depth + 1, origins)?,
                     None => true,
                 };
                 Some(consequent || alternate)
             }
             Statement::ForOfStatement(looped) => {
-                self.owned_statement(&looped.body, depth + 1, invocation, origins)?;
+                self.owned_statement(&looped.body, depth + 1, origins)?;
                 Some(true)
             }
             Statement::VariableDeclaration(_) | Statement::ExpressionStatement(_) => Some(true),
@@ -98,14 +111,18 @@ impl<'a> Projector<'a, '_> {
 }
 
 impl PathOrigin {
-    pub(super) fn remap_factory(&mut self, span: oxc_span::Span, invocation: u32) {
-        // Only factories inside the returned expression allocate on each call.
-        // Captured directories keep the allocation that the link write used.
+    pub(in super::super) fn remap_factory(&mut self, span: oxc_span::Span, invocation: u32) {
+        // Captures retain their identity. Keep inner sites for links written
+        // inside the helper before its result reaches this call.
         if self
-            .temp_offset
-            .is_some_and(|id| span.start <= id && id < span.end)
+            .temp_sites
+            .last()
+            .is_some_and(|&id| span.start <= id && id < span.end)
         {
-            self.temp_offset = Some(invocation);
+            self.temp_sites.push(invocation);
+        }
+        for alternative in &mut self.alternatives {
+            alternative.remap_factory(span, invocation);
         }
     }
 }

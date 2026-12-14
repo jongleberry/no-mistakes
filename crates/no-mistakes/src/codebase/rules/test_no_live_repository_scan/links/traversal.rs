@@ -77,7 +77,7 @@ impl<'a> Traversal<'a> {
     ) -> bool {
         let mut prefix = Vec::new();
         if scan.anchor == PathAnchor::Temp {
-            if scan.temp_offset != root.temp_offset {
+            if scan.temp_sites != root.temp_sites {
                 return false;
             }
         } else {

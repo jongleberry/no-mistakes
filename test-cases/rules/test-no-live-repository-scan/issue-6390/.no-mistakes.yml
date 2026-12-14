@@ -7,6 +7,7 @@ rules:
         - file: aliases.test.ts
         - file: common.test.cjs
         - file: bounds.test.ts
+        - file: factories.test.ts
       runtimeAssets:
         - root: assets
           reason: shipped data

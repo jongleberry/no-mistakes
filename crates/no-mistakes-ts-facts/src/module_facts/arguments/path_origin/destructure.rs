@@ -86,14 +86,16 @@ impl<'a> Projector<'a, '_> {
         key: &str,
         depth: usize,
     ) -> Supplied<'a> {
-        let Some((returned, parameterized)) = self.getter_expression(call) else {
+        let Some((returned, parameterized, span)) = self.getter_expression(call) else {
             return Supplied::Unknown;
         };
-        match self.supplied(returned, key, depth + 1) {
-            Supplied::Present(value) => proven_member(parameterized, self.origin(value, depth + 1)),
-            Supplied::Proven(origin) => proven_member(parameterized, *origin),
-            other => other,
-        }
+        let mut origin = match self.supplied(returned, key, depth + 1) {
+            Supplied::Present(value) => self.origin(value, depth + 1),
+            Supplied::Proven(origin) => *origin,
+            other => return other,
+        };
+        origin.remap_factory(span, call.span.start);
+        proven_member(parameterized, origin)
     }
 }
 

@@ -6,8 +6,10 @@ use crate::codebase::ts_source::module_facts::arguments::PathOrigin;
 use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
 
+type Destinations = FxHashMap<Vec<u32>, Vec<Vec<String>>>;
+
 #[derive(Default)]
-pub(super) struct Links(FxHashMap<PathBuf, FxHashMap<u32, Vec<Vec<String>>>>);
+pub(super) struct Links(FxHashMap<PathBuf, Destinations>);
 
 impl Links {
     pub(super) fn collect(graph: &DepGraph, scope: &Scope, facts: &dyn TsFactLookup) -> Self {
@@ -41,10 +43,12 @@ impl Links {
             };
             for (_, destination) in paths.iter().filter(|(i, _)| *i == 1) {
                 for dest in destination.atoms() {
-                    let Some(id) = dest.temp_offset else { continue };
+                    if dest.temp_sites.is_empty() {
+                        continue;
+                    }
                     if paths.iter().any(|(i, target)| {
                         *i == 0
-                            && target.temp_offset == Some(id)
+                            && target.temp_sites == dest.temp_sites
                             && !target.dynamic
                             && !target.segments.iter().any(|part| part == "..")
                     }) {
@@ -54,7 +58,7 @@ impl Links {
                         .0
                         .entry(site.file.clone())
                         .or_default()
-                        .entry(id)
+                        .entry(dest.temp_sites.clone())
                         .or_default()
                         .push(dest.segments.clone());
                 }
@@ -84,13 +88,16 @@ impl Links {
         };
         let traversal = traversal::Traversal::new(site, ts, pattern);
         root.atoms().iter().any(|atom| {
-            let Some(destinations) = atom.temp_offset.and_then(|id| links.get(&id)) else {
-                return false;
-            };
-            pattern
-                .atoms()
-                .iter()
-                .any(|scan| traversal.reaches(atom, scan, destinations))
+            (1..=atom.temp_sites.len()).any(|end| {
+                links
+                    .get(&atom.temp_sites[..end])
+                    .is_some_and(|destinations| {
+                        pattern
+                            .atoms()
+                            .iter()
+                            .any(|scan| traversal.reaches(atom, scan, destinations))
+                    })
+            })
         })
     }
 }

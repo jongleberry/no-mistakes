@@ -11,7 +11,7 @@ impl PathOrigin {
             relative: false,
             nullish: false,
             anchor: PathAnchor::Unknown,
-            temp_offset: None,
+            temp_sites: Vec::new(),
             segments: Vec::new(),
             dynamic: true,
             known_join_suffix: 0,

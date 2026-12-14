@@ -4,15 +4,17 @@ use super::PathOrigin;
 
 #[derive(Default)]
 pub(in super::super) struct Frame {
-    cwd: Option<(u32, Vec<String>)>,
+    cwd: Option<(Vec<u32>, Vec<String>)>,
 }
 
 impl Frame {
     pub(super) fn new(cwd: Option<&PathOrigin>) -> Self {
         Self {
             cwd: cwd
-                .filter(|path| !path.dynamic && !path.inexact_components)
-                .and_then(|path| Some((path.temp_offset?, path.segments.clone()))),
+                .filter(|path| {
+                    !path.temp_sites.is_empty() && !path.dynamic && !path.inexact_components
+                })
+                .map(|path| (path.temp_sites.clone(), path.segments.clone())),
         }
     }
 
@@ -21,7 +23,7 @@ impl Frame {
             return (length <= scan.segments.len()).then_some(length);
         }
         let (id, parts) = self.cwd.as_ref()?;
-        (scan.temp_offset == Some(*id) && scan.segments.starts_with(parts)).then_some(parts.len())
+        (scan.temp_sites == *id && scan.segments.starts_with(parts)).then_some(parts.len())
     }
 
     fn base<'a>(&self, scan: &'a PathOrigin) -> &'a [String] {

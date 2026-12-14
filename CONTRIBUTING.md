@@ -343,6 +343,11 @@ Changes under `crates/no-mistakes-workflow-topology/` select
 `cargo test --locked -p no-mistakes --test suite_contracts workflow_topology_contract::`,
 which verifies the `ci topology`, `ci impact`, `ci env`, and prepared workflow input seams. The `workflow-topology` step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-workflow-topology`.
 
+Changes under `crates/no-mistakes-rules-tsconfig-gate/` select
+`cargo test --locked -p no-mistakes-rules-tsconfig-gate` plus
+`cargo test --locked -p no-mistakes --test suite_contracts tsconfig_gate_contract::`,
+which verifies the `tsconfig-gate-coverage` CLI finding output, `prepare_project_source_inputs`, and `is_tsconfig_path` adapter seams. The `tsconfig-gate` step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-rules-tsconfig-gate`.
+
 Changes under `crates/no-mistakes-rule-kernel/` (or the saved baseline fixtures
 under `fixtures/metrics/complexity/baseline-*.json`) select
 `cargo test --locked -p no-mistakes-rule-kernel` plus

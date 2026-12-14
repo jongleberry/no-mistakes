@@ -64,7 +64,7 @@ const runTestsGate = (results, extraEnv = {}) =>
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-impacted-checks no-mistakes-workflow-topology no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -80,11 +80,11 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-lockfile/src/lib.rs", withNapi("rust-lockfile")],
     [
       "crates/no-mistakes-rules-actions/src/download_integrity.rs",
-      withNapi("rust-actions-rules", "rust-workflow-topology"),
+      withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
     ],
     [
       "crates/no-mistakes-rules-actions/src/shell_compatibility/bash.rs",
-      withNapi("rust-actions-rules", "rust-workflow-topology"),
+      withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
     ],
     [
       "crates/no-mistakes-invocation/src/invocation.rs",
@@ -96,6 +96,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-lockfile",
         "rust-postgres",
         "rust-queues-rules",
+        "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
         "rust-ts-facts",
@@ -111,6 +112,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-impacted-checks",
         "rust-postgres",
         "rust-queues-rules",
+        "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
         "rust-ts-facts",
@@ -124,13 +126,18 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-impacted-checks",
         "rust-postgres",
         "rust-queues-rules",
+        "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
       ),
     ],
     ["crates/no-mistakes-rules-queues/src/priority_mix.rs", withNapi("rust-queues-rules")],
     ["crates/no-mistakes-impacted-checks/src/generic.rs", withNapi("rust-impacted-checks")],
-    ["crates/no-mistakes-workflow-topology/src/lib.rs", withNapi("rust-workflow-topology")],
+    ["crates/no-mistakes-rules-tsconfig-gate/src/lib.rs", withNapi("rust-tsconfig-gate")],
+    [
+      "crates/no-mistakes-workflow-topology/src/lib.rs",
+      withNapi("rust-tsconfig-gate", "rust-workflow-topology"),
+    ],
     ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
     ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
@@ -147,6 +154,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-lockfile",
         "rust-postgres",
         "rust-queues-rules",
+        "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
         "rust-ts-facts",
@@ -175,6 +183,7 @@ test("workspace inputs, shared fixtures, and unknown paths fail open to every cr
       "rust-lockfile",
       "rust-postgres",
       "rust-queues-rules",
+      "rust-tsconfig-gate",
       "rust-workflow-topology",
       "rust-rule-kernel",
       "rust-ts-facts",
@@ -207,6 +216,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
       "rust-lockfile",
       "rust-postgres",
       "rust-queues-rules",
+      "rust-tsconfig-gate",
       "rust-workflow-topology",
       "rust-rule-kernel",
       "rust-ts-facts",
@@ -214,112 +224,112 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
   );
   check(
     "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-docker-host-ports/fixture/fail/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-action-timeout-pair/fixture/fail-step/.github/workflows/ci.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-cache-key-policy/fixture/broad-hash/.github/workflows/cache.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-cache-setup-policy/fixture/workflows/.github/workflows/steps.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-env-policy/fixture/violations/.github/workflows/ci.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-job-permissions/fixture/fail/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-job-timeouts/fixture/step-sum/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-local-action-checkout/fixture/unit/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/demo/.github/workflows/check.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-no-required-pr-path-filters/fixture/.github/workflows/required.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-pr-diff-range/fixture/report/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-reusable-workflow-permissions/configs/default.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-run-command-policy/fixture/reported/.github/workflows/ci.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-runner-policy/configs/matrix-scalars.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-step-timeouts/fixture/missing/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   check(
     "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/.no-mistakes.yml",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
-  check("test-cases/rules/shell-compatibility/fixture/check.yml", withNapi("rust-actions-rules", "rust-workflow-topology"));
+  check("test-cases/rules/shell-compatibility/fixture/check.yml", withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"));
   check(
     "fixtures/shell-compatibility/bash-region-coverage/declare-global-array.sh",
-    withNapi("rust-actions-rules", "rust-workflow-topology"),
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
   for (const filePath of [
     "fixtures/lockfile/pnpm-parser/basic.yaml",
@@ -340,6 +350,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
         "rust-impacted-checks",
         "rust-postgres",
         "rust-queues-rules",
+        "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
       ),
@@ -353,6 +364,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
         "rust-impacted-checks",
         "rust-postgres",
         "rust-queues-rules",
+        "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
         "rust-ts-facts",
@@ -543,8 +555,8 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0",
       lines(
         true,
-        ["rust-actions-rules", "rust-workflow-topology", "rust-napi"],
-        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions", "no-mistakes-workflow-topology"],
+        ["rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions", "no-mistakes-rules-tsconfig-gate", "no-mistakes-workflow-topology"],
       ),
     ],
     [
@@ -561,8 +573,8 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0M\0crates/no-mistakes/src/lib.rs\0",
       lines(
         true,
-        ["rust-actions-rules", "rust-workflow-topology", "rust-napi"],
-        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions", "no-mistakes-workflow-topology"],
+        ["rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions", "no-mistakes-rules-tsconfig-gate", "no-mistakes-workflow-topology"],
       ),
     ],
     [
@@ -607,7 +619,7 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       .map(({ id }) => id)
       .filter(Boolean)
       .join(","),
-    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules,impacted-checks,workflow-topology",
+    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules,impacted-checks,workflow-topology,tsconfig-gate",
   );
   for (const { job, stepId, output, env } of CRATE_JOBS) {
     assert.equal(

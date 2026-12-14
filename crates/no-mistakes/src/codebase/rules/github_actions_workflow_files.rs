@@ -12,7 +12,6 @@ pub(super) use no_mistakes_rules_actions::job_lines;
 pub(in crate::codebase::rules) mod no_poll_wait_job;
 pub(in crate::codebase::rules) mod policy_runner;
 pub(in crate::codebase::rules) mod pr_diff_range;
-pub(super) mod reusable_reference;
 pub(super) use no_mistakes_rules_actions::run_scripts;
 pub(super) use crate::codebase::workflow_step_lines as step_lines;
 pub(in crate::codebase::rules) mod yaml_images;
@@ -127,8 +126,6 @@ pub(super) fn unreadable_finding(
     }
     findings.pop()
 }
-
-pub(in crate::codebase::rules) use no_mistakes_rules_actions::script_expressions::interpolated_expression_end;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

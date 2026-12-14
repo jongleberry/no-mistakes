@@ -7,7 +7,6 @@ import { dirname, basename, join, normalize, relative } from "node:path";
 const UNCOMPILED_SRC = [
   "executable_file_tests.rs",
   "flow_query_tests/prepared_config.rs",
-  "codebase/rules/tsconfig_gate_coverage/workflow/conditions/inputs/needs_tests.rs",
 ];
 
 const ALL = new Set([0, 1, 2]);

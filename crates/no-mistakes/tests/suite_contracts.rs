@@ -53,5 +53,7 @@ mod shared_facts;
 mod ts_analysis_contract;
 #[path = "ts_facts_contract.rs"]
 mod ts_facts_contract;
+#[path = "tsconfig_gate_contract.rs"]
+mod tsconfig_gate_contract;
 #[path = "workflow_topology_contract.rs"]
 mod workflow_topology_contract;

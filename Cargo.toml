@@ -17,6 +17,7 @@ members = [
     "crates/no-mistakes-rules-queues",
     "crates/no-mistakes-impacted-checks",
     "crates/no-mistakes-workflow-topology",
+    "crates/no-mistakes-rules-tsconfig-gate",
 ]
 resolver = "2"
 
@@ -35,6 +36,7 @@ no-mistakes-rules-actions = { version = "=0.109.138", path = "crates/no-mistakes
 no-mistakes-rules-quality = { version = "=0.109.138", path = "crates/no-mistakes-rules-quality" }
 no-mistakes-rules-queues = { version = "=0.109.138", path = "crates/no-mistakes-rules-queues" }
 no-mistakes-workflow-topology = { version = "=0.109.138", path = "crates/no-mistakes-workflow-topology" }
+no-mistakes-rules-tsconfig-gate = { version = "=0.109.138", path = "crates/no-mistakes-rules-tsconfig-gate" }
 no-mistakes-invocation = { version = "=0.109.138", path = "crates/no-mistakes-invocation" }
 no-mistakes-lockfile = { version = "=0.109.138", path = "crates/no-mistakes-lockfile" }
 no-mistakes-postgres-sql = { version = "=0.109.138", path = "crates/no-mistakes-postgres-sql" }

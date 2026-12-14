@@ -30,6 +30,7 @@ checks:
         - crates/no-mistakes/tests/rule_kernel_contract.rs
         - crates/no-mistakes/tests/ts_analysis_contract.rs
         - crates/no-mistakes/tests/ts_facts_contract.rs
+        - crates/no-mistakes/tests/tsconfig_gate_contract.rs
         - crates/no-mistakes/tests/workflow_topology_contract.rs
       command: [cargo, test, --locked, -p, no-mistakes, --all-features, --lib, --bins, --tests]
       fileArgs: none

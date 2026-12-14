@@ -569,6 +569,7 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
     POSTGRES_REQUIRED: "false",
     QUEUES_RULES_REQUIRED: "false",
     IMPACTED_CHECKS_REQUIRED: "false",
+    TSCONFIG_GATE_REQUIRED: "false",
     WORKFLOW_TOPOLOGY_REQUIRED: "false",
     RULE_KERNEL_REQUIRED: "false",
     TS_FACTS_REQUIRED: "false",

@@ -125,6 +125,7 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
       "rust-rule-kernel=true",
       "rust-queues-rules=true",
       "rust-impacted-checks=true",
+      "rust-tsconfig-gate=true",
       "rust-workflow-topology=true",
       "rust-napi=true",
       "rust-ts-facts=true",

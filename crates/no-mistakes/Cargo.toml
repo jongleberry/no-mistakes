@@ -61,6 +61,7 @@ no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-queues.workspace = true
+no-mistakes-rules-tsconfig-gate.workspace = true
 no-mistakes-workflow-topology.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-impacted-checks.workspace = true

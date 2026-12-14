@@ -4,26 +4,44 @@
 //! reports missing registrations instead of guessing through shell indirection
 //! or expressions, so its results remain deterministic and actionable.
 
-pub(in crate::codebase::rules) mod application;
-mod command_scan;
-mod no_check;
-mod workflow;
+pub(in crate::codebase::rules) use no_mistakes_rules_tsconfig_gate::application;
+use no_mistakes_rules_tsconfig_gate::{command_scan, no_check, workflow};
+pub use no_mistakes_rules_tsconfig_gate::{is_tsconfig_path, ProjectSourceInputs, RULE_ID};
 
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ci_workflows::ParsedWorkflowSet;
-use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::schema::NoMistakesConfig;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::config::v2::schema::{CheckFileArgs, NoMistakesConfig};
 use anyhow::Result;
-use application::{local_typechecked_projects, scan_application, tracked_tsconfigs, Options};
-use no_check::non_enforcing_tsconfigs;
+use application::{
+    local_typechecked_projects_from_commands, scan_application, tracked_tsconfigs, Options,
+};
+use no_check::{non_enforcing_tsconfigs, NoCheckSources};
 use rayon::prelude::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use workflow::{ci_typechecked_projects_with_local_actions, workflow_load_findings};
 
-pub const RULE_ID: &str = "tsconfig-gate-coverage";
-#[doc(hidden)]
-pub type ProjectSourceInputs = BTreeMap<String, BTreeSet<String>>;
+struct StoreNoCheckSources<'a>(&'a SourceStore);
+
+impl no_mistakes_rule_kernel::source_access::RuleSources for StoreNoCheckSources<'_> {
+    fn read_path(&self, path: &Path) -> std::result::Result<std::sync::Arc<str>, std::sync::Arc<std::io::Error>> {
+        self.0.read_path(path)
+    }
+
+    fn read_source_path(&self, path: &Path) -> std::result::Result<std::sync::Arc<str>, std::sync::Arc<std::io::Error>> {
+        self.0.read_source_path(path)
+    }
+}
+
+impl NoCheckSources for StoreNoCheckSources<'_> {
+    fn contains_normalized_path(&self, normalized_path: &Path) -> bool {
+        self.0
+            .inventory()
+            .id_for_normalized_path(normalized_path)
+            .is_some()
+    }
+}
 
 /// Request-owned inputs supplied by the aggregate check runner.
 ///
@@ -53,7 +71,8 @@ pub(crate) fn check_with_prepared(
     prepared: PreparedInputs<'_>,
 ) -> Result<Vec<RuleFinding>> {
     let tracked = tracked_tsconfigs(root, prepared.tracked_paths);
-    let non_enforcing = non_enforcing_tsconfigs(root, &tracked, prepared.sources);
+    let no_check_sources = StoreNoCheckSources(prepared.sources);
+    let non_enforcing = non_enforcing_tsconfigs(root, &tracked, &no_check_sources);
     let local_actions =
         workflow::local_actions::catalog(root, prepared.tracked_paths, prepared.sources);
     let ci_projects = ci_typechecked_projects_with_local_actions(
@@ -64,7 +83,14 @@ pub(crate) fn check_with_prepared(
         prepared.project_source_inputs,
         &local_actions,
     );
-    let local_projects = local_typechecked_projects(config);
+    let local_projects = local_typechecked_projects_from_commands(
+        config
+            .checks
+            .commands
+            .iter()
+            .filter(|entry| entry.always && entry.file_args == CheckFileArgs::None)
+            .map(|entry| entry.command.as_slice()),
+    );
     let config_file = config_file(root, prepared.config_path);
     let workflow_errors = workflow_load_findings(prepared.workflows);
 
@@ -162,17 +188,6 @@ pub fn prepare_project_source_inputs(
             (config, inputs)
         })
         .collect()
-}
-
-fn is_tsconfig_path(path: &str) -> bool {
-    if path.split('/').any(|component| component == "node_modules") {
-        return false;
-    }
-    let name = path.rsplit('/').next().unwrap_or_default();
-    name == "tsconfig.json"
-        || name
-            .strip_prefix("tsconfig.")
-            .is_some_and(|suffix| !suffix.is_empty() && suffix.ends_with(".json"))
 }
 
 mod diagnostics;

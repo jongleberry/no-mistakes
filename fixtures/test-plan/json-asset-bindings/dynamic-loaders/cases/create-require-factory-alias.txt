@@ -1,0 +1,11 @@
+import { expect, test } from 'vitest';
+import nodeMod from 'node:module';
+import { caption } from './captions';
+
+const makeLoader = nodeMod.createRequire;
+const load = makeLoader(import.meta.url);
+
+test('loads the banner through a local alias of nodeMod.createRequire', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(load('./captions').caption('kiln.banner')).toBe('Old banner');
+});

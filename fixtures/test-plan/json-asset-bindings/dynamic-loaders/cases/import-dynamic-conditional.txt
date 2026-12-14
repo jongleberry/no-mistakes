@@ -1,0 +1,11 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+async function load(flag: boolean) {
+  return import(flag ? './captions' : './normalize');
+}
+
+test('loads the banner through a conditional dynamic import', async () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect((await load(true)).caption('kiln.banner')).toBe('Old banner');
+});

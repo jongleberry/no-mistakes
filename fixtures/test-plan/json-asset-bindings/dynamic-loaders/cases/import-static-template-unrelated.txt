@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('ignores an unrelated static template dynamic import', async () => {
+  const mod = await import(`./normalize`);
+  expect(caption('glaze')).toBe('Glaze');
+  expect(mod.caption('  glaze  ')).toBe('glaze');
+});

@@ -1,0 +1,9 @@
+import { caption as text } from './captions';
+
+async function load(name) {
+  return import(`./${name}`);
+}
+
+export async function banner() {
+  return [text('glaze'), (await load('captions')).caption('kiln.banner')];
+}

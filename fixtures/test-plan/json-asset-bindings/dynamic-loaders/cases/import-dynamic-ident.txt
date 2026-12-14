@@ -1,0 +1,11 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+async function load(target: string) {
+  return import(target);
+}
+
+test('loads the banner through an identifier dynamic import', async () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect((await load('./captions')).caption('kiln.banner')).toBe('Old banner');
+});

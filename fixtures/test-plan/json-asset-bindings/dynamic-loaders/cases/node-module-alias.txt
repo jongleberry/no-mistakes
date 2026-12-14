@@ -1,0 +1,13 @@
+import { expect, test } from 'vitest';
+import nodeMod from 'node:module';
+import { caption } from './captions';
+
+const alias = nodeMod;
+const { createRequire } = alias;
+
+test('loads the banner through an aliased and destructured node:module namespace', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect((createRequire?.(import.meta.url))('./captions').caption('kiln.banner')).toBe(
+    'Old banner',
+  );
+});

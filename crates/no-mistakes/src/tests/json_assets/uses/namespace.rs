@@ -18,7 +18,7 @@ pub(super) fn uncertain_namespace(
     {
         return true;
     }
-    let mut unresolved = uses.dynamic_require;
+    let mut unresolved = uses.dynamic_loader;
     for source in &uses.opaque_modules {
         if let Some(target) = graph.resolved_import_file(file, source) {
             if module_may_expose_reader(graph, index, asset, target) {

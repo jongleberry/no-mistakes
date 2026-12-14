@@ -1,3 +1,4 @@
+use super::loaders::{inner_call_span, object_pattern_escapes_node_module, LoaderOrigin};
 use super::KeyVisitor;
 use oxc_ast::ast::*;
 use oxc_ast_visit::walk;
@@ -38,7 +39,60 @@ impl<'a> KeyVisitor<'a, '_> {
                 });
                 return;
             }
+            if let Some(init) = variable.init.as_ref() {
+                if self.walk_loader_binding(variable, init) {
+                    return;
+                }
+            }
+        } else if let (BindingPattern::ObjectPattern(pattern), Some(init)) =
+            (&variable.id, variable.init.as_ref())
+        {
+            if self.loaders.origin(self.bindings.semantic, init)
+                == Some(LoaderOrigin::ModuleNamespace)
+            {
+                if object_pattern_escapes_node_module(pattern) {
+                    self.uses.dynamic_loader = true;
+                } else if matches!(init.get_inner_expression(), Expression::Identifier(_)) {
+                    self.with_member_object(init, |visitor| {
+                        walk::walk_variable_declarator(visitor, variable);
+                    });
+                    return;
+                }
+            }
         }
         walk::walk_variable_declarator(self, variable);
+    }
+
+    fn walk_loader_binding(
+        &mut self,
+        variable: &VariableDeclarator<'a>,
+        init: &Expression<'a>,
+    ) -> bool {
+        let origin = self.loaders.origin(self.bindings.semantic, init);
+        if origin == Some(LoaderOrigin::Loader) {
+            if let Some(span) = inner_call_span(init) {
+                let outer = self.captured_factory_call.replace(span);
+                walk::walk_variable_declarator(self, variable);
+                self.captured_factory_call = outer;
+                return true;
+            }
+        }
+        if origin == Some(LoaderOrigin::Factory) {
+            let outer = self
+                .captured_factory_member
+                .replace(init.get_inner_expression().span());
+            walk::walk_variable_declarator(self, variable);
+            self.captured_factory_member = outer;
+            return true;
+        }
+        if origin == Some(LoaderOrigin::ModuleNamespace)
+            && matches!(init.get_inner_expression(), Expression::Identifier(_))
+        {
+            self.with_member_object(init, |visitor| {
+                walk::walk_variable_declarator(visitor, variable);
+            });
+            return true;
+        }
+        false
     }
 }

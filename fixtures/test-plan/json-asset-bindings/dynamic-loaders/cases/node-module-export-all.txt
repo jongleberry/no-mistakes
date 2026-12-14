@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+export * from 'node:module';
+
+test('falls back when a reachable file star-reexports node:module', () => {
+  expect(caption('glaze')).toBe('Glaze');
+});

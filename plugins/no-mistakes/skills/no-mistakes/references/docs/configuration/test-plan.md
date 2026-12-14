@@ -396,9 +396,10 @@ object. If the
 loaded module can expose a reader, the planner keeps whole-file selection
 even when the caller intended to pass a formatter.
 A loader may use a different spelling from an import of that module.
-If the graph cannot resolve a static loader path, or a `require` path
-is computed or its loader escapes through an alias, the planner keeps
-whole-file selection for catalogs on which the file depends.
+If the graph cannot resolve a static loader path, or a dynamic `import()`,
+`require`, or `createRequire` path is computed or its loader escapes
+through an alias, the planner keeps whole-file selection for catalogs on
+which the file depends.
 
 Symbol-level planning checks the exported binding against the specific
 catalog it reads. A matching name alone cannot establish ownership.

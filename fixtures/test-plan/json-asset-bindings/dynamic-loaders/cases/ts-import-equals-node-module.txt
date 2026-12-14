@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+import nodeMod = require('node:module');
+
+test('loads the banner through TypeScript import-equals node:module createRequire', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(nodeMod.createRequire(__filename)('./captions').caption('kiln.banner')).toBe('Old banner');
+});

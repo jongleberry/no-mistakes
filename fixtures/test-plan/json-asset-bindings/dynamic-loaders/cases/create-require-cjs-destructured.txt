@@ -1,0 +1,14 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const { createRequire } = require('node:module');
+const load = createRequire(__filename);
+
+function read(target: string) {
+  return load(target);
+}
+
+test('loads the banner through CJS destructured createRequire', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(read('./captions').caption('kiln.banner')).toBe('Old banner');
+});

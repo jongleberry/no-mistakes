@@ -1,0 +1,12 @@
+import { expect, test } from 'vitest';
+import { createRequire } from 'node:module';
+import type { caption as Normalize } from './normalize';
+import { caption } from './captions';
+
+const load = createRequire(import.meta.url);
+
+test('ignores a createRequire call loading an unrelated resolved module', () => {
+  const helper = load('./normalize') as { caption: typeof Normalize };
+  expect(caption('glaze')).toBe('Glaze');
+  expect(helper.caption('  glaze  ')).toBe('glaze');
+});

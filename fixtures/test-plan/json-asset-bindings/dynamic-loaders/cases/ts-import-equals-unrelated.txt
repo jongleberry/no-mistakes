@@ -1,0 +1,10 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+import type { caption as Normalize } from './normalize';
+import helper = require('./normalize');
+
+test('ignores an unrelated TypeScript import-equals require', () => {
+  const fn: typeof Normalize = helper.caption;
+  expect(caption('glaze')).toBe('Glaze');
+  expect(fn('  glaze  ')).toBe('glaze');
+});

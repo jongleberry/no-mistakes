@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('loads the banner through globalThis computed require', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect((globalThis[`require`] as NodeJS.Require)(`./captions`).caption('kiln.banner')).toBe(
+    'Old banner',
+  );
+});

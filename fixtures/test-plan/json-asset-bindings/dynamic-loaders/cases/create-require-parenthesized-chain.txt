@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import nodeMod from 'node:module';
+import { caption } from './captions';
+
+test('loads the banner through parenthesized optional-chained createRequire', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  const load = (nodeMod?.['createRequire'])?.(import.meta.url);
+  expect((load)?.('./captions').caption('kiln.banner')).toBe('Old banner');
+});

@@ -1,0 +1,13 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const schema = {
+  require(field: string) {
+    return field;
+  },
+};
+
+test('ignores an ordinary object method named require', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(schema.require('glaze')).toBe('glaze');
+});

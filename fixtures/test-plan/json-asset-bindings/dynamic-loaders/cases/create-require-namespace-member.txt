@@ -1,0 +1,10 @@
+import { expect, test } from 'vitest';
+import * as nodeMod from 'node:module';
+import { caption } from './captions';
+
+test('loads the banner through a namespace computed createRequire call', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(nodeMod['createRequire'](import.meta.url)('./captions').caption('kiln.banner')).toBe(
+    'Old banner',
+  );
+});

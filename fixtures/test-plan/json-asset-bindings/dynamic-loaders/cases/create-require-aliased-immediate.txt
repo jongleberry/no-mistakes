@@ -1,0 +1,12 @@
+import { expect, test } from 'vitest';
+import { createRequire as makeLoader } from 'module';
+import { caption } from './captions';
+
+function read(target: string) {
+  return makeLoader(import.meta.url)(target);
+}
+
+test('loads the banner through an aliased immediate createRequire call', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(read('./captions').caption('kiln.banner')).toBe('Old banner');
+});

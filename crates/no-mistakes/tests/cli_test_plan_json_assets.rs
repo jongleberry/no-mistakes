@@ -484,6 +484,9 @@ fn plan(root: &Path, runner: Option<&str>, options: &[&str]) -> Value {
 #[path = "cli_test_plan_json_asset_bindings.rs"]
 mod bindings;
 
+#[path = "cli_test_plan_json_asset_dynamic_loaders.rs"]
+mod dynamic_loaders;
+
 #[path = "cli_test_plan_json_asset_joins.rs"]
 mod joins;
 

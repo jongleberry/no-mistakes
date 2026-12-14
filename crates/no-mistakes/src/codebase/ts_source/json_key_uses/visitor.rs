@@ -4,13 +4,15 @@ use super::{Accessor, Binding, JsonKeyUseIndex, JsonKeyUses};
 use oxc_ast::ast::*;
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::Semantic;
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 use oxc_syntax::{scope::ScopeFlags, symbol::SymbolId};
 use std::path::Path;
 
 mod calls;
 mod definitions;
 mod exports;
+mod loaders;
+use loaders::{module_path, LoaderOrigin, LoaderResolver};
 
 pub(super) fn collect<'a>(
     index: &JsonKeyUseIndex,
@@ -25,10 +27,13 @@ pub(super) fn collect<'a>(
             names: &index.accessors,
         },
         assets: AssetBindings::new(path, &index.assets, program),
+        loaders: LoaderResolver::default(),
         enclosing_accessor: None,
         accessor_initializer: None,
         direct_callee: None,
         member_object: None,
+        captured_factory_call: None,
+        captured_factory_member: None,
         uses: JsonKeyUses::default(),
     };
     visitor.visit_program(program);
@@ -40,10 +45,13 @@ struct KeyVisitor<'a, 's> {
     index: &'s JsonKeyUseIndex,
     bindings: Bindings<'a, 's>,
     assets: AssetBindings<'s>,
+    loaders: LoaderResolver,
     enclosing_accessor: Option<(&'a str, SymbolId)>,
     accessor_initializer: Option<Span>,
     direct_callee: Option<Span>,
     member_object: Option<Span>,
+    captured_factory_call: Option<Span>,
+    captured_factory_member: Option<Span>,
     uses: JsonKeyUses,
 }
 
@@ -86,19 +94,31 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
         if let Some(symbol) = reference.symbol_id() {
             self.assets.reference(symbol, self.enclosing_accessor);
         }
-        if self.direct_callee != Some(identifier.span) {
-            // Once passed or assigned as a value, the loader can be called
-            // under another name with no require call site to inspect.
-            self.uses.dynamic_require |= identifier.name == "require";
+        let origin = self
+            .loaders
+            .identifier_origin(self.bindings.semantic, identifier);
+        if self.direct_callee != Some(identifier.span)
+            && self.captured_factory_member != Some(identifier.span)
+        {
+            // Once passed or assigned as a value, a loader or factory can be
+            // called under another name with no call site to inspect.
+            self.uses.dynamic_loader |=
+                matches!(origin, Some(LoaderOrigin::Loader | LoaderOrigin::Factory));
             self.escape_value(identifier);
         }
         if self.member_object != Some(identifier.span) {
+            self.uses.dynamic_loader |= origin == Some(LoaderOrigin::ModuleNamespace);
             self.escape_namespace(identifier);
         }
     }
 
     fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
         if self.direct_callee != Some(member.span) {
+            self.note_loader_member_escape(
+                member.span,
+                &member.object,
+                member.property.name.as_str(),
+            );
             self.escape(
                 self.bindings
                     .member(&member.object, member.property.name.as_str()),
@@ -110,16 +130,7 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
     }
 
     fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
-        if let Some(name) = string_literal(&member.expression) {
-            if self.direct_callee != Some(member.span) {
-                self.escape(self.bindings.member(&member.object, name));
-            }
-            self.with_member_object(&member.object, |visitor| {
-                walk::walk_computed_member_expression(visitor, member);
-            });
-        } else {
-            walk::walk_computed_member_expression(self, member);
-        }
+        self.walk_computed_member(member);
     }
 
     fn visit_export_declaration(&mut self, export: &ExportDeclaration<'a>) {
@@ -149,41 +160,23 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
         self.export_all(export);
     }
 
+    fn visit_ts_import_equals_declaration(&mut self, import: &TSImportEqualsDeclaration<'a>) {
+        if !import.import_kind.is_type() {
+            if let TSModuleReference::ExternalModuleReference(reference) = &import.module_reference
+            {
+                let source = no_mistakes_ts_facts::ast::js_literal(&reference.expression);
+                self.escape_module(Some(source.as_ref()));
+            }
+        }
+        walk::walk_ts_import_equals_declaration(self, import);
+    }
+
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
-        self.escape_module(module_path(&import.source));
+        self.escape_module(module_path(&import.source).as_deref());
         walk::walk_import_expression(self, import);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let callee = call.callee.get_inner_expression();
-        // Even a parameter passed the unbound name String can receive a replaced global.
-        if matches!(callee, Expression::Identifier(id) if id.name == "require") {
-            let source = call
-                .arguments
-                .first()
-                .and_then(Argument::as_expression)
-                .and_then(module_path);
-            self.uses.dynamic_require |= source.is_none();
-            self.escape_module(source);
-        }
-        if let Some(accessor) = self.callee(callee) {
-            self.call(accessor, call);
-        } else {
-            let origin = self
-                .bindings
-                .derived_from(callee)
-                .and_then(|(origin, _)| self.callee(origin));
-            self.escape(origin);
-        }
-        let outer = self.direct_callee.replace(callee.span());
-        walk::walk_call_expression(self, call);
-        self.direct_callee = outer;
-    }
-}
-
-fn module_path<'a>(expression: &'a Expression<'_>) -> Option<&'a str> {
-    match expression.get_inner_expression() {
-        Expression::TemplateLiteral(template) => template.single_quasi()?.as_str(),
-        other => string_literal(other),
+        self.walk_call(call);
     }
 }

@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+
+const loaded = import(`./phrases.json`);
+
+test('loads the JSON catalog directly through a static template dynamic import', async () => {
+  const phrases = await loaded;
+  expect(phrases.default['kiln.banner']).toBe('Old banner');
+});

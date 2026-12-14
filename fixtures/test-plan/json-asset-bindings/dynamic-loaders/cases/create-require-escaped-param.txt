@@ -1,0 +1,12 @@
+import { expect, test } from 'vitest';
+import { createRequire } from 'node:module';
+import { caption } from './captions';
+
+function read(loader: NodeJS.Require) {
+  return loader('./captions');
+}
+
+test('loads the banner through an escaped createRequire parameter', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(read(createRequire(import.meta.url)).caption('kiln.banner')).toBe('Old banner');
+});

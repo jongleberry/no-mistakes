@@ -1,0 +1,6 @@
+import { expect, test } from 'vitest';
+
+test('loads the banner through an open barrel static template dynamic import', async () => {
+  const mod = await import(`./open-helpers`);
+  expect(mod.caption('kiln.banner')).toBe('Old banner');
+});

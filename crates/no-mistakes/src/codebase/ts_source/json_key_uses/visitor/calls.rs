@@ -1,8 +1,79 @@
+use super::loaders::{first_arg_module_path, inner_call_span, module_path, LoaderOrigin};
 use super::{string_literal, Accessor, KeyVisitor};
 use oxc_ast::ast::*;
-use oxc_span::GetSpan;
+use oxc_ast_visit::walk;
+use oxc_span::{GetSpan, Span};
 
 impl<'a> KeyVisitor<'a, '_> {
+    pub(super) fn note_loader_member_escape(
+        &mut self,
+        span: Span,
+        object: &Expression<'a>,
+        property: &str,
+    ) {
+        if self.captured_factory_member != Some(span) {
+            self.uses.dynamic_loader |= matches!(
+                self.loaders
+                    .member_origin(self.bindings.semantic, object, property),
+                Some(LoaderOrigin::Loader | LoaderOrigin::Factory)
+            );
+        }
+    }
+
+    pub(super) fn walk_computed_member(&mut self, member: &ComputedMemberExpression<'a>) {
+        if let Some(name) = module_path(&member.expression) {
+            if self.direct_callee != Some(member.span) {
+                self.note_loader_member_escape(member.span, &member.object, name.as_str());
+                if let Some(literal) = string_literal(&member.expression) {
+                    self.escape(self.bindings.member(&member.object, literal));
+                }
+            }
+            if string_literal(&member.expression).is_some()
+                || self
+                    .loaders
+                    .origin(self.bindings.semantic, &member.object)
+                    .is_some()
+            {
+                self.with_member_object(&member.object, |visitor| {
+                    walk::walk_computed_member_expression(visitor, member);
+                });
+                return;
+            }
+        }
+        walk::walk_computed_member_expression(self, member);
+    }
+
+    pub(super) fn walk_call(&mut self, call: &CallExpression<'a>) {
+        let callee = call.callee.get_inner_expression();
+        let mut captured_factory = None;
+        match self.loaders.origin(self.bindings.semantic, callee) {
+            Some(LoaderOrigin::Loader) => {
+                captured_factory = inner_call_span(callee);
+                self.escape_module(first_arg_module_path(call).as_deref());
+            }
+            Some(LoaderOrigin::Factory) if self.captured_factory_call != Some(call.span) => {
+                self.uses.dynamic_loader = true;
+            }
+            _ => {}
+        }
+        if let Some(accessor) = self.callee(callee) {
+            self.call(accessor, call);
+        } else {
+            let origin = self
+                .bindings
+                .derived_from(callee)
+                .and_then(|(origin, _)| self.callee(origin));
+            self.escape(origin);
+        }
+        let outer = self.direct_callee.replace(callee.span());
+        let outer_factory = captured_factory.map(|span| self.captured_factory_call.replace(span));
+        walk::walk_call_expression(self, call);
+        if let Some(previous) = outer_factory {
+            self.captured_factory_call = previous;
+        }
+        self.direct_callee = outer;
+    }
+
     pub(super) fn with_member_object(
         &mut self,
         object: &Expression<'a>,
@@ -25,6 +96,8 @@ impl<'a> KeyVisitor<'a, '_> {
         self.assets.opaque_source(source);
         if let Some(source) = source {
             self.uses.opaque_modules.insert(source.to_owned());
+        } else {
+            self.uses.dynamic_loader = true;
         }
     }
 

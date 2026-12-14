@@ -1,0 +1,14 @@
+import { expect, test } from 'vitest';
+import { createRequire } from 'node:module';
+import { caption } from './captions';
+
+const load = createRequire(import.meta.url);
+
+function read(name: string) {
+  return load(`./${name}`);
+}
+
+test('loads the banner through a createRequire computed call', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(read('captions').caption('kiln.banner')).toBe('Old banner');
+});

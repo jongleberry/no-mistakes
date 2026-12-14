@@ -1,0 +1,6 @@
+import { expect, test } from 'vitest';
+
+test('ignores a static template dynamic import of a barrel shadowing the reader', async () => {
+  const mod = await import(`./hidden-helpers`);
+  expect(mod.caption('  glaze  ')).toBe('glaze');
+});

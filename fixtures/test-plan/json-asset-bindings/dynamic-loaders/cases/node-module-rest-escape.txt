@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+const { ...nodeMod } = require('node:module');
+
+test('falls back when node:module destructuring uses rest escape', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(nodeMod.createRequire(__filename)('./captions').caption('kiln.banner')).toBe('Old banner');
+});

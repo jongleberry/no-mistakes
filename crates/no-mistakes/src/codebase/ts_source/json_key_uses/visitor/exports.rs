@@ -1,8 +1,15 @@
+use super::loaders::{is_node_module_specifier, LoaderOrigin};
 use super::{Binding, KeyVisitor};
 use oxc_ast::{ast::*, AstKind};
 use oxc_syntax::symbol::SymbolId;
 
 impl<'a> KeyVisitor<'a, '_> {
+    fn note_exported_loader(&mut self, origin: Option<LoaderOrigin>) {
+        self.uses.dynamic_loader |= matches!(
+            origin,
+            Some(LoaderOrigin::Loader | LoaderOrigin::Factory | LoaderOrigin::ModuleNamespace)
+        );
+    }
     pub(super) fn export_declaration(&mut self, export: &ExportDeclaration<'a>) {
         if export.declaration.is_typescript_syntax() {
             return;
@@ -33,6 +40,10 @@ impl<'a> KeyVisitor<'a, '_> {
             }
             ExportDefaultDeclarationKind::Identifier(identifier) => {
                 self.escape_namespace(identifier);
+                let loader = self
+                    .loaders
+                    .identifier_origin(self.bindings.semantic, identifier);
+                self.note_exported_loader(loader);
                 if let Some(symbol) = self.bindings.symbol(identifier) {
                     self.assets.reference(symbol, None);
                     let binding = self
@@ -54,6 +65,8 @@ impl<'a> KeyVisitor<'a, '_> {
     }
 
     fn export_binding(&mut self, exported: &str, symbol: SymbolId) {
+        let loader = self.loaders.symbol_origin(self.bindings.semantic, symbol);
+        self.note_exported_loader(loader);
         let binding = self.local_binding(symbol);
         self.uses.exports.insert(exported.to_owned(), binding);
     }
@@ -93,6 +106,10 @@ impl<'a> KeyVisitor<'a, '_> {
             let binding =
                 if let ModuleExportName::IdentifierReference(identifier) = &specifier.local {
                     self.escape_namespace(identifier);
+                    let loader = self
+                        .loaders
+                        .identifier_origin(self.bindings.semantic, identifier);
+                    self.note_exported_loader(loader);
                     let accessor = self.bindings.identifier(identifier);
                     if specifier.local.name() != specifier.exported.name() {
                         self.escape(accessor.clone());
@@ -115,6 +132,7 @@ impl<'a> KeyVisitor<'a, '_> {
         if export.export_kind.is_type() {
             return;
         }
+        self.uses.dynamic_loader |= is_node_module_specifier(source);
         if let Some(exported) = &export.exported {
             self.uses.exports.insert(
                 exported.name().to_string(),
@@ -135,6 +153,11 @@ impl<'a> KeyVisitor<'a, '_> {
             .iter()
             .filter(|s| !export.export_kind.is_type() && !s.export_kind.is_type())
         {
+            if is_node_module_specifier(source)
+                && specifier.local.name().as_str() == "createRequire"
+            {
+                self.uses.dynamic_loader = true;
+            }
             let name = specifier.local.name().as_str();
             let binding = Binding::Import {
                 source: source.to_owned(),

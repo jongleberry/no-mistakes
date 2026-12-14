@@ -1,0 +1,4 @@
+export async function banner() {
+  const mod = await import(`./captions`);
+  return ['Glaze', mod.caption('kiln.banner')];
+}

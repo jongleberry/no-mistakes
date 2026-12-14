@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import nodeModule from 'node:module';
+import { caption } from './captions';
+
+test('ignores non-createRequire property access on node:module', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(Array.isArray(nodeModule.builtinModules)).toBe(true);
+});

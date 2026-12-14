@@ -31,6 +31,12 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn direct_
     })
 }
 
+pub(in crate::integration_tests::test_config::vitest::project_arrays) fn literal_require_binding(
+    expression: &Expression<'_>,
+) -> Option<ImportBinding> {
+    require_binding(expression).map(|(source, imported)| ImportBinding { source, imported })
+}
+
 /// Follow only literal CommonJS requires. Static members are equivalent to
 /// named imports; dynamic or computed forms remain conservative.
 pub(super) fn require_binding(expression: &Expression<'_>) -> Option<(String, String)> {

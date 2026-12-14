@@ -113,6 +113,9 @@ pub(super) fn imported_function_options<T: Default>(
             seen: ctx.seen,
             local_seen: &mut local_seen,
             object_seen: &mut object_seen,
+            reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
+                program,
+            ),
         };
         let Some(body) = scoped.functions.get(import.imported.as_str()).copied() else {
             return Ok(T::default());

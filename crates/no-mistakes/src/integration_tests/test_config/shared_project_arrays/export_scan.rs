@@ -42,6 +42,7 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: shared::reassigned_program_names(program),
     };
     let mut export_all_sources = Vec::new();
     for statement in &program.body {

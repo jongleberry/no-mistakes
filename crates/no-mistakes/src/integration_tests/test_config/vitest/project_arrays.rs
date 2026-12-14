@@ -79,6 +79,7 @@ pub(super) fn project_options(
         seen: &mut seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: shared::reassigned_program_names(program),
     };
     root_spreads::project_options(object, &mut ctx)
         .map(|options| finish_project_options(options.unwrap_or_default()))
@@ -107,6 +108,7 @@ pub(super) fn workspace_options(
         seen: &mut seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: shared::reassigned_program_names(program),
     };
     exports::workspace_default_options(program, &mut ctx).map(finish_project_options)
 }

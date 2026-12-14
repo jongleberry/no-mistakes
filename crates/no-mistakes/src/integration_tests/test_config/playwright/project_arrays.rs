@@ -78,6 +78,7 @@ fn project_options_inner(
         seen: &mut seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: BTreeSet::new(),
     };
     if object
         .properties

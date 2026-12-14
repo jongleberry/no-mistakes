@@ -194,6 +194,7 @@ fn exported_project_options(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: BTreeSet::new(),
     };
     project_options(object, &mut ctx).map(Some)
 }

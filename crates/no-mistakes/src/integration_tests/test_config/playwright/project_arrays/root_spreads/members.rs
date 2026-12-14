@@ -159,6 +159,7 @@ fn exported_member_project_options<T: Profile>(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: BTreeSet::new(),
     };
     map_member(object, member, &mut ctx)
 }

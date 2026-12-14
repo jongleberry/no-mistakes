@@ -130,6 +130,7 @@ fn extend_imported_exclusions(
                         seen: parent.seen,
                         local_seen: &mut local_seen,
                         object_seen: &mut object_seen,
+                        reassigned: shared::reassigned_program_names(program),
                     };
                     if let Some(expression) = expression {
                         extend_expression_exclusions(expression, &mut ctx, excluded);
@@ -181,6 +182,7 @@ pub(super) fn extend_imported_call_exclusions(
                         seen: parent.seen,
                         local_seen: &mut local_seen,
                         object_seen: &mut object_seen,
+                        reassigned: shared::reassigned_program_names(program),
                     };
                     if let Some(expression) = expression {
                         calls::extend_callable_exclusions(expression, &mut ctx, excluded);

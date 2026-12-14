@@ -39,6 +39,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
         seen: &mut seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: BTreeSet::new(),
     };
     if graph {
         crate::playwright::playwright_config::exclude_written(program, &mut ctx.bindings);

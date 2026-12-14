@@ -64,6 +64,7 @@ pub(super) fn returned_projects(
                 seen: ctx.seen,
                 local_seen: &mut local_seen,
                 object_seen: &mut object_seen,
+                reassigned: BTreeSet::new(),
             };
             recover(argument, &mut scoped)?
         };

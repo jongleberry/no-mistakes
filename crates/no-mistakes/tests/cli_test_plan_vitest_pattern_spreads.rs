@@ -22,8 +22,8 @@ fn run_plan(fixture_name: &str, changed: &str, extra: &[&str]) -> Output {
     run(&args)
 }
 
-fn plan(changed: &str) -> Value {
-    let output = run_plan("vitest-pattern-spreads", changed, &[]);
+fn plan(fixture_name: &str, changed: &str) -> Value {
+    let output = run_plan(fixture_name, changed, &[]);
     assert!(
         output.status.success(),
         "{}",
@@ -32,6 +32,22 @@ fn plan(changed: &str) -> Value {
     let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(plan["fallback_triggered"], false);
     plan
+}
+
+fn assert_project_cases(fixture_name: &str, cases: &[(&str, &str, &str)]) {
+    for &(changed, expected_test, expected_project) in cases {
+        let report = plan(fixture_name, changed);
+        assert_eq!(
+            report["groups"][0]["selected"],
+            json!([expected_test]),
+            "{fixture_name} {changed}: {report:#}"
+        );
+        assert_eq!(
+            target_projects(&report, expected_test),
+            vec![expected_project.to_string()],
+            "{fixture_name} {changed}: {report:#}"
+        );
+    }
 }
 
 fn target_projects(plan: &Value, test_file: &str) -> Vec<String> {
@@ -50,28 +66,31 @@ fn target_projects(plan: &Value, test_file: &str) -> Vec<String> {
 
 #[test]
 fn vitest_resolves_local_and_imported_spreads_in_include_and_exclude() {
-    let cases = [
-        ("src/imported.ts", "tests/imported-spread.test.mts", "unit-no-data"),
-        ("src/local.ts", "tests/local-spread.test.mts", "unit-no-data"),
-        ("src/member.ts", "tests/member-spread.test.mts", "unit-no-data"),
-        ("src/star.ts", "tests/star-spread.test.mts", "unit-no-data"),
-        ("src/local-member.ts", "tests/local-member.test.mts", "unit-no-data"),
-        ("src/single.ts", "tests/single.test.mts", "unit-single"),
-        ("src/data.ts", "tests/data.test.mts", "unit-data"),
-    ];
-    for (changed, expected_test, expected_project) in cases {
-        let report = plan(changed);
-        assert_eq!(
-            report["groups"][0]["selected"],
-            json!([expected_test]),
-            "{changed}: {report:#}"
-        );
-        assert_eq!(
-            target_projects(&report, expected_test),
-            vec![expected_project.to_string()],
-            "{changed}: {report:#}"
-        );
-    }
+    assert_project_cases(
+        "vitest-pattern-spreads",
+        &[
+            ("src/imported.ts", "tests/imported-spread.test.mts", "unit-no-data"),
+            ("src/local.ts", "tests/local-spread.test.mts", "unit-no-data"),
+            ("src/member.ts", "tests/member-spread.test.mts", "unit-no-data"),
+            ("src/star.ts", "tests/star-spread.test.mts", "unit-no-data"),
+            ("src/local-member.ts", "tests/local-member.test.mts", "unit-no-data"),
+            ("src/single.ts", "tests/single.test.mts", "unit-single"),
+            ("src/shadowed.ts", "tests/shadowed.test.mts", "unit-shadowed"),
+            ("src/data.ts", "tests/data.test.mts", "unit-data"),
+        ],
+    );
+}
+
+#[test]
+fn vitest_resolves_commonjs_require_spreads_in_include_and_exclude() {
+    assert_project_cases(
+        "vitest-pattern-spreads-cjs",
+        &[
+            ("src/cjs.ts", "tests/cjs-spread.test.mts", "unit-cjs"),
+            ("src/cjs-member.ts", "tests/cjs-member.test.mts", "unit-cjs"),
+            ("src/data.ts", "tests/data.test.mts", "unit-data"),
+        ],
+    );
 }
 
 #[test]

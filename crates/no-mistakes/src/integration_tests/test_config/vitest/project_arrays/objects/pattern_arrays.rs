@@ -1,11 +1,15 @@
+use super::super::imports::literal_require_binding;
 use super::super::{shared, Ctx, ImportBinding};
-use super::static_members::{local_member, member_chain};
+use super::static_members::member_chain;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, StaticMemberExpression};
+use std::collections::BTreeSet;
 
 mod imports;
+mod static_objects;
 use imports::resolve_imported_pattern;
+use static_objects::static_local_member;
 
 /// Resolve Vitest `include` / `exclude` patterns, expanding static local and imported
 /// array spreads while skipping opaque spreads such as `...configDefaults.exclude`.
@@ -45,9 +49,7 @@ fn resolve_pattern_expr(
                     }
                     other => {
                         if let Some(elem) = other.as_expression() {
-                            let resolved =
-                                shared::expression_value(unwrap_ts_wrappers(elem), &ctx.bindings);
-                            if let Some(value) = shared::optional_string(resolved, ctx.source) {
+                            if let Some(value) = resolve_element_string(elem, ctx) {
                                 values.push(value);
                             } else if in_spread {
                                 return Ok(None);
@@ -70,13 +72,33 @@ fn resolve_pattern_expr(
     }
 }
 
+fn resolve_element_string(expression: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<String> {
+    let mut cursor = unwrap_ts_wrappers(expression);
+    let mut seen = BTreeSet::new();
+    while let Expression::Identifier(identifier) = cursor {
+        let ident = identifier.name.as_str();
+        if ctx.reassigned.contains(ident) || !seen.insert(ident.to_string()) {
+            return None;
+        }
+        let bound = ctx.bindings.get(ident).copied()?;
+        cursor = unwrap_ts_wrappers(bound);
+    }
+    shared::optional_string(cursor, ctx.source)
+}
+
 fn resolve_identifier_pattern(
     ident: &str,
     ctx: &mut Ctx<'_, '_>,
     name: &str,
     in_spread: bool,
 ) -> Result<Option<Vec<String>>> {
+    if ctx.reassigned.contains(ident) {
+        return Ok(None);
+    }
     if let Some(bound) = ctx.bindings.get(ident).copied() {
+        if let Some(import) = literal_require_binding(bound) {
+            return resolve_imported_pattern(&import, None, ctx, name, in_spread);
+        }
         if !ctx.local_seen.insert(ident.to_string()) {
             return Ok(None);
         }
@@ -99,6 +121,26 @@ fn resolve_member_pattern(
     let Some((root, chain)) = member_chain(member) else {
         return Ok(None);
     };
+    if ctx.reassigned.contains(&root) {
+        return Ok(None);
+    }
+    if let Some(bound) = ctx.bindings.get(&root).copied() {
+        if chain.len() == 1 {
+            if let Some(import) = literal_require_binding(bound) {
+                return resolve_imported_pattern(&import, Some(&chain[0]), ctx, name, in_spread);
+            }
+        }
+        let seen_key = format!("pattern:{root}");
+        if !ctx.object_seen.insert(seen_key.clone()) {
+            return Ok(None);
+        }
+        let result = match static_local_member(&root, &chain, &ctx.bindings, &ctx.reassigned) {
+            Some(expr) => resolve_pattern_expr(expr, ctx, name, in_spread),
+            None => Ok(None),
+        };
+        ctx.object_seen.remove(&seen_key);
+        return result;
+    }
     if chain.len() == 1 {
         if let Some(import) = ctx.imports.get(&root).cloned() {
             if import.imported == "*" {
@@ -116,14 +158,5 @@ fn resolve_member_pattern(
             return resolve_imported_pattern(&import, Some(&chain[0]), ctx, name, in_spread);
         }
     }
-    let seen_key = format!("pattern:{root}");
-    if !ctx.object_seen.insert(seen_key.clone()) {
-        return Ok(None);
-    }
-    let result = match local_member(&root, &chain, ctx) {
-        Some(expr) => resolve_pattern_expr(expr, ctx, name, in_spread),
-        None => Ok(None),
-    };
-    ctx.object_seen.remove(&seen_key);
-    result
+    Ok(None)
 }

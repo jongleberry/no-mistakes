@@ -74,6 +74,10 @@ fn imported_setup_dependencies_inner(
                         seen: parent.seen,
                         local_seen: &mut local_seen,
                         object_seen: &mut object_seen,
+                        reassigned:
+                            crate::integration_tests::test_config::shared::reassigned_program_names(
+                                program,
+                            ),
                     };
                     exported_setup_dependencies(
                         program,

@@ -72,6 +72,7 @@ fn exported_object_options(
             seen: ctx.seen,
             local_seen: &mut local_seen,
             object_seen: &mut object_seen,
+            reassigned: BTreeSet::new(),
         };
         return match super::project_object_options(object, &mut child) {
             Ok(options) => Ok(Some(options)),

@@ -75,6 +75,7 @@ pub(super) fn extend_function_body_exclusions(
         seen: ctx.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: ctx.reassigned.clone(),
     };
     extend_return_exclusions(body, &mut scoped, excluded);
 }

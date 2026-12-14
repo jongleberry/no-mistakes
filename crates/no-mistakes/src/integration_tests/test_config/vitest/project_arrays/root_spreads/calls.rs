@@ -100,6 +100,7 @@ fn body_return_project_options(
             seen: ctx.seen,
             local_seen: &mut local_seen,
             object_seen: &mut object_seen,
+            reassigned: ctx.reassigned.clone(),
         };
         body_return_project_options_without_locals(body, &mut scoped, scope)?
     } else {

@@ -22,6 +22,7 @@ pub(in crate::integration_tests::test_config) struct Context<'a, 'r> {
     pub(in crate::integration_tests::test_config) seen: &'r mut BTreeSet<PathBuf>,
     pub(in crate::integration_tests::test_config) local_seen: &'r mut BTreeSet<String>,
     pub(in crate::integration_tests::test_config) object_seen: &'r mut BTreeSet<String>,
+    pub(in crate::integration_tests::test_config) reassigned: BTreeSet<String>,
 }
 
 impl ImportContext for Context<'_, '_> {

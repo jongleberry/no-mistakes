@@ -1,9 +1,9 @@
 use super::super::super::{
     import_bindings, root_spreads, shared, top_level_function_bodies, Ctx, ImportBinding,
 };
-use super::super::expression_object;
 use super::super::setup_imports::exported_setup_expression;
 use super::resolve_pattern_expr;
+use super::static_objects::{static_pattern_object, static_property_expression};
 use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::collections::BTreeSet;
@@ -56,7 +56,14 @@ fn exported_pattern_expr(
     target: ExportedPatternTarget<'_>,
     parent: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<String>>> {
-    let bindings = shared::top_level_object_bindings(program);
+    let reassigned = shared::reassigned_program_names(program);
+    let mut bindings = shared::top_level_object_bindings(program);
+    let direct_reassigned = reassigned.contains(target.exported)
+        && exported_setup_expression(program, &bindings, target.exported).is_some();
+    if direct_reassigned {
+        return Ok(None);
+    }
+    bindings.retain(|name, _| !reassigned.contains(name));
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut ctx = Ctx {
@@ -70,13 +77,18 @@ fn exported_pattern_expr(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned,
     };
     if let Some(mut expression) = exported_setup_expression(program, &bindings, target.exported) {
         if let Some(member_name) = target.member {
-            let Some(object) = expression_object(expression, &bindings) else {
+            let mut seen = BTreeSet::new();
+            let Some(object) =
+                static_pattern_object(expression, &bindings, &ctx.reassigned, &mut seen)
+            else {
                 return Ok(None);
             };
-            let Some(prop) = shared::property_expression_deep(object, member_name, &bindings)
+            let Some(prop) =
+                static_property_expression(object, member_name, &bindings, &ctx.reassigned)
             else {
                 return Ok(None);
             };

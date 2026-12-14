@@ -4,7 +4,7 @@ use oxc_ast::ast::{BindingPattern, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod commonjs;
-pub(super) use commonjs::direct_literal_require_binding;
+pub(super) use commonjs::{direct_literal_require_binding, literal_require_binding};
 use commonjs::{is_direct_commonjs_require, require_binding};
 
 pub(super) fn import_bindings(program: &Program<'_>) -> BTreeMap<String, ImportBinding> {

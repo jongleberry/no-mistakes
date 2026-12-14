@@ -49,6 +49,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
                     seen: ctx.seen,
                     local_seen: &mut local_seen,
                     object_seen: &mut object_seen,
+                    reassigned: super::super::shared::reassigned_program_names(program),
                 };
                 merged::default_options(program, &mut inherited_ctx)
             },

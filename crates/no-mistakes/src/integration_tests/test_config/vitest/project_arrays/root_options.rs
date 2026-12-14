@@ -36,6 +36,7 @@ fn root_options_inner(
         seen: &mut seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: shared::reassigned_program_names(program),
     };
     if let Some(options) = objects::raw_config_options(program, &mut ctx)? {
         return Ok(options);
@@ -71,6 +72,7 @@ pub(in crate::integration_tests::test_config::vitest) fn callback_root_object<'a
         seen: &mut seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: shared::reassigned_program_names(program),
     };
     objects::callback_config_object(program, &ctx)
 }

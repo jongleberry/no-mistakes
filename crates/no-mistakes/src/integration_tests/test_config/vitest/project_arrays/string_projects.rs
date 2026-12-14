@@ -150,6 +150,9 @@ fn parse_string_project_program(
         seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
+            program,
+        ),
     };
     let mut options = objects::project_options(object, &mut project_ctx)?;
     options.standalone_config = true;

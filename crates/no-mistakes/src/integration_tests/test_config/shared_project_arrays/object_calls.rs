@@ -84,8 +84,14 @@ fn body_return_object_options<T>(
     let uncertain = ops.mark_uncertain.is_some()
         && super::static_initializer::body_has_uncertain_statements(body, &ctx.bindings);
     let body_bindings = shared::function_body_bindings(body);
-    let result = if !body_bindings.is_empty() {
+    let declared = shared::declared_body_binding_names(body);
+    let result = if !body_bindings.is_empty() || !declared.is_empty() {
         let mut bindings = ctx.bindings.clone();
+        let mut imports = ctx.imports.clone();
+        for name in &declared {
+            bindings.remove(name);
+            imports.remove(name);
+        }
         bindings.extend(body_bindings);
         let mut local_seen = BTreeSet::new();
         let mut object_seen = BTreeSet::new();
@@ -94,12 +100,13 @@ fn body_return_object_options<T>(
             source: ctx.source,
             bindings,
             functions: ctx.functions.clone(),
-            imports: ctx.imports.clone(),
+            imports,
             resolver: ctx.resolver,
             path: ctx.path,
             seen: ctx.seen,
             local_seen: &mut local_seen,
             object_seen: &mut object_seen,
+            reassigned: ctx.reassigned.clone(),
         };
         body_return_object_options_without_locals(body, &mut scoped, ops)?
     } else {

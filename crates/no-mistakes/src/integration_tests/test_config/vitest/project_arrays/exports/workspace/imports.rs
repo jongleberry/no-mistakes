@@ -31,6 +31,7 @@ pub(super) fn imported_workspace_options(
                     seen: ctx.seen,
                     local_seen: &mut local_seen,
                     object_seen: &mut object_seen,
+                    reassigned: crate::integration_tests::test_config::vitest::shared::reassigned_program_names(program),
                 };
                 workspace_exported_options(program, &mut nested, &import.imported)
             },

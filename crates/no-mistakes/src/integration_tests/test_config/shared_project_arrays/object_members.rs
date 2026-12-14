@@ -135,6 +135,9 @@ fn exported_member_options<T>(
         seen: parent.seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
+        reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
+            program,
+        ),
     };
     (ops.project_options)(object, &mut ctx).map(Some)
 }

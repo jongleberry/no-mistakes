@@ -74,11 +74,10 @@ suggest keeping the UUID column bare or supplying `schemaCatalogPath` or
 on the other side of a join leaves only its operational state unknown (emitting
 the `unobserved-expression-index-state` warning instead of a strict finding)
 only when the index has no explicit collation and uses either the default
-operator class or explicit `pg_catalog.text_ops` (for example line 6 of
-`join-queries.sql` under `strict-join.yml`). An explicit collation such as
-`COLLATE "C"` (line 4) or an unproven operator class such as `text_pattern_ops`
-(line 5) prevents the migration index from settling the runtime join, so those
-joins still report `unobserved-runtime-index-inventory` uncertainty.
+operator class or explicit `pg_catalog.text_ops`. An explicit collation such as
+`COLLATE "C"` or an unproven operator class such as `text_pattern_ops` leaves
+the join's comparison semantics uncertain. The rule then reports
+`unobserved-runtime-index-inventory`.
 A join can use a bare
 probe key only when the lookup value is independent of the probed row.
 A separate mandatory equality in the same `ON` clause can supply that lookup.

@@ -127,12 +127,36 @@ evidence for the generated table; `advise` and `ignore` are non-failing options.
 A matching migration expression index on the other side of a transformed join
 gives the separate `unobserved-expression-index-state` warning only when the
 index has no explicit collation and uses the default operator class or explicit
-`pg_catalog.text_ops` (as in `strict-join.yml` / `join-queries.sql` line 6).
-When the migration index uses an explicit collation such as `COLLATE "C"`
-(line 4) or an unproven operator class such as `text_pattern_ops` (line 5),
-it cannot settle the runtime join's comparison semantics, so those lines still
-report `unobserved-runtime-index-inventory` uncertainty. Supply the generated
-table's catalog or live database evidence to check the predicate.
+`pg_catalog.text_ops`. For example, with `checkTransformedJoins: true` and
+`public.parcels_203002` declared as a runtime table, the index matches the
+equality comparison below. Only its operational state remains unknown.
+
+```sql
+CREATE INDEX default_labels_lower_idx
+  ON public.default_labels ((lower(label)) pg_catalog.text_ops);
+SELECT 1 FROM public.default_labels AS l
+JOIN public.parcels_203002 AS p
+  ON lower(l.label) = lower(p.label);
+```
+
+An explicit collation or an operator class the rule cannot prove compatible
+leaves the join unresolved. Both examples below report
+`unobserved-runtime-index-inventory`. Supply the generated table's catalog
+or live database evidence to check the predicate.
+
+```sql
+CREATE INDEX collated_labels_lower_idx
+  ON public.collated_labels ((lower(label)) COLLATE "C");
+SELECT 1 FROM public.collated_labels AS l
+JOIN public.parcels_203002 AS p
+  ON lower(l.label) = lower(p.label);
+
+CREATE INDEX pattern_labels_lower_idx
+  ON public.pattern_labels ((lower(label)) text_pattern_ops);
+SELECT 1 FROM public.pattern_labels AS l
+JOIN public.parcels_203002 AS p
+  ON lower(l.label) < lower(p.label);
+```
 
 ### Matching expression indexes
 

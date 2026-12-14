@@ -36,9 +36,10 @@ fn observed_and_filesystem_reject_malformed_inputs() {
         "unknownField": true
     }))
     .is_err());
-    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture_root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lockfile/pnpm-parser");
     assert!(crate::lockfile_diff_json_impl(json!({
-        "root": repo_root,
+        "root": fixture_root,
         "base": "HEAD",
         "head": "nonexistent-ref-no-mistakes-test"
     }))

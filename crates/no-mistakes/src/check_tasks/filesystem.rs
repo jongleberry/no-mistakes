@@ -97,4 +97,6 @@ pub fn filesystem_rules_configured(config: &NoMistakesConfig) -> bool {
     FILESYSTEM_RULE_IDS
         .iter()
         .any(|rule_id| rule_configured(config, rule_id))
+        || (rule_configured(config, rules::TEST_NO_LIVE_REPOSITORY_SCAN)
+            && rules::test_no_live_repository_scan::has_rust_application(config))
 }

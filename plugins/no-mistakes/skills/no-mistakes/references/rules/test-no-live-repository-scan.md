@@ -1245,6 +1245,7 @@ rules:
   - rule: test-no-live-repository-scan
     scope: repository
     options:
+      language: typescript
       roots:
         - vitest: [unit]
         - glob: scripts/**/*.test.mts
@@ -1276,7 +1277,36 @@ rules:
 - `analyzers` lists `{ command, args }` commands tests must not run against
   the live working directory; see [Analyzer subprocesses](#analyzer-subprocesses).
   Default: none.
+- `language` selects the analyzer mode: `typescript` (default) or `rust`.
+  Rust mode omits `roots`, `excludeRoots`, `enumerators`, and `runtimeAssets`.
+- `entrypoints` (`language: rust` only) lists Rust function or `Type::method`
+  names that tests must not call with a live repository root.
+- `baselineFile` (`language: rust` only) names a repository-relative versioned
+  JSON baseline file (`{ "version": 1, "entries": [{ "file", "target" }] }`).
+  Matched `(file, target)` findings are suppressed, new violations fail, and
+  unmatched entries emit a stale-baseline finding so the baseline can only
+  shrink.
 - The rule entry's `message` replaces the default finding text.
+
+For Rust tests (`language: rust`):
+
+```yaml
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - crates/**/*.rs
+    options:
+      language: rust
+      fixtureDirs: [fixtures, __fixtures__, test-cases]
+      entrypoints:
+        - generate_impacted_checks
+        - PreparedGenericChecks::new
+      analyzers:
+        - command: no-mistakes
+          args: [check]
+      baselineFile: .test-no-live-repository-scan-rust-baseline.json
+```
 
 The common `include` and `exclude` filters narrow which files may carry a
 finding; they do not remove traversal roots.

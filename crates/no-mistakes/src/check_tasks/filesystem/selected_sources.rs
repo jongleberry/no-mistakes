@@ -33,5 +33,33 @@ pub(super) fn run<'a>(
             super::handled::mark(remaining.to_mut(), |rule| rule == id);
         }
     }
+    if config.rule_configured(rules::TEST_NO_LIVE_REPOSITORY_SCAN)
+        && rules::test_no_live_repository_scan::has_rust_application(config)
+    {
+        diagnostics.append(no_mistakes::perf_trace::filesystem_rule(
+            rules::TEST_NO_LIVE_REPOSITORY_SCAN,
+            || {
+                rules::test_no_live_repository_scan::check_rust(
+                    root,
+                    config,
+                    files,
+                    sources,
+                    defer_suppression,
+                )
+            },
+        )?);
+        // Disable only Rust applications; TS applications still run in prepared graph phase.
+        for rule in &mut remaining.to_mut().rules {
+            if rule.rule == rules::TEST_NO_LIVE_REPOSITORY_SCAN
+                && rule
+                    .options
+                    .get("language")
+                    .and_then(serde_yaml::Value::as_str)
+                    == Some("rust")
+            {
+                rule.enabled = false;
+            }
+        }
+    }
     Ok((remaining, diagnostics))
 }

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "crates/no-mistakes/src/swift_api/tests.rs",
+      "target": "entrypoint:analyze_project"
+    },
+    {
+      "file": "crates/no-mistakes/src/terraform_api/tests.rs",
+      "target": "entrypoint:analyze_project"
+    },
+    {
+      "file": "crates/no-mistakes/tests/support/integration_suites.rs",
+      "target": "fs::read_dir"
+    }
+  ]
+}

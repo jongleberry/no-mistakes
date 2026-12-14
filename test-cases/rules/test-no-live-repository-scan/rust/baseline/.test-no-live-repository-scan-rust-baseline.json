@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "tests/baselined.rs",
+      "target": "fs::read_dir"
+    },
+    {
+      "file": "tests/stale.rs",
+      "target": "entrypoint:generate_impacted_checks"
+    }
+  ]
+}

@@ -84,10 +84,7 @@ pub(super) fn collect(
             }
         }
     }
-    if rule_enabled(
-        config,
-        crate::codebase::rules::test_no_live_repository_scan::RULE_ID,
-    ) {
+    if crate::codebase::rules::test_no_live_repository_scan::has_typescript_application(config) {
         let consumer = "test-no-live-repository-scan";
         if dependency_graph.is_some()
             || session.is_none_or(|session| session.check_consumer_ready(consumer))

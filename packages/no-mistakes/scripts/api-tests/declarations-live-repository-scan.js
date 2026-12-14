@@ -2,7 +2,11 @@ const { assert, test, readFileSync, join, packageRoot } = require("./context");
 
 test("live repository scan options expose roots, fixtures, enumerators, and unresolved policy", () => {
   const types = readFileSync(join(packageRoot, "test-no-live-repository-scan-types.d.ts"), "utf8");
+  assert.match(types, /export type TestNoLiveRepositoryScanLanguage = "typescript" \| "rust";/);
   assert.match(types, /export interface TestNoLiveRepositoryScanOptions/);
+  assert.match(types, /language\?: TestNoLiveRepositoryScanLanguage;/);
+  assert.match(types, /entrypoints\?: string\[\];/);
+  assert.match(types, /baselineFile\?: string;/);
   assert.match(types, /export type TestNoLiveRepositoryScanRoot/);
   assert.match(types, /export interface TestNoLiveRepositoryScanEnumerator/);
   assert.match(types, /roots\?: TestNoLiveRepositoryScanRoot\[\];/);

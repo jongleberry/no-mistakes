@@ -33,6 +33,8 @@ fn configured_graph_consumers(
     GRAPH_CONSUMERS.iter().copied().filter(move |consumer| {
         if *consumer == postgres_sql_fragment_escape::RULE_ID {
             postgres_sql_fragment_escape::demands_analysis(config)
+        } else if *consumer == crate::codebase::rules::test_no_live_repository_scan::RULE_ID {
+            crate::codebase::rules::test_no_live_repository_scan::has_typescript_application(config)
         } else {
             config.rule_configured(consumer)
         }

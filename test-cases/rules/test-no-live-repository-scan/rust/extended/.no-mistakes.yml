@@ -1,0 +1,21 @@
+version: 2
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - "**/*.rs"
+    options:
+      language: rust
+      fixtureDirs:
+        - fixtures
+      entrypoints:
+        - generate_impacted_checks
+        - analyze_method
+      analyzers:
+        - command: no-mistakes
+          args:
+            - check
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      language: typescript

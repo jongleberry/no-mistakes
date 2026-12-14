@@ -32,6 +32,7 @@ pub(super) struct RuleRunInputs<'a> {
     workflow_documents: Option<&'a crate::codebase::ci_workflows::PreparedWorkflowTopologyInputs>,
     tsconfig_gate_project_inputs: Option<&'a tsconfig_gate_coverage::ProjectSourceInputs>,
     config_path: Option<&'a Path>,
+    all_files: &'a [PathBuf],
     candidates: &'a candidate_index::RuleCandidateIndex,
     markdown_facts: &'a super::super::markdown_facts::MarkdownFactMap,
     acc: &'a ResultAccumulator,
@@ -134,6 +135,7 @@ fn run_prepared_filesystem_rules(
             workflow_documents,
             tsconfig_gate_project_inputs,
             config_path,
+            all_files: files,
             candidates: &candidates,
             markdown_facts: &markdown_facts,
             acc: &acc,
@@ -179,19 +181,7 @@ fn run_prepared_filesystem_rules(
                 .findings,
         );
     }
-    if !defer_suppression {
-        suppress_rule_findings_with_sources_except(
-            root,
-            &mut findings,
-            sources.as_ref(),
-            &[
-                RUST_MAX_LINES_PER_FILE,
-                RUST_NO_INLINE_TESTS,
-                RUST_NO_INLINE_ALLOWS,
-            ],
-        );
-    }
-    finalize::findings(&mut findings);
+    finalize::suppress_and_finalize(root, &mut findings, sources.as_ref(), defer_suppression);
     Ok(findings)
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

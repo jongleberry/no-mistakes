@@ -99,6 +99,9 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
         "container-image-policy" => {
             dockerfile_globs_at(value, field, refs);
         }
+        "test-no-live-repository-scan" => {
+            paths_at(value, "baselineFile", field, Kind::File, refs);
+        }
         _ => {}
     }
 }

@@ -288,6 +288,27 @@ const entries = readdirSync(workflows).map((name) => readFileSync(join(workflows
 Reported at the `readdirSync` call: it enumerates a path under the test
 module's directory and a Vitest root reaches it.
 
+## Rust tests (`language: rust`)
+
+With `language: rust`, the rule checks Rust tests for the same live-repository
+coupling without running a JS/TS call graph. It parses `.rs` files in scope
+with `syn` and reports test contexts (files under `tests/`, `*_tests.rs` /
+`*_test.rs` / `tests.rs`, or items under `#[test]` / `#[cfg(test)]`) that pass a
+path derived from `env!("CARGO_MANIFEST_DIR")`, `option_env!("CARGO_MANIFEST_DIR")`,
+or `std::env::current_dir()` to:
+
+- built-in directory enumerators (`fs::read_dir`, `WalkDir::new`,
+  `WalkBuilder::new`, `glob::glob`, `glob::glob_with`);
+- configured `entrypoints` functions or methods (such as analysis or test-plan
+  entrypoints); or
+- configured subprocess `analyzers` via `std::process::Command::new(...)`.
+
+Joining or concatenating a segment from `fixtureDirs` marks the path as bounded
+fixture input, so `Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/...")`
+passes. Non-test production code reading `current_dir()` is not flagged. For
+large existing suites, `baselineFile` accepts a versioned shrink-only JSON
+baseline and flags any new call or stale baseline entry.
+
 ## Related rules
 
 - [`forbidden-calls`](forbidden-calls.md) bans a configured call from the same

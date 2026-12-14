@@ -29,7 +29,6 @@ const CATALOG_RULES: &[&str] = &[
     rules::REQUIRED_COMPANION_IMPORTS,
     rules::REQUIRED_ENTRYPOINT_REACHABILITY,
     rules::SERVER_ROUTE_CLIENT_BOUNDARY,
-    rules::TEST_NO_LIVE_REPOSITORY_SCAN,
     rules::TEST_NO_UNMOCKED_DYNAMIC_IMPORTS,
     rules::TSCONFIG_ALIAS_FOLDER_MAPPING,
     rules::TSCONFIG_FILE_COVERAGE,
@@ -83,6 +82,7 @@ fn catalog_rule_configured(config: &NoMistakesConfig) -> bool {
         || enabled.nextjs_caching
         || enabled.storybook_stories
         || prepared_embedded_sql_configured(config)
+        || rules::test_no_live_repository_scan::has_typescript_application(config)
         || CATALOG_RULES
             .iter()
             .any(|rule| config.rule_configured(rule))

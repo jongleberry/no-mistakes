@@ -618,6 +618,7 @@
   "TestGraph",
   "TestNoLiveRepositoryScanAnalyzer",
   "TestNoLiveRepositoryScanEnumerator",
+  "TestNoLiveRepositoryScanLanguage",
   "TestNoLiveRepositoryScanOptions",
   "TestNoLiveRepositoryScanRoot",
   "TestNoLiveRepositoryScanRuntimeAsset",

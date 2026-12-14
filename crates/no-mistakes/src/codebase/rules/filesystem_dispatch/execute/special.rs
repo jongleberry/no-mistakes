@@ -17,6 +17,7 @@ pub(super) fn spawn<'a>(
         workflow_documents,
         tsconfig_gate_project_inputs,
         config_path,
+        all_files,
         candidates,
         markdown_facts,
         acc,
@@ -61,6 +62,21 @@ pub(super) fn spawn<'a>(
             acc.lock()
                 .expect("mutex poisoned")
                 .push(("rust-rules-combined", result));
+        });
+    }
+    if crate::codebase::rules::test_no_live_repository_scan::has_rust_application(config) {
+        let rule_id = crate::codebase::rules::TEST_NO_LIVE_REPOSITORY_SCAN;
+        scope.spawn(move |_| {
+            let result = super::trace_rule(sources, rule_id, || {
+                crate::codebase::rules::test_no_live_repository_scan::check_rust_findings(
+                    root,
+                    config,
+                    all_files,
+                    sources,
+                    defer_suppression,
+                )
+            });
+            acc.lock().expect("mutex poisoned").push((rule_id, result));
         });
     }
     if rule_enabled(config, VITEST_PROJECT_MAPPING) {

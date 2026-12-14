@@ -16,7 +16,12 @@ pub(super) fn run(
     let mut consumers: Vec<_> = config
         .rules
         .iter()
-        .filter(|rule| rule.enabled && FILESYSTEM_RULE_IDS.contains(&rule.rule.as_str()))
+        .filter(|rule| {
+            rule.enabled
+                && (FILESYSTEM_RULE_IDS.contains(&rule.rule.as_str())
+                    || (rule.rule == rules::TEST_NO_LIVE_REPOSITORY_SCAN
+                        && rules::test_no_live_repository_scan::has_rust_application(config)))
+        })
         .map(|rule| rule.rule.as_str())
         .collect();
     consumers.sort_unstable();
@@ -35,6 +40,16 @@ pub(super) fn run(
             let mut selected = config.clone();
             for rule in &mut selected.rules {
                 rule.enabled &= rule.rule == *consumer;
+                if *consumer == rules::TEST_NO_LIVE_REPOSITORY_SCAN
+                    && rule.rule == *consumer
+                    && rule
+                        .options
+                        .get("language")
+                        .and_then(serde_yaml::Value::as_str)
+                        != Some("rust")
+                {
+                    rule.enabled = false;
+                }
             }
             let inputs = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
                 session: Some(session),

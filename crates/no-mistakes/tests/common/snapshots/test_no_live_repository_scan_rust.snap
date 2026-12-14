@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".test-no-live-repository-scan-rust-baseline.json",
+          "line": 8,
+          "message": "stale baseline entry for `tests/stale.rs` (entrypoint:generate_impacted_checks) — remove it from `.test-no-live-repository-scan-rust-baseline.json`",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "{",
+          "target": "tests/stale.rs"
+        },
+        {
+          "file": "tests/baselined.rs",
+          "line": 14,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to analysis entrypoint `generate_impacted_checks` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "generate_impacted_checks(&repo_root(), &[]);",
+          "target": "entrypoint:generate_impacted_checks"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 13,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to analysis entrypoint `PreparedGenericChecks::new` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "PreparedGenericChecks::new(&root, &[]);",
+          "target": "entrypoint:PreparedGenericChecks::new"
+        },
+        {
+          "file": "tests/live_repo.rs",
+          "line": 14,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = fs::read_dir(repo_root());",
+          "target": "fs::read_dir"
+        },
+        {
+          "file": "tests/live_repo.rs",
+          "line": 22,
+          "message": "test passes live repository path (current_dir) to analysis entrypoint `generate_impacted_checks` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "generate_impacted_checks(&cwd, &[]);",
+          "target": "entrypoint:generate_impacted_checks"
+        },
+        {
+          "file": "tests/live_repo.rs",
+          "line": 24,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to subprocess analyzer `no-mistakes` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "cmd.arg(\"check\").arg(\"--root\").arg(repo_root());",
+          "target": "analyzer:no-mistakes"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -53,10 +53,7 @@ fn for_config(root: &Path, config: &NoMistakesConfig) -> Option<Arc<ArgumentFact
     // `test-no-live-repository-scan` reads path origins and `process.env` writes
     // from every graph file: a write in a file its `include` removes (a Vitest
     // setup file) still changes what an enumeration reads, so it is unfiltered.
-    if !config
-        .rule_applications(super::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID)
-        .is_empty()
-    {
+    if crate::codebase::rules::test_no_live_repository_scan::has_typescript_application(config) {
         return Some(Arc::new(ArgumentFactScope { filters: None }));
     }
     let mut applications = config

@@ -149,7 +149,7 @@ pub fn canonical_graph_requires_full_file_universe(
         || config.rule_configured(super::super::NO_CROSS_PACKAGE_RELATIVE_IMPORTS)
         || config.rule_configured(super::super::TEST_CORRESPONDENCE)
         || config.rule_configured(FORBIDDEN_CALLS)
-        || config.rule_configured(super::super::test_no_live_repository_scan::RULE_ID)
+        || super::super::test_no_live_repository_scan::has_typescript_application(config)
         || config.rule_configured(UNCONSTRUCTED_ERROR_CLASS)
         || config.rule_configured(super::super::production_exports_test_only::RULE_ID)
         || no_single_enqueue_in_loop::demands_analysis(config)

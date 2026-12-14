@@ -1,3 +1,6 @@
+/** Source language scanned by an application of `test-no-live-repository-scan`. */
+export type TestNoLiveRepositoryScanLanguage = "typescript" | "rust";
+
 /** Root selectors shared with `forbidden-calls`; Playwright roots are not accepted. */
 export type TestNoLiveRepositoryScanRoot =
   | { vitest: true | string | string[] }
@@ -32,6 +35,8 @@ export interface TestNoLiveRepositoryScanRuntimeAsset {
 
 /** Options for `test-no-live-repository-scan`. Static data imports preserve caller ownership for sibling scans. */
 export interface TestNoLiveRepositoryScanOptions {
+  /** Target source language for this application. Default: `"typescript"`. */
+  language?: TestNoLiveRepositoryScanLanguage;
   /** Traversal roots. Default: every Vitest project. */
   roots?: TestNoLiveRepositoryScanRoot[];
   /** Glob or globs removed from the root set. */
@@ -49,4 +54,8 @@ export interface TestNoLiveRepositoryScanOptions {
    * Default: none. No command name is built in.
    */
   analyzers?: TestNoLiveRepositoryScanAnalyzer[];
+  /** Rust analysis functions or methods (`language: "rust"` only) tests must not call with checkout root. */
+  entrypoints?: string[];
+  /** Repo-relative versioned JSON baseline file (`language: "rust"` only, shrink-only). */
+  baselineFile?: string;
 }

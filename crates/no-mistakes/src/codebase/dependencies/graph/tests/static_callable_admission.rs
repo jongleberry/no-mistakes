@@ -1,7 +1,13 @@
 use super::*;
 
 fn build(name: &str, original: bool) -> (serde_json::Value, ReplacementProbeSnapshot, usize) {
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture(name));
+    let default_root = if name == "value-flow-foreign-parameter-timing" {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/value-flow-foreign-parameter-timing/fixture")
+    } else {
+        fixture(name)
+    };
+    let root = crate::codebase::ts_resolver::normalize_path(&default_root);
     let root = if name == "value-flow-foreign-parameter-timing" {
         std::env::var_os("NO_MISTAKES_INHERITED_COUNTER_FIXTURE")
             .map(PathBuf::from)

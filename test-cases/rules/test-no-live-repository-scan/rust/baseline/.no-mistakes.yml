@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - "**/*.rs"
+    options:
+      language: rust
+      fixtureDirs:
+        - fixtures
+      entrypoints:
+        - generate_impacted_checks
+      baselineFile: .test-no-live-repository-scan-rust-baseline.json

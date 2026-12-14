@@ -11,6 +11,7 @@ mod provenance;
 mod reachable;
 mod registry;
 mod requires;
+mod rust;
 mod subprocess;
 use super::call_policy::{expand_roots, site_source_node, SharedRoots};
 use crate::codebase::dependencies::graph::DepGraph;
@@ -27,7 +28,8 @@ use std::path::{Path, PathBuf};
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 
 pub(crate) use config::graph_plan;
-pub use config::vitest_roots_configured;
+pub use config::{has_rust_application, has_typescript_application, vitest_roots_configured};
+pub use rust::{check_rust, check_rust_findings};
 
 pub(crate) fn check_with_graph(
     root: &Path,
@@ -44,6 +46,9 @@ pub(crate) fn check_with_graph(
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
+        if options.language != config::Language::Typescript {
+            continue;
+        }
         let target_roots = super::target_roots(&root, config, application);
         let (roots, root_files) = expand_roots(SharedRoots {
             rule: RULE_ID,
@@ -60,20 +65,11 @@ pub(crate) fn check_with_graph(
             reachable::sources(graph, &roots, &root_files, graph_files, &setups)
         })?;
         let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;
-        for (site, expression) in trace("test-no-live-repository-scan.registry", || {
-            registry::apply(
-                graph,
-                facts,
-                &mut scope,
-                &filter,
-                &options.enumerators,
-                resolution,
-                graph_files,
-            )
+        for (site, expr) in trace("test-no-live-repository-scan.registry", || {
+            registry::apply(graph, facts, &mut scope, &filter, &options.enumerators, resolution, graph_files)
         }) {
-            findings::unresolved_findings(&mut diagnostics, options.unresolved_root).push(
-                findings::unresolved_dispatch(&root, application, site, &expression),
-            );
+            findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
+                .push(findings::unresolved_dispatch(&root, application, site, &expr));
         }
         scope.links = std::sync::Arc::new(links::Links::collect(graph, &scope, facts));
         let reachable = &scope.sources;
@@ -140,7 +136,7 @@ pub(crate) fn check_with_graph(
                                         config,
                                         fixture_dirs: fixture_dirs
                                             .iter()
-                                            .map(|dir| (*dir).to_owned())
+                                            .map(|d| (*d).to_owned())
                                             .collect(),
                                     },
                                 )

@@ -57,6 +57,7 @@ pub fn run_filesystem_rules(root: &Path, config_path: Option<&Path>) -> Result<V
     if !FILESYSTEM_RULE_IDS
         .iter()
         .any(|rule_id| rule_enabled(&config, rule_id))
+        && !crate::codebase::rules::test_no_live_repository_scan::has_rust_application(&config)
     {
         return Ok(Vec::new());
     }

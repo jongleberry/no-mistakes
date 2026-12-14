@@ -918,7 +918,13 @@ rules:
       - "test-cases/**"
   - rule: rust-max-lines-per-file
     scope: repository
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       srcMax: 200
       testMax: 500
@@ -926,7 +932,13 @@ rules:
       excludes: [test-cases/rules/file-input-analysis/]
   - rule: rust-no-inline-tests
     scope: repository
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       excludes:
         - test-cases/
@@ -934,7 +946,13 @@ rules:
         - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
   - rule: rust-no-inline-allows
     scope: repository
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       excludes:
         - test-cases/
@@ -942,7 +960,13 @@ rules:
     name: rust-test-correspondence
     scope: repository
     include: ["crates/**/*.rs"]
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       language: rust
       direction: test-to-source
@@ -981,20 +1005,38 @@ rules:
       baselineFile: .test-correspondence-baseline.json
   - rule: agents-md-max-size
     scope: repository
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       maxLines: 200
       maxChars: 12000
 
   - rule: github-actions-step-timeouts
     scope: repository
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       include: &ci_budget_workflows [.github/workflows/ci.yml, .github/workflows/benchmarks.yml]
       maxMinutes: 30
   - rule: github-actions-job-timeouts
     scope: repository
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       include: *ci_budget_workflows
       maxMinutes: 30
@@ -1007,7 +1049,13 @@ rules:
   - rule: no-mistakes-config
     name: postgres-rules-routing
     scope: repository
-    exclude: *fixture_excludes
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       checkRoutes:
         - files:
@@ -1136,3 +1184,377 @@ rules:
           programs: [cargo]
           include: [rust-postgres-rules-validation]
           forbid: [rust-workspace-validation, rust-integration-validation]
+
+  - rule: no-mistakes-config
+    name: crate-and-repository-routing
+    scope: repository
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    options:
+      checkRoutes:
+        - files:
+            - crates/no-mistakes-rules-actions/src/runner_policy/scan.rs
+            - crates/no-mistakes-rules-actions/src/secret_allowlist.rs
+            - crates/no-mistakes-rules-actions/Cargo.toml
+          programs: [cargo, node]
+          expect:
+            - rust-actions-rules-contract
+            - rust-actions-rules-validation
+        - files:
+            - test-cases/rules/github-actions-runner-policy/fixture/matrix/ci.yml
+            - test-cases/rules/github-actions-cache-key-policy/fixture/policy/.github/workflows/shared.yml
+            - test-cases/rules/github-actions-job-permissions/fixture/edge/.github/workflows/job-merge.yml
+            - test-cases/rules/github-actions-checkout-credentials/fixture/ref-safety/.no-mistakes.yml
+            - test-cases/rules/github-actions-secret-allowlist/fixture/edges/.no-mistakes.yml
+            - test-cases/rules/github-actions-consistent-action-pins/fixture/pass/.no-mistakes.yml
+          programs: [cargo, node]
+          allowMissing: true
+          expect:
+            - rust-actions-rules-validation
+        - files:
+            - crates/no-mistakes/src/codebase/rules/github_actions_runner_policy.rs
+            - crates/no-mistakes/src/codebase/rules/github_actions_secret_allowlist.rs
+            - crates/no-mistakes/src/codebase/rules/github_actions_consistent_action_pins.rs
+          programs: [cargo, node]
+          expect:
+            - rust-actions-rules-contract
+            - rust-architecture-validation
+        - files:
+            - crates/no-mistakes/tests/actions_rules_contract.rs
+          programs: [cargo, node]
+          expect:
+            - rust-actions-rules-contract
+        - files:
+            - crates/no-mistakes/tests/actions-rules-contract.cjs
+          programs: [cargo, node]
+          expect:
+            - rust-actions-rules-native-contract
+        - files:
+            - test-cases/rules/github-actions-cache-key-policy/configs/broad-hash.yml
+          programs: [cargo, node]
+          expect:
+            - rust-actions-rules-native-contract
+            - rust-actions-rules-validation
+        - files:
+            - packages/no-mistakes/index.d.ts
+            - packages/no-mistakes/scripts/api.test.js
+          include:
+            - oxfmt
+            - oxlint
+          forbid:
+            - rust-workspace-validation
+            - rust-integration-validation
+        - files:
+            - fixtures/node-api/executed-postgres-sql/public.mts
+          forbid:
+            - oxfmt
+            - oxlint
+            - rust-workspace-validation
+            - rust-integration-validation
+        - files:
+            - crates/no-mistakes-impacted-checks/src/generic.rs
+            - crates/no-mistakes-impacted-checks/Cargo.toml
+          programs: [cargo]
+          expect:
+            - rust-impacted-checks-contract
+            - rust-impacted-checks-validation
+        - files:
+            - crates/no-mistakes/src/impacted_checks/generate/generic.rs
+          programs: [cargo]
+          expect:
+            - rust-architecture-validation
+            - rust-impacted-checks-contract
+        - files:
+            - crates/no-mistakes/tests/impacted_checks_contract.rs
+          programs: [cargo]
+          expect:
+            - rust-impacted-checks-contract
+        - files:
+            - crates/no-mistakes-postgres-engine/src/catalog/checks/project.rs
+            - crates/no-mistakes-postgres-engine/src/catalog/supplement.rs
+            - crates/no-mistakes-postgres-engine/src/lib.rs
+          programs: [cargo]
+          expect:
+            - rust-postgres-engine-contract
+            - rust-postgres-engine-validation
+        - files:
+            - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/report-safety.json
+            - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/invalid-allowances.json
+            - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/incomplete-columns.json
+            - test-cases/codebase-analysis/postgres-idempotent-guards/fixture/review-cross-schema.sql
+          programs: [cargo]
+          expect:
+            - rust-postgres-engine-validation
+        - files:
+            - fixtures/postgres/schema-supplement/review-scope.json
+          programs: [cargo]
+          include:
+            - rust-postgres-engine-validation
+          forbid:
+            - rust-workspace-validation
+            - rust-integration-validation
+        - files:
+            - crates/no-mistakes/src/codebase/postgres/catalog_checks.rs
+          programs: [cargo]
+          expect:
+            - rust-architecture-validation
+            - rust-postgres-engine-contract
+        - files:
+            - crates/no-mistakes/src/codebase/postgres/executed_source.rs
+            - crates/no-mistakes/src/codebase/postgres/executed_source/output.rs
+          programs: [cargo]
+          include:
+            - rust-postgres-engine-contract
+          forbid:
+            - rust-workspace-validation
+            - rust-integration-validation
+        - files:
+            - crates/no-mistakes/tests/postgres_engine_contract.rs
+          programs: [cargo]
+          expect:
+            - rust-postgres-engine-contract
+        - files:
+            - crates/no-mistakes-metrics/src/ts/declarations.rs
+            - crates/no-mistakes-rules-quality/src/complexity/evaluate.rs
+          programs: [cargo]
+          expect:
+            - rust-complexity-contract
+            - rust-complexity-validation
+        - files:
+            - crates/no-mistakes-rules-quality/src/coverage_patch/options.rs
+          programs: [cargo]
+          expect:
+            - rust-complexity-contract
+            - rust-complexity-validation
+            - rust-coverage-contract
+        - files:
+            - fixtures/metrics/complexity/ts_decision_points.ts
+            - test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/branches.js
+          programs: [cargo]
+          expect:
+            - rust-complexity-validation
+        - files:
+            - test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/swap.lcov
+          programs: [cargo]
+          forbid:
+            - rust-complexity-validation
+            - rust-workspace-validation
+            - rust-integration-validation
+        - files:
+            - crates/no-mistakes/src/codebase/rules/coverage_patch.rs
+          programs: [cargo]
+          expect:
+            - rust-architecture-validation
+            - rust-complexity-contract
+        - files:
+            - crates/no-mistakes/tests/quality_rules_contract.rs
+          programs: [cargo]
+          expect:
+            - rust-complexity-contract
+        - files:
+            - crates/no-mistakes-rules-queues/src/priority_mix.rs
+            - crates/no-mistakes-rules-queues/src/job_options.rs
+            - test-cases/queue-ast-hop/priority-mix/fixture/mixed.ts
+          programs: [cargo]
+          expect:
+            - rust-queues-rules-contract
+            - rust-queues-rules-validation
+        - files:
+            - test-cases/queue-ast-hop/job-options/fixture/queues.ts
+            - test-cases/queue-ast-hop/job-option-memo/fixture/objects.ts
+            - test-cases/queue-ast-hop/scheduler-binding-pass/fixture/forward.ts
+          programs: [cargo]
+          expect:
+            - rust-queues-rules-validation
+        - files:
+            - crates/no-mistakes/tests/queue_rules_contract.rs
+          programs: [cargo]
+          expect:
+            - rust-queues-rules-contract
+        - files:
+            - crates/no-mistakes-rules-tsconfig-gate/src/workflow.rs
+            - crates/no-mistakes-rules-tsconfig-gate/src/application.rs
+          programs: [cargo]
+          expect:
+            - rust-tsconfig-gate-contract
+            - rust-tsconfig-gate-validation
+        - files:
+            - crates/no-mistakes/tests/tsconfig_gate_contract.rs
+          programs: [cargo]
+          expect:
+            - rust-tsconfig-gate-contract
+        - files:
+            - crates/no-mistakes-workflow-topology/src/workflow_topology/builder.rs
+            - crates/no-mistakes-workflow-topology/src/ci_graph/mod.rs
+          programs: [cargo]
+          expect:
+            - rust-workflow-topology-contract
+            - rust-workflow-topology-validation
+        - files:
+            - crates/no-mistakes/tests/workflow_topology_contract.rs
+          programs: [cargo]
+          expect:
+            - rust-workflow-topology-contract
+        - files:
+            - crates/no-mistakes-rule-kernel/src/finding.rs
+            - crates/no-mistakes-rule-kernel/src/diagnostics/observer.rs
+            - crates/no-mistakes-rule-kernel/src/config/rules.rs
+            - crates/no-mistakes-rule-kernel/Cargo.toml
+            - crates/no-mistakes-rule-kernel/tests/baseline.rs
+          programs: [cargo]
+          expect:
+            - rust-rule-kernel-contract
+            - rust-rule-kernel-validation
+        - files:
+            - crates/no-mistakes/tests/rule_kernel_contract.rs
+          programs: [cargo]
+          expect:
+            - rust-rule-kernel-contract
+        - files:
+            - fixtures/metrics/complexity/baseline-valid.json
+          programs: [cargo]
+          include:
+            - rust-rule-kernel-contract
+            - rust-rule-kernel-validation
+          forbid:
+            - rust-workspace-validation
+            - rust-integration-validation
+        - files:
+            - crates/no-mistakes-napi/src/lib.rs
+            - crates/no-mistakes-napi/Cargo.toml
+          programs: [cargo, node]
+          expect:
+            - rust-napi-contract
+            - rust-napi-validation
+        - files:
+            - crates/no-mistakes/tests/napi-contract.cjs
+            - packages/no-mistakes/index.js
+            - fixtures/napi/real-addon-dependencies/entry.ts
+          programs: [cargo, node]
+          allowMissing: true
+          expect:
+            - rust-napi-contract
+        - files:
+            - fixtures/napi/derived-resolve-batching/fixture.ts
+            - fixtures/napi/derived-resolve-fact-parity/invalid-utf8.ts
+            - fixtures/napi/collect-diagnostics/reports.json
+            - fixtures/napi-api/invalid-project-config/.no-mistakes.yml
+            - fixtures/napi/analyze-project-symbol-graph-only/entry.ts
+            - test-cases/codebase-analysis/analyze-serialize-once/requests.json
+          programs: [cargo, node]
+          allowMissing: true
+          expect:
+            - rust-napi-validation
+        - files:
+            - crates/no-mistakes-ts-analysis/src/ts_resolver.rs
+            - crates/no-mistakes-ts-analysis/Cargo.toml
+            - fixtures/tsconfig/workspace-resolution/apps/web/src/entry.ts
+          programs: [cargo]
+          allowMissing: true
+          expect:
+            - rust-ts-analysis-contract
+            - rust-ts-analysis-validation
+        - files:
+            - crates/no-mistakes/tests/ts_analysis_contract.rs
+            - fixtures/gitignore/non-git-discovery/src/visible.mts
+          programs: [cargo]
+          allowMissing: true
+          expect:
+            - rust-ts-analysis-contract
+        - files:
+            - crates/no-mistakes/fixtures/fetch-http-helpers/client.ts
+            - crates/no-mistakes/fixtures/ts-resolver/trailing-slash-directory/main.ts
+            - crates/no-mistakes/fixtures/workspaces/bad-workspaces-field/package.json
+            - fixtures/test-plan/resource-impact/consumer.ts
+            - fixtures/tsconfig/dotted-config-paths/tsconfig.json
+            - test-cases/ast-snippets/ts-http-calls/fixture/walk-all.tsx
+            - test-cases/ast-snippets/ts-queues/fixture/factory-const-bindings.ts
+            - test-cases/ast-snippets/ts-routes/fixture/route-helper-basic.ts
+            - test-cases/codebase-analysis/ts-resolver/fixture/dotted-stem/src/main.mts
+            - test-cases/lang-frontends/http-client-boundaries/fixture/optional-route-segments.tsv
+          programs: [cargo]
+          allowMissing: true
+          expect:
+            - rust-ts-analysis-validation
+        - files:
+            - crates/no-mistakes-ts-facts/src/ast.rs
+            - crates/no-mistakes-ts-facts/Cargo.toml
+            - test-cases/codebase-analysis/mixed-type-import/fixture/importer.mts
+          programs: [cargo]
+          expect:
+            - rust-ts-facts-contract
+            - rust-ts-facts-validation
+        - files:
+            - crates/no-mistakes/tests/ts_facts_contract.rs
+          programs: [cargo]
+          expect:
+            - rust-ts-facts-contract
+        - files:
+            - crates/no-mistakes/src/diagnostics/ts_facts_hooks.rs
+          programs: [cargo]
+          include:
+            - rust-ts-facts-contract
+          forbid:
+            - rust-workspace-validation
+            - rust-integration-validation
+        - files:
+            - test-cases/codebase-analysis/value-flow-foreign-parameter-timing/fixture/src/entry.mts
+            - test-cases/codebase-analysis/value-flow-replacement-cold/fixture/src/entry.mts
+          programs: [cargo]
+          allowMissing: true
+          include:
+            - rust-ts-facts-validation
+          forbid:
+            - rust-workspace-validation
+            - rust-integration-validation
+        - files:
+            - crates/no-mistakes/tests/common/saved_fixture.rs
+          expect:
+            - rust-integration-validation
+            - rust-invocation-macos-smoke
+            - rust-invocation-validation
+        - files:
+            - crates/no-mistakes/Cargo.toml
+          include:
+            - rust-napi-validation
+          forbid:
+            - rust-workspace-validation
+
+  - rule: test-no-live-repository-scan
+    name: rust-test-no-live-repository-scan
+    scope: repository
+    include:
+      - crates/**/*.rs
+    exclude:
+      - "fixtures/**"
+      - "test-cases/**"
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
+      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    options:
+      language: rust
+      fixtureDirs:
+        - fixtures
+        - __fixtures__
+        - test-cases
+      entrypoints:
+        - generate_impacted_checks
+        - PreparedGenericChecks::new
+        - run_check
+        - run_filesystem_rules
+        - run_filesystem_rules_with_config
+        - run_filesystem_rules_with_config_and_snapshot
+        - analyze_project
+        - analyze_project_json_impl
+        - analyze_project_value_impl
+        - lockfile_diff_json_impl
+        - VisiblePathSnapshot::new
+      analyzers:
+        - command: no-mistakes
+      baselineFile: .test-no-live-repository-scan-rust-baseline.json

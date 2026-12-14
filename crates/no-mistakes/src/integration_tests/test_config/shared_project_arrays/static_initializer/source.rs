@@ -4,12 +4,29 @@ use crate::integration_tests::test_config::shared;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
 use std::collections::BTreeSet;
 
+#[derive(Clone, Copy)]
+pub(in crate::integration_tests::test_config) struct Scope<'s, 'a> {
+    pub(in crate::integration_tests::test_config) local: &'s ExprMap<'a>,
+    pub(in crate::integration_tests::test_config) outer: &'s ExprMap<'a>,
+}
+
+pub(in crate::integration_tests::test_config) fn literal_key(
+    value: &Expression<'_>,
+) -> Option<String> {
+    match unwrap_ts_wrappers(value) {
+        Expression::StringLiteral(key) => Some(key.value.as_str()?.to_owned()),
+        Expression::NumericLiteral(key) => Some(key.value.to_string()),
+        _ => None,
+    }
+}
+
 // Resolve only static data properties. Accessors and unknown keys can execute
 // user code, and a spread before an array index shifts which element it reads.
-pub(super) fn resolve_source<'a>(
+pub(in crate::integration_tests::test_config) fn resolve_source<'a>(
     value: &'a Expression<'a>,
-    bindings: &ExprMap<'a>,
+    scope: Scope<'_, 'a>,
 ) -> Option<&'a Expression<'a>> {
+    let mut local = true;
     let mut seen = BTreeSet::new();
     let mut keys = Vec::new();
     let mut current = value;
@@ -17,34 +34,40 @@ pub(super) fn resolve_source<'a>(
         let value = unwrap_ts_wrappers(current);
         current = match value {
             Expression::Identifier(id) => {
-                if !seen.insert(id.name.as_str()) {
+                // A module initializer cannot capture a factory local.
+                let name = id.name.as_str();
+                local &= scope.local.contains_key(name);
+                if !seen.insert((local, name)) {
                     return None;
                 }
-                bindings.get(id.name.as_str())?
+                if local {
+                    scope.local.get(name)?
+                } else {
+                    scope.outer.get(name)?
+                }
             }
             Expression::StaticMemberExpression(member) => {
                 keys.push(member.property.name.to_string());
                 &member.object
             }
             Expression::ComputedMemberExpression(member) => {
-                keys.push(match unwrap_ts_wrappers(&member.expression) {
-                    Expression::StringLiteral(key) => key.value.as_str()?.to_owned(),
-                    Expression::NumericLiteral(key) => key.value.to_string(),
-                    _ => return None,
-                });
+                keys.push(literal_key(&member.expression)?);
                 &member.object
             }
             _ => {
                 let Some(key) = keys.pop() else {
                     return Some(value);
                 };
-                property(value, &key)?
+                static_data_property(value, &key)?
             }
         };
     }
 }
 
-fn property<'a>(value: &'a Expression<'a>, key: &str) -> Option<&'a Expression<'a>> {
+pub(in crate::integration_tests::test_config) fn static_data_property<'a>(
+    value: &'a Expression<'a>,
+    key: &str,
+) -> Option<&'a Expression<'a>> {
     match value {
         Expression::ArrayExpression(array) => {
             let index = key.parse::<usize>().ok()?;
@@ -60,6 +83,12 @@ fn property<'a>(value: &'a Expression<'a>, key: &str) -> Option<&'a Expression<'
         }
         Expression::ObjectExpression(object) => {
             for field in object.properties.iter().rev() {
+                if let ObjectPropertyKind::MethodProperty(method) = field {
+                    if method.key.is_computed() || shared::property_key_name(&method.key)? == key {
+                        return None;
+                    }
+                    continue;
+                }
                 let ObjectPropertyKind::ObjectProperty(data) = field else {
                     return None;
                 };

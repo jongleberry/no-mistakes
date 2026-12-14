@@ -6,8 +6,8 @@ use oxc_ast::ast::{
 };
 use std::collections::BTreeSet;
 
-mod source;
-use source::resolve_source;
+pub(in crate::integration_tests::test_config) mod source;
+use source::{resolve_source, Scope};
 
 /// Returns `true` when statements preceding the factory's `return` may mutate
 /// bindings, run arbitrary code, or exit early on another branch.
@@ -15,7 +15,8 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
     body: &'a FunctionBody<'a>,
     outer_bindings: &ExprMap<'a>,
 ) -> bool {
-    let mut visible = outer_bindings.clone();
+    let mut local = ExprMap::new();
+    let mut outer = outer_bindings.clone();
     for statement in &body.statements {
         match statement {
             Statement::ReturnStatement(_) => return false,
@@ -25,18 +26,24 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
                         return true;
                     };
                     if let Some(init) = &binding.init {
-                        if !is_static_initializer(init, &visible) {
+                        let scope = Scope {
+                            local: &local,
+                            outer: &outer,
+                        };
+                        if !is_static_initializer(init, scope) {
                             return true;
                         }
-                        visible.insert(id.name.to_string(), init);
+                        local.insert(id.name.to_string(), init);
                     } else {
-                        visible.remove(id.name.as_str());
+                        local.remove(id.name.as_str());
+                        outer.remove(id.name.as_str());
                     }
                 }
             }
             Statement::FunctionDeclaration(function) => {
                 if let Some(id) = &function.id {
-                    visible.remove(id.name.as_str());
+                    local.remove(id.name.as_str());
+                    outer.remove(id.name.as_str());
                 }
             }
             Statement::TSTypeAliasDeclaration(_)
@@ -48,7 +55,7 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
     false
 }
 
-fn is_static_initializer(expression: &Expression<'_>, bindings: &ExprMap<'_>) -> bool {
+fn is_static_initializer(expression: &Expression<'_>, scope: Scope<'_, '_>) -> bool {
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {
@@ -57,12 +64,12 @@ fn is_static_initializer(expression: &Expression<'_>, bindings: &ExprMap<'_>) ->
             | Expression::FunctionExpression(_) => {}
             literal if literal.is_literal() => {}
             Expression::ArrayExpression(array) => {
-                if !push_array_elements(array, bindings, &mut pending) {
+                if !push_array_elements(array, scope, &mut pending) {
                     return false;
                 }
             }
             Expression::ObjectExpression(object) => {
-                if !push_object_properties(object, bindings, &mut pending) {
+                if !push_object_properties(object, scope, &mut pending) {
                     return false;
                 }
             }
@@ -75,7 +82,7 @@ fn is_static_initializer(expression: &Expression<'_>, bindings: &ExprMap<'_>) ->
             Expression::BinaryExpression(binary) => pending.extend([&binary.left, &binary.right]),
             Expression::TemplateLiteral(template) => pending.extend(template.expressions.iter()),
             Expression::StaticMemberExpression(member) => {
-                if has_accessor_property(&member.object, bindings) {
+                if has_accessor_property(&member.object, scope) {
                     return false;
                 }
                 pending.push(&member.object);
@@ -86,7 +93,7 @@ fn is_static_initializer(expression: &Expression<'_>, bindings: &ExprMap<'_>) ->
                     Expression::StringLiteral(_) | Expression::NumericLiteral(_)
                 ) =>
             {
-                if has_accessor_property(&member.object, bindings) {
+                if has_accessor_property(&member.object, scope) {
                     return false;
                 }
                 pending.push(&member.object);
@@ -102,7 +109,7 @@ fn is_static_initializer(expression: &Expression<'_>, bindings: &ExprMap<'_>) ->
 
 fn push_array_elements<'a>(
     array: &'a oxc_ast::ast::ArrayExpression<'a>,
-    bindings: &ExprMap<'a>,
+    scope: Scope<'_, 'a>,
     pending: &mut Vec<&'a Expression<'a>>,
 ) -> bool {
     for element in &array.elements {
@@ -110,7 +117,7 @@ fn push_array_elements<'a>(
             ArrayExpressionElement::Elision(_) => {}
             ArrayExpressionElement::SpreadElement(spread) => {
                 if !matches!(
-                    resolve_source(&spread.argument, bindings),
+                    resolve_source(&spread.argument, scope),
                     Some(Expression::ArrayExpression(_))
                 ) {
                     return false;
@@ -130,7 +137,7 @@ fn push_array_elements<'a>(
 
 fn push_object_properties<'a>(
     object: &'a oxc_ast::ast::ObjectExpression<'a>,
-    bindings: &ExprMap<'a>,
+    scope: Scope<'_, 'a>,
     pending: &mut Vec<&'a Expression<'a>>,
 ) -> bool {
     for property in &object.properties {
@@ -139,7 +146,7 @@ fn push_object_properties<'a>(
                 pending.push(&field.value);
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if !plain_object(&spread.argument, bindings, &mut BTreeSet::new()) {
+                if !plain_object(&spread.argument, scope, &mut BTreeSet::new()) {
                     return false;
                 }
                 pending.push(&spread.argument);
@@ -150,8 +157,8 @@ fn push_object_properties<'a>(
     true
 }
 
-fn has_accessor_property(object: &Expression<'_>, bindings: &ExprMap<'_>) -> bool {
-    let Some(Expression::ObjectExpression(object)) = resolve_source(object, bindings) else {
+fn has_accessor_property(object: &Expression<'_>, scope: Scope<'_, '_>) -> bool {
+    let Some(Expression::ObjectExpression(object)) = resolve_source(object, scope) else {
         return false;
     };
     object
@@ -160,12 +167,8 @@ fn has_accessor_property(object: &Expression<'_>, bindings: &ExprMap<'_>) -> boo
         .any(|property| matches!(property, ObjectPropertyKind::MethodProperty(_)))
 }
 
-fn plain_object(
-    value: &Expression<'_>,
-    bindings: &ExprMap<'_>,
-    seen: &mut BTreeSet<usize>,
-) -> bool {
-    let Some(Expression::ObjectExpression(object)) = resolve_source(value, bindings) else {
+fn plain_object(value: &Expression<'_>, scope: Scope<'_, '_>, seen: &mut BTreeSet<usize>) -> bool {
+    let Some(Expression::ObjectExpression(object)) = resolve_source(value, scope) else {
         return false;
     };
     let address = std::ptr::from_ref(object.as_ref()) as usize;
@@ -174,9 +177,7 @@ fn plain_object(
     }
     let result = object.properties.iter().all(|property| match property {
         ObjectPropertyKind::ObjectProperty(field) => !field.key.is_computed(),
-        ObjectPropertyKind::SpreadProperty(spread) => {
-            plain_object(&spread.argument, bindings, seen)
-        }
+        ObjectPropertyKind::SpreadProperty(spread) => plain_object(&spread.argument, scope, seen),
         ObjectPropertyKind::MethodProperty(_) => false,
     });
     seen.remove(&address);

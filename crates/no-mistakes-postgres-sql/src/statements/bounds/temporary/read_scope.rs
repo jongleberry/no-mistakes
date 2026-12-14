@@ -17,8 +17,7 @@ impl TemporaryRelations {
                 _ => inherited.or_else(|| self.single_schema()),
             };
             if let Some(table) = parts.last() {
-                self.state
-                    .pending_ddl
+                std::sync::Arc::make_mut(&mut self.state.pending_ddl)
                     .insert((table.clone(), schema.clone()));
             }
             schema
@@ -44,6 +43,10 @@ impl TemporaryRelations {
             }
             _ => {}
         }
+    }
+
+    pub(in crate::statements) fn pending_ddl(&self) -> crate::statement_facts::PendingDdl {
+        self.state.pending_ddl.clone()
     }
 
     fn single_schema(&self) -> Option<String> {

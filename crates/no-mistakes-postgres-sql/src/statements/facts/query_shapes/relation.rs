@@ -9,6 +9,7 @@ use sqlparser::ast::{Expr, Select, TableFactor};
 #[derive(Clone)]
 pub(super) struct Relation {
     table: String,
+    pending_ddl: crate::statement_facts::PendingDdl,
     alias: Option<String>,
     possible_temporary: Option<SqlPossibleTemporary>,
 }
@@ -48,6 +49,7 @@ impl Relation {
             table
         };
         Some(Self {
+            pending_ddl: temporary.pending_ddl(),
             possible_temporary,
             table,
             alias: alias
@@ -72,6 +74,7 @@ impl Relation {
         }
         Some(SqlQueryShape::CountColumn {
             table: self.table.clone(),
+            pending_ddl: self.pending_ddl.clone(),
             column,
             possible_temporary: self.possible_temporary.clone(),
         })

@@ -383,6 +383,146 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "descendants": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "descendants/tables.sql",
+          "line": 10,
+          "message": "descendants/tables.sql:10: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.signals;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 17,
+          "message": "descendants/tables.sql:17: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.markers;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 18,
+          "message": "descendants/tables.sql:18: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.unrelated;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 20,
+          "message": "descendants/tables.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.leaves;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 25,
+          "message": "descendants/tables.sql:25: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.branches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 33,
+          "message": "descendants/tables.sql:33: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.section_a;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 9,
+          "message": "descendants/tables.sql:9: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.markers;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "descendants-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "descendants/tables.sql",
+          "line": 10,
+          "message": "descendants/tables.sql:10: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.signals;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 17,
+          "message": "descendants/tables.sql:17: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.markers;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 18,
+          "message": "descendants/tables.sql:18: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.unrelated;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 20,
+          "message": "descendants/tables.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.leaves;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 25,
+          "message": "descendants/tables.sql:25: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.branches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 33,
+          "message": "descendants/tables.sql:33: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.section_a;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 9,
+          "message": "descendants/tables.sql:9: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.markers;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "history": {
     "exitCode": 1,
     "report": {

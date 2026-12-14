@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ["descendants/*.sql"]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["descendants/*.sql"]
+      bannedShapes: [count-boolean-expression]
+      schemaCatalogPath: absent.json

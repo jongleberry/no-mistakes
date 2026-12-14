@@ -41,11 +41,15 @@ fn boolean_count(
         SqlQueryShape::CountColumn {
             table,
             column,
+            pending_ddl,
             possible_temporary,
         } => catalog.is_some_and(|catalog| {
             let Some(table) = count_input(catalog, table, possible_temporary.as_ref()) else {
                 return false;
             };
+            if pending_ancestor(catalog, table, pending_ddl) {
+                return false;
+            }
             table.columns.iter().any(|candidate| {
                 candidate.name == *column
                     && candidate.type_uncertainty.is_none()
@@ -80,4 +84,40 @@ fn count_input<'a>(
         relation_suffix_key(table)
     );
     catalog.bounded_relation(&name)
+}
+
+/// Recursive ALTER can reach a differently named or cross-schema child.
+/// Visit each catalog relation at most once, including diamond inheritance.
+fn pending_ancestor(
+    catalog: &SchemaCatalog,
+    table: &CatalogTable,
+    pending: &no_mistakes_postgres_sql::statement_facts::PendingDdl,
+) -> bool {
+    if pending.is_empty() {
+        return false;
+    }
+    let mut work = vec![table];
+    let mut visited = std::collections::BTreeSet::new();
+    while let Some(child) = work.pop() {
+        for name in child.partition_of.iter().chain(&child.inherited_from) {
+            if !visited.insert(name) {
+                continue;
+            }
+            let parts = no_mistakes_postgres_sql::decoded_parts(name);
+            let schema = match parts.as_slice() {
+                [.., owner, _] => Some(owner.as_str()),
+                _ => catalog.declared_schema(),
+            };
+            if pending.iter().any(|(relation, owner)| {
+                parts.last() == Some(relation)
+                    && owner.as_deref().zip(schema).is_none_or(|(a, b)| a == b)
+            }) {
+                return true;
+            }
+            if let Some(parent) = catalog.bounded_relation(name) {
+                work.push(parent);
+            }
+        }
+    }
+    false
 }

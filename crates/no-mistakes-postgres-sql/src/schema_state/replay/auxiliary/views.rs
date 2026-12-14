@@ -103,6 +103,7 @@ pub(in crate::schema_state::replay) fn create(
         .flatten();
     let comment = previous.and_then(|old| old.comment.clone());
     let creation_step = binding::creation_step(state, &key, create, at);
+    let comment_uncertain = previous.is_some_and(|old| old.comment_uncertain);
     let comment_provenance = previous.and_then(|old| old.comment_provenance.clone());
     let triggers = previous.map(|old| old.triggers.clone()).unwrap_or_default();
     let mut coverage = RelationCoverage::proven();
@@ -142,6 +143,7 @@ pub(in crate::schema_state::replay) fn create(
             partition_key_ast: None,
             comment,
             comment_provenance,
+            comment_uncertain,
             columns: columns.unwrap_or_default(),
             primary_key: None,
             unique_constraints: BTreeMap::new(),

@@ -28,6 +28,7 @@ pub(super) struct MigrationLocations {
     known_non_primary_constraints: BTreeSet<String>,
     pub(super) first: Option<SchemaProvenance>,
     pub(super) system_inventory_gaps: BTreeSet<String>,
+    uncertain_relation_comments: BTreeSet<String>,
     uncertain_comments: BTreeMap<String, BTreeSet<String>>,
     ordering_columns: BTreeMap<String, BTreeSet<String>>,
     /// Tables the ordering snapshot carries rows for; `Some` only when the

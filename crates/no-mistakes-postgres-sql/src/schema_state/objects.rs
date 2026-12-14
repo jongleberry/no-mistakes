@@ -43,6 +43,9 @@ pub struct SchemaRelation {
     pub partition_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) partition_key_ast: Option<Box<sqlparser::ast::Expr>>,
+    /// A possible temporary shadow can divert an unqualified COMMENT.
+    #[serde(skip)]
+    pub comment_uncertain: bool,
     pub comment: Option<String>,
     pub comment_provenance: Option<SchemaProvenance>,
     pub columns: Vec<SchemaColumn>,

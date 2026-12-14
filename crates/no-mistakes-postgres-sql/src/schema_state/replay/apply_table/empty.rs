@@ -23,6 +23,7 @@ pub(in crate::schema_state::replay) fn empty_relation(
         possible_replacement_parents: Default::default(),
         partition_key: None,
         partition_key_ast: None,
+        comment_uncertain: false,
         comment: None,
         comment_provenance: None,
         columns: Vec::new(),

@@ -15,7 +15,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
     let columns = compiled.objects.contains(&ObjectKind::Column);
     if tables || columns {
         for table in catalog.logical_tables() {
-            if tables {
+            if tables && catalog.shape_relation_comment_known(&table.name) {
                 push(
                     &mut findings,
                     compiled,
@@ -66,7 +66,10 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
         }
     }
     if compiled.objects.contains(&ObjectKind::View) {
-        for view in catalog.views().filter(|view| !view.materialized) {
+        for view in catalog
+            .views()
+            .filter(|view| !view.materialized && catalog.shape_relation_comment_known(&view.name))
+        {
             push(
                 &mut findings,
                 compiled,
@@ -78,7 +81,10 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
         }
     }
     if compiled.objects.contains(&ObjectKind::MaterializedView) {
-        for view in catalog.views().filter(|view| view.materialized) {
+        for view in catalog
+            .views()
+            .filter(|view| view.materialized && catalog.shape_relation_comment_known(&view.name))
+        {
             push(
                 &mut findings,
                 compiled,

@@ -82,3 +82,28 @@ fn evaluation_tracks_overlapping_and_unused_exempt_column_patterns() {
         .iter()
         .all(|finding| finding.target.as_deref() != Some("column:orders.vendor_id")));
 }
+
+#[test]
+fn temporary_shadow_does_not_turn_uncertain_comments_into_missing_comments() {
+    use no_mistakes_postgres_engine::{
+        catalog::supplement::migration_shape_projection, SchemaState,
+    };
+    use no_mistakes_postgres_sql::extract_migration_facts;
+    let base = extract_migration_facts(include_str!(
+        "../../../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/direct-temp/base.sql"
+    ));
+    let statements = extract_migration_facts(include_str!(
+        "../../../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/direct-temp/direct.sql"
+    ));
+    let state = SchemaState::from_named_files(&[("base.sql", &base), ("direct.sql", &statements)]);
+    let options: Options =
+        serde_yaml::from_str("schemaCatalogPath: schema.json\nobjects: [table, column]\n").unwrap();
+    let compiled = compile_options(&options).unwrap();
+    for (schema, known) in [("public", false), ("tenant", true)] {
+        let catalog = migration_shape_projection(&state, Some(schema), None).unwrap();
+        assert_eq!(catalog.shape_relation_comment_known("items"), known);
+        assert_eq!(catalog.shape_column_comment_known("items", "id"), known);
+        let findings = evaluate(&compiled, &catalog).findings;
+        assert_eq!(findings.len(), if known { 2 } else { 0 }, "{findings:?}");
+    }
+}

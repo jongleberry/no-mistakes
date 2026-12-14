@@ -80,21 +80,24 @@ pub(super) fn apply_comment(
     provenance: crate::schema_state::SchemaProvenance,
 ) {
     use super::resolve;
-    if let Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } = kind {
-        if temporary_shadow(state, table) {
-            resolve::apply_scoped_opaque(
-                state,
-                table,
-                &[crate::schema_state::SchemaCoverageCategory::Columns],
-                "unqualified comment may target a temporary relation",
-                &provenance,
-            );
-            return;
-        }
-    }
     match kind {
         Kind::CommentTable { table, comment } => {
+            let shadowed = temporary_shadow(state, table);
+            if shadowed {
+                resolve::apply_scoped_opaque(
+                    state,
+                    table,
+                    &[crate::schema_state::SchemaCoverageCategory::Columns],
+                    "unqualified comment may target a temporary relation",
+                    &provenance,
+                );
+            }
             if let Some(rel) = resolve::existing_mut(state, table) {
+                if shadowed {
+                    rel.comment_uncertain |= rel.comment != *comment;
+                    return;
+                }
+                rel.comment_uncertain = false;
                 rel.comment = comment.clone();
                 rel.comment_provenance = comment.as_ref().map(|_| provenance);
             }
@@ -105,7 +108,8 @@ pub(super) fn apply_comment(
             column,
             comment,
         } => {
-            if *conditional {
+            let possible = *conditional || temporary_shadow(state, table);
+            if possible {
                 resolve::apply_scoped_opaque(
                     state,
                     table,
@@ -115,7 +119,7 @@ pub(super) fn apply_comment(
                 );
             }
             if let Some(col) = resolve::column_mut(state, table, column) {
-                if *conditional {
+                if possible {
                     col.comment_uncertain |= col.comment != *comment;
                     return;
                 }

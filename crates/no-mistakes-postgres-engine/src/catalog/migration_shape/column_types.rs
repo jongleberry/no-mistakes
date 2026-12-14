@@ -49,6 +49,9 @@ impl super::MigrationLocations {
         table: &str,
         relation: &no_mistakes_postgres_sql::SchemaRelation,
     ) {
+        if relation.comment_uncertain {
+            self.uncertain_relation_comments.insert(table.to_owned());
+        }
         for column in &relation.columns {
             if column.comment_uncertain {
                 self.uncertain_comments
@@ -119,6 +122,14 @@ impl SchemaCatalog {
         column: &str,
     ) -> Option<&SchemaProvenance> {
         self.shape_column_gap(table, column).map(|gap| &gap.origin)
+    }
+
+    pub fn shape_relation_comment_known(&self, table: &str) -> bool {
+        !self
+            .locations
+            .shape
+            .uncertain_relation_comments
+            .contains(table)
     }
 
     pub fn shape_column_comment_known(&self, table: &str, column: &str) -> bool {

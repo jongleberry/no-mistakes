@@ -73,7 +73,7 @@ fn reports_invalid_and_unclosed_fences() {
         .filter(|finding| finding["rule"] == "markdown-mermaid-validation")
         .collect::<Vec<_>>();
 
-    assert_eq!(findings.len(), 36, "{body}");
+    assert_eq!(findings.len(), 41, "{body}");
     for file in [
         "invalid-flowchart.md",
         "invalid-markdown.markdown",
@@ -164,6 +164,7 @@ fn reports_invalid_and_unclosed_fences() {
         ("mdx-esm-indented-template.mdx", 37),
         ("mdx-esm-indented-siblings.mdx", 40),
         ("mdx-esm-indented-glob.mdx", 28),
+        ("mdx-esm-indented-comment-continuation.mdx", 74),
         ("automatic-quoted-export-control.md", 8),
     ] {
         let matched = findings
@@ -176,6 +177,12 @@ fn reports_invalid_and_unclosed_fences() {
             .as_str()
             .is_some_and(|message| message.contains("invalid Mermaid diagram")));
     }
+    let comment_control_lines = findings
+        .iter()
+        .filter(|finding| finding["file"] == "mdx-esm-indented-comment-controls.mdx")
+        .map(|finding| finding["line"].as_u64().expect("line must be numeric"))
+        .collect::<Vec<_>>();
+    assert_eq!(comment_control_lines, vec![5, 14, 24, 34], "{body}");
     for ignored in ["excluded.md", "ignored.md", "suppressed.md", "valid.md"] {
         assert!(
             findings.iter().all(|finding| finding["file"] != ignored),

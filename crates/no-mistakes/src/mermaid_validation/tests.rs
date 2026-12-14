@@ -162,6 +162,7 @@ fn reports_final_diagram_after_indented_mdx_module_and_expression_templates() {
         ("mdx-esm-indented-template.mdx", 37),
         ("mdx-esm-indented-siblings.mdx", 40),
         ("mdx-esm-indented-glob.mdx", 28),
+        ("mdx-esm-indented-comment-continuation.mdx", 74),
     ] {
         let content = fixture(fixture_name);
         for file in [Some(fixture_name), None] {
@@ -196,4 +197,21 @@ fn reports_final_diagram_after_indented_mdx_module_and_expression_templates() {
     assert_eq!(control.diagram_count, 1, "{:#?}", control.diagnostics);
     assert_eq!(control.diagnostics.len(), 1, "{:#?}", control.diagnostics);
     assert_eq!(control.diagnostics[0].fence_line, 8);
+
+    let comment_controls = fixture("mdx-esm-indented-comment-controls.mdx");
+    for file in [Some("mdx-esm-indented-comment-controls.mdx"), None] {
+        let result = validate_markdown(&comment_controls, file);
+        assert!(!result.valid, "{file:?}");
+        let lines = result
+            .diagnostics
+            .iter()
+            .map(|diagnostic| diagnostic.fence_line)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            lines,
+            vec![5, 14, 24, 34],
+            "{file:?}: {:#?}",
+            result.diagnostics
+        );
+    }
 }

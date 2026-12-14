@@ -288,4 +288,16 @@ fn distinguishes_tagged_templates_from_markdown_fence_runs() {
         leading_esm_continuation(b"```mermaid"),
         LeadingContinuation::End
     ));
+    assert!(matches!(
+        leading_esm_continuation(b"  /* inline */ .render()"),
+        LeadingContinuation::Continue
+    ));
+    assert!(matches!(
+        leading_esm_continuation(b"  /* inline */ prose"),
+        LeadingContinuation::End
+    ));
+    assert!(matches!(
+        leading_esm_continuation(b"  /* opens multiline"),
+        LeadingContinuation::Defer
+    ));
 }

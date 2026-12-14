@@ -64,15 +64,10 @@ impl MermaidFenceCollector<'_> {
             return false;
         }
         self.advance_mdx_expression_to(range.start);
-        self.mdx_expression
-            .resolve_deferred_esm_before_markdown(self.source, range.start);
-        if matches!(kind, CodeBlockKind::Indented)
-            && self.mdx_expression.is_masking_markdown()
-            && !self.mdx_expression.is_esm_line_complete()
-        {
-            // Indented lines inside an open MDX expression or ESM statement are
-            // still JavaScript until that region closes; any trailing indented
-            // code lines in the same CommonMark block stay skipped.
+        if matches!(kind, CodeBlockKind::Indented) && self.mdx_expression.is_masking_markdown() {
+            // Indented lines inside an open MDX expression or deferred ESM statement
+            // remain JavaScript across comments until a continuation resumes or the
+            // statement closes; any trailing indented code lines stay skipped.
             let end = range.end.min(self.source.len());
             if end > self.mdx_scanned_until {
                 self.mdx_expression.observe_indented_code_while_masking(
@@ -82,6 +77,8 @@ impl MermaidFenceCollector<'_> {
             }
             return true;
         }
+        self.mdx_expression
+            .resolve_deferred_esm_before_markdown(self.source, range.start);
         self.mdx_code_block = true;
         self.mdx_scanned_until = self.mdx_scanned_until.max(range.end);
         false

@@ -1,0 +1,77 @@
+export const rendered = formatter
+
+    // indented line comment before continuation
+    .render(String.raw`
+~~~mermaid
+sequenceDiagram
+  HiddenLineComment->>
+~~~
+    `)
+    // chained comment inside same indented block
+    .concat(String.raw`
+~~~mermaid
+sequenceDiagram
+  HiddenChained->>
+~~~
+    `)
+
+export default tag
+
+    // first indented comment
+
+    // second indented comment before tagged template
+    `
+~~~mermaid
+flowchart TD
+  HiddenTagged --> Broken -->
+~~~
+    `
+
+export const added = prefix
+
+    /* closed single-line block comment */
+    + `
+~~~mermaid
+flowchart TD
+  HiddenBlockComment --> Broken -->
+~~~
+    `
+
+export const multiline = formatter
+
+    /*
+     * multiline block comment
+
+     * with blank line inside
+     */
+    .trim(String.raw`
+~~~mermaid
+flowchart TD
+  HiddenMultilineComment --> Broken -->
+~~~
+    `)
+
+export const inlineComment = formatter
+
+    /* inline */ .format(String.raw`
+~~~mermaid
+flowchart TD
+  HiddenInlineComment --> Broken -->
+~~~
+    `)
+
+export const splitBlock = formatter
+
+    // standalone indented comment before non-indented continuation
+
+.render(String.raw`
+~~~mermaid
+flowchart TD
+  HiddenSplitBlock --> Broken -->
+~~~
+`)
+
+```mermaid
+flowchart TD
+  Parsed --> Diagram -->
+```

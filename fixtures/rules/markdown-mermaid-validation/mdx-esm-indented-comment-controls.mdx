@@ -1,0 +1,37 @@
+export const standalone = standaloneComment
+
+    // standalone indented comment before real Markdown fence
+
+```mermaid
+flowchart TD
+  AfterStandaloneComment --> Broken -->
+```
+
+export const endedWithSemicolon = 'done';
+    // indented comment after semicolon-ended ESM
+    .notAContinuation(`
+
+```mermaid
+flowchart TD
+  AfterSemicolonComment --> Broken -->
+```
+
+export const nonContinuation = 'no semi'
+
+    // indented comment before non-continuation statement
+    const notContinuation = `
+
+```mermaid
+flowchart TD
+  AfterNonContinuation --> Broken -->
+```
+
+export const closedThenUnclosed = 'no semi'
+
+    /* closed comment */
+    /* unclosed glob comment
+
+```mermaid
+flowchart TD
+  AfterClosedThenUnclosed --> Broken -->
+```

@@ -12,22 +12,41 @@ impl MdxExpressionScanner {
     }
 
     pub(crate) fn observe_indented_code_while_masking(&mut self, source: &[u8]) {
-        for line in source.split(|byte| matches!(byte, b'\r' | b'\n')) {
-            if !self.is_masking_markdown() {
-                break;
-            }
-            self.resolve_deferred_esm(line);
-            if !self.is_masking_markdown() {
-                break;
-            }
-            if self.esm_line_complete {
-                if line.iter().all(|byte| matches!(byte, b' ' | b'\t')) {
-                    continue;
+        let mut offset = 0;
+        while offset < source.len() && self.is_masking_markdown() {
+            let line_end = source[offset..]
+                .iter()
+                .position(|byte| matches!(byte, b'\r' | b'\n'))
+                .map_or(source.len(), |len| offset + len);
+            let line = &source[offset..line_end];
+            if self.esm_line_complete && matches!(self.literal, super::Literal::None) {
+                match self.classify_deferred_indented_block(&source[offset..]) {
+                    LeadingContinuation::Continue => self.esm_line_complete = false,
+                    LeadingContinuation::Defer => break,
+                    LeadingContinuation::End => {
+                        self.close_esm();
+                        break;
+                    }
                 }
-                break;
             }
             self.observe_line_until_closed(line, true, true);
+            offset = (line_end + 1).min(source.len());
         }
+    }
+
+    fn classify_deferred_indented_block(&self, source: &[u8]) -> LeadingContinuation {
+        if self.last_js_code_byte == Some(b';') {
+            return LeadingContinuation::End;
+        }
+        let Some(pos) = scan_past_ws_and_comments(source) else {
+            // An unclosed `/*` in an indented code block (such as a glob example)
+            // must not open a JavaScript block comment across following Markdown.
+            return LeadingContinuation::End;
+        };
+        if pos == source.len() {
+            return LeadingContinuation::Defer;
+        }
+        continuation_token_kind(&source[pos..])
     }
 
     pub(super) fn resolve_deferred_esm(&mut self, line: &[u8]) {
@@ -67,16 +86,41 @@ impl MdxExpressionScanner {
 }
 
 pub(super) fn leading_esm_continuation(line: &[u8]) -> LeadingContinuation {
-    let line = &line[line
-        .iter()
-        .take_while(|byte| matches!(byte, b' ' | b'\t'))
-        .count()..];
-    if line.is_empty() || line.starts_with(b"//") || line.starts_with(b"/*") {
+    let Some(pos) = scan_past_ws_and_comments(line) else {
+        // An unclosed `/*` on a non-indented line can open a multiline JS comment.
+        return LeadingContinuation::Defer;
+    };
+    if pos == line.len() {
         return LeadingContinuation::Defer;
     }
-    let backticks = line.iter().take_while(|byte| **byte == b'`').count();
+    continuation_token_kind(&line[pos..])
+}
+
+fn scan_past_ws_and_comments(source: &[u8]) -> Option<usize> {
+    let mut index = 0;
+    while index < source.len() {
+        match source[index] {
+            b' ' | b'\t' | b'\r' | b'\n' => index += 1,
+            b'/' if source.get(index + 1) == Some(&b'/') => {
+                index += 2;
+                while index < source.len() && !matches!(source[index], b'\r' | b'\n') {
+                    index += 1;
+                }
+            }
+            b'/' if source.get(index + 1) == Some(&b'*') => {
+                let close = source[index + 2..].windows(2).position(|w| w == b"*/")?;
+                index += 2 + close + 2;
+            }
+            _ => return Some(index),
+        }
+    }
+    Some(source.len())
+}
+
+fn continuation_token_kind(rest: &[u8]) -> LeadingContinuation {
+    let backticks = rest.iter().take_while(|byte| **byte == b'`').count();
     let tagged_template = (1..=2).contains(&backticks);
-    if tagged_template || b".?([+-*/%&|^<>=,".contains(&line[0]) {
+    if tagged_template || b".?([+-*/%&|^<>=,".contains(&rest[0]) {
         LeadingContinuation::Continue
     } else {
         LeadingContinuation::End

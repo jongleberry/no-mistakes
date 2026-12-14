@@ -1,5 +1,4 @@
 use super::{parse, Document, Kind, Node};
-use granit_parser::ScalarStyle;
 use serde_yaml::Value;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,7 +67,7 @@ impl Document {
 
 fn workflow_scalar(node: &Node) -> Option<Value> {
     if let Kind::String(text) = &node.kind {
-        if node.scalar_style == Some(ScalarStyle::Plain)
+        if node.scalar_style.is_some_and(|s| s.is_plain())
             && !node.explicit_tag
             && padded_decimal(text)
         {

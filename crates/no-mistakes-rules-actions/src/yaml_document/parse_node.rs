@@ -21,7 +21,11 @@ pub(super) fn build_node(
     raw_slice: Option<&str>,
 ) -> Option<BuiltNode> {
     match event {
-        Event::MappingStart(style, anchor, _) => Some(BuiltNode {
+        Event::MappingStart {
+            style,
+            anchor_id: anchor,
+            ..
+        } => Some(BuiltNode {
             kind: Kind::Mapping(Vec::new()),
             anchor,
             container: true,
@@ -32,7 +36,11 @@ pub(super) fn build_node(
             primitive: None,
             raw: None,
         }),
-        Event::SequenceStart(style, anchor, _) => Some(BuiltNode {
+        Event::SequenceStart {
+            style,
+            anchor_id: anchor,
+            ..
+        } => Some(BuiltNode {
             kind: Kind::Sequence(Vec::new()),
             anchor,
             container: true,
@@ -43,7 +51,13 @@ pub(super) fn build_node(
             primitive: None,
             raw: None,
         }),
-        Event::Scalar(text, style, anchor, tag) => {
+        Event::Scalar {
+            value: text,
+            style,
+            anchor_id: anchor,
+            tag,
+            ..
+        } => {
             let (kind, primitive) = if decode_scalar || anchor != 0 {
                 classify_scalar(&text, style, tag.as_deref())
             } else {
@@ -55,7 +69,7 @@ pub(super) fn build_node(
                 container: false,
                 flow: false,
                 scalar_style: Some(style),
-                merge_key: (text == "<<" && style == ScalarStyle::Plain && tag.is_none())
+                merge_key: (text == "<<" && style.is_plain() && tag.is_none())
                     || tag.as_deref().is_some_and(|tag| {
                         tag.suffix_in_namespace("tag:yaml.org,2002:").as_deref() == Some("merge")
                     }),
@@ -64,7 +78,9 @@ pub(super) fn build_node(
                 raw: (decode_scalar || anchor != 0).then(|| raw_slice.unwrap_or("").to_owned()),
             })
         }
-        Event::Alias(anchor) => Some(BuiltNode {
+        Event::Alias {
+            anchor_id: anchor, ..
+        } => Some(BuiltNode {
             kind: Kind::Alias(*document.anchors.get(&anchor)?),
             anchor: 0,
             container: false,
@@ -93,7 +109,7 @@ fn classify_scalar(text: &str, style: ScalarStyle, tag: Option<&Tag>) -> (Kind, 
             return (Kind::String(text.to_owned()), None);
         }
     }
-    if style != ScalarStyle::Plain {
+    if !style.is_plain() {
         return (Kind::String(text.to_owned()), None);
     }
     classify_plain_scalar(text)

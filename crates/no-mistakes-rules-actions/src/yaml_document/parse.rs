@@ -37,7 +37,7 @@ pub(super) fn parse_internal(
                 return (document, Some(failure));
             }
         };
-        if let Event::Comment(_, placement) = event {
+        if let Event::Comment { placement, .. } = event {
             if placement == Placement::Right {
                 if let Some(raw) = span.slice(source) {
                     document
@@ -48,17 +48,17 @@ pub(super) fn parse_internal(
             }
             continue;
         }
-        if let Event::DocumentStart(..) = event {
+        if let Event::DocumentStart { .. } = event {
             document_start = span.start.line();
             document.anchors.clear();
             stack.clear();
             continue;
         }
-        if matches!(event, Event::DocumentEnd) {
+        if matches!(event, Event::DocumentEnd { .. }) {
             complete_roots = document.roots.len();
             continue;
         }
-        if matches!(event, Event::MappingEnd | Event::SequenceEnd) {
+        if matches!(event, Event::MappingEnd { .. } | Event::SequenceEnd { .. }) {
             if let Some(id) = stack.pop() {
                 document.nodes[id].end_line = span.end.line();
             }

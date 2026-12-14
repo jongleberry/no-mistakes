@@ -1,6 +1,5 @@
 use crate::secret_references::{collect as collect_refs, SecretReference as SecretRef};
 use crate::yaml_document::Document;
-use granit_parser::ScalarStyle;
 use serde_yaml::Value;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -125,7 +124,7 @@ fn resolve_scalar_lines(resolved: &crate::yaml_document::Node, bare: bool, refs:
         return;
     }
     let mut authored = resolved.raw.as_deref().map(|raw| {
-        let source = if resolved.scalar_style == Some(ScalarStyle::SingleQuoted) {
+        let source = if resolved.scalar_style.is_some_and(|s| s.is_single_quoted()) {
             std::borrow::Cow::Owned(raw.replace("''", "'"))
         } else {
             std::borrow::Cow::Borrowed(raw)

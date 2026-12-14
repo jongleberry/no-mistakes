@@ -28,13 +28,21 @@ impl Document {
         for item in Parser::new_from_str(source) {
             let (event, span) = item.ok()?;
             let (kind, anchor, container) = match event {
-                Event::MappingStart(_, anchor, _) => (Kind::Mapping(Vec::new()), anchor, true),
-                Event::SequenceStart(_, anchor, _) => (Kind::Sequence(Vec::new()), anchor, true),
-                Event::Scalar(text, _, anchor, _) => {
-                    (Kind::Scalar(text.into_owned()), anchor, false)
-                }
-                Event::Alias(anchor) => (Kind::Alias(*anchors.get(&anchor)?), 0, false),
-                Event::MappingEnd | Event::SequenceEnd => {
+                Event::MappingStart {
+                    anchor_id: anchor, ..
+                } => (Kind::Mapping(Vec::new()), anchor, true),
+                Event::SequenceStart {
+                    anchor_id: anchor, ..
+                } => (Kind::Sequence(Vec::new()), anchor, true),
+                Event::Scalar {
+                    value: text,
+                    anchor_id: anchor,
+                    ..
+                } => (Kind::Scalar(text.into_owned()), anchor, false),
+                Event::Alias {
+                    anchor_id: anchor, ..
+                } => (Kind::Alias(*anchors.get(&anchor)?), 0, false),
+                Event::MappingEnd { .. } | Event::SequenceEnd { .. } => {
                     stack.pop();
                     continue;
                 }

@@ -155,8 +155,8 @@ fn is_standalone_anchor(line: &str) -> bool {
     let Some(Ok(anchor)) = tokens.next() else {
         return false;
     };
-    matches!(anchor.token_type(), TokenType::Anchor(_))
-        && matches!(tokens.next(), Some(Ok(end)) if matches!(end.token_type(), TokenType::StreamEnd))
+    matches!(anchor.token_type(), TokenType::Anchor { .. })
+        && matches!(tokens.next(), Some(Ok(end)) if matches!(end.token_type(), TokenType::StreamEnd { .. }))
 }
 
 fn fallback(line: usize, count: usize) -> Vec<StepLocation> {

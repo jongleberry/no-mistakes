@@ -1,6 +1,5 @@
 use super::{Field, Job, Step};
 use crate::yaml_document::Document;
-use granit_parser::ScalarStyle;
 
 pub fn walk_steps(source: &str, action: bool) -> Vec<Job> {
     let Some(doc) = Document::parse_with_scalars(source) else {
@@ -166,11 +165,14 @@ fn extract_value(
         return None;
     }
     if let Some(text) = doc.scalar_or_primitive(val_id) {
-        let value = match doc.resolved(val_id).scalar_style {
-            Some(ScalarStyle::Literal | ScalarStyle::Folded) => {
-                text.trim_end_matches('\n').to_string()
-            }
-            _ => text.to_string(),
+        let value = if doc
+            .resolved(val_id)
+            .scalar_style
+            .is_some_and(|s| s.is_literal() || s.is_folded())
+        {
+            text.trim_end_matches('\n').to_string()
+        } else {
+            text.to_string()
         };
         return Some((key_line, value));
     }

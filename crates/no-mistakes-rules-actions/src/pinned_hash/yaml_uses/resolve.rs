@@ -1,6 +1,5 @@
 use super::ActionUse;
 use crate::yaml_document::Document;
-use granit_parser::ScalarStyle;
 
 pub(super) fn push_use<'doc>(
     doc: &'doc Document,
@@ -37,19 +36,18 @@ fn resolve_lines(
     if doc.is_alias(val_id) {
         return (node.line, node.line, None);
     }
-    if !matches!(
-        node.scalar_style,
-        Some(ScalarStyle::Literal | ScalarStyle::Folded)
-    ) {
+    if !node
+        .scalar_style
+        .is_some_and(|s| s.is_literal() || s.is_folded())
+    {
         let quote = match node.scalar_style {
-            Some(ScalarStyle::DoubleQuoted) if node.end_line > node.line => Some('"'),
-            Some(ScalarStyle::SingleQuoted) if node.end_line > node.line => Some('\''),
+            Some(s) if s.is_double_quoted() && node.end_line > node.line => Some('"'),
+            Some(s) if s.is_single_quoted() && node.end_line > node.line => Some('\''),
             _ => None,
         };
-        let is_quoted = matches!(
-            node.scalar_style,
-            Some(ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted)
-        );
+        let is_quoted = node
+            .scalar_style
+            .is_some_and(|s| s.is_single_quoted() || s.is_double_quoted());
         let reported_line = if in_flow_mapping && is_quoted {
             doc.nodes[key_id].line
         } else {

@@ -1,7 +1,7 @@
 use super::document_spans::{document_spans, DocumentSpan};
 use super::merge_keys::{KeyLocation, MergeError};
 use super::{contains_merge, StructuredValueError};
-use granit_parser::{Event, Parser, ScalarStyle};
+use granit_parser::{Event, Parser};
 use rustc_hash::FxHashMap;
 use serde_yaml::Value;
 
@@ -50,26 +50,40 @@ impl<'a> MergeLocations<'a> {
             };
             let line = span.start.line() + line_offset;
             let (anchor, kind) = match event {
-                Event::DocumentStart(..) => {
+                Event::DocumentStart { .. } => {
                     locations.roots.push(None);
                     anchors.clear();
                     continue;
                 }
-                Event::MappingStart(_, anchor, _) => (anchor, Kind::Mapping(Vec::new())),
-                Event::SequenceStart(_, anchor, _) => (anchor, Kind::Sequence(Vec::new())),
-                Event::MappingEnd | Event::SequenceEnd => {
+                Event::MappingStart {
+                    anchor_id: anchor, ..
+                } => (anchor, Kind::Mapping(Vec::new())),
+                Event::SequenceStart {
+                    anchor_id: anchor, ..
+                } => (anchor, Kind::Sequence(Vec::new())),
+                Event::MappingEnd { .. } | Event::SequenceEnd { .. } => {
                     stack.pop();
                     continue;
                 }
-                Event::Scalar(text, ScalarStyle::Plain, anchor, None) if text == "<<" => {
-                    (anchor, Kind::MergeKey)
-                }
-                Event::Scalar(text, _, anchor, _) if text == "<<" => {
-                    (anchor, Kind::LiteralMergeKey)
-                }
-                Event::Scalar(_, _, anchor, _) => (anchor, Kind::Scalar),
+                Event::Scalar {
+                    value: text,
+                    style,
+                    anchor_id: anchor,
+                    tag: None,
+                    ..
+                } if text == "<<" && style.is_plain() => (anchor, Kind::MergeKey),
+                Event::Scalar {
+                    value: text,
+                    anchor_id: anchor,
+                    ..
+                } if text == "<<" => (anchor, Kind::LiteralMergeKey),
+                Event::Scalar {
+                    anchor_id: anchor, ..
+                } => (anchor, Kind::Scalar),
                 // The parser emits Alias only after emitting its anchor node.
-                Event::Alias(anchor) => (0, Kind::Alias(anchors[&anchor])),
+                Event::Alias {
+                    anchor_id: anchor, ..
+                } => (0, Kind::Alias(anchors[&anchor])),
                 _ => continue,
             };
             let collection = matches!(kind, Kind::Mapping(_) | Kind::Sequence(_));

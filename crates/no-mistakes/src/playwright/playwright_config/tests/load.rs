@@ -498,6 +498,7 @@ fn readonly_imported_and_local_validators_preserve_exported_projects() {
         "default-and-arrow.config.mts",
         "cjs-require.config.cjs",
         "local-destructured.config.mts",
+        "local-copy-return.config.mts",
     ] {
         let path = root.join(file);
         let (parsed, failures) = config::load_partial_with_sources(&root, &path, &sources).unwrap();
@@ -522,6 +523,15 @@ fn mutating_escaping_and_cyclic_validators_remain_unresolved() {
         "passthrough-mutation.config.mts",
         "nested-mutation.config.mts",
         "cycle.config.mts",
+        "reassigned-let.config.mts",
+        "reassigned-fn.config.mts",
+        "multi-arg-return.config.mts",
+        "local-copy-nested-mutation.config.mts",
+        "fallback-loop-mutation.config.mts",
+        "object-escape-mutation.config.mts",
+        "boxed-escape-mutation.config.mts",
+        "array-escape-mutation.config.mts",
+        "box-write-mutation.config.mts",
     ] {
         let path = root.join(file);
         let (_, failures) = config::load_partial_with_sources(&root, &path, &sources).unwrap();

@@ -1,4 +1,4 @@
-use oxc_ast::ast::{Expression, IdentifierReference, Program};
+use oxc_ast::ast::{Expression, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
 use oxc_span::Span;
@@ -10,6 +10,8 @@ mod imported;
 mod imported_exports;
 mod imported_resolve;
 mod known;
+mod returns;
+mod roots;
 mod targets;
 mod visit;
 pub(super) use imported_resolve::ImportContext;

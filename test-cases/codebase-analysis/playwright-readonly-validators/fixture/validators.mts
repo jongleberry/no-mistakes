@@ -65,3 +65,41 @@ export function useArguments() {
 export function writeNested(list: Array<{ timeout?: number }>) {
   list[0].timeout = 1;
 }
+
+export function validateWithLimit(
+  config: { timeout?: number; testDir?: string },
+  limit: number,
+) {
+  if ((config.timeout ?? 0) > limit) {
+    throw new Error('timeout too high');
+  }
+  return config;
+}
+
+export function normalizeFallback(
+  config: { projects?: Array<{ testDir?: string }> },
+  overrideProjects?: Array<{ testDir?: string }>,
+) {
+  for (const project of overrideProjects ?? config.projects ?? []) {
+    project.testDir = './mobile';
+  }
+}
+
+export function leakInObject(config: unknown) {
+  leaked = { config };
+}
+
+export function leakBoxed(config: unknown) {
+  const box = { config };
+  leaked = box;
+}
+
+export function leakInArray(config: unknown) {
+  leaked = [config];
+}
+
+export function mutateThroughBox(config: { testDir?: string }) {
+  const box = { config, other: { testDir: './safe' } };
+  box.other.testDir = './ignored';
+  box.config.testDir = './mobile';
+}

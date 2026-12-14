@@ -1,14 +1,108 @@
-use super::{Expression, IdentifierReference, Mutation, SymbolId, Writes};
+use super::returns::ReturnAlias;
+use super::{Mutation, SymbolId, Writes};
 use std::collections::BTreeSet;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Wrapper {
+    None,
+    Shallow,
+    Slot(Option<String>),
+}
 
 /// None within a path means a computed key that might name any property.
 #[derive(Clone)]
 pub(super) struct Target {
     pub(super) symbol: SymbolId,
     pub(super) path: Vec<Option<String>>,
+    pub(super) wrapper: Wrapper,
 }
 
 impl Target {
+    pub(super) fn direct(symbol: SymbolId, path: Vec<Option<String>>) -> Self {
+        Self {
+            symbol,
+            path,
+            wrapper: Wrapper::None,
+        }
+    }
+
+    pub(super) fn wrap_shallow(mut self) -> Self {
+        if self.wrapper == Wrapper::None {
+            self.wrapper = Wrapper::Shallow;
+        }
+        self
+    }
+
+    pub(super) fn wrap_slot(mut self, key: Option<String>) -> Self {
+        self.wrapper = Wrapper::Slot(key);
+        self
+    }
+
+    pub(super) fn unwrapped(mut self) -> Self {
+        self.wrapper = Wrapper::None;
+        self
+    }
+
+    pub(super) fn step(mut self, key: Option<String>) -> Option<Self> {
+        match &self.wrapper {
+            Wrapper::None => {
+                self.path.push(key);
+                Some(self)
+            }
+            Wrapper::Shallow => {
+                self.wrapper = Wrapper::None;
+                self.path.push(key);
+                Some(self)
+            }
+            Wrapper::Slot(slot) => (slot.is_none() || key.is_none() || slot == &key).then(|| {
+                self.wrapper = Wrapper::None;
+                self
+            }),
+        }
+    }
+
+    pub(super) fn apply(&self, suffix: &[Option<String>], cause: Mutation) -> Option<Self> {
+        let mut next = self.clone();
+        next.wrapper = Wrapper::None;
+        match &self.wrapper {
+            Wrapper::None => {
+                next.path.extend_from_slice(suffix);
+                Some(next)
+            }
+            Wrapper::Shallow => {
+                if cause == Mutation::Write && suffix.len() <= 1 {
+                    return None;
+                }
+                next.path.extend_from_slice(suffix);
+                Some(next)
+            }
+            Wrapper::Slot(slot) => {
+                if suffix.is_empty() {
+                    return (cause == Mutation::Call).then_some(next);
+                }
+                if slot.is_some() && suffix[0].is_some() && slot != &suffix[0] {
+                    return None;
+                }
+                if cause == Mutation::Write && suffix.len() == 1 {
+                    return None;
+                }
+                next.path.extend_from_slice(&suffix[1..]);
+                Some(next)
+            }
+        }
+    }
+
+    pub(super) fn compose(mut self, alias: &ReturnAlias) -> Option<Self> {
+        for seg in &alias.path {
+            self = self.step(seg.clone())?;
+        }
+        Some(match &alias.wrapper {
+            Wrapper::None => self,
+            Wrapper::Shallow => self.wrap_shallow(),
+            Wrapper::Slot(key) => self.wrap_slot(key.clone()),
+        })
+    }
+
     fn affects_selection(
         &self,
         name_only: bool,
@@ -19,8 +113,6 @@ impl Target {
         if strict_all {
             return true;
         }
-        // Within a selected profile, interpret settings relative to its value.
-        // Replacing the profile itself leaves an empty path and invalidates it.
         let path = if selected {
             &self.path[1..]
         } else {
@@ -35,8 +127,6 @@ impl Target {
         if name_only {
             return matches!(field.as_str(), "name" | "defineConfig");
         }
-        // A nested write can reach a shared project through metadata. Replacing
-        // the setting itself leaves that shared object intact.
         if path.len() > 1 || (field == "metadata" && cause == Mutation::Call) {
             return true;
         }
@@ -48,24 +138,14 @@ impl Target {
 }
 
 impl Writes<'_, '_> {
-    pub(super) fn profile_read(&mut self, expression: &Expression<'_>) {
-        let Expression::StaticMemberExpression(member) = expression.get_inner_expression() else {
-            return;
-        };
-        let Expression::Identifier(id) = member.object.get_inner_expression() else {
-            return;
-        };
-        if let Some(symbol) = self.symbol(id) {
-            self.maps.insert((symbol, member.property.name.to_string()));
-        }
-    }
-
     pub(super) fn invalidate(&mut self, profile: Option<&str>) {
-        // Trace reads through local aliases before classifying writes.
         let mut maps: Vec<_> = self.maps.iter().cloned().collect();
         while let Some((symbol, key)) = maps.pop() {
             for alias in self.aliases.get(&symbol).into_iter().flatten() {
-                if alias.path.is_empty() && self.maps.insert((alias.symbol, key.clone())) {
+                if alias.path.is_empty()
+                    && alias.wrapper == Wrapper::None
+                    && self.maps.insert((alias.symbol, key.clone()))
+                {
                     maps.push((alias.symbol, key.clone()));
                 }
             }
@@ -76,7 +156,6 @@ impl Writes<'_, '_> {
                 if profile == Some(key.as_str()) || self.maps.contains(&(target.symbol, key.clone())));
             let private = cause == Mutation::Write
                 && self.metadata_write(target.symbol, &target.path, selected);
-            // Deadline writes and directory writes can share the same prefix.
             let deadline = target.path.last().and_then(Option::as_deref) == Some("timeout");
             if !seen.insert((
                 target.symbol,
@@ -99,74 +178,11 @@ impl Writes<'_, '_> {
             }
             if let Some(aliases) = self.aliases.get(&target.symbol) {
                 for alias in aliases {
-                    let mut next = alias.clone();
-                    next.path.extend_from_slice(&target.path);
-                    self.pending.push((next, cause));
+                    if let Some(next) = alias.apply(&target.path, cause) {
+                        self.pending.push((next, cause));
+                    }
                 }
             }
         }
-    }
-
-    pub(super) fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
-        self.semantic
-            .scoping()
-            .get_reference(id.reference_id.get()?)
-            .symbol_id()
-    }
-
-    pub(super) fn root(&self, expression: &Expression<'_>) -> Option<Target> {
-        let mut value = expression.get_inner_expression();
-        let mut path = Vec::new();
-        while let Some(member) = value.get_member_expr() {
-            path.push(
-                member
-                    .static_property_name()
-                    .and_then(|key| key.as_str())
-                    .map(str::to_owned),
-            );
-            value = member.object().get_inner_expression();
-        }
-        // A read can return a live project. Keep the receiver as the alias
-        // source, including for shallow copies whose elements are shared.
-        if let Expression::CallExpression(call) = value {
-            if let Some(mut inner) = self.passthrough_call(call) {
-                inner.path.extend(path.into_iter().rev());
-                return Some(inner);
-            }
-            let member = call.callee.get_member_expr()?;
-            let method = member.static_property_name()?.as_str()?;
-            if !matches!(
-                method,
-                "at" | "find"
-                    | "slice"
-                    | "filter"
-                    | "concat"
-                    | "flat"
-                    | "toSorted"
-                    | "toReversed"
-                    | "toSpliced"
-                    | "with"
-            ) {
-                return None;
-            }
-            if matches!(
-                path.first().and_then(|key| key.as_deref()),
-                Some("name" | "testDir" | "length")
-            ) {
-                return None;
-            }
-            let mut result = self.root(member.object())?;
-            result.path.push(None);
-            result.path.extend(path.into_iter().rev());
-            return Some(result);
-        }
-        let Expression::Identifier(id) = value else {
-            return None;
-        };
-        path.reverse();
-        Some(Target {
-            symbol: self.symbol(id)?,
-            path,
-        })
     }
 }

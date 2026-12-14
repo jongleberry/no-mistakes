@@ -15,10 +15,10 @@ impl Writes<'_, '_> {
             Expression::ArrowFunctionExpression(arrow) => &arrow.params,
             Expression::FunctionExpression(function) => &function.params,
             expr => {
-                let Some((params, _, _)) = self.parameters(expr) else {
+                let Some(func) = self.func_ref(expr) else {
                     return false;
                 };
-                params
+                func.params
             }
         };
         if params.rest.is_some() {

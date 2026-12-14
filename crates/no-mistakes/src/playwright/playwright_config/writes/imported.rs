@@ -1,5 +1,6 @@
 use super::imported_exports::{find_export, resolve_local_export, Exported};
 use super::imported_resolve::{imported_callee, resolve_relative_module, ImportContext};
+use super::returns::{analyze_returns, ReturnOutcome};
 use super::Writes;
 use crate::codebase::ts_source::SourceStore;
 use oxc_ast::ast::{BindingPattern, Expression, Program};
@@ -12,11 +13,15 @@ const MAX_IMPORT_DEPTH: usize = 4;
 
 struct ImportCheck<'a> {
     sources: Option<&'a SourceStore>,
-    arg_index: usize,
-    top_level_config: bool,
+    arg: Option<(usize, bool)>,
     name_only: bool,
     depth: usize,
     seen: BTreeSet<(PathBuf, String)>,
+}
+
+struct ImportedSummary {
+    arg_readonly: bool,
+    returns: ReturnOutcome,
 }
 
 impl Writes<'_, '_> {
@@ -26,19 +31,28 @@ impl Writes<'_, '_> {
         arg_index: usize,
         top_level_config: bool,
     ) -> bool {
-        let Some(ctx) = self.imports else {
-            return false;
-        };
+        self.inspect_imported(callee, Some((arg_index, top_level_config)))
+            .is_some_and(|summary| summary.arg_readonly)
+    }
+
+    pub(super) fn imported_returns(&self, callee: &Expression<'_>) -> Option<ReturnOutcome> {
+        self.inspect_imported(callee, None)
+            .map(|summary| summary.returns)
+    }
+
+    fn inspect_imported(
+        &self,
+        callee: &Expression<'_>,
+        arg: Option<(usize, bool)>,
+    ) -> Option<ImportedSummary> {
+        let ctx = self.imports?;
         if self.depth >= MAX_IMPORT_DEPTH {
-            return false;
+            return None;
         }
-        let Some((specifier, export_name)) = imported_callee(self, callee) else {
-            return false;
-        };
+        let (specifier, export_name) = imported_callee(self, callee)?;
         let mut check = ImportCheck {
             sources: ctx.sources,
-            arg_index,
-            top_level_config,
+            arg,
             name_only: self.name_only,
             depth: self.depth + 1,
             seen: BTreeSet::new(),
@@ -48,61 +62,69 @@ impl Writes<'_, '_> {
 }
 
 impl ImportCheck<'_> {
-    fn inspect(&mut self, from: &Path, specifier: &str, export_name: &str) -> bool {
+    fn inspect(
+        &mut self,
+        from: &Path,
+        specifier: &str,
+        export_name: &str,
+    ) -> Option<ImportedSummary> {
         if self.depth > MAX_IMPORT_DEPTH {
-            return false;
+            return None;
         }
-        let Some(target_path) = resolve_relative_module(from, specifier, self.sources) else {
-            return false;
-        };
+        let target_path = resolve_relative_module(from, specifier, self.sources)?;
         if !self
             .seen
             .insert((target_path.clone(), export_name.to_string()))
         {
-            return false;
+            return None;
         }
-        let Ok(source) = SourceStore::read_prepared_or_open(self.sources, &target_path) else {
-            return false;
-        };
+        let source = SourceStore::read_prepared_or_open(self.sources, &target_path).ok()?;
         crate::playwright::ast::with_program(&target_path, &source, |program, _| {
             self.inspect_program(program, &target_path, export_name)
         })
-        .unwrap_or(false)
+        .ok()
+        .flatten()
     }
 
-    fn inspect_program(&mut self, program: &Program<'_>, path: &Path, export_name: &str) -> bool {
-        let Some(exported) = find_export(program, export_name) else {
-            return false;
-        };
+    fn inspect_program(
+        &mut self,
+        program: &Program<'_>,
+        path: &Path,
+        export_name: &str,
+    ) -> Option<ImportedSummary> {
+        let mut exported = find_export(program, export_name)?;
         let semantic = SemanticBuilder::new()
             .with_build_nodes(true)
             .build(program)
             .semantic;
-        let (params, func_span) = match exported {
-            Exported::Reexport(spec, orig) => {
-                self.depth += 1;
-                let ok = self.inspect(path, &spec, &orig);
-                self.depth -= 1;
-                return ok;
-            }
-            Exported::Function(params, span) => (params, span),
-            Exported::Local(local) => match resolve_local_export(&semantic, local) {
-                Some(Exported::Function(params, span)) => (params, span),
-                Some(Exported::Reexport(spec, orig)) => {
+        let mut seen_locals = BTreeSet::new();
+        let func = loop {
+            match exported {
+                Exported::Reexport(spec, orig) => {
                     self.depth += 1;
-                    let ok = self.inspect(path, &spec, &orig);
+                    let result = self.inspect(path, &spec, &orig);
                     self.depth -= 1;
-                    return ok;
+                    return result;
                 }
-                _ => return false,
-            },
+                Exported::Function(func) => break func,
+                Exported::Local(local) => {
+                    if !seen_locals.insert(local) || seen_locals.len() > MAX_IMPORT_DEPTH {
+                        return None;
+                    }
+                    exported = resolve_local_export(&semantic, local)?;
+                }
+            }
         };
-        let Some(param) = params.items.get(self.arg_index) else {
-            return false;
+        let (param_pattern, strict_all) = match self.arg {
+            Some((arg_index, top_level_config)) => {
+                let param = func.params.items.get(arg_index)?;
+                let pattern = unwrap_assignment_pattern(&param.pattern);
+                let strict =
+                    !top_level_config || !matches!(pattern, BindingPattern::BindingIdentifier(_));
+                (Some(pattern), strict)
+            }
+            None => (None, false),
         };
-        let pattern = unwrap_assignment_pattern(&param.pattern);
-        let strict_all =
-            !self.top_level_config || !matches!(pattern, BindingPattern::BindingIdentifier(_));
         let mut writes = Writes {
             semantic: &semantic,
             invalid: BTreeMap::new(),
@@ -116,17 +138,24 @@ impl ImportCheck<'_> {
                 sources: self.sources,
             }),
             depth: self.depth,
-            confined_span: Some(func_span),
+            confined_span: Some(func.span),
         };
         writes.visit_program(program);
-        if writes.uses_unbound_arguments(func_span) {
-            return false;
-        }
-        writes.invalidate(None);
-        pattern.get_binding_identifiers().iter().all(|id| {
-            id.symbol_id
-                .get()
-                .is_some_and(|symbol| !writes.invalid.contains_key(&symbol))
+        let returns = analyze_returns(&writes, func);
+        let arg_readonly = match param_pattern {
+            Some(pattern) if !writes.uses_unbound_arguments(func.span) => {
+                writes.invalidate(None);
+                pattern.get_binding_identifiers().iter().all(|id| {
+                    id.symbol_id
+                        .get()
+                        .is_some_and(|symbol| !writes.invalid.contains_key(&symbol))
+                })
+            }
+            _ => false,
+        };
+        Some(ImportedSummary {
+            arg_readonly,
+            returns,
         })
     }
 }

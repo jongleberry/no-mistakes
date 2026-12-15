@@ -21,6 +21,7 @@ fn native_class_filters() {
         ("dotnet", "managed/AliasedSetup.cs"),
         ("dotnet", "managed/ConditionalSetup.cs"),
         ("dotnet", "managed/ConditionalLocalAlias.cs"),
+        ("dotnet", "managed/ConditionalHelper.cs"),
         ("swift", "suite/Tests/OrbitChecks/Alias.swift"),
     ] {
         let output = run(&[

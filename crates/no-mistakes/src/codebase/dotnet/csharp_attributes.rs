@@ -53,9 +53,12 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
                     if node.child(0).is_some_and(|token| token.kind() == "global") {
                         imports.globals.push(import);
                     } else if let Some(scope) = node.parent() {
-                        // Local aliases bypass project symbol evaluation. An inactive
-                        // branch must not hide the original attribute spelling.
+                        // An inactive alias can hide setup, while a possible test
+                        // spelling alone cannot justify a class filter.
                         import.speculative = !import.conditions.is_empty();
+                        if import.speculative && import.alias.is_some() {
+                            filter_blocker.get_or_insert("Conditional C# alias binding");
+                        }
                         imports.local.push((scope.byte_range(), import));
                     }
                 }

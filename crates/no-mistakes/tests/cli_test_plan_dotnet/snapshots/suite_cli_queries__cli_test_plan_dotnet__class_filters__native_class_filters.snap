@@ -153,6 +153,15 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
     ]
   ],
   [
+    "managed/ConditionalHelper.cs",
+    true,
+    "Conditional C# alias binding",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
     "suite/Tests/OrbitChecks/Alias.swift",
     true,
     "XCTest owner may be a type alias",

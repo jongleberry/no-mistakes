@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -8,7 +7,7 @@ import {
   snapshotCases,
   snapshotDocument,
 } from "./diagnostic-snapshot.mjs";
-import { fixture, lint, plugin, require, __dirname } from "./helpers.mjs";
+import { fixture, lint, plugin, require, runOxlintAsync, __dirname } from "./helpers.mjs";
 
 const { indexWrites, writesMatchingPrefix } = require("../src/rules/openai-chat-write-mutation.js");
 
@@ -670,20 +669,13 @@ describe(id, () => {
   });
 
   for (const [name, expected] of [...cases, ...snapshotFixtures.map((name) => [name])]) {
-    it(`has actual Oxlint parity for ${name}`, () => {
-      const result = spawnSync(
-        process.execPath,
-        [
-          resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
-          "--config",
-          resolve(root, ".oxlintrc.json"),
-          "--format",
-          "json",
-          resolve(root, name),
-        ],
-        { encoding: "utf8" },
-      );
-      const diagnostics = oxlintFindings(JSON.parse(result.stdout).diagnostics)
+    it.concurrent(`has actual Oxlint parity for ${name}`, async () => {
+      const result = await runOxlintAsync({
+        config: resolve(root, ".oxlintrc.json"),
+        files: [resolve(root, name)],
+        timeout: 15_000,
+      });
+      const diagnostics = oxlintFindings(result.diagnostics)
         .filter((item) => item.code === `no-mistakes(${id})`)
         .map(({ line, message }) => `${line}:${message}`);
       const messages = {
@@ -697,7 +689,7 @@ describe(id, () => {
             return `${line}:${messages[kind]}`;
           })
         : check(name).map(({ line, message }) => `${line}:${message}`);
-      assert.equal(result.status === 0 ? 0 : 1, expectedDiagnostics.length ? 1 : 0, result.stderr);
+      assert.equal(result.status, expectedDiagnostics.length ? 1 : 0, result.stderr);
       assert.deepEqual(diagnostics.toSorted(), expectedDiagnostics.toSorted());
     });
   }

@@ -1,21 +1,34 @@
 const assert = require("node:assert/strict");
-const { spawnSync } = require("node:child_process");
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
 const { mkdtempSync, readFileSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 
+const execute = promisify(execFile);
 const root = join(__dirname, "../..");
 const fixture = join(root, "fixtures/code-duplication/cross-formats");
 
-function runJscpd(config, reportDir, paths = [], options = []) {
+async function runJscpd(expectedStatus, config, reportDir, paths = [], options = []) {
   const jscpd =
     process.env.NO_MISTAKES_JSCPD_BIN ??
     join(root, "node_modules/.bin", process.platform === "win32" ? "jscpd.cmd" : "jscpd");
-  return spawnSync(jscpd, [...paths, "--config", config, "--output", reportDir, ...options], {
-    cwd: root,
-    encoding: "utf8",
-    shell: process.platform === "win32",
+  // Keep Vitest's timers responsive and fit both scans inside the 30s test budget.
+  const result = await execute(
+    jscpd,
+    [...paths, "--config", config, "--output", reportDir, ...options],
+    {
+      cwd: root,
+      timeout: 12_000,
+      killSignal: "SIGKILL",
+      shell: process.platform === "win32",
+    },
+  ).catch((error) => {
+    // jscpd exits with 1 when it detects duplicates.
+    if (error.code !== 1 || error.killed) throw error;
+    return error;
   });
+  assert.equal(result.code ?? 0, expectedStatus, result.stdout + result.stderr);
 }
 
 function readReport(reportDir) {
@@ -31,7 +44,7 @@ function plannerFixtureIgnore(gate) {
   return ["--ignore", gate.ignore.filter((pattern) => pattern !== "**/fixtures/**").join(",")];
 }
 
-test("the duplication gate finds exact copies across JS and annotated TS", () => {
+test("the duplication gate finds exact copies across JS and annotated TS", async () => {
   const gate = JSON.parse(readFileSync(join(root, ".jscpd.json"), "utf8"));
   assert.equal(gate.crossFormats, "js-ts");
 
@@ -39,16 +52,12 @@ test("the duplication gate finds exact copies across JS and annotated TS", () =>
   try {
     const config = join(fixture, ".jscpd.json");
     // The fixture config deliberately leaves formats isolated for this baseline.
-    const isolated = runJscpd(config, reportDir);
-    assert.ifError(isolated.error);
-    assert.equal(isolated.status, 0, isolated.stdout + isolated.stderr);
+    await runJscpd(0, config, reportDir);
     const isolatedReport = readReport(reportDir);
     assert.equal(isolatedReport.duplicates.length, 0);
 
     // The repository's setting erases TS annotations and finds the exact JS copy.
-    const grouped = runJscpd(config, reportDir, [], ["--cross-formats", gate.crossFormats]);
-    assert.ifError(grouped.error);
-    assert.equal(grouped.status, 1, grouped.stdout + grouped.stderr);
+    await runJscpd(1, config, reportDir, [], ["--cross-formats", gate.crossFormats]);
     const report = readReport(reportDir);
     assert.equal(report.duplicates.length, 1);
     const clone = report.duplicates[0];
@@ -62,7 +71,7 @@ test("the duplication gate finds exact copies across JS and annotated TS", () =>
   }
 });
 
-test("the production planner participates in function similarity without duplicate reads", () => {
+test("the production planner participates in function similarity without duplicate reads", async () => {
   const gate = JSON.parse(readFileSync(join(root, ".jscpd.json"), "utf8"));
   const plannerRoot = "crates/no-mistakes/src/tests";
   assert.ok(gate.path.includes("crates"));
@@ -74,17 +83,13 @@ test("the production planner participates in function similarity without duplica
   const reportDir = mkdtempSync(join(tmpdir(), "no-mistakes-jscpd-planner-"));
   try {
     // Under only the broad crates root, jscpd mistakes production src/tests for tests.
-    const isolated = runJscpd(config, reportDir, [], ["--kind", "ast", ...ignore]);
-    assert.ifError(isolated.error);
-    assert.equal(isolated.status, 0, isolated.stdout + isolated.stderr);
+    await runJscpd(0, config, reportDir, [], ["--kind", "ast", ...ignore]);
     const isolatedReport = readReport(reportDir);
     assert.equal(isolatedReport.statistics.total.sources, 2);
     assert.equal(isolatedReport.duplicates.length, 0);
 
     const roots = [join(plannerFixture, "crates"), join(plannerFixture, plannerRoot)];
-    const explicit = runJscpd(config, reportDir, roots, ["--kind", "ast", ...ignore]);
-    assert.ifError(explicit.error);
-    assert.equal(explicit.status, 1, explicit.stdout + explicit.stderr);
+    await runJscpd(1, config, reportDir, roots, ["--kind", "ast", ...ignore]);
     const report = readReport(reportDir);
     assert.equal(report.statistics.total.sources, 2);
     assert.equal(report.duplicates.length, 1);
@@ -101,28 +106,19 @@ test("the production planner participates in function similarity without duplica
   }
 });
 
-test("ignored sibling unit tests and prefixed test helpers stay out of the production token scan", () => {
+test("ignored sibling unit tests and prefixed test helpers stay out of the production token scan", async () => {
   const gate = JSON.parse(readFileSync(join(root, ".jscpd.json"), "utf8"));
   const plannerFixture = join(root, "fixtures/code-duplication/planner-similarity");
   const config = join(plannerFixture, ".jscpd.json");
   const reportDir = mkdtempSync(join(tmpdir(), "no-mistakes-jscpd-sibling-"));
   try {
-    const unfiltered = runJscpd(config, reportDir, [], ["--kind", "exact"]);
-    assert.ifError(unfiltered.error);
-    assert.equal(unfiltered.status, 1, unfiltered.stdout + unfiltered.stderr);
+    await runJscpd(1, config, reportDir, [], ["--kind", "exact"]);
     const unfilteredReport = readReport(reportDir);
     // These identical saved files enter the exact scan without the real gate ignores.
     assert.equal(unfilteredReport.statistics.total.sources, 5);
     assert.ok(unfilteredReport.duplicates.length > 0);
 
-    const filtered = runJscpd(
-      config,
-      reportDir,
-      [],
-      ["--kind", "exact", ...plannerFixtureIgnore(gate)],
-    );
-    assert.ifError(filtered.error);
-    assert.equal(filtered.status, 0, filtered.stdout + filtered.stderr);
+    await runJscpd(0, config, reportDir, [], ["--kind", "exact", ...plannerFixtureIgnore(gate)]);
     const report = readReport(reportDir);
     assert.equal(report.statistics.total.sources, 2);
     assert.equal(report.duplicates.length, 0);

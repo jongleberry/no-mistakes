@@ -31,10 +31,23 @@ pub(super) fn matches<'a>(
                 .map(|ty| (ty, true))
         };
         let normalize = |expr| {
-            crate::catalog::expressions::normalize_predicate_expression(
+            crate::catalog::expressions::normalize_with_membership(
                 expr,
                 &varchar,
                 &Default::default(),
+                |node| {
+                    // Only a bare column selects the varchar overload. Preserve explicit casts.
+                    if !matches!(node, Expr::In { expr, target: InTarget::List(items), .. }
+                        if items.len() == 1 && matches!(unnest(expr), Expr::Identifier(_)))
+                    {
+                        return;
+                    }
+                    if let Some(canon) =
+                        canonicalize_membership(node, &|name| varchar(name).map(|(ty, _)| ty))
+                    {
+                        *node = canon;
+                    }
+                },
             )
         };
         if normalize(left) == normalize(right) {

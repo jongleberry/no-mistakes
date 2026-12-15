@@ -189,6 +189,11 @@ fn postgres_supplement_index_predicate_aliases_check_json_snapshot() {
     let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_supplement_index_predicate_aliases",
         &[
+            (
+                "membership",
+                root.clone(),
+                root.join("predicate-membership.yml"),
+            ),
             ("aliases", root.clone(), root.join("predicate-alias.yml")),
             ("shadow", root.clone(), root.join("predicate-shadow.yml")),
             (

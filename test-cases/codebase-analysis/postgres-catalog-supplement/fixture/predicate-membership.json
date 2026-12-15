@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "columns": {
+        "phase": { "dataType": "character varying", "nullable": true, "ordinalPosition": 1 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "visibleVarcharComparison": true,
+      "checkConstraints": {
+        "unchanged": { "definition": "CHECK ((phase = 'paid'::character varying))" },
+        "excluded": { "definition": "CHECK ((phase <> 'held'::character varying))" },
+        "text_drift": { "definition": "CHECK (((phase)::text = 'paid'::text))" },
+        "bounded_drift": { "definition": "CHECK ((phase = 'paid'::character varying(2)))" }
+      }
+    }
+  }
+}

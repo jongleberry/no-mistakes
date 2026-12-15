@@ -15,12 +15,22 @@ pub(crate) fn normalize_predicate_expression<'a>(
     column_type: &impl Fn(&str) -> Option<(&'a str, bool)>,
     catalog_numeric_aliases: &std::collections::BTreeSet<String>,
 ) -> String {
+    normalize_with_membership(expression, column_type, catalog_numeric_aliases, |_| {})
+}
+
+pub(crate) fn normalize_with_membership<'a>(
+    expression: &str,
+    column_type: &impl Fn(&str) -> Option<(&'a str, bool)>,
+    catalog_numeric_aliases: &std::collections::BTreeSet<String>,
+    membership: impl Fn(&mut Expr),
+) -> String {
     let separated = separate_trailing_sign_operators(expression);
     let Some(expression) = super::parse_postgres_expression(&separated) else {
         return super::normalize_sql_display(&separated);
     };
     let mut expression = super::super::nesting::strip_redundant_nesting(expression);
     let _ = visit_expressions_mut(&mut expression, |node| {
+        membership(node);
         normalize_negated_distinct(node);
         let (left, right) = match node {
             Expr::BinaryOp { left, op, right } if super::super::nesting::is_comparison(op) => {

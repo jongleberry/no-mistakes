@@ -14,6 +14,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "membership": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.orders.bounded_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.text_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.orders.bounded_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.text_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  },
   "overload": {
     "exitCode": 1,
     "report": {

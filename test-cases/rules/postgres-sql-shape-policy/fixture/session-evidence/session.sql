@@ -132,3 +132,14 @@ SELECT COUNT(active) FROM public.promoted_flags;
 ALTER TABLE public.promoted_flags ALTER COLUMN active TYPE integer USING active::integer;
 SELECT COUNT(active) FROM public.promoted_flags;
 COMMIT;
+
+CREATE VIEW public.guarded_view AS SELECT 1 AS n;
+CREATE TABLE IF NOT EXISTS public.guarded_view (n integer);
+SELECT COUNT(n) FROM guarded_view;
+
+CREATE TABLE public.stable_report (n integer);
+BEGIN;
+DROP TABLE IF EXISTS staging;
+ALTER TABLE IF EXISTS staging RENAME TO stable_report;
+SELECT COUNT(n) FROM public.stable_report;
+ROLLBACK;

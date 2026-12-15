@@ -20,9 +20,10 @@ pub(super) fn default_input<'a>(
         if let Some(input) = catalog.bounded_relation(&name) {
             return Some((Cow::Borrowed(input), BOOLEAN));
         }
-        // A known view stops lookup and falls outside the direct-table rule.
+        // IF NOT EXISTS can leave a view in place. Only a local table
+        // declaration proves that the catalog view came later.
         if catalog.view_relation(&name).is_some()
-            && pending.presence.get(&name) != Some(&Presence::Present)
+            && !pending.parents.get(&name).is_some_and(|links| links.local)
         {
             return None;
         }

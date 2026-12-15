@@ -55,7 +55,12 @@ fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String]) {
     let stripped = combined.trim_start_matches("./");
     if let Some(repo_rel) = strip_dotdot_fixture(stripped) {
         parsed.fixture_refs.push(format!("repo:{repo_rel}"));
-    } else if !combined.contains("..") {
+    } else if !combined.contains("..")
+        || matches!(
+            stripped.trim_start_matches("../"),
+            "fixtures" | "test-cases"
+        )
+    {
         parsed.fixture_refs.push(format!("manifest:{stripped}"));
     }
 }

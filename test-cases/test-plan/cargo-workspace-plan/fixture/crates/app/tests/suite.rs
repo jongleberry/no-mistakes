@@ -6,3 +6,5 @@ mod sub_a;
 mod sub_b;
 #[path = "sub_fixture.rs"]
 mod sub_fixture;
+#[path = "shared_root.rs"]
+mod shared_root;

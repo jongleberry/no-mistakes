@@ -23,3 +23,8 @@ fn fixture_field_is_not_a_path() {
     let fields = std::collections::HashMap::from([("fixtures", 1)]);
     let _ = fields["fixtures"];
 }
+
+#[test]
+fn reads_shared_file() {
+    let _ = include_str!("../../../fixtures/shared/example.txt");
+}

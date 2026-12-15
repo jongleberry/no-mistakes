@@ -137,6 +137,9 @@ fn common_test_helper_traces_to_using_modules_without_unresolved_warning() {
 
 #[test]
 fn fixture_edits_select_referencing_test_and_fallback_when_unmatched() {
+    let shared = plan_cargo(&["--changed-file", "fixtures/shared/example.txt"]);
+    assert_eq!(shared["fallback_triggered"], false, "{shared:#}");
+    assert_eq!(selected_files(&shared), ["crates/app/tests/shared_root.rs", "crates/app/tests/sub_fixture.rs"]);
     let matched = plan_cargo(&["--changed-file", "crates/app/fixtures/sample/input.txt"]);
     assert_eq!(matched["fallback_triggered"], false, "{matched:#}");
     assert_eq!(

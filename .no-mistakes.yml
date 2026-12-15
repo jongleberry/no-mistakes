@@ -918,13 +918,7 @@ rules:
       - "test-cases/**"
   - rule: rust-max-lines-per-file
     scope: repository
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       srcMax: 200
       testMax: 500
@@ -932,13 +926,7 @@ rules:
       excludes: [test-cases/rules/file-input-analysis/]
   - rule: rust-no-inline-tests
     scope: repository
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       excludes:
         - test-cases/
@@ -946,13 +934,7 @@ rules:
         - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
   - rule: rust-no-inline-allows
     scope: repository
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       excludes:
         - test-cases/
@@ -960,13 +942,7 @@ rules:
     name: rust-test-correspondence
     scope: repository
     include: ["crates/**/*.rs"]
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       language: rust
       direction: test-to-source
@@ -1005,38 +981,20 @@ rules:
       baselineFile: .test-correspondence-baseline.json
   - rule: agents-md-max-size
     scope: repository
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       maxLines: 200
       maxChars: 12000
 
   - rule: github-actions-step-timeouts
     scope: repository
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       include: &ci_budget_workflows [.github/workflows/ci.yml, .github/workflows/benchmarks.yml]
       maxMinutes: 30
   - rule: github-actions-job-timeouts
     scope: repository
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       include: *ci_budget_workflows
       maxMinutes: 30
@@ -1049,13 +1007,7 @@ rules:
   - rule: no-mistakes-config
     name: postgres-rules-routing
     scope: repository
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       checkRoutes:
         - files:
@@ -1188,13 +1140,7 @@ rules:
   - rule: no-mistakes-config
     name: crate-and-repository-routing
     scope: repository
-    exclude:
-      - "fixtures/**"
-      - "test-cases/**"
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+    exclude: *fixture_excludes
     options:
       checkRoutes:
         - files:

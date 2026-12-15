@@ -1,4 +1,3 @@
-use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -6,7 +5,7 @@ use std::path::{Path, PathBuf};
 #[path = "workspace_deps_parse.rs"]
 mod parse;
 pub(in super::super) use parse::dep_entries;
-use parse::{detect_build_script, find_workspace_root, parse_ws_dep, resolve_dep_dir};
+use parse::{detect_build_script, find_workspace_root, parse_ws_dep, resolve_dep_dirs};
 
 #[derive(Clone, Default)]
 pub struct RustPackageMeta {
@@ -41,10 +40,14 @@ impl WorkspaceDepGraph {
         files: &PathSet,
     ) -> Self {
         let mut graph = Self::default();
+        let mut patches = fx_map();
         let mut workspace_deps: FxHashMap<PathBuf, FxHashMap<String, parse::WorkspaceDep>> =
             fx_map();
         let mut name_to_dir: FxHashMap<String, PathBuf> = fx_map();
         for (dir, raw) in raw_manifests {
+            if raw.get("patch").is_some() {
+                patches.insert(dir.clone(), parse::local_patches(dir, raw));
+            }
             if let Some(ws) = raw.get("workspace") {
                 graph.workspace_manifests.insert(dir.join("Cargo.toml"));
                 if let Some(deps) = ws.get("dependencies").and_then(toml::Value::as_table) {
@@ -96,14 +99,21 @@ impl WorkspaceDepGraph {
                 continue;
             }
             let ws_root = find_workspace_root(dir, raw, &graph.workspace_manifests);
-            let ws_map = ws_root.and_then(|root| workspace_deps.get(&root));
+            let root = ws_root.as_ref().unwrap_or(dir);
+            let ws_map = workspace_deps.get(root);
             let mut aliases = fx_map();
             for (alias_key, spec) in dep_entries(raw) {
-                let Some(target_dir) = resolve_dep_dir(dir, alias_key, spec, ws_map, &name_to_dir)
-                else {
-                    continue;
-                };
-                if target_dir != *dir {
+                for target_dir in resolve_dep_dirs(
+                    dir,
+                    alias_key,
+                    spec,
+                    ws_map,
+                    patches.get(root),
+                    &name_to_dir,
+                ) {
+                    if target_dir == *dir || !graph.packages.contains_key(&target_dir) {
+                        continue;
+                    }
                     aliases.insert(alias_key.replace('-', "_"), target_dir.clone());
                     let revs = graph.reverse_deps.entry(target_dir).or_default();
                     if !revs.contains(dir) {
@@ -118,7 +128,6 @@ impl WorkspaceDepGraph {
         for revs in graph.reverse_deps.values_mut() {
             revs.sort();
         }
-        let _ = normalize_path;
         graph
     }
 

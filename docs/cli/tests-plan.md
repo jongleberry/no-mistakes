@@ -71,4 +71,11 @@ function. A filter for a single inline test module is safe only when it
 covers all the tests the file can contribute. Otherwise the planner
 keeps the enclosing module or the whole target.
 
+A local Cargo patch can make a package depend on workspace code even when
+its dependency declaration only names a version. The planner keeps those
+consumers in scope when a build script or exported macro changes. It also
+includes examples and benchmarks that opt into testing. An opaque source
+include can hide a test, so an exact reference from another test does not
+rule out running the including target.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

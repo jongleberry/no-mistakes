@@ -153,3 +153,37 @@ fn generated_library_code_requires_an_unfiltered_target() {
     assert_eq!(selected_files(&plan), ["src/lib.rs"], "{plan:#}");
     assert_eq!(plan["execution_targets"][0]["runner_args"][4], "--lib");
 }
+
+#[test]
+fn opaque_library_include_runs_even_when_an_integration_test_traces_exactly() {
+    let root = cargo_workspace_fixture().with_file_name("opaque-library");
+    let plan = plan_cargo_in(&root, &["--changed-file", "tests/common/shared.rs"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    insta::assert_snapshot!(serde_json::to_string_pretty(&plan["execution_targets"]).unwrap());
+}
+
+#[test]
+fn patched_build_script_reaches_only_consumers_and_runnable_targets() {
+    let root = cargo_workspace_fixture().with_file_name("patched");
+    let plan = plan_cargo_in(&root, &["--changed-file", "engine/build.rs"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    insta::assert_snapshot!(serde_json::to_string_pretty(&plan["execution_targets"]).unwrap());
+}
+
+#[test]
+fn opted_in_examples_and_benches_can_be_selected_individually() {
+    let root = cargo_workspace_fixture().with_file_name("patched");
+    for (file, flag, name) in [
+        ("consumer/examples/nested/main.rs", "--example", "nested"),
+        ("consumer/custom/demo.rs", "--example", "explicit"),
+        ("consumer/benches/fast.rs", "--bench", "fast"),
+        ("consumer/custom/perf.rs", "--bench", "custom"),
+    ] {
+        let plan = plan_cargo_in(&root, &["--changed-file", file]);
+        assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+        assert_eq!(selected_files(&plan), [file], "{plan:#}");
+        let args = &plan["execution_targets"][0]["runner_args"];
+        assert_eq!(args[4], flag, "{plan:#}");
+        assert_eq!(args[5], name, "{plan:#}");
+    }
+}

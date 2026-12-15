@@ -1,0 +1,9 @@
+[workspace]
+members = ["engine", "consumer", "other"]
+resolver = "2"
+
+[patch.crates-io]
+redirect = { package = "engine", path = "engine" }
+
+[workspace.dependencies]
+serde = "1"

@@ -63,33 +63,57 @@ pub(in super::super::super) fn dep_entries(raw: &toml::Value) -> Vec<(&str, &tom
     entries
 }
 
-pub(super) fn resolve_dep_dir(
+pub(super) type Patches = FxHashMap<String, Vec<PathBuf>>;
+
+// Cargo selects a compatible version and source at resolution time. Keep every
+// local candidate for reverse reachability when we cannot make that choice.
+pub(super) fn local_patches(root: &Path, raw: &toml::Value) -> Patches {
+    let mut patches = Patches::default();
+    for (_, source) in raw
+        .get("patch")
+        .and_then(toml::Value::as_table)
+        .into_iter()
+        .flatten()
+    {
+        for (alias, spec) in source.as_table().into_iter().flatten() {
+            let dep = parse_ws_dep(root, spec);
+            if let Some(path) = dep.path {
+                patches
+                    .entry(dep.package.unwrap_or_else(|| alias.clone()))
+                    .or_default()
+                    .push(path);
+            }
+        }
+    }
+    patches
+}
+
+pub(super) fn resolve_dep_dirs(
     dir: &Path,
     alias: &str,
     spec: &toml::Value,
     ws_deps: Option<&FxHashMap<String, WorkspaceDep>>,
+    patches: Option<&Patches>,
     name_to_dir: &FxHashMap<String, PathBuf>,
-) -> Option<PathBuf> {
-    if let Some(rel) = spec.get("path").and_then(toml::Value::as_str) {
-        let resolved = normalize_path(&dir.join(rel));
-        return name_to_dir
-            .values()
-            .any(|d| *d == resolved)
-            .then_some(resolved);
+) -> Vec<PathBuf> {
+    let inherited = spec.get("workspace").and_then(toml::Value::as_bool) == Some(true);
+    let direct = parse_ws_dep(dir, spec);
+    let dep = if inherited {
+        ws_deps.and_then(|deps| deps.get(alias)).unwrap_or(&direct)
+    } else {
+        &direct
+    };
+    if let Some(path) = &dep.path {
+        return vec![path.clone()];
     }
-    if spec.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
-        let raw_pkg = spec
-            .get("package")
-            .and_then(toml::Value::as_str)
-            .unwrap_or(alias);
-        let entry = ws_deps?.get(raw_pkg)?;
-        if let Some(path) = &entry.path {
-            return Some(path.clone());
-        }
-        let target_name = entry.package.as_deref().unwrap_or(raw_pkg);
-        return name_to_dir.get(target_name).cloned();
+    let name = dep.package.as_deref().unwrap_or(alias);
+    if let Some(paths) = patches.and_then(|map| map.get(name)) {
+        return paths.clone();
     }
-    None
+    if inherited {
+        return name_to_dir.get(name).cloned().into_iter().collect();
+    }
+    Vec::new()
 }
 
 pub(super) fn detect_build_script(

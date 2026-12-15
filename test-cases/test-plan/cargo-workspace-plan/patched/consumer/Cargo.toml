@@ -1,0 +1,37 @@
+[package]
+name = "consumer"
+version = "0.1.0"
+edition = "2021"
+
+[dev-dependencies]
+alias = { package = "engine", version = "0.1" }
+
+[features]
+extra = []
+
+[[example]]
+name = "nested"
+test = true
+
+[[example]]
+name = "explicit"
+path = "custom/demo.rs"
+test = true
+
+[[bench]]
+name = "fast"
+test = true
+
+[[bench]]
+name = "custom"
+path = "custom/perf.rs"
+test = true
+
+[[bench]]
+name = "gated"
+test = true
+required-features = ["extra"]
+
+[[example]]
+name = "disabled"
+test = false

@@ -10,7 +10,7 @@ pub(super) fn target_for_node(
     parsed: Option<&Parsed>,
 ) -> Option<RustTestModuleTarget> {
     let is_entry = file == seed.entry;
-    let is_test = (is_entry && seed.flag == "--test")
+    let is_test = (is_entry && matches!(seed.flag, "--test" | "--example" | "--bench"))
         || parsed.is_some_and(|p| {
             p.opaque_item
                 || p.unjudgeable_include

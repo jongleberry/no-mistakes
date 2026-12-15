@@ -1,0 +1,124 @@
+---
+source: crates/no-mistakes/tests/cargo_reader_safety.rs
+expression: "serde_json::to_string_pretty(&plan[\"execution_targets\"]).unwrap()"
+---
+[
+  {
+    "runner": "cargo",
+    "config": "consumer",
+    "project": "consumer",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "consumer/Cargo.toml",
+      "-p",
+      "consumer",
+      "--bench",
+      "custom"
+    ],
+    "test_files": [
+      "consumer/custom/perf.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": "consumer",
+    "project": "consumer",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "consumer/Cargo.toml",
+      "-p",
+      "consumer",
+      "--bench",
+      "fast"
+    ],
+    "test_files": [
+      "consumer/benches/fast.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": "consumer",
+    "project": "consumer",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "consumer/Cargo.toml",
+      "-p",
+      "consumer",
+      "--example",
+      "explicit"
+    ],
+    "test_files": [
+      "consumer/custom/demo.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": "consumer",
+    "project": "consumer",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "consumer/Cargo.toml",
+      "-p",
+      "consumer",
+      "--example",
+      "nested"
+    ],
+    "test_files": [
+      "consumer/examples/nested/main.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": "consumer",
+    "project": "consumer",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "consumer/Cargo.toml",
+      "-p",
+      "consumer",
+      "--lib"
+    ],
+    "test_files": [
+      "consumer/src/lib.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": "engine",
+    "project": "engine",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "engine/Cargo.toml",
+      "-p",
+      "engine",
+      "--lib"
+    ],
+    "test_files": [
+      "engine/src/lib.rs"
+    ]
+  }
+]

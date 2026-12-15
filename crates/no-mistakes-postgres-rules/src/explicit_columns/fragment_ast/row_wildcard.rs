@@ -12,6 +12,7 @@ pub(super) fn collect_qualified(
     rels: &[Rel],
     scope: Scope<'_>,
     returning: bool,
+    narrow_outer: bool,
     pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
@@ -23,7 +24,15 @@ pub(super) fn collect_qualified(
             push_parenthesized(ident, rels, scope, returning, pos, out);
         }
         QualifiedWildcardTarget::StaticCast { expr, type_name } => {
-            push_static_cast(expr, type_name, rels, scope, returning, pos, out);
+            push_static_cast(
+                expr,
+                type_name,
+                rels,
+                scope,
+                (returning, narrow_outer),
+                pos,
+                out,
+            );
         }
         QualifiedWildcardTarget::FixedRow(expr) => {
             walk_expr_stars(expr, rels, scope, returning, None, pos, out);
@@ -80,23 +89,25 @@ pub(super) fn push_static_cast(
     type_name: &ObjectName,
     rels: &[Rel],
     scope: Scope<'_>,
-    returning: bool,
+    (returning, narrow_outer): (bool, bool),
     pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
     walk_expr_stars(expr, rels, scope, returning, None, pos, out);
-    out.push(FragmentStar {
-        returning,
-        physical_target: true,
-        qualifier: None,
-        relation: Some(no_mistakes_postgres_sql::idents::object_name_identity(
-            type_name,
-        )),
-        within_function: None,
-        line: pos.0,
-        column: pos.1,
-        kind: FragmentStarKind::StaticCast,
-    });
+    if !narrow_outer {
+        out.push(FragmentStar {
+            returning,
+            physical_target: true,
+            qualifier: None,
+            relation: Some(no_mistakes_postgres_sql::idents::object_name_identity(
+                type_name,
+            )),
+            within_function: None,
+            line: pos.0,
+            column: pos.1,
+            kind: FragmentStarKind::StaticCast,
+        });
+    }
 }
 
 pub(super) fn push_unrecognized(

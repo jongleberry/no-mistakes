@@ -115,3 +115,9 @@ export function fragmentLateralInnerBaseAliasShadowsOuterDerived(extra?: SQLStat
   if (extra) q.append(extra);
   return query(q);
 }
+
+export function fragmentDerivedStaticCastSourceWildcard(extra?: SQLStatement) {
+  const q = sql`SELECT id FROM (SELECT (d::widgets).* FROM (SELECT * FROM widgets) AS d) AS s WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}

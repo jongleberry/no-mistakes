@@ -2,13 +2,35 @@ pub(super) use super::exprs::walk_expr_stars;
 use super::types::FragmentStarKind;
 use super::{row_wildcard, FragmentStar, Rel, Scope, SYNTHETIC_TARGET};
 use no_mistakes_postgres_sql::idents::{object_name_identity, relation_suffix_key};
-use sqlparser::ast::{ObjectName, SelectItem, Spanned};
+use no_mistakes_postgres_sql::star_projection::{narrows_projection, visible_items};
+use sqlparser::ast::{ObjectName, Select, SelectItem, Spanned};
+
+pub(super) fn collect_select_items(
+    select: &Select,
+    narrowed: bool,
+    rels: &[Rel],
+    scope: Scope<'_>,
+    out: &mut Vec<FragmentStar>,
+) {
+    let narrow_outer = narrows_projection(select, narrowed);
+    for item in visible_items(select, narrowed) {
+        collect_items(
+            std::slice::from_ref(item),
+            rels,
+            scope,
+            false,
+            narrow_outer,
+            out,
+        );
+    }
+}
 
 pub(super) fn collect_items(
     items: &[SelectItem],
     rels: &[Rel],
     scope: Scope<'_>,
     returning: bool,
+    narrow_outer: bool,
     out: &mut Vec<FragmentStar>,
 ) {
     for item in items {
@@ -16,7 +38,15 @@ pub(super) fn collect_items(
         match item {
             SelectItem::Wildcard(_) => emit_bare(rels, returning, None, pos, out),
             SelectItem::QualifiedWildcard(kind, _) => {
-                row_wildcard::collect_qualified(kind, rels, scope, returning, pos, out);
+                row_wildcard::collect_qualified(
+                    kind,
+                    rels,
+                    scope,
+                    returning,
+                    narrow_outer,
+                    pos,
+                    out,
+                );
             }
             SelectItem::UnnamedExpr(expr)
             | SelectItem::ExprWithAlias { expr, .. }
@@ -159,26 +189,4 @@ fn resolve_in(
         return true;
     }
     false
-}
-
-pub(super) fn collect_returning(
-    target: &Rel,
-    peers: &[Rel],
-    scope: Scope<'_>,
-    items: Option<&[SelectItem]>,
-    out: &mut Vec<FragmentStar>,
-) {
-    let Some(items) = items else { return };
-    let all: Vec<_> = std::iter::once(target)
-        .chain(peers.iter())
-        .cloned()
-        .collect();
-    for item in items {
-        let visible = if matches!(item, SelectItem::Wildcard(_)) {
-            std::slice::from_ref(target)
-        } else {
-            &all
-        };
-        collect_items(std::slice::from_ref(item), visible, scope, true, out);
-    }
 }

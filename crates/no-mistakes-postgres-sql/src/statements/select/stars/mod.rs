@@ -32,9 +32,16 @@ pub(super) fn collect(
     narrowed: bool,
 ) -> Vec<SqlStarProjectionFact> {
     let scope = StarScope::from_from(&select.from, ctes);
+    let narrow_outer = crate::star_projection::narrows_projection(select, narrowed);
     let mut out = Vec::new();
     for item in crate::star_projection::visible_items(select, narrowed) {
-        collect_items(std::slice::from_ref(item), &scope, (line, 1), &mut out);
+        collect_items(
+            std::slice::from_ref(item),
+            &scope,
+            (line, 1),
+            narrow_outer,
+            &mut out,
+        );
     }
     out
 }
@@ -43,6 +50,7 @@ fn collect_items(
     items: &[SelectItem],
     scope: &StarScope,
     position: (usize, usize),
+    narrow_outer: bool,
     out: &mut Vec<SqlStarProjectionFact>,
 ) {
     for item in items {
@@ -87,15 +95,17 @@ fn collect_items(
                 }
                 QualifiedWildcardTarget::StaticCast { expr, type_name } => {
                     walk_expr(expr, &scope.rels, position, out);
-                    let rel = object_name_identity(type_name);
-                    push(
-                        out,
-                        &rel,
-                        false,
-                        None,
-                        position,
-                        SqlStarTargetKind::StaticCast,
-                    );
+                    if !narrow_outer {
+                        let rel = object_name_identity(type_name);
+                        push(
+                            out,
+                            &rel,
+                            false,
+                            None,
+                            position,
+                            SqlStarTargetKind::StaticCast,
+                        );
+                    }
                 }
                 QualifiedWildcardTarget::FixedRow(expr) => {
                     walk_expr(expr, &scope.rels, position, out);

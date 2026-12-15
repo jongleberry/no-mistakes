@@ -165,6 +165,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.ts",
+          "line": 75,
+          "message": "src/queries.ts:75: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT id FROM (SELECT (d::widgets).* FROM (SELECT * FROM widgets) AS d) AS s`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 77,
+          "message": "src/queries.ts:77: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH d AS (SELECT * FROM widgets), s AS (SELECT (d::widgets).* FROM d) SELECT id FROM s`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
           "line": 9,
           "message": "src/queries.ts:9: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
@@ -279,6 +295,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/fragments.ts:12: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (ROW(NULL::uuid, 'label'::text)).*) SELECT id`;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 120,
+          "message": "src/fragments.ts:120: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT id FROM (SELECT (d::widgets).* FROM (SELECT * FROM widgets) AS d) AS s WHERE 1 = 1`;",
           "target": "widgets"
         },
         {

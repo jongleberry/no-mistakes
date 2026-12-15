@@ -58,8 +58,12 @@ pub fn query_order(query: &Query) -> &[OrderByExpr] {
     }
 }
 
+pub fn narrows_projection(select: &Select, narrowed: bool) -> bool {
+    narrowed && !matches!(select.distinct, Some(Distinct::Distinct))
+}
+
 pub fn visible_items(select: &Select, narrowed: bool) -> impl Iterator<Item = &SelectItem> {
-    let narrowed = narrowed && !matches!(select.distinct, Some(Distinct::Distinct));
+    let narrowed = narrows_projection(select, narrowed);
     select.projection.iter().filter(move |item| {
         !narrowed
             || !match item {
@@ -68,7 +72,6 @@ pub fn visible_items(select: &Select, narrowed: bool) -> impl Iterator<Item = &S
                     classify_qualified_wildcard(kind),
                     QualifiedWildcardTarget::ObjectName(_)
                         | QualifiedWildcardTarget::ParenthesizedIdent(_)
-                        | QualifiedWildcardTarget::StaticCast { .. }
                 ),
                 _ => false,
             }

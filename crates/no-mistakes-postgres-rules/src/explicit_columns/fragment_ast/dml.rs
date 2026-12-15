@@ -1,11 +1,12 @@
 use super::exprs::{arg_expr, walk_subqueries};
 use super::factors::extend_outer;
-use super::items::collect_returning;
+use super::items::collect_items;
 use super::{collect_query, collect_rels, ident_ref, FragmentStar, Rel, Scope};
 use no_mistakes_postgres_sql::idents::object_name_identity;
 use sqlparser::ast::{
     Delete, FromTable, FunctionArgExpr, Insert, JoinConstraint, JoinOperator, OnConflictAction,
-    OnInsert, Table, TableFactor, TableFunctionArgs, TableObject, Update, UpdateTableFromKind,
+    OnInsert, SelectItem, Table, TableFactor, TableFunctionArgs, TableObject, Update,
+    UpdateTableFromKind,
 };
 
 pub(super) fn collect_insert(insert: &Insert, scope: Scope<'_>, out: &mut Vec<FragmentStar>) {
@@ -170,5 +171,27 @@ pub(super) fn visit_table_args(
         if let FunctionArgExpr::Expr(e) = arg_expr(arg) {
             walk_subqueries(e, scope, out);
         }
+    }
+}
+
+fn collect_returning(
+    target: &Rel,
+    peers: &[Rel],
+    scope: Scope<'_>,
+    items: Option<&[SelectItem]>,
+    out: &mut Vec<FragmentStar>,
+) {
+    let Some(items) = items else { return };
+    let all: Vec<_> = std::iter::once(target)
+        .chain(peers.iter())
+        .cloned()
+        .collect();
+    for item in items {
+        let visible = if matches!(item, SelectItem::Wildcard(_)) {
+            std::slice::from_ref(target)
+        } else {
+            &all
+        };
+        collect_items(std::slice::from_ref(item), visible, scope, true, false, out);
     }
 }

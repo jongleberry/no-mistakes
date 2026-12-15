@@ -71,3 +71,7 @@ query(`WITH c AS (SELECT (w::widgets).* FROM widgets AS w) SELECT * FROM c`);
 query(`WITH c AS (SELECT DISTINCT (w::widgets).* FROM widgets AS w) SELECT id FROM c`);
 
 query(`SELECT id FROM (SELECT (w::widgets).* FROM widgets AS w) AS sub`);
+
+query(`SELECT id FROM (SELECT (d::widgets).* FROM (SELECT * FROM widgets) AS d) AS s`);
+
+query(`WITH d AS (SELECT * FROM widgets), s AS (SELECT (d::widgets).* FROM d) SELECT id FROM s`);

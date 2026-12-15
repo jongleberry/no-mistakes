@@ -1,7 +1,5 @@
 use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
-use no_mistakes_postgres_sql::star_projection::{
-    keeps_narrowing, narrowed_ctes, query_order, visible_items,
-};
+use no_mistakes_postgres_sql::star_projection::{keeps_narrowing, narrowed_ctes, query_order};
 use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, SetOperator, Statement};
 
 mod dml;
@@ -13,7 +11,7 @@ pub(super) mod types;
 use dml::{collect_delete, collect_insert, collect_table_expr, collect_update};
 use exprs::walk_subqueries;
 use factors::{collect_rels, collect_select_rels, extend_outer, order_subqueries};
-use items::collect_items;
+use items::collect_select_items;
 pub(super) use types::{FragmentStar, Rel, Scope};
 
 pub(super) const SYNTHETIC_TARGET: &str = "__nm_frag_target";
@@ -173,9 +171,7 @@ fn collect_select(
 ) -> Vec<Rel> {
     let rels = collect_select_rels(select, scope, narrowed, order, out);
     if !in_exists {
-        for item in visible_items(select, narrowed) {
-            collect_items(std::slice::from_ref(item), &rels, scope, false, out);
-        }
+        collect_select_items(select, narrowed, &rels, scope, out);
     }
     let child_outer = extend_outer(&rels, scope.outer_rels);
     let child_scope = Scope {

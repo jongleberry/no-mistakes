@@ -127,7 +127,7 @@ fn emit(
         } else {
             &all
         };
-        collect_items(std::slice::from_ref(item), visible, (1, 1), out);
+        collect_items(std::slice::from_ref(item), visible, (1, 1), false, out);
     }
 }
 

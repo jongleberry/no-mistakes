@@ -105,10 +105,10 @@ fn swift_dependency_packages<'a>(
     target: &crate::codebase::swift::SwiftTargetFacts,
     dependency: &str,
 ) -> Vec<&'a crate::codebase::swift::SwiftPackageFacts> {
-    if source_package.targets.contains_key(dependency) {
+    let explicit_identity = target.product_packages.get(dependency);
+    if explicit_identity.is_none() && source_package.targets.contains_key(dependency) {
         return vec![source_package];
     }
-    let explicit_identity = target.product_packages.get(dependency);
     source_package
         .local_package_bindings
         .iter()

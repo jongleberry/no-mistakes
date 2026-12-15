@@ -4,6 +4,7 @@ let package = Package(
     name: "App",
     dependencies: [.package(path: "../Support")],
     targets: [
+        .target(name: "Harness"),
         .testTarget(name: "AppTests", dependencies: [.product(name: "Harness", package: "Support")])
     ]
 )

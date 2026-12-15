@@ -2,3 +2,6 @@
 resolver = "2"
 members = ["engine", "fixtures/*", "test-cases/consumer"]
 exclude = ["fixtures/ignored"]
+
+[workspace.dependencies]
+indirect = { path = "test-cases/indirect" }

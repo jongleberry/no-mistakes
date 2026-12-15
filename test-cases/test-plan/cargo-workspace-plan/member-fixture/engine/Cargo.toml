@@ -24,3 +24,6 @@ required-features = ["included"]
 [[bin]]
 name = "standard"
 required-features = ["group"]
+
+[dependencies]
+implicit = { path = "../test-cases/implicit" }

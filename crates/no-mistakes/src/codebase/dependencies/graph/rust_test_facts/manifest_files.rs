@@ -36,6 +36,10 @@ fn workspace_patterns(value: &toml::Value, key: &str) -> Option<globset::GlobSet
     super::super::cargo_member_globset(&patterns)
 }
 
+fn excluded(relative: &Path, patterns: Option<&globset::GlobSet>) -> bool {
+    patterns.is_some_and(|set| set.is_match(relative))
+}
+
 fn load(
     root: &Path,
     files: &[PathBuf],
@@ -49,23 +53,28 @@ fn load(
     let mut manifests = FxHashMap::default();
     let mut raw = FxHashMap::default();
     let mut failed = PathSet::default();
-    // Read the root first so workspace membership is independent of inventory order.
-    let root_manifest = crate::config::resolve(root, Path::new("Cargo.toml"));
-    let paths = files.iter().filter(|path| path.ends_with("Cargo.toml"));
-    let mut members: Option<globset::GlobSet> = None;
+    let mut pending: FxHashMap<_, _> = files
+        .iter()
+        .filter(|path| path.ends_with("Cargo.toml"))
+        .filter_map(|path| Some((path.parent()?, path)))
+        .collect();
+    // Process workspace members before unrelated packages. Removing a directory
+    // from pending ensures cyclic paths never cause a second read or parse.
+    let mut members = vec![root.to_path_buf()];
     let mut excludes: Option<globset::GlobSet> = None;
-    for path in paths
-        .clone()
-        .filter(|p| **p == root_manifest)
-        .chain(paths.filter(|p| **p != root_manifest))
+    let mut others: Vec<_> = pending
+        .values()
+        .filter(|path| !plan_mode || fixture_directory(root, path).is_none())
+        .filter_map(|path| path.parent().map(Path::to_path_buf))
+        .collect();
+    while let Some((directory, member)) = members
+        .pop()
+        .map(|dir| (dir, true))
+        .or_else(|| others.pop().map(|dir| (dir, false)))
     {
-        if let Some(directory) = fixture_directory(root, path).filter(|_| plan_mode) {
-            if !members.as_ref().is_some_and(|set| set.is_match(directory))
-                || excludes.as_ref().is_some_and(|set| set.is_match(directory))
-            {
-                continue;
-            }
-        }
+        let Some(path) = pending.remove(directory.as_path()) else {
+            continue;
+        };
         let value = sources
             .read_path(path)
             .ok()
@@ -76,8 +85,31 @@ fn load(
         match (value, parsed, path.parent()) {
             (Some(val), Some(manifest), Some(directory)) => {
                 if plan_mode && directory == root {
-                    members = workspace_patterns(&val, "members");
                     excludes = workspace_patterns(&val, "exclude");
+                    if let Some(patterns) = workspace_patterns(&val, "members") {
+                        members.extend(pending.keys().filter_map(|dir| {
+                            let relative = dir.strip_prefix(root).ok()?;
+                            (patterns.is_match(relative) && !excluded(relative, excludes.as_ref()))
+                                .then(|| dir.to_path_buf())
+                        }));
+                    }
+                }
+                let workspace_manifest = if directory == root {
+                    Some(&val)
+                } else {
+                    raw.get(root)
+                };
+                if let Some(workspace) = workspace_manifest
+                    .filter(|_| plan_mode && member)
+                    .and_then(|m| m.get("workspace"))
+                {
+                    let paths = super::manifests::workspace_deps::member_paths(
+                        root, workspace, directory, &val,
+                    );
+                    members.extend(paths.into_iter().filter(|path| {
+                        path.strip_prefix(root)
+                            .is_ok_and(|rel| !excluded(rel, excludes.as_ref()))
+                    }));
                 }
                 manifests.insert(directory.to_path_buf(), manifest);
                 raw.insert(directory.to_path_buf(), val);

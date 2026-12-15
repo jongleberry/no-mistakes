@@ -462,3 +462,19 @@ fn excluded_fixture_test_does_not_suppress_fallback_without_package_list() {
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     assert!(!selected_files(&plan).contains(&"fixtures/ignored/tests/smoke.rs"));
 }
+
+#[test]
+fn implicit_workspace_member_selects_its_integration_test() {
+    let root = cargo_workspace_fixture().with_file_name("member-fixture");
+    let config = no_mistakes::config::resolve(&root, std::path::Path::new("automatic.yml"));
+    for package in ["implicit", "indirect"] {
+        let changed = format!("test-cases/{package}/tests/smoke.rs");
+        let plan = plan_cargo_in(
+            &root,
+            &["--config", config.to_str().unwrap(), "--changed-file", &changed],
+        );
+        assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+        assert_eq!(selected_files(&plan), [changed]);
+        assert_eq!(plan["execution_targets"][0]["project"], package);
+    }
+}

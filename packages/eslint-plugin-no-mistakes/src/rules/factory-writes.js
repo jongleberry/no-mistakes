@@ -34,7 +34,7 @@ function visible(scope, owner) {
 
 // A straight-line write replaces earlier candidates. Stop at conditional
 // boundaries, including an invocation that is itself conditional.
-function definite(ref, ancestors) {
+function definite(ref, ancestors, returns) {
   let current = ref.writeExpr.parent;
   if (current.type === "VariableDeclarator") current = current.parent;
   else if (current.type !== "AssignmentExpression" || current.operator !== "=") return false;
@@ -43,6 +43,8 @@ function definite(ref, ancestors) {
     if (parent.type === "Program" || parent.type === "BlockStatement") {
       if (ancestors.includes(parent)) return true;
       if (!immediate(parent.parent)) return false;
+      if (returns.get(parent.parent)?.some((exit) => exit.range[0] < current.range[0]))
+        return false;
       current = parent.parent.parent;
     } else if (parent.type === "ArrowFunctionExpression" && immediate(parent)) {
       current = parent.parent;
@@ -58,7 +60,7 @@ function definite(ref, ancestors) {
   return false;
 }
 
-function* reachingWrites(context, variable, id, cache) {
+function* reachingWrites(context, variable, id, cache, returns, live) {
   if (!cache.has(variable)) {
     const entries = variable.references
       .filter((ref) => ref.writeExpr)
@@ -72,13 +74,20 @@ function* reachingWrites(context, variable, id, cache) {
     );
   }
   const entries = cache.get(variable);
-  if (!entries.length) return;
+
   const use = position(context, id, id.range[0]);
   for (const { ref, order, scope } of entries) {
-    if (compare(order, use.order) > 0 || !visible(use.scope, scope)) continue;
+    if (!visible(use.scope, scope)) continue;
+    // Named exports are live bindings. A deferred body may also read an
+    // enclosing binding initialized after the function was defined.
+    const future = compare(order, use.order) > 0;
+    if (future && !live && scope === use.scope) continue;
     yield ref;
-    if (definite(ref, context.sourceCode.getAncestors(id))) return;
+    if (future && !live) continue;
+    if (definite(ref, context.sourceCode.getAncestors(id), returns)) return;
   }
+  // Only fall back to a hoisted function or import if no write replaced it.
+  yield null;
 }
 
 module.exports = { reachingWrites };

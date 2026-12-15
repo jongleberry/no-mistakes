@@ -53,3 +53,5 @@ const active = { heat: 0, get size() { this.heat = 1; return 3; } };
 const copy = { ...(active as typeof active) };
 const affected = new Oven({ ...active });
 affected.unseal();
+const direct = new Oven({ heat: 0, get size() { return 3; } });
+direct.unseal();

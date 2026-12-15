@@ -46,7 +46,7 @@ module.exports = policy(
           fn = fn.parent;
         if (!fn) return;
         if (!returns.has(fn)) returns.set(fn, []);
-        returns.get(fn).push(node.argument);
+        returns.get(fn).push(node);
       },
       CallExpression(node) {
         uses.push({ node, values: invoked(context, node), exporting: false });

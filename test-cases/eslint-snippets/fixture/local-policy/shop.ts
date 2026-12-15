@@ -108,3 +108,21 @@ const laterFactory = spin;
 let replaced = spin;
 (() => replaced = local)();
 replaced();
+let guarded = spin;
+(() => { if (skip) return; guarded = local; })();
+guarded();
+export { pendingExport };
+let pendingExport = spin;
+function delayedUse() { laterValue(); }
+var laterValue = spin;
+function choose() { return spin; }
+choose = () => local;
+choose()();
+export { assignedLater };
+let assignedLater;
+assignedLater = spin;
+export let live;
+live = spin;
+let snapshot = local;
+export const fixed = snapshot;
+snapshot = spin;

@@ -43,24 +43,20 @@ function traceFactory(context, target, returns, node, exporting, writes) {
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
-    for (const def of variable.defs) {
-      if (
-        def.type === "Variable" &&
-        (def.name === id ||
-          (def.parent.kind === "const" &&
-            (id.parent.type === "ExportSpecifier" ||
-              context.sourceCode.getScope(id).variableScope !== variable.scope.variableScope)))
-      ) {
-        return trace(def.node.init, [...projection(def.name, context), ...path]);
+    const live =
+      exporting &&
+      id === node &&
+      (id.parent.type === "ExportSpecifier" || variable.identifiers.includes(id));
+    for (const ref of reachingWrites(context, variable, id, writes, returns, live)) {
+      if (ref) {
+        if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
+        continue;
       }
-    }
-    for (const ref of reachingWrites(context, variable, id, writes)) {
-      if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
-    }
-    for (const def of variable.defs) {
-      const origin = imported(def);
-      if (origin && moduleMatch(target, origin.source, origin.name, path, exporting)) return true;
-      if (def.type === "FunctionName" && trace(def.node, path)) return true;
+      for (const def of variable.defs) {
+        const origin = imported(def);
+        if (origin && moduleMatch(target, origin.source, origin.name, path, exporting)) return true;
+        if (def.type === "FunctionName" && trace(def.node, path)) return true;
+      }
     }
     return false;
   }
@@ -115,7 +111,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
         return (
           head === CALL &&
           (value.body.type === "BlockStatement"
-            ? returns.get(value)?.some((result) => trace(result, tail))
+            ? returns.get(value)?.some((result) => trace(result.argument, tail))
             : trace(value.body, tail))
         );
       default:

@@ -98,7 +98,14 @@ impl MdxExpressionScanner {
         self.jsx_closing_tag = false;
         self.jsx_self_closing_tag = false;
         if self.jsx_element_depth == 0 {
-            self.jsx_expression_root_depth = None;
+            if self.jsx_expression_root_depth.take().is_some() {
+                self.can_start_regex = false;
+                if self.esm {
+                    self.last_js_code_byte = Some(b')');
+                    self.esm_export_prefix = false;
+                    self.esm_value_pending = false;
+                }
+            }
             self.jsx_text = false;
         } else if self
             .jsx_return_to_js_depths
@@ -106,6 +113,7 @@ impl MdxExpressionScanner {
             .is_some_and(|depth| *depth == self.jsx_element_depth)
         {
             self.jsx_return_to_js_depths.pop();
+            self.can_start_regex = false;
             self.jsx_text = false;
         } else {
             self.jsx_text = true;

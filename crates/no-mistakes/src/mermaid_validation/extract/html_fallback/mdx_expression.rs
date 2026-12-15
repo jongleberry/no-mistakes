@@ -111,21 +111,7 @@ impl MdxExpressionScanner {
             self.literal = Literal::None;
             self.regex_character_class = false;
         }
-        if self.esm
-            && self.depth == 0
-            && self.paren_depth == 0
-            && self.bracket_depth == 0
-            && matches!(self.literal, Literal::None)
-            && !esm_token_continues(self.last_js_code_byte)
-            && !self.esm_export_prefix
-            && !self.esm_value_pending
-        {
-            if defer_esm_close {
-                self.esm_line_complete = true;
-            } else {
-                self.close_esm();
-            }
-        }
+        self.finish_esm_line(defer_esm_close);
         self.escaped = false;
         false
     }
@@ -159,10 +145,6 @@ fn esm_declaration_follows(rest: &[u8], import: bool) -> bool {
             || rest.starts_with(b"//")
             || rest.starts_with(b"/*")
     })
-}
-
-fn esm_token_continues(byte: Option<u8>) -> bool {
-    byte.is_some_and(|byte| b"=,.:?!+-*/%&|^<>".contains(&byte))
 }
 
 fn markdown_escape_end(line: &[u8], start: usize) -> Option<usize> {

@@ -360,6 +360,7 @@ fn classifies_same_line_closed_block_comment_suffixes() {
         b"/* ternary */ ? String.raw`",
         b"/* choice */ ? <Widget /> : String.raw`",
         b"/* choice */ ? <Widget /> : fallback",
+        b"/* guard */ && <Widget />",
         b"/* opt */ ?.render(String.raw`",
         b"/* a */ != /* b */ String.raw`",
         b"/* a */ +/* b */ `",
@@ -414,4 +415,27 @@ fn classifies_deferred_indented_blocks_for_comments_and_continuations() {
     comment_only.observe_indented_code_while_masking(b"    .render(String.raw`\n");
     assert!(comment_only.is_masking_markdown());
     assert!(!comment_only.is_esm_line_complete());
+}
+
+#[test]
+fn tracks_completed_and_multiline_jsx_operands_in_esm_exports() {
+    for lines in [
+        b"export const choice = enabled\n/* choice */ ? <Widget /> : <Fallback />\n".as_slice(),
+        b"export const guard = enabled\n/* guard */ && <Widget />\n".as_slice(),
+    ] {
+        let mut scanner = MdxExpressionScanner::default();
+        scanner.observe_source(lines);
+        assert!(scanner.is_esm_line_complete(), "{lines:?}");
+        scanner.resolve_deferred_esm_before_markdown("```mermaid", 0);
+        assert!(!scanner.is_masking_markdown(), "{lines:?}");
+    }
+
+    let mut multiline = MdxExpressionScanner::default();
+    multiline.observe_source(b"export const card = <Card prop={1}>\n  <Icon />\n");
+    assert!(multiline.is_masking_markdown());
+    assert!(!multiline.is_esm_line_complete());
+    multiline.observe_source(b"</Card>\n");
+    assert!(multiline.is_esm_line_complete());
+    multiline.resolve_deferred_esm_before_markdown("```mermaid", 0);
+    assert!(!multiline.is_masking_markdown());
 }

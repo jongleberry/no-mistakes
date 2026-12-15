@@ -74,6 +74,25 @@ impl MdxExpressionScanner {
         self.resolve_deferred_esm(&source.as_bytes()[start..line_end]);
     }
 
+    pub(super) fn finish_esm_line(&mut self, defer_esm_close: bool) {
+        if self.esm
+            && self.depth == 0
+            && self.paren_depth == 0
+            && self.bracket_depth == 0
+            && self.jsx_expression_root_depth.is_none()
+            && matches!(self.literal, super::Literal::None)
+            && !esm_token_continues(self.last_js_code_byte)
+            && !self.esm_export_prefix
+            && !self.esm_value_pending
+        {
+            if defer_esm_close {
+                self.esm_line_complete = true;
+            } else {
+                self.close_esm();
+            }
+        }
+    }
+
     pub(super) fn close_esm(&mut self) {
         self.esm = false;
         self.esm_line_complete = false;
@@ -81,6 +100,10 @@ impl MdxExpressionScanner {
         self.esm_export_prefix = false;
         self.esm_value_pending = false;
     }
+}
+
+fn esm_token_continues(byte: Option<u8>) -> bool {
+    byte.is_some_and(|byte| b"=,.:?!+-*/%&|^<>".contains(&byte))
 }
 
 pub(super) fn leading_esm_continuation(line: &[u8]) -> LeadingContinuation {

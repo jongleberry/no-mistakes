@@ -159,3 +159,34 @@ flowchart TD
 flowchart TD
   AfterJsxChoice --> Broken -->
 ```
+
+export const jsxBoth = enabled
+/* choice */ ? <Widget /> : <Fallback />
+
+```mermaid
+flowchart TD
+  AfterJsxTernary --> Broken -->
+```
+
+export const jsxGuard = enabled
+/* guard */ && <Widget />
+
+```mermaid
+flowchart TD
+  AfterJsxGuard --> Broken -->
+```
+
+export const jsxCard = <Card prop={1}>
+  <Icon />
+  {String.raw`
+```mermaid
+flowchart TD
+  IgnoredInsideJsxCard -->
+```
+`}
+</Card>
+
+```mermaid
+flowchart TD
+  AfterMultilineJsxCard --> Broken -->
+```

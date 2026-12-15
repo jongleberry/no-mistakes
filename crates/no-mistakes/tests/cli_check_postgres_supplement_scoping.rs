@@ -270,6 +270,23 @@ fn postgres_bounded_join_database_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_distinct_database_check_json_snapshot() {
+    let root = coverage_scoping_root().join("supplement-relation");
+    let reports = assert_saved_fixture_report(
+        "postgres_distinct_database",
+        &[("database", root.clone(), root.join("distinct.yml"))],
+        &[],
+        &["--catalog-conflict-treatment", "database"],
+    );
+    let report = &reports["database"]["report"];
+    assert_eq!(
+        report["advisories"][0]["target"],
+        "distinct-over-unique-key"
+    );
+    assert_eq!(report["warnings"].as_array().unwrap().len(), 1);
+}
+
+#[test]
 fn conditional_column_comment_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/column-mutation");

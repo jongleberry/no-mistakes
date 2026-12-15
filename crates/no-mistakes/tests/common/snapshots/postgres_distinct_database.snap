@@ -1,0 +1,28 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "database": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "distinct.sql",
+          "line": 1,
+          "message": "distinct.sql:1: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT account_id FROM public.accounts;",
+          "target": "distinct-over-unique-key"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL catalog conflict table:public.pending_items (relationKind), replay.sql:3: migration value \"table\", catalog value null"
+      ]
+    }
+  }
+}

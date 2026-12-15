@@ -1,0 +1,10 @@
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [replay.sql]
+rules:
+  - rule: postgres-grouping-not-aggregation
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      executorNames: []
+      sqlInclude: [distinct.sql]

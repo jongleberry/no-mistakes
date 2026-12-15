@@ -272,9 +272,22 @@ fn static_projection_proves_immediate_primary_key_without_observed_index_state()
 
 #[test]
 fn observed_invalid_primary_key_clears_static_uniqueness() {
+    assert_no_primary_key_proof("static-pk-invalid-db.json");
+}
+
+#[test]
+fn observed_nonlive_primary_key_clears_static_uniqueness() {
+    assert_no_primary_key_proof("static-pk-nonlive-db.json");
+}
+
+#[test]
+fn observed_unready_primary_key_clears_static_uniqueness() {
+    assert_no_primary_key_proof("static-pk-unready-db.json");
+}
+
+fn assert_no_primary_key_proof(catalog: &str) {
     let (root, state) = load_static_pk_state();
-    let result =
-        supplement_from_file(&state, None, &root, "static-pk-invalid-db.json", &FsSources).unwrap();
+    let result = supplement_from_file(&state, None, &root, catalog, &FsSources).unwrap();
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
     let sql = result.project(CatalogTreatment::Sql).unwrap();
     assert!(!sql.columns_pin_one_row("accounts", &["id".into()]));

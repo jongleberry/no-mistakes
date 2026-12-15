@@ -53,6 +53,7 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
     new: &RelationKey,
     at: &SchemaProvenance,
 ) {
+    state.move_competing_indexes(old, new);
     super::named::rename_relation(state, old, new);
     super::super::domains::rename_relation_base(state, old, new);
     super::super::relations::invalidate_policy_relation_references(state, [old], at);

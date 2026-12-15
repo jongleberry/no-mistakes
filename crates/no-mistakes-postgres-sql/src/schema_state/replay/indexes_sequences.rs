@@ -60,13 +60,13 @@ pub(super) fn create_index(
     let conditional = index.if_not_exists || index.catalog_guard.is_some();
     let name_bound = resolve::schema_name_taken(state, &key.0, &name);
     let candidate = (key.0.clone(), name.clone());
-    if conditional && state.uncertain_sequence_names.contains(&candidate) {
+    if conditional && state.sequence_or_index_possible(&candidate) {
         state.record_sequence_competitor(candidate, key.clone());
         resolve::record_query_catalog_gap(
             state,
             key,
             &[SchemaCoverageCategory::Indexes],
-            "guarded index name may be occupied by a conditional sequence",
+            "guarded index name may be occupied by a sequence or another index",
             provenance,
         );
         return;

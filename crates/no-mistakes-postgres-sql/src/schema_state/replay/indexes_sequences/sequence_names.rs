@@ -88,3 +88,42 @@ impl SchemaSequence {
         self.possible_owners.is_empty()
     }
 }
+
+type RelationKey = (String, String);
+
+impl SchemaState {
+    pub(in crate::schema_state::replay) fn sequence_or_index_possible(
+        &self,
+        key: &RelationKey,
+    ) -> bool {
+        self.uncertain_sequence_names.contains(key)
+            || self.competing_sequence_indexes.contains_key(key)
+    }
+
+    pub(in crate::schema_state::replay) fn forget_competing_indexes(
+        &mut self,
+        owner: &RelationKey,
+    ) {
+        self.competing_sequence_indexes.retain(|_, owners| {
+            owners.remove(owner);
+            !owners.is_empty()
+        });
+    }
+
+    pub(in crate::schema_state::replay) fn move_competing_indexes(
+        &mut self,
+        old: &RelationKey,
+        new: &RelationKey,
+    ) {
+        let mut moved = Vec::new();
+        self.competing_sequence_indexes.retain(|(_, name), owners| {
+            if owners.remove(old) {
+                moved.push(name.clone());
+            }
+            !owners.is_empty()
+        });
+        for name in moved {
+            self.record_sequence_competitor((new.0.clone(), name), new.clone());
+        }
+    }
+}

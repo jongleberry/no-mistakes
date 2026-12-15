@@ -16,16 +16,27 @@ pub(in crate::schema_state::replay) fn drop_index(
     let (owners, unambiguous) = feasible_index_owners(state, name);
     if let Some(schema) = &name.schema {
         state.clear_moved_index(schema, &name.name);
-        state
-            .competing_sequence_indexes
-            .remove(&(schema.clone(), name.name.clone()));
+    }
+    let mut earlier_competitor = false;
+    for schema in &schemas {
+        let key = (schema.clone(), name.name.clone());
+        if state.competing_sequence_indexes.remove(&key).is_some() {
+            earlier_competitor = true;
+            break;
+        }
+        if owners.iter().any(|owner| &owner.0 == schema)
+            || state.possibly_moved_index(schema, &name.name)
+        {
+            break;
+        }
     }
     if name.schema.is_none() && owners.len() == 1 {
         let owner = &owners[0];
-        if schemas
-            .iter()
-            .take_while(|schema| *schema != &owner.0)
-            .any(|schema| state.possibly_moved_index(schema, &name.name))
+        if earlier_competitor
+            || schemas
+                .iter()
+                .take_while(|schema| *schema != &owner.0)
+                .any(|schema| state.possibly_moved_index(schema, &name.name))
         {
             // A moved index may win lookup. Follow only actual attachments.
             if super::conditional_drop::mark_tree(

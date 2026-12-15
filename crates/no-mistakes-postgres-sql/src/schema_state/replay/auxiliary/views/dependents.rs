@@ -36,6 +36,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
     };
     let mut row_types = BTreeSet::new();
     for key in &deleted {
+        state.forget_competing_indexes(key);
         if let Some(relation) = state.relations.remove(key) {
             row_types.insert(key.clone());
             if relation.view.is_some() && proven_roots && !state.possible_tables.contains_key(key) {

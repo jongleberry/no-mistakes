@@ -192,6 +192,7 @@ fn drop_binding(
     if cascade && proven_root {
         cascade_relation_dependents(state, &[key], at, true);
     } else {
+        state.forget_competing_indexes(&key);
         state.relations.remove(&key);
     }
 }

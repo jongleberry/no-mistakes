@@ -124,6 +124,55 @@
           "generated": "stored"
         }
       }
+    },
+    "fallback.redirect": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "archive.redirect": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
+    },
+    "app.cleared": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "archive.cleared": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
     }
   }
 }

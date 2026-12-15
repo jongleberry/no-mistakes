@@ -100,7 +100,7 @@ pub(super) fn identities(
 }
 
 impl<'a> MigrationChanges<'a> {
-    fn absent(&self, key: &str) -> bool {
+    pub(super) fn absent(&self, key: &str) -> bool {
         !self.refills.contains_key(key)
             && (self.vacated.contains(key) || self.was_dropped(key, None))
     }
@@ -109,35 +109,6 @@ impl<'a> MigrationChanges<'a> {
         let start = self.refills.get(&source).copied();
         self.pending_sources
             .push(super::PendingMove { start, end, source });
-    }
-
-    // A surviving peer is not evidence that the earlier path entries
-    // were absent before this move. A replayed CREATE establishes the source.
-    pub(super) fn ordered_candidates(
-        &self,
-        relation: &str,
-        scope: Option<&SqlCreationNamespace>,
-        visible: &BTreeSet<String>,
-        (source, destination): &(String, String),
-    ) -> Option<Vec<String>> {
-        let Some(SqlCreationNamespace::Ordered(path)) = scope else {
-            return None;
-        };
-        if relation_suffix_key(relation) != relation || !visible.contains(destination) {
-            return None;
-        }
-        // A previous move or CREATE proves presence, but only a vacated or
-        // dropped earlier binding proves that lookup reaches this source.
-        let earlier: Vec<_> = path
-            .iter()
-            .map(|schema| format!("{schema}.{relation}"))
-            .take_while(|key| key != source)
-            .filter(|key| !self.absent(key))
-            .collect();
-        let established = self.exact.get(source).is_some_and(|history| {
-            (history.recreated || history.moved_here) && !history.table_dropped
-        });
-        (!established || !earlier.is_empty()).then_some(earlier)
     }
 
     pub(super) fn record_move(

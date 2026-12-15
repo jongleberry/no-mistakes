@@ -4,6 +4,7 @@ use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod moves;
+mod ordered;
 mod table;
 mod targets;
 use table::TableChanges;
@@ -30,23 +31,11 @@ impl<'a> MigrationChanges<'a> {
         let events = ordered_schema(schema)
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
+        let departures = ordered::Departures::collect(events.clone().map(|(_, event)| event));
         let (mut visible, possible) =
             moves::initial_names(events.clone().rev(), catalog, namespace);
         for (ordinal, (file, event)) in events.enumerate() {
-            if let SqlTableSchemaEvent::Create {
-                relation_key,
-                creation_namespace,
-                temporary: false,
-                if_not_exists: true,
-                ..
-            } = event
-            {
-                if !relation_key.starts_with("pg_temp.") {
-                    changes.guarded_creates.insert(
-                        creation_key(relation_key, creation_namespace, namespace).into_owned(),
-                    );
-                }
-            }
+            changes.record_guarded_create(event, namespace);
             let scope = event
                 .search_path()
                 .or_else(|| file.search_path_before(event.position()));
@@ -60,8 +49,13 @@ impl<'a> MigrationChanges<'a> {
                 if let Some(pair) =
                     moves::identities(relation_key, schema, scope, namespace, &visible)
                 {
-                    let uncertain =
-                        changes.ordered_candidates(relation_key, scope, &visible, &pair);
+                    let uncertain = changes.ordered_candidates(
+                        relation_key,
+                        scope,
+                        &visible,
+                        departures.required(&pair.0, ordinal, catalog),
+                        &pair,
+                    );
                     if let Some(uncertain) = uncertain {
                         for key in uncertain {
                             changes.pending(event, key);
@@ -89,7 +83,7 @@ impl<'a> MigrationChanges<'a> {
                 scope,
                 namespace,
                 &mut temporary,
-                |key| visible.contains(key),
+                |key| visible.contains(key) || changes.drop_candidate(event, scope, key),
                 |key| changes.vacated.contains(key) || changes.was_dropped(key, namespace),
             ) {
                 // Bind ambient column changes at their statement, before a

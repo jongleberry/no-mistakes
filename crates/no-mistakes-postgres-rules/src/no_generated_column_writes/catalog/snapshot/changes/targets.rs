@@ -84,3 +84,25 @@ pub(super) fn permanent_target<'a>(
         }
     }
 }
+
+impl super::MigrationChanges<'_> {
+    pub(super) fn record_guarded_create(
+        &mut self,
+        event: &SqlTableSchemaEvent,
+        namespace: Option<&str>,
+    ) {
+        if let SqlTableSchemaEvent::Create {
+            relation_key,
+            creation_namespace,
+            temporary: false,
+            if_not_exists: true,
+            ..
+        } = event
+        {
+            if !relation_key.starts_with("pg_temp.") {
+                self.guarded_creates
+                    .insert(creation_key(relation_key, creation_namespace, namespace).into_owned());
+            }
+        }
+    }
+}

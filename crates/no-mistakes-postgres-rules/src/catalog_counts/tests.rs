@@ -1,7 +1,5 @@
 use super::{catalog_inputs_skipped, options};
-use no_mistakes_postgres_engine::catalog::supplement::{
-    supplement_from_value, CatalogTreatment,
-};
+use no_mistakes_postgres_engine::catalog::supplement::{supplement_from_value, CatalogTreatment};
 use no_mistakes_postgres_engine::{SchemaCatalog, SchemaState};
 use no_mistakes_postgres_sql::extract_migration_facts;
 

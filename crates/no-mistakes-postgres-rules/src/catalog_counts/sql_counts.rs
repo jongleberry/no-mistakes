@@ -1,7 +1,7 @@
 use super::options::{Kind, Shape};
-use crate::codebase::postgres::SqlSchemaFileFacts;
-use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_postgres_engine::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::SqlQueryComplexity;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -52,7 +52,6 @@ fn query_lines(file: &SqlSchemaFileFacts, kind: SqlQueryComplexity) -> Vec<(usiz
         .filter_map(|(index, query)| query.kinds.contains(&kind).then_some((index, query.line)))
         .collect()
 }
-
 
 pub(super) fn location(object: &str) -> Option<(String, usize)> {
     let (path_line, _) = object.rsplit_once('#')?;

@@ -161,6 +161,7 @@ async function destructuredCatchFlow(pool, cancelled) {
 fn extend_moves_every_active_hold_end() {
     let mut active = vec![
         super::extract_held_client_hold::Hold {
+            hidden: Vec::new(),
             names: vec!["first".to_owned()],
             connect_call_start: 1,
             connect_call_end: 2,
@@ -168,6 +169,7 @@ fn extend_moves_every_active_hold_end() {
             end: 4,
         },
         super::extract_held_client_hold::Hold {
+            hidden: Vec::new(),
             names: vec!["second".to_owned()],
             connect_call_start: 5,
             connect_call_end: 6,

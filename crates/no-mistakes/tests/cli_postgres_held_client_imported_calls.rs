@@ -282,7 +282,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let shadowing = &reports["same_file_helper_shadowing"];
     assert_eq!(shadowing["exitCode"], 1);
     let shadowing_rules = shadowing["report"]["rules"].as_array().unwrap();
-    assert_eq!(shadowing_rules.len(), 3);
+    assert_eq!(shadowing_rules.len(), 4);
     assert!(shadowing_rules
         .iter()
         .all(|finding| finding["target"] == "held-pool-query"));
@@ -365,4 +365,26 @@ fn postgres_held_client_binding_scopes_json_matches_snapshot() {
         .as_array()
         .unwrap();
     assert_eq!(rules.len(), 30);
+}
+
+#[test]
+fn postgres_held_client_release_matching_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "release-matching");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_release_matching",
+        &[(
+            "release_matching",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let helpers: Vec<_> = reports["release_matching"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["import"].as_str().unwrap())
+        .collect();
+    assert_eq!(helpers, ["finish", "finishShadow", "queryOnly"]);
 }

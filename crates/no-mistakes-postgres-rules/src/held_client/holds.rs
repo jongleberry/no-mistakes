@@ -3,10 +3,16 @@ use super::model::{ArgExpr, CallSite, FileId, PoolId, ProjectProjection};
 use super::pools::{ExprResolution, PoolResolver};
 use rustc_hash::{FxHashMap, FxHashSet};
 
+/// A checkout alias: its name, declaring scope, and whether a nested block hides it.
+/// Hidden aliases are released only by a closed-over helper, never directly.
+pub(super) type Alias = (String, Option<usize>, bool);
+
 pub(super) struct ResolvedCheckout {
     pub(super) owner: Option<u32>,
     pub(super) client_names: Vec<String>,
     pub(super) client_scopes: Vec<Option<usize>>,
+    pub(super) hidden_names: Vec<String>,
+    pub(super) hidden_scopes: Vec<Option<usize>>,
     pub(super) hold_start: u32,
     pub(super) hold_end: u32,
     pub(super) pool_id: PoolId,
@@ -36,25 +42,29 @@ pub(super) fn active_client_names(
     site: &CallSite,
     held_checkouts: &[ResolvedCheckout],
     pool: Option<PoolId>,
-) -> Vec<Vec<(String, Option<usize>)>> {
-    let mut names: Vec<Vec<(String, Option<usize>)>> = Vec::new();
+) -> Vec<Vec<Alias>> {
+    let mut names: Vec<Vec<Alias>> = Vec::new();
     for checkout in held_checkouts {
         if checkout.owner == site.caller_id
             && site.offset >= checkout.hold_start
             && site.offset < checkout.hold_end
             && pool.is_none_or(|pool| pool == checkout.pool_id)
         {
-            let scoped: Vec<(String, Option<usize>)> = checkout
-                .client_names
-                .iter()
-                .cloned()
-                .zip(
-                    checkout
-                        .client_scopes
-                        .iter()
-                        .copied()
-                        .chain(std::iter::repeat(None)),
-                )
+            let visible = checkout.client_names.iter().zip(
+                checkout
+                    .client_scopes
+                    .iter()
+                    .chain(std::iter::repeat(&None)),
+            );
+            let hidden = checkout.hidden_names.iter().zip(
+                checkout
+                    .hidden_scopes
+                    .iter()
+                    .chain(std::iter::repeat(&None)),
+            );
+            let scoped: Vec<Alias> = visible
+                .map(|(name, scope)| (name.clone(), *scope, false))
+                .chain(hidden.map(|(name, scope)| (name.clone(), *scope, true)))
                 .collect();
             if !names.iter().any(|name| name == &scoped) {
                 names.push(scoped);
@@ -92,6 +102,8 @@ pub(super) fn collect_held_checkouts(
                 owner: checkout.owner,
                 client_names: checkout.client_names.clone(),
                 client_scopes: checkout.client_scopes.clone(),
+                hidden_names: checkout.hidden_names.clone(),
+                hidden_scopes: checkout.hidden_scopes.clone(),
                 hold_start: checkout.hold_start,
                 hold_end: checkout.hold_end,
                 pool_id,

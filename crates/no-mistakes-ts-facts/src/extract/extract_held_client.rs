@@ -16,6 +16,10 @@ pub struct HeldClientCheckout {
     /// Declaring lexical scope of each entry in `client_names`, in the same order.
     /// `None` when the name does not resolve to a local lexical binding.
     pub client_scopes: Vec<Option<usize>>,
+    /// Aliases hidden by a nested redeclaration (only closed-over helpers release them)
+    /// and their declaring scopes.
+    pub hidden_names: Vec<String>,
+    pub hidden_scopes: Vec<Option<usize>>,
     pub connect_call_start: u32,
     pub connect_call_end: u32,
     pub hold_start: u32,
@@ -68,17 +72,14 @@ impl ImportCollector {
             return;
         }
         if let Some(owner) = self.current_function_id() {
-            let writes = self
-                .value_flow
+            self.value_flow
                 .held_client
                 .capture_writes
                 .entry(owner)
-                .or_default();
-            if let Some(offsets) = writes.get_mut(name) {
-                offsets.push(offset);
-            } else {
-                writes.insert(name.to_owned(), vec![offset]);
-            }
+                .or_default()
+                .entry(name.to_owned())
+                .or_default()
+                .push(offset);
         }
     }
 
@@ -182,11 +183,11 @@ impl ImportCollector {
         let mut resolved: FxHashMap<String, Option<usize>> = FxHashMap::default();
         for name in self.value_flow.held_client.checkouts[before..]
             .iter()
-            .flat_map(|checkout| checkout.client_names.iter())
+            .flat_map(|checkout| checkout.client_names.iter().chain(&checkout.hidden_names))
         {
-            if !resolved.contains_key(name) {
-                resolved.insert(name.clone(), self.callee_binding_scope(name));
-            }
+            resolved
+                .entry(name.clone())
+                .or_insert_with(|| self.callee_binding_scope(name));
         }
         super::extract_held_client_scope_names::apply_checkout_scopes(
             &mut self.value_flow.held_client.checkouts,

@@ -1431,6 +1431,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await queryOnly();",
           "target": "held-pool-query"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "releaseThenQuery",
+          "line": 31,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await releaseThenQuery();",
+          "target": "held-pool-query"
         }
       ],
       "suppressed": [],

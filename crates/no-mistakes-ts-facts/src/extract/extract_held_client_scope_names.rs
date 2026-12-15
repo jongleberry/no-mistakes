@@ -113,9 +113,12 @@ fn collect_declaration(decl: &oxc_ast::ast::VariableDeclaration<'_>, out: &mut F
     }
 }
 
-// A name redeclared in a nested block cannot be resolved reliably from the
-// enclosing position: the lookup would bind it to the outer declaration
-// instead. Such names fall back to name-only matching.
+// A checkout declared inside a nested block cannot be resolved from the
+// enclosing position: the lookup would bind its name to an outer declaration
+// instead. Its scope stays unresolved (`None`), and the guard then declines to
+// credit any release for it. A checkout declared directly in this statement
+// list resolves to its own binding even when an unrelated nested block
+// redeclares the same name.
 pub(super) fn apply_checkout_scopes(
     checkouts: &mut [super::extract_held_client::HeldClientCheckout],
     statements: &[Statement<'_>],
@@ -124,16 +127,33 @@ pub(super) fn apply_checkout_scopes(
 ) {
     let nested = nested_block_bindings(statements);
     for checkout in &mut checkouts[before..] {
-        checkout.client_scopes = checkout
-            .client_names
-            .iter()
-            .map(|name| {
-                if nested.contains(name.as_str()) {
-                    None
-                } else {
-                    resolved[name]
-                }
-            })
-            .collect();
+        let offset = checkout.connect_call_start;
+        let scope = |name: &String| {
+            if nested.contains(name.as_str()) && !declared_at_top(statements, name, offset) {
+                None
+            } else {
+                resolved[name]
+            }
+        };
+        checkout.client_scopes = checkout.client_names.iter().map(scope).collect();
+        checkout.hidden_scopes = checkout.hidden_names.iter().map(scope).collect();
     }
+}
+
+fn declared_at_top(statements: &[Statement<'_>], name: &str, offset: u32) -> bool {
+    use oxc_span::GetSpan;
+    statements.iter().any(|stmt| {
+        let Statement::VariableDeclaration(decl) = stmt else {
+            return false;
+        };
+        let span = decl.span();
+        span.start <= offset
+            && offset < span.end
+            && decl.declarations.iter().any(|item| {
+                item.id
+                    .get_binding_identifiers()
+                    .iter()
+                    .any(|id| id.name == name)
+            })
+    })
 }

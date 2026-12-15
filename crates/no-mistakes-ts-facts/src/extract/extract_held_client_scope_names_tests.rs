@@ -143,3 +143,29 @@ function helper() {
         "top-level and function-body declarations stay resolvable: {names:?}"
     );
 }
+
+#[test]
+fn held_client_scopes_resolve_top_level_checkout_despite_nested_shadow() {
+    let source = r#"
+async function run(other: { client: unknown }) {
+    const client = await pool.connect();
+    {
+        const { client } = other;
+        await pool.query("select 1");
+    }
+    client.release();
+}
+"#;
+    let facts = extract_held_client(source);
+    assert!(facts
+        .checkouts
+        .iter()
+        .all(|checkout| checkout.client_scopes.iter().all(Option::is_some)));
+    let shadowed = facts
+        .checkouts
+        .iter()
+        .find(|checkout| checkout.hidden_names == ["client".to_owned()])
+        .expect("the shadow region keeps the hidden alias");
+    assert!(shadowed.client_names.is_empty());
+    assert!(shadowed.hidden_scopes[0].is_some());
+}

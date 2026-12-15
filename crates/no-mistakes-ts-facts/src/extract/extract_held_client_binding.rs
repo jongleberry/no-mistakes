@@ -70,6 +70,7 @@ impl Flow<'_> {
         if let Some((connect_call_start, connect_call_end)) = awaited_connect_span(init) {
             active.push(Hold {
                 names: vec![name.to_owned()],
+                hidden: Vec::new(),
                 connect_call_start,
                 connect_call_end,
                 start: connect_call_end,

@@ -4,6 +4,8 @@ use crate::extract::CallableId;
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct Hold {
     pub(super) names: Vec<String>,
+    /// Aliases of this checkout hidden by a nested local that redeclares the name.
+    pub(super) hidden: Vec<String>,
     pub(super) connect_call_start: u32,
     pub(super) connect_call_end: u32,
     pub(super) start: u32,
@@ -90,6 +92,8 @@ fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout
         owner,
         client_names: hold.names.clone(),
         client_scopes: Vec::new(),
+        hidden_names: hold.hidden.clone(),
+        hidden_scopes: Vec::new(),
         connect_call_start: hold.connect_call_start,
         connect_call_end: hold.connect_call_end,
         hold_start: hold.start,

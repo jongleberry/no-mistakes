@@ -76,6 +76,9 @@ pub struct HeldCheckout {
     pub client_names: Vec<String>,
     /// Declaring lexical scope of each entry in `client_names`, in the same order.
     pub client_scopes: Vec<Option<usize>>,
+    /// Aliases hidden by a nested redeclaration; only closed-over helpers release them.
+    pub hidden_names: Vec<String>,
+    pub hidden_scopes: Vec<Option<usize>>,
     pub connect_offset: u32,
     pub hold_start: u32,
     pub hold_end: u32,

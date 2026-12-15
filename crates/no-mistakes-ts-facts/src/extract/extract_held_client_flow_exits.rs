@@ -90,6 +90,11 @@ impl Flow<'_> {
                 }
                 visible
             });
+            for (start, name) in &hidden {
+                if *start == hold.connect_call_start && !hold.hidden.contains(name) {
+                    hold.hidden.push(name.clone());
+                }
+            }
         }
         let mut paths = Exits::default();
         let normal = walk(self, active, &mut paths);
@@ -101,6 +106,7 @@ impl Flow<'_> {
             for (start, name) in &hidden {
                 if *start == hold.connect_call_start {
                     hold.names.push(name.clone());
+                    hold.hidden.retain(|hidden| hidden != name);
                 }
             }
         }

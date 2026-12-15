@@ -385,6 +385,8 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
             owner: Some(1),
             client_names: vec!["client".to_owned()],
             client_scopes: vec![None],
+            hidden_names: vec![],
+            hidden_scopes: vec![],
             connect_offset: 130,
             hold_start: 145,
             hold_end: 250,

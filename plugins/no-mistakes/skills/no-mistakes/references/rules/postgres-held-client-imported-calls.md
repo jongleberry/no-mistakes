@@ -121,6 +121,15 @@ create a throwing path; reads before initialization and bindings shared across
 switch cases stay conservative. An explicit null/undefined comparison that
 exits a lazy-checkout loop can narrow the client after the loop.
 
+A closed-over helper release is credited only when the released binding and the
+checkout resolve to the same declaration. A checkout declared inside a nested
+block has no resolvable declaration, so a helper release is never credited to
+it and the finding stays; declare the checkout where the helper can see it, or
+pass the client into the helper. A nested block or loop head that shadows the
+checkout's name does not hide it from a helper declared beside the checkout,
+which still releases the outer client. A helper declared inside the shadow
+releases the shadow, so the outer checkout stays held.
+
 ## What stays quiet
 
 - Callees in external packages, unresolved calls, dynamic or computed callees,

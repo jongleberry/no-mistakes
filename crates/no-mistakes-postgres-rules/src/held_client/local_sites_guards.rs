@@ -1,10 +1,11 @@
+use super::holds::Alias;
 use super::model::{ArgExpr, CallSite, CallableKey, FileProjection, PoolId};
 
 pub(super) fn guard_suppresses(
     file: &FileProjection,
     site: &CallSite,
     callee: CallableKey,
-    names: &[Vec<(String, Option<usize>)>],
+    names: &[Vec<Alias>],
     summaries: &mut super::summaries::SummaryIndex<'_>,
     pool: Option<PoolId>,
 ) -> bool {
@@ -39,7 +40,10 @@ pub(super) fn guard_suppresses(
                     None => &guard.name,
                 };
                 if guard.parameter.is_some() {
-                    if !aliases.iter().any(|(name, _)| name == released) {
+                    if !aliases
+                        .iter()
+                        .any(|(name, _, hidden)| !hidden && name == released)
+                    {
                         return false;
                     }
                 } else if !releases_closed_over(aliases, released, guard.name_scope) {
@@ -56,18 +60,12 @@ pub(super) fn guard_suppresses(
 
 // A closed-over release credits a checkout only when the released name resolves
 // to the same lexical binding as the checkout alias. Scope ids are per file and
-// both sides come from the same file's extraction; when either side is
-// unresolved (an import or a global), fall back to the name match.
-fn releases_closed_over(
-    aliases: &[(String, Option<usize>)],
-    released: &str,
-    released_scope: Option<usize>,
-) -> bool {
-    aliases.iter().any(|(name, scope)| {
+// both sides come from the same file's extraction. When either side is
+// unresolved (a block-local checkout, an import or a global) the guard cannot
+// tie the release to the checkout, so it credits nothing and the finding stays.
+fn releases_closed_over(aliases: &[Alias], released: &str, released_scope: Option<usize>) -> bool {
+    aliases.iter().any(|(name, scope, _)| {
         name == released
-            && match (scope, released_scope) {
-                (Some(alias_scope), Some(guard_scope)) => *alias_scope == guard_scope,
-                _ => true,
-            }
+            && matches!((scope, released_scope), (Some(alias), Some(guard)) if *alias == guard)
     })
 }

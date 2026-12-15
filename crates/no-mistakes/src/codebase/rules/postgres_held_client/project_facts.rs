@@ -70,6 +70,8 @@ pub(super) fn project_held_checkouts(flow: &ValueFlowFacts) -> Vec<HeldCheckout>
             owner: c.owner.map(|id| id.0),
             client_names: c.client_names.clone(),
             client_scopes: c.client_scopes.clone(),
+            hidden_names: c.hidden_names.clone(),
+            hidden_scopes: c.hidden_scopes.clone(),
             connect_offset: c.connect_call_start,
             hold_start: c.hold_start,
             hold_end: c.hold_end,

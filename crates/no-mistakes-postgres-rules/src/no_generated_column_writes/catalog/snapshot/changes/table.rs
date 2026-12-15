@@ -81,27 +81,8 @@ impl<'a> TableChanges<'a> {
                     self.added.insert(&column.name, Addition::Required);
                 }
             }
-            SqlTableSchemaEvent::DropColumn {
-                columns, cascade, ..
-            } => {
-                // Only the still-active, proven additions can establish a cascade.
-                let live = self
-                    .suffix
-                    .definitions()
-                    .filter(|col| self.added.get(col.name.as_str()) == Some(&Addition::Appended));
-                let removed = no_mistakes_postgres_engine::generated_replay::removed_columns(
-                    columns,
-                    *cascade,
-                    live.map(|col| (col.name.as_str(), col.generated_source_columns.as_slice())),
-                );
-                let names =
-                    columns
-                        .iter()
-                        .map(String::as_str)
-                        .chain(self.suffix.required().filter(|name| {
-                            removed.contains(*name) && !columns.iter().any(|c| c == name)
-                        }));
-                for name in names {
+            SqlTableSchemaEvent::DropColumn { columns, .. } => {
+                for name in columns.iter().map(String::as_str) {
                     let may_predate = !matches!(
                         self.added.remove(name),
                         Some(Addition::Required | Addition::Appended)
@@ -134,9 +115,22 @@ impl<'a> TableChanges<'a> {
         if self.recreated {
             return false;
         }
+        // A dependency may have been renamed after the move. A cascade on
+        // its old name alone cannot prove that the dependent was removed.
+        // A different generation status does prove a replacement, however.
+        let replaced: std::collections::BTreeSet<_> = self
+            .suffix
+            .definitions()
+            .filter(|col| {
+                table.columns.iter().any(|current| {
+                    current.name == col.name && current.generated != col.is_generated
+                })
+            })
+            .map(|col| col.name.as_str())
+            .collect();
         if let Some(order) = table.catalog_order.as_mut() {
             let map = std::sync::Arc::make_mut(order);
-            for name in self.first_drop.keys() {
+            for name in self.first_drop.keys().chain(&replaced) {
                 map.remove(name);
             }
         }
@@ -150,7 +144,7 @@ impl<'a> TableChanges<'a> {
                 return true;
             };
             if *addition == Addition::Appended {
-                return true;
+                return !replaced.contains(column.name);
             }
             let first_drop = self.first_drop.get(column.name);
             if *addition == Addition::Required || first_drop.is_some() {

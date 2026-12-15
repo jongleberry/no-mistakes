@@ -12,6 +12,17 @@ pub fn exports_to_entry_path_for_load(
 fn runtime_export_entry(exports: &serde_json::Value, load: WorkspaceLoadKind) -> Option<String> {
     match exports {
         serde_json::Value::String(s) => Some(s.clone()),
+        // Arrays are ordered alternatives. A condition with no match or an
+        // invalid package target must not displace a later valid reader.
+        serde_json::Value::Array(entries) => entries.iter().find_map(|entry| {
+            runtime_export_entry(entry, load).filter(|path| {
+                path.strip_prefix("./").is_some_and(|relative| {
+                    !relative.split('/').any(|part| {
+                        matches!(part, "." | "..") || part.eq_ignore_ascii_case("node_modules")
+                    })
+                })
+            })
+        }),
         serde_json::Value::Object(map) => {
             if let Some(dot) = map.get(".") {
                 return runtime_export_entry(dot, load);

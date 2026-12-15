@@ -281,6 +281,16 @@ fn json_asset_node_condition_keeps_the_raw_catalog_reader() {
     let fixture =
         gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/node-condition");
     let root = fixture.path();
+    assert_node_catalog_reader(root);
+    std::fs::copy(
+        root.join("catalog/array-manifest.txt"),
+        root.join("catalog/package.json"),
+    )
+    .unwrap();
+    assert_node_catalog_reader(root);
+}
+
+fn assert_node_catalog_reader(root: &std::path::Path) {
     let enabled = plan(root, Some("vitest"), &["--diff", "phrases.diff"]);
     let disabled = plan(
         root,

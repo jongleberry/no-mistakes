@@ -271,6 +271,21 @@
       75,
       23,
       "Invoke or export this factory only from its owner."
+    ],
+    [
+      78,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      80,
+      12,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      81,
+      1,
+      "Invoke or export this factory only from its owner."
     ]
   ],
   "studio.ts": [],

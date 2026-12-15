@@ -32,6 +32,31 @@ function loader(context, callee) {
   return origin?.name === "createRequire" && ["module", "node:module"].includes(origin.source);
 }
 
+// A direct synchronous invocation runs in the enclosing evaluation. Creating
+// a generator only returns an iterator, so its body remains deferred.
+function executionScope(scope) {
+  let current = scope.variableScope;
+  while (
+    current.block.parent?.type === "CallExpression" &&
+    current.block.parent.callee === current.block &&
+    !current.block.generator &&
+    !current.block.async
+  )
+    current = current.upper.variableScope;
+  return current;
+}
+
+function afterInitializer(variable, ref, id) {
+  return !variable.defs.some(
+    (def) =>
+      def.type === "Variable" &&
+      def.node.init &&
+      def.name.range[0] <= id.range[0] &&
+      def.name.range[0] > ref.identifier.range[0] &&
+      ["Program", "BlockStatement", "ExportNamedDeclaration"].includes(def.parent.parent.type),
+  );
+}
+
 // Trace a requested property path backwards. A call marker consumes one wrapper
 // return, keeping a factory's result distinct from the factory itself.
 const CALL = Symbol("call");
@@ -50,8 +75,8 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       );
     }
     for (const ref of writes.get(variable)) {
-      if (ref.identifier.range[0] >= id.range[0]) continue;
-      const writeScope = context.sourceCode.getScope(ref.identifier).variableScope;
+      if (ref.identifier.range[0] >= id.range[0] || !afterInitializer(variable, ref, id)) continue;
+      const writeScope = executionScope(context.sourceCode.getScope(ref.identifier));
       let scope = context.sourceCode.getScope(id);
       while (scope && scope !== writeScope) scope = scope.upper;
       if (!scope) continue;

@@ -37,7 +37,9 @@ function stableOptions(context, node) {
   if (id.type !== "Identifier") return true;
   return binding(context, id).references.every((ref) => {
     if (ref.init || ref.identifier.range[0] >= id.range[0]) return true;
-    const parent = ref.identifier.parent;
+    let parent = ref.identifier.parent;
+    while (unwrap(parent) === ref.identifier) parent = parent.parent;
+    if (parent.type === "TSTypeQuery" || ref.isValueReference === false) return true;
     return parent.type === "SpreadElement" && parent.parent.type === "ObjectExpression";
   });
 }

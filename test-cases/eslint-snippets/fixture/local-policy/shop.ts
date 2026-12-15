@@ -73,3 +73,12 @@ pending();
 let external;
 if (ready) external = spin;
 function laterUse() { external(); }
+let prepared;
+(() => { prepared = spin; })();
+prepared();
+hoisted = other.loom;
+export var hoisted = spin;
+hoisted();
+let lazy;
+(function* () { lazy = spin; })();
+lazy();

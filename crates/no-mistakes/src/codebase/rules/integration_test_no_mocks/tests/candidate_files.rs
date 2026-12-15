@@ -94,6 +94,8 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
         "dynamic-dir.config.ts",
         "computed-dir.config.ts",
         "mixed.config.ts",
+        "merged.config.ts",
+        "merged-ignore.config.ts",
         "override.config.ts",
         "sibling.config.ts",
         "relative.config.ts",
@@ -112,5 +114,35 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
     ] {
         let findings = check_with_files(&root, &make_config(file), std::slice::from_ref(&spec)).unwrap();
         assert!(findings.is_empty(), "{file}: {findings:#?}");
+    }
+}
+
+#[test]
+fn unknown_directory_checks_native_and_portable_regex_paths() {
+    use crate::codebase::ts_resolver::TsConfigCatalog;
+    use crate::integration_tests::{
+        project_config::{load_with_directory_policy, DirectoryPolicy},
+        types::Framework,
+    };
+    let root = super::fixture("playwright-unreadable-dir");
+    let native = r"C:\repo\tests\e2e\users.spec.ts";
+    let portable = "C:/repo/tests/e2e/users.spec.ts";
+    for (file, expected) in [
+        ("native-match.config.ts", true),
+        ("native-ignore.config.ts", false),
+    ] {
+        let config = StringOrList::One(file.to_string());
+        let projects = load_with_directory_policy(
+            &root,
+            Framework::Playwright,
+            Some(&config),
+            &[root.join(file)],
+            &TsConfigCatalog::forced(&root, Default::default(), None),
+            DirectoryPolicy::KnownOnly(&std::cell::OnceCell::new()),
+        )
+        .unwrap();
+        let patterns = projects[0].directory_fallback.as_ref().unwrap();
+        assert_eq!(patterns.may_match_paths(native, portable), expected, "{file}");
+        assert_eq!(patterns.may_match_paths(portable, portable), !expected, "{file}");
     }
 }

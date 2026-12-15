@@ -27,3 +27,22 @@ pub(super) fn materialize_patterns(
     result.extend(matched);
     result
 }
+
+pub(super) fn effective(
+    root: &super::Options,
+    test_match: Option<Patterns>,
+    test_ignore: Option<Patterns>,
+    directory_unknown: bool,
+    unproved_binding: bool,
+) -> (Patterns, Patterns) {
+    // Root discovery can recover the first argument of a merged defineConfig.
+    // Later arguments may override either matcher, even in a named project.
+    if directory_unknown && unproved_binding {
+        return (super::projects::default_test_match(), Patterns::default());
+    }
+    let include = test_match
+        .or_else(|| root.test_match.clone())
+        .unwrap_or_else(super::projects::default_test_match);
+    let ignore = Patterns::project_ignore(root.test_ignore.clone(), test_ignore, directory_unknown);
+    (include, ignore)
+}

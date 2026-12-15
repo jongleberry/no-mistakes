@@ -137,9 +137,21 @@ impl PatternOptions {
     /// With no testDir, any relative glob or unknown alternative may include
     /// the file. A literal ignore regex alone is enough to exclude it.
     pub(crate) fn may_match(&self, path: &Path) -> bool {
+        let Some(native) = path.to_str() else {
+            return true;
+        };
+        self.may_match_paths(native, &super::paths::slash_path(path))
+    }
+
+    pub(crate) fn may_match_paths(&self, native: &str, portable: &str) -> bool {
+        let matches = |patterns: &Patterns| {
+            patterns.regexes.iter().any(|regex| {
+                regex.is_match(native) || (native != portable && regex.is_match(portable))
+            })
+        };
         let include = &self.test_match;
-        (!include.globs.is_empty() || !include.warnings.is_empty() || include.regex_matches(path))
-            && !self.test_ignore.regex_matches(path)
+        (!include.globs.is_empty() || !include.warnings.is_empty() || matches(include))
+            && !matches(&self.test_ignore)
     }
 }
 

@@ -1,8 +1,5 @@
 use super::*;
-use crate::extract::extract_import_facts_from_program_with_source_and_demands;
-use crate::extract::ImportFacts;
-use oxc_allocator::Allocator;
-use oxc_span::SourceType;
+use crate::extract::{extract_import_facts_from_program_with_source_and_demands, ImportFacts};
 use std::cell::{Cell, RefCell};
 thread_local! {
     static LEGACY: Cell<bool> = const { Cell::new(false) };
@@ -40,9 +37,9 @@ fn collect(name: &str, demand: bool, old: bool) -> CollectedOrigins {
         .with_file_name("provenance-fixture");
     let path = root.join("src/nested-receiver-containers").join(name);
     let source = std::fs::read_to_string(&path).unwrap();
-    let allocator = Allocator::default();
-    let parsed =
-        oxc_parser::Parser::new(&allocator, &source, SourceType::from_path(&path).unwrap()).parse();
+    let allocator = oxc_allocator::Allocator::default();
+    let kind = oxc_span::SourceType::from_path(&path).unwrap();
+    let parsed = oxc_parser::Parser::new(&allocator, &source, kind).parse();
     assert!(
         parsed.diagnostics.is_empty(),
         "{name}: {:?}",

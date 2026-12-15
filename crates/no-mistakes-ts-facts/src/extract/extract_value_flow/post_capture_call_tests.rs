@@ -1,3 +1,4 @@
+use super::ValueFlowFacts;
 use crate::extract::extract_import_facts_from_program_with_source_and_demands;
 use oxc_allocator::Allocator;
 use oxc_span::SourceType;
@@ -25,7 +26,8 @@ fn post_capture_calls_are_shared_deduplicated_and_context_qualified() {
             false,
             true,
         );
-        let histories = &facts.value_flow.receiver_mutations.as_ref().unwrap()[&0];
+        let value_flow: &ValueFlowFacts = &facts.value_flow;
+        let histories = &value_flow.receiver_mutations.as_ref().unwrap()[&0];
         assert_eq!(
             histories.get("client").is_some_and(|history| {
                 history.assignment_invalidated(&["get"], source.len() as u32, None, false)
@@ -81,7 +83,8 @@ fn decorator_applications_record_indexed_receiver_barriers() {
             false,
             true,
         );
-        let histories = &facts.value_flow.receiver_mutations.as_ref().unwrap()[&0];
+        let value_flow: &ValueFlowFacts = &facts.value_flow;
+        let histories = &value_flow.receiver_mutations.as_ref().unwrap()[&0];
         assert_eq!(
             histories.get("client").is_some_and(|history| {
                 history.assignment_invalidated(&["get"], source.len() as u32, None, false)

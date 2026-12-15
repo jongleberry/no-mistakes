@@ -1,3 +1,4 @@
+use super::ValueFlowFacts;
 use crate::extract::extract_import_facts_from_program_with_source_and_demands;
 use oxc_allocator::Allocator;
 use oxc_span::SourceType;
@@ -27,8 +28,8 @@ fn suspensions_invalidate_actual_captures_without_allocating_on_cold_paths() {
             false,
             true,
         );
-        let invalid = facts
-            .value_flow
+        let value_flow: &ValueFlowFacts = &facts.value_flow;
+        let invalid = value_flow
             .receiver_mutations
             .as_ref()
             .is_some_and(|scopes| {

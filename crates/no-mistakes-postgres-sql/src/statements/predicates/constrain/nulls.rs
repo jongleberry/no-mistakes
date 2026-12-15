@@ -8,17 +8,17 @@ pub(super) fn test(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) ->
     cols
 }
 
-fn column(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> Option<String> {
+fn column(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> Option<(String, bool)> {
     if let Expr::CompoundIdentifier(parts) = unwrap_expr(expr) {
         if let [schema, table, name] = parts.as_slice() {
             // A short qualifier is ambiguous when schemas share a table name.
             let source = &ctx.instances[ctx.index];
             let qualified = format!("{}.{}", ident_key(schema), ident_key(table));
             return (source.alias.is_none() && !ctx.alias_hidden && source.table == qualified)
-                .then(|| ident_key(name));
+                .then(|| (ident_key(name), true));
         }
     }
-    hits::column_hit(expr, ctx).and_then(hits::proven_name)
+    hits::column_hit(expr, ctx).and_then(hits::null_column)
 }
 
 pub(super) fn literal(value: &Value) -> Cols {

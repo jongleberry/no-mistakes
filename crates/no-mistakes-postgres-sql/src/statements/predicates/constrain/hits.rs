@@ -192,6 +192,6 @@ fn project_hit(
     })
 }
 
-pub(super) fn proven_name(hit: Hit) -> Option<String> {
-    hit.proven.then_some(hit.column)
+pub(super) fn null_column(hit: Hit) -> Option<(String, bool)> {
+    hit.all_base.then_some((hit.column, hit.proven))
 }

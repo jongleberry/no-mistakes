@@ -9,3 +9,12 @@ WHERE archive.items.deleted_at IS NULL;
 SELECT * FROM public.items WHERE FALSE OR deleted_at IS NULL;
 SELECT * FROM public.items WHERE deleted_at IS NULL OR NULL;
 SELECT * FROM public.items WHERE deleted_at IS NULL OR $1;
+
+SELECT * FROM public.items i JOIN orders o ON o.id = i.id
+WHERE deleted_at IS NULL;
+SELECT * FROM public.items i JOIN live.items l ON l.id = i.id
+WHERE deleted_at IS NULL;
+SELECT * FROM public.items i JOIN orders o ON o.id = i.id
+WHERE i.deleted_at IS NULL OR deleted_at IS NULL;
+SELECT * FROM public.items i JOIN orders o ON o.id = i.id
+WHERE i.deleted_at IS NULL AND deleted_at IS NULL;

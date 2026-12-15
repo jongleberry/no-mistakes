@@ -1,5 +1,5 @@
 //! Generated column ownership and predicate checks over prepared PostgreSQL facts.
-use no_mistakes_postgres_engine::{EmbeddedSqlOptions, PostgresSchemaOptions};
+use no_mistakes_postgres_engine::{EmbeddedSqlOptions, PostgresSchemaOptions, SqlColumnClause};
 use serde::Deserialize;
 pub mod compile;
 #[cfg(test)]
@@ -54,4 +54,14 @@ pub struct CompiledOptions {
     pub join_clause: bool,
     pub order_clause: bool,
     extras: Vec<ExtraGeneratedColumn>,
+}
+
+impl CompiledOptions {
+    fn clause_enabled(&self, clause: SqlColumnClause) -> bool {
+        match clause {
+            SqlColumnClause::Where => self.where_clause,
+            SqlColumnClause::Join => self.join_clause,
+            SqlColumnClause::OrderBy => self.order_clause,
+        }
+    }
 }

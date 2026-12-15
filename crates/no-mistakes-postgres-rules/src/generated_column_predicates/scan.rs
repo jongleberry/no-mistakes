@@ -1,8 +1,7 @@
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_postgres_engine::{
-    statements::{SqlColumnClause, SqlFactSite},
-    EmbeddedSqlFileFacts, SqlBranchJudgment, SqlObligationVerdict, SqlSchemaFileFacts,
-    SqlStatementFileFacts,
+    statements::SqlFactSite, EmbeddedSqlFileFacts, SqlBranchJudgment, SqlObligationVerdict,
+    SqlSchemaFileFacts, SqlStatementFileFacts,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{collections::BTreeMap, path::Path};
@@ -188,12 +187,5 @@ impl<'a> Evaluation<'a> {
                 ));
             }
         }
-    }
-}
-fn clause_enabled(clause: SqlColumnClause, opts: &CompiledOptions) -> bool {
-    match clause {
-        SqlColumnClause::Where => opts.where_clause,
-        SqlColumnClause::Join => opts.join_clause,
-        SqlColumnClause::OrderBy => opts.order_clause,
     }
 }

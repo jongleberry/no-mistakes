@@ -1,4 +1,3 @@
-use super::clause_enabled;
 use super::messages::{
     has_tracked_candidate, message, sql_finding, unresolved_search_path_message,
 };
@@ -49,7 +48,7 @@ pub(super) fn column_checks_active(
     let mut findings = Vec::new();
     let mut unresolved = Vec::new();
     for use_ in uses {
-        if !clause_enabled(use_.clause, opts) {
+        if !opts.clause_enabled(use_.clause) {
             continue;
         }
         match owner_active(use_, columns, active.map(|(_, index)| index), search_path) {

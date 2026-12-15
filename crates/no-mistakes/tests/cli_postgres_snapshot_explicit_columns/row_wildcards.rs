@@ -36,7 +36,7 @@ fn postgres_explicit_columns_row_wildcard_siblings_check_json_snapshot() {
 #[test]
 fn postgres_explicit_columns_column_types_check_json_snapshot() {
     let rule = "postgres-explicit-columns";
-    let cases = ["known", "unknown", "scalar"].map(|case| {
+    let cases = ["known", "unknown", "scalar", "shadowed"].map(|case| {
         (
             case,
             rules_path(rule, "fixture", &format!("column-type-{case}")),

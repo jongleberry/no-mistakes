@@ -45,6 +45,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "shadowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 3,
+          "message": "queries.ts:3: unknown-row-wildcard: `(payload).*` may expand a relation of type `text` missing from the schema catalog; list explicit columns or supply the missing relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (payload).* FROM public.envelopes`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-explicit-columns checked PostgreSQL relations with proven schema and skipped public.text (schema.sql:1) because migrations were uncertain"
+      ]
+    }
+  },
   "unknown": {
     "exitCode": 1,
     "report": {

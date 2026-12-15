@@ -84,7 +84,7 @@ pub(super) fn resolve_parenthesized_ident(
     catalog: &SchemaCatalog,
 ) -> ResolvedStarTarget {
     for level in query.scope_levels {
-        let mut matched_targets: Vec<ResolvedStarTarget> = Vec::new();
+        let mut matched_targets = Vec::new();
         let mut any_unknown_relation = false;
         for rel in level.relations {
             any_unknown_relation |= collect_relation_column_matches(
@@ -176,11 +176,12 @@ fn scan_relation_columns<'a>(
         if !column_matches(name, ident) {
             continue;
         }
+        let base_type = data_type.strip_prefix("pg_catalog.").unwrap_or(data_type);
         let target = if let Some(rel) = resolve_known_relation(data_type, opts, catalog) {
             ResolvedStarTarget::Relation(rel)
-        } else if !is_builtin_format_type(data_type)
-            && (catalog.relation_coverage() != CatalogCoverage::Complete
-                || catalog.has_skipped_relation(data_type))
+        } else if catalog.has_skipped_relation(data_type)
+            || (catalog.relation_coverage() != CatalogCoverage::Complete
+                && !is_builtin_format_type(base_type))
         {
             ResolvedStarTarget::Uncertain(format!(
                 "unknown-row-wildcard: `({ident}).*` may expand a relation of type `{data_type}` missing from the schema catalog; list explicit columns or supply the missing relation"

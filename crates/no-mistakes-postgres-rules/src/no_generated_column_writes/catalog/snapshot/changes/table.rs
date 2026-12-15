@@ -15,6 +15,7 @@ pub(super) struct TableChanges<'a> {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Addition {
+    Appended,
     Required,
     GuardedOrdinary,
     GuardedGenerated,
@@ -77,7 +78,10 @@ impl<'a> TableChanges<'a> {
             }
             SqlTableSchemaEvent::DropColumn { columns, .. } => {
                 for name in columns.iter().map(String::as_str) {
-                    let may_predate = self.added.remove(name) != Some(Addition::Required);
+                    let may_predate = !matches!(
+                        self.added.remove(name),
+                        Some(Addition::Required | Addition::Appended)
+                    );
                     self.first_drop.entry(name).or_insert(may_predate);
                 }
             }
@@ -87,6 +91,20 @@ impl<'a> TableChanges<'a> {
             }
             SqlTableSchemaEvent::Drop { .. } => self.table_dropped = true,
         }
+    }
+
+    // An addition before a deferred move is already present at activation.
+    // Its later removal cannot obscure the pre-existing positional prefix.
+    pub(super) fn at_move(&mut self) {
+        self.events.clear();
+        self.first_drop.clear();
+        self.added.retain(|_, kind| {
+            if *kind != Addition::Required {
+                return false;
+            }
+            *kind = Addition::Appended;
+            true
+        });
     }
 
     pub(super) fn restore(&self, table: &mut LiveTable<'a>) -> bool {
@@ -108,6 +126,9 @@ impl<'a> TableChanges<'a> {
             let Some(addition) = self.added.get(column.name) else {
                 return true;
             };
+            if *addition == Addition::Appended {
+                return true;
+            }
             let first_drop = self.first_drop.get(column.name);
             if *addition == Addition::Required || first_drop.is_some() {
                 if let Some(pending) = table.unreplayed_drops.get_mut(column.name) {

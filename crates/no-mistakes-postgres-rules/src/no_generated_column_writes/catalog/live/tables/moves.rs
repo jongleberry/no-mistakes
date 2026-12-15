@@ -36,7 +36,18 @@ impl LiveTables<'_> {
             if !reached {
                 return true;
             }
-            if let Some(table) = pending.restore.take() {
+            if let Some(mut table) = pending.restore.take() {
+                // Columns appended locally and dropped later are absent from
+                // the final catalog but still writable at this statement.
+                if matches!(event, Boundary::Move(_)) {
+                    if let Some(replayed) = self.relations.remove(&pending.source) {
+                        for column in replayed.columns {
+                            if !table.columns.iter().any(|known| known.name == column.name) {
+                                table.columns.push(column);
+                            }
+                        }
+                    }
+                }
                 self.relations.insert(pending.source.clone(), *table);
             }
             false

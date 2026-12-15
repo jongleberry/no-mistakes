@@ -1444,9 +1444,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moves.sql",
+          "import": "archive.appended.g",
+          "line": 5,
+          "message": "moves.sql:5: do not write generated column `archive.appended.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO archive.appended VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "moves.sql",
           "import": "archive.before_change.g",
-          "line": 10,
-          "message": "moves.sql:10: do not write generated column `archive.before_change.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 16,
+          "message": "moves.sql:16: do not write generated column `archive.before_change.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.before_change SET g = 1;",
           "target": "g"
@@ -1454,8 +1463,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "moves.sql",
           "import": "archive.newly_added.g",
-          "line": 4,
-          "message": "moves.sql:4: do not write generated column `archive.newly_added.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 10,
+          "message": "moves.sql:10: do not write generated column `archive.newly_added.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.newly_added SET g = 1;",
           "target": "g"
@@ -1463,26 +1472,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "moves.sql",
           "import": "archive.refilled.g",
-          "line": 13,
-          "message": "moves.sql:13: do not write generated column `archive.refilled.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 19,
+          "message": "moves.sql:19: do not write generated column `archive.refilled.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.refilled SET g = 1;",
           "target": "g"
         },
         {
           "file": "moves.sql",
-          "line": 14,
-          "message": "moves.sql:14: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "line": 11,
+          "message": "moves.sql:11: a later SET SCHEMA leaves the definition of `before_change` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "UPDATE app.role_item SET g = 1;",
+          "sourceLine": "UPDATE before_change SET g = 1;",
           "target": "unanalyzable"
         },
         {
           "file": "moves.sql",
-          "line": 5,
-          "message": "moves.sql:5: a later SET SCHEMA leaves the definition of `before_change` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "line": 20,
+          "message": "moves.sql:20: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "UPDATE before_change SET g = 1;",
+          "sourceLine": "UPDATE app.role_item SET g = 1;",
           "target": "unanalyzable"
         }
       ],

@@ -145,7 +145,7 @@ impl<'a> MigrationChanges<'a> {
         // A deferred snapshot represents the table at the move. Rewind only
         // changes after that boundary, preserving additions already applied.
         if deferred {
-            history = Default::default();
+            history.at_move();
         }
         history.moved_here = true;
         visible.insert(destination.clone());

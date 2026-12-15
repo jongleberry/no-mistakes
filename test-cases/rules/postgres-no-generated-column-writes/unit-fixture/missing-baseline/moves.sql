@@ -1,3 +1,9 @@
+ALTER TABLE appended ADD COLUMN scratch int;
+DROP TABLE IF EXISTS archive.appended;
+ALTER TABLE IF EXISTS appended SET SCHEMA archive;
+INSERT INTO archive.appended VALUES (1);
+INSERT INTO archive.appended VALUES (1, 2);
+ALTER TABLE archive.appended DROP COLUMN scratch;
 ALTER TABLE newly_added ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
 DROP TABLE IF EXISTS archive.newly_added;
 ALTER TABLE IF EXISTS newly_added SET SCHEMA archive;

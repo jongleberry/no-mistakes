@@ -146,3 +146,30 @@ for (const _item of [1, 2, ...[3]]) {
   spread = intermediate;
   intermediate = spin;
 }
+
+let snapshot = () => local;
+let original = local;
+for (const _item of [1, 2]) {
+  const saved = original;
+  snapshot()();
+  snapshot = () => saved;
+  original = spin;
+}
+let reset = local;
+for (const _item of [1, 2]) {
+  (() => {
+    for (reset of [local]) {
+      reset();
+      reset = spin;
+    }
+  })();
+}
+let cleaned = local;
+let input = local;
+for (const _item of [1, 2]) {
+  cleaned();
+  (() => {
+    try { cleaned = null; } finally { cleaned ??= input; }
+  })();
+  input = spin;
+}

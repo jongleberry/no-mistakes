@@ -45,6 +45,19 @@ function traceFactory(context, target, returns, node, exporting, writes) {
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
+    // A block-scoped capture belongs to the pass that created the closure.
+    // Shared outer bindings still use the call marker's iteration.
+    const frame = invocations.findLast(({ creation }) => creation.includes(variable.scope.block));
+    const current = iterations;
+    if (frame) iterations = frame.creation.slice();
+    try {
+      return fromBinding(variable, id, path);
+    } finally {
+      iterations = current;
+    }
+  }
+
+  function fromBinding(variable, id, path) {
     const live =
       exporting &&
       id === node &&
@@ -145,7 +158,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
         // assigned on a previous pass. A call in a replayed RHS keeps that pass.
         const saved = iterations;
         iterations = head.iterations;
-        invocations.push({ fn: value, call: head.call, exit, skipped });
+        invocations.push({ fn: value, call: head.call, exit, skipped, creation: saved });
         try {
           return value.body.type === "BlockStatement"
             ? trace(exit?.argument, tail)

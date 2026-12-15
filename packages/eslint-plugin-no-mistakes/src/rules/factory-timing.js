@@ -86,11 +86,7 @@ function atInvocation(context, event, invocations) {
 }
 
 function replayLoop(body, variable, entries, iterations) {
-  if (
-    variable.identifiers.some((name) => inside(body, name)) ||
-    variable.references.some((ref) => ref.isWrite() && inside(body.parent.left, ref.identifier))
-  )
-    return;
+  if (variable.identifiers.some((name) => inside(body, name))) return;
   // Tracing an alias copied in the previous pass consumes one iteration.
   // A two-element literal cannot supply a third pass through another alias.
   const count = knownLength(body.parent.right);
@@ -126,14 +122,19 @@ function repeatedBody(body) {
   const loop = body.parent;
   return (
     body.type === "BlockStatement" &&
-    loop.type === "ForOfStatement" &&
     loop.right.type === "ArrayExpression" &&
     body.body.every((stmt) => ["ExpressionStatement", "VariableDeclaration"].includes(stmt.type))
   );
 }
 
 function* replayedWrites(ancestors, variable, entries, iterations) {
-  for (const body of ancestors.filter(repeatedBody)) {
+  // A header assignment replaces the value carried from any enclosing pass.
+  for (const body of ancestors.slice().reverse()) {
+    const loop = body.parent;
+    if (loop?.type !== "ForOfStatement" || loop.body !== body) continue;
+    if (variable.references.some((ref) => ref.isWrite() && inside(loop.left, ref.identifier)))
+      return;
+    if (!repeatedBody(body)) continue;
     const replay = replayLoop(body, variable, entries, iterations);
     if (replay) yield replay;
   }

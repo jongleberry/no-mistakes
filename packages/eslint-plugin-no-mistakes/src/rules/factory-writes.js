@@ -153,17 +153,15 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
     if (future && !live && scope === read.scope) continue;
     if (entries[index].status === "uncertain") return;
     const cleanup = protectedFallback(context, ref.writeExpr.parent, entries[index + 1]);
-    if (cleanup) {
-      if (cleanup === "active") yield ref;
-      return;
-    }
-    if (skippedFallback(entries, index, context, variable)) continue;
+    if (cleanup && cleanup !== "active") return;
+    if (!cleanup && skippedFallback(entries, index, context, variable)) continue;
     if (previous) iterations.push(previous);
     try {
       yield ref;
     } finally {
       if (previous) iterations.pop();
     }
+    if (cleanup) return;
     if (future && !live) continue;
     if (definite(ref, ancestors)) return;
   }

@@ -378,6 +378,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         },
         {
+          "file": "guards.sql",
+          "line": 4,
+          "message": "guards.sql:4: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        },
+        {
           "file": "later.sql",
           "line": 13,
           "message": "later.sql:13: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
@@ -468,6 +476,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "identities.sql:9: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.orders;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "incomplete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "incomplete.sql",
+          "line": 1,
+          "message": "incomplete.sql:1: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "incomplete.sql",
+          "line": 12,
+          "message": "incomplete.sql:12: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM orders;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "incomplete.sql",
+          "line": 16,
+          "message": "incomplete.sql:16: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.orders;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "incomplete.sql",
+          "line": 8,
+          "message": "incomplete.sql:8: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM orders;",
           "target": "count-boolean-expression"
         }
       ],
@@ -990,8 +1043,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
           "line": 12,
           "message": "queries.sql:12: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
+          "line": 14,
+          "message": "queries.sql:14: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM items;",
           "target": "count-boolean-expression"
@@ -1010,6 +1079,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries.sql:2: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
+          "line": 20,
+          "message": "queries.sql:20: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM orders;",
           "target": "count-boolean-expression"
         },
         {
@@ -1046,6 +1123,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.sql",
+          "line": 30,
+          "message": "queries.sql:30: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM orders;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
           "line": 34,
           "message": "queries.sql:34: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
@@ -1064,6 +1149,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "queries.sql",
           "line": 6,
           "message": "queries.sql:6: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
+          "line": 8,
+          "message": "queries.sql:8: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM items;",
           "target": "count-boolean-expression"

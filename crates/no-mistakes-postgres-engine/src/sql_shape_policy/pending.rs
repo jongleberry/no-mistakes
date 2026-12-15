@@ -18,7 +18,7 @@ pub(super) fn last_change<'a>(
     column: &str,
     pending: &'a PendingDdl,
     defaults: &[String],
-    file: &str,
+    replayed: bool,
 ) -> Option<ColumnType<'a>> {
     // A schema-less catalog can return a bare key for a qualified read.
     let bare = relation_suffix_key(read_name) == read_name;
@@ -27,7 +27,6 @@ pub(super) fn last_change<'a>(
     let mut unknown_column_type = false;
     let mut source = None;
     let mut saved = None;
-    let replayed = catalog.replayed_file(file);
     let mut guarded = GuardedAdd::new(replayed);
     let start = if replayed { pending.committed_len } else { 0 };
     // A guarded read can need an earlier committed declaration. Stop at

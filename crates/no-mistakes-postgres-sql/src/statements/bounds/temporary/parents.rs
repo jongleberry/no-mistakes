@@ -8,6 +8,26 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 impl TemporaryRelations {
+    // A guarded rename cannot overwrite a live destination. Keep its
+    // column history intact as well as its existing parent links.
+    pub(super) fn blocked_rename(&self, statement: &Statement) -> bool {
+        use sqlparser::ast::RenameTableNameKind::{As, To};
+        let Statement::AlterTable(table) = statement else {
+            return false;
+        };
+        let [Op::RenameTable {
+            table_name: To(new) | As(new),
+        }] = table.operations.as_slice()
+        else {
+            return false;
+        };
+        let presence = &self.state.pending_ddl.presence;
+        let path = self.state.search_path.as_deref().unwrap_or_default();
+        let old = resolve(presence, path, object_name_identity(&table.name));
+        let new = destination(&old, object_name_identity(new));
+        table.if_exists && presence.get(&new) == Some(&Presence::Present)
+    }
+
     fn temp_can_bind(&self, name: &str) -> bool {
         let Some(temp) = self.possible_temporary(name) else {
             return false;

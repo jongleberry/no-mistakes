@@ -4,19 +4,21 @@ use super::{
 };
 use no_mistakes_postgres_sql::statement_facts::SqlRelationPresence as Presence;
 
+use std::borrow::Cow;
+
 pub(super) fn default_input<'a>(
     catalog: &'a SchemaCatalog,
     table: &str,
     path: &[String],
     pending: &PendingDdl,
-) -> Option<(&'a CatalogTable, &'static str)> {
+) -> Option<(Cow<'a, CatalogTable>, &'static str)> {
     for schema in path {
         let name = format!("{}.{table}", relation_part_key(schema));
         if pending.presence.get(&name) == Some(&Presence::Absent) {
             continue;
         }
         if let Some(input) = catalog.bounded_relation(&name) {
-            return Some((input, BOOLEAN));
+            return Some((Cow::Borrowed(input), BOOLEAN));
         }
         // A guard cannot remove an existing shadow. Check the destination
         // before considering whether the guarded statement could create it.
@@ -24,14 +26,14 @@ pub(super) fn default_input<'a>(
         if catalog.has_exact_relation(&name)
             || matches!(inventory, SearchPathResolution::Physical(_))
         {
-            return None;
+            return Some(shadow(name));
         }
         match pending.presence.get(&name) {
-            Some(Presence::Present) => return None,
+            Some(Presence::Present) => return Some(shadow(name)),
             Some(Presence::Possible) => break,
             Some(Presence::IfPresent(source)) => {
                 match catalog.resolve_before_temp(std::slice::from_ref(schema), source) {
-                    SearchPathResolution::Physical(_) => return None,
+                    SearchPathResolution::Physical(_) => return Some(shadow(name)),
                     SearchPathResolution::Unknown => break,
                     SearchPathResolution::Temporary => {}
                 }
@@ -49,5 +51,27 @@ pub(super) fn default_input<'a>(
     }) {
         return None;
     }
-    Some((fallback, UNCERTAIN))
+    Some((Cow::Borrowed(fallback), UNCERTAIN))
+}
+
+// Keep the selected identity for pending ALTER and CREATE evidence. Borrowing
+// a later namesake here would also borrow its columns and inheritance edges.
+fn shadow(name: String) -> (Cow<'static, CatalogTable>, &'static str) {
+    let table = CatalogTable {
+        name,
+        relation_kind: crate::RelationKind::Table,
+        partition_of: None,
+        omitted_partition_leaves: None,
+        inherited_from: Vec::new(),
+        comment: None,
+        columns: Vec::new(),
+        primary_key: None,
+        foreign_keys: Vec::new(),
+        check_constraints: Vec::new(),
+        unique_constraints: Vec::new(),
+        indexes: Vec::new(),
+        triggers: Vec::new(),
+        partition_key: None,
+    };
+    (Cow::Owned(table), BOOLEAN)
 }

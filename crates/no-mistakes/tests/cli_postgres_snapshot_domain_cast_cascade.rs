@@ -30,6 +30,7 @@ fn postgres_uncertain_cascades_check_json_snapshot() {
     let cases = [
         ("operator", VIEW, "operator-cascade", DEFAULT),
         ("distinct", VIEW, "distinct-cascade", DEFAULT),
+        ("predicates", VIEW, "predicate-cascade", DEFAULT),
         ("advise", VIEW, "distinct-cascade", "advise.yml"),
         ("ignore", VIEW, "distinct-cascade", "ignore.yml"),
         (

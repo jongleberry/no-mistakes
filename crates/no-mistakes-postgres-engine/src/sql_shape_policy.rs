@@ -47,20 +47,23 @@ pub fn count_message(
         default_input(catalog, table, default_path, pending_ddl)?
     } else {
         (
-            count_input(catalog, table, possible_temporary.as_ref())?,
+            std::borrow::Cow::Borrowed(count_input(catalog, table, possible_temporary.as_ref())?),
             BOOLEAN,
         )
     };
     use pending::ColumnType;
     const PENDING: &str = "COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.";
+    // A shadow outside the modeled schema has no replayed columns. Its
+    // earlier committed declarations are still the best available evidence.
+    let shadow = matches!(table, std::borrow::Cow::Owned(_));
     let (column, message) = match pending::last_change(
         catalog,
-        table,
+        &table,
         read_name,
         column,
         pending_ddl,
         default_path,
-        file,
+        !shadow && catalog.replayed_file(file),
     ) {
         Some(ColumnType::Known(boolean)) => return boolean.then_some(message),
         Some(ColumnType::PossibleBoolean) => return Some(PENDING),
@@ -68,6 +71,9 @@ pub fn count_message(
         Some(ColumnType::Source(source)) => (source, message),
         None => (column.as_str(), message),
     };
+    if shadow {
+        return Some("COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.");
+    }
     table
         .columns
         .iter()

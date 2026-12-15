@@ -1,0 +1,31 @@
+-- The implementation predates replay. Each view isolates one operator dependency.
+SET search_path TO public, pg_catalog;
+CREATE MATERIALIZED VIEW public.pattern AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX pattern_id ON public.pattern (id);
+CREATE INDEX pattern_partial ON public.pattern (id) WHERE id LIKE 'a%';
+CREATE MATERIALIZED VIEW public.folded AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX folded_id ON public.folded (id);
+CREATE INDEX folded_partial ON public.folded (id) WHERE id ILIKE 'A%';
+CREATE MATERIALIZED VIEW public.similar AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX similar_id ON public.similar (id);
+CREATE INDEX similar_partial ON public.similar (id) WHERE id SIMILAR TO 'a%';
+CREATE MATERIALIZED VIEW public.range_test AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX range_test_id ON public.range_test (id);
+CREATE INDEX range_test_partial ON public.range_test (id) WHERE id BETWEEN 'a' AND 'z';
+CREATE MATERIALIZED VIEW public.listed AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX listed_id ON public.listed (id);
+CREATE INDEX listed_partial ON public.listed (id) WHERE id IN ('a', 'b');
+-- Parser-only replay input. PostgreSQL disallows subqueries in index predicates.
+CREATE MATERIALIZED VIEW public.subquery AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX subquery_id ON public.subquery (id);
+CREATE INDEX subquery_partial ON public.subquery (id) WHERE id IN (SELECT 'a');
+CREATE MATERIALIZED VIEW public.any_test AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX any_test_id ON public.any_test (id);
+CREATE INDEX any_test_partial ON public.any_test (id) WHERE id = ANY (ARRAY['a']);
+CREATE MATERIALIZED VIEW public.all_test AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX all_test_id ON public.all_test (id);
+CREATE INDEX all_test_partial ON public.all_test (id) WHERE id = ALL (ARRAY['a']);
+CREATE MATERIALIZED VIEW public.null_test AS SELECT 'a'::text AS id;
+CREATE UNIQUE INDEX null_test_id ON public.null_test (id);
+CREATE INDEX null_test_partial ON public.null_test (id) WHERE id IS NOT NULL;
+DROP FUNCTION IF EXISTS public.compare_text(text, text) CASCADE;

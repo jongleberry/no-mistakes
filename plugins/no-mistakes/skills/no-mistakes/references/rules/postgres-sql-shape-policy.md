@@ -314,8 +314,16 @@ When the same SQL glob selects migrations and queries, a bare column counts
 as boolean only if replay established its current boolean type in an earlier
 file or on an earlier line. A later type change cannot prove the earlier type.
 The current table and column names must also predate the query. For an
-explicit search path the first schema selects the candidate. During a
-transaction the check withholds type evidence for tables with pending DDL.
+explicit search path the first schema selects the candidate. Pending DDL can change the type visible to a query.
+For example, after `ALTER COLUMN active TYPE external_flag` in a transaction,
+`COUNT(active)` can include false values if replay cannot establish the custom
+type. The finding asks you to verify the type before counting.
+
+With `defaultSearchPath: [analyst, public]`, an inventory can establish that
+`analyst.items` exists without describing its columns. In that case,
+`SELECT COUNT(active) FROM items` reports an uncertain type. A later
+`public.items` cannot supply that type. Qualify the intended table or provide
+its column metadata. A proven integer column passes.
 The check follows inheritance and partition links for recursive changes.
 Unrelated changes in a different known schema leave the read eligible.
 Rollback restores the prior evidence, including at a savepoint.

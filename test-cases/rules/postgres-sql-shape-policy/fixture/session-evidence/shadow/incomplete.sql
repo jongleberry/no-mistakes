@@ -1,0 +1,16 @@
+SELECT COUNT(active) FROM items;
+BEGIN;
+ALTER TABLE analyst.items ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM items;
+ROLLBACK;
+BEGIN;
+ALTER TABLE analyst.old_orders RENAME TO orders;
+SELECT COUNT(active) FROM orders;
+ROLLBACK;
+BEGIN;
+ALTER TABLE IF EXISTS analyst.old_orders RENAME TO orders;
+SELECT COUNT(active) FROM orders;
+ROLLBACK;
+CREATE TABLE analyst.orders (active integer);
+SELECT COUNT(active) FROM orders;
+SELECT COUNT(active) FROM public.orders;

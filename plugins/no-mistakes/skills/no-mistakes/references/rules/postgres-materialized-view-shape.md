@@ -49,6 +49,15 @@ unbounded history. The rule replays SQL selected by `options.sqlInclude`, projec
 state or fill gaps in replay, use `schemaCatalogPath` or
 `--connection-env` (`connectionEnv` in the Node API). See the
 [schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+A cascading function drop can remove a partial index through an operator
+in its predicate. If replay cannot prove which indexes remain, the rule
+warns that it cannot verify the refresh and read indexes. With
+`unanalyzable: report` it also emits a finding. Both `advise` and `ignore`
+retain the warning and omit that finding. Known missing indexes still
+produce findings. Supply a complete catalog or a live connection to verify
+the surviving indexes.
+
 A declared column list can rename a grouped result without hiding its base-table
 reads. For example, `SELECT b.id FROM batches AS b GROUP BY b.id` keeps the same
 grouping key when the view names the result `key_id`. Ordinals and bare names

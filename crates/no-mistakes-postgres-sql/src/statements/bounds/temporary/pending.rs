@@ -14,6 +14,9 @@ impl TemporaryRelations {
         tokens: &[sqlparser::tokenizer::TokenWithSpan],
     ) {
         use sqlparser::ast::{AlterTableOperation, RenameTableNameKind};
+        if self.blocked_rename(statement) {
+            return;
+        }
         let creates_table = matches!(statement, Statement::CreateTable(_));
         if let Statement::CreateTable(table) = statement {
             if table.temporary {

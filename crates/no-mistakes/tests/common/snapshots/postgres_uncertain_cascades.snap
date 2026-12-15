@@ -125,6 +125,92 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "predicates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: materialized-view:range_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.range_test AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:range_test"
+        },
+        {
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: materialized-view:listed: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.listed AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:listed"
+        },
+        {
+          "file": "schema.sql",
+          "line": 19,
+          "message": "schema.sql: materialized-view:subquery: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.subquery AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:subquery"
+        },
+        {
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: materialized-view:any_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.any_test AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:any_test"
+        },
+        {
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: materialized-view:all_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.all_test AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:all_test"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: materialized-view:pattern: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.pattern AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:pattern"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: materialized-view:folded: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.folded AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:folded"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: materialized-view:\"similar\": cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.similar AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:\"similar\""
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:\"similar\" at schema.sql:9 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:all_test at schema.sql:25 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:any_test at schema.sql:22 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:folded at schema.sql:6 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:listed at schema.sql:15 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:pattern at schema.sql:3 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:range_test at schema.sql:12 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:subquery at schema.sql:19 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
   "rebind": {
     "exitCode": 1,
     "report": {

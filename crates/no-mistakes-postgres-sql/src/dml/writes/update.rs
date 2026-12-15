@@ -40,10 +40,10 @@ pub(super) fn collect_merge_writes(
                     push_all_generated(meta, writes);
                 } else {
                     collect_named_or_positional(
-                        &table,
                         meta,
                         &insert.columns,
                         merge_insert_width(&insert.kind, meta),
+                        &super::width::merge_defaults(insert),
                         writes,
                     );
                 }

@@ -25,14 +25,19 @@ pub(crate) fn push_assignment_writes(
 }
 
 pub(crate) fn collect_named_or_positional(
-    table: &str,
     meta: &GeneratedTable,
     columns: &[ObjectName],
     positional_width: Option<usize>,
+    defaults: &[bool],
     writes: &mut Vec<GeneratedColumnWrite>,
 ) {
     if columns.is_empty() {
-        writes.extend(super::positional_insert_hits(table, meta, positional_width));
+        writes.extend(super::positional_hits(
+            meta,
+            positional_width,
+            defaults,
+            None,
+        ));
         return;
     }
     for column in columns {

@@ -33,6 +33,7 @@ fn write(
         column: 1,
         column_keys: column_keys.map(|k| k.into_iter().map(str::to_owned).collect()),
         self_assignment_only: false,
+        positional_defaults: Vec::new(),
         default_values,
     }
 }

@@ -10,6 +10,8 @@ pub struct SqlWriteFact {
     pub self_assignment_only: bool,
     #[doc(hidden)]
     pub default_values: bool,
+    /// True only where every positional VALUES row supplied bare DEFAULT.
+    pub positional_defaults: Vec<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

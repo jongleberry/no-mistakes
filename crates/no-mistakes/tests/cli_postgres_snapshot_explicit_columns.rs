@@ -323,7 +323,6 @@ fn postgres_generated_column_catalog_identity_snapshot() {
             (15, "derived"),
             (17, "unanalyzable"),
             (19, "derived"),
-            (20, "derived"),
             (22, "derived"),
             (27, "unanalyzable"),
             (29, "derived"),

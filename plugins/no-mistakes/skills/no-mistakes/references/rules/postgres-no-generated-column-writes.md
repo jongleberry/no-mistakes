@@ -1,5 +1,11 @@
 # `postgres-no-generated-column-writes`
 
+For positional `VALUES`, use bare `DEFAULT` in every row at a known generated
+slot. Omit trigger-maintained columns with an explicit column list. If a
+guarded drop can miss a table created on an ordered search path, qualify
+the creation and write to resolve the uncertainty. `unanalyzableSql`
+controls the uncertainty report independently of the generated write.
+
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
 and add names. Setting both options is a configuration error. When a replacement

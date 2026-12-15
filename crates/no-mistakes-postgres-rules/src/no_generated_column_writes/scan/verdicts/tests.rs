@@ -38,6 +38,7 @@ fn judgment(order: Option<Vec<String>>, complete: bool, width: Option<usize>) ->
         column: 1,
         column_keys: None,
         self_assignment_only: false,
+        positional_defaults: Vec::new(),
         default_values: false,
     });
     judge("generated-write", &statement, &|_, _| &catalogs)
@@ -88,6 +89,7 @@ fn named_write_uses_the_column_key_or_folded_name() {
         column: 1,
         column_keys: Some(vec!["created_at".to_string()]),
         self_assignment_only: false,
+        positional_defaults: Vec::new(),
         default_values: false,
     });
     let complete = catalogs(Some(vec!["id".to_string(), "created_at".to_string()]), true);
@@ -144,4 +146,67 @@ fn declared_schema_resolves_named_write_width_after_migration_recreates_table() 
     assert_eq!(statement.writes.len(), 1);
     let verdict = judge("generated-write", &statement, &|_, _| &catalogs);
     assert_eq!(verdict.status, SqlVerdictStatus::ProvenClear);
+}
+
+#[test]
+fn positional_defaults_and_guarded_drops_preserve_policy_specific_verdicts() {
+    use super::super::{extend_writes, positional, Policy};
+    use crate::no_generated_column_writes::catalog;
+    use no_mistakes_postgres_engine::extract_sql_statement_facts;
+    use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/replay-default-drop/replay.sql"
+    ));
+    let file = no_mistakes_postgres_sql::extract_migration_facts(sql);
+    let tables = catalog::live_tables(&[&file], &Default::default());
+    let policy = Policy::new(&[], &["touched_at".into()]).unwrap();
+    let mut snapshot = Catalogs::build(&tables, &policy);
+    for (line, generated, trigger) in [
+        (2, false, false),
+        (3, false, false),
+        (4, true, false),
+        (5, false, true),
+        (6, true, true),
+        (12, true, false),
+        (14, true, false),
+        (21, true, false),
+        (22, false, false),
+    ] {
+        let stmt = extract_sql_statement_facts(sql.lines().nth(line - 1).unwrap());
+        let guarded = matches!(line, 12 | 14);
+        snapshot.search_path =
+            guarded.then(|| SqlCreationNamespace::Ordered(vec!["a".into(), "b".into()]));
+        for (check, hit) in [("generated-write", generated), ("trigger-write", trigger)] {
+            let status = judge(check, &stmt, &|_, _| &snapshot).status;
+            assert_eq!(
+                status,
+                if hit {
+                    SqlVerdictStatus::Violation
+                } else if guarded {
+                    SqlVerdictStatus::Abstain
+                } else {
+                    SqlVerdictStatus::ProvenClear
+                },
+                "line {line} {check}"
+            );
+        }
+        let mut messages = Vec::new();
+        extend_writes(
+            "replay.sql",
+            &[stmt],
+            &mut |_, _, _, f| messages.push(f.message),
+            &|_, _| &snapshot,
+            &positional::WriteScan {
+                source: None,
+                anchors: &[],
+                uncertainty: &positional::PositionalUncertainty::Report,
+            },
+        );
+        assert_eq!(
+            messages.len(),
+            usize::from(generated) + usize::from(trigger) + usize::from(guarded),
+            "{line} {messages:?}"
+        );
+    }
 }

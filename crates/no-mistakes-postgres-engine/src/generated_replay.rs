@@ -150,6 +150,7 @@ pub fn drop_table<T: Relation>(
     tables: &mut BTreeMap<String, T>,
     key: &str,
     on_commit_only: bool,
+    guarded: bool,
 ) -> Option<String> {
     let key = if on_commit_only {
         let temp = format!("pg_temp.{}", relation_suffix_key(key));
@@ -159,7 +160,7 @@ pub fn drop_table<T: Relation>(
             .on_commit_drop
             .then_some(temp)?
     } else {
-        alter_key(tables, key, false)?
+        alter_key(tables, key, guarded)?
     };
     tables.remove(&key);
     Some(key)

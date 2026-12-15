@@ -146,13 +146,15 @@ fn apply_event<'a>(
             }
         }
         SqlTableSchemaEvent::DropColumn {
+            if_exists,
             relation_key,
             columns,
             cascade,
             ..
         } => {
             if let Some(key) = tables.column_target(scope, relation_key, None, false) {
-                drop_columns(tables, &key, columns, *cascade);
+                tables.note_guarded_drop(&key, *if_exists, false);
+                drop_columns(tables, &key, columns, *cascade, *if_exists);
                 if relation_suffix_key(relation_key) != relation_key {
                     for col in columns {
                         tables.retire_unresolved_add(relation_key, Some(col));
@@ -165,6 +167,7 @@ fn apply_event<'a>(
             }
         }
         SqlTableSchemaEvent::Drop {
+            if_exists,
             relation_key,
             on_commit_only,
             ..
@@ -175,8 +178,10 @@ fn apply_event<'a>(
                 tables.namespace.as_deref(),
                 relation_key,
             )
-            .and_then(|key| replay::drop_table(&mut tables.relations, &key, *on_commit_only))
-            {
+            .and_then(|key| {
+                tables.note_guarded_drop(&key, *if_exists, true);
+                replay::drop_table(&mut tables.relations, &key, *on_commit_only, *if_exists)
+            }) {
                 tables.retire_unresolved_add(&key, None);
             } else if !*on_commit_only {
                 tables.unresolved_drop(relation_key, scope);

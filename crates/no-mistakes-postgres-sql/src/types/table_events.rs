@@ -41,6 +41,7 @@ pub enum SqlTableSchemaEvent {
         column: SqlColumnMetadata,
     },
     DropColumn {
+        if_exists: bool,
         cascade: bool,
         source_order: Vec<usize>,
         line: usize,
@@ -54,6 +55,7 @@ pub enum SqlTableSchemaEvent {
         columns: Vec<String>,
     },
     Drop {
+        if_exists: bool,
         #[doc(hidden)]
         on_commit_only: bool,
         source_order: Vec<usize>,

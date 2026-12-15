@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include: [replay.sql]
+    options:
+      executorNames: []
+      triggerMaintainedColumns: [touched_at]
+      unanalyzableSql: fail
+      sqlInclude: [replay.sql]

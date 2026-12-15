@@ -58,15 +58,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migration.sql",
-          "import": "mixed_items.derived",
-          "line": 20,
-          "message": "migration.sql:20: do not write generated column `mixed_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
-          "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "INSERT INTO mixed_items VALUES (1, DEFAULT, 'note');",
-          "target": "derived"
-        },
-        {
-          "file": "migration.sql",
           "import": "ordered_items.derived",
           "line": 11,
           "message": "migration.sql:11: do not write generated column `ordered_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",

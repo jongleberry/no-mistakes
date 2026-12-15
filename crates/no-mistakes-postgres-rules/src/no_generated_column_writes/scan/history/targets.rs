@@ -10,15 +10,16 @@ impl Catalogs {
     fn reachable(&self, name: &str, path: &SqlCreationNamespace) -> Vec<String> {
         let present =
             |key: &str| self.known_tables.contains_key(key) || self.occupied_views.contains(key);
-        let Some(first) = SqlCreationNamespace::mutation_key(Some(path), name, None, present)
-        else {
-            return Vec::new();
-        };
+        let first = SqlCreationNamespace::mutation_key(Some(path), name, None, present);
+        // An ordered CREATE can be the only candidate, with no qualified
+        // entry for mutation_key to find.
         let SqlCreationNamespace::Ordered(schemas) = path else {
-            return vec![first.into_owned()];
+            return first.into_iter().map(Cow::into_owned).collect();
         };
-        if first.starts_with("pg_temp.") && !schemas.iter().any(|schema| schema == "pg_temp") {
-            return vec![first.into_owned()];
+        if let Some(temp) = first.filter(|key| {
+            key.starts_with("pg_temp.") && !schemas.iter().any(|schema| schema == "pg_temp")
+        }) {
+            return vec![temp.into_owned()];
         }
         let mut keys = Vec::new();
         let mut placements = self.ordered_creations.get(name);
@@ -81,6 +82,15 @@ impl Catalogs {
         catalog: &GeneratedTableColumns,
         write: &SqlWriteFact,
     ) -> bool {
+        if !self.guarded_drops.is_empty()
+            && self
+                .relation_key(&write.table)
+                .is_some_and(|key| self.guarded_drops.contains(&key))
+        {
+            return self
+                .metadata(catalog, &write.table)
+                .is_some_and(|table| candidate::may_write(write, &table));
+        }
         let Some(path) = self.write_search_path(&write.table) else {
             return false;
         };

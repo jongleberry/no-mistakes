@@ -59,15 +59,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO orders VALUES (1, DEFAULT, 2);",
           "target": "new_gen"
-        },
-        {
-          "file": "writes.sql",
-          "import": "orders.old_gen",
-          "line": 2,
-          "message": "writes.sql:2: do not write generated column `orders.old_gen`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
-          "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "INSERT INTO orders VALUES (1, DEFAULT, 2);",
-          "target": "old_gen"
         }
       ],
       "warnings": []
@@ -82,15 +73,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "writes.sql",
-          "import": "orders.created_at",
-          "line": 2,
-          "message": "writes.sql:2: do not write generated column `orders.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
-          "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "INSERT INTO orders VALUES (1, 'paid', DEFAULT, now());",
-          "target": "created_at"
-        },
         {
           "file": "writes.sql",
           "import": "orders.updated_at",

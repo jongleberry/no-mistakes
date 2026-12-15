@@ -48,6 +48,7 @@ pub(crate) fn collect_statement(
                 column,
                 column_keys,
                 self_assignment_only: false,
+                positional_defaults: width::insert_defaults(insert),
                 default_values: insert.source.is_none(),
             });
             if let Some(OnInsert::OnConflict(conflict)) = &insert.on {
@@ -87,6 +88,7 @@ pub(crate) fn collect_statement(
                             column,
                             column_keys: None,
                             self_assignment_only: false,
+                            positional_defaults: Vec::new(),
                             default_values: false,
                         }),
                     },
@@ -119,6 +121,7 @@ pub(crate) fn collect_statement(
                             column,
                             column_keys,
                             self_assignment_only: false,
+                            positional_defaults: width::merge_defaults(insert),
                             default_values: false,
                         });
                     }
@@ -154,6 +157,7 @@ fn assignments(
                 .collect(),
         ),
         self_assignment_only: false,
+        positional_defaults: Vec::new(),
         default_values: false,
     }
 }

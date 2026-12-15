@@ -92,6 +92,7 @@ pub(in super::super) fn synthetic_drop(
 ) -> SqlTableSchemaEvent {
     let key = format!("pg_temp.{bare}");
     SqlTableSchemaEvent::Drop {
+        if_exists: false,
         on_commit_only: true,
         source_order,
         line,

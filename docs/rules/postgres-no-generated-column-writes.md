@@ -20,6 +20,16 @@ looks like a no-op, but a `BEFORE UPDATE` trigger still fires and bumps the
 column. TypeScript executor calls and included SQL files are both analyzed
 where configured. A column that is both generated and listed uses the
 generated-column message.
+
+A positional `VALUES` slot can supply `DEFAULT` for a generated column.
+For example, when the second column is generated, `VALUES (1, DEFAULT)`
+lets PostgreSQL compute it. Adding a second row `(2, 7)` assigns a value
+and raises a finding. Trigger-maintained columns still require omission.
+
+A qualified `DROP TABLE IF EXISTS` or guarded column drop can miss a table
+created on an ordered search path. Replay keeps the possible survivor and
+reports the unresolved schema alongside a write to its generated column.
+
 Catalogs use the final CREATE/ALTER/DROP table state in migration-file and
 statement order, including statically recovered routine DDL. Dropping and
 recreating a table replaces its generated status and positional column order.

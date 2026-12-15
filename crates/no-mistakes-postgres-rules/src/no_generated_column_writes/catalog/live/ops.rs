@@ -62,6 +62,7 @@ pub(super) fn create<'a>(
             } else {
                 plan.identity
             },
+            guarded_drop: false,
             possibly_dropped: false,
             creation_uncertain,
         },
@@ -88,6 +89,7 @@ pub(super) fn add<'a>(
         unreplayed_drops: Default::default(),
         temporary: key.starts_with("pg_temp."),
         identity: Identity::inferred(&key),
+        guarded_drop: false,
         possibly_dropped: false,
         creation_uncertain: false,
     });
@@ -132,8 +134,9 @@ pub(super) fn drop_columns(
     key: &str,
     columns: &[String],
     cascade: bool,
+    guarded: bool,
 ) {
-    let Some(key) = replay::alter_key(&mut tables.relations, key, false) else {
+    let Some(key) = replay::alter_key(&mut tables.relations, key, guarded) else {
         return;
     };
     if let Some(entry) = tables.get_mut(&key) {

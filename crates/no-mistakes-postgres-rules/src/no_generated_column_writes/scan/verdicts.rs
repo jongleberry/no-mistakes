@@ -1,6 +1,6 @@
 use super::history::Catalogs;
 use no_mistakes_postgres_engine::{SqlBranchJudgment, SqlStatementFileFacts, SqlWriteColumns};
-use no_mistakes_postgres_sql::dml::writes::positional_insert_hits;
+use no_mistakes_postgres_sql::dml::writes::positional_hits;
 
 pub fn judge<'a>(
     check: &str,
@@ -36,7 +36,17 @@ pub fn judge<'a>(
                     unknown = true;
                     false
                 } else {
-                    !positional_insert_hits(&write.table, &meta, *width).is_empty()
+                    !positional_hits(
+                        &meta,
+                        *width,
+                        if check == "generated-write" {
+                            &write.positional_defaults
+                        } else {
+                            &[]
+                        },
+                        None,
+                    )
+                    .is_empty()
                 };
                 (violation, supplies)
             }

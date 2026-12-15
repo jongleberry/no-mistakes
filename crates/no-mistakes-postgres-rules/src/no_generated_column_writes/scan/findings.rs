@@ -4,7 +4,7 @@ use super::positional::{UnprovenWrite, WriteScan};
 use no_mistakes_postgres_engine::{
     EmbeddedSqlFileFacts, SqlStatementFileFacts, SqlWriteColumns, SqlWriteFact,
 };
-use no_mistakes_postgres_sql::dml::writes::positional_insert_hits;
+use no_mistakes_postgres_sql::dml::writes::positional_hits;
 
 /// An opaque tail may introduce another write even when recovered targets
 /// are literal and untracked. Only an empty applicable catalog is safe.
@@ -100,10 +100,17 @@ pub fn extend_writes<'a>(
                         }
                         Vec::new()
                     } else {
-                        positional_insert_hits(&write.table, &meta, *width)
-                            .into_iter()
-                            .map(|hit| hit.column)
-                            .collect()
+                        positional_hits(
+                            &meta,
+                            *width,
+                            &write.positional_defaults,
+                            snapshot
+                                .metadata(&snapshot.trigger, &write.table)
+                                .as_deref(),
+                        )
+                        .into_iter()
+                        .map(|hit| hit.column)
+                        .collect()
                     }
                 }
                 SqlWriteColumns::All => meta.generated.iter().cloned().collect(),

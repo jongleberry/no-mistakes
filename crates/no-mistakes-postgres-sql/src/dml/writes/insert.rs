@@ -18,7 +18,13 @@ pub(super) fn collect_insert_writes(
         .source
         .as_ref()
         .and_then(|query| query_value_width(query));
-    collect_named_or_positional(&table, meta, &insert.columns, width, writes);
+    collect_named_or_positional(
+        meta,
+        &insert.columns,
+        width,
+        &super::width::insert_defaults(insert),
+        writes,
+    );
     if let Some(OnInsert::OnConflict(conflict)) = &insert.on {
         if let OnConflictAction::DoUpdate(update) = &conflict.action {
             push_assignment_writes(&table, &update.assignments, catalog, writes);
@@ -32,6 +38,15 @@ pub fn positional_insert_hits(
     meta: &GeneratedTable,
     width: Option<usize>,
 ) -> Vec<GeneratedColumnWrite> {
+    positional_hits(meta, width, &[], None)
+}
+
+pub fn positional_hits(
+    meta: &GeneratedTable,
+    width: Option<usize>,
+    defaults: &[bool],
+    trigger: Option<&GeneratedTable>,
+) -> Vec<GeneratedColumnWrite> {
     let Some(order) = &meta.column_order else {
         return Vec::new();
     };
@@ -41,7 +56,12 @@ pub fn positional_insert_hits(
     order
         .iter()
         .enumerate()
-        .filter(|(index, column)| *index < width && meta.generated.contains(*column))
+        .filter(|(index, column)| {
+            *index < width
+                && meta.generated.contains(*column)
+                && (defaults.get(*index) != Some(&true)
+                    || trigger.is_some_and(|table| table.generated.contains(*column)))
+        })
         .map(|(_, column)| GeneratedColumnWrite {
             table: meta.name.clone(),
             column: column.clone(),

@@ -61,19 +61,21 @@ fn apply_event(
             Some(key)
         }
         SqlTableSchemaEvent::DropColumn {
+            if_exists,
             relation_key,
             columns,
             cascade,
             ..
         } => replay::mutation_key(tables, scope, None, relation_key)
-            .and_then(|key| drop_columns(tables, &key, columns, *cascade)),
+            .and_then(|key| drop_columns(tables, &key, columns, *cascade, *if_exists)),
         SqlTableSchemaEvent::Drop {
+            if_exists,
             relation_key,
             on_commit_only,
             ..
         } => {
             let key = replay::mutation_key(tables, scope, None, relation_key)?;
-            replay::drop_table(tables, &key, *on_commit_only)
+            replay::drop_table(tables, &key, *on_commit_only, *if_exists)
         }
     }
 }
@@ -83,8 +85,9 @@ fn drop_columns(
     relation_key: &str,
     columns: &[String],
     cascade: bool,
+    guarded: bool,
 ) -> Option<String> {
-    let key = replay::alter_key(tables, relation_key, false)?;
+    let key = replay::alter_key(tables, relation_key, guarded)?;
     let live_table = &mut tables.get_mut(&key)?.columns;
     let removed = replay::removed_columns(
         columns,

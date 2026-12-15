@@ -96,6 +96,7 @@ fn positional_messages(
             column: 1,
             column_keys: None,
             self_assignment_only: false,
+            positional_defaults: Vec::new(),
             default_values,
         });
     let mut findings = Vec::new();
@@ -229,6 +230,7 @@ fn unresolved_target_checks_legacy_names_unknown_order_and_whole_row_writes() {
             column: 1,
             column_keys: None,
             self_assignment_only: false,
+            positional_defaults: Vec::new(),
             default_values: false,
         };
         assert_eq!(

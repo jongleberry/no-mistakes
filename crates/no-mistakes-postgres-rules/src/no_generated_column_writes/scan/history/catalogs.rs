@@ -18,6 +18,7 @@ pub struct CatalogBase {
     pub(in super::super) ordered_creations: BTreeMap<String, Vec<String>>,
     pub(in super::super) possibly_dropped: BTreeSet<String>,
     pub(in super::super) uncertain_tables: BTreeSet<String>,
+    pub(in super::super) guarded_drops: BTreeSet<String>,
     pub(in super::super) known_visible: BTreeMap<String, String>,
     pub(in super::super) unresolved_adds: Vec<UnresolvedAdd>,
 }
@@ -89,6 +90,11 @@ impl CatalogBase {
                 .map(|(key, _)| key.clone())
                 .collect(),
             uncertain_tables,
+            guarded_drops: tables
+                .iter()
+                .filter(|(_, table)| table.guarded_drop)
+                .map(|(key, _)| key.clone())
+                .collect(),
             known_visible,
             unresolved_adds,
         })
@@ -140,7 +146,7 @@ impl Catalogs {
         })
     }
 
-    fn relation_key(&self, name: &str) -> Option<String> {
+    pub(super) fn relation_key(&self, name: &str) -> Option<String> {
         if let Some(path) = self.write_search_path(name) {
             return self.scoped_target(name, path);
         }

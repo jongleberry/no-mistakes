@@ -63,3 +63,18 @@ fn postgres_no_generated_column_writes_positional_advise_snapshot() {
         .unwrap()
         .is_empty());
 }
+
+#[test]
+fn postgres_generated_replay_default_drop_snapshot() {
+    let rule = "postgres-no-generated-column-writes";
+    assert_saved_fixture_report(
+        "postgres_generated_replay_default_drop",
+        &[(
+            "replay",
+            rules_path(rule, "unit-fixture", "replay-default-drop"),
+            rules_path(rule, "configs", "replay-default-drop.yml"),
+        )],
+        &[],
+        &[],
+    );
+}

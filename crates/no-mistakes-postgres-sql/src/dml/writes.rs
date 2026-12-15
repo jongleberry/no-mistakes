@@ -9,7 +9,7 @@ pub mod names;
 mod update;
 pub(crate) mod width;
 
-pub use insert::positional_insert_hits;
+pub use insert::{positional_hits, positional_insert_hits};
 
 /// Generated columns keyed by qualified table identity, with unique unqualified lookup.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

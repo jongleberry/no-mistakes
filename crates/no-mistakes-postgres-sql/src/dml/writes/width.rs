@@ -31,5 +31,34 @@ fn select_width(projection: &[SelectItem]) -> Option<usize> {
     Some(projection.len())
 }
 
+pub(crate) fn insert_defaults(insert: &sqlparser::ast::Insert) -> Vec<bool> {
+    if insert.columns.is_empty() {
+        if let Some(SetExpr::Values(values)) = insert.source.as_ref().map(|q| q.body.as_ref()) {
+            return defaults(values);
+        }
+    }
+    Vec::new()
+}
+
+pub(crate) fn merge_defaults(insert: &sqlparser::ast::MergeInsertExpr) -> Vec<bool> {
+    match &insert.kind {
+        sqlparser::ast::MergeInsertKind::Values(values) if insert.columns.is_empty() => {
+            defaults(values)
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn defaults(values: &sqlparser::ast::Values) -> Vec<bool> {
+    (0..values.rows.first().map_or(0, |row| row.len()))
+        .map(|index| {
+            values.rows.iter().all(|row| {
+                matches!(row.get(index), Some(sqlparser::ast::Expr::Identifier(id))
+                if id.quote_style.is_none() && id.value.eq_ignore_ascii_case("default"))
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests;

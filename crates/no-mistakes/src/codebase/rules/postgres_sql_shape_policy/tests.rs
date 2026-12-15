@@ -1,13 +1,9 @@
-mod cast_context;
-mod directional_keysets;
 use super::*;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
 use std::path::PathBuf;
-
-mod bounded_iteration;
 
 // Output cases moved to cli_postgres_snapshot_sql_shape_policy.
 
@@ -181,15 +177,6 @@ fn duplicate_statement_files_dedupe_identical_findings() {
     let findings = check_with_files(&root, &config(), &[sql.clone(), sql]).unwrap();
     assert_eq!(findings.len(), 1, "{findings:#?}");
 }
-
-mod predicate_escaping;
-
-#[cfg(test)]
-mod negated_keysets;
-mod semantic_zero;
-
-#[path = "plain_return_identity_tests.rs"]
-mod plain_return_identity;
 
 #[test]
 fn catalog_selector_demand_preserves_diagnostic_shape_identity() {

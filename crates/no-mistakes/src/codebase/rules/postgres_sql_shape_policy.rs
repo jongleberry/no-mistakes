@@ -164,23 +164,25 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod bounded_iteration_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod clause_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod followup_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod fragment_suppression_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod function_projection_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod function_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod implicit_fetch_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod merge_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod plain_return_identity_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod prepared_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod review_fix_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod select_all_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod shape_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

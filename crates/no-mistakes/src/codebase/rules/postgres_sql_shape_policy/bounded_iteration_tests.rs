@@ -1,9 +1,6 @@
-use super::super::*;
-use crate::config::v2::{
-    schema::{RuleDef, RuleScope},
-    NoMistakesConfig,
-};
-use std::path::{Path, PathBuf};
+use super::shape_tests::config_yaml;
+use super::{check_with_files, compile_options, BannedShapes, Options, RULE_ID};
+use std::path::PathBuf;
 
 // Output cases moved to cli_postgres_snapshot_sql_shape_policy.
 
@@ -15,31 +12,22 @@ fn fixture(name: &str) -> PathBuf {
     )
 }
 
-fn config(yaml: &str) -> NoMistakesConfig {
-    NoMistakesConfig {
-        rules: vec![RuleDef {
-            rule: RULE_ID.to_string(),
-            scope: Some(RuleScope::Repository),
-            options: crate::codebase::postgres::tests::fixture_rule_options(yaml),
-            ..Default::default()
-        }],
-        ..Default::default()
-    }
-}
-
 /// (line, target) for every finding.
-pub(super) fn found(name: &str, yaml: &str, file: &str) -> Vec<(usize, String)> {
+fn found(name: &str, yaml: &str, file: &str) -> Vec<(usize, String)> {
     let root = fixture(name);
-    let mut found: Vec<_> = check_with_files(&root, &config(yaml), &[root.join(file)])
+    let mut found: Vec<_> = check_with_files(&root, &config_yaml(yaml), &[root.join(file)])
         .unwrap()
         .into_iter()
-        .map(|finding| (finding.line, finding.target.unwrap()))
+        .map(|finding| {
+            assert_eq!(finding.rule, RULE_ID);
+            (finding.line, finding.target.unwrap())
+        })
         .collect();
     found.sort();
     found
 }
 
-pub(super) fn at(findings: &[(usize, &str)]) -> Vec<(usize, String)> {
+fn at(findings: &[(usize, &str)]) -> Vec<(usize, String)> {
     findings
         .iter()
         .map(|(line, target)| (*line, target.to_string()))
@@ -55,6 +43,28 @@ fn an_implicit_fetch_is_reported_at_the_fetch_clause() {
     assert_eq!(
         found("fail-bounded-iteration", none, "sql/002.sql"),
         at(&[(3, "literal-limit"), (6, "literal-limit")])
+    );
+}
+
+#[test]
+fn transparent_zero_counts_skip_keyset_sweeps_without_reclassifying_literals() {
+    // This rule helper returns raw findings; request-level suppression is tested separately.
+    assert_eq!(
+        found(
+            "semantic-zero",
+            "sqlInclude: ['sql/**/*.sql']\nbannedShapes: [literal-limit, keyset-only-sweep]\n",
+            "sql/pages.sql"
+        ),
+        at(&[
+            (6, "literal-limit"),
+            (23, "keyset-only-sweep"),
+            (24, "keyset-only-sweep"),
+            (25, "keyset-only-sweep"),
+            (26, "keyset-only-sweep"),
+            (28, "keyset-only-sweep"),
+            (29, "literal-limit"),
+            (31, "keyset-only-sweep")
+        ])
     );
 }
 
@@ -124,5 +134,4 @@ fn shape_options_are_validated() {
         .unwrap()
     )
     .is_ok());
-    let _ = Path::new("");
 }

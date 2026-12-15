@@ -64,7 +64,7 @@ fn exported_options(
         if let Some(import) = root_spreads::imported_reexport(program, exported) {
             return imported_options_from(&import, path, parent, from_spread);
         }
-        return exported_star_options(program, exported, parent);
+        return exported_star_options(program, exported, path, parent, from_spread);
     };
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();

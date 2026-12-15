@@ -3,6 +3,207 @@ source: crates/no-mistakes/tests/cli_test_plan_vitest_factory.rs
 expression: "serde_json::to_string_pretty(&reports).unwrap()"
 ---
 {
+  "star-getter": {
+    "changed_files": [
+      "backend/good.test.mts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "backend/good.test.mts",
+        "confidence": "high",
+        "reasons": [
+          {
+            "changed_file": "backend/good.test.mts",
+            "path": [
+              "backend/good.test.mts"
+            ],
+            "via": [
+              "self"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "vitest",
+            "config": "vitest.config.mts",
+            "project": "plain",
+            "base_command": [
+              "vitest"
+            ],
+            "runner_args": [
+              "--config",
+              "vitest.config.mts",
+              "--project",
+              "plain",
+              "backend/good.test.mts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "direct",
+        "selected": [
+          "backend/good.test.mts"
+        ],
+        "remaining": 0,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 0,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "test-config-fallback",
+        "message": "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+        "file": "vitest.config.mts",
+        "line": 2
+      }
+    ],
+    "fallback_triggered": true,
+    "fallback_reason": "Vitest projects could not be resolved statically",
+    "execution_targets": [
+      {
+        "runner": "vitest",
+        "config": "vitest.config.mts",
+        "project": "plain",
+        "base_command": [
+          "vitest"
+        ],
+        "runner_args": [
+          "--config",
+          "vitest.config.mts",
+          "--project",
+          "plain"
+        ],
+        "test_files": [
+          "backend/good.test.mts"
+        ]
+      }
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 6,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 6,
+        "runner_tests": 0,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "default",
+          "files": 6
+        }
+      ]
+    }
+  },
+  "star-method": {
+    "changed_files": [
+      "backend/good.test.mts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "backend/good.test.mts",
+        "confidence": "high",
+        "reasons": [
+          {
+            "changed_file": "backend/good.test.mts",
+            "path": [
+              "backend/good.test.mts"
+            ],
+            "via": [
+              "self"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "vitest",
+            "config": "vitest.config.mts",
+            "project": "plain",
+            "base_command": [
+              "vitest"
+            ],
+            "runner_args": [
+              "--config",
+              "vitest.config.mts",
+              "--project",
+              "plain",
+              "backend/good.test.mts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "direct",
+        "selected": [
+          "backend/good.test.mts"
+        ],
+        "remaining": 0,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 0,
+        "limit": null
+      }
+    ],
+    "warnings": [],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "vitest",
+        "config": "vitest.config.mts",
+        "project": "plain",
+        "base_command": [
+          "vitest"
+        ],
+        "runner_args": [
+          "--config",
+          "vitest.config.mts",
+          "--project",
+          "plain"
+        ],
+        "test_files": [
+          "backend/good.test.mts"
+        ]
+      }
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 5,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 5,
+        "runner_tests": 0,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "default",
+          "files": 5
+        }
+      ]
+    }
+  },
   "imported-getter-spread": {
     "changed_files": [
       "backend/good.mock.test.mts"

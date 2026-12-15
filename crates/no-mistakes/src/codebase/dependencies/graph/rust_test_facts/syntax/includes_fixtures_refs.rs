@@ -20,31 +20,58 @@ pub(in super::super) fn record_method_chain(
     parsed: &mut Parsed,
     call: &syn::ExprMethodCall,
 ) -> bool {
-    if let Some(parts) = collect_join_chain(call) {
-        push_manifest_fixture_ref(parsed, &parts);
-        return true;
+    let Some((root, mut args)) = join_chain(call) else {
+        return false;
+    };
+    let manifest = is_manifest_env(root);
+    if !manifest {
+        let Some(base) = expr_lit_str(root) else {
+            return false;
+        };
+        let path = super::portable_fixture_path(&base);
+        let name = path.trim_start_matches("../");
+        if !matches!(name, "fixtures" | "test-cases") && strip_dotdot_fixture(name).is_none() {
+            return false;
+        }
+        args.push(root);
     }
-    false
+    // A prefix of a computed join is not a directory read. Visit dynamic
+    // arguments for their own dependencies without revisiting the receiver.
+    args.reverse();
+    if let Some(parts) = args
+        .iter()
+        .map(|arg| expr_lit_str(arg))
+        .collect::<Option<Vec<_>>>()
+    {
+        if manifest {
+            push_manifest_fixture_ref(parsed, &parts);
+        } else {
+            record_literal(parsed, &super::portable_fixture_path(&parts.join("/")));
+        }
+    } else {
+        for arg in args {
+            if !matches!(arg, Expr::Lit(_)) {
+                syn::visit::Visit::visit_expr(parsed, arg);
+            }
+        }
+    }
+    true
 }
 
-fn collect_join_chain(call: &syn::ExprMethodCall) -> Option<Vec<String>> {
+fn join_chain(call: &syn::ExprMethodCall) -> Option<(&Expr, Vec<&Expr>)> {
     if call.method != "join" || call.args.len() != 1 {
         return None;
     }
-    let mut parts = vec![expr_lit_str(&call.args[0])?];
+    let mut args = vec![&call.args[0]];
     let mut expr: &Expr = &call.receiver;
     loop {
         match expr {
             Expr::MethodCall(inner) if inner.method == "join" && inner.args.len() == 1 => {
-                parts.push(expr_lit_str(&inner.args[0])?);
+                args.push(&inner.args[0]);
                 expr = &inner.receiver;
             }
-            Expr::Call(root_call)
-                if root_call.args.len() == 1 && is_manifest_env(&root_call.args[0]) =>
-            {
-                parts.reverse();
-                return Some(parts);
-            }
+            Expr::Paren(inner) => expr = &inner.expr,
+            Expr::Call(base) if base.args.len() == 1 => return Some((&base.args[0], args)),
             _ => return None,
         }
     }

@@ -126,6 +126,8 @@ fn test_plan_rejects_orphan_hunk_and_header_sections_before_git_block() {
         "truncated-first-header-multi-file.diff",
         "truncated-first-mode-multi-file.diff",
         "format-patch-truncated-after-sep.patch",
+        "format-patch-truncated-deletes-dashes.patch",
+        "combined-merge-before-git.diff",
     ] {
         let patch_path = patches_dir.join(name);
         let output = run(&[
@@ -155,6 +157,7 @@ fn test_plan_accepts_format_patch_and_commit_message_quoted_headers() {
     for name in [
         "format-patch-quoted-headers.patch",
         "format-patch-quoted-headers-no-sep.patch",
+        "format-patch-no-stat-quoted-hunk.patch",
     ] {
         let patch_path = patches_dir.join(name);
         let output = run(&[

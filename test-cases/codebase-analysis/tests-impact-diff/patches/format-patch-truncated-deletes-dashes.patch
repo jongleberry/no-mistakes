@@ -1,0 +1,23 @@
+From 0123456789abcdef0123456789abcdef01234567 Mon Sep 17 00:00:00 2001
+From: Test Author <test@example.com>
+Date: Mon, 14 Dec 2026 00:00:00 +0000
+Subject: [PATCH] truncated first file deletes double-dash line
+
+Body text.
+---
+ b.mts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+index abc1234..def5678 100644
+--- a/b.mts
++++ b/b.mts
+@@ -1,2 +1,2 @@
+---
++export const b = c + 2;
+diff --git a/deleted-route.mts b/deleted-route.mts
+deleted file mode 100644
+index abc1234..0000000
+--- a/deleted-route.mts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const x = 42;

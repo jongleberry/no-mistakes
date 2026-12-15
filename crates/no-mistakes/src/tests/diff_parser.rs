@@ -94,6 +94,8 @@ pub(crate) fn parse_unified_diff_checked(diff_text: &str) -> Result<Vec<DiffFile
             preamble::validate_preamble(&preamble)?;
         } else if !saw_git_header {
             preamble.push(line);
+        } else if preamble::is_combined_diff_header(line) {
+            anyhow::bail!(preamble::MISSING_HEADER);
         }
         parser.push_line(line);
     }

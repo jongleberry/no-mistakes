@@ -1,0 +1,18 @@
+From 0123456789abcdef0123456789abcdef01234567 Mon Sep 17 00:00:00 2001
+From: Test Author <test@example.com>
+Date: Mon, 14 Dec 2026 00:00:00 +0000
+Subject: [PATCH] document hunk header range syntax
+
+A unified diff hunk header looks like:
+@@ -1 +1 @@
+and specifies old and new line ranges.
+
+diff --git a/b.mts b/b.mts
+index abc1234..def5678 100644
+--- a/b.mts
++++ b/b.mts
+@@ -1,2 +1,3 @@
+ import { c } from "./c.mts";
+-export const b = c + 1;
++export const b = c + 2;
++export const b2 = c + 3;

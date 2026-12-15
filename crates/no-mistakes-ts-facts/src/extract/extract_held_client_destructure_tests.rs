@@ -110,3 +110,38 @@ fn literal_array_projection_marks_only_exact_sources_directly() {
         ]
     );
 }
+
+#[test]
+fn destructured_checkout_covers_later_rhs_evaluation() {
+    let source = r#"
+async function declarationQuery(pool) {
+  const [c17, rows17] = [await pool.connect(), await pool.query("DECL")];
+  c17.release();
+  return rows17;
+}
+async function assignmentQuery(pool) {
+  let c18;
+  let rows18;
+  [c18, rows18] = [await pool.connect(), await pool.query("ASSIGN")];
+  c18.release();
+  return rows18;
+}
+async function queryBefore(pool) {
+  const [rows19, c19] = [await pool.query("BEFORE"), await pool.connect()];
+  c19.release();
+  return rows19;
+}
+"#;
+    let facts = extract_held_client(source);
+    let covers = |name, marker| {
+        let offset = source.find(marker).unwrap() as u32;
+        facts.checkouts.iter().any(|checkout| {
+            checkout.client_names.iter().any(|held| held == name)
+                && checkout.hold_start <= offset
+                && checkout.hold_end > offset
+        })
+    };
+    assert!(covers("c17", "DECL"), "{:?}", facts.checkouts);
+    assert!(covers("c18", "ASSIGN"), "{:?}", facts.checkouts);
+    assert!(!covers("c19", "BEFORE"), "{:?}", facts.checkouts);
+}

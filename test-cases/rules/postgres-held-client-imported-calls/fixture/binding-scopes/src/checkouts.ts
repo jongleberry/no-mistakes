@@ -337,3 +337,23 @@ export async function spreadAfterHole(others) {
   await pool.query("select 43");
   client.release();
 }
+
+export async function destructuredCheckoutQuery() {
+  const [client, rows] = [await pool.connect(), await pool.query("select 44")];
+  client.release();
+  return rows;
+}
+
+export async function assignedDestructuredCheckoutQuery() {
+  let client;
+  let rows;
+  [client, rows] = [await pool.connect(), await pool.query("select 45")];
+  client.release();
+  return rows;
+}
+
+export async function queryBeforeDestructuredCheckout() {
+  const [rows, client] = [await pool.query("select 46"), await pool.connect()];
+  client.release();
+  return rows;
+}

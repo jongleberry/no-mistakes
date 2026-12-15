@@ -70,7 +70,7 @@ impl Flow<'_> {
                 names: vec![name.to_owned()],
                 connect_call_start,
                 connect_call_end,
-                start,
+                start: connect_call_end,
                 end: start,
             });
         }

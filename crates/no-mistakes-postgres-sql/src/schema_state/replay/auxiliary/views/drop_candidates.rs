@@ -1,3 +1,4 @@
+mod retry;
 use super::super::super::possible_tables::{bindings, earlier_untracked_binding};
 use super::{
     cascade_relation_dependents, resolve, view_kind, Cat, SchemaProvenance, SchemaRelationKind,
@@ -173,7 +174,9 @@ fn drop_binding(
             .relations
             .get(&key)
             .and_then(|relation| relation.view.as_ref())
-            .is_some_and(|view| view.has_proven_presence());
+            .is_some_and(|view| {
+                view.has_proven_presence() || retry::already_cascaded(state, &key, view)
+            });
     if cascade && !proven_root {
         super::invalidate_possible_removals(
             state,

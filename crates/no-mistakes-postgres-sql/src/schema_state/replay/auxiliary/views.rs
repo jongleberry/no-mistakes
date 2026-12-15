@@ -17,6 +17,7 @@ pub(super) use dependents::{cascade_relation_dependents_in, invalidate_possible_
 pub(in crate::schema_state::replay) use drop_candidates::drop;
 mod definition;
 pub(in crate::schema_state::replay) use definition::rename_output;
+use definition::view_kind;
 mod outputs;
 pub(super) mod regclass;
 mod rename;
@@ -180,6 +181,7 @@ pub(in crate::schema_state::replay) fn create(
                 unresolved_relations,
                 regclass_dependencies: regclass.bound,
                 row_type_dependencies: types.row_types,
+                cascade_step: None,
                 possibly_removed: false,
                 identity_uncertain: false,
                 function_candidates: function_calls.candidates,

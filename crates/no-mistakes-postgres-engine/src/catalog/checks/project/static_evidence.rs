@@ -99,13 +99,14 @@ pub fn scoped_projection(
             else {
                 continue;
             };
-            if cat == Category::Columns
-                && relation
-                    .view
-                    .as_ref()
-                    .is_some_and(|view| skipped.contains(key) || view.has_proven_definition())
-            {
-                continue;
+            if cat == Category::Columns {
+                if let Some(view) = &relation.view {
+                    // The binding survives even when its output cannot be projected.
+                    if !view.has_proven_definition() {
+                        skipped.insert(key.clone());
+                    }
+                    continue;
+                }
             }
             if !replay_step.is_some_and(|step| local_gaps.contains(&(step, cat))) {
                 return Ok(None);

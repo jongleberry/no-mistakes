@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [replay-qualified.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [replay-names.sql]

@@ -35,7 +35,7 @@ pub(in crate::schema_state::replay::auxiliary) fn column_dependents_in(
         }
     }
     if !dropped.is_empty() {
-        super::super::cascade_relation_dependents_in(state, &dropped, at, visited, false);
+        super::super::cascade_relation_dependents_in(state, &dropped, at, visited, true);
     }
     super::super::dependents::invalidate_possible_removals_in(
         state,

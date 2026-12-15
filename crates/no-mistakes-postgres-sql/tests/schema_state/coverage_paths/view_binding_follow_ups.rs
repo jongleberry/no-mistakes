@@ -223,3 +223,22 @@ fn conditional_creation_can_reuse_a_vacated_view_name() {
     let child = state.relation("public", "child").unwrap();
     assert!(!child.view.as_ref().unwrap().has_proven_definition());
 }
+
+#[test]
+fn proven_object_cascades_retire_rename_destinations() {
+    let state = replay_review_fixture("replay-object-roots.sql");
+    for name in ["type_moved", "function_moved", "server_moved"] {
+        let table = state
+            .relation("public", name)
+            .unwrap_or_else(|| panic!("{name}"));
+        assert_eq!(table.kind, SchemaRelationKind::Table, "{name}");
+        assert!(table.coverage.columns.is_proven(), "{name}");
+    }
+}
+
+#[test]
+fn possible_rename_between_cascade_and_retry_prevents_vacancy_proof() {
+    let state = replay_review_fixture("replay-changed-retry.sql");
+    let child = state.relation("public", "child_view").unwrap();
+    assert!(!child.view.as_ref().unwrap().has_proven_presence());
+}

@@ -24,7 +24,13 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
     };
     let kind = view_kind(*materialized);
     let mut candidates = super::super::super::possible_tables::bindings(state, name);
-    let single_binding = candidates.len() == 1;
+    let single_binding = candidates.len() == 1
+        && (name.schema.is_some()
+            || !super::super::super::possible_tables::earlier_untracked_binding(
+                state,
+                &candidates[0].0,
+                &name.name,
+            ));
     candidates.retain(|key| may_be_view(state, key, kind));
     let categories = event.affected_categories();
     if candidates.is_empty() {

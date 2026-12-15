@@ -40,6 +40,25 @@ pub(in crate::schema_state::replay::auxiliary) fn conditional_view(
         }
         return;
     }
+    if let Event::DropView {
+        cascade: true,
+        materialized,
+        ..
+    } = event
+    {
+        if let Some(schema) = &name.schema {
+            let key = (schema.clone(), name.name.clone());
+            if let Some(view) = state
+                .relations
+                .get_mut(&key)
+                .filter(|relation| relation.kind == view_kind(*materialized))
+                .and_then(|relation| relation.view.as_mut())
+                .filter(|view| view.has_proven_presence() && !view.identity_uncertain)
+            {
+                view.cascade_step = at.replay_step;
+            }
+        }
+    }
     invalidate_view_mutation(state, event, true, None, at);
     if let Some(schema) = &name.schema {
         let key = (schema.clone(), name.name.clone());

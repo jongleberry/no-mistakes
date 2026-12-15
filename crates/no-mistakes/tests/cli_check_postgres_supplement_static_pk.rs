@@ -140,12 +140,7 @@ fn postgres_idempotent_guard_keeps_catalog_fallback_for_unscoped_gaps() {
         "uncertain",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    super::check_json_snapshot::assert_saved_fixture_report(
-        "postgres_idempotent_guard_catalog_fallback",
-        &cases,
-        &[],
-        &[],
-    );
+    check_cases("postgres_idempotent_guard_catalog_fallback", &cases);
 }
 
 fn idempotent_guard_fixture() -> PathBuf {
@@ -156,6 +151,11 @@ fn idempotent_guard_fixture() -> PathBuf {
 fn postgres_view_binding_follow_ups_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let cases = [
+        "replay-bare",
+        "replay-qualified",
+        "replay-late",
+        "replay-column",
+        "replay-retry",
         "follow-up-view-cascade",
         "follow-up-view-cascade-candidates",
         "follow-up-view-cascade-root",
@@ -170,13 +170,12 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         "follow-up-view-rename-cascade",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    let result = super::check_json_snapshot::assert_saved_fixture_report(
-        "postgres_view_binding_follow_ups",
-        &cases,
-        &[],
-        &[],
-    );
+    let result = check_cases("postgres_view_binding_follow_ups", &cases);
     for (case, target) in [
+        ("replay-bare", "table:control"),
+        ("replay-late", "table:control"),
+        ("replay-column", "table:moved"),
+        ("replay-retry", "table:child_view"),
         ("follow-up-view-cascade", "table:sample_view"),
         ("follow-up-view-cascade-root", "table:confirmed_moved"),
         ("follow-up-view-chain", "table:earlier"),
@@ -197,6 +196,14 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         assert_eq!(result[case]["exitCode"], 0, "{case}: {result}");
         assert_eq!(result[case]["report"]["rules"], serde_json::json!([]));
     }
+    let qualified = &result["replay-qualified"]["report"]["rules"];
+    assert_eq!(qualified.as_array().unwrap().len(), 2);
+    assert_eq!(qualified[0]["target"], "table:v");
+    assert_eq!(qualified[1]["target"], "table:control");
+    assert!(result["replay-late"]["report"]["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("skipped public.child_view"));
     let warnings = &result["follow-up-view-cascade-table"]["report"]["warnings"];
     assert_eq!(warnings.as_array().unwrap().len(), 1);
 }
@@ -210,12 +217,7 @@ fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {
         "dependent-index-drops-unresolved",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    let report = super::check_json_snapshot::assert_saved_fixture_report(
-        "postgres_dependent_index_drops",
-        &cases,
-        &[],
-        &[],
-    );
+    let report = check_cases("postgres_dependent_index_drops", &cases);
     let scoped = &report["dependent-index-drops"];
     assert_eq!(scoped["exitCode"], 1, "{scoped}");
     assert_eq!(scoped["report"]["rules"][0]["target"], "table:volunteers");
@@ -281,12 +283,7 @@ fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
         "review-omitted-json",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    let result = super::check_json_snapshot::assert_saved_fixture_report(
-        "postgres_idempotent_guard_proof_and_json_omissions",
-        &cases,
-        &[],
-        &[],
-    );
+    let result = check_cases("postgres_idempotent_guard_proof_and_json_omissions", &cases);
     for case in [
         "review-guard-user",
         "review-drop-exception",
@@ -359,12 +356,7 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         "review-conditional-omission",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    let result = super::check_json_snapshot::assert_saved_fixture_report(
-        "postgres_idempotent_guard_final_review",
-        &cases,
-        &[],
-        &[],
-    );
+    let result = check_cases("postgres_idempotent_guard_final_review", &cases);
     assert!(result["review-omitted-bounds"]["report"]["warnings"][0]
         .as_str()
         .unwrap()
@@ -402,12 +394,7 @@ fn postgres_idempotent_guard_final_review_replay_check_json_snapshot() {
         "review-unqualified-view-drop",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    let report = super::check_json_snapshot::assert_saved_fixture_report(
-        "postgres_idempotent_guard_final_review_replay",
-        &cases,
-        &[],
-        &[],
-    );
+    let report = check_cases("postgres_idempotent_guard_final_review_replay", &cases);
     for (case, _, _) in cases {
         let rules = report[case]["report"]["rules"].as_array().unwrap();
         let targets: Vec<_> = rules
@@ -442,12 +429,7 @@ fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
         "final-view-replacement",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    let result = super::check_json_snapshot::assert_saved_fixture_report(
-        "postgres_idempotent_guard_conditional_bindings",
-        &cases,
-        &[],
-        &[],
-    );
+    let result = check_cases("postgres_idempotent_guard_conditional_bindings", &cases);
     for (case, _, _) in cases {
         let target = match case {
             "final-index-fallback" => "table:entries",
@@ -476,12 +458,7 @@ fn postgres_idempotent_guard_binding_regressions_check_json_snapshot() {
         "final-review-view-drop",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    let result = super::check_json_snapshot::assert_saved_fixture_report(
-        "postgres_idempotent_guard_binding_regressions",
-        &cases,
-        &[],
-        &[],
-    );
+    let result = check_cases("postgres_idempotent_guard_binding_regressions", &cases);
     let shared = &result["final-review-shared-line"];
     let separate = &result["final-review-separate-lines"];
     assert_eq!(shared["report"]["rules"], separate["report"]["rules"]);
@@ -496,4 +473,8 @@ fn postgres_idempotent_guard_binding_regressions_check_json_snapshot() {
     let index_drop = &result["final-review-index-plain-column"];
     assert_eq!(index_drop["exitCode"], 1);
     assert_eq!(index_drop["report"]["rules"][0]["target"], "table:readers");
+}
+
+fn check_cases(name: &str, cases: &[(&str, PathBuf, PathBuf)]) -> serde_json::Value {
+    super::check_json_snapshot::assert_saved_fixture_report(name, cases, &[], &[])
 }

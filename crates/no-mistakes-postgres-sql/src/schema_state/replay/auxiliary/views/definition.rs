@@ -1,6 +1,6 @@
 use crate::idents::{ident_key, unwrap_expr};
 use crate::output_label::implicit_output_label;
-use crate::schema_state::{SchemaColumn, SchemaView};
+use crate::schema_state::{SchemaColumn, SchemaRelationKind, SchemaView};
 use crate::{parse_postgres_sql, schema_state::replay::alter::expressions::pg_ident};
 use sqlparser::ast::{
     Expr, GroupByExpr, Ident, OrderBy, OrderByKind, Query, Select, SelectItem, SetExpr, Statement,
@@ -176,5 +176,12 @@ fn relabel(select: &mut Select, aliases: &[Ident]) {
             expr,
             alias: alias.clone(),
         };
+    }
+}
+
+pub(super) fn view_kind(materialized: bool) -> SchemaRelationKind {
+    match materialized {
+        true => SchemaRelationKind::MaterializedView,
+        false => SchemaRelationKind::View,
     }
 }

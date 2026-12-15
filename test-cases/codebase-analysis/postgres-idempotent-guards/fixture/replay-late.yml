@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [follow-up-view-late-source.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [replay-late-queries.sql]
+      viewBounds:
+        public.child_view: bounded

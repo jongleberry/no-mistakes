@@ -1,0 +1,57 @@
+# `test-no-async-to-throw`
+
+## Why
+
+A synchronous throw matcher stops observing the callback when it returns.
+An async function returns a promise even when it throws before its first
+await. A negative assertion can therefore pass while a rejection goes unhandled.
+
+## Disallowed
+
+```ts
+async function redraw() {
+  throw new Error("missing tile");
+}
+expect(() => redraw()).not.toThrow();
+expect(redraw).toThrow();
+```
+
+## Allowed
+
+```ts
+await expect(redraw()).rejects.toThrow();
+expect(() => JSON.parse("{")).toThrow();
+```
+
+This opt-in check recognizes local async functions and explicitly identified
+module exports, including renamed imports and namespace members. It considers
+direct calls and simple callbacks with a single call or return. It skips
+unknown operations and leaves synchronous validation and promise matchers alone.
+
+## Related rules
+
+- [`test-no-unfailable-assertion`](test-no-unfailable-assertion.md)
+
+## Options
+
+Local async functions need no configuration. Each `asyncImports` entry
+selects an exact module `source` and export `name` before aliasing. Use
+`default` for default imports. The list defaults to empty.
+
+```json
+{ "asyncImports": [{ "source": "tile-kit", "name": "render" }] }
+```
+
+## Fix
+
+Await the rejection assertion or use `resolves` to check the expected fulfillment value.
+
+## Suppression
+
+Use `no-mistakes-disable-line` on the call or `no-mistakes-disable-file` at the top.
+For one exception, place a directive above the call.
+
+```ts
+// no-mistakes-disable-next-line test-no-async-to-throw
+expect(async () => {}).not.toThrow();
+```

@@ -1,0 +1,123 @@
+[
+  {
+    "column": 31,
+    "endColumn": 39,
+    "endLine": 4,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/shortcuts.spec.ts",
+    "line": 4,
+    "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+    "messageId": "portable",
+    "ruleId": "no-mistakes/playwright-no-meta-chord",
+    "severity": 2
+  },
+  {
+    "column": 44,
+    "endColumn": 56,
+    "endLine": 5,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/shortcuts.spec.ts",
+    "line": 5,
+    "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+    "messageId": "portable",
+    "ruleId": "no-mistakes/playwright-no-meta-chord",
+    "severity": 2
+  },
+  {
+    "column": 20,
+    "endColumn": 34,
+    "endLine": 7,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/shortcuts.spec.ts",
+    "line": 7,
+    "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+    "messageId": "portable",
+    "ruleId": "no-mistakes/playwright-no-meta-chord",
+    "severity": 2
+  },
+  {
+    "column": 31,
+    "endColumn": 39,
+    "endLine": 8,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/shortcuts.spec.ts",
+    "line": 8,
+    "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+    "messageId": "portable",
+    "ruleId": "no-mistakes/playwright-no-meta-chord",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 36,
+    "endLine": 10,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/rejections.test.ts",
+    "line": 10,
+    "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+    "messageId": "asyncThrow",
+    "ruleId": "no-mistakes/test-no-async-to-throw",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 39,
+    "endLine": 11,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/rejections.test.ts",
+    "line": 11,
+    "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+    "messageId": "asyncThrow",
+    "ruleId": "no-mistakes/test-no-async-to-throw",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 25,
+    "endLine": 12,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/rejections.test.ts",
+    "line": 12,
+    "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+    "messageId": "asyncThrow",
+    "ruleId": "no-mistakes/test-no-async-to-throw",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 51,
+    "endLine": 15,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/rejections.test.ts",
+    "line": 15,
+    "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+    "messageId": "asyncThrow",
+    "ruleId": "no-mistakes/test-no-async-to-throw",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 26,
+    "endLine": 17,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/rejections.test.ts",
+    "line": 17,
+    "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+    "messageId": "asyncThrow",
+    "ruleId": "no-mistakes/test-no-async-to-throw",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 43,
+    "endLine": 38,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/rejections.test.ts",
+    "line": 38,
+    "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+    "messageId": "asyncThrow",
+    "ruleId": "no-mistakes/test-no-async-to-throw",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 48,
+    "endLine": 39,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/rejections.test.ts",
+    "line": 39,
+    "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+    "messageId": "asyncThrow",
+    "ruleId": "no-mistakes/test-no-async-to-throw",
+    "severity": 2
+  }
+]

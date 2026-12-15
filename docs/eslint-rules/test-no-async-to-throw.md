@@ -1,0 +1,33 @@
+# `test-no-async-to-throw`
+
+## Why
+
+A synchronous throw matcher stops observing the callback when it returns.
+An async function returns a promise even when it throws before its first
+await. A negative assertion can therefore pass while a rejection goes unhandled.
+
+## Disallowed
+
+```ts
+async function redraw() {
+  throw new Error("missing tile");
+}
+expect(() => redraw()).not.toThrow();
+expect(redraw).toThrow();
+```
+
+## Allowed
+
+```ts
+await expect(redraw()).rejects.toThrow();
+expect(() => JSON.parse("{")).toThrow();
+```
+
+This opt-in check recognizes local async functions and explicitly identified
+module exports, including renamed imports and namespace members. It considers
+direct calls and simple callbacks with a single call or return. It skips
+unknown operations and leaves synchronous validation and promise matchers alone.
+
+## Related rules
+
+- [`test-no-unfailable-assertion`](test-no-unfailable-assertion.md)

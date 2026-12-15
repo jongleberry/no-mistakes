@@ -1,0 +1,97 @@
+"use strict";
+
+const { rule } = require("../helpers");
+const { ruleSuppression } = require("../rule-suppression");
+const { isFunction, unwrapExpression } = require("./async-ast");
+const { localFunction } = require("./async-consumer-local-proof");
+const { resolveModuleBinding } = require("./module-binding");
+const { EXPECT_MODULES, isExpectCallee, memberName } = require("./test-message-expect");
+
+const modules = new Set([...EXPECT_MODULES, "@playwright/test"]);
+
+function importedOperation(node, context, imports) {
+  if (!imports.length) return false;
+  const binding = resolveModuleBinding(node, context);
+  return (
+    binding?.status === "export" &&
+    imports.some(({ source, name }) => binding.source === source && binding.exported === name)
+  );
+}
+
+function directCall(node) {
+  if (node.type !== "BlockStatement") return node;
+  if (node.body.length !== 1) return null;
+  const [statement] = node.body;
+  if (statement.type === "ReturnStatement") return statement.argument;
+  if (statement.type === "ExpressionStatement") return statement.expression;
+  return null;
+}
+
+function asyncSubject(subject, context, imports) {
+  const fn = isFunction(subject) ? subject : localFunction(subject, context);
+  if (fn?.generator) return false;
+  if (fn?.async) return true;
+  const call = unwrapExpression(fn ? directCall(fn.body) : subject);
+  if (call?.type !== "CallExpression") return !fn && importedOperation(subject, context, imports);
+  const callee = unwrapExpression(call.callee);
+  const target = isFunction(callee) ? callee : localFunction(callee, context);
+  return target ? target.async && !target.generator : importedOperation(callee, context, imports);
+}
+
+module.exports = rule(
+  {
+    type: "problem",
+    docs: {
+      description: "disallow synchronous throw assertions on async operations",
+      recommended: false,
+    },
+    schema: [
+      {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          asyncImports: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["source", "name"],
+              properties: {
+                source: { type: "string", minLength: 1 },
+                name: { type: "string", minLength: 1 },
+              },
+            },
+          },
+        },
+      },
+    ],
+    messages: {
+      asyncThrow:
+        "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+    },
+  },
+  (context) => {
+    const suppressed = ruleSuppression(context, "test-no-async-to-throw");
+    if (suppressed.file) return {};
+    const imports = context.options[0]?.asyncImports ?? [];
+    return {
+      CallExpression(node) {
+        const matcher = unwrapExpression(node.callee);
+        if (memberName(matcher) !== "toThrow" || suppressed(node)) return;
+        let assertion = unwrapExpression(matcher.object);
+        if (memberName(assertion) === "not") assertion = unwrapExpression(assertion.object);
+        if (
+          assertion?.type !== "CallExpression" ||
+          !isExpectCallee(assertion.callee, context, new Set(), modules, {
+            allowPoll: false,
+            allowForwarding: false,
+          })
+        )
+          return;
+        const subject = unwrapExpression(assertion.arguments[0]);
+        if (subject && asyncSubject(subject, context, imports))
+          context.report({ node, messageId: "asyncThrow" });
+      },
+    };
+  },
+);

@@ -137,6 +137,7 @@ groups, limits, diffs, and deleted-file behavior.
   checks.
 - [tests.md](references/tests.md): planners, diffs, environments, fallbacks,
   explain output, and runner commands.
+- [Portable shortcuts and async throw assertions](references/portable-assertions.md) for opt-in ESLint and Oxlint settings.
 - [playwright.md](references/playwright.md): selector, route, and assertion
   coverage commands.
 - [postgres-lock-inventory.md](references/rules/postgres-lock-inventory.md): review

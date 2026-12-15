@@ -180,6 +180,14 @@ files (empty `checkedPathPatterns` checks every file).
 
 `selectorAttributes?: string[]`; default `["data-testid", "data-pw"]`.
 
+### `playwright-no-meta-chord`
+
+Use `registrationPackages` to select the Playwright test providers for portable specs. See [the opt-in rule](eslint-rules/playwright-no-meta-chord.md).
+
+### `test-no-async-to-throw`
+
+Identify async operations by module `source` and export `name` in `asyncImports`. See [the opt-in rule](eslint-rules/test-no-async-to-throw.md).
+
 ### `playwright-no-voided-locator`
 
 Opt-in. Reports Playwright locators discarded by `void` or a bare expression

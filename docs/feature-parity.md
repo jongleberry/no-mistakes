@@ -252,6 +252,10 @@ defaults to `["asChild"]`; literal parent selectors cover the direct child,
 while ambiguous props or children remain checked. See
 [interactive test IDs](eslint-rules/playwright-require-interactive-test-id.md).
 
+ESLint and Oxlint can flag [platform-specific shortcuts](eslint-rules/playwright-no-meta-chord.md)
+in portable Playwright suites and [synchronous throw matchers](eslint-rules/test-no-async-to-throw.md)
+on async operations. Both checks use only the current file.
+
 The opt-in `playwright-no-voided-locator` plugin rule reports locators discarded
 by `void` or a bare expression statement. It follows same-file defaults,
 including an object default, destructured fixture pages, and object arguments.

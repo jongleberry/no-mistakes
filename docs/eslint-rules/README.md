@@ -49,6 +49,7 @@ The [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/do
 | [`playwright-no-hoisted-unique-token`](playwright-no-hoisted-unique-token.md)                           | Reject a unique token hoisted above a re-entrant `beforeAll`. |
 | [`playwright-no-raw-scroll-pagination`](playwright-no-raw-scroll-pagination.md)                         | Reject a raw scroll driving a cursor-paginated wait.          |
 | [`playwright-no-swallowed-visibility`](playwright-no-swallowed-visibility.md)                           | Reject a state check swallowed into a boolean.                |
+| [`playwright-no-meta-chord`](playwright-no-meta-chord.md)                                               | Keep keyboard shortcuts portable across platforms.            |
 | [`playwright-no-voided-locator`](playwright-no-voided-locator.md)                                       | Reject voided or discarded Playwright locators.               |
 | [`playwright-prefer-get-by-test-id`](playwright-prefer-get-by-test-id.md)                               | Prefer `getByTestId` to exact test-id CSS selectors.          |
 | [`playwright-require-exported-component-attribute`](playwright-require-exported-component-attribute.md) | Require configured hooks in exported component JSX.           |
@@ -90,6 +91,7 @@ The [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/do
 | [`test-no-skips`](test-no-skips.md)                                   | Reject skipped, conditional, pending, and focused tests.        |
 | [`test-no-style-class-assertion`](test-no-style-class-assertion.md)   | Reject test assertions on styling class names.                  |
 | [`test-no-typed-enqueue-fake`](test-no-typed-enqueue-fake.md)           | Keep enqueue fake signatures explicit.                         |
+| [`test-no-async-to-throw`](test-no-async-to-throw.md)                   | Catch synchronous throw assertions on async operations.        |
 | [`test-no-unfailable-assertion`](test-no-unfailable-assertion.md)       | Reject assertions that pass for every input.                   |
 | [`test-no-wall-time-assertions`](test-no-wall-time-assertions.md)     | Replace elapsed wall-time assertions with deterministic checks. |
 | [`vitest-mock-test-file-naming`](vitest-mock-test-file-naming.md)     | Name module-mocking tests `*.mock.test.*`.                      |

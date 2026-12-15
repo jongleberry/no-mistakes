@@ -1,0 +1,34 @@
+# `playwright-no-meta-chord`
+
+## Why
+
+A shortcut that uses Command on macOS often uses Control on Linux and Windows.
+A test that sends Meta everywhere can miss the action on CI even when the
+application handles the native shortcut correctly.
+
+## Disallowed
+
+```ts
+import { test } from "@playwright/test";
+
+test("duplicate a tile", async ({ page }) => {
+  await page.keyboard.press("Meta+D");
+  await page.getByLabel("Palette").press("Alt+Meta+D", { delay: 25 });
+});
+```
+
+## Allowed
+
+```ts
+await page.keyboard.press("ControlOrMeta+D");
+await page.getByLabel("Palette").press("Alt+ControlOrMeta+D");
+```
+
+Playwright chooses the platform modifier. The opt-in check covers literal
+chords in keyboard and locator presses and the key argument of page presses.
+It skips standalone keys, computed strings and receivers it cannot trace to
+a Playwright fixture. Platform-specific suites can keep native shortcuts.
+
+## Related rules
+
+- [`playwright-literals`](playwright-literals.md)

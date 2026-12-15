@@ -237,3 +237,7 @@ export const invalidNullableFetchOptions: ServerRequireNullableFetchWrapperOptio
   // @ts-expect-error Unanalyzable policy must be finding or ignore.
   unanalyzable: "warn",
 };
+
+export const keys: plugin.PlaywrightNoMetaChordOptions = { registrationPackages: ["kit"] };
+export const operation: plugin.AsyncOperationImport = { source: "tile-kit", name: "render" };
+export const asyncThrows: plugin.TestNoAsyncToThrowOptions = { asyncImports: [operation] };

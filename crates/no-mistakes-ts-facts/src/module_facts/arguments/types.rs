@@ -162,6 +162,8 @@ pub struct PathProvenance {
     /// Diagnostic text and locations for positional arguments and direct literal properties.
     pub arg_text: FxHashMap<u32, Vec<ArgumentText>>,
     pub literal_path_args: crate::fx::FxHashSet<(u32, usize, Option<String>)>,
+    /// Exact relative first arguments before normalization, for symlink resolution.
+    pub relative_parent_targets: FxHashMap<u32, String>,
     pub arg_unproven: FxHashMap<u32, Vec<(usize, PathOrigin)>>,
     /// Imports and references that can make a callee's callers unknowable.
     pub route_sites: Vec<RouteSite>,

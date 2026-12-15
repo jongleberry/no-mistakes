@@ -134,7 +134,7 @@ impl<'a> Projector<'a, '_> {
         })
     }
 
-    pub(super) fn path_text(
+    pub(in super::super) fn path_text(
         &mut self,
         expression: &Expression<'a>,
         depth: usize,

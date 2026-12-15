@@ -117,6 +117,15 @@ pub(super) fn argument_paths<'a>(
         {
             out.literal_path_args.insert((call.span.start, index, None));
         }
+        // A folded template can contain a linked prefix before a parent step.
+        if index == 0 && origin.anchor == PathAnchor::Relative && origin.raw_parent_steps {
+            if let Some(text) = projector
+                .argument_expression(call, index)
+                .and_then(|expr| projector.path_text(expr, 0))
+            {
+                out.relative_parent_targets.insert(call.span.start, text);
+            }
+        }
         if kept(&origin) {
             paths.push((index, origin));
         } else {

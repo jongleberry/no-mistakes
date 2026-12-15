@@ -55,8 +55,10 @@ impl Links {
                 .chain(paths.arg_unproven.get(&site.offset))
                 .flatten();
             let target = args.clone().find(|(i, _)| *i == 0).map(|(_, path)| path);
-            let value = super::super::call_policy::call_argument_values(ts, site.offset)
-                .and_then(|args| args.values.first());
+            let value = paths
+                .relative_parent_targets
+                .get(&site.offset)
+                .map(String::as_str);
             for (_, destination) in args.filter(|(i, _)| *i == 1) {
                 for (index, dest) in destination.atoms().iter().enumerate() {
                     if !dest.temp_sites.is_empty() {

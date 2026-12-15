@@ -92,6 +92,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(\"d*/*.ts\", { cwd: mixed, caseSensitiveMatch: flag });",
           "target": "live repository scan"
+        },
+        {
+          "file": "scan.test.ts",
+          "import": "globSync",
+          "line": 93,
+          "message": "live repository scan: `globSync` enumerates a glob that can follow a symlink outside the temporary directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"alias/**/*.ts\", { cwd: dir });",
+          "target": "live repository scan"
         }
       ],
       "warnings": []

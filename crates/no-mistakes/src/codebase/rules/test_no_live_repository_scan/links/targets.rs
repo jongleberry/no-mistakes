@@ -1,5 +1,5 @@
 //! Resolve link targets after indexing every write, including later writes.
-use super::{ArgumentValue, FxHashMap, PathOrigin};
+use super::{FxHashMap, PathOrigin};
 use crate::codebase::ts_source::module_facts::arguments::PathAnchor;
 
 type Parts = Vec<String>;
@@ -12,7 +12,7 @@ impl Index {
         destination: &PathOrigin,
         index: usize,
         target: Option<&PathOrigin>,
-        value: Option<&ArgumentValue>,
+        value: Option<&str>,
     ) {
         let dest = &destination.atoms()[index];
         let paths = self.0.entry(dest.segments.clone()).or_default();
@@ -21,15 +21,17 @@ impl Index {
             return;
         };
         let atoms = target.atoms();
-        // Only pair alternatives when both expressions share the same choice.
-        if atoms.len() == destination.atoms().len()
-            && !dest.temp_choice.is_empty()
-            && atoms[index].temp_choice == dest.temp_choice
-        {
-            paths.push(parts(&atoms[index], dest, value));
-        } else {
-            paths.extend(atoms.iter().map(|src| parts(src, dest, value)));
-        }
+        // A shared choice fixes the allocation, not the suffix. Nested loops
+        // can select target and destination names independently.
+        let same_choice = !dest.temp_choice.is_empty()
+            && atoms.iter().all(|src| src.temp_choice == dest.temp_choice)
+            && atoms.iter().any(|src| src.temp_sites == dest.temp_sites);
+        paths.extend(
+            atoms
+                .iter()
+                .filter(|src| !same_choice || src.temp_sites == dest.temp_sites)
+                .map(|src| parts(src, dest, value)),
+        );
     }
 }
 
@@ -86,14 +88,14 @@ fn escapes(indices: &[&Index], path: Option<&[String]>, budget: &mut usize) -> b
     false
 }
 
-fn parts(src: &PathOrigin, dest: &PathOrigin, value: Option<&ArgumentValue>) -> Option<Parts> {
+fn parts(src: &PathOrigin, dest: &PathOrigin, value: Option<&str>) -> Option<Parts> {
     if src.dynamic || src.inexact_components || src.ambiguous_segments {
         return None;
     }
     if src.anchor == PathAnchor::Relative {
         let mut path = dest.segments.clone();
         path.pop()?;
-        if let Some(ArgumentValue::Scalar(serde_json::Value::String(raw))) = value {
+        if let Some(raw) = value {
             path.extend(
                 raw.split('/')
                     .filter(|s| !s.is_empty() && *s != ".")

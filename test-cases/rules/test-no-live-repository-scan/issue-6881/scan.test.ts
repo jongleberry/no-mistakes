@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fg from "fast-glob";
@@ -81,4 +81,17 @@ function twice(run: (dir: string) => void) {
 twice(dir => {
   symlinkSync(join(dir, "data"), join(dir, "internal"));
   fg("internal/**/*.ts", { cwd: dir });
+});
+
+symlinkSync(`../${leaf}`, join(safe, "nested", "folded"));
+fg("nested/folded/**/*.ts", { cwd: safe });
+twice(dir => {
+  symlinkSync(process.cwd(), join(dir, "live"));
+  for (const name of ["alias", "other"]) {
+    for (const target of ["data", "live"]) {
+      symlinkSync(join(dir, target), join(dir, name));
+      globSync("alias/**/*.ts", { cwd: dir });
+      unlinkSync(join(dir, name));
+    }
+  }
 });

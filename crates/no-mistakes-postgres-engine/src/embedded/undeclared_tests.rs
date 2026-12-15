@@ -149,3 +149,19 @@ fn configured_value_imports_and_their_aliases_are_not_undeclared_types() {
 
 mod receiver_aliases;
 mod review;
+
+#[test]
+fn undeclared_executors_only_replaced_by_matching_unknown_spans() {
+    let name = "undeclared-executor-types.ts";
+    let options =
+        EmbeddedSqlOptions::configured("@example/db", &["query".into(), "execute".into()])
+            .with_scoped_executors(&[], &["Executor".into()]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    let calls = &facts.undeclared_executor_types;
+    let (start, end) = calls[0].span;
+    let (other, limit) = calls[1].span;
+    let spans = [(start, end + 1), (start, end), (other, limit + 1)];
+    let remaining: Vec<_> =
+        super::undeclared::uncovered_receivers(calls, spans.into_iter()).collect();
+    assert_eq!(remaining, calls[1..].iter().collect::<Vec<_>>());
+}

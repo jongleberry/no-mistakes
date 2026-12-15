@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::postgres::SqlVerdictStatus;
 use crate::config::v2::schema::{RuleDef, RuleScope};
 
 // Output cases also recorded in cli_postgres_snapshot_undeclared_executors.
@@ -46,22 +47,6 @@ fn missing_types_follow_policy_without_becoming_executed_sql() {
         assert!(verdicts
             .iter()
             .all(|v| v.status == SqlVerdictStatus::Abstain && v.advisory == advisory));
-        let omitted = verdicts
-            .iter()
-            .filter(|v| v.subcheck == "undeclared-executor-type")
-            .collect::<Vec<_>>();
-        assert_eq!(omitted.len(), 8);
-        assert!(omitted
-            .iter()
-            .all(|v| v.residual_reasons[0].contains("PoolClient")
-                && v.residual_reasons[0].contains("executorTypeNames")));
-        let unresolved = verdicts
-            .iter()
-            .filter(|v| v.subcheck != "undeclared-executor-type")
-            .collect::<Vec<_>>();
-        assert_eq!(unresolved.len(), 1);
-        assert!(unresolved[0].residual_reasons[0]
-            .contains("configured executor receiver of type `Executor`"));
         assert!(verdicts
             .iter()
             .all(|v| v.application.as_ref().unwrap().index == 0));

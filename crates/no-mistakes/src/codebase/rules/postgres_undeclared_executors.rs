@@ -1,10 +1,12 @@
 //! Missing executor configuration is an abstention, never proof of execution.
 use super::RuleGlobFilter;
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use crate::codebase::postgres::{EmbeddedSqlOptions, SqlObligationVerdict, SqlVerdictStatus};
+use crate::codebase::postgres::{sql_identifier_syntax::Input, EmbeddedSqlOptions};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_postgres_engine::embedded::undeclared::uncovered_receivers;
+use no_mistakes_postgres_rules::undeclared_executors::evaluate;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -100,73 +102,22 @@ pub(crate) fn check(
                         .iter()
                         .find(|(selected, _)| selected == &profile)
                 })
-                .map_or_else(crate::fx::FxHashMap::default, |(_, calls)| {
-                    coverage::unknown_ends(calls)
-                });
-            for call in &file.undeclared_executor_types {
-                if covered
-                    .get(&call.span.0)
-                    .is_some_and(|end| *end <= call.span.1)
-                {
-                    continue;
-                }
-                let (subcheck, target, message) = if call.configured_type {
-                    let message = if call.known_type {
-                        format!(
-                            "configured executor receiver of type `{}` from `{}` cannot be resolved; use an explicitly typed parameter/helper (supported shape) so its SQL is checked",
-                            call.type_name, call.module,
-                        )
-                    } else {
-                        unknown_receiver_message(&call.receiver_name, true)
-                    };
-                    (
-                        "unresolved-configured-executor-receiver",
-                        "unresolved-configured-executor-receiver",
-                        message,
-                    )
-                } else if !call.known_type {
-                    (
-                        "undeclared-executor-type",
-                        "undeclared-executor-type",
-                        unknown_receiver_message(&call.receiver_name, false),
-                    )
-                } else {
-                    (
-                        "undeclared-executor-type",
-                        "undeclared-executor-type",
-                        format!(
-                            "undeclared executor type `{}` from `{}`; add `{}` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
-                            call.type_name, call.module, call.type_name,
-                        ),
-                    )
-                };
+                .into_iter()
+                .flat_map(|(_, calls)| calls.iter())
+                .filter(|call| matches!(call.input, Input::Unknown))
+                .map(|call| call.span);
+            for call in uncovered_receivers(&file.undeclared_executor_types, covered) {
+                let diagnostic = evaluate(call);
                 if context.wants_sql_verdicts() {
-                    context.record_sql_verdict(SqlObligationVerdict {
-                        profile: profile.clone(),
-                        rule: rule_id.to_string(),
-                        application: None,
-                        subcheck: subcheck.into(),
-                        file: rel.clone(),
-                        span: call.span,
-                        status: SqlVerdictStatus::Abstain,
-                        advisory: policy == Unanalyzable::Advise,
-                        evidence: None,
-                        known_prefix: None,
-                        helper_lines: Vec::new(),
-                        residual_reasons: vec![message.clone()],
-                    });
+                    context.record_sql_verdict(diagnostic.verdict(
+                        rule_id,
+                        &rel,
+                        &profile,
+                        policy == Unanalyzable::Advise,
+                    ));
                 }
                 if policy == Unanalyzable::Report {
-                    findings.push(RuleFinding {
-                        causes: Vec::new(),
-                        uncovered_lines: Vec::new(),
-                        rule: rule_id.into(),
-                        file: rel.clone(),
-                        line: call.line as usize,
-                        message: format!("{rel}:{}: {message}", call.line),
-                        import: Some(call.module.clone()),
-                        target: Some(target.into()),
-                    });
+                    findings.push(diagnostic.finding(rule_id, &rel));
                 }
             }
         }
@@ -175,18 +126,5 @@ pub(crate) fn check(
     Ok(findings)
 }
 
-fn unknown_receiver_message(receiver_name: &str, configured_value_name: bool) -> String {
-    let message = format!(
-        "receiver `{receiver_name}` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked"
-    );
-    if configured_value_name {
-        format!("{message} (listing the value's name `{receiver_name}` alone is not enough)")
-    } else {
-        message
-    }
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-mod coverage;

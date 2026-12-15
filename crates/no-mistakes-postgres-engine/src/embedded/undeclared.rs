@@ -64,3 +64,19 @@ fn summarize_receivers<'a>(
         )
         .collect()
 }
+
+/// A canonical Unknown replaces only its own receiver obligation. Overlapping
+/// nested calls can belong to different executors and must retain both rows.
+pub fn uncovered_receivers(
+    calls: &[UndeclaredExecutorType],
+    unknown_spans: impl Iterator<Item = (u32, u32)>,
+) -> impl Iterator<Item = &UndeclaredExecutorType> {
+    let mut ends = crate::fx::FxHashMap::default();
+    for (start, end) in unknown_spans {
+        let previous = ends.entry(start).or_insert(end);
+        *previous = (*previous).min(end);
+    }
+    calls
+        .iter()
+        .filter(move |call| ends.get(&call.span.0).is_none_or(|end| *end > call.span.1))
+}

@@ -181,7 +181,6 @@
     "no-mistakes::suite_contracts integration_suites::rule_kernel_changes_select_only_focused_rust_commands": 11127,
     "no-mistakes::suite_contracts integration_suites::ts_analysis_changes_select_only_focused_rust_commands": 38474,
     "no-mistakes::suite_contracts integration_suites::ts_facts_changes_select_only_focused_rust_commands": 18512,
-    "no-mistakes::suite_contracts postgres_rules_contract::routing::postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback": 153550,
     "no-mistakes::suite_contracts queue_rules_contract::queue_rules_edits_route_to_crate_and_contract_without_workspace_fallback": 19008
   }
 }

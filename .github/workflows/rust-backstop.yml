@@ -107,6 +107,7 @@ jobs:
           path: target/merge-queue-bundle
           if-no-files-found: error
           compression-level: 0
+          overwrite: true
           retention-days: 1
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}

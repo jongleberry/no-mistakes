@@ -110,6 +110,8 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
       ({ name }) => name === "Build and archive merge-queue Rust tests",
     );
     assert.match(archive.run, /rust-merge-queue-shards\.mts archive target\/merge-queue-bundle/);
+    const upload = producer.steps.find(({ name }) => name === "Upload merge-queue Rust tests");
+    assert.equal(upload.with.overwrite, true);
   }
   const libDownload = libShards.steps.find(
     ({ name }) => name === "Download merge-queue Rust tests",

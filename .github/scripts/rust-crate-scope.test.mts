@@ -940,6 +940,7 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
       );
       assert.equal(build.env.MERGE_QUEUE_FULL_WORKSPACE, "true");
       assert.equal(build.env.CARGO_BUILD_JOBS, "4");
+      assert.equal(step(build, "Upload backstop Rust tests").with.overwrite, true);
       const queue = queueCi.jobs[queueShardsId];
       const full = backstop.jobs[shardsId];
       assert.equal(full.needs, buildId);

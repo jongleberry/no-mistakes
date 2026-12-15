@@ -90,6 +90,19 @@ impl History<'_> {
         change: &PendingChange,
         source: &'a str,
     ) -> Option<std::borrow::Cow<'a, str>> {
+        // A temporary template can disappear between CREATE and COUNT.
+        // Only a proven earlier permanent relation can override that shadow.
+        if let Some(temp) = &change.copy_temporary {
+            return match self
+                .catalog
+                .resolve_before_temp(&temp.earlier_schemas, source)
+            {
+                no_mistakes_postgres_sql::SearchPathResolution::Physical(schema) => {
+                    Some(super::source_name(Some(&schema), source))
+                }
+                _ => None,
+            };
+        }
         if super::relation_suffix_key(source) != source {
             return Some(source.into());
         }

@@ -23,12 +23,7 @@ impl TemporaryRelations {
                 return;
             }
             if table.if_not_exists {
-                let mut name = crate::idents::object_name_identity(&table.name);
-                if crate::idents::relation_suffix_key(&name) == name {
-                    if let Some(schema) = self.state.search_path.as_ref().and_then(|p| p.first()) {
-                        name = format!("{}.{name}", crate::idents::relation_part_key(schema));
-                    }
-                }
+                let name = types::create_name(&table.name, self.state.search_path.as_deref());
                 use crate::statement_facts::SqlRelationPresence as Presence;
                 match self.state.pending_ddl.presence.get(&name) {
                     Some(Presence::Absent | Presence::RenameCandidate) => guarded_create = true,
@@ -70,11 +65,13 @@ impl TemporaryRelations {
                 _ => inherited,
             };
             if let Some(table) = parts.last() {
+                let copy_temporary = types::copy_temporary(self, &action);
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
                     guarded_create_start: guarded_create.then_some(start),
                     action,
+                    copy_temporary,
                     table: table.clone(),
                     schema: schema.clone(),
                     // Table identity changes cannot alter descendants' column types.

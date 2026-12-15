@@ -33,6 +33,7 @@ pub struct PendingChange {
     /// All columns of a guarded CREATE see the same pre-statement inventory.
     pub guarded_create_start: Option<usize>,
     pub action: ColumnAction,
+    pub copy_temporary: Option<Box<SqlPossibleTemporary>>,
     pub table: String,
     pub schema: Option<String>,
     pub path: Option<Vec<String>>,

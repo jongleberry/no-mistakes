@@ -48,3 +48,25 @@ fn single_like(
         .map_or(tokens.len(), |i| index + i);
     crate::parse::table_like_copies(&tokens[start..end]).len() == 1
 }
+
+pub(super) fn create_name(table: &sqlparser::ast::ObjectName, path: Option<&[String]>) -> String {
+    use crate::idents::{object_name_identity, relation_part_key, relation_suffix_key};
+    let name = object_name_identity(table);
+    match path.and_then(|schemas| schemas.first()) {
+        Some(schema) if relation_suffix_key(&name) == name => {
+            format!("{}.{name}", relation_part_key(schema))
+        }
+        _ => name,
+    }
+}
+
+pub(super) fn copy_temporary(
+    relations: &super::TemporaryRelations,
+    action: &super::ColumnAction,
+) -> Option<Box<crate::statement_facts::SqlPossibleTemporary>> {
+    use super::ColumnAction::{Inherited, Like};
+    match action {
+        Like(source) | Inherited(source) => relations.possible_temporary(source).map(Box::new),
+        _ => None,
+    }
+}

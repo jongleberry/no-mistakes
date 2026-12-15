@@ -322,3 +322,32 @@ fn partial_key_condition_validation_handles_uncertain_aliases() {
         check_key_condition_with_uncertainty("#a = :p AND #b > :s", &names, true, "pk", Some("sk"));
     assert!(two_unknown.valid && two_unknown.has_sort_key_condition);
 }
+
+#[test]
+fn optional_query_setters_replace_or_clear_prior_values() {
+    let file = "src/scalar_setters.rs";
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/review-regressions")
+        .join(file);
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, file, &source, &[]);
+    let ops = &facts.unwrap().operations;
+    let [known, dynamic] = ops.as_slice() else {
+        panic!("expected two query operations");
+    };
+    assert_eq!(known.index_name, StaticValue::Known("by-customer".into()));
+    assert_eq!(
+        known.key_condition_expression,
+        StaticValue::Known("customerId = :c".into())
+    );
+    assert_eq!(
+        known.filter_expression,
+        StaticValue::Known("active = :a".into())
+    );
+    assert_eq!(known.consistent_read, StaticValue::Unknown);
+    assert_eq!(known.limit, StaticValue::Known(3));
+    assert_eq!(dynamic.index_name, StaticValue::Unknown);
+    assert!(dynamic.index_name_uncertain);
+    assert!(dynamic.expression_attribute_names.is_empty());
+    assert!(!dynamic.expression_attribute_names_uncertain);
+}

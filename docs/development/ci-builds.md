@@ -1940,7 +1940,13 @@ do not identify the retained handle.
 The Linux API consumer and AST analysis use the same bounded downloader as
 the platform consumers.
 AST analysis requests only the CLI artifact and preserves the producer run ID and
-artifact digest checks without adding dependency installation.
+artifact digest checks without adding dependency installation. The Test CI CLI
+producer optimizes `syn` 3 and `proc-macro2` in the dev profile using
+[`ci-analysis-cli.toml`](../../.github/ci-analysis-cli.toml). Rust syntax
+collection for test correspondence and the live-repository scan uses those
+parsers. The CLI's workspace cache key includes the profile file so warm builds
+can reuse the optimized dependencies. AST analysis and Rust test planning
+consume the same CLI from this producer.
 The API consumer’s explicit CLI/addon names share the existing 110-second deadline across
 metadata, transfer, checksum, and extraction; the workflow step remains bounded
 at three minutes. Missing, expired, ambiguous, or invalid-digest artifacts fail

@@ -377,7 +377,12 @@ test("workspace producers prefer matching manifests before compatible fallbacks"
       .split("\n")
       .map((line) => line.trim());
     assert.equal(fallbacks.length, 2, name);
-    assert.equal(fallbacks[1], fallbacks[0].split("${{ hashFiles('Cargo.toml'")[0]);
+    const manifestPrefix = fallbacks[0].split("${{ hashFiles('Cargo.toml'")[0];
+    const compatiblePrefix =
+      name === "linux-runtime"
+        ? manifestPrefix.replace("${{ env.CLI_PROFILE_PREFIX }}", "")
+        : manifestPrefix;
+    assert.equal(fallbacks[1], compatiblePrefix, name);
     assert.equal(primary, `${fallbacks[0]}${"${{ hashFiles('crates/**/*.rs') }}"}`, name);
     assert.ok(fallbacks[0].includes("hashFiles('Cargo.toml'"), name);
     assert.ok(fallbacks[0].includes("workspace-v2-"));

@@ -1,0 +1,6 @@
+# Rust test correspondence and live-repository scan both parse Rust.
+[profile.dev.package."syn@3"]
+opt-level = 2
+
+[profile.dev.package.proc-macro2]
+opt-level = 2

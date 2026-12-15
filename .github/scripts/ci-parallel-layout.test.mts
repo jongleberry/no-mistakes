@@ -329,7 +329,10 @@ test("Linux CLI and addon producers preserve their commands and publish separate
     cli,
     /if: \$\{\{ \(matrix.role == 'cli'\) && steps.build-artifact-source.outputs.reuse != 'true' \}\}/,
   );
-  assert.match(cli, /run: cargo build --locked -p no-mistakes --bin no-mistakes\s*$/);
+  assert.match(
+    cli,
+    /run: cargo build --locked -p no-mistakes --bin no-mistakes --config \.github\/ci-analysis-cli\.toml\s*$/,
+  );
   assert.match(
     addon,
     /if: \$\{\{ \(matrix.role == 'addon'\) && steps.build-artifact-source.outputs.reuse != 'true' \}\}/,
@@ -371,10 +374,15 @@ test("Linux role caches restore content sidecars after shared dependencies and b
   const key = body.match(/^          key: ([^\n]+)/m)[1];
   const fallback = body.match(/restore-keys: \|\n            ([^\n]+)/)[1];
   assert.equal(key, fallback + "${{ hashFiles('crates/**/*.rs') }}");
+  assert.match(
+    body,
+    /CLI_PROFILE_PREFIX: \$\{\{ matrix.role == 'cli' && format\('\{0\}-', hashFiles\('\.github\/ci-analysis-cli\.toml'\)\) \|\| '' \}\}/,
+  );
   for (const part of [
     "matrix.role",
     "steps.linux-rust-toolchain.outputs.cachekey",
     "env.RUSTFLAGS",
+    "env.CLI_PROFILE_PREFIX",
     "'Cargo.toml'",
     "'Cargo.lock'",
     "'crates/**/Cargo.toml'",

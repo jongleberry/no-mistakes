@@ -202,9 +202,14 @@ test("Linux API shards consume both binaries built in the same run and keep the 
   const build = js["linux-runtime"];
   assert.equal(build.if, undefined);
   assert.deepEqual(build.strategy, ci.jobs["linux-runtime"].strategy);
-  for (const name of ["Build Linux CLI", "Build Linux N-API addon"]) {
-    assert.equal(step(build, name).run, step(ci.jobs["linux-runtime"], name).run);
-  }
+  assert.equal(
+    step(ci.jobs["linux-runtime"], "Build Linux CLI").run,
+    step(build, "Build Linux CLI").run + " --config .github/ci-analysis-cli.toml",
+  );
+  assert.equal(
+    step(build, "Build Linux N-API addon").run,
+    step(ci.jobs["linux-runtime"], "Build Linux N-API addon").run,
+  );
   const upload = step(build, "Upload Linux runtime");
   assert.equal(upload.with.name, "linux-runtime-${{ matrix.role }}");
   assert.equal(upload.with.path, "${{ matrix.binary }}");

@@ -1,4 +1,5 @@
 //! An owned working directory bounds a glob only when the pattern stays relative.
+use super::super::super::super::links::ScanLiteral;
 use super::super::super::parameters::{argument_path, plain_parameter};
 use super::super::super::{path_provenance, Owners};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
@@ -90,7 +91,8 @@ impl Owners<'_> {
                         cwd,
                         site,
                         facts,
-                        Some((&pattern, value)),
+                        Some(ScanLiteral::Cwd(&pattern, value)),
+                        &[],
                     );
                 };
                 pattern.glob_cwd_len = Some(cwd.segments.len());

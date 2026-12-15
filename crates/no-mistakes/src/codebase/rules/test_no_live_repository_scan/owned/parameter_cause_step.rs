@@ -139,11 +139,7 @@ impl Owners<'_> {
                     }
                     argument.segments.truncate(argument.segments.len() - parents);
                 }
-                let mut linked_argument = argument.clone();
-                if glob_site.is_some() {
-                    linked_argument.segments.extend(suffix.iter().cloned());
-                }
-                if linked(Some(&caller.file), &linked_argument) {
+                if linked(Some(&caller.file), &argument, suffix) {
                     return Step::Block(Cause::new(CauseKind::LinkedDirectory, caller.file.clone(), caller.line, ""));
                 }
                 argument.relative |= relative;
@@ -157,7 +153,8 @@ impl Owners<'_> {
                     let block = super::super::argument_step::suffix_block(&argument, true);
                     Step::Block(caller_cause(caller, block, text))
                 } else {
-                    self.argument_step(&argument, caller, facts, fixture_dirs, text, glob_site.map(|site| (site, caller.file.as_path()))).append_suffix(suffix)
+                    self.argument_step(&argument, caller, facts, fixture_dirs, text, glob_site.map(|site| (site, caller.file.as_path())))
+                        .append_suffix_if(suffix, glob_site.is_some() || require_exact)
                 };
                 if (require_exact || loses_pattern) && matches!(step, Step::Follow(..)) && !plain_parameter(&argument) {
                     let block = super::super::argument_step::suffix_block(&argument, loses_pattern);

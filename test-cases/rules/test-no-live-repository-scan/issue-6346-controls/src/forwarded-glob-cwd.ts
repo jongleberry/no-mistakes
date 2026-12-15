@@ -45,6 +45,14 @@ export function scanLinkedGlob(root: string) {
   return scanLinkedWhole(join(root, "scratch", "..", "checkout", "*.json"));
 }
 
+function scanLinkedWildcardWhole(pattern: string) {
+  return globSync(pattern, { followSymlinks: true });
+}
+
+export function scanLinkedWildcardGlob(root: string) {
+  return scanLinkedWildcardWhole(join(root, "scratch", "..", "c*", "*.json"));
+}
+
 function scanBangWhole(pattern: string) {
   return globSync(pattern);
 }
@@ -59,4 +67,32 @@ function scanNegatedWhole(pattern: string) {
 
 export function scanNegatedGlob(root: string) {
   return scanNegatedWhole(join(root, "!data", "*.txt"));
+}
+
+function scanNestedWhole(pattern: string) {
+  return globSync(pattern, { followSymlinks: true });
+}
+
+function forwardNestedWhole(root: string) {
+  return scanNestedWhole(join(root, "i*", "*.json"));
+}
+
+export function scanNestedLinkedGlob(root: string) {
+  return forwardNestedWhole(join(root, "outer"));
+}
+
+function scanJoinedWildcardWhole(root: string) {
+  return globSync(join(root, "c*", "*.json"), { followSymlinks: true });
+}
+
+export function scanNestedJoinedWildcardGlob(root: string) {
+  return scanJoinedWildcardWhole(join(root, "outer"));
+}
+
+function scanJoinedCleanWhole(root: string) {
+  return globSync(join(root, "data", "*.json"), { followSymlinks: true });
+}
+
+export function scanNestedJoinedCleanGlob(root: string) {
+  return scanJoinedCleanWhole(join(root, "outer"));
 }

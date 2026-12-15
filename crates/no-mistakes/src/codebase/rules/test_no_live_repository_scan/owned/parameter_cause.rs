@@ -1,4 +1,5 @@
 //! The parameter-root walk. A failure names the caller or route that stopped it.
+use super::super::links::ScanLiteral;
 use super::cause::{missing_caller, Cause, CauseKind};
 use super::parameters::Parameter;
 use super::Owners;
@@ -29,26 +30,24 @@ impl Owners<'_> {
             .iter()
             .take_while(|part| *part == "..")
             .count();
-        let whole_pattern = !require_exact
-            && origin.glob_cwd_len.is_none()
-            && super::parameters::plain_parameter(origin);
-        let relative_glob = whole_pattern
-            && super::super::enumerators::uses_node_glob_syntax(site)
-            && facts
-                .get_ts_facts(&site.file)
-                .and_then(super::path_provenance)
-                .is_some_and(|paths| super::parameters::argument_omitted(paths, site.offset, 1));
-        let mut pending = vec![(
+        let whole_pattern = parameter_step::whole_pattern(require_exact, origin);
+        let relative_glob = parameter_step::relative_glob(whole_pattern, site, facts);
+        let track_suffix = parameter_step::track_suffix(require_exact, origin, site);
+        let member = origin.param_member.clone();
+        let suffix = Vec::new();
+        let identity = (source.clone(), index, member.clone());
+        let mut pending = vec![Pending {
             source,
             index,
-            origin.param_member.clone(),
-            declared,
-            origin.param_default.clone(),
-            origin.relative,
+            member,
+            line: declared,
+            default: origin.param_default.clone(),
+            relative: origin.relative,
             parents,
-            origin.require_scalar,
-            origin.segments.clone(),
-        )];
+            require_scalar: origin.require_scalar,
+            suffix: suffix.clone(),
+            trail: vec![(identity, suffix)],
+        }];
         // Pair the pattern and cwd only on the first edge. A recursive
         // follow must revisit that parameter with all callers available.
         let mut initial_call = glob.and_then(|g| g.paired);
@@ -58,10 +57,10 @@ impl Owners<'_> {
         let mut blocker = None;
         while let Some(state) = pending.pop() {
             let paired = initial_call.take();
-            if !seen.insert((paired.is_some(), state.clone())) {
+            if !seen.insert((paired.is_some(), state.key())) {
                 continue;
             }
-            let (
+            let Pending {
                 source,
                 index,
                 member,
@@ -71,7 +70,8 @@ impl Owners<'_> {
                 parents,
                 require_scalar,
                 suffix,
-            ) = state;
+                trail,
+            } = state;
             let Some(module) = source.as_file() else {
                 return Err(self.route_cause(&source, facts));
             };
@@ -114,12 +114,15 @@ impl Owners<'_> {
                 let steps = self.caller_steps(
                     caller,
                     Parameter {
-                        linked: &|file, path| {
+                        linked: &|file, path, prefix| {
                             // A whole pattern can name a link without opening it.
-                            let literal = glob.map(|g| (&g.pattern, g.value)).or_else(|| {
-                                (whole_pattern && !path.dynamic)
-                                    .then_some((path, &ArgumentValue::Unknown))
-                            });
+                            let literal = glob
+                                .map(|g| ScanLiteral::Cwd(&g.pattern, g.value))
+                                .or_else(|| {
+                                    (whole_pattern && !path.dynamic).then_some(
+                                        ScanLiteral::Rooted(path, &ArgumentValue::Unknown),
+                                    )
+                                });
                             !relative
                                 && self.links.escapes_pattern(
                                     file.unwrap_or(&site.file),
@@ -127,6 +130,7 @@ impl Owners<'_> {
                                     site,
                                     facts,
                                     literal,
+                                    prefix,
                                 )
                         },
                         index,
@@ -146,32 +150,13 @@ impl Owners<'_> {
                     fixture_dirs,
                 );
                 for step in steps {
-                    match step {
-                        Step::Block(cause) => return Err(cause),
-                        Step::Seed => seeded = true,
-                        Step::Follow(
-                            next,
-                            next_index,
-                            next_member,
-                            cause,
-                            next_line,
-                            next_default,
-                            next_relative,
-                            next_scalar,
-                            next_suffix,
-                        ) => {
+                    match step.into_pending(&trail, track_suffix, &seen) {
+                        FollowStep::Block(cause) | FollowStep::Cycle(cause) => return Err(cause),
+                        FollowStep::Seed => seeded = true,
+                        FollowStep::Repeat => {}
+                        FollowStep::Pending(next, cause) => {
                             forwarded = Some(cause);
-                            pending.push((
-                                next,
-                                next_index,
-                                next_member,
-                                next_line,
-                                next_default,
-                                next_relative,
-                                0,
-                                next_scalar,
-                                next_suffix,
-                            ));
+                            pending.push(next);
                         }
                     }
                 }
@@ -187,7 +172,7 @@ impl Owners<'_> {
 
 #[path = "parameter_step.rs"]
 mod parameter_step;
-pub(super) use parameter_step::Step;
+pub(super) use parameter_step::{FollowStep, Pending, Step};
 
 #[path = "parameter_cause_step.rs"]
 pub(super) mod step;

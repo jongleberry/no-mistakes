@@ -117,7 +117,7 @@ pub(crate) fn check_with_graph(
                         origin.anchor == PathAnchor::SharedTemp && origin.environment().is_some()
                     }))
                     && check_ownership
-                    && !provenance::unsafe_glob_pattern(origin, site, &root))
+                    && provenance::ownership_glob_safe(origin, site, &root, ts))
                 .then_some(origin)
                 .flatten()
                 .map(|origin| {

@@ -1,5 +1,5 @@
 import { test } from "vitest";
-import { mkdtemp, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -8,6 +8,10 @@ import {
   scanBangGlob,
   scanNegatedGlob,
   scanLinkedGlob,
+  scanLinkedWildcardGlob,
+  scanNestedJoinedCleanGlob,
+  scanNestedJoinedWildcardGlob,
+  scanNestedLinkedGlob,
   scanThroughFixture,
   scanThroughJoin,
   scanThroughParameter,
@@ -39,10 +43,21 @@ test("a normalized suffix still checks links it names", async () => {
   const root = await mkdtemp(join(tmpdir(), "scan-"));
   await symlink(process.cwd(), join(root, "checkout"), "dir");
   scanLinkedGlob(root);
+  scanLinkedWildcardGlob(root);
 });
 
 test("interior exclamation marks stay literal in a normalized suffix", async () => {
   const root = await mkdtemp(join(tmpdir(), "scan-"));
   scanBangGlob(root);
   scanNegatedGlob(root);
+});
+
+test("nested forwarded suffixes check links in source order", async () => {
+  const root = await mkdtemp(join(tmpdir(), "scan-"));
+  await mkdir(join(root, "outer"), { recursive: true });
+  await symlink(process.cwd(), join(root, "outer", "inner"), "dir");
+  await symlink(process.cwd(), join(root, "outer", "checkout"), "dir");
+  scanNestedLinkedGlob(root);
+  scanNestedJoinedWildcardGlob(root);
+  scanNestedJoinedCleanGlob(root);
 });

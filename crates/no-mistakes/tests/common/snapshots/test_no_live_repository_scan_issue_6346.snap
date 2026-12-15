@@ -137,7 +137,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/forwarded-glob-cwd.ts",
           "import": "globSync",
           "line": 41,
-          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forwarded-glob-cwd.test.ts:41 supplies a temporary directory whose symlink the glob can follow outside the tree. Fix: disable symlink following or supply a clean directory. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forwarded-glob-cwd.test.ts:45 supplies a temporary directory whose symlink the glob can follow outside the tree. Fix: disable symlink following or supply a clean directory. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return globSync(pattern);",
           "target": "unresolved root"
@@ -145,10 +145,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/forwarded-glob-cwd.ts",
           "import": "globSync",
-          "line": 57,
-          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but src/forwarded-glob-cwd.ts:61 passes `join(root, \"!data\", \"*.txt\")`, a glob whose syntax can escape its base. Fix: remove braces, character classes, `..` and other unsupported glob syntax from the suffix. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "line": 49,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forwarded-glob-cwd.test.ts:46 supplies a temporary directory whose symlink the glob can follow outside the tree. Fix: disable symlink following or supply a clean directory. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { followSymlinks: true });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/forwarded-glob-cwd.ts",
+          "import": "globSync",
+          "line": 65,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but src/forwarded-glob-cwd.ts:69 passes `join(root, \"!data\", \"*.txt\")`, a glob whose syntax can escape its base. Fix: remove braces, character classes, `..` and other unsupported glob syntax from the suffix. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return globSync(pattern);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/forwarded-glob-cwd.ts",
+          "import": "globSync",
+          "line": 73,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forwarded-glob-cwd.test.ts:60 supplies a temporary directory whose symlink the glob can follow outside the tree. Fix: disable symlink following or supply a clean directory. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { followSymlinks: true });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/forwarded-glob-cwd.ts",
+          "import": "globSync",
+          "line": 85,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/forwarded-glob-cwd.test.ts:61 supplies a temporary directory whose symlink the glob can follow outside the tree. Fix: disable symlink following or supply a clean directory. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(join(root, \"c*\", \"*.json\"), { followSymlinks: true });",
           "target": "unresolved root"
         },
         {

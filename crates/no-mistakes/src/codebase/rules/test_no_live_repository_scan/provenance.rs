@@ -77,7 +77,7 @@ pub(super) fn classify_scan(
 #[path = "module_pattern.rs"]
 mod pattern;
 pub(super) use pattern::{
-    module_pattern, scan_directory, unsafe_glob_pattern, GlobWrite, GLOB_FIX,
+    module_pattern, ownership_glob_safe, scan_directory, unsafe_glob_pattern, GlobWrite, GLOB_FIX,
 };
 
 pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Verdict {

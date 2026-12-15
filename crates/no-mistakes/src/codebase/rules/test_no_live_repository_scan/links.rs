@@ -1,13 +1,15 @@
 //! A temporary directory can contain a link back into the live checkout.
+mod pattern;
 mod targets;
 mod traversal;
 use super::{owned::path_provenance, reachable::Scope, site_source_node, DepGraph};
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite, TsFactLookup};
-use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathOrigin};
+use crate::codebase::ts_source::module_facts::arguments::PathOrigin;
 use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
 
 type Destinations = FxHashMap<Vec<u32>, Vec<Vec<String>>>;
+pub(super) use pattern::ScanLiteral;
 
 #[derive(Default)]
 pub(super) struct Links(FxHashMap<PathBuf, Destinations>);
@@ -94,9 +96,10 @@ impl Links {
         root: &PathOrigin,
         site: &ResolvedCallSite,
         facts: &dyn TsFactLookup,
-        literal: Option<(&PathOrigin, &ArgumentValue)>,
+        literal: Option<ScanLiteral<'_>>,
+        prefix: &[String],
     ) -> bool {
-        self.exposure(file, root, site, facts, literal) != Exposure::None
+        self.exposure(file, root, site, facts, literal, prefix) != Exposure::None
     }
 
     fn exposure(
@@ -105,7 +108,8 @@ impl Links {
         root: &PathOrigin,
         site: &ResolvedCallSite,
         facts: &dyn TsFactLookup,
-        literal: Option<(&PathOrigin, &ArgumentValue)>,
+        literal: Option<ScanLiteral<'_>>,
+        prefix: &[String],
     ) -> Exposure {
         let Some(links) = self.0.get(file) else {
             return Exposure::None;
@@ -116,14 +120,16 @@ impl Links {
         let Some(ts) = facts.get_ts_facts(&site.file) else {
             return Exposure::None;
         };
-        let Some(pattern) = literal
-            .map(|(path, _)| path)
-            .or_else(|| super::provenance::scan_origin(ts, site))
-        else {
-            return Exposure::None;
+        let (pattern, original) = match literal {
+            Some(literal) => (literal.pattern(prefix), Some(literal.value())),
+            None => {
+                let Some(scan) = super::provenance::scan_origin(ts, site) else {
+                    return Exposure::None;
+                };
+                (pattern::scan(scan, prefix), None)
+            }
         };
-        let traversal =
-            traversal::Traversal::new(site, ts, pattern, literal.map(|(_, value)| value));
+        let traversal = traversal::Traversal::new(site, ts, &pattern, original);
         let reaches = |modern| {
             root.atoms().iter().any(|atom| {
                 (1..=atom.temp_sites.len()).any(|end| {
@@ -167,7 +173,7 @@ impl Scope {
             );
         }
         let classify = || super::provenance::classify_scan(origin, site, dirs, root);
-        match origin.map(|path| self.links.exposure(&site.file, path, site, facts, None)) {
+        match origin.map(|path| self.links.exposure(&site.file, path, site, facts, None, &[])) {
             Some(Exposure::Live) => (Verdict::Live("a glob that can follow a symlink outside the temporary directory"), false),
             Some(Exposure::Possible) => match classify() {
                 live @ Verdict::Live(_) => (live, false),

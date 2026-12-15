@@ -86,14 +86,11 @@ impl Owners<'_> {
                 self.caller_steps(caller, Parameter { index, linked: parameter.linked, glob: parameter.glob, member: atom.param_member.as_deref(), default: atom.param_default.as_ref(), relative: atom.relative, parents: 0, require_exact: parameter.require_exact, require_scalar: atom.require_scalar, suffix: &nested_suffix }, facts, fixture_dirs)
             } else {
                 let file = default.defining_file.as_deref().or_else(|| caller.target_node.as_ref().and_then(NodeId::as_file));
-                let mut linked_atom = atom.clone();
-                if parameter.glob.is_some() {
-                    linked_atom.segments.extend(parameter.suffix.iter().cloned());
-                }
-                if (parameter.linked)(file, &linked_atom) {
+                if (parameter.linked)(file, &atom, parameter.suffix) {
                     return vec![Step::Block(Cause::new(CauseKind::LinkedDirectory, caller.file.clone(), caller.line, ""))];
                 }
-                vec![self.argument_step(&atom, caller, facts, fixture_dirs, text, parameter.glob.map(|site| (site, file.unwrap_or(&site.file)))).append_suffix(parameter.suffix)]
+                vec![self.argument_step(&atom, caller, facts, fixture_dirs, text, parameter.glob.map(|site| (site, file.unwrap_or(&site.file))))
+                    .append_suffix_if(parameter.suffix, parameter.glob.is_some() || parameter.require_exact)]
             }
         }).collect()
     }

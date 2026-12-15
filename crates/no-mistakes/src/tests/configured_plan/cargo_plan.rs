@@ -48,31 +48,31 @@ pub(super) fn cargo_fallback_selection(
     let facts = graph.rust_test_facts();
     let traced =
         collect_traced_changed_files(root, view, selected_map, traced_changed_files, facts);
-    let mut full_suite_reasons = Vec::new();
+    let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
 
     if !facts.failed_manifests.is_empty() {
-        full_suite_reasons.push("Cargo manifest could not be parsed".to_string());
+        global.push("Cargo manifest could not be parsed".to_string());
     }
 
-    let trigger_ctx = CargoTriggerContext {
+    let ctx = CargoTriggerContext {
         root,
         facts,
         view,
         traced: &traced,
     };
-    for path in changed_files.iter().chain(deleted_files.iter()) {
+    // An opaque include may read any input, even one with another exact reader.
+    let changes = changed_files.iter().chain(deleted_files);
+    let uncertain = facts
+        .unresolved_fixture_readers
+        .iter()
+        .filter(|_| !changed_files.is_empty() || !deleted_files.is_empty());
+    for path in changes.chain(uncertain) {
         let deleted = deleted_files.contains(path);
-        classify_cargo_trigger(
-            &trigger_ctx,
-            path,
-            deleted,
-            &mut full_suite_reasons,
-            &mut pkg_triggers,
-        );
+        classify_cargo_trigger(&ctx, path, deleted, &mut global, &mut pkg_triggers);
     }
 
-    if let Some(reason) = full_suite_reasons.first() {
+    if let Some(reason) = global.first() {
         let all_fallback = tests_or_entries_in_packages(facts, view, &view.configured_packages);
         let candidates = fallback_candidates_for_tests(
             root,

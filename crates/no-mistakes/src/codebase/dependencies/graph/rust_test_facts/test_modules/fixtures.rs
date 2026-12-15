@@ -1,27 +1,8 @@
 use super::super::modules::Modules;
-use super::super::{Edge, EdgeKind, NodeId, PathInterner, RustTestFacts};
+use super::super::{Edge, EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
-
-pub(super) fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {
-    for (&file, (_, parsed)) in &modules.inventory {
-        if parsed.has_macro_def {
-            facts.macro_def_files.insert(file.to_path_buf());
-        }
-        if parsed.has_macro_export {
-            facts.macro_export_files.insert(file.to_path_buf());
-        }
-        if parsed.unjudgeable_include {
-            facts.unjudgeable_include_files.insert(file.to_path_buf());
-        }
-        if parsed.unjudgeable_test_macro {
-            facts
-                .unjudgeable_test_macro_files
-                .insert(file.to_path_buf());
-        }
-    }
-}
 
 pub(super) fn emit_special_rust_edges(
     harness_containers: &PathSet,

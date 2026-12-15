@@ -68,6 +68,7 @@ pub(super) fn classify_cargo_trigger(
             false,
         ))
     } else if facts.macro_def_files.contains(path)
+        || facts.unresolved_fixture_readers.contains(path)
         || facts.unjudgeable_include_files.contains(path)
         || facts.unjudgeable_test_macro_files.contains(path)
         || facts.failed.contains(path)
@@ -75,7 +76,7 @@ pub(super) fn classify_cargo_trigger(
         Some((
             format!("`{rel}` contains unjudgeable Cargo syntax"),
             format!("`{rel}` could not be parsed statically"),
-            true,
+            false,
         ))
     } else if rel
         .split('/')

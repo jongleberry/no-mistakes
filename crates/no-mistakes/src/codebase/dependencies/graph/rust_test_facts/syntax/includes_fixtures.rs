@@ -40,6 +40,8 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
                     "file:"
                 };
                 parsed.fixture_refs.push(format!("{prefix}{path}"));
+            } else {
+                parsed.unresolved_fixture_include = true;
             }
         }
         _ => {}

@@ -18,6 +18,7 @@ pub(super) struct Parsed {
     pub(super) has_test_functions: bool,
     pub(super) has_macro_def: bool,
     pub(super) has_macro_export: bool,
+    pub(super) unresolved_fixture_include: bool,
     pub(super) unjudgeable_include: bool,
     pub(super) unjudgeable_test_macro: bool,
     pub(super) paths: Vec<ScopedPath>,

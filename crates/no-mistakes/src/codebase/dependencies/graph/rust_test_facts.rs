@@ -32,6 +32,7 @@ pub struct RustTestFacts {
     pub workspace_deps: WorkspaceDepGraph,
     pub macro_def_files: PathSet,
     pub macro_export_files: PathSet,
+    pub unresolved_fixture_readers: std::collections::BTreeSet<PathBuf>,
     pub unjudgeable_include_files: PathSet,
     pub unjudgeable_test_macro_files: PathSet,
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,

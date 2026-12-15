@@ -5,7 +5,6 @@ use super::{Edge, PathInterner, RustTestFacts};
 use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-
 mod fixtures;
 mod targets;
 use targets::{inferred_target_name, target_for_node};
@@ -64,7 +63,7 @@ pub(super) fn populate(
     interner: &PathInterner,
 ) {
     facts.workspace_deps = workspace_deps;
-    fixtures::record_file_flags(facts, modules);
+    record_file_flags(facts, modules);
     collect_test_module_targets(facts, packages, modules);
     facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
         &facts.harness_containers,
@@ -174,6 +173,28 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             let mut next_segs = segs.clone();
             next_segs.extend(scope.iter().cloned());
             queue.push_back((child, next_segs, in_test_mod, next_ancestors));
+        }
+    }
+}
+
+fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {
+    for (&file, (_, parsed)) in &modules.inventory {
+        if parsed.has_macro_def {
+            facts.macro_def_files.insert(file.to_path_buf());
+        }
+        if parsed.has_macro_export {
+            facts.macro_export_files.insert(file.to_path_buf());
+        }
+        if parsed.unjudgeable_include {
+            facts.unjudgeable_include_files.insert(file.to_path_buf());
+        }
+        if parsed.unresolved_fixture_include {
+            facts.unresolved_fixture_readers.insert(file.to_path_buf());
+        }
+        if parsed.unjudgeable_test_macro {
+            facts
+                .unjudgeable_test_macro_files
+                .insert(file.to_path_buf());
         }
     }
 }

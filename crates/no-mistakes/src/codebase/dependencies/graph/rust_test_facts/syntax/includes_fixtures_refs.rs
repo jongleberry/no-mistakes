@@ -20,9 +20,10 @@ pub(in super::super) fn record_method_chain(
     parsed: &mut Parsed,
     call: &syn::ExprMethodCall,
 ) -> bool {
-    let Some((root, mut args)) = join_chain(call) else {
+    let Some((base_call, mut args)) = join_chain(call) else {
         return false;
     };
+    let root = &base_call.args[0];
     let manifest = is_manifest_env(root);
     if !manifest {
         let Some(base) = expr_lit_str(root) else {
@@ -37,6 +38,7 @@ pub(in super::super) fn record_method_chain(
     }
     // A prefix of a computed join is not a directory read. Visit dynamic
     // arguments for their own dependencies without revisiting the receiver.
+    syn::visit::Visit::visit_expr(parsed, &base_call.func);
     args.reverse();
     if let Some(parts) = args
         .iter()
@@ -69,7 +71,7 @@ pub(in super::super) fn record_method_chain(
     true
 }
 
-fn join_chain(call: &syn::ExprMethodCall) -> Option<(&Expr, Vec<&Expr>)> {
+fn join_chain(call: &syn::ExprMethodCall) -> Option<(&syn::ExprCall, Vec<&Expr>)> {
     if call.method != "join" || call.args.len() != 1 {
         return None;
     }
@@ -82,7 +84,7 @@ fn join_chain(call: &syn::ExprMethodCall) -> Option<(&Expr, Vec<&Expr>)> {
                 expr = &inner.receiver;
             }
             Expr::Paren(inner) => expr = &inner.expr,
-            Expr::Call(base) if base.args.len() == 1 => return Some((&base.args[0], args)),
+            Expr::Call(base) if base.args.len() == 1 => return Some((base, args)),
             _ => return None,
         }
     }

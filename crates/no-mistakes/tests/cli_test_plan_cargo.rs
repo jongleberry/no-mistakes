@@ -2,7 +2,8 @@
 use crate::common::{run, stdout};
 use serde_json::Value;
 use std::path::PathBuf;
-
+#[path = "cargo_reader_safety.rs"]
+mod reader_safety;
 fn cargo_workspace_fixture() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -169,11 +170,11 @@ fn fallbacks_handle_manifests_lockfile_build_macros_proc_macro_include_and_parse
         ("Cargo.lock", true, true),
         ("crates/core/Cargo.toml", true, true),
         ("crates/app/build.rs", false, true),
-        ("crates/core/src/macros.rs", true, false),
+        ("crates/core/src/macros.rs", true, true),
         ("crates/core/src/exported_macros.rs", true, true),
         ("crates/proc_ext/src/lib.rs", false, true),
-        ("crates/core/src/dyn_include.rs", true, false),
-        ("crates/core/src/broken.rs", true, false),
+        ("crates/core/src/dyn_include.rs", true, true),
+        ("crates/core/src/broken.rs", true, true),
     ] {
         let plan = plan_cargo(&["--changed-file", changed]);
         assert_eq!(plan["fallback_triggered"], true, "for {changed}: {plan:#}");

@@ -29,7 +29,15 @@ function exitBoundary(exit, fn, offset) {
 
 // Only direct returns and simple guards in straight-line blocks can prove
 // whether an immediate function reaches a later write.
-function beforeWrite(context, fn, exits, offset, status) {
+function beforeWrite(context, fn, exits, site, status) {
+  const offset = site.range[0];
+  for (let node = site; node !== fn; node = node.parent) {
+    const branch = node.parent;
+    if (branch.type !== "IfStatement" || node === branch.test) continue;
+    const taken = guard(context, fn, fn.parent.arguments, branch.test);
+    if (taken === undefined) status = "uncertain";
+    else if (taken !== (node === branch.consequent)) return "skipped";
+  }
   for (const exit of exits) {
     if (exit.range[1] > offset) continue;
     const boundary = exitBoundary(exit, fn, offset);

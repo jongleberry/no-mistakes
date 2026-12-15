@@ -17,8 +17,14 @@ function position(context, node, offset, returns) {
   while (immediate(scope.block)) {
     const fn = scope.block;
     const exits = returns?.get(fn);
-    if (exits && status !== "skipped") status = beforeWrite(context, fn, exits, offset, status);
-    offset = fn.parent.range[0];
+    if (
+      returns &&
+      status !== "skipped" &&
+      (exits ||
+        context.sourceCode.getAncestors(node).some((parent) => parent.parent?.finalizer === parent))
+    )
+      status = beforeWrite(context, fn, exits ?? [], node, status);
+    node = fn.parent;
     order.unshift(fn.parent.range[1] - 0.5);
     scope = scope.upper.variableScope;
   }
@@ -90,6 +96,31 @@ function atInvocation(context, event, invocations) {
   return { ...event, order, scope };
 }
 
+// A protected write can be bypassed by a throw. Only trust a first,
+// simple literal reset when deciding that a cleanup fallback runs.
+function protectedFallback(context, assignment, previous) {
+  if (!["??=", "||="].includes(assignment.operator) || !previous) return;
+  for (const block of context.sourceCode.getAncestors(assignment)) {
+    const owner = block.parent;
+    if (owner?.finalizer !== block) continue;
+    const prior = previous.ref.writeExpr;
+    if (prior.range[0] < owner.range[0] || prior.range[0] >= block.range[0]) continue;
+    const write = prior.parent;
+    if (
+      owner.handler ||
+      block.body[0]?.expression !== assignment ||
+      write.operator !== "=" ||
+      write.left.type !== "Identifier" ||
+      owner.block.body[0]?.expression !== write ||
+      prior.type !== "Literal"
+    )
+      return "uncertain";
+    return (assignment.operator === "??=" ? prior.value == null : !prior.value)
+      ? "active"
+      : "inactive";
+  }
+}
+
 function skippedFallback(entries, index, context, variable) {
   const { ref, scope } = entries[index];
   const assignment = ref.writeExpr.parent;
@@ -152,6 +183,11 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
     const future = compare(order, read.order) > 0;
     if (future && !live && scope === read.scope) continue;
     if (entries[index].status === "uncertain") return;
+    const cleanup = protectedFallback(context, ref.writeExpr.parent, entries[index + 1]);
+    if (cleanup) {
+      if (cleanup === "active") yield ref;
+      return;
+    }
     if (skippedFallback(entries, index, context, variable)) continue;
     yield ref;
     if (future && !live) continue;

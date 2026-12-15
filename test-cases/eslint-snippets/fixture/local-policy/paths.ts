@@ -165,3 +165,27 @@ untouchedCleanup();
 let replacedInCleanup = spin;
 (() => { try { return; } finally { replacedInCleanup = local; } })();
 replacedInCleanup();
+
+let branchCleanup = local;
+((replace) => {
+  try { return; } finally { if (replace) branchCleanup = spin; else return; }
+})(false);
+branchCleanup();
+
+let activeCleanup = local;
+((replace) => {
+  try { return; } finally { if (replace) activeCleanup = spin; else return; }
+})(true);
+activeCleanup();
+
+let localCleanup = null;
+(() => { try { localCleanup = () => {}; return; } finally { localCleanup ??= spin; } })();
+localCleanup();
+
+let nullCleanup = local;
+(() => { try { nullCleanup = null; return; } finally { nullCleanup ??= spin; } })();
+nullCleanup();
+
+let maybeCleanup = local;
+(() => { try { if (flag) maybeCleanup = null; return; } finally { maybeCleanup ??= spin; } })();
+maybeCleanup();

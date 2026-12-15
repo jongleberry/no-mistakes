@@ -1,6 +1,6 @@
 use super::super::{
-    ast_nav::top_level_object_bindings, load_partial_with_sources, load_selected, GraphProjects,
-    UnresolvedProjects,
+    ast_nav::top_level_object_bindings, load::load, load_partial_with_sources, load_selected,
+    GraphProjects, UnresolvedProjects,
 };
 use super::{filter_writes_in_file, ImportContext, Mutation};
 use crate::codebase::ts_resolver::TsConfig;
@@ -95,6 +95,74 @@ fn callback_arguments_member_escape_pkg_main_await_values_and_deep_box_remain_un
         "await-passthrough-mutation.config.mts",
         "object-values-mutation.config.mts",
         "deep-box-mutation.config.mts",
+    ] {
+        let path = root.join(file);
+        let (_, failures) = load_partial_with_sources(&root, &path, &sources).unwrap();
+        assert_eq!(failures.len(), 1, "{file}");
+        assert!(
+            failures[0].1.is::<UnresolvedProjects>(),
+            "{file}: {}",
+            failures[0].1
+        );
+    }
+}
+
+#[test]
+fn readonly_imported_and_local_validators_preserve_exported_projects() {
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-readonly-validators",
+    ]);
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    for file in [
+        "reexport.config.mts",
+        "namespace.config.mts",
+        "default-and-arrow.config.mts",
+        "cjs-require.config.cjs",
+        "local-destructured.config.mts",
+        "local-copy-return.config.mts",
+        "recursive-readonly.config.mts",
+    ] {
+        let path = root.join(file);
+        let (parsed, failures) = load_partial_with_sources(&root, &path, &sources).unwrap();
+        assert!(failures.is_empty(), "{file}: {failures:?}");
+        assert_eq!(parsed.projects.len(), 1, "{file}");
+        assert_eq!(parsed.projects[0].test_dir, "./tests", "{file}");
+        let standalone = load(&root, &path).unwrap_or_else(|e| panic!("{file}: {e}"));
+        assert_eq!(standalone.projects[0].test_dir, "./tests", "{file}");
+    }
+}
+
+#[test]
+fn mutating_escaping_and_cyclic_validators_remain_unresolved() {
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-readonly-validators",
+    ]);
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    for file in [
+        "local-arguments.config.mts",
+        "loop-mutation.config.mts",
+        "leak-mutation.config.mts",
+        "arguments-mutation.config.mts",
+        "passthrough-mutation.config.mts",
+        "nested-mutation.config.mts",
+        "cycle.config.mts",
+        "reassigned-let.config.mts",
+        "reassigned-fn.config.mts",
+        "multi-arg-return.config.mts",
+        "local-copy-nested-mutation.config.mts",
+        "fallback-loop-mutation.config.mts",
+        "object-escape-mutation.config.mts",
+        "boxed-escape-mutation.config.mts",
+        "array-escape-mutation.config.mts",
+        "box-write-mutation.config.mts",
+        "recursive-return.config.mts",
+        "mutual-recursive-return.config.mts",
+        "default-param-omitted.config.mts",
+        "default-param-undefined.config.mts",
     ] {
         let path = root.join(file);
         let (_, failures) = load_partial_with_sources(&root, &path, &sources).unwrap();

@@ -11,6 +11,7 @@ mod imported;
 mod imported_exports;
 mod imported_resolve;
 mod known;
+mod primitive;
 mod returns;
 mod roots;
 mod targets;

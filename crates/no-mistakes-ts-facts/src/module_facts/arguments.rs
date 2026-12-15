@@ -31,7 +31,7 @@ mod value;
 pub use types::{
     line_in, ArgumentText, ArgumentValue, ArgumentValues, ArrayGuard, EnvWrite, MemberEffect,
     PathAnchor, PathDefault, PathOrigin, PathProvenance, PathValueKind, RouteKind, RouteSite,
-    WriteScope,
+    SuffixChoice, WriteScope,
 };
 pub(super) fn collect(
     semantic: &Semantic<'_>,

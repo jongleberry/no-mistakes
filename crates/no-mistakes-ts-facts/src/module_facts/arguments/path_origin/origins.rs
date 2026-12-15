@@ -13,7 +13,7 @@ impl PathOrigin {
             anchor: PathAnchor::Unknown,
             temp_sites: Vec::new(),
             temp_choice: Vec::new(),
-            suffix_choice: Vec::new(),
+            suffix_choice: super::super::SuffixChoice::default(),
             segments: Vec::new(),
             dynamic: true,
             known_join_suffix: 0,

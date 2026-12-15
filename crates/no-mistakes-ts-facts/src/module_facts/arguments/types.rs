@@ -1,6 +1,7 @@
 mod array_guard;
 mod path_default;
-pub use self::{array_guard::ArrayGuard, path_default::PathDefault};
+mod suffix_choice;
+pub use self::{array_guard::ArrayGuard, path_default::PathDefault, suffix_choice::SuffixChoice};
 pub use super::path_value::{MemberEffect, PathValueKind};
 use super::ConditionalPlace;
 use crate::fx::FxHashMap;
@@ -45,8 +46,8 @@ pub struct PathOrigin {
     pub temp_sites: Vec<u32>,
     /// Immutable initializer that selected one of several temporary roots.
     pub temp_choice: Vec<u32>,
-    /// Alternative ordinal, immutable initializer, then enclosing factory calls.
-    pub suffix_choice: Vec<u32>,
+    /// Bitset of alternative ordinals, immutable initializer, then enclosing factory calls.
+    pub suffix_choice: SuffixChoice,
     pub anchor: PathAnchor,
     /// Literal segments in source order, anchor excluded.
     pub segments: Vec<String>,

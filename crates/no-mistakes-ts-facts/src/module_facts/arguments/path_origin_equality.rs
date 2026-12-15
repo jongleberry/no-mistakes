@@ -1,4 +1,4 @@
-use super::{PathAnchor, PathDefault, PathOrigin, PathValueKind};
+use super::{PathAnchor, PathDefault, PathOrigin, PathValueKind, SuffixChoice};
 use std::hash::{Hash, Hasher};
 
 #[derive(PartialEq, Eq, Hash)]
@@ -8,7 +8,7 @@ struct Proof<'a> {
     relative: &'a bool,
     nullish: &'a bool,
     temp_identity: (&'a [u32], &'a [u32]),
-    suffix_choice: &'a [u32],
+    suffix_choice: Option<&'a SuffixChoice>,
     anchor: &'a PathAnchor,
     segments: &'a Vec<String>,
     dynamic: &'a bool,
@@ -40,8 +40,8 @@ impl PathOrigin {
     pub(super) fn same_path(&self, other: &Self) -> bool {
         let mut left = self.proof();
         let mut right = other.proof();
-        left.suffix_choice = &[];
-        right.suffix_choice = &[];
+        left.suffix_choice = None;
+        right.suffix_choice = None;
         left == right
     }
 
@@ -86,7 +86,7 @@ impl PathOrigin {
             relative,
             nullish,
             temp_identity: (temp_sites, temp_choice),
-            suffix_choice,
+            suffix_choice: Some(suffix_choice),
             anchor,
             segments,
             dynamic,

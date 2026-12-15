@@ -122,7 +122,7 @@ fn captured_unknown(origin: &PathOrigin) -> PathOrigin {
     unknown
 }
 
-fn bind_temp_choices(origin: &mut PathOrigin, initializer: u32) {
+pub(super) fn bind_temp_choices(origin: &mut PathOrigin, initializer: u32) {
     let Some(first) = origin.alternatives.first() else {
         return;
     };
@@ -139,11 +139,27 @@ fn bind_temp_choices(origin: &mut PathOrigin, initializer: u32) {
             .alternatives
             .iter()
             .any(|atom| atom.temp_choice != first.temp_choice);
+    let keep_suffix = !new_choice
+        && !first.suffix_choice.is_empty()
+        && distinct_suffix_choices(&origin.alternatives, &first.suffix_choice.binding);
     for (index, atom) in origin.alternatives.iter_mut().enumerate() {
         if new_choice {
             atom.temp_choice = vec![initializer];
         }
-        // Reads of this const also select the same suffix within an allocation.
-        atom.suffix_choice = vec![index as u32, initializer];
+        // Reads of this binding also select the same suffix within an allocation.
+        if !keep_suffix {
+            atom.suffix_choice = super::super::SuffixChoice::single(index, initializer);
+        }
     }
+}
+
+fn distinct_suffix_choices(alternatives: &[PathOrigin], binding: &[u32]) -> bool {
+    let mut seen = 0u32;
+    for atom in alternatives {
+        if atom.suffix_choice.binding != binding || seen & atom.suffix_choice.ordinals != 0 {
+            return false;
+        }
+        seen |= atom.suffix_choice.ordinals;
+    }
+    true
 }

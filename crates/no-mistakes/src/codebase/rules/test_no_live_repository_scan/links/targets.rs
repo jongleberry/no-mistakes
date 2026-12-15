@@ -32,15 +32,15 @@ impl Index {
             && !dest.suffix_choice.is_empty()
             && atoms
                 .iter()
-                .all(|src| src.suffix_choice.get(1..) == dest.suffix_choice.get(1..))
+                .all(|src| src.suffix_choice.same_binding(&dest.suffix_choice))
             && atoms.iter().any(|src| {
-                src.temp_sites == dest.temp_sites && src.suffix_choice == dest.suffix_choice
+                src.temp_sites == dest.temp_sites && src.suffix_choice.overlaps(&dest.suffix_choice)
             });
         paths.extend(
             atoms
                 .iter()
                 .filter(|src| !same_choice || src.temp_sites == dest.temp_sites)
-                .filter(|src| !paired || src.suffix_choice == dest.suffix_choice)
+                .filter(|src| !paired || src.suffix_choice.overlaps(&dest.suffix_choice))
                 .map(|src| parts(src, dest, value)),
         );
     }

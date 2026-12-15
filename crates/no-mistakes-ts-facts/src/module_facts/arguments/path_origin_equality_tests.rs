@@ -78,3 +78,57 @@ fn duplicate_proofs_discard_conflicting_capture_metadata() {
     assert!(merged.captured_getter.is_none());
     assert!(merged.alternatives.is_empty());
 }
+
+#[test]
+fn suffix_choice_merges_same_binding_ordinals_and_clears_incompatible() {
+    let mut left_a = SuffixChoice::single(0, 10);
+    let left_b = SuffixChoice::single(1, 10);
+    assert!(left_a.same_binding(&left_b));
+    assert!(!left_a.overlaps(&left_b));
+    left_a.merge(&left_b);
+    assert_eq!(left_a.binding, vec![10]);
+    assert_eq!(left_a.ordinals, 0b11);
+    assert!(left_a.overlaps(&SuffixChoice::single(0, 10)));
+    assert!(left_a.overlaps(&left_b));
+
+    let mut reversed = left_b.clone();
+    reversed.merge(&SuffixChoice::single(0, 10));
+    assert_eq!(reversed, left_a);
+
+    let mut incompatible = left_a.clone();
+    incompatible.merge(&SuffixChoice::single(0, 20));
+    assert!(incompatible.is_empty());
+    assert!(!incompatible.same_binding(&left_a));
+    assert!(!incompatible.overlaps(&left_a));
+
+    let mut empty_then_set = SuffixChoice::default();
+    empty_then_set.merge(&left_b);
+    assert!(empty_then_set.is_empty());
+
+    let mut set_then_empty = left_a.clone();
+    set_then_empty.merge(&SuffixChoice::default());
+    assert!(set_then_empty.is_empty());
+    assert!(SuffixChoice::single(32, 10).is_empty());
+}
+
+#[test]
+fn alternatives_merge_suffix_choice_sets_without_extra_slots() {
+    let mut first = PathOrigin::literal("left/data");
+    first.suffix_choice = SuffixChoice::single(0, 10);
+    let mut second = PathOrigin::literal("left/data");
+    second.suffix_choice = SuffixChoice::single(1, 10);
+    let mut third = PathOrigin::literal("right/data");
+    third.suffix_choice = SuffixChoice::single(2, 10);
+
+    let merged = PathOrigin::alternatives(vec![first.clone(), second, third]);
+    assert_eq!(merged.atoms().len(), 2);
+    assert_eq!(merged.atoms()[0].suffix_choice.binding, vec![10]);
+    assert_eq!(merged.atoms()[0].suffix_choice.ordinals, 0b11);
+    assert_eq!(merged.atoms()[1].suffix_choice.ordinals, 0b100);
+
+    let mut other_binding = PathOrigin::literal("left/data");
+    other_binding.suffix_choice = SuffixChoice::single(0, 20);
+    let cleared = PathOrigin::alternatives(vec![first, other_binding]);
+    assert!(cleared.alternatives.is_empty());
+    assert!(cleared.suffix_choice.is_empty());
+}

@@ -117,7 +117,7 @@ impl PathOrigin {
         for sites in [
             &mut self.temp_sites,
             &mut self.temp_choice,
-            &mut self.suffix_choice,
+            &mut self.suffix_choice.binding,
         ] {
             if sites
                 .last()
@@ -128,6 +128,16 @@ impl PathOrigin {
         }
         for alternative in &mut self.alternatives {
             alternative.remap_factory(span, invocation);
+        }
+    }
+}
+
+pub(super) fn forget_suffix_choices(origins: &mut [PathOrigin]) {
+    // A mutable read can observe a value from a previous iteration.
+    for origin in origins {
+        origin.suffix_choice.clear();
+        for atom in &mut origin.alternatives {
+            atom.suffix_choice.clear();
         }
     }
 }

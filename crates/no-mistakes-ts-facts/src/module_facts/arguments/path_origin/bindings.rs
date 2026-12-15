@@ -45,9 +45,8 @@ impl<'a> Projector<'a, '_> {
         if self.exported.contains(&symbol.index()) {
             return None;
         }
-        let AstKind::VariableDeclarator(declaration) = semantic
-            .nodes()
-            .kind(semantic.scoping().symbol_declaration(symbol))
+        let declaration_node = semantic.scoping().symbol_declaration(symbol);
+        let AstKind::VariableDeclarator(declaration) = semantic.nodes().kind(declaration_node)
         else {
             return None;
         };
@@ -82,7 +81,20 @@ impl<'a> Projector<'a, '_> {
             }
             origins.push(origin);
         }
-        forget_suffix_choices(&mut origins);
+        let stable_init = declaration.init.as_ref().filter(|_| {
+            id.span.start >= declaration.span.end
+                && matches!(
+                    semantic.nodes().parent_kind(declaration_node),
+                    AstKind::VariableDeclaration(variable)
+                        if variable.kind == VariableDeclarationKind::Let
+                )
+        });
+        match (stable_init, writes) {
+            (Some(init), 1) => {
+                super::identifier::bind_temp_choices(&mut origins[0], init.span().start);
+            }
+            _ => owned_helpers::forget_suffix_choices(&mut origins),
+        }
         (writes > 0).then(|| PathOrigin::alternatives(origins))
     }
 
@@ -173,14 +185,4 @@ fn owned(origin: &PathOrigin) -> bool {
             && atom.root_tails.is_empty()
             && !atom.segments.iter().any(|part| part == "..")
     })
-}
-
-fn forget_suffix_choices(origins: &mut [PathOrigin]) {
-    // A mutable read can observe a value from a previous iteration.
-    for origin in origins {
-        origin.suffix_choice.clear();
-        for atom in &mut origin.alternatives {
-            atom.suffix_choice.clear();
-        }
-    }
 }

@@ -19,9 +19,7 @@ impl PathOrigin {
                     .iter_mut()
                     .find(|existing| existing.same_path(atom))
                 {
-                    if existing.suffix_choice != atom.suffix_choice {
-                        existing.suffix_choice.clear();
-                    }
+                    existing.suffix_choice.merge(&atom.suffix_choice);
                     if existing.env_diagnostic != atom.env_diagnostic
                         || existing.captured_getter != atom.captured_getter
                     {

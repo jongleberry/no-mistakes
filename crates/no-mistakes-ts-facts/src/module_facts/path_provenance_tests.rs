@@ -33,8 +33,22 @@ fn imported_call_under_dynamic_scope(name: &str, needle: &str) -> (bool, Option<
 }
 
 fn read(name: &str) -> Read {
-    let path =
-        crate::test_support::rule_fixture_root("test-no-live-repository-scan/facts").join(name);
+    read_path(
+        crate::test_support::rule_fixture_root("test-no-live-repository-scan/facts").join(name),
+    )
+}
+
+fn read_rule_case(case: &str, name: &str) -> Read {
+    read_path(
+        crate::test_support::rule_fixture_root("test-no-live-repository-scan")
+            .parent()
+            .unwrap()
+            .join(case)
+            .join(name),
+    )
+}
+
+fn read_path(path: std::path::PathBuf) -> Read {
     let source = std::fs::read_to_string(&path).unwrap();
     let allocator = Allocator::default();
     let source_type = SourceType::from_path(&path).unwrap();

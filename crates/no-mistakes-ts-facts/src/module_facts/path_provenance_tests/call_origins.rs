@@ -109,3 +109,56 @@ fn only_owned_or_module_rooted_arguments_of_imported_calls_are_kept() {
         ]
     );
 }
+
+#[test]
+fn issue_7137_suffix_choices_merge_and_preserve_stable_lets_only() {
+    let read = read_rule_case("issue-7137", "scan.test.ts");
+    let provenance = read.provenance();
+    let arg = |needle: &str, index: usize| -> PathOrigin {
+        let offset = read
+            .source
+            .find(needle)
+            .unwrap_or_else(|| panic!("missing {needle}")) as u32;
+        provenance.arg_paths[&offset]
+            .iter()
+            .find(|(i, _)| *i == index)
+            .unwrap()
+            .1
+            .clone()
+    };
+
+    let merged_target = arg("symlinkSync(join(dirname(sub), \"data\")", 0);
+    let merged_dest = arg("symlinkSync(join(dirname(sub), \"data\")", 1);
+    assert_eq!(merged_target.atoms().len(), 2);
+    assert_eq!(merged_target.atoms()[0].suffix_choice.ordinals, 0b011);
+    assert_eq!(merged_target.atoms()[1].suffix_choice.ordinals, 0b100);
+    assert_eq!(merged_dest.atoms().len(), 3);
+    assert!(merged_target.atoms()[0]
+        .suffix_choice
+        .same_binding(&merged_dest.atoms()[0].suffix_choice));
+
+    let stable_target = arg("symlinkSync(join(sub, \"data\"), join(sub, \"alias\"))", 0);
+    assert_eq!(stable_target.atoms().len(), 2);
+    assert_eq!(stable_target.atoms()[0].suffix_choice.ordinals, 0b01);
+    assert_eq!(stable_target.atoms()[1].suffix_choice.ordinals, 0b10);
+
+    for conservative in [
+        "symlinkSync(join(previous, \"data\")",
+        "symlinkSync(join(carried, \"data\")",
+        "symlinkSync(join(deferred, \"data\")",
+    ] {
+        let origin = arg(conservative, 0);
+        assert!(
+            origin.atoms().iter().all(|a| a.suffix_choice.is_empty()),
+            "{conservative}"
+        );
+    }
+
+    let nested_target = arg("symlinkSync(join(inner, \"data\")", 0);
+    assert_eq!(nested_target.atoms().len(), 4);
+    assert!(nested_target
+        .atoms()
+        .iter()
+        .enumerate()
+        .all(|(i, atom)| atom.suffix_choice.ordinals == (1 << i)));
+}

@@ -153,6 +153,3 @@ fn scan_files(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod literal_recall_tests;

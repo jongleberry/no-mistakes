@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 // Output cases moved to cli_rra_snapshot_no_raw_ephemeral_port.
 
-pub(super) fn fixture(name: &str) -> PathBuf {
+fn fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/no-raw-ephemeral-port/fixture")
@@ -27,7 +27,7 @@ fn config(yaml: &str) -> NoMistakesConfig {
     }
 }
 
-pub(super) fn run_deferred(root: &Path, yaml: &str, defer_suppression: bool) -> Vec<RuleFinding> {
+fn run_deferred(root: &Path, yaml: &str, defer_suppression: bool) -> Vec<RuleFinding> {
     let files = crate::codebase::ts_source::discover_files(root, &[]);
     let sources = super::super::source_store_for_files(&files);
     check_with_files_sources_and_deferred_suppression(
@@ -391,4 +391,27 @@ fn allow_audit_is_silent_for_parse_failures() {
 
 fn ast_lines(path: &Path, source: &str) -> Vec<usize> {
     ast::scan_lines_checked(path, source).0
+}
+
+fn locations(findings: Vec<RuleFinding>) -> Vec<(String, usize)> {
+    findings.into_iter().map(|f| (f.file, f.line)).collect()
+}
+
+#[test]
+fn literal_recall_deferred_suppression_retains_locations() {
+    // Deferred callers apply the same suppression after aggregating rule reports.
+    let findings = locations(run_deferred(&fixture("literal-recall"), "{}", true));
+    let mut expected = vec![
+        ("disabled.py".to_string(), 2),
+        ("disabled.py".to_string(), 3),
+        ("disabled.ts".to_string(), 2),
+        ("disabled.ts".to_string(), 3),
+    ];
+    expected.extend([2, 3, 4, 5, 6, 7, 16, 18].map(|line| ("server.py".to_string(), line)));
+    expected.extend(
+        (2..=11)
+            .chain([20, 22])
+            .map(|line| ("server.ts".to_string(), line)),
+    );
+    assert_eq!(findings, expected);
 }

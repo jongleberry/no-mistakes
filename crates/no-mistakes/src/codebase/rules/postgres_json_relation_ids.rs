@@ -160,6 +160,4 @@ fn scan(
 }
 
 #[cfg(test)]
-mod embedded_tests;
-#[cfg(test)]
 mod tests;

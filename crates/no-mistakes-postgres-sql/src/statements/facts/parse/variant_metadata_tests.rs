@@ -1,8 +1,7 @@
-use crate::codebase::postgres::statements::{
+use super::{
     extract_sql_statement_facts_with_recovered_placeholders, extract_sql_variant_statement_facts,
-    SqlFactSite,
 };
-use crate::codebase::postgres::SqlWriteColumns;
+use crate::statements::{SqlFactSite, SqlWriteColumns};
 
 fn fixture(name: &str) -> String {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

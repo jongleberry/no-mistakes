@@ -208,3 +208,22 @@ for (const _item of [1, 2]) {
   earlier = currentRead();
   saved = spin;
 }
+
+let replace = () => local;
+let discard = () => local;
+for (const _item of [1, 2]) {
+  replace()();
+  discard()();
+  let saved = local;
+  let restricted = spin;
+  replace = () => { saved = spin; return saved; };
+  discard = () => { restricted = local; return restricted; };
+}
+let assignShared = () => local;
+let shared = local;
+for (const _item of [1, 2]) {
+  assignShared()();
+  let saved = local;
+  assignShared = () => { saved = shared; return saved; };
+  shared = spin;
+}

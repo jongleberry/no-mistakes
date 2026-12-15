@@ -125,7 +125,7 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
             visible(use.scope, entry.scope) &&
             invocations.every((frame) => reachesExit(entry, frame)),
         )
-        .map((entry) => atInvocation(context, entry, invocations))
+        .map((entry) => atInvocation(context, entry, invocations, variable.scope.block))
         .sort((a, b) => compare(b.order, a.order))
     : original.filter((entry) => visible(use.scope, entry.scope));
   const ancestors = [...context.sourceCode.getAncestors(id), ...read.callerBlocks];

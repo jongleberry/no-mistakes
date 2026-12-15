@@ -81,7 +81,15 @@ function atInvocation(context, event, invocations, bindingBlock) {
     // in earlier initializers keep their own position and loop ancestors.
     if (bindingBlock && invocations[i].completed.includes(bindingBlock)) {
       const end = position(context, bindingBlock, bindingBlock.range[1]);
-      return { ...event, ...end, callerBlocks, site: bindingBlock };
+      // The completed pass supplies the incoming value. Keep the closure's
+      // own writes and reads ordered after it, including nested calls.
+      return {
+        ...event,
+        scope: end.scope,
+        order: [...end.order, ...order],
+        callerBlocks,
+        site: bindingBlock,
+      };
     }
     site = call;
     const offset = fn.async ? resumedOffset(fn, call, order[0]) : call.range[1] - 0.5;

@@ -45,19 +45,6 @@ function traceFactory(context, target, returns, node, exporting, writes) {
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
-    // A block-scoped capture belongs to the pass that created the closure.
-    // Shared outer bindings still use the call marker's iteration.
-    const frame = invocations.findLast(({ creation }) => creation.includes(variable.scope.block));
-    const current = iterations;
-    if (frame) iterations = frame.creation.slice();
-    try {
-      return fromBinding(variable, id, path);
-    } finally {
-      iterations = current;
-    }
-  }
-
-  function fromBinding(variable, id, path) {
     const live =
       exporting &&
       id === node &&
@@ -73,7 +60,20 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       iterations,
     )) {
       if (ref) {
-        if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
+        // Only the incoming binding value comes from the creating pass.
+        // Assignments inside the active closure evaluate in the caller's pass.
+        const frame = invocations.findLast(({ completed }) =>
+          completed.includes(variable.scope.block),
+        );
+        const current = iterations;
+        if (frame && !context.sourceCode.getAncestors(ref.identifier).includes(frame.fn)) {
+          iterations = frame.creation.slice();
+        }
+        try {
+          if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
+        } finally {
+          iterations = current;
+        }
         continue;
       }
       for (const def of variable.defs) {

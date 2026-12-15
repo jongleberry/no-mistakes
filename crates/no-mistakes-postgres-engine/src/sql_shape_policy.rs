@@ -61,14 +61,14 @@ pub fn count_message(
             Some(ColumnType::Source(source)) => (source, message),
             None => (column.as_str(), message),
         };
-    // A committed migration stores the final spelling. A saved pre-migration
-    // catalog or a rolled-back rename still stores the original spelling.
+    // A rollback can restore both the source and a dropped namesake.
+    // Only fall back to the committed spelling if the source is gone.
     let column = if column != counted
         && catalog.is_migration_only()
-        && table
+        && !table
             .columns
             .iter()
-            .any(|candidate| candidate.name == counted)
+            .any(|candidate| candidate.name == column)
     {
         counted
     } else {

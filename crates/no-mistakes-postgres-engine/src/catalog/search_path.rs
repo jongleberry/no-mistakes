@@ -19,6 +19,12 @@ impl no_mistakes_postgres_sql::CatalogLifecycleLookup for SchemaCatalog {
 }
 
 impl SchemaCatalog {
+    pub(crate) fn has_schema_inventory(&self, schema: &str) -> bool {
+        self.search_path_evidence
+            .get(schema)
+            .is_some_and(Option::is_some)
+    }
+
     pub fn resolve_before_temp(&self, earlier: &[String], name: &str) -> SearchPathResolution {
         let bare = decoded_parts(name).last().cloned().unwrap_or_default();
         for schema in earlier {

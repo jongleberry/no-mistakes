@@ -10,6 +10,7 @@ pub struct SqlParentLinks {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingChange {
+    pub creates_table: bool,
     pub table: String,
     pub schema: Option<String>,
     pub path: Option<Vec<String>>,

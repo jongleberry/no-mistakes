@@ -11,6 +11,7 @@ impl TemporaryRelations {
             self.track_parents(statement);
             return;
         }
+        let creates_table = matches!(statement, Statement::CreateTable(_));
         let recursive = matches!(statement, Statement::AlterTable(table) if !table.only);
         let mut record = |name,
                           inherited: Option<String>,
@@ -18,14 +19,16 @@ impl TemporaryRelations {
                           boolean: Option<bool>,
                           renamed_from| {
             let name = crate::idents::object_name_identity(name);
-            let temp = self.possible_temporary(&name);
+            let temp = (!creates_table)
+                .then(|| self.possible_temporary(&name))
+                .flatten();
             if temp
                 .as_ref()
                 .is_some_and(|t| !t.uncertain_lifetime && t.earlier_schemas.is_empty())
             {
                 return Some("pg_temp".to_owned());
             }
-            let resolved = if inherited.is_none() && temp.is_none() {
+            let resolved = if !creates_table && inherited.is_none() && temp.is_none() {
                 super::parents::resolve(
                     &self.state.pending_ddl.presence,
                     self.state.search_path.as_deref().unwrap_or_default(),
@@ -42,6 +45,7 @@ impl TemporaryRelations {
             if let Some(table) = parts.last() {
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
+                    creates_table,
                     table: table.clone(),
                     schema: schema.clone(),
                     // Table identity changes cannot alter descendants' column types.

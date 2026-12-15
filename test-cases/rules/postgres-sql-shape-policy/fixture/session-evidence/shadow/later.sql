@@ -38,3 +38,9 @@ SET LOCAL search_path TO public, analyst;
 ALTER TABLE orders ALTER COLUMN active TYPE integer USING active::integer;
 SELECT COUNT(active) FROM public.items;
 ROLLBACK;
+
+BEGIN;
+SET LOCAL search_path TO analyst, public;
+CREATE TABLE orders (active integer);
+SELECT COUNT(active) FROM public.orders;
+ROLLBACK;

@@ -1,7 +1,7 @@
 <!-- cspell:ignore proptest -->
 # `test-no-live-repository-scan`
 
-<!-- cspell:ignore fdir subshells -->
+<!-- cspell:ignore fdir realpath subshells -->
 
 Rejects directory enumeration of the live repository that a Vitest root runs.
 A test that lists `.github/workflows` at module load and then reads and parses
@@ -62,8 +62,17 @@ stay eligible. A fixed prefix such as `checkout/*.json` opens the link
 directly. A Node lookup of `checkout` alone returns the entry without
 enumerating it. Basename matching can turn `*.json` into a recursive scan
 with `baseNameMatch` in fast-glob or `matchBase` in glob. An explicit
-`./*.json` keeps its directory scope in glob. Fast-glob and globby can
-still descend below the fixed base of a wildcard pattern with
+`./*.json` keeps its directory scope in glob. A separator-free literal
+such as `fixtures` also loses its fixed fixture boundary when `matchBase`
+is enabled because glob then searches descendant basenames. Put the
+boundary in the pattern or working directory instead, for example
+`globSync("fixtures/*.json", { cwd: process.cwd() })` or
+`globSync("*.json", { cwd: join(import.meta.dirname, "fixtures") })`.
+A missing or statically falsy `matchBase`, including `false` and
+`undefined`, is disabled.
+A dynamic value or an unproven spread is treated as possibly enabled;
+a later explicit `matchBase: false` still wins over that spread.
+Fast-glob and globby can still descend below the fixed base of a wildcard pattern with
 `baseNameMatch` enabled. Globby also searches for `gitignore` or
 `ignoreFiles` inputs separately and can follow links during that search
 even when the result scan disables symlink following. Globby 14 and
@@ -129,9 +138,13 @@ A local function named `dirname` cannot prove a fixture boundary. A native
 `node:path` join can establish a literal fixture suffix for a directory read,
 including a join imported with CommonJS. A stable module directory or fixture
 root can also anchor a template with a fixed child. Resolving symlinks
-can redirect a path outside that lexical boundary.
-Environment assignments must retain the complete fixture path because omitted
-parent steps can leave the fixture tree.
+can redirect a path outside that lexical boundary. For example,
+`join(realpathSync("assets"), "fixtures/*.json")` keeps a fixture-looking
+suffix but reports a live scan because the resolved base may point anywhere.
+Anchor the complete path lexically, such as
+`join(import.meta.dirname, "fixtures", "*.json")`, or scan under an owned
+temporary root. Environment assignments must retain the complete fixture
+path because omitted parent steps can leave the fixture tree.
 
 The built-in matcher does not cover `fdir` builder chains. Subprocess commands
 such as `git ls-files` stay outside this rule unless `analyzers` names them;

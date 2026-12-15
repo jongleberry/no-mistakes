@@ -1,14 +1,79 @@
-use super::super::{ArgumentValue, ArgumentValues};
+use super::super::ArgumentValue;
 use super::{PathAnchor, PathOrigin, Projector};
-use oxc_ast::{ast::Expression, AstKind};
+use oxc_ast::{
+    ast::{CallExpression, Expression},
+    AstKind,
+};
+use serde_json::Value;
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn glob_match_base_call(
         &mut self,
-        arguments: &ArgumentValues,
+        call: &CallExpression<'a>,
         callee: &Expression<'a>,
     ) -> bool {
-        match_base(arguments) && self.glob_package_callee(callee, 0)
+        self.glob_package_callee(callee, 0) && self.match_base_option(call).enabled_or_unknown()
+    }
+
+    fn match_base_option(&mut self, call: &CallExpression<'a>) -> MatchBase {
+        let options = match self.expanded_argument(call, 1) {
+            Some(Some(options)) => options,
+            Some(None) => return MatchBase::Disabled,
+            None => return MatchBase::Unknown,
+        };
+        if self.statically_undefined(options, 0) {
+            return MatchBase::Disabled;
+        }
+        let (mut properties, unknown) = self.project_object(options, 0, |_, value| value);
+        let Some(value) = properties.remove("matchBase") else {
+            return if unknown {
+                MatchBase::Unknown
+            } else {
+                MatchBase::Disabled
+            };
+        };
+        self.match_base_value(value, 0)
+    }
+
+    fn match_base_value(&mut self, expression: &Expression<'a>, depth: usize) -> MatchBase {
+        if depth >= 16 || !self.take() {
+            return MatchBase::Unknown;
+        }
+        if self.statically_undefined(expression, depth) {
+            return MatchBase::Disabled;
+        }
+        if let Expression::Identifier(id) = expression.get_inner_expression() {
+            return self.const_init(id).map_or(MatchBase::Unknown, |init| {
+                self.match_base_value(init, depth + 1)
+            });
+        }
+        match self.value(expression, depth + 1) {
+            ArgumentValue::Scalar(Value::Bool(false)) | ArgumentValue::Scalar(Value::Null) => {
+                MatchBase::Disabled
+            }
+            ArgumentValue::Scalar(Value::Number(number)) if number.as_f64() == Some(0.0) => {
+                MatchBase::Disabled
+            }
+            ArgumentValue::Scalar(Value::String(text)) if text.is_empty() => MatchBase::Disabled,
+            ArgumentValue::Scalar(_) | ArgumentValue::Array(_) | ArgumentValue::Object(_) => {
+                MatchBase::Enabled
+            }
+            ArgumentValue::Unknown => MatchBase::Unknown,
+        }
+    }
+
+    fn statically_undefined(&mut self, expression: &Expression<'a>, depth: usize) -> bool {
+        if depth >= 16 || !self.take() {
+            return false;
+        }
+        let Expression::Identifier(id) = expression.get_inner_expression() else {
+            return false;
+        };
+        if id.name == "undefined" && self.binding_symbol(id).is_none() {
+            return true;
+        }
+        self.const_init(id)
+            .is_some_and(|init| self.statically_undefined(init, depth + 1))
     }
 
     fn glob_package_callee(&mut self, callee: &Expression<'a>, depth: usize) -> bool {
@@ -78,12 +143,15 @@ fn mark_atom(atom: &mut PathOrigin) {
     }
 }
 
-fn match_base(arguments: &ArgumentValues) -> bool {
-    let Some(ArgumentValue::Object(options)) = arguments.values.get(1) else {
-        return false;
-    };
-    !matches!(
-        options.get("matchBase"),
-        None | Some(ArgumentValue::Scalar(serde_json::Value::Bool(false)))
-    )
+#[derive(Clone, Copy)]
+enum MatchBase {
+    Disabled,
+    Enabled,
+    Unknown,
+}
+
+impl MatchBase {
+    fn enabled_or_unknown(self) -> bool {
+        !matches!(self, Self::Disabled)
+    }
 }

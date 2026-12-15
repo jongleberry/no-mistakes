@@ -178,6 +178,30 @@ fn issue_6420_check_json_snapshot() {
 }
 
 #[test]
+fn issue_7228_match_base_and_inexact_prefixes_check_json_snapshot() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-7228", "");
+    let result = crate::check_json_snapshot::assert_saved_fixture_report(
+        "test_no_live_repository_scan_issue_7228",
+        &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &result["scan"]["report"];
+    let lines = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [16, 17, 18, 22, 30, 35], "{report}");
+    assert!(
+        report["advisories"].as_array().unwrap().is_empty(),
+        "{report}"
+    );
+}
+
+#[test]
 fn runtime_asset_alternatives_check_json_snapshot() {
     let root =
         crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6367", "");

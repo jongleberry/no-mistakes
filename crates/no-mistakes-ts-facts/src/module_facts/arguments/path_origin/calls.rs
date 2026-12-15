@@ -44,7 +44,7 @@ impl<'a> Projector<'a, '_> {
         if meta_glob {
             return Some(vite_glob_path(self.argument_origin(call, 0)?, arguments));
         }
-        let match_base = self.glob_match_base_call(arguments, &call.callee);
+        let match_base = self.glob_match_base_call(call, &call.callee);
         if let Some(Expression::ArrayExpression(array)) = self
             .argument_expression(call, 0)
             .map(Expression::get_inner_expression)

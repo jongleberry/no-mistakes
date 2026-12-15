@@ -1,3 +1,6 @@
+DROP TABLE IF EXISTS archive.refilled;
+ALTER TABLE IF EXISTS refilled SET SCHEMA archive;
+UPDATE archive.refilled SET g = 1;
 UPDATE app.role_item SET g = 1;
 ALTER TABLE IF EXISTS role_item SET SCHEMA archive;
 CREATE TABLE app.x (id int, g int GENERATED ALWAYS AS (id + 1) STORED);

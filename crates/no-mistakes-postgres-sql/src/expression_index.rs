@@ -3,7 +3,7 @@ mod casts;
 mod nesting;
 pub use nesting::strip_redundant_nesting;
 
-#[cfg(all(test, nm_shard_all))]
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
 use sqlparser::dialect::PostgreSqlDialect;

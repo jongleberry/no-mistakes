@@ -828,3 +828,30 @@ test("merge-queue-workspace-v1 deduplicates versions and evicts expendable entri
   const evicted = plan([mqCurrent, macosWs], {}, gib).remove.map(({ id }) => id);
   assert.deepEqual(evicted, [502]);
 });
+
+test("rust-quality-validation-v1 stays active without aliasing linux-runtime-v1", () => {
+  const caches = unusedLinuxRuntimeVariants;
+  const oldValidation = {
+    ...caches[3],
+    id: 36,
+    key: "v0-rust-rust-quality-validation-v1-Linux-x64-f61c7015-00000000",
+    created_at: "2026-12-03T05:50:00Z",
+    last_accessed_at: "2026-12-03T05:50:00Z",
+  };
+  const currentValidation = {
+    ...caches[3],
+    id: 37,
+    key: "v0-rust-rust-quality-validation-v1-Linux-x64-f61c7015-11111111",
+    created_at: "2026-12-04T05:50:00Z",
+    last_accessed_at: "2026-12-04T05:50:00Z",
+  };
+  const result = plan([caches[2], oldValidation, currentValidation], {});
+  assert.deepEqual(
+    result.remove.map(({ id, reason }) => [id, reason]),
+    [[36, "superseded dependencies:rust-quality-validation-v1:Linux-x64:f61c7015"]],
+  );
+  assert.deepEqual(
+    result.kept.map(({ id }) => id).sort((a, b) => a - b),
+    [33, 37],
+  );
+});

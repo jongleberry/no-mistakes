@@ -55,7 +55,10 @@ test("Clippy jobs share check metadata while retaining separate lint invocations
   const rust = ci.jobs["quality-rust"];
   const cache = rust.steps.find(({ name }) => name === "Cache Rust quality artifacts");
   assert.equal(cache.with["env-vars"], "NM_CI_RUST_CACHE_PROFILE");
-  assert.equal(cache.env.NM_CI_RUST_CACHE_PROFILE, "clippy-check");
+  assert.equal(
+    cache.env.NM_CI_RUST_CACHE_PROFILE,
+    "${{ matrix.name == 'validation' && 'validation' || 'clippy-check' }}",
+  );
   assert.equal(rust.needs, "changes");
 });
 

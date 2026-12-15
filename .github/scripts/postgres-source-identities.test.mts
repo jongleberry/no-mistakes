@@ -67,6 +67,7 @@ test("the workflow selects bounded compilation without raising the deadlines", (
     ),
   );
   assert.ok(pg.includes(`timeout-minutes: ${fixture.stepMinutes}\n`));
+  assert.match(pg, /env:\n\s+CARGO_BUILD_JOBS:\s*"4"/);
   assert.ok(job.includes(`    timeout-minutes: ${fixture.jobMinutes}\n`));
   assert.match(
     workflow,

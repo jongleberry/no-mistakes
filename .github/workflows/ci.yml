@@ -481,12 +481,12 @@ jobs:
         continue-on-error: true
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
-          shared-key: linux-runtime-v1
+          shared-key: ${{ matrix.name == 'validation' && 'rust-quality-validation-v1' || 'linux-runtime-v1' }}
           cache-workspace-crates: false
           env-vars: NM_CI_RUST_CACHE_PROFILE
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.name == 'Clippy' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
         env:
-          NM_CI_RUST_CACHE_PROFILE: clippy-check
+          NM_CI_RUST_CACHE_PROFILE: ${{ matrix.name == 'validation' && 'validation' || 'clippy-check' }}
       - name: Install nextest
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && matrix.name == 'validation' }}
         timeout-minutes: 3
@@ -508,6 +508,8 @@ jobs:
       - name: PostgreSQL source identities
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && matrix.name == 'validation' }}
         timeout-minutes: 30
+        env:
+          CARGO_BUILD_JOBS: "4"
         run: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.mts
       - name: release warnings
         if: ${{ !cancelled() && matrix.name == 'validation' }}

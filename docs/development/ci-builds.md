@@ -325,11 +325,13 @@ with `15` external, `71` checked with `64` external, due to default-feature vs
 check; `117` compiled, `187` checked) to `137s` (`112s` check; `7` workspace
 compiled, `7` checked, `0` external), and `coverage warnings` moved from `166s`
 (`155s` check; `120` compiled, `206` checked) to `117s` (`98s` check; `7`
-workspace compiled, `7` checked, `0` external). Retention keeps
-`rust-quality-release-check-v1` as an active family (pruning only superseded
-entries) and continues aging out unused `linux-runtime-v1` variants after two
-days without access. The no-default test check and PostgreSQL source identity
-rows keep the shared `linux-runtime-v1` snapshot that the Linux runtime,
+workspace compiled, `7` checked, `0` external). Retention keeps `rust-quality-release-check-v1` and `rust-quality-validation-v1`
+as active families (pruning only superseded entries) and continues aging out unused
+`linux-runtime-v1` variants after two days without access. In the consolidated
+`quality-rust` matrix, the `validation` row restores and saves its own
+`rust-quality-validation-v1` dependency cache (`NM_CI_RUST_CACHE_PROFILE=validation`)
+across its release-warning, coverage-warning, and PostgreSQL source identity steps,
+and builds the `PostgreSQL source identities` slice with `CARGO_BUILD_JOBS=4`. The Clippy row (including `no-default test check`) keeps the shared `linux-runtime-v1` snapshot that the Linux runtime,
 packages, N-API and merge-queue Rust test jobs restore. The source policy job
 scans tracked binaries before setting up pnpm and keeps running in parallel
 with Rust compilation.
@@ -1527,9 +1529,9 @@ aggregate `Lint and source checks` and `Tests with coverage` jobs, so main has
 no separate green signal from Test CI: the merge queue is the gate. Pushes to
 `ci/cold-build` and `ci/warm-build-*` measure the full suite, with Rust tests
 uninstrumented, and still run everything else. The jobs that still run on a push to main are `changes`,
-`quality-source` (pnpm and wheel caches), `quality-rust` (Clippy and check
-caches, except the `default-feature Clippy` and PostgreSQL source identities
-entries, which save no cache), `linux-runtime`, `ast-analysis` (ast-grep release
+`quality-source` (pnpm and wheel caches), `quality-rust` (Clippy and validation
+caches on `main`; the `default-feature Clippy` and PostgreSQL source identities
+steps still skip on `main` pushes), `linux-runtime`, `ast-analysis` (ast-grep release
 zip), `docs-tests` (builds the workspace libraries that documentation tests reuse with `rust-validation.sh
 doc-build` and runs no documentation tests, so that cache stays fresh),
 `native-test-build`, `native-rust-tests-macos`, `native-api-tests`,

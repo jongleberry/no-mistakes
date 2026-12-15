@@ -133,17 +133,14 @@ test("dependency caches are main-only, dependency-only and shared across compati
   for (const { jobName, step } of dependencyCaches) {
     assert.equal(step.with["cache-workspace-crates"], false);
     const expectedSaveIf =
-      jobName === "packages"
-        ? false
-        : step.name === "Cache Rust quality artifacts"
-          ? "${{ github.ref == 'refs/heads/main' && matrix.name == 'Clippy' }}"
-          : "${{ github.ref == 'refs/heads/main' }}";
+      jobName === "packages" ? false : "${{ github.ref == 'refs/heads/main' }}";
     assert.equal(step.with["save-if"], expectedSaveIf, jobName);
     assert.match(step.if, /env.COLD_BUILD != 'true'/);
   }
   for (const name of ["packages", "linux-runtime"])
     assert.match(job(name), /shared-key: linux-runtime-v1/);
-  assert.match(job("quality-rust"), /shared-key: linux-runtime-v1/);
+  assert.match(job("quality-rust"), /rust-quality-validation-v1/);
+  assert.match(job("quality-rust"), /linux-runtime-v1/);
   assert.doesNotMatch(job("quality-rust"), /Cache Cargo registry sources for check jobs/);
   assert.match(job("quality-rust"), /Check Rust formatting/);
   assert.match(job("quality-rust"), /RUSTFLAGS: -D warnings --cfg coverage/);

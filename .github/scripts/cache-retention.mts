@@ -5,7 +5,12 @@ const MAX_PAGES = 10;
 const UNUSED_VARIANT_MS = 2 * 24 * 60 * 60 * 1000;
 const ORPHANED_EXECUTABLE = "orphaned coverage library executable";
 function sharedIdentity(key) {
-  if (key.startsWith("v0-rust-rust-quality-release-check-v1-")) return undefined;
+  if (
+    key.startsWith("v0-rust-rust-quality-release-check-v1-") ||
+    key.startsWith("v0-rust-rust-quality-validation-v1-")
+  ) {
+    return undefined;
+  }
   return key.match(
     /^v\d+-rust-(linux-runtime-v1|rust-quality-[\w-]+-v1|packages-packages)-(Linux-x64)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
   );
@@ -107,7 +112,7 @@ function family(key, common = new Set()) {
     return { name: `dependencies:${scope}:${identity}`, preferred: Number(canonical) };
   }
   match = key.match(
-    /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|rust-doctests-v1|rust-quality-release-check-v1|consumer-check-v1)-([\w]+-[\w]+)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
+    /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|rust-doctests-v1|rust-quality-(?:release-check|validation)-v1|consumer-check-v1)-([\w]+-[\w]+)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
   );
   if (match) return { name: `dependencies:${match[1]}:${match[2]}:${match[3]}`, preferred: 1 };
   return undefined;

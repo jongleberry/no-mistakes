@@ -23,14 +23,13 @@ pub(in super::super) fn record_method_chain(
     if call.method != "join" || call.args.len() != 1 {
         return false;
     }
-    // Thread and collection joins carry no fixture uncertainty. For opaque
+    // Zero-argument thread joins are excluded above. For opaque
     // paths keep visiting the receiver so helper dependencies are retained.
     let (receiver, mut args) = join_chain(call);
     let base_call = match receiver {
         Expr::Call(base) if path_constructor(&base.func) && base.args.len() == 1 => base,
         _ => {
-            parsed.unresolved_fixture_read |=
-                path_hint(receiver) || args.iter().any(|arg| path_hint(arg));
+            parsed.unresolved_fixture_read = true;
             return false;
         }
     };
@@ -92,21 +91,6 @@ fn path_constructor(func: &Expr) -> bool {
     let mut names = path.path.segments.iter().rev().map(|s| &s.ident);
     matches!((names.next(), names.next()), (Some(f), Some(ty))
         if (ty == "Path" && f == "new") || (ty == "PathBuf" && f == "from"))
-}
-
-fn path_hint(expr: &Expr) -> bool {
-    match expr {
-        Expr::Call(call) => path_constructor(&call.func) || call.args.iter().any(path_hint),
-        Expr::MethodCall(call) => path_hint(&call.receiver),
-        Expr::Paren(inner) => path_hint(&inner.expr),
-        _ => {
-            is_manifest_env(expr)
-                || expr_lit_str(expr).is_some_and(|raw| {
-                    matches!(raw.as_str(), "fixtures" | "test-cases")
-                        || normalize_fixture_literal(&raw).is_some()
-                })
-        }
-    }
 }
 
 fn join_chain(call: &syn::ExprMethodCall) -> (&Expr, Vec<&Expr>) {

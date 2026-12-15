@@ -39,7 +39,12 @@ pub(super) fn last_change<'a>(
         if !guarded.relevant(change, wanted) {
             continue;
         }
-        let owner = super::binding::binding(catalog, change, defaults);
+        let owner = super::binding::binding_at(
+            catalog,
+            change,
+            defaults,
+            &pending.changes[..changes.len()],
+        );
         let Some(definite) = targets::target(
             catalog,
             guarded.relation(catalog, table, &name),

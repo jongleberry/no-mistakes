@@ -107,15 +107,21 @@ fn rename_at(
     schema: &str,
     name: &str,
 ) -> Option<bool> {
-    for change in pending.changes.iter().rev().filter(|change| {
-        change.column.is_none()
-            && change.schema.is_none()
-            && relation_part_key(&change.table) == table
-    }) {
+    for (index, change) in pending
+        .changes
+        .iter()
+        .enumerate()
+        .rev()
+        .filter(|(_, change)| {
+            change.column.is_none()
+                && change.schema.is_none()
+                && relation_part_key(&change.table) == table
+        })
+    {
         if change.rename.is_none() {
             break;
         }
-        match super::binding::binding(catalog, change, path) {
+        match super::binding::binding_at(catalog, change, path, &pending.changes[..index]) {
             Some(owner) if owner == schema => return Some(true),
             Some(_) if change.presence.get(name) == Some(&Presence::Absent) => return Some(false),
             None if change.presence.contains_key(name) => return None,

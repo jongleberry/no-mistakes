@@ -27,23 +27,26 @@ pub(super) fn binding<'a>(
         (Some(rename), None) => rename.source.clone(),
         _ => relation_part_key(&change.table),
     };
-    lookup(catalog, change, path, &name, None)
+    lookup(catalog, change, path, &name, &Default::default())
 }
 
-pub(super) fn lookup<'a>(
+fn lookup<'a>(
     catalog: &SchemaCatalog,
     change: &PendingChange,
     path: &'a [String],
     name: &str,
-    local: Option<&str>,
+    local: &std::collections::BTreeMap<&str, bool>,
 ) -> Option<&'a str> {
     use no_mistakes_postgres_sql::{
         statement_facts::SqlRelationPresence as Presence, SearchPathResolution,
     };
     for schema in path {
         let key = format!("{}.{name}", relation_part_key(schema));
-        if local == Some(schema.as_str()) {
-            return Some(schema);
+        if let Some(present) = local.get(schema.as_str()) {
+            if *present {
+                return Some(schema);
+            }
+            continue;
         }
         match change.presence.get(&key) {
             Some(Presence::Absent) => continue,
@@ -60,4 +63,61 @@ pub(super) fn lookup<'a>(
         return Some(schema);
     }
     None
+}
+
+// Bare and qualified entries can describe the same relation. Replay only
+// this source's lifetime, resolving each DDL on its own statement-time path.
+pub(super) fn source_owner<'a>(
+    catalog: &SchemaCatalog,
+    change: &PendingChange,
+    path: &'a [String],
+    source: &str,
+    earlier: &[PendingChange],
+    defaults: &[String],
+) -> Option<&'a str> {
+    let mut local = std::collections::BTreeMap::new();
+    if change.presence.contains_key(source) {
+        for item in earlier.iter().filter(|item| {
+            (item.creates_table || item.column.is_none())
+                && relation_part_key(&item.table) == source
+        }) {
+            let owner = if item.schema.is_some() || item.creates_table || item.rename.is_some() {
+                binding(catalog, item, defaults)?
+            } else {
+                let at_drop = match item.path.as_deref()? {
+                    [] => defaults,
+                    explicit => explicit,
+                };
+                // DROP IF EXISTS may find no source. It cannot erase a later CREATE.
+                let Some(owner) = lookup(catalog, item, at_drop, source, &local) else {
+                    continue;
+                };
+                owner
+            };
+            local.insert(owner, item.creates_table || item.rename.is_some());
+        }
+    }
+    lookup(catalog, change, path, source, &local)
+}
+
+pub(super) fn binding_at<'a>(
+    catalog: &SchemaCatalog,
+    change: &'a PendingChange,
+    defaults: &'a [String],
+    earlier: &[PendingChange],
+) -> Option<&'a str> {
+    let Some(rename) = change
+        .rename
+        .as_ref()
+        .filter(|_| change.column.is_none() && change.schema.is_none())
+    else {
+        return binding(catalog, change, defaults);
+    };
+    let path = match change.path.as_deref()? {
+        [] => defaults,
+        explicit => explicit,
+    };
+    // The paired source removal belongs to this rename, not its input.
+    let prior = &earlier[..earlier.len().saturating_sub(1)];
+    source_owner(catalog, change, path, &rename.source, prior, defaults)
 }

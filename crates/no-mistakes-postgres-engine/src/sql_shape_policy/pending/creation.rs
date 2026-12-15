@@ -102,29 +102,14 @@ impl History<'_> {
                 path => path,
             },
         };
-        // The parser records default-path CREATE under the bare key. Recover
-        // its owner at creation, before consulting any later catalog namesake.
-        use no_mistakes_postgres_sql::statement_facts::SqlRelationPresence;
-        let local = if change.presence.get(source) == Some(&SqlRelationPresence::Possible) {
-            let index = self.earlier.iter().rposition(|item| {
-                item.schema.is_none()
-                    && item.creates_table
-                    && super::relation_part_key(&item.table) == source
-            })?;
-            let owner = binding(self.catalog, &self.earlier[index], self.defaults)?;
-            // A qualified DROP and a bare creation occupy different map keys.
-            // Only a later removal can invalidate this creation.
-            let removed = self.earlier[index + 1..].iter().any(|item| {
-                item.schema.as_deref() == Some(owner)
-                    && item.column.is_none()
-                    && !item.creates_table
-                    && super::relation_part_key(&item.table) == source
-            });
-            (!removed).then_some(owner)
-        } else {
-            None
-        };
-        let schema = super::super::binding::lookup(self.catalog, change, path, source, local)?;
+        let schema = super::super::binding::source_owner(
+            self.catalog,
+            change,
+            path,
+            source,
+            self.earlier,
+            self.defaults,
+        )?;
         Some(super::source_name(Some(schema), source))
     }
 

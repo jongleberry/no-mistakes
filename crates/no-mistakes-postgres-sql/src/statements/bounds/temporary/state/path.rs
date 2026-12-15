@@ -5,7 +5,7 @@ use crate::idents::ident_key;
 use sqlparser::ast::{Expr, Value};
 use std::collections::BTreeSet;
 
-pub(super) type Snapshot = (bool, Option<Vec<String>>, Option<Vec<String>>);
+pub(super) type Snapshot = (bool, bool, Option<Vec<String>>, Option<Vec<String>>);
 
 impl State {
     pub fn restore_physical(&mut self, name: &str) {

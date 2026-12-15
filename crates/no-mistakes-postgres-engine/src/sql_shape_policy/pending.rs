@@ -19,27 +19,31 @@ pub(super) fn last_change(
         .changes
         .iter()
         .rev()
-        .filter(|change| {
-            change.column.as_deref().is_none_or(|name| name == column)
-                && (matches_relation(catalog, &table.name, change)
-                    || change
-                        .recursive
-                        .as_ref()
-                        .is_some_and(|links| pending_ancestor(catalog, table, change, links)))
-        })
-        .find_map(|change| match binding(catalog, change, defaults) {
-            Binding::Other => None,
-            Binding::Unknown if change.boolean == Some(true) => Some(ColumnType::PossibleBoolean),
-            Binding::Unknown => Some(ColumnType::Unknown),
-            Binding::Selected => Some(
-                change
-                    .boolean
-                    .map_or(ColumnType::Unknown, ColumnType::Known),
-            ),
+        .filter(|change| change.column.as_deref().is_none_or(|name| name == column))
+        .find_map(|change| {
+            let owner = binding(catalog, change, defaults);
+            if !matches_relation(catalog, &table.name, change, owner)
+                && !change
+                    .recursive
+                    .as_ref()
+                    .is_some_and(|links| pending_ancestor(catalog, table, change, links, owner))
+            {
+                return None;
+            }
+            Some(match (owner, change.boolean) {
+                (Some(_), Some(boolean)) => ColumnType::Known(boolean),
+                (None, Some(true)) => ColumnType::PossibleBoolean,
+                _ => ColumnType::Unknown,
+            })
         })
 }
 
-fn matches_relation(catalog: &SchemaCatalog, name: &str, change: &PendingChange) -> bool {
+fn matches_relation(
+    catalog: &SchemaCatalog,
+    name: &str,
+    change: &PendingChange,
+    owner: Option<&str>,
+) -> bool {
     let parts = no_mistakes_postgres_sql::decoded_parts(name);
     let schema = parts
         .iter()
@@ -47,12 +51,7 @@ fn matches_relation(catalog: &SchemaCatalog, name: &str, change: &PendingChange)
         .nth(1)
         .map(String::as_str)
         .or(catalog.declared_schema());
-    parts.last() == Some(&change.table)
-        && change
-            .schema
-            .as_deref()
-            .zip(schema)
-            .is_none_or(|(a, b)| a == b)
+    parts.last() == Some(&change.table) && owner.zip(schema).is_none_or(|(a, b)| a == b)
 }
 
 fn qualified(catalog: &SchemaCatalog, name: &str) -> String {
@@ -73,6 +72,7 @@ fn pending_ancestor(
     table: &CatalogTable,
     change: &PendingChange,
     links: &BTreeMap<String, SqlParentLinks>,
+    owner: Option<&str>,
 ) -> bool {
     let mut work = vec![table];
     let mut visited = BTreeSet::new();
@@ -99,7 +99,7 @@ fn pending_ancestor(
             if !visited.insert(name) {
                 continue;
             }
-            if matches_relation(catalog, name, change) {
+            if matches_relation(catalog, name, change, owner) {
                 return true;
             }
             if let Some(parent) = catalog.bounded_relation(name) {
@@ -110,24 +110,21 @@ fn pending_ancestor(
     false
 }
 
-enum Binding {
-    Selected,
-    Other,
-    Unknown,
-}
-
 /// Resolve against the inventories at ALTER, even if the read uses another path.
-fn binding(catalog: &SchemaCatalog, change: &PendingChange, defaults: &[String]) -> Binding {
+fn binding<'a>(
+    catalog: &SchemaCatalog,
+    change: &'a PendingChange,
+    defaults: &'a [String],
+) -> Option<&'a str> {
     use no_mistakes_postgres_sql::{
         statement_facts::SqlRelationPresence as Presence, SearchPathResolution,
     };
-    if change.schema.is_some() {
-        return Binding::Selected;
+    if let Some(owner) = &change.schema {
+        return Some(owner);
     }
-    let path = if change.path.is_empty() {
-        defaults
-    } else {
-        &change.path
+    let path = match change.path.as_deref()? {
+        [] => defaults,
+        path => path,
     };
     let name = relation_part_key(&change.table);
     for schema in path {
@@ -135,19 +132,15 @@ fn binding(catalog: &SchemaCatalog, change: &PendingChange, defaults: &[String])
         match change.presence.get(&key) {
             Some(Presence::Absent) => continue,
             Some(Presence::Present) => {}
-            Some(_) => return Binding::Unknown,
+            Some(_) => return None,
             None if catalog.bounded_relation(&key).is_some() => {}
             None => match catalog.resolve_before_temp(std::slice::from_ref(schema), &name) {
                 SearchPathResolution::Temporary => continue,
-                SearchPathResolution::Unknown => return Binding::Unknown,
+                SearchPathResolution::Unknown => return None,
                 SearchPathResolution::Physical(_) => {}
             },
         }
-        return if catalog.declared_schema() == Some(schema.as_str()) {
-            Binding::Selected
-        } else {
-            Binding::Other
-        };
+        return Some(schema);
     }
-    Binding::Unknown
+    None
 }

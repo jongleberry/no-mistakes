@@ -12,7 +12,7 @@ pub struct SqlParentLinks {
 pub struct PendingChange {
     pub table: String,
     pub schema: Option<String>,
-    pub path: Vec<String>,
+    pub path: Option<Vec<String>>,
     pub presence: Arc<BTreeMap<String, SqlRelationPresence>>,
     pub column: Option<String>,
     pub boolean: Option<bool>,

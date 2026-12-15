@@ -24,3 +24,17 @@ CREATE TABLE IF NOT EXISTS analyst.orders (active boolean);
 ALTER TABLE orders ALTER COLUMN active TYPE integer USING active::integer;
 SELECT COUNT(active) FROM public.orders;
 ROLLBACK;
+
+BEGIN;
+SET LOCAL search_path TO "$user", public;
+ALTER TABLE orders ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.orders;
+ROLLBACK;
+
+BEGIN;
+CREATE TABLE analyst.orders (active boolean);
+ALTER TABLE public.items INHERIT analyst.orders;
+SET LOCAL search_path TO public, analyst;
+ALTER TABLE orders ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.items;
+ROLLBACK;

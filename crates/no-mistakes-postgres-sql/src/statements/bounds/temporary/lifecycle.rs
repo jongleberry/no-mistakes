@@ -48,10 +48,11 @@ impl TemporaryRelations {
                 self.state.commit();
                 self.transaction = None;
                 self.savepoints.clear();
-                if let Some((temp_first, earlier_schemas, search_path)) =
+                if let Some((temp_first, unknown_path, earlier_schemas, search_path)) =
                     self.state.local_path.take()
                 {
                     self.state.temp_first = temp_first;
+                    self.state.unknown_path = unknown_path;
                     self.state.earlier_schemas = earlier_schemas;
                     self.state.search_path = search_path;
                 }
@@ -115,6 +116,7 @@ impl TemporaryRelations {
                 if *scope == Some(ContextModifier::Local) && self.state.local_path.is_none() {
                     self.state.local_path = Some((
                         self.state.temp_first,
+                        self.state.unknown_path,
                         self.state.earlier_schemas.clone(),
                         self.state.search_path.clone(),
                     ));
@@ -123,6 +125,7 @@ impl TemporaryRelations {
                     self.state.local_path = None;
                 }
                 let path = self.state.record_path(values);
+                self.state.unknown_path = self.state.search_path.is_none();
                 let pg_temp = path
                     .as_ref()
                     .and_then(|parts| parts.iter().position(|name| name == "pg_temp"));
@@ -148,6 +151,7 @@ impl TemporaryRelations {
                 self.state.temp_first = true;
                 self.state.earlier_schemas = None;
                 self.state.search_path = Some(Vec::new());
+                self.state.unknown_path = false;
                 self.state.local_path = None;
             }
             _ => {}

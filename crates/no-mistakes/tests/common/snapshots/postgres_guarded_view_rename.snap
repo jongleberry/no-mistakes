@@ -217,6 +217,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "late_arrival": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "late-arrival.sql",
+          "import": "view:summary",
+          "line": 14,
+          "message": "late-arrival.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS SELECT id FROM events;"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "later_column": {
     "exitCode": 1,
     "report": {

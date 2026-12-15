@@ -1,0 +1,25 @@
+version: 2
+baselineRatchet: baseline.json
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql, other.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    exclude: [schema.sql]
+    severity: advisory
+    options:
+      sqlInclude: [schema.sql, other.sql]
+      shapes:
+        - name: accounts
+          tablePattern: '^accounts$'
+          primaryKeyTypes: [uuid]
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      sqlInclude: [schema.sql, other.sql]
+      shapes:
+        - name: orders
+          tablePattern: '^orders$'
+          primaryKeyTypes: [uuid]

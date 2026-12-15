@@ -142,3 +142,13 @@ fn baseline_ratchet_preserves_deferred_shapes_and_prunes_resolved_tables() {
     let updated: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     assert_eq!(updated["entries"], json!([seed["entries"][1]]));
 }
+
+#[test]
+fn baseline_ratchet_prunes_resolved_shapes_despite_excluded_deferral() {
+    let root = super::saved_fixture::materialize_path(&fixture("excluded-table-shape"));
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{report}");
+    let bytes = fs::read(root.path().join("baseline.json")).unwrap();
+    let updated: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(updated["entries"], json!([]));
+}

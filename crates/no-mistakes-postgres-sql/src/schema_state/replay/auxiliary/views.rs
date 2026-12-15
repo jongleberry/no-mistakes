@@ -40,11 +40,11 @@ pub(in crate::schema_state::replay) fn create(
     let (bindings, unresolved_relations) = binding::resolve_sources(state, &create.relations);
     let unresolved_source_path =
         binding::unresolved_source_path(state, &unresolved_relations, known_path);
-    let unresolved_source_path_limits = unresolved_source_path
-        .as_deref()
-        .map_or_else(BTreeMap::new, |path| {
-            binding::unresolved_source_path_limits(state, &unresolved_relations, path)
-        });
+    let (unresolved_source_path_limits, candidate_steps) = binding::source_candidates(
+        state,
+        &unresolved_relations,
+        unresolved_source_path.as_deref().unwrap_or_default(),
+    );
     let temporary = create.temporary
         || create.name.schema.as_deref() == Some("pg_temp")
         || (!create.materialized
@@ -158,6 +158,7 @@ pub(in crate::schema_state::replay) fn create(
             provenance: at.clone(),
             view: Some(SchemaView {
                 creation_step,
+                candidate_steps,
                 wildcard_layout: unavailable_wildcard
                     .as_ref()
                     .and_then(|_| wildcard::recovery_layout(state, create, known_path)),

@@ -67,9 +67,8 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
             }
         }
         if let Some(view) = &mut rel.view {
-            if matches!((moved, rel.provenance.replay_step), (Some(start), Some(end)) if start <= end)
-            {
-                view.move_candidate(old, &new.0);
+            if let Some(step) = moved {
+                view.move_candidate(old, &new.0, step);
             }
             if view.dependencies.remove(old) {
                 view.dependencies.insert(new.clone());

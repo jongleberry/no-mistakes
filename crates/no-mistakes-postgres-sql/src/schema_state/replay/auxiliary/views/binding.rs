@@ -1,5 +1,5 @@
 use super::super::super::possible_tables::may_have_untracked_binding;
-use super::{resolve, BTreeMap, BTreeSet, RelationKey, SchemaState, SchemaView, SqlQualifiedName};
+use super::{resolve, BTreeMap, BTreeSet, RelationKey, SchemaState, SqlQualifiedName};
 use crate::schema_state::{SchemaProvenance, SqlSchemaCreateView};
 
 type SourceBindings<'a> = Vec<(&'a SqlQualifiedName, RelationKey)>;
@@ -104,30 +104,32 @@ pub(super) fn unresolved_source_path(
     Some(view_search_path(state))
 }
 
-pub(super) fn unresolved_source_path_limits(
+pub(super) fn source_candidates(
     state: &SchemaState,
     unresolved: &BTreeSet<SqlQualifiedName>,
     path: &[String],
-) -> BTreeMap<String, usize> {
-    unresolved
-        .iter()
-        .filter(|source| source.schema.is_none())
-        .filter_map(|source| {
-            let index = path.iter().position(|schema| {
-                state
-                    .relations
-                    .get(&(schema.clone(), source.name.clone()))
-                    .is_some_and(|relation| {
-                        !relation.may_be_absent()
-                            && relation
-                                .view
-                                .as_ref()
-                                .is_none_or(SchemaView::has_proven_presence)
-                    })
-            })?;
-            (index + 1 < path.len()).then(|| (source.name.clone(), index + 1))
-        })
-        .collect()
+) -> (BTreeMap<String, usize>, BTreeMap<String, usize>) {
+    let mut limits = BTreeMap::new();
+    let mut steps = BTreeMap::new();
+    for source in unresolved.iter().filter(|source| source.schema.is_none()) {
+        for (index, schema) in path.iter().enumerate() {
+            let Some(relation) = state.relations.get(&(schema.clone(), source.name.clone())) else {
+                continue;
+            };
+            let view = relation.view.as_ref();
+            if relation.may_be_absent() || view.is_some_and(|v| !v.has_proven_presence()) {
+                continue;
+            }
+            if let Some(step) = view.and_then(|v| v.creation_step) {
+                steps.insert(source.name.clone(), step);
+            }
+            if index + 1 < path.len() {
+                limits.insert(source.name.clone(), index + 1);
+            }
+            break;
+        }
+    }
+    (limits, steps)
 }
 
 pub(super) fn view_search_path(state: &SchemaState) -> Vec<String> {

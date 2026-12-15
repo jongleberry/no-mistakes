@@ -27,6 +27,9 @@ pub struct SchemaView {
     /// Original identity creation, which can precede a replacement definition.
     #[serde(skip)]
     pub(crate) creation_step: Option<usize>,
+    // A later SET SCHEMA can only follow the view present at definition.
+    #[serde(skip)]
+    pub(crate) candidate_steps: BTreeMap<String, usize>,
     // The original binding still drives replay. Only observed reads can select a rename.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) conditional_renames: BTreeSet<ConditionalRename>,

@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [late-arrival.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: late-arrival.json
+      sqlInclude: [writes.sql]
+      reportWriteOnlyColumns: true

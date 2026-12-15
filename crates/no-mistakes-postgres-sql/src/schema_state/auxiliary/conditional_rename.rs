@@ -28,18 +28,15 @@ impl SchemaView {
 
     // A definite move follows the original candidate, even when a possible
     // earlier relation prevented binding. Do not widen any other source's path.
-    pub(crate) fn move_candidate(&mut self, source: &(String, String), schema: &str) {
-        if !self
-            .unresolved_relations
-            .iter()
-            .any(|name| name.schema.is_none() && name.name == source.1)
-        {
+    pub(crate) fn move_candidate(&mut self, source: &(String, String), schema: &str, step: usize) {
+        if self.candidate_steps.get(&source.1) != Some(&step) {
             return;
         }
+        // The first definite binding terminates the creation-time path.
         if let Some(path) = self.unresolved_source_path_for(&source.1) {
-            if let Some(index) = path.iter().position(|entry| entry == &source.0) {
-                let mut moved = path.to_vec();
-                moved[index] = schema.to_owned();
+            let mut moved = path.to_vec();
+            if let Some(last) = moved.last_mut().filter(|entry| **entry == source.0) {
+                *last = schema.to_owned();
                 self.moved_source_paths.insert(source.1.clone(), moved);
             }
         }

@@ -57,6 +57,9 @@ pub(crate) fn check_with_files_sources_and_facts(
             catalog,
             usage.as_ref(),
             |file| {
+                if !filter.is_match(Path::new(file)) {
+                    return;
+                }
                 if let Some(evidence) = &facts.baseline_sql_gaps {
                     evidence.deferred_shapes.insert(file.to_owned());
                 }

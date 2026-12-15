@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-table-shape",
+      "file": "schema.sql",
+      "fingerprint": "fee62b5f800a6b805a4646be1f6643ea",
+      "count": 1
+    }
+  ]
+}

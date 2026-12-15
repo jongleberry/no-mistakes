@@ -1317,7 +1317,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_no_unbounded_sql_identifier/fragment_namespace_escape_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_no_unbounded_sql_identifier/fragments_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/postgres_no_unbounded_sql_identifier/fragments.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_no_unbounded_sql_identifier/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/postgres_no_unbounded_sql_identifier.rs"},
-    {"file":"crates/no-mistakes/src/codebase/rules/postgres_require_query_annotation/scan/verdicts/tests/production.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_require_query_annotation/tests/config.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_require_query_annotation/tests/helper_tracing.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_required_predicates/variant_merged_tests.rs","check":"test-location","target":null},

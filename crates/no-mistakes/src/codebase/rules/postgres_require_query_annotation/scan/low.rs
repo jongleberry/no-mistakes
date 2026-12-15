@@ -50,13 +50,9 @@ pub(super) fn scan(
                 || heads.is_some_and(|heads| heads.proves_missing(*span)),
                 |proof| proof == HeadProof::Missing,
             );
-            let status = if visible {
-                SqlVerdictStatus::ProvenClear
-            } else if definite_violation {
-                SqlVerdictStatus::Violation
-            } else {
-                SqlVerdictStatus::Abstain
-            };
+            let status = no_mistakes_postgres_rules::require_query_annotation::head_status(
+                visible, definite_violation,
+            );
             if status == SqlVerdictStatus::Abstain {
                 prepared.record_annotation_head_gap(
                     path,
@@ -107,19 +103,7 @@ pub(super) fn scan(
             }
             if definite_violation {
                 findings.push_at(
-                    RuleFinding {
-                        causes: Vec::new(),
-                        uncovered_lines: Vec::new(),
-                        rule: RULE_ID.to_string(),
-                        file: rel.clone(),
-                        line: call.line as usize,
-                        message: format!(
-                            "{rel}:{}: query execution must start with a /* name */ annotation",
-                            call.line
-                        ),
-                        import: None,
-                        target: Some("annotation".to_string()),
-                    },
+                    super::missing_annotation_finding(&rel, call.line),
                     Some(span.0 as usize),
                 );
             } else if !visible && opts.unanalyzable_sql == UnanalyzableSql::Report {

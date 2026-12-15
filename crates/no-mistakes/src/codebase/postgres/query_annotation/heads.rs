@@ -48,12 +48,7 @@ pub(crate) struct HeadCallSpans {
     pub(crate) pending: crate::fx::FxHashSet<Span>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum HeadProof {
-    Literal,
-    Missing,
-    Unproven,
-}
+pub(crate) use no_mistakes_postgres_engine::query_annotation::HeadProof;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct AnnotationHeads {
     pub(crate) calls: BTreeMap<Span, HeadProof>,

@@ -1,3 +1,4 @@
+use super::AnnotationHeads;
 use crate::codebase::check_facts::{
     tests::compatibility::collect_file_facts_from_program, CheckFactPlan,
 };
@@ -43,7 +44,7 @@ fn helper_demand_is_opt_in_profile_specific_and_reuses_the_prepared_walk() {
             assert!(work["postgres.annotation.literal-helper.candidates"] > 0);
             assert!(file.ts.module_bindings.is_some());
             let span = file.postgres().embedded_sql[0].1.call_spans[0];
-            let heads = file.postgres().query_annotation_heads.as_ref().unwrap();
+            let heads: &AnnotationHeads = file.postgres().query_annotation_heads.as_ref().unwrap();
             assert_eq!(
                 heads.helper(span, &profile.sql_literal_helpers),
                 Some(super::HeadProof::Literal)

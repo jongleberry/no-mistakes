@@ -39,6 +39,7 @@ pub mod redundant_index;
 pub mod relational_storage;
 pub mod require_fk_on_delete;
 pub mod require_named_constraints;
+pub mod require_query_annotation;
 pub mod required_comments;
 pub mod required_predicates;
 pub mod sql_shape_policy;

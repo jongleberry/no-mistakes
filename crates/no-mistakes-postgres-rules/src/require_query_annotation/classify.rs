@@ -1,6 +1,5 @@
-use crate::codebase::postgres::{
-    leading_query_annotation, sql_requires_query_annotation, SqlEvidenceKind, SqlVerdictStatus,
-};
+use no_mistakes_postgres_engine::{SqlEvidenceKind, SqlVerdictStatus};
+use no_mistakes_postgres_sql::{leading_query_annotation, sql_requires_query_annotation};
 
 pub(super) enum TextProof {
     Exact,

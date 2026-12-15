@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod scan;
 
-pub const RULE_ID: &str = "postgres-require-query-annotation";
+pub use no_mistakes_postgres_rules::require_query_annotation::RULE_ID;
 
 use scan::scan_with_sources;
 

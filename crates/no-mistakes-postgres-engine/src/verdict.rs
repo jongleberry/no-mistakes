@@ -80,3 +80,27 @@ pub struct SqlObligationVerdict {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub residual_reasons: Vec<String>,
 }
+
+/// Combine every permitted branch of one obligation. The caller must supply
+/// `exhaustive = false` for `Possible`, a cap overflow, or an unproved branch.
+/// A positive finding survives an open branch only when its evaluator proved
+/// the violation independently of the missing SQL.
+pub fn combine_sql_verdicts(
+    branches: &[SqlVerdictStatus],
+    exhaustive: bool,
+    positive_survives_unknown: bool,
+) -> SqlVerdictStatus {
+    let violation = branches.contains(&SqlVerdictStatus::Violation);
+    if violation && (exhaustive || positive_survives_unknown) {
+        return SqlVerdictStatus::Violation;
+    }
+    if exhaustive
+        && !branches.is_empty()
+        && branches
+            .iter()
+            .all(|branch| *branch == SqlVerdictStatus::ProvenClear)
+    {
+        return SqlVerdictStatus::ProvenClear;
+    }
+    SqlVerdictStatus::Abstain
+}

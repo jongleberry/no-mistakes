@@ -21,6 +21,7 @@ pub mod no_offset;
 pub mod no_test_state_mutation;
 pub mod on_conflict;
 pub mod options;
+pub mod query_annotation;
 pub mod rule_options;
 pub mod sql_shape_policy;
 pub mod statements;

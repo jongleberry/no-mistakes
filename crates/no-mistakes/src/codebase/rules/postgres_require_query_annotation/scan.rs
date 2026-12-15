@@ -1,6 +1,7 @@
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use crate::codebase::postgres::sql_requires_query_annotation;
+pub(super) use no_mistakes_postgres_rules::require_query_annotation::findings_for_call;
+use no_mistakes_postgres_rules::require_query_annotation::{missing_annotation_finding, AnnotationVerdict};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -11,13 +12,6 @@ mod loop_carried;
 mod low;
 mod trusted_append;
 mod verdicts;
-
-type AnnotationVerdict = (
-    crate::codebase::postgres::SqlVerdictStatus,
-    Option<crate::codebase::postgres::SqlEvidenceKind>,
-    Vec<String>,
-    Option<String>,
-);
 
 fn head_verdict(
     facts: &CheckFactMap,
@@ -171,30 +165,4 @@ pub(super) fn scan_with_sources(
     }
     findings.sort();
     Ok(findings)
-}
-
-pub(super) fn findings_for_call(
-    file: &str,
-    call: &crate::codebase::postgres::EmbeddedSqlCall,
-) -> Vec<RuleFinding> {
-    let Some(sql) = call.sql_text.as_deref() else {
-        return Vec::new();
-    };
-    if !sql_requires_query_annotation(sql) {
-        return Vec::new();
-    }
-    vec![missing_annotation_finding(file, call.line)]
-}
-
-fn missing_annotation_finding(file: &str, line: u32) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line: line as usize,
-        message: format!("{file}:{line}: query execution must start with a /* name */ annotation"),
-        import: None,
-        target: Some("annotation".to_string()),
-    }
 }

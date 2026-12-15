@@ -1,3 +1,4 @@
+use super::AnnotationHeads;
 use crate::codebase::check_facts::{
     tests::compatibility::collect_file_facts_from_program, CheckFactPlan,
 };
@@ -82,7 +83,7 @@ fn builtin_helpers_require_runtime_imports_and_selected_annotation_profiles() {
         );
         assert_eq!(file.ts.module_bindings.is_some(), expected, "{fixture}");
         if expected {
-            let heads = file.postgres().query_annotation_heads.as_ref().unwrap();
+            let heads: &AnnotationHeads = file.postgres().query_annotation_heads.as_ref().unwrap();
             let span = file.postgres().embedded_sql[0].1.call_spans[0];
             assert_eq!(heads.helper(span, &[]), None);
             assert_eq!(
@@ -143,7 +144,7 @@ fn builtin_template_heads_preserve_exact_helper_and_namespace_key_grammar() {
             program,
             None,
         );
-        let heads = file.postgres().query_annotation_heads.as_ref().unwrap();
+        let heads: &AnnotationHeads = file.postgres().query_annotation_heads.as_ref().unwrap();
         let spans = &file.postgres().embedded_sql[0].1.call_spans;
         assert_eq!(spans.len(), expected.len());
         for (index, (&span, expected)) in spans.iter().zip(expected).enumerate() {

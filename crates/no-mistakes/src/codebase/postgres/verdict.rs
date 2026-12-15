@@ -24,29 +24,7 @@ pub(crate) fn sql_evidence_for_call(
     }
 }
 
-/// Combine every permitted branch of one obligation. The caller must supply
-/// `exhaustive = false` for `Possible`, a cap overflow, or an unproved branch.
-/// A positive finding survives an open branch only when its evaluator proved
-/// the violation independently of the missing SQL.
-pub fn combine_sql_verdicts(
-    branches: &[SqlVerdictStatus],
-    exhaustive: bool,
-    positive_survives_unknown: bool,
-) -> SqlVerdictStatus {
-    let violation = branches.contains(&SqlVerdictStatus::Violation);
-    if violation && (exhaustive || positive_survives_unknown) {
-        return SqlVerdictStatus::Violation;
-    }
-    if exhaustive
-        && !branches.is_empty()
-        && branches
-            .iter()
-            .all(|branch| *branch == SqlVerdictStatus::ProvenClear)
-    {
-        return SqlVerdictStatus::ProvenClear;
-    }
-    SqlVerdictStatus::Abstain
-}
+pub use no_mistakes_postgres_engine::verdict::combine_sql_verdicts;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

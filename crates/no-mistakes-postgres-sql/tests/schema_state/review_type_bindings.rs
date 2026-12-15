@@ -186,3 +186,10 @@ fn proof_relocated_array_can_lose_its_collision_digits() {
     assert!(!may_name_generated_array(&format!("__{name}_"), &name));
     assert!(!may_name_generated_array(&format!("_{name}_0"), &name));
 }
+
+#[test]
+fn proof_conditional_domain_exposes_fallback_enum_to_cascade() {
+    let state = replay("proof_enum_fallback.sql");
+    let view = state.relation("public", "report").unwrap().view.as_ref().unwrap();
+    assert!(!view.has_proven_presence());
+}

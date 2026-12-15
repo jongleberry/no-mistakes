@@ -139,35 +139,50 @@ fn possible_cascade_targets(
 
 // DROP TYPE also accepts domains. Resolve the name before invalidating it,
 // so an earlier enum or row type shields later domains on the path.
-pub(in crate::schema_state::replay::auxiliary) fn possible_type_drop(
+fn possible_type_drop(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
     known_path: bool,
     cascade: bool,
-) -> Option<DomainKey> {
-    let key = qualified_type_identity(
-        state,
-        name.schema.as_deref(),
-        &name.name,
-        &state.search_path,
-    );
-    let targets = if name.schema.is_some() {
-        key.iter().cloned().collect()
-    } else if known_path {
-        possible_drop_targets(state, name).0
+) -> BTreeSet<DomainKey> {
+    let targets = if let Some(schema) = &name.schema {
+        BTreeSet::from([(schema.clone(), name.name.clone())])
     } else {
-        state
-            .domains
-            .keys()
-            .filter(|key| key.1 == name.name)
-            .cloned()
-            .collect()
+        let path = super::candidates::reachable_schemas(state, &name.name);
+        if known_path && !path.iter().any(|schema| schema == "$user") {
+            path.into_iter()
+                .map(|schema| (schema, name.name.clone()))
+                .collect()
+        } else {
+            state
+                .domains
+                .keys()
+                .chain(state.enums.keys())
+                .filter(|key| key.1 == name.name)
+                .cloned()
+                .collect()
+        }
     };
     let affected = if cascade {
         possible_cascade_targets(state, &targets)
     } else {
-        targets
+        targets.clone()
     };
     mark_uncertain_domains(state, affected);
-    known_path.then_some(key).flatten()
+    targets
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn mutation_targets(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    known_path: bool,
+    drop_cascade: Option<bool>,
+) -> Option<BTreeSet<DomainKey>> {
+    match drop_cascade {
+        Some(cascade) => Some(possible_type_drop(state, name, known_path, cascade)),
+        None => known_path
+            .then(|| named::enum_key(state, name))
+            .flatten()
+            .map(|key| [key].into()),
+    }
 }

@@ -60,7 +60,6 @@ pub(super) fn create_index(
     let conditional = index.if_not_exists || index.catalog_guard.is_some();
     let name_bound = resolve::schema_name_taken(state, &key.0, &name);
     if conditional
-        && !name_bound
         && state
             .uncertain_sequence_names
             .contains(&(key.0.clone(), name.clone()))

@@ -209,7 +209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:10: guarded index name may be occupied by a conditional sequence"
+          "message": "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:10: guarded index name may be occupied by a conditional sequence\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:22: guarded index name may be occupied by a conditional sequence"
         }
       ],
       "integration": [],
@@ -242,8 +242,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:10: guarded index name may be occupied by a conditional sequence",
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.report (proof-sequence.sql:10) because migrations were uncertain"
+        "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:10: guarded index name may be occupied by a conditional sequence\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:22: guarded index name may be occupied by a conditional sequence",
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.report (proof-sequence.sql:10, proof-sequence.sql:22) because migrations were uncertain"
       ]
     }
   },
@@ -295,6 +295,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "CREATE TABLE public.customers (id public.customer_id PRIMARY KEY);",
           "target": "constraint:customers.customers_pkey"
+        },
+        {
+          "file": "proof-type.sql",
+          "line": 45,
+          "message": "proof-type.sql: table:tasks: table stores status column status next to lifecycle timestamps started_at, completed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE public.tasks (status text, started_at timestamptz, completed_at public.finish);",
+          "target": "table:tasks"
         }
       ],
       "warnings": [

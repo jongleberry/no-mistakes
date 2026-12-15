@@ -82,14 +82,11 @@ fn invalidate_enum(
     known_path: bool,
     at: &SchemaProvenance,
 ) {
-    let resolved = match drop_cascade {
-        Some(cascade) => domains::drops::possible_type_drop(state, name, known_path, cascade),
-        None => known_path.then(|| named::enum_key(state, name)).flatten(),
-    };
+    let resolved = domains::drops::mutation_targets(state, name, known_path, drop_cascade);
     let matches = |key: &(String, String)| {
         resolved.as_ref().map_or_else(
             || key.1 == name.name && name.schema.as_ref().is_none_or(|schema| schema == &key.0),
-            |resolved| resolved == key,
+            |resolved| resolved.contains(key),
         )
     };
     for (key, item) in &mut state.enums {

@@ -1,7 +1,7 @@
 use super::resolve;
 use crate::schema_state::{
-    is_catalog_builtin_type_name, may_name_generated_array, DomainKey, SchemaEnum, SchemaRelation,
-    SchemaState, SchemaView, SqlQualifiedName,
+    is_catalog_builtin_type_name, may_name_generated_array, DomainKey, SchemaRelation, SchemaState,
+    SchemaView, SqlQualifiedName,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,7 +16,7 @@ impl RoleDomain {
         let enums = state
             .enums
             .iter()
-            .filter(|(_, entry)| entry.has_proven_values())
+            .filter(|(_, entry)| !entry.possibly_dropped)
             .map(|(key, _)| key);
         let rows = state
             .relations
@@ -107,7 +107,7 @@ pub(super) fn possible_drop_targets(
             !state
                 .enums
                 .get(key)
-                .is_some_and(SchemaEnum::has_proven_values)
+                .is_some_and(|entry| !entry.possibly_dropped)
                 && !state.relations.get(key).is_some_and(proven_row_type)
                 && !(key.0 == "pg_catalog" && is_catalog_builtin_type_name(&key.1))
         })
@@ -124,7 +124,7 @@ pub(super) fn possible_drop_targets(
     (targets, role_fallback)
 }
 
-fn reachable_schemas(state: &SchemaState, name: &str) -> Vec<String> {
+pub(super) fn reachable_schemas(state: &SchemaState, name: &str) -> Vec<String> {
     let mut path = resolve::effective_search_path(state);
     // A proven binding prevents every later schema from supplying this name.
     if let Some(position) = path
@@ -142,7 +142,7 @@ fn proven_type(state: &SchemaState, schema: &str, name: &str) -> bool {
         || state
             .enums
             .get(&key)
-            .is_some_and(SchemaEnum::has_proven_values)
+            .is_some_and(|entry| !entry.possibly_dropped)
         || (state.domains.contains_key(&key) && !state.uncertain_domains.contains(&key))
         || state.relations.get(&key).is_some_and(proven_row_type)
 }

@@ -68,23 +68,42 @@ pub(in crate::schema_state::replay) fn drop_sequence(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    // The first possible sequence is gone on either branch. If it existed,
-    // a later search-path candidate may still be present.
-    let key = match &name.schema {
-        Some(schema) => Some((schema.clone(), name.name.clone())),
-        None => resolve::effective_search_path(state)
-            .into_iter()
-            .map(|schema| (schema, name.name.clone()))
-            .find(|key| {
-                state.sequences.contains_key(key) || state.uncertain_sequence_names.contains(key)
-            }),
-    };
-    let removed = key.and_then(|key| state.remove_replayed_sequence(&key));
-    if cascade && (removed.is_some() || !if_exists || state.has_relation_opacity()) {
+    let candidates = drop_candidates(state, name);
+    let mut removed = false;
+    for (position, key) in candidates.into_iter().enumerate() {
+        if position == 0 {
+            state.remove_replayed_sequence(&key);
+        } else if let Some(sequence) = state.sequences.get_mut(&key) {
+            sequence.name_uncertain = true;
+            state.uncertain_sequence_names.insert(key);
+        }
+        removed = true;
+    }
+    if cascade && (removed || !if_exists || state.has_relation_opacity()) {
         super::super::dependencies::invalidate_expression_dependencies(
             state,
             "DROP SEQUENCE CASCADE may remove dependent expressions",
             provenance,
         );
     }
+}
+
+// The first candidate is absent after either branch. Later ones can be
+// removed only if all earlier candidates were absent.
+fn drop_candidates(state: &SchemaState, name: &SqlQualifiedName) -> Vec<(String, String)> {
+    let path = name.schema.as_ref().map_or_else(
+        || resolve::effective_search_path(state),
+        |schema| vec![schema.clone()],
+    );
+    let mut candidates = Vec::new();
+    for schema in path {
+        let key = (schema, name.name.clone());
+        if state.uncertain_sequence_names.contains(&key) {
+            candidates.push(key);
+        } else if state.sequences.contains_key(&key) {
+            candidates.push(key);
+            break;
+        }
+    }
+    candidates
 }

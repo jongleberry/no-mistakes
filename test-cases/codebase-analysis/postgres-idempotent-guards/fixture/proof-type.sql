@@ -30,3 +30,16 @@ DO $$ BEGIN
   END IF;
 END $$;
 CREATE TABLE public.events (status text, started_at timestamptz, completed_at public.end_time);
+CREATE TYPE app.finish AS ENUM ('a');
+CREATE DOMAIN public.finish AS timestamptz;
+DO $$ BEGIN
+  IF current_setting('app.label', true) = 'on' THEN
+    EXECUTE 'ALTER TYPE app.finish ADD VALUE ''b''';
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF current_setting('app.drop', true) = 'on' THEN
+    DROP TYPE finish RESTRICT;
+  END IF;
+END $$;
+CREATE TABLE public.tasks (status text, started_at timestamptz, completed_at public.finish);

@@ -16,12 +16,13 @@ const SENTINEL_PATH: &str = "mdx-continuation.mjs";
 pub(super) fn classify_continuation_source(
     source: &[u8],
     unclosed_comment: LeadingContinuation,
+    pending_conditional: bool,
 ) -> LeadingContinuation {
     let text = String::from_utf8_lossy(source);
     let prefixed = format!("{CONTINUATION_PREFIX}{text}");
     with_parsed(&prefixed, |tokens, comments, diagnostics, src| {
         if let Some(token) = tokens.get(1) {
-            return classify_token(token, src);
+            return classify_token(token, src, pending_conditional);
         }
         let tail = trailing_after_leading_comments(src, comments);
         if tail.is_empty() {
@@ -30,7 +31,7 @@ pub(super) fn classify_continuation_source(
             unclosed_comment
         } else if tail.starts_with("```") {
             LeadingContinuation::End
-        } else if tail.starts_with('`') {
+        } else if tail.starts_with('`') || (pending_conditional && tail.starts_with(':')) {
             LeadingContinuation::Continue
         } else {
             classify_fatal_tail(tail, is_valid_multiline_prefix(src, diagnostics))
@@ -173,6 +174,6 @@ fn probe_token(source: &str, token_index: usize) -> Option<LeadingContinuation> 
     with_parsed(source, |tokens, _, _, src| {
         tokens
             .get(token_index)
-            .map(|token| classify_token(token, src))
+            .map(|token| classify_token(token, src, false))
     })
 }

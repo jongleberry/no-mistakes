@@ -12,7 +12,7 @@ use code_span::CodeSpanScanner;
 mod block_boundary;
 use block_boundary::{
     is_atx_heading, is_indented_code, is_link_reference_definition, is_setext_heading_underline,
-    is_thematic_break, starts_block_container,
+    is_thematic_break, line_content_end, next_line_start, starts_block_container,
 };
 #[path = "html_fallback/mdx_expression.rs"]
 mod mdx_expression;
@@ -57,6 +57,7 @@ pub(super) fn extract(
     while cursor < limit {
         let line_end = line_content_end(source, cursor, limit);
         let raw_line = &source.as_bytes()[cursor..line_end];
+        expressions.resolve_deferred_esm(raw_line);
         retain_paragraph_context(raw_line, &mut in_paragraph, &mut paragraph_container);
         active_list_container = list_container_for_line(raw_line, active_list_container);
         let opening = (!expressions.is_masking_markdown() && !code_spans.is_masking_markdown())
@@ -189,23 +190,6 @@ fn body_content(source: &str, opening: &OpeningFence, end: usize) -> String {
         cursor = next;
     }
     content
-}
-
-fn line_content_end(source: &str, start: usize, limit: usize) -> usize {
-    source.as_bytes()[start..limit]
-        .iter()
-        .position(|byte| matches!(byte, b'\r' | b'\n'))
-        .map_or(limit, |offset| start + offset)
-}
-
-fn next_line_start(source: &str, line_end: usize, limit: usize) -> usize {
-    match source.as_bytes().get(line_end) {
-        Some(b'\r') if source.as_bytes().get(line_end + 1) == Some(&b'\n') => {
-            (line_end + 2).min(limit)
-        }
-        Some(b'\r' | b'\n') => (line_end + 1).min(limit),
-        _ => line_end,
-    }
 }
 
 #[cfg(test)]

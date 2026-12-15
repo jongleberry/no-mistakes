@@ -32,6 +32,7 @@ pub(crate) struct MdxExpressionScanner {
     escaped: bool,
     regex_character_class: bool,
     can_start_regex: bool,
+    member_access: bool,
     jsx_opening: bool,
     jsx_quote: Option<u8>,
     jsx_expression_root_depth: Option<usize>,
@@ -46,6 +47,7 @@ pub(crate) struct MdxExpressionScanner {
     esm_export_prefix: bool,
     esm_value_pending: bool,
     esm_line_complete: bool,
+    esm_pending_conditionals: usize,
 }
 
 impl MdxExpressionScanner {
@@ -58,16 +60,10 @@ impl MdxExpressionScanner {
     }
 
     pub(super) fn observe_line(&mut self, line: &[u8]) {
-        self.observe_line_until_closed(line, false, false);
+        self.observe_line_until_closed(line, false);
     }
 
-    fn observe_line_until_closed(
-        &mut self,
-        line: &[u8],
-        stop_when_closed: bool,
-        defer_esm_close: bool,
-    ) -> bool {
-        self.resolve_deferred_esm(line);
+    fn observe_line_until_closed(&mut self, line: &[u8], stop_when_closed: bool) -> bool {
         if !self.is_masking_markdown() && starts_esm_statement(line) {
             self.esm = true;
             self.can_start_regex = true;
@@ -111,7 +107,7 @@ impl MdxExpressionScanner {
             self.literal = Literal::None;
             self.regex_character_class = false;
         }
-        self.finish_esm_line(defer_esm_close);
+        self.finish_esm_line();
         self.escaped = false;
         false
     }
@@ -119,7 +115,8 @@ impl MdxExpressionScanner {
     pub(crate) fn observe_source(&mut self, source: &[u8]) {
         for line in source.split(|byte| matches!(byte, b'\r' | b'\n')) {
             let stop_when_closed = self.is_masking_markdown();
-            self.observe_line_until_closed(line, stop_when_closed, true);
+            self.resolve_deferred_esm(line);
+            self.observe_line_until_closed(line, stop_when_closed);
         }
     }
 }

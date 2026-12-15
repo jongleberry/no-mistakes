@@ -1,4 +1,6 @@
-use super::continuation::{leading_esm_continuation, LeadingContinuation};
+use super::continuation::{
+    leading_esm_continuation as classify_esm_continuation, LeadingContinuation,
+};
 use super::*;
 
 #[test]
@@ -183,11 +185,13 @@ fn esm_continuation_uses_the_last_token_before_trailing_comments() {
         scanner.observe_line(lines[0]);
         assert!(scanner.is_inside_expression(), "{lines:?}");
         scanner.observe_line(lines[1]);
+        scanner.resolve_deferred_esm(b"```mermaid");
         assert!(!scanner.is_inside_expression(), "{lines:?}");
     }
 
     let mut scanner = MdxExpressionScanner::default();
     scanner.observe_line(b"export const value = example /* done */");
+    scanner.resolve_deferred_esm(b"```mermaid");
     assert!(!scanner.is_inside_expression());
 }
 
@@ -223,7 +227,55 @@ fn incomplete_export_default_keeps_esm_masked_across_lines() {
     scanner.observe_line(b"  String.raw`");
     assert!(scanner.is_inside_expression());
     scanner.observe_line(b"value`; ");
+    scanner.resolve_deferred_esm(b"```mermaid");
     assert!(!scanner.is_inside_expression());
+}
+
+fn leading_esm_continuation(line: &[u8]) -> LeadingContinuation {
+    classify_esm_continuation(line, false)
+}
+
+#[test]
+fn only_pending_top_level_conditionals_accept_leading_colons() {
+    let mut nested = MdxExpressionScanner::default();
+    nested.observe_source(b"export const view = first ? second ? <Widget />\n  : null\n");
+    nested.observe_source(b"  /* alternate */ : String.raw`\n");
+    nested.resolve_deferred_esm(b"~~~mermaid");
+    assert!(nested.is_masking_markdown());
+    nested.observe_source(b"`\n");
+    nested.resolve_deferred_esm(b"~~~mermaid");
+    assert!(!nested.is_masking_markdown());
+
+    for source in [
+        b"export const view = props?.view ?? <Widget />\n".as_slice(),
+        b"export const view = show ? <Widget /> : null\n",
+        b"export const view = (show ? <Widget /> : null)\n",
+    ] {
+        let mut scanner = MdxExpressionScanner::default();
+        scanner.observe_source(source);
+        scanner.resolve_deferred_esm(b"  : no pending condition");
+        assert!(!scanner.is_masking_markdown(), "{source:?}");
+    }
+
+    let mut incomplete = MdxExpressionScanner::default();
+    incomplete.observe_source(b"export const view = show ? <Widget />\n");
+    incomplete.resolve_deferred_esm(b"~~~mermaid");
+    assert!(!incomplete.is_masking_markdown());
+}
+
+#[test]
+fn member_keywords_remain_operands_across_comments_and_optional_access() {
+    for source in [
+        b"{counts. /* comment */ new<limit}".as_slice(),
+        b"{counts?.\nnew<limit}",
+        b"{[...await <Widget />]}",
+        b"export const views = [...await <Widget />]\n",
+    ] {
+        let mut scanner = MdxExpressionScanner::default();
+        scanner.observe_source(source);
+        scanner.resolve_deferred_esm(b"~~~mermaid");
+        assert!(!scanner.is_masking_markdown(), "{source:?}");
+    }
 }
 
 #[test]

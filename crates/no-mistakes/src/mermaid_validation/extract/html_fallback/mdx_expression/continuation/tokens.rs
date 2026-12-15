@@ -1,7 +1,11 @@
 use super::super::LeadingContinuation;
 use crate::ast::{Token, TokenKind};
 
-pub(super) fn classify_token(token: &Token, prefixed: &str) -> LeadingContinuation {
+pub(super) fn classify_token(
+    token: &Token,
+    prefixed: &str,
+    pending_conditional: bool,
+) -> LeadingContinuation {
     use TokenKind as K;
     match token.kind() {
         K::NoSubstitutionTemplate | K::TemplateHead => {
@@ -11,6 +15,7 @@ pub(super) fn classify_token(token: &Token, prefixed: &str) -> LeadingContinuati
                 LeadingContinuation::Continue
             }
         }
+        K::Colon if pending_conditional => LeadingContinuation::Continue,
         K::Dot
         | K::QuestionDot
         | K::LParen

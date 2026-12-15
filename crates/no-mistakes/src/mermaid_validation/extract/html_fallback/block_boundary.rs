@@ -132,3 +132,19 @@ pub(super) fn is_indented_code(line: &[u8]) -> bool {
     }
     false
 }
+pub(super) fn line_content_end(source: &str, start: usize, limit: usize) -> usize {
+    source.as_bytes()[start..limit]
+        .iter()
+        .position(|byte| matches!(byte, b'\r' | b'\n'))
+        .map_or(limit, |offset| start + offset)
+}
+
+pub(super) fn next_line_start(source: &str, line_end: usize, limit: usize) -> usize {
+    match source.as_bytes().get(line_end) {
+        Some(b'\r') if source.as_bytes().get(line_end + 1) == Some(&b'\n') => {
+            (line_end + 2).min(limit)
+        }
+        Some(b'\r' | b'\n') => (line_end + 1).min(limit),
+        _ => line_end,
+    }
+}

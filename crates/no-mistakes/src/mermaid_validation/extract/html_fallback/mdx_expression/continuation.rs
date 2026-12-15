@@ -33,7 +33,7 @@ impl MdxExpressionScanner {
                     }
                 }
             }
-            self.observe_line_until_closed(line, true, true);
+            self.observe_line_until_closed(line, true);
             offset = (line_end + 1).min(source.len());
         }
     }
@@ -44,10 +44,14 @@ impl MdxExpressionScanner {
         }
         // An unclosed `/*` in an indented code block (such as a glob example)
         // must not open a JavaScript block comment across following Markdown.
-        classify_continuation_source(source, LeadingContinuation::End)
+        classify_continuation_source(
+            source,
+            LeadingContinuation::End,
+            self.esm_pending_conditionals > 0,
+        )
     }
 
-    pub(super) fn resolve_deferred_esm(&mut self, line: &[u8]) {
+    pub(in super::super) fn resolve_deferred_esm(&mut self, line: &[u8]) {
         if !self.esm_line_complete || !matches!(self.literal, super::Literal::None) {
             return;
         }
@@ -57,7 +61,7 @@ impl MdxExpressionScanner {
             self.close_esm();
             return;
         }
-        match leading_esm_continuation(line) {
+        match leading_esm_continuation(line, self.esm_pending_conditionals > 0) {
             LeadingContinuation::Continue if self.last_js_code_byte != Some(b';') => {
                 self.esm_line_complete = false;
             }
@@ -74,7 +78,7 @@ impl MdxExpressionScanner {
         self.resolve_deferred_esm(&source.as_bytes()[start..line_end]);
     }
 
-    pub(super) fn finish_esm_line(&mut self, defer_esm_close: bool) {
+    pub(super) fn finish_esm_line(&mut self) {
         if self.esm
             && self.depth == 0
             && self.paren_depth == 0
@@ -85,11 +89,34 @@ impl MdxExpressionScanner {
             && !self.esm_export_prefix
             && !self.esm_value_pending
         {
-            if defer_esm_close {
-                self.esm_line_complete = true;
-            } else {
-                self.close_esm();
+            self.esm_line_complete = true;
+        }
+    }
+
+    pub(super) fn observe_esm_byte(&mut self, byte: u8, next: Option<u8>) {
+        self.last_js_code_byte = Some(byte);
+        self.esm_export_prefix = false;
+        self.esm_value_pending = false;
+        // Grouped expressions already keep ESM open across lines. Only a
+        // top-level question mark can justify a deferred leading colon.
+        if self.depth == 0 && self.paren_depth == 0 && self.bracket_depth == 0 {
+            match (byte, next) {
+                (b'?', _) if !self.can_start_regex && !matches!(next, Some(b'?' | b'.')) => {
+                    self.esm_pending_conditionals += 1;
+                }
+                (b':', _) => {
+                    self.esm_pending_conditionals = self.esm_pending_conditionals.saturating_sub(1);
+                }
+                (b';', _) => self.esm_pending_conditionals = 0,
+                _ => {}
             }
+        }
+        match byte {
+            b'(' => self.paren_depth += 1,
+            b')' => self.paren_depth = self.paren_depth.saturating_sub(1),
+            b'[' => self.bracket_depth += 1,
+            b']' => self.bracket_depth = self.bracket_depth.saturating_sub(1),
+            _ => {}
         }
     }
 
@@ -99,6 +126,8 @@ impl MdxExpressionScanner {
         self.last_js_code_byte = None;
         self.esm_export_prefix = false;
         self.esm_value_pending = false;
+        self.esm_pending_conditionals = 0;
+        self.member_access = false;
     }
 }
 
@@ -106,6 +135,9 @@ fn esm_token_continues(byte: Option<u8>) -> bool {
     byte.is_some_and(|byte| b"=,.:?!+-*/%&|^<>".contains(&byte))
 }
 
-pub(super) fn leading_esm_continuation(line: &[u8]) -> LeadingContinuation {
-    classify_continuation_source(line, LeadingContinuation::Defer)
+pub(super) fn leading_esm_continuation(
+    line: &[u8],
+    pending_conditional: bool,
+) -> LeadingContinuation {
+    classify_continuation_source(line, LeadingContinuation::Defer, pending_conditional)
 }

@@ -16,6 +16,11 @@ fn markdown_mermaid_json_matches_snapshot() {
         "markdown_mermaid_validation",
         &[
             (
+                "mdx_esm_scanner",
+                fixture_root(),
+                rules_path(RULE, "configs", "mdx-esm-scanner.yml"),
+            ),
+            (
                 "saved_fixtures",
                 fixture_root(),
                 rules_path(RULE, "configs", "selected-files.yml"),

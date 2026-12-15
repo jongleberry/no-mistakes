@@ -120,6 +120,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "mdx_esm_scanner": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mdx-esm-html-continuation.mdx",
+          "line": 11,
+          "message": "invalid Mermaid diagram (sequence) at diagram line 2, column 13: unexpected statement separator; expected plus, minus, central, actor",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        },
+        {
+          "file": "mdx-esm-jsx-ternary.mdx",
+          "line": 9,
+          "message": "invalid Mermaid diagram (sequence) at diagram line 2, column 13: unexpected statement separator; expected plus, minus, central, actor",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        },
+        {
+          "file": "mdx-esm-member-keyword.mdx",
+          "line": 3,
+          "message": "invalid Mermaid diagram (sequence) at diagram line 2, column 13: unexpected statement separator; expected plus, minus, central, actor",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "saved_fixtures": {
     "exitCode": 1,
     "report": {

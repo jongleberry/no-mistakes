@@ -1,12 +1,15 @@
 //! A later INHERIT or ATTACH cannot make earlier DDL recursive retroactively.
 use super::TemporaryRelations;
-use crate::idents::object_name_identity;
+use crate::idents::{object_name_identity, relation_part_key, relation_suffix_key};
 use sqlparser::ast::{AlterTableOperation as Op, Statement};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 impl TemporaryRelations {
     pub(super) fn track_parents(&mut self, statement: &Statement) {
-        let parents = &mut self.state.pending_ddl.parents;
+        let pending = &mut self.state.pending_ddl;
+        let parents = &mut pending.parents;
+        let path = self.state.search_path.as_deref().unwrap_or_default();
         match statement {
             Statement::CreateTable(table) if !table.temporary && !table.if_not_exists => {
                 let links = table
@@ -14,7 +17,7 @@ impl TemporaryRelations {
                     .iter()
                     .flatten()
                     .chain(&table.partition_of)
-                    .map(object_name_identity)
+                    .map(|name| resolve(parents, path, object_name_identity(name)))
                     .collect();
                 Arc::make_mut(parents).insert(object_name_identity(&table.name), links);
             }
@@ -29,8 +32,15 @@ impl TemporaryRelations {
             }
             Statement::AlterTable(table) => {
                 let name = object_name_identity(&table.name);
+                let name = resolve(parents, path, name);
                 for op in &table.operations {
                     let (child, parent, attach) = match op {
+                        Op::RenameTable { table_name } => {
+                            use sqlparser::ast::RenameTableNameKind::{As, To};
+                            let (To(new) | As(new)) = table_name;
+                            rename(Arc::make_mut(parents), &name, object_name_identity(new));
+                            continue;
+                        }
                         Op::Inherit { parent } | Op::NoInherit { parent } => (
                             name.clone(),
                             object_name_identity(parent),
@@ -50,6 +60,15 @@ impl TemporaryRelations {
                             )
                         }
                     };
+                    let child = resolve(parents, path, child);
+                    let parent = resolve(parents, path, parent);
+                    // Detaching does not undo a type change already propagated
+                    // to this partition or any of its descendants.
+                    if !attach && affected(parents, &parent, &pending.recursive) {
+                        let key = relation_key(&child);
+                        Arc::make_mut(&mut pending.direct).insert(key.clone());
+                        Arc::make_mut(&mut pending.recursive).insert(key);
+                    }
                     if let Some(links) = Arc::make_mut(parents).get_mut(&child) {
                         if attach {
                             links.push(parent);
@@ -60,6 +79,77 @@ impl TemporaryRelations {
                 }
             }
             _ => {}
+        }
+    }
+}
+
+type Parents = BTreeMap<String, Vec<String>>;
+
+fn relation_key(name: &str) -> (String, Option<String>) {
+    let mut parts = crate::decoded_parts(name).into_iter().rev();
+    (parts.next().unwrap_or_default(), parts.next())
+}
+
+fn affected(
+    parents: &Parents,
+    parent: &str,
+    changes: &std::collections::BTreeSet<(String, Option<String>)>,
+) -> bool {
+    if changes.is_empty() {
+        return false;
+    }
+    let mut work = vec![parent];
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(name) = work.pop() {
+        if !seen.insert(name) {
+            continue;
+        }
+        let (table, schema) = relation_key(name);
+        if changes.iter().any(|(target, owner)| {
+            target == &table
+                && owner
+                    .as_ref()
+                    .zip(schema.as_ref())
+                    .is_none_or(|(a, b)| a == b)
+        }) {
+            return true;
+        }
+        work.extend(parents.get(name).into_iter().flatten().map(String::as_str));
+    }
+    false
+}
+
+fn resolve(parents: &Parents, path: &[String], name: String) -> String {
+    if relation_suffix_key(&name) != name {
+        return name;
+    }
+    for schema in path {
+        let key = format!("{}.{name}", relation_part_key(schema));
+        if parents.contains_key(&key) {
+            return key;
+        }
+    }
+    // With no explicit path, use only an unambiguous local identity.
+    let mut candidates = parents
+        .keys()
+        .filter(|key| relation_suffix_key(key) == name);
+    match (candidates.next(), candidates.next()) {
+        (Some(key), None) => key.clone(),
+        _ => name,
+    }
+}
+
+fn rename(parents: &mut Parents, old: &str, new: String) {
+    let new = match relation_key(old).1 {
+        Some(schema) => format!("{}.{}", relation_part_key(&schema), new),
+        None => new,
+    };
+    if let Some(links) = parents.remove(old) {
+        parents.insert(new.clone(), links);
+    }
+    for link in parents.values_mut().flatten() {
+        if link == old {
+            link.clone_from(&new);
         }
     }
 }

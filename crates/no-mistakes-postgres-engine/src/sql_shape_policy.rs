@@ -76,11 +76,10 @@ fn default_input<'a>(
         if pending.parents.contains_key(&name) || catalog.has_exact_relation(&name) {
             return None;
         }
-        if !matches!(
-            catalog.resolve_before_temp(std::slice::from_ref(schema), table),
-            SearchPathResolution::Temporary
-        ) {
-            break;
+        match catalog.resolve_before_temp(std::slice::from_ref(schema), table) {
+            SearchPathResolution::Temporary => continue,
+            SearchPathResolution::Physical(_) => return None,
+            SearchPathResolution::Unknown => break,
         }
     }
     Some((catalog.bounded_relation(table)?, UNCERTAIN))

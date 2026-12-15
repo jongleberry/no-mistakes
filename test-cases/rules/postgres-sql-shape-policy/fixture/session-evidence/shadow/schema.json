@@ -1,0 +1,16 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "searchPathEvidence": { "analyst": ["items"], "public": ["items", "orders"] },
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": { "active": { "dataType": "boolean", "ordinalPosition": 1 } }
+    },
+    "orders": {
+      "relationKind": "table",
+      "columns": { "active": { "dataType": "boolean", "ordinalPosition": 1 } }
+    }
+  }
+}

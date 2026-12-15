@@ -192,18 +192,21 @@ test("equivalent unchained non-css frame selector spellings stay quiet", async (
       .getByText("Ready")
       .or(page.frameLocator("//iframe").getByText("Open")),
   ).toBeVisible();
+  await page.goto("/");
   await expect(
     page
       .frameLocator("xpath=../iframe")
       .getByText("Ready")
       .and(page.frameLocator("../iframe").getByRole("heading")),
   ).toBeVisible();
+  await page.goto("/");
   await expect(
     page
       .frameLocator("data-testid=frame-a")
       .getByText("Ready")
       .or(page.frameLocator("data-testid =frame-a").getByText("Open")),
   ).toBeVisible();
+  await page.goto("/");
   await expect(
     page
       .frameLocator("id =frame-b")

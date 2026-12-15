@@ -19,6 +19,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM public.audit;",
           "target": "public.audit"
+        },
+        {
+          "file": "rename-reads.sql",
+          "import": "public.events.id",
+          "line": 6,
+          "message": "rename-reads.sql:6: SELECT reads partitioned table public.events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.events;",
+          "target": "public.events"
         }
       ],
       "warnings": [

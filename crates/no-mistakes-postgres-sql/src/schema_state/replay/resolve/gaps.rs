@@ -93,6 +93,7 @@ pub(super) fn record_gap(
 pub(super) fn unknown_column_rename(
     state: &mut SchemaState,
     table: &super::SqlQualifiedName,
+    old: &str,
     categories: &[SchemaCoverageCategory],
     reason: &str,
     at: &SchemaProvenance,
@@ -112,6 +113,16 @@ pub(super) fn unknown_column_rename(
             .relations
             .get_mut(&key)
             .expect("existing rename candidate");
+        // Keep a known key when every referenced column is distinct from the rename.
+        if relation.partition_key_ast.as_deref().is_some_and(|expr| {
+            let columns = crate::idents::collect_column_identities(expr);
+            !columns.is_empty()
+                && columns
+                    .iter()
+                    .all(|name| stored_identifier(name) != stored_identifier(old))
+        }) {
+            continue;
+        }
         if relation.partition_key.is_some() {
             relation.mark_possible_detachment(reason, at);
         }

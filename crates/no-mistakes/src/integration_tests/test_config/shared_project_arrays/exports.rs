@@ -102,6 +102,9 @@ pub(in crate::integration_tests::test_config) fn named_export_object<'a>(
         let Statement::ExportNamedDeclaration(export) = statement else {
             continue;
         };
+        if export.export_kind.is_type() {
+            continue;
+        }
         for specifier in &export.specifiers {
             if specifier.export_kind.is_type()
                 || crate::ast::module_export_name(&specifier.exported) != exported

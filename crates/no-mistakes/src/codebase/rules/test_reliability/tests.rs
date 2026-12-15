@@ -1,4 +1,4 @@
-use super::{SourceDemand, PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
+use super::{configured, required_files, SourceDemand, PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::check_outcome::CheckInputFailure;
 use crate::codebase::rules::filesystem_dispatch::{
@@ -22,6 +22,12 @@ fn filesystem_library_entrypoints_keep_rule_findings_messages_and_suppressions()
 
     let discovered = run_filesystem_rules(&root, None).unwrap();
     let explicit = run_filesystem_rules_with_files(&root, None, &tracked).unwrap();
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    assert!(configured(&config));
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &tracked);
+    let sources = snapshot.source_store_for(&root);
+    let demanded = required_files(&root, &config, &tracked, &sources).unwrap();
+    assert_eq!(demanded.len(), 2);
 
     assert_eq!(discovered, explicit);
     let findings: Vec<_> = discovered

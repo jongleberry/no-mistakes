@@ -2,7 +2,7 @@ use super::classify::Classified;
 use super::{policy, REWRITE};
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::graph::{test_support::from_raw_maps, GraphFiles};
-use crate::codebase::testing_analysis::dynamic_imports::setup::Scan;
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::dynamic_imports::setup::Scan;
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::{EffectiveRuleAnalysis, Effort, NoMistakesConfig, Unanalyzable};
 use oxc_ast_visit::Visit;

@@ -5,26 +5,23 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+pub(crate) use no_mistakes_rules_testing::test_no_duplicate_bodies::{
+    baseline, collect, groups, TestBody,
+};
+pub use no_mistakes_rules_testing::test_no_duplicate_bodies::RULE_ID;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
 
-pub(crate) mod baseline;
-mod extract;
-mod groups;
 pub(crate) mod project_paths;
-mod registrations;
 mod selection;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-pub(crate) use extract::{collect, TestBody};
 #[doc(hidden)]
 pub use project_paths::is_external_project_key;
 #[doc(hidden)]
 pub use selection::TestBodySelection;
-
-pub const RULE_ID: &str = "test-no-duplicate-bodies";
 
 pub fn check_with_files(
     root: &Path,

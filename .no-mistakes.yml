@@ -648,6 +648,18 @@ checks:
         - "fixtures/rules/tsconfig-gate-coverage/missing-ci/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "tsconfig_gate_contract::"]
       fileArgs: none
+    - name: rust-testing-rules-validation
+      include:
+        - "crates/no-mistakes-rules-testing/**"
+      command: [cargo, test, --locked, -p, no-mistakes-rules-testing]
+      fileArgs: none
+    - name: rust-testing-rules-contract
+      include:
+        - "crates/no-mistakes-rules-testing/**"
+        - crates/no-mistakes/tests/testing_rules_contract.rs
+        - "test-cases/rules/vitest-test-correspondence/fixture/fail/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "testing_rules_contract::"]
+      fileArgs: none
     - name: rust-queues-rules-validation
       include:
         - "crates/no-mistakes-rules-queues/**"
@@ -865,6 +877,7 @@ checks:
         - crates/no-mistakes/tests/quality_rules_contract.rs
         - crates/no-mistakes/tests/queue_rules_contract.rs
         - crates/no-mistakes/tests/rule_kernel_contract.rs
+        - crates/no-mistakes/tests/testing_rules_contract.rs
         - crates/no-mistakes/tests/ts_analysis_contract.rs
         - crates/no-mistakes/tests/ts_facts_contract.rs
         - crates/no-mistakes/tests/tsconfig_gate_contract.rs

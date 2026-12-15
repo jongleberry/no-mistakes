@@ -49,6 +49,8 @@ mod rule_kernel_contract;
 mod saved_fixture;
 #[path = "shared_facts.rs"]
 mod shared_facts;
+#[path = "testing_rules_contract.rs"]
+mod testing_rules_contract;
 #[path = "ts_analysis_contract.rs"]
 mod ts_analysis_contract;
 #[path = "ts_facts_contract.rs"]

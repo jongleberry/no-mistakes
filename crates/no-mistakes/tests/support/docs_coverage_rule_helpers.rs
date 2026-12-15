@@ -11,6 +11,9 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
     sources.extend(rust_sources(
         &root.join("crates/no-mistakes-rules-actions/src"),
     ));
+    sources.extend(rust_sources(
+        &root.join("crates/no-mistakes-rules-testing/src"),
+    ));
     sources.extend([
         root.join("crates/no-mistakes/src/codebase/unique_exports.rs"),
         root.join("crates/no-mistakes/src/playwright/rules.rs"),

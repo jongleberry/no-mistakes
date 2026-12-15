@@ -80,10 +80,6 @@ fn filtered_dispatch_uses_the_remaining_applications_selection() {
     assert_eq!(findings, fallback);
 }
 
-thread_local! {
-    pub(super) static PREFIX_SEARCHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 #[test]
 fn searches_once_per_distinct_body_in_a_multi_test_suite() {
     let root = crate::codebase::ts_resolver::normalize_path(
@@ -92,9 +88,9 @@ fn searches_once_per_distinct_body_in_a_multi_test_suite() {
             .join("prefix-groups"),
     );
     let config = load_v2_config(&root, None).unwrap();
-    PREFIX_SEARCHES.set(0);
+    groups::PREFIX_SEARCHES.with(|count| count.set(0));
     let findings = check_with_files(&root, &config, &[root.join("steps.test.js")]).unwrap();
     assert_eq!(findings.len(), 3);
     // Seven siblings, including three copies of the same body, plus a singleton suite.
-    assert_eq!(PREFIX_SEARCHES.get(), 5);
+    assert_eq!(groups::PREFIX_SEARCHES.with(|count| count.get()), 5);
 }

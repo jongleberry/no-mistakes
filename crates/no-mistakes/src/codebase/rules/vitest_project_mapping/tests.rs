@@ -11,7 +11,6 @@ use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
-use crate::integration_tests::project_config;
 use std::path::Path;
 
 fn fixture_root(name: &str) -> PathBuf {
@@ -216,23 +215,22 @@ exclude: [./src/unmapped.spec.ts]
 #[test]
 fn configured_project_globs_escape_literal_config_roots() {
     let root = fixture_root("fixture");
-    let include = project_config::prefix_globs(
+    let include = crate::integration_tests::project_config::prefix_globs(
         &root,
         &root.join("packages/[tenant]"),
         &["src/**/*.test.ts".to_string()],
     );
-    let projects = vec![projects::ProjectGlob {
+    let projects = vec![VitestProject {
         name: "tenant".to_string(),
         explicit: false,
         scope: Some("packages/[tenant]".to_string()),
-        include: project_config::build_globset(&include).unwrap(),
-        exclude: project_config::build_globset(&[]).unwrap(),
+        include,
+        exclude: Vec::new(),
     }];
+    let files = vec![root.join("packages/[tenant]/src/a.test.ts")];
+    let findings = scan_projects(&root, &Options::default(), &files, &[], &projects).unwrap();
 
-    assert_eq!(
-        matching_projects("packages/[tenant]/src/a.test.ts", &projects),
-        vec!["tenant".to_string()]
-    );
+    assert!(findings.is_empty(), "{findings:#?}");
 }
 
 #[test]
@@ -258,21 +256,6 @@ fn project_scoped_rules_match_scopes_against_project_relative_paths() {
 
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].file, "packages/app/src/unmapped.test.ts");
-}
-
-#[test]
-fn matching_paths_include_repo_relative_fallback_once() {
-    let root = fixture_root("fixture");
-    let file = root.join("src/a.test.ts");
-
-    assert_eq!(
-        relative_paths_for_matching(&root, &file, std::slice::from_ref(&root)),
-        vec!["src/a.test.ts".to_string()]
-    );
-    assert_eq!(
-        relative_paths_for_matching(&root, &file, &[]),
-        vec!["src/a.test.ts".to_string()]
-    );
 }
 
 #[test]
@@ -402,57 +385,4 @@ fn missing_config_paths_surface_load_errors() {
     let result = check_with_files(&root, &config, &[root.join("src/a.test.ts")]);
 
     assert!(result.is_err());
-}
-
-#[test]
-fn matching_projects_prefers_deepest_config_scope() {
-    let projects = vec![
-        projects::ProjectGlob {
-            name: "root".to_string(),
-            explicit: false,
-            scope: None,
-            include: project_config::build_globset(&["**/*.test.ts".to_string()]).unwrap(),
-            exclude: project_config::build_globset(&[]).unwrap(),
-        },
-        projects::ProjectGlob {
-            name: "app".to_string(),
-            explicit: false,
-            scope: Some("./packages/app".to_string()),
-            include: project_config::build_globset(&["packages/app/**/*.test.ts".to_string()])
-                .unwrap(),
-            exclude: project_config::build_globset(&[]).unwrap(),
-        },
-    ];
-
-    assert_eq!(
-        matching_projects("packages/app/routes.test.ts", &projects),
-        vec!["app".to_string()]
-    );
-}
-
-#[test]
-fn matching_projects_keeps_explicit_projects_with_scoped_configs() {
-    let projects = vec![
-        projects::ProjectGlob {
-            name: "explicit".to_string(),
-            explicit: true,
-            scope: None,
-            include: project_config::build_globset(&["packages/app/**/*.test.ts".to_string()])
-                .unwrap(),
-            exclude: project_config::build_globset(&[]).unwrap(),
-        },
-        projects::ProjectGlob {
-            name: "app".to_string(),
-            explicit: false,
-            scope: Some("packages/app".to_string()),
-            include: project_config::build_globset(&["packages/app/**/*.test.ts".to_string()])
-                .unwrap(),
-            exclude: project_config::build_globset(&[]).unwrap(),
-        },
-    ];
-
-    assert_eq!(
-        matching_projects("packages/app/routes.test.ts", &projects),
-        vec!["explicit".to_string(), "app".to_string()]
-    );
 }

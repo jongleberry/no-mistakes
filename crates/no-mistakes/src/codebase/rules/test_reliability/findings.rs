@@ -1,15 +1,10 @@
-mod messages;
-
-pub(super) use messages::unreadable;
-use messages::unresolved_binding_message;
-
-use super::{
-    Allowlist, Inputs, Location, Shape, SourceDemand, PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES,
-};
+use super::{Allowlist, Inputs, Shape, SourceDemand, TEST_NO_RETRIES};
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
+use crate::codebase::ts_source::has_disable_file_comment;
 use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
 use std::path::{Path, PathBuf};
 
 pub(super) struct RuleContext<'a> {
@@ -125,63 +120,34 @@ pub(super) fn source_findings(
     Ok(findings)
 }
 
-pub(super) fn findings_for<'a>(
-    file: &str,
+pub(in crate::codebase::rules::test_reliability) fn unreadable(
+    inputs: &Inputs<'_>,
+    path: &Path,
+    relative: &str,
     id: &str,
-    max_retries: u64,
-    allowlist: &Allowlist,
-    locations: impl Iterator<Item = &'a Location>,
-) -> Vec<RuleFinding> {
-    locations
-        .filter_map(|location| {
-            if location
-                .project
-                .as_ref()
-                .is_some_and(|project| allowlist.projects.contains(project))
-            {
-                return None;
-            }
-            let (target, message) = finding_details(location, id, max_retries)?;
-            Some(RuleFinding {
-                rule: id.into(),
-                file: file.into(),
-                line: location.line,
-                message,
-                import: None,
-                target: Some(target.into()),
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-            })
-        })
-        .collect()
-}
-
-fn finding_details(
-    location: &Location,
-    id: &str,
-    max_retries: u64,
-) -> Option<(&'static str, String)> {
-    match location.shape {
-        Shape::Retry(target, count)
-            if id == TEST_NO_RETRIES && count.is_none_or(|count| count > max_retries) =>
-        {
-            let count = count.map_or_else(
-                || "an unverified retry count".to_string(),
-                |count| format!("a retry count of {count}"),
-            );
-            Some((
-                target,
-                format!(
-                    "{target} configures {count}. Keep retries at or below {max_retries} and fix the underlying test failure."
-                ),
-            ))
-        }
-        Shape::Serial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((
-            target,
-            format!(
-                "{target} limits test parallelism. Isolate test state and let Playwright run tests in parallel."
-            ),
-        )),
-        _ => None,
+    message: String,
+) -> Result<Vec<RuleFinding>> {
+    let message = format!("{message}. Repair this file so {id} can verify its test settings.");
+    if inputs
+        .sources
+        .read_path(path)
+        .is_ok_and(|source| has_disable_file_comment(&source, id))
+    {
+        return Ok(vec![RuleFinding {
+            rule: id.into(),
+            file: relative.into(),
+            line: 1,
+            message,
+            import: None,
+            target: Some("unanalyzable".into()),
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        }]);
     }
+    Err(CheckInputFailure {
+        file: Some(PathBuf::from(relative)),
+        property: None,
+        message,
+    }
+    .into())
 }

@@ -14,7 +14,6 @@ mod standalone;
 mod test_config;
 pub(crate) use test_config::playwright::{graph_project_options, BrowserSetting};
 pub(crate) use test_config::shared::omitted_spread_starts;
-pub(crate) use test_config::vitest::lexical_policy as vitest_lexical_policy;
 #[cfg(test)]
 mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

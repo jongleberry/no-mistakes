@@ -1,31 +1,27 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub(crate) use no_mistakes_rules_testing::test_reliability::{
+    ast, options, Location, Shape, SourceDemand,
+};
+pub use no_mistakes_rules_testing::test_reliability::{PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
+use no_mistakes_rules_testing::test_reliability::{
+    findings_for, workflow, Allowlist, RetryOptions, SerialOptions,
+};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-pub(crate) mod ast;
 mod findings;
-pub(in crate::codebase::rules) mod options;
-pub(crate) use crate::codebase::testing_analysis::reliability::playwright_provenance;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-mod workflow;
 
-use findings::{findings_for, source_findings, unreadable, RuleContext};
-use options::{Allowlist, RetryOptions, SerialOptions};
-pub(crate) use crate::codebase::testing_analysis::reliability::{Location, Origin, Shape};
-pub use crate::codebase::testing_analysis::reliability::SourceDemand;
+use findings::{source_findings, unreadable, RuleContext};
 pub use scope::required_files;
-
-pub const RULE_ID: &str = "test-no-retries";
-pub use RULE_ID as TEST_NO_RETRIES;
-pub const PLAYWRIGHT_NO_SERIAL: &str = "playwright-no-serial";
 
 pub(crate) fn configured(config: &NoMistakesConfig) -> bool {
     super::rule_enabled(config, TEST_NO_RETRIES)
@@ -88,8 +84,8 @@ pub(crate) fn check_prepared(
             .par_iter()
             .map(|path| {
                 let source = paths.source(inputs.root, path, rule, &factory_files);
-                let workflow = rule_id == TEST_NO_RETRIES && paths.workflow(path);
-                if source.is_none() && !workflow {
+                let workflow_file = rule_id == TEST_NO_RETRIES && paths.workflow(path);
+                if source.is_none() && !workflow_file {
                     return Ok(None);
                 }
                 let relative = relative_slash_path(inputs.root, path);
@@ -99,7 +95,7 @@ pub(crate) fn check_prepared(
                 let result = if let Some(source) = source {
                     source_findings(path, &relative, &inputs, &ctx, source)
                 } else {
-                    workflow::collect(path, inputs.sources, &test_commands)
+                    collect_workflow(path, inputs.sources, &test_commands)
                         .map(|locations| {
                             findings_for(
                                 &relative,
@@ -128,4 +124,14 @@ pub(crate) fn check_prepared(
         }
         Ok(findings)
     })
+}
+
+fn collect_workflow(
+    path: &Path,
+    sources: &SourceStore,
+    commands: &[Vec<String>],
+) -> Result<Vec<Location>> {
+    let document = sources.parse_yaml_path(path)?;
+    let source = sources.read_path(path)?;
+    Ok(workflow::collect_from_parsed(&document, &source, commands))
 }

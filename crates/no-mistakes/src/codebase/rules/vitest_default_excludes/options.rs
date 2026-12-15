@@ -6,36 +6,12 @@ use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rules_testing::vitest_default_excludes::{
+    collect_option_errors, invalid, CheckMode, Options,
+};
 use rustc_hash::FxHashSet;
-use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-mod validate;
-use validate::{collect_option_errors, invalid};
-
-const DEFAULT_GLOBS: [&str; 2] = ["**/node_modules/**", "**/.git/**"];
-
-#[derive(Default, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Options {
-    #[serde(default)]
-    config: Option<String>,
-    #[serde(default)]
-    files: Vec<String>,
-    #[serde(default = "default_globs")]
-    required_globs: Vec<String>,
-}
-
-fn default_globs() -> Vec<String> {
-    DEFAULT_GLOBS.into_iter().map(str::to_owned).collect()
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum CheckMode {
-    DefaultExport,
-    TestLiterals,
-}
 
 pub(super) struct Application<'a> {
     pub(super) path: PathBuf,

@@ -1,0 +1,61 @@
+[package]
+name = "no-mistakes-rules-testing"
+description = "Test-framework, Vitest, and coverage rule evaluators for no-mistakes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+exclude = [
+    "**/tests/**",
+    "**/benches/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+    "**/snapshots/**",
+    "**/integration_tests/**",
+]
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+anyhow = "1"
+dashmap = "6.2.1"
+globset = "0.4"
+htmlize = { version = "1.1", features = ["unescape"] }
+ignore = "0.4"
+memchr = "2"
+no-mistakes-impacted-checks.workspace = true
+no-mistakes-invocation.workspace = true
+no-mistakes-rule-kernel.workspace = true
+no-mistakes-rules-actions.workspace = true
+no-mistakes-rules-quality.workspace = true
+no-mistakes-ts-facts.workspace = true
+no-mistakes-workflow-topology.workspace = true
+oxc_allocator = "0.162.0"
+oxc_ast = "0.162.0"
+oxc_ast_visit = "0.162.0"
+oxc_semantic = "0.162.0"
+oxc_span = "0.162.0"
+oxc_syntax = "0.162.0"
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+ra-ap-rustc_lexer = "=0.186.0"
+rayon = "1.10"
+regex = "1"
+rustc-hash = "2.1.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+serde_yaml = "0.9"
+syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
+tree-sitter = "=0.27.2"
+tree-sitter-c-sharp = "=0.24.0"
+tree-sitter-swift = "=0.7.4"
+
+[dev-dependencies]
+tempfile = "3"

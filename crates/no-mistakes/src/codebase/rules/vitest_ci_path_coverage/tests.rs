@@ -1,11 +1,14 @@
 use super::scan::{
     check_with_files_from_snapshot_and_catalog,
-    check_with_files_from_snapshot_catalog_sources_and_workflows, mapped_filter_names,
-    missing_mapping_finding, scan as scan_inputs, ScanInputs,
+    check_with_files_from_snapshot_catalog_sources_and_workflows, scan as scan_inputs, ScanInputs,
 };
 use super::*;
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_testing::vitest_ci_path_coverage::{
+    mapped_filter_names, missing_mapping_finding,
+};
 
 fn scan_with_catalog(
     root: &Path,
@@ -38,7 +41,7 @@ fn scan(
 ) -> Result<Vec<RuleFinding>> {
     scan_with_catalog(root, config, (opts, files, all_files), snapshot, None)
 }
-use crate::codebase::rules::vitest_ci_path_coverage::projects::CoverageSource;
+use no_mistakes_rules_testing::vitest_ci_path_coverage::CoverageSource;
 use crate::config::v2::load_v2_config;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -392,92 +395,6 @@ fn mapped_filter_names_default_to_project_and_missing_mapping_points_at_project(
     assert_eq!(finding.file, ".github/workflows/ci.yml");
     assert_eq!(finding.target.as_deref(), Some("backend"));
     assert!(finding.message.contains("options.projectFilters.backend"));
-}
-
-#[test]
-fn coverage_paths_include_real_files_and_recursive_witnesses_once() {
-    let root = fixture_root("glob-witness");
-    let unit = CoverageUnit {
-        project: "backend".to_string(),
-        source: CoverageSource::ConfiguredSource,
-        patterns: vec!["src/**/*.ts".to_string(), "!src/generated/**".to_string()],
-    };
-    let files = vec![root.join("src/index.ts"), root.join("src/index.ts")];
-
-    let paths = coverage_paths::coverage_paths(&root, &unit, &files).unwrap();
-
-    assert_eq!(
-        paths
-            .iter()
-            .map(|path| path.rel.as_str())
-            .collect::<Vec<_>>(),
-        vec![
-            "src/index.ts",
-            "src/__no_mistakes_witness__/nested/__no_mistakes_witness__.ts"
-        ]
-    );
-    assert!(!paths[0].synthetic);
-    assert!(paths[1].synthetic);
-}
-
-#[test]
-fn coverage_paths_reports_invalid_glob_context() {
-    let root = fixture_root("glob-witness");
-    let unit = CoverageUnit {
-        project: "backend".to_string(),
-        source: CoverageSource::ConfiguredSource,
-        patterns: vec!["[".to_string()],
-    };
-    let error = coverage_paths::coverage_paths(&root, &unit, &[]).unwrap_err();
-
-    assert!(error
-        .to_string()
-        .contains("invalid glob in vitest-ci-path-coverage backend"));
-}
-
-#[test]
-fn witness_paths_skip_negated_and_broad_patterns() {
-    assert!(
-        coverage_paths::witness_paths(&["**".to_string(), "!src/**/*.ts".to_string()]).is_empty()
-    );
-    assert_eq!(
-        coverage_paths::witness_paths(&["src/**.ts".to_string()]),
-        vec!["src/__no_mistakes_witness__/nested.ts"]
-    );
-}
-
-#[test]
-fn witness_path_handles_supported_glob_tokens() {
-    assert_eq!(
-        coverage_paths::witness_path("src/**/{app,lib}/file[ab]?.\\*"),
-        "src/__no_mistakes_witness__/nested/app/fileax.*"
-    );
-    assert_eq!(
-        coverage_paths::witness_path("src/**/{app}/file.ts"),
-        "src/__no_mistakes_witness__/nested/app/file.ts"
-    );
-    assert_eq!(coverage_paths::witness_path("[ab].ts"), "a.ts");
-}
-
-#[test]
-fn double_star_suffix_globs_match_repo_root_files() {
-    let compiled = globs::compile_patterns(&["**.ts".to_string()]).unwrap();
-
-    assert!(globs::selected_by(&compiled, "index.ts"));
-    assert!(globs::selected_by(&compiled, "src/index.ts"));
-
-    let nested = globs::compile_patterns(&["src/**.test.ts/fixtures/**".to_string()]).unwrap();
-    assert!(globs::selected_by(
-        &nested,
-        "src/foo.test.ts/fixtures/data.ts"
-    ));
-}
-
-#[test]
-fn double_star_inside_path_segments_compiles() {
-    let compiled = globs::compile_patterns(&["src/foo**bar.ts".to_string()]).unwrap();
-
-    assert_eq!(compiled.len(), 1);
 }
 
 #[test]

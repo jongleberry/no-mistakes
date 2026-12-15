@@ -1,7 +1,7 @@
-pub(crate) mod ast;
+pub(crate) use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::{ast, manual_mocks};
+pub use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::RULE_ID;
 mod checker;
 pub(crate) mod config;
-mod manual_mocks;
 mod reachable;
 mod runtime;
 mod setup_helper_graph;
@@ -21,7 +21,6 @@ pub(crate) use with_facts::{
     check_with_prepared_facts_graph_and_session_with_suppression, supplement_runner_facts,
     PreparedFactsGraphRequest,
 };
-pub const RULE_ID: &str = "test-no-unmocked-dynamic-imports";
 
 pub fn check(
     root: &Path,

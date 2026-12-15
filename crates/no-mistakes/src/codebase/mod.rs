@@ -52,7 +52,6 @@ pub mod ts_source;
 pub mod ts_symbols;
 pub(crate) mod ts_trpc;
 pub mod unique_exports;
-pub(crate) mod workflow_step_lines;
 pub mod workflow_topology;
 #[doc(hidden)]
 pub mod workspace_resolution;

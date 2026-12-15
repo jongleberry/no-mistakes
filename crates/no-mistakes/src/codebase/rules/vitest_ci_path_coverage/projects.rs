@@ -1,7 +1,7 @@
 mod merge;
 mod named;
 
-use super::Options;
+use super::{CoverageSource, CoverageUnit, Options};
 pub(super) use crate::codebase::testing_analysis::project_patterns::{
     normalize_project_glob_part, project_dependency_patterns, project_relative_pattern,
 };
@@ -15,34 +15,6 @@ use std::path::Path;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-#[derive(Debug)]
-pub(super) struct CoverageUnit {
-    pub(super) project: String,
-    pub(super) source: CoverageSource,
-    pub(super) patterns: Vec<String>,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum CoverageSource {
-    TestInclude,
-    FullSuiteTrigger,
-    ConfiguredSource,
-}
-
-impl CoverageSource {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            CoverageSource::TestInclude => "test include",
-            CoverageSource::FullSuiteTrigger => "full-suite trigger",
-            CoverageSource::ConfiguredSource => "configured source",
-        }
-    }
-
-    pub(super) fn uses_all_files(self) -> bool {
-        self != CoverageSource::TestInclude
-    }
-}
 
 pub(super) fn coverage_units_with_catalog(
     root: &Path,

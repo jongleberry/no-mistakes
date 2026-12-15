@@ -152,7 +152,7 @@ fn subject_edge(language: Language, kind: EdgeKind) -> bool {
         Language::TypeScript => matches!(kind, EdgeKind::Import | EdgeKind::Require
             | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
             | EdgeKind::WorkspaceImport | EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport),
-        _ => language.frontend().is_some_and(|profile| profile.edges.contains(&kind)),
+        _ => profiles::frontend_edges(language).is_some_and(|edges| edges.contains(&kind)),
     }
 }
 

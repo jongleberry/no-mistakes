@@ -74,13 +74,13 @@
       "maxComplexity": 32
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/test_no_dependency_pins/scan/assertion_ranges.rs",
+      "file": "crates/no-mistakes-rules-testing/src/test_no_dependency_pins/scan/assertion_ranges.rs",
       "symbol": "source_ranges_with_type_arguments",
       "max": 37,
       "maxComplexity": 37
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/test_reliability/workflow/shell/lexer.rs",
+      "file": "crates/no-mistakes-rules-testing/src/test_reliability/workflow/shell/lexer.rs",
       "symbol": "segments",
       "max": 32,
       "maxComplexity": 31

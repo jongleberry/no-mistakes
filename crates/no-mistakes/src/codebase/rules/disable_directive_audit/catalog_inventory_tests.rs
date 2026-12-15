@@ -56,10 +56,17 @@ fn declared_rule_inventory() -> BTreeSet<String> {
         env!("CARGO_MANIFEST_DIR"),
         "/../no-mistakes-rules-actions/src/lib.rs"
     ));
+    let testing_rules =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../no-mistakes-rules-testing/src");
+    let testing_inventory = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../no-mistakes-rules-testing/src/lib.rs"
+    ));
     for (directory, inventory, recurse) in [
         (directory, inventory.as_str(), false),
         (postgres_rules, postgres_inventory, false),
         (actions_rules, actions_inventory, true),
+        (testing_rules, testing_inventory, true),
     ] {
         collect_public_module_declarations(
             &directory,

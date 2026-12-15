@@ -1588,7 +1588,6 @@ dependencies = [
  "globset",
  "granit-parser 3.0.1",
  "hcl-rs",
- "htmlize",
  "ignore",
  "insta",
  "is-terminal",
@@ -1608,6 +1607,7 @@ dependencies = [
  "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
  "no-mistakes-rules-queues",
+ "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
@@ -1915,6 +1915,44 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+]
+
+[[package]]
+name = "no-mistakes-rules-testing"
+version = "0.109.140"
+dependencies = [
+ "anyhow",
+ "dashmap",
+ "globset",
+ "htmlize",
+ "ignore",
+ "memchr",
+ "no-mistakes-impacted-checks",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-rules-actions",
+ "no-mistakes-rules-quality",
+ "no-mistakes-ts-facts",
+ "no-mistakes-workflow-topology",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_semantic",
+ "oxc_span",
+ "oxc_syntax",
+ "proc-macro2",
+ "ra-ap-rustc_lexer",
+ "rayon",
+ "regex",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "syn 3.0.10",
+ "tempfile",
+ "tree-sitter",
+ "tree-sitter-c-sharp",
+ "tree-sitter-swift",
 ]
 
 [[package]]

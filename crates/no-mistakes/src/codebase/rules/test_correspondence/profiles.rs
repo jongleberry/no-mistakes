@@ -1,141 +1,70 @@
-use super::options::Language;
+use super::Language;
 use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::fx::FxHashMap;
 use crate::config::v2::NoMistakesConfig;
+use crate::fx::FxHashMap;
+use no_mistakes_rules_testing::test_correspondence::language_meta::test_target_stem;
 use std::path::{Path, PathBuf};
 
-pub(super) struct Profile {
-    pub(super) extensions: &'static [&'static str],
-    pub(super) patterns: &'static [&'static str],
-    pub(super) directories: &'static [&'static str],
-    pub(super) sources: &'static [&'static str],
-    pub(super) edges: &'static [EdgeKind],
+pub(super) fn frontend_edges(language: Language) -> Option<&'static [EdgeKind]> {
+    use EdgeKind::*;
+    let edges: &'static [EdgeKind] = match language {
+        Language::Rust | Language::TypeScript => return None,
+        Language::Python => &[PythonImport, PythonReference],
+        Language::Go => &[GoImport, GoReference],
+        Language::Ruby => &[RubyRequire, RubyReference],
+        Language::Php => &[PhpUse],
+        Language::Java => &[JavaImport, JavaReference],
+        Language::Kotlin => &[KotlinImport, KotlinReference],
+        Language::Elixir => &[ElixirImport, ElixirReference],
+        Language::Dart => &[DartImport, DartReference],
+        Language::Swift => &[SwiftImport, SwiftReference],
+        Language::Csharp => &[DotnetReference],
+    };
+    Some(edges)
 }
 
-impl Language {
-    pub(super) fn frontend(self) -> Option<Profile> {
-        use EdgeKind::*;
-        let profile = match self {
-            Self::Rust | Self::TypeScript => return None,
-            Self::Python => Profile {
-                extensions: &["py"], patterns: &["test_*.py", "*_test.py"],
-                directories: &["tests"], sources: &["src"], edges: &[PythonImport, PythonReference],
-            },
-            Self::Go => Profile {
-                extensions: &["go"], patterns: &["*_test.go"],
-                directories: &[], sources: &[], edges: &[GoImport, GoReference],
-            },
-            Self::Ruby => Profile {
-                extensions: &["rb"], patterns: &["*_spec.rb", "*_test.rb", "test_*.rb"],
-                directories: &["spec", "test"], sources: &["lib", "app"],
-                edges: &[RubyRequire, RubyReference],
-            },
-            Self::Php => Profile {
-                extensions: &["php"], patterns: &["*Test.php"],
-                directories: &["tests"], sources: &["src", "app"], edges: &[PhpUse],
-            },
-            Self::Java => Profile {
-                extensions: &["java"], patterns: &["*Test.java", "*Tests.java"],
-                directories: &["src/test/java"], sources: &["src/main/java"],
-                edges: &[JavaImport, JavaReference],
-            },
-            Self::Kotlin => Profile {
-                extensions: &["kt"], patterns: &["*Test.kt", "*Tests.kt"],
-                directories: &["src/test/kotlin", "src/commonTest/kotlin"],
-                sources: &["src/main/kotlin", "src/commonMain/kotlin"],
-                edges: &[KotlinImport, KotlinReference],
-            },
-            Self::Elixir => Profile {
-                extensions: &["ex", "exs"], patterns: &["*_test.exs"],
-                directories: &["test"], sources: &["lib"], edges: &[ElixirImport, ElixirReference],
-            },
-            Self::Dart => Profile {
-                extensions: &["dart"], patterns: &["*_test.dart"],
-                directories: &["test"], sources: &["lib"], edges: &[DartImport, DartReference],
-            },
-            Self::Swift => Profile {
-                extensions: &["swift"], patterns: &["*Tests.swift", "*Test.swift"],
-                directories: &["Tests"], sources: &["Sources"], edges: &[SwiftImport, SwiftReference],
-            },
-            Self::Csharp => Profile {
-                extensions: &["cs"], patterns: &["*Tests.cs", "*Test.cs"],
-                directories: &["tests", "Tests"], sources: &["src", "Sources"],
-                edges: &[DotnetReference],
-            },
-        };
-        Some(profile)
-    }
-
-    pub(super) fn name(self) -> &'static str {
-        match self {
-            Self::Rust => "rust",
-            Self::TypeScript => "typescript",
-            Self::Python => "python",
-            Self::Go => "go",
-            Self::Ruby => "ruby",
-            Self::Php => "php",
-            Self::Java => "java",
-            Self::Kotlin => "kotlin",
-            Self::Elixir => "elixir",
-            Self::Dart => "dart",
-            Self::Swift => "swift",
-            Self::Csharp => "csharp",
-        }
-    }
-
-    pub(super) fn roots_key(self) -> &'static str {
-        match self {
-            Self::Rust | Self::TypeScript => "",
-            Self::Python => "tests.python.packages",
-            Self::Go => "tests.go.modules",
-            Self::Ruby => "tests.rails.apps",
-            Self::Php => "tests.php.apps",
-            Self::Java => "tests.java.packages",
-            Self::Kotlin => "tests.kotlin.packages",
-            Self::Elixir => "tests.elixir.apps",
-            Self::Dart => "tests.dart.packages",
-            Self::Swift => "tests.swift.packages",
-            Self::Csharp => "tests.dotnet.solutions or tests.dotnet.projects",
-        }
-    }
-
-    pub(super) fn bootstrap_files(self) -> &'static [&'static str] {
-        match self {
-            Self::Python => &["conftest.py"],
-            Self::Ruby => &["spec_helper.rb", "rails_helper.rb", "test_helper.rb"],
-            Self::Elixir => &["test_helper.exs", "mix.exs"],
-            Self::Swift => &["Package.swift"],
-            _ => &[],
-        }
-    }
-
-    pub(super) fn package_roots(self, root: &Path, config: &NoMistakesConfig, graph: &DepGraph) -> Vec<PathBuf> {
-        let tests = &config.tests;
-        let (entries, is_manifest) = match self {
-            Self::Rust | Self::TypeScript => return Vec::new(),
-            Self::Python => (&tests.python.packages, false),
-            Self::Go => (&tests.go.modules, false),
-            Self::Ruby => (&tests.rails.apps, false),
-            Self::Php => (&tests.php.apps, false),
-            Self::Java => (&tests.java.packages, false),
-            Self::Kotlin => (&tests.kotlin.packages, false),
-            Self::Elixir => (&tests.elixir.apps, false),
-            Self::Dart => (&tests.dart.packages, false),
-            Self::Swift => (&tests.swift.packages, false),
-            Self::Csharp => (&tests.dotnet.solutions, true),
-        };
-        let mut roots: Vec<_> = entries.iter().map(|entry| {
+pub(super) fn package_roots(
+    language: Language,
+    root: &Path,
+    config: &NoMistakesConfig,
+    graph: &DepGraph,
+) -> Vec<PathBuf> {
+    let tests = &config.tests;
+    let (entries, is_manifest) = match language {
+        Language::Rust | Language::TypeScript => return Vec::new(),
+        Language::Python => (&tests.python.packages, false),
+        Language::Go => (&tests.go.modules, false),
+        Language::Ruby => (&tests.rails.apps, false),
+        Language::Php => (&tests.php.apps, false),
+        Language::Java => (&tests.java.packages, false),
+        Language::Kotlin => (&tests.kotlin.packages, false),
+        Language::Elixir => (&tests.elixir.apps, false),
+        Language::Dart => (&tests.dart.packages, false),
+        Language::Swift => (&tests.swift.packages, false),
+        Language::Csharp => (&tests.dotnet.solutions, true),
+    };
+    let mut roots: Vec<_> = entries
+        .iter()
+        .map(|entry| {
             let path = crate::config::resolve(root, Path::new(entry));
-            let directory = if is_manifest { path.parent().unwrap_or(&path) } else { &path };
+            let directory = if is_manifest {
+                path.parent().unwrap_or(&path)
+            } else {
+                &path
+            };
             normalize_path(directory)
-        }).collect();
-        if self == Self::Csharp {
-            roots.extend(graph.dotnet_configured_projects.iter()
-                .filter_map(|(path, _)| path.parent().map(Path::to_path_buf)));
-        }
-        roots
+        })
+        .collect();
+    if language == Language::Csharp {
+        roots.extend(
+            graph
+                .dotnet_configured_projects
+                .iter()
+                .filter_map(|(path, _)| path.parent().map(Path::to_path_buf)),
+        );
     }
+    roots
 }
 
 pub(super) fn dotnet_project_subjects(graph: &DepGraph) -> FxHashMap<PathBuf, PathBuf> {
@@ -170,12 +99,6 @@ pub(super) fn dotnet_project_subjects(graph: &DepGraph) -> FxHashMap<PathBuf, Pa
 
 fn dotnet_source_stem(project: &Path) -> Option<&str> {
     project.file_stem().and_then(|stem| stem.to_str()).and_then(test_target_stem)
-}
-
-pub(super) fn test_target_stem(name: &str) -> Option<&str> {
-    [".Tests", "Tests", ".Test", "Test"].iter().find_map(|&suffix| {
-        name.strip_suffix(suffix).filter(|stem| !stem.is_empty())
-    })
 }
 
 #[cfg(test)]

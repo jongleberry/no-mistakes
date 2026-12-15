@@ -1,4 +1,4 @@
-use super::{finding_for, Application, CheckMode};
+use super::{finding_for, only_var_unknown, Application, CheckMode};
 use crate::codebase::{check_facts::CheckFactMap, ts_source::SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -48,7 +48,8 @@ pub(in crate::codebase::rules) fn fallback_files(
         };
         let imports = facts.vitest_exclude_imports.get(&app.path);
         for array in arrays {
-            let Some(finding) = finding_for(array, &app, "", imports) else {
+            let Some(finding) = finding_for(array, &app.required_globs, app.message, "", imports)
+            else {
                 continue;
             };
             if finding.target.as_deref() == Some("unanalyzable") {
@@ -68,16 +69,4 @@ pub(in crate::codebase::rules) fn fallback_files(
 fn compatible(path: &Path) -> bool {
     path.extension()
         .is_some_and(|ext| ext == "js" || ext == "mjs" || ext == "cjs")
-}
-
-pub(super) fn only_var_unknown(
-    array: &super::ExcludeArray,
-    imports: Option<&super::FxHashMap<super::SpreadImport, super::FxHashSet<String>>>,
-) -> bool {
-    array.var_spread
-        && !array.unknown
-        && array
-            .imports
-            .iter()
-            .all(|import| imports.is_some_and(|imports| imports.contains_key(import)))
 }

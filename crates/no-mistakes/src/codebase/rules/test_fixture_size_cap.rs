@@ -1,54 +1,12 @@
-mod literals;
-mod scan;
-
-use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
+use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_rules_testing::test_fixture_size_cap::{
+    compile_options, scan_file, Options, RULE_ID,
+};
 use rayon::prelude::*;
-use scan::scan_file;
-use serde::Deserialize;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-pub const RULE_ID: &str = "test-fixture-size-cap";
-
-const SCRIPT_EXTENSIONS: &[&str] = &[".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"];
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    pub(super) threshold: Option<u64>,
-    pub(super) exemptions: Vec<u64>,
-    pub(super) each_calls: Vec<String>,
-    pub(super) each_table_mode: EachTableMode,
-    pub(super) scopes: Scopes,
-}
-
-#[derive(Clone, Copy, Default, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub(super) enum EachTableMode {
-    #[default]
-    PerElement,
-    AllElements,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-pub(super) struct Scopes {
-    pub(super) tests: Vec<String>,
-    pub(super) helpers: Vec<String>,
-}
-
-pub(in crate::codebase::rules) struct Compiled {
-    pub(super) threshold: Option<u64>,
-    pub(super) exemptions: BTreeSet<u64>,
-    pub(super) each_calls: Vec<(String, String)>,
-    pub(super) each_table_mode: EachTableMode,
-    tests: GlobMatcher,
-    helpers: GlobMatcher,
-}
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -63,7 +21,7 @@ pub(crate) fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
     super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
@@ -94,55 +52,6 @@ pub(crate) fn check_with_files_and_sources(
         }
         Ok(findings)
     })
-}
-
-pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Compiled> {
-    let each_calls = opts
-        .each_calls
-        .iter()
-        .map(|call| split_each_call(call))
-        .collect::<Result<Vec<_>>>()?;
-    Ok(Compiled {
-        threshold: opts.threshold,
-        exemptions: opts.exemptions.iter().copied().collect(),
-        each_calls,
-        each_table_mode: opts.each_table_mode,
-        tests: GlobMatcher::new(&opts.scopes.tests, &format!("{RULE_ID} scopes.tests"))?,
-        helpers: GlobMatcher::new(&opts.scopes.helpers, &format!("{RULE_ID} scopes.helpers"))?,
-    })
-}
-
-fn split_each_call(call: &str) -> Result<(String, String)> {
-    let Some((object, property)) = call.split_once('.') else {
-        bail!("{RULE_ID} eachCalls entry `{call}` must be object.property");
-    };
-    if !is_ident(object) || !is_ident(property) {
-        bail!("{RULE_ID} eachCalls entry `{call}` must be object.property");
-    }
-    Ok((object.to_string(), property.to_string()))
-}
-
-fn is_ident(value: &str) -> bool {
-    let mut chars = value.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    (first == '_' || first == '$' || first.is_ascii_alphabetic())
-        && chars.all(|character| {
-            character == '_' || character == '$' || character.is_ascii_alphanumeric()
-        })
-}
-
-pub(super) fn in_scope(policy: &Compiled, rel: &str) -> bool {
-    policy.tests.is_match(rel) || policy.helpers.is_match(rel)
-}
-
-pub(super) fn is_script(rel: &str) -> bool {
-    SCRIPT_EXTENSIONS.iter().any(|ext| rel.ends_with(ext))
-}
-
-pub(super) fn relative_file(root: &Path, path: &Path) -> String {
-    relative_slash_path(root, path)
 }
 
 #[cfg(test)]

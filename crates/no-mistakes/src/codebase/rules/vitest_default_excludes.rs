@@ -1,37 +1,29 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckInputFailure;
-use crate::codebase::testing_analysis::vitest_excludes::{
-    CollectedExcludes, ExcludeArray, SpreadImport,
-};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+pub(crate) use no_mistakes_rules_testing::vitest_default_excludes::{
+    collect_prepared, finding_for, has_candidate_exports, only_var_unknown, CheckMode,
+};
+pub use no_mistakes_rules_testing::vitest_default_excludes::RULE_ID;
 use rayon::prelude::*;
-use rustc_hash::{FxHashMap, FxHashSet};
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
     sync::Arc,
 };
 
-mod arrays;
-mod extract;
 mod options;
 mod prerequisites;
 pub(super) use prerequisites::fallback_files;
-mod spreads;
 mod standalone;
-pub(crate) use extract::collect_prepared;
-use extract::literal_glob;
 pub(super) use options::collect_application_errors;
-use options::{applications, Application, CheckMode};
-pub(crate) use spreads::has_candidate_exports;
+use options::{applications, Application};
 pub use standalone::check_with_files;
-
-pub const RULE_ID: &str = "vitest-default-excludes";
 
 #[doc(hidden)]
 pub fn required_files(
@@ -107,60 +99,9 @@ fn check_application(
     };
     Ok(arrays
         .iter()
-        .filter(|array| !(lint_covers_var && prerequisites::only_var_unknown(array, imports)))
-        .filter_map(|array| finding_for(array, &app, &file, imports))
+        .filter(|array| !(lint_covers_var && only_var_unknown(array, imports)))
+        .filter_map(|array| finding_for(array, &app.required_globs, app.message, &file, imports))
         .collect())
-}
-
-fn finding_for(
-    array: &ExcludeArray,
-    app: &Application<'_>,
-    file: &str,
-    imports: Option<&FxHashMap<SpreadImport, FxHashSet<String>>>,
-) -> Option<RuleFinding> {
-    if array.spreads_config_defaults {
-        return None;
-    }
-    let lookup = |import: &SpreadImport| imports.and_then(|imports| imports.get(import));
-    let missing: Vec<_> = app
-        .required_globs
-        .iter()
-        .filter(|glob| {
-            !array.globs.contains(glob.as_str())
-                && !array
-                    .imports
-                    .iter()
-                    .filter_map(lookup)
-                    .any(|globs| globs.contains(glob.as_str()))
-        })
-        .map(String::as_str)
-        .collect();
-    if missing.is_empty() {
-        return None;
-    }
-    let unknown = array.unknown
-        || array.var_spread
-        || array.imports.iter().any(|import| lookup(import).is_none());
-    let message = if unknown {
-        "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.".into()
-    } else {
-        app.message.map(str::to_owned).unwrap_or_else(|| {
-            format!(
-            "Add {} to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
-            missing.join(", ")
-        )
-        })
-    };
-    Some(RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.into(),
-        file: file.to_owned(),
-        line: array.line,
-        message,
-        import: None,
-        target: unknown.then(|| "unanalyzable".into()),
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -60,7 +60,7 @@ fn package_roots_cover_every_language() {
     let graph = dotnet_graph(&[("/repo/app/App.csproj", false)], &[]);
     let config = NoMistakesConfig::default();
     for language in LANGUAGES {
-        let roots = language.package_roots(Path::new("/repo"), &config, &graph);
+        let roots = package_roots(language, Path::new("/repo"), &config, &graph);
         let expected = usize::from(language == Language::Csharp);
         assert_eq!(roots.len(), expected, "{}", language.name());
     }
@@ -68,13 +68,11 @@ fn package_roots_cover_every_language() {
     manifest.tests.dotnet.solutions = vec!["Root.sln".to_owned()];
     manifest.tests.python.packages = vec!["pkg".to_owned()];
     assert_eq!(
-        Language::Csharp
-            .package_roots(Path::new("/repo"), &manifest, &graph)
-            .len(),
+        package_roots(Language::Csharp, Path::new("/repo"), &manifest, &graph).len(),
         2
     );
     assert_eq!(
-        Language::Python.package_roots(Path::new("/repo"), &manifest, &graph),
+        package_roots(Language::Python, Path::new("/repo"), &manifest, &graph),
         vec![PathBuf::from("/repo/pkg")]
     );
 }
@@ -155,11 +153,11 @@ fn dotnet_subjects_skip_unresolvable_projects() {
 
 #[test]
 fn python_init_files_are_bootstrap_only_inside_test_directories() {
-    let options = super::super::options::Options {
+    let options = no_mistakes_rules_testing::test_correspondence::Options {
         language: Language::Python,
         ..Default::default()
     };
-    let layout = super::super::layout::Layout::new(&options);
+    let layout = no_mistakes_rules_testing::test_correspondence::Layout::new(&options);
     let package = Path::new("/checkout/tests/work");
     let production = package.join("src/acme/__init__.py");
     assert!(layout.handles(&production));
@@ -170,7 +168,7 @@ fn python_init_files_are_bootstrap_only_inside_test_directories() {
 
 #[test]
 fn csharp_namespace_imports_do_not_prove_subject_use() {
-    let profile = Language::Csharp.frontend().unwrap();
-    assert!(profile.edges.contains(&EdgeKind::DotnetReference));
-    assert!(!profile.edges.contains(&EdgeKind::DotnetUsing));
+    let edges = frontend_edges(Language::Csharp).unwrap();
+    assert!(edges.contains(&EdgeKind::DotnetReference));
+    assert!(!edges.contains(&EdgeKind::DotnetUsing));
 }

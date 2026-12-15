@@ -1,54 +1,25 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
+use super::allow_audit::ExceptionAudit;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{Context, Result};
+use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_rules_testing::test_email_domain_policy::{
+    compile_options, Options, PREFILTER_SKIPS, RULE_ID,
+};
+use no_mistakes_rules_testing::test_email_domain_policy::{check_file_with_sources, AuditSink};
 use rayon::prelude::*;
-use regex::Regex;
-use serde::Deserialize;
-use std::cell::Cell;
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-thread_local! {
-    pub(super) static PREFILTER_SKIPS: Cell<u32> = const { Cell::new(0) };
-}
+struct ExceptionAuditSink<'a>(&'a ExceptionAudit);
 
-mod domain;
-mod encoding;
-mod scan;
-use super::allow_audit::ExceptionAudit;
-use domain::{banned_domain_needles, email_domain, message, normalize_domain};
-use scan::check_file_with_sources;
+impl AuditSink for ExceptionAuditSink<'_> {
+    fn checked(&self, path: &Path) {
+        self.0.checked(path);
+    }
 
-pub const RULE_ID: &str = "test-email-domain-policy";
-
-const DEFAULT_EXTENSIONS: &[&str] = &[
-    ".cjs", ".css", ".csv", ".cts", ".html", ".js", ".jsx", ".json", ".jsonc", ".md", ".mjs",
-    ".mts", ".sql", ".ts", ".tsx", ".txt", ".xml", ".yml", ".yaml",
-];
-
-const EMAIL_PATTERN: &str = r"(?i)[a-z0-9._%+\$\{\}-]+@[a-z0-9.-]+\.[a-z]{2,}|[a-z0-9._%+\$\{\}-]+%40[a-z0-9.-]*(?:\.|%2e)[a-z0-9.%+-]+";
-
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) banned_domains: Option<Vec<String>>,
-    #[serde(default)]
-    pub(crate) allowed_email_patterns: Vec<String>,
-    #[serde(default)]
-    pub(crate) replacement: Option<String>,
-    #[serde(default)]
-    pub(crate) extensions: Vec<String>,
-}
-
-pub(in crate::codebase::rules) struct CompiledOptions {
-    email: Regex,
-    banned_domains: HashSet<String>,
-    domain_needles: Vec<Box<[u8]>>,
-    allowed: Vec<Regex>,
-    audit: Option<ExceptionAudit>,
-    extensions: Vec<String>,
-    replacement: Option<String>,
+    fn suppress(&self, matches: &mut dyn Iterator<Item = bool>) -> bool {
+        self.0.audit.usage.suppress(matches)
+    }
 }
 
 pub(crate) fn check_with_files(
@@ -64,7 +35,7 @@ pub(crate) fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
         let opts: Options = rule.try_rule_options()?;
@@ -83,59 +54,25 @@ pub(crate) fn check_with_files_and_sources(
         if opts.banned_domains.as_ref().is_none_or(Vec::is_empty) {
             return Ok(Vec::new());
         }
-        let mut compiled = compile_options(&opts)?;
-        compiled.audit = Some(ExceptionAudit::new(
+        let compiled = compile_options(&opts)?;
+        let audit = ExceptionAudit::new(
             root,
             config,
             rule,
             sources,
             "allowedEmailPatterns",
             &opts.allowed_email_patterns,
-        ));
+        );
+        let sink = ExceptionAuditSink(&audit);
         let mut findings: Vec<_> = files
             .par_iter()
-            .flat_map(|path| check_file_with_sources(root, path, &compiled, sources))
+            .flat_map(|path| check_file_with_sources(root, path, &compiled, sources, Some(&sink)))
             .collect();
-        findings.extend(compiled.audit.as_ref().unwrap().finish(sources, |path| {
+        findings.extend(audit.finish(sources, |path| {
             let rel = relative_slash_path(root, path);
             compiled.extensions.iter().any(|ext| rel.ends_with(ext))
         }));
         Ok(findings)
-    })
-}
-
-pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    let extensions = if opts.extensions.is_empty() {
-        DEFAULT_EXTENSIONS
-            .iter()
-            .map(|ext| ext.to_string())
-            .collect()
-    } else {
-        opts.extensions.clone()
-    };
-    let banned_domains: HashSet<String> = opts
-        .banned_domains
-        .iter()
-        .flatten()
-        .map(|domain| normalize_domain(domain))
-        .collect();
-    let domain_needles = banned_domain_needles(&banned_domains);
-    Ok(CompiledOptions {
-        audit: None,
-        email: Regex::new(EMAIL_PATTERN).expect("email regex is valid"),
-        banned_domains,
-        domain_needles,
-        allowed: opts
-            .allowed_email_patterns
-            .iter()
-            .map(|pattern| {
-                Regex::new(pattern).with_context(|| {
-                    format!("{RULE_ID} contains invalid allowed pattern `{pattern}`")
-                })
-            })
-            .collect::<Result<Vec<_>>>()?,
-        extensions,
-        replacement: opts.replacement.clone(),
     })
 }
 

@@ -15,22 +15,7 @@ fn hex_run_requires_consecutive_digits() {
 }
 
 #[test]
-fn ascii_ignore_case_finds_mixed_case_needles() {
-    assert!(contains_ascii_ignore_case(b"user@Example.COM", b"example"));
-    assert!(contains_ascii_ignore_case(
-        b"person%40EXAMPLE%2ecom",
-        b"example"
-    ));
-    assert!(!contains_ascii_ignore_case(b"user@exampl.org", b"example"));
-    assert!(contains_ascii_ignore_case(b"bind", b"bind"));
-    assert!(!contains_ascii_ignore_case(b"bin", b"bind"));
-    assert!(contains_any_ascii_ignore_case(
-        b"Mail.Example.Com",
-        &[b"example".to_vec().into_boxed_slice()]
-    ));
+fn contains_bytes_matches_exact_substrings() {
     assert!(contains_bytes(b"server.listen(0)", b"listen"));
     assert!(!contains_bytes(b"server.bind((h, 0))", b"listen"));
-    assert!(contains_ascii_ignore_case(b"", b""));
-    assert!(is_ascii(b"user@okta.com"));
-    assert!(!is_ascii("user@oKta.com".as_bytes()));
 }

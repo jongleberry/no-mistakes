@@ -4,18 +4,9 @@ use super::{
 };
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::{FxHashMap, FxHashSet};
-
-pub(super) const SUBJECT: u8 = 1;
-pub(super) const TEST_LOCATION: u8 = 2;
-pub(super) const SOURCE_LOCATION: u8 = 4;
-pub(super) const MANIFEST: u8 = 8;
-pub(super) const EXISTING_SOURCE: u8 = 16;
-
-#[derive(Default)]
-pub(super) struct AuditPaths {
-    pub(super) uncertain: FxHashSet<String>,
-    pub(super) coverage: FxHashMap<String, u8>,
-}
+pub(super) use no_mistakes_rules_testing::test_correspondence::baseline_audit::{
+    AuditPaths, EXISTING_SOURCE, MANIFEST, SOURCE_LOCATION, SUBJECT, TEST_LOCATION,
+};
 
 pub(super) fn classify(analysis: &Application<'_>, raw: &[ClassifiedFinding]) -> AuditPaths {
     let mut subject_only_failures = FxHashMap::default();

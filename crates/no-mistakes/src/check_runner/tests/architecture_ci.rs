@@ -17,8 +17,7 @@ fn aggregate_vitest_ci_coverage_reuses_the_request_snapshot() {
     let call_policy = include_str!("../../codebase/rules/call_policy.rs");
     let mapping = include_str!("../../codebase/rules/vitest_project_mapping/project_sources.rs");
     let coverage = include_str!("../../codebase/rules/vitest_ci_path_coverage/projects.rs");
-    let workflows =
-        include_str!("../../codebase/rules/vitest_ci_path_coverage/workflow_filters.rs");
+    let workflows = include_str!("../../codebase/rules/vitest_ci_path_coverage/scan.rs");
 
     assert_eq!(
         prepared.matches("prepare_root_catalogs(").count(),

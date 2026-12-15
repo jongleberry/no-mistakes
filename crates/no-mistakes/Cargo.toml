@@ -61,6 +61,7 @@ no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-queues.workspace = true
 no-mistakes-rules-tsconfig-gate.workspace = true
+no-mistakes-rules-testing.workspace = true
 no-mistakes-workflow-topology.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-impacted-checks.workspace = true
@@ -68,7 +69,6 @@ no-mistakes-lockfile.workspace = true
 no-mistakes-postgres-engine.workspace = true
 no-mistakes-postgres-rules.workspace = true
 no-mistakes-postgres-sql.workspace = true
-htmlize = { version = "1.1", features = ["unescape"] }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 ctor = { version = "1.0.6", default-features = false }

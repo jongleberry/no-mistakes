@@ -18,11 +18,9 @@ pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
 mod demands;
 pub(super) use demands::add_demands;
-mod executable;
-mod lcov_files;
 mod scope;
 pub(super) use scope::PatchScope;
-mod v8_reconcile;
+use no_mistakes_rules_testing::coverage_patch::{executable, lcov_files, v8_reconcile};
 
 pub fn check_with_files(
     root: &Path,

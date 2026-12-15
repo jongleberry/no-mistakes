@@ -7,19 +7,15 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-mod baseline;
 mod baseline_audit;
-pub(super) use baseline::Baselines;
-mod layout;
-mod messages;
-mod options;
+pub(super) use no_mistakes_rules_testing::test_correspondence::Baselines;
 mod profiles;
 mod subject;
-use layout::{Layout, TestLocation};
-use messages::{ClassifiedFinding, FindingKind};
-use options::{Check, Direction, Language, Options};
-
-pub const RULE_ID: &str = "test-correspondence";
+use no_mistakes_rules_testing::test_correspondence::{
+    messages, Check, ClassifiedFinding, Direction, FindingKind, Language, Layout, Options,
+    TestLocation,
+};
+pub use no_mistakes_rules_testing::test_correspondence::RULE_ID;
 
 pub(super) fn validate(rule: &RuleDef) -> Result<()> {
     rule.strict_rule_options::<Options>()?.validate()
@@ -65,8 +61,8 @@ pub(super) fn check(
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.strict_rule_options()?;
         let layout = Layout::new(&options);
-        let language_roots: PathSet = options.language.package_roots(root, config, graph).into_iter().collect();
-        if options.language.frontend().is_some() && language_roots.is_empty() {
+        let language_roots: PathSet = profiles::package_roots(options.language, root, config, graph).into_iter().collect();
+        if options.language.frontend_layout().is_some() && language_roots.is_empty() {
             anyhow::bail!(
                 "test-correspondence language `{}` has no package roots, so it would report nothing; configure `{}` in the tests section of the config (docs/rules/test-correspondence.md)",
                 options.language.name(),
@@ -90,7 +86,11 @@ pub(super) fn check(
         let raw = analysis.run();
         let audit = options.baseline_file.as_deref()
             .map(|path| (path, baseline_audit::classify(&analysis, &raw)));
-        let mut routed = messages::route_classified(config, rule, raw)?;
+        let mut routed = messages::route_classified_with_policy(
+            config.effective_rule_analysis(rule)?.unanalyzable,
+            rule.message.as_deref(),
+            raw,
+        );
         if let Some((path, audit)) = audit {
             let policy = config.effective_unused_allow_policy(rule);
             baselines.apply(root, sources, (path, policy), audit, all_files, &mut routed)?;

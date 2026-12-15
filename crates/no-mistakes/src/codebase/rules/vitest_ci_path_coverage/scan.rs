@@ -1,17 +1,11 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use super::{
-    coverage_paths::coverage_paths,
-    findings::missed_path,
-    globs::selected_by_paths_filter,
-    projects::{coverage_units_with_catalog, CoverageUnit},
-    workflow_filters::{
-        self, ci_filters_from_parsed_with_sources, ci_filters_from_snapshot_with_sources,
-    },
-    Options, RULE_ID,
-};
+use super::{projects::coverage_units_with_catalog, Options, RULE_ID};
+use crate::codebase::ci_graph::discover_workflow_files_from_snapshot;
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::Result;
-use std::collections::BTreeMap;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_testing::vitest_ci_path_coverage::{
+    ci_filters_from_parsed_with_sources, ci_filters_from_paths, evaluate_units,
+};
 use std::path::{Path, PathBuf};
 
 pub(super) struct ScanInputs<'a> {
@@ -35,6 +29,7 @@ pub fn check_with_files(
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, all_files);
     check_with_files_from_snapshot_and_catalog(root, config, all_files, &snapshot, None)
 }
+
 pub(crate) fn check_with_files_from_snapshot_and_catalog(
     root: &Path,
     config: &NoMistakesConfig,
@@ -47,6 +42,7 @@ pub(crate) fn check_with_files_from_snapshot_and_catalog(
         root, config, all_files, snapshot, catalog, &sources,
     )
 }
+
 pub(crate) fn check_with_files_from_snapshot_catalog_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
@@ -59,6 +55,7 @@ pub(crate) fn check_with_files_from_snapshot_catalog_and_sources(
         root, config, all_files, snapshot, catalog, sources, None,
     )
 }
+
 pub(crate) fn check_with_files_from_snapshot_catalog_sources_and_workflows(
     root: &Path,
     config: &NoMistakesConfig,
@@ -91,6 +88,7 @@ pub(crate) fn check_with_files_from_snapshot_catalog_sources_and_workflows(
         })
     })
 }
+
 pub(super) fn scan(inputs: ScanInputs<'_>) -> Result<Vec<RuleFinding>> {
     let ScanInputs {
         root,
@@ -106,73 +104,17 @@ pub(super) fn scan(inputs: ScanInputs<'_>) -> Result<Vec<RuleFinding>> {
     if files.is_empty() && all_files.is_empty() {
         return Ok(Vec::new());
     }
-    let (filters, mut findings) = workflows
-        .map(|workflows| {
+    let (filters, findings) = match workflows {
+        Some(workflows) => {
             ci_filters_from_parsed_with_sources(root, &opts.workflows, workflows, sources)
-        })
-        .unwrap_or_else(|| {
-            ci_filters_from_snapshot_with_sources(root, config, &opts.workflows, snapshot, sources)
-        });
-    let by_name = filters.iter().fold(
-        BTreeMap::<&str, Vec<&workflow_filters::CiFilter>>::new(),
-        |mut map, filter| {
-            map.entry(&filter.name).or_default().push(filter);
-            map
-        },
-    );
-    let fallback = filters
-        .first()
-        .map(|filter| filter.workflow.as_str())
-        .unwrap_or(".github/workflows");
-    for unit in coverage_units_with_catalog(root, config, opts, catalog)? {
-        let paths = coverage_paths(
+        }
+        None => ci_filters_from_paths(
             root,
-            &unit,
-            if unit.source.uses_all_files() {
-                all_files
-            } else {
-                files
-            },
-        );
-        let paths = paths?;
-        let filters = mapped_filters(opts, &unit.project, &by_name);
-        if filters.is_empty() {
-            if !paths.is_empty() {
-                findings.push(missing_mapping_finding(fallback, &unit));
-            }
-            continue;
-        }
-        for path in paths {
-            if !filters.iter().any(|filter| {
-                filter.workflow_allows(&path.rel)
-                    && selected_by_paths_filter(&filter.compiled, filter.quantifier, &path.rel)
-            }) {
-                findings.push(missed_path(&filters, &unit, path));
-            }
-        }
-    }
-    super::super::sort_findings::sort_by_file_and_message(&mut findings);
-    Ok(findings)
-}
-fn mapped_filters<'a>(
-    opts: &Options,
-    project: &str,
-    by_name: &'a BTreeMap<&str, Vec<&'a workflow_filters::CiFilter>>,
-) -> Vec<&'a workflow_filters::CiFilter> {
-    mapped_filter_names(opts, project)
-        .iter()
-        .flat_map(|name| by_name.get(name.as_str()).into_iter().flatten().copied())
-        .collect()
-}
-
-pub(super) fn mapped_filter_names(opts: &Options, project: &str) -> Vec<String> {
-    opts.project_filters
-        .get(project)
-        .filter(|names| !names.is_empty())
-        .cloned()
-        .unwrap_or_else(|| vec![project.to_string()])
-}
-pub(super) fn missing_mapping_finding(file: &str, unit: &CoverageUnit) -> RuleFinding {
-    RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.to_string(), file: file.to_string(), line: 1, message: format!("Vitest project `{}` {} paths are not mapped to any CI path filter; configure options.projectFilters.{}", unit.project, unit.source.label(), unit.project), import: None, target: Some(unit.project.clone()), uncovered_lines: Vec::new() }
+            &opts.workflows,
+            discover_workflow_files_from_snapshot(root, &config.ci, snapshot),
+            sources,
+        ),
+    };
+    let units = coverage_units_with_catalog(root, config, opts, catalog)?;
+    evaluate_units(root, opts, files, all_files, &filters, findings, &units)
 }

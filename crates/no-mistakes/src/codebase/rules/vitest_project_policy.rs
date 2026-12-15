@@ -1,31 +1,60 @@
 use crate::codebase::check_outcome::CheckFailure;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
-use crate::integration_tests::vitest_lexical_policy::{Kind, Reader, Value};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet};
+pub(in crate::codebase::rules) use no_mistakes_rules_testing::vitest_project_policy::options;
+use no_mistakes_rules_testing::vitest_project_policy::{
+    evaluate_application, IncompleteFailure, Options, PolicySourceParser,
+};
+pub use no_mistakes_rules_testing::vitest_project_policy::RULE_ID;
+use oxc_ast::ast::Program;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-mod declared;
-mod evaluate;
-pub(in crate::codebase::rules) mod options;
-use options::Options;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
-pub const RULE_ID: &str = "vitest-project-policy";
+pub use crate::codebase::testing_analysis::vitest_policy::Diagnostics;
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct Parity {
-    pub(crate) properties: [String; 2],
-    #[serde(default)]
-    pub(crate) compare_root: bool,
+struct SourceStoreParser<'a> {
+    sources: &'a SourceStore,
+    programs: crate::ast::ParsedProgramCache,
 }
 
-pub use crate::codebase::testing_analysis::vitest_policy::Diagnostics;
+impl PolicySourceParser for SourceStoreParser<'_> {
+    fn read_lossy(&self, path: &Path) -> Option<Arc<str>> {
+        self.sources.read_source_path(path).ok()
+    }
+
+    fn read_strict(&self, path: &Path) -> Option<Arc<str>> {
+        self.sources.read_path(path).ok()
+    }
+
+    fn with_parsed_program<R>(
+        &self,
+        path: &Path,
+        source: Arc<str>,
+        f: impl FnOnce(&Program<'_>, &str) -> R,
+    ) -> Option<R> {
+        let text = source.clone();
+        crate::codebase::analysis_session::package_mode::with_commonjs_package_mode(
+            self.sources,
+            path,
+            &text,
+            || self.programs.with_program(path, source, f).ok(),
+        )
+    }
+}
+
+fn to_check_failure(failure: IncompleteFailure) -> CheckFailure {
+    CheckFailure {
+        consumer: failure.consumer,
+        file: failure.file,
+        property: failure.property,
+        message: failure.message,
+    }
+}
 
 pub fn diagnostics_with_files_and_sources(
     root: &Path,
@@ -37,6 +66,10 @@ pub fn diagnostics_with_files_and_sources(
     crate::ast::with_request_parse_cache(|| {
         let normalized_root = crate::codebase::ts_source::normalize_discovery_path(root);
         let root = normalized_root.as_path();
+        let parser = SourceStoreParser {
+            sources,
+            programs: crate::ast::current_request_parse_cache().unwrap_or_default(),
+        };
         let mut output = Diagnostics::default();
         for rule in config.rule_applications(RULE_ID) {
             let options: Options = rule.try_rule_options()?;
@@ -56,19 +89,13 @@ pub fn diagnostics_with_files_and_sources(
                 continue;
             }
             let allowed = options.source_paths(root, &path, files)?;
-            let mut application = Diagnostics::default();
-            if options.check_effective() {
-                let mut reader = Reader::new(sources, allowed.clone());
-                application = evaluate::check(root, &options, reader.read(&path), &allowed);
-            }
             let declaration_paths = allowed
-                .into_iter()
+                .iter()
                 .filter(|path| path_filter.is_match(path))
+                .cloned()
                 .collect::<Vec<_>>();
-            let declarations =
-                declared::check(root, &options.declared, &declaration_paths, sources);
-            application.findings.extend(declarations.findings);
-            application.incomplete.extend(declarations.incomplete);
+            let mut application =
+                evaluate_application(root, &options, &path, allowed, &declaration_paths, &parser);
             application.incomplete.retain(|failure| {
                 !failure.file.as_ref().is_some_and(|file| {
                     sources
@@ -93,12 +120,14 @@ pub fn diagnostics_with_files_and_sources(
             for (failure, files) in application.analysis_gaps {
                 output
                     .analysis_gaps
-                    .entry(failure)
+                    .entry(to_check_failure(failure))
                     .or_default()
                     .extend(files);
             }
             output.findings.extend(application.findings);
-            output.incomplete.extend(application.incomplete);
+            output
+                .incomplete
+                .extend(application.incomplete.into_iter().map(to_check_failure));
         }
         super::sort_findings(&mut output.findings);
         output.incomplete.sort();
@@ -128,36 +157,11 @@ pub fn check_with_files_and_sources(
     }
     Ok(output.findings)
 }
+
 pub(crate) fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
     super::check_with_borrowed_source_store(root, config, files, check_with_files_and_sources)
-}
-
-fn finding(root: &Path, value: &Value, project: &str, message: String) -> RuleFinding {
-    RuleFinding { causes: Vec::new(), rule: RULE_ID.into(), file: relative_slash_path(root, &value.file), line: value.line,
-        message: format!("Vitest project {project}: {message}; declare literal test properties to keep project policy statically verifiable"),
-        import: None, target: None, uncovered_lines: Vec::new() }
-}
-
-fn exclude_finding(root: &Path, value: &Value, project: &str, missing: &[String]) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.into(),
-        file: relative_slash_path(root, &value.file),
-        line: value.line,
-        message: format!(
-            "Vitest project {project}: add {} to test.exclude",
-            missing.join(", ")
-        ),
-        import: None,
-        target: None,
-    }
-}
-fn incomplete(root: &Path, value: &Value, property: &str, project: &str) -> CheckFailure {
-    CheckFailure { consumer: RULE_ID.into(), file: Some(PathBuf::from(relative_slash_path(root, &value.file))),
-        property: Some(property.into()), message: format!("Vitest project {project} is incomplete: {property} is not statically known; replace dynamic configuration with literal properties in the config or declared helpers") }
 }

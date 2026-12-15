@@ -61,7 +61,7 @@ fn module_url_dirname_requires_a_filesystem_conversion() {
         let converted = read.origin(&format!("readdirSync(fileURLToPath(dirname({input})))"));
         assert_eq!(converted.anchor, PathAnchor::Module);
         assert!(converted.segments.is_empty());
-        assert!(!converted.inexact_components);
+        assert!(converted.inexact_components);
     }
     let native = read.origin("readdirSync(dirname(fileURLToPath(import.meta.url)))");
     assert_eq!(native.anchor, PathAnchor::Module);
@@ -69,7 +69,7 @@ fn module_url_dirname_requires_a_filesystem_conversion() {
 
     let directory = read.origin("readdirSync(fileURLToPath(directoryUrl))");
     assert_eq!(directory.anchor, PathAnchor::Module);
-    assert!(!directory.inexact_components);
+    assert!(directory.inexact_components);
     assert_eq!(
         read.origin("readdirSync(directoryUrl)").anchor,
         PathAnchor::Unknown

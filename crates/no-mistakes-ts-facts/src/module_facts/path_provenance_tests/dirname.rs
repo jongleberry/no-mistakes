@@ -39,9 +39,8 @@ fn dirname_parent_steps_require_a_direct_module_directory_reference() {
         "readdirSync(dirname(dirname(moduleUrl)))",
     ] {
         let origin = read.origin(needle);
-        assert_eq!(origin.anchor, PathAnchor::Module, "{needle}");
+        assert_eq!(origin.anchor, PathAnchor::Unknown, "{needle}");
         assert!(origin.segments.is_empty(), "{needle}");
-        assert!(origin.inexact_components, "{needle}");
     }
     for needle in [
         "readdirSync(dirname(fileURLToPath(import.meta.url)))",

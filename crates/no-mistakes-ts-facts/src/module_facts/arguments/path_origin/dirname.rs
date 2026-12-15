@@ -1,4 +1,5 @@
 use super::super::PathValueKind;
+use super::file_urls::meta_property;
 use super::file_urls::ModuleFileKind;
 use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::ast::{Argument, CallExpression, Expression};
@@ -14,10 +15,7 @@ impl<'a> Projector<'a, '_> {
         if native {
             match self.module_file_reference(inner, depth + 1) {
                 Some(ModuleFileKind::Native) => return PathOrigin::anchored(PathAnchor::Module),
-                Some(ModuleFileKind::Url) => {
-                    origin.mark_inexact();
-                    return origin.with_value_kind(PathValueKind::Scalar);
-                }
+                Some(ModuleFileKind::Url) => return PathOrigin::unknown(),
                 None => {}
             }
         }
@@ -57,6 +55,56 @@ impl<'a> Projector<'a, '_> {
             }
             _ => false,
         }
+    }
+
+    fn module_url_dirname_chain(&mut self, expression: &Expression<'a>, depth: usize) -> bool {
+        if depth >= 16 {
+            return false;
+        }
+        let Some(input) = self.path_input(expression, depth) else {
+            return false;
+        };
+        if meta_property(input, "url") && self.module_meta_paths_stable() {
+            return true;
+        }
+        let Expression::CallExpression(call) = input else {
+            return false;
+        };
+        let [argument] = call.arguments.as_slice() else {
+            return false;
+        };
+        let callee = call.callee.get_inner_expression();
+        let dirname = matches!(callee, Expression::Identifier(id) if id.name == "dirname")
+            || matches!(callee, Expression::StaticMemberExpression(member) if member.property.name == "dirname");
+        if !dirname || !self.node_path_helper(callee, "dirname", &call.arguments) {
+            return false;
+        }
+        argument
+            .as_expression()
+            .is_some_and(|argument| self.module_url_dirname_chain(argument, depth + 1))
+    }
+
+    // Node dirname preserves the file: scheme. Only conversion makes that
+    // directory usable as a filesystem anchor.
+    pub(super) fn module_directory(
+        &mut self,
+        call: &CallExpression<'a>,
+        name: &str,
+        inner: &Expression<'a>,
+        depth: usize,
+    ) -> Option<PathOrigin> {
+        if name != "fileURLToPath" || !self.node_url_conversion(call, name) {
+            return None;
+        }
+        let input = self.path_input(inner, depth)?;
+        if !self.module_url_dirname_chain(input, depth)
+            || !matches!(input, Expression::CallExpression(_))
+        {
+            return None;
+        }
+        let mut origin = PathOrigin::anchored(PathAnchor::Module);
+        origin.mark_inexact();
+        Some(origin)
     }
 
     fn dirname_directory_reference(&mut self, expression: &Expression<'a>, depth: usize) -> bool {

@@ -1,4 +1,4 @@
-declare function read(...args: unknown[]): Promise<void>;
+declare function read(...args: unknown[]): Promise<string | undefined>;
 const CAP = 500;
 
 export async function independentOverwrite(ids: string[]) {
@@ -128,5 +128,95 @@ export async function independentDefault(ids: string[]) {
     filter = { status: 'closed' };
     [filter = { status: 'all' }] = [];
     await read(chunk, filter.status);
+  }
+}
+
+export async function provided(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let key = 'all';
+    [key = ids[i]] = ['active'];
+    await read(chunk, key);
+  }
+}
+
+export async function providedProperty(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let key = 'all';
+    ({ key = ids[i] } = { key: 'active' });
+    await read(chunk, key);
+  }
+}
+
+export async function unknownSelection(ids: string[], value?: string) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let key = 'all';
+    [key = ids[i]] = [value];
+    await read(chunk, key);
+  }
+}
+
+export async function undefinedProperty(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let key = 'all';
+    ({ key = ids[i] } = { key: undefined });
+    await read(chunk, key);
+  }
+}
+
+export async function rhsFirst(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let key = 'active';
+    [key = ids[i]] = [await read(chunk, key)];
+    await read(chunk, key);
+  }
+}
+
+export async function scalarDefault(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let filter;
+    [filter = { status: chunk[0] }] = [];
+    await read(chunk);
+  }
+}
+
+export async function scalarProperty(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let filter;
+    ({ filter = { status: chunk[0] } } = {});
+    await read(chunk);
+  }
+}
+
+export async function scalarArgument(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let filter;
+    [filter = { status: chunk[0] }] = [];
+    await read(chunk, filter);
+  }
+}
+
+export async function nestedDefault(ids: string[][]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let filter;
+    ({ filter = { status: chunk[0] } } = {});
+    await read(chunk);
+  }
+}
+
+export async function batchDefault(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let filter;
+    [filter = { status: chunk }] = [];
+    await read(chunk);
   }
 }

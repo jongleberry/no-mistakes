@@ -204,3 +204,51 @@ export async function nestedMutation(ids: number[][]) {
     await read(chunk);
   }
 }
+
+export async function generic(ids: Array<number>) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    const [first] = chunk;
+    audit(first);
+    await read(chunk);
+  }
+}
+
+export async function readonlyGeneric(ids: ReadonlyArray<number>) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    const [first] = chunk;
+    audit(first);
+    await read(chunk);
+  }
+}
+
+export async function genericItem(ids: Array<number>) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    const [first] = chunk;
+    await read(chunk, first);
+  }
+}
+
+export async function nestedGeneric(ids: ReadonlyArray<number[]>) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    const [first] = chunk;
+    first.push(i);
+    await read(chunk);
+  }
+}
+
+namespace Shadow {
+  type Array<T> = T[][];
+
+  export async function shadowed(ids: Array<number>) {
+    for (let i = 0; i < ids.length; i += 10) {
+      const chunk = ids.slice(i, i + 10);
+      const [first] = chunk;
+      stage(first);
+      await read(chunk);
+    }
+  }
+}

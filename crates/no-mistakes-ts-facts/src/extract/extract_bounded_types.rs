@@ -13,7 +13,6 @@ impl ImportCollector {
         Some(BoundedValue::Keys)
     }
 
-
     fn record_bounded_array_parameter(&mut self, parameter: &oxc_ast::ast::FormalParameter<'_>) {
         let Some(name) = binding_identifier_name(&parameter.pattern) else {
             return;
@@ -23,9 +22,14 @@ impl ImportCollector {
         {
             use oxc_ast::ast::TSType;
             let scalar_elements = parameter.type_annotation.as_ref().is_some_and(|annotation|
-                matches!(array_type_inner(&annotation.type_annotation), TSType::TSArrayType(array)
-                    if matches!(array.element_type, TSType::TSNumberKeyword(_) | TSType::TSStringKeyword(_)
-                        | TSType::TSBooleanKeyword(_) | TSType::TSBigIntKeyword(_))));
+                // bounded_array_type already ruled out shadowed generic references.
+                match array_type_inner(&annotation.type_annotation) {
+                    TSType::TSArrayType(array) => Some(&array.element_type),
+                    TSType::TSTypeReference(reference) => reference.type_arguments.as_ref()
+                        .filter(|args| args.params.len() == 1).map(|args| &args.params[0]),
+                    _ => None,
+                }.is_some_and(|element| matches!(element, TSType::TSNumberKeyword(_) | TSType::TSStringKeyword(_)
+                    | TSType::TSBooleanKeyword(_) | TSType::TSBigIntKeyword(_))));
             self.bounded_domains.values.entry(self.current_lexical_scope_id())
                 .or_default().insert(name.to_string(), BoundedValue::Array { scalar_elements });
         }

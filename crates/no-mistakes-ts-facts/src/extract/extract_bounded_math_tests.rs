@@ -108,7 +108,7 @@ fn chunk_item_provenance_requires_a_stable_replacement() {
     );
     assert_eq!(
         unbounded_read_lines(source),
-        [22, 31, 41, 61, 71, 81, 100, 110, 120]
+        [22, 31, 41, 61, 71, 81, 100, 110, 120, 157, 166, 175, 202, 211, 220]
     );
 }
 
@@ -119,7 +119,7 @@ fn chunk_projections_retain_nested_aliases_and_item_provenance() {
     );
     assert_eq!(
         unbounded_read_lines(source),
-        [22, 32, 42, 52, 60, 69, 78, 94, 102, 144, 152, 161, 169, 187, 195, 204]
+        [22, 32, 42, 52, 60, 69, 78, 94, 102, 144, 152, 161, 169, 187, 195, 204, 230, 239, 251]
     );
 }
 

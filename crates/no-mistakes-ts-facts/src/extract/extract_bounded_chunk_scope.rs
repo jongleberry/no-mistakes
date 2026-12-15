@@ -108,9 +108,65 @@ impl<'a> ChunkCalls<'_, 'a> {
         assignment: &AssignmentExpression<'a>,
         statement_block: Option<oxc_span::Span>,
     ) {
-        walk::walk_assignment_expression(self, assignment);
+        // Destructuring evaluates the RHS before any target keys or defaults.
+        if matches!(assignment.left, AssignmentTarget::ArrayAssignmentTarget(_) | AssignmentTarget::ObjectAssignmentTarget(_)) {
+            self.visit_expression(&assignment.right);
+            if !supplied_chunk_literal(&assignment.left, &assignment.right) {
+                self.visit_assignment_target(&assignment.left);
+            }
+        } else {
+            walk::walk_assignment_expression(self, assignment);
+        }
         crate::hooks::record_work("ts_facts.chunk_assignments", 1);
         self.track_mutable_assignment(assignment, statement_block);
         self.invalidate_references(&assignment.right, false);
+    }
+}
+
+// Only elide a target walk when its sole effect would be an unreachable default.
+// Spreads, duplicate keys and computed targets need the conservative walk.
+fn supplied_chunk_literal(target: &AssignmentTarget<'_>, rhs: &Expression<'_>) -> bool {
+    use oxc_ast::ast::{AssignmentTargetMaybeDefault, AssignmentTargetProperty, ObjectPropertyKind};
+    match (target, rhs.get_inner_expression()) {
+        (AssignmentTarget::ArrayAssignmentTarget(pattern), Expression::ArrayExpression(array)) => {
+            pattern.rest.is_none() && pattern.elements.len() == 1 && array.elements.len() == 1
+                && matches!(pattern.elements[0].as_assignment_target_maybe_default(),
+                    Some(AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default))
+                        if matches!(default.binding, AssignmentTarget::AssignmentTargetIdentifier(_)))
+                && array.elements[0].as_expression().is_some_and(scalar_overwrite)
+        }
+        (AssignmentTarget::ObjectAssignmentTarget(pattern), Expression::ObjectExpression(object)) => {
+            pattern.rest.is_none() && matches!((pattern.properties.as_slice(), object.properties.as_slice()),
+                ([AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(target)],
+                 [ObjectPropertyKind::ObjectProperty(field)])
+                    if target.init.is_some() && !field.key.is_computed()
+                        && target.binding.name != "__proto__"
+                        && field.key.static_name().is_some_and(|key| key.as_str() == Some(target.binding.name.as_str()))
+                        && scalar_overwrite(&field.value))
+        }
+        _ => false,
+    }
+}
+
+impl ChunkCalls<'_, '_> {
+    // A record of scalar projections retains item provenance but no mutable batch.
+    fn invalidate_default(&mut self, init: &Expression<'_>) {
+        if matches!(init.get_inner_expression(), Expression::ObjectExpression(object)
+            if object.properties.iter().all(|field| matches!(field,
+                oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property)
+                    if !property.key.is_computed() && self.scalar_projection(&property.value))))
+        {
+            let mut origins = FxHashSet::default();
+            self.retained_origins(init, false, &mut origins);
+            self.invalidated.extend(origins);
+        } else {
+            self.invalidate_references(init, false);
+        }
+    }
+
+    fn scalar_projection(&self, value: &Expression<'_>) -> bool {
+        scalar_overwrite(value) || matches!(value.get_inner_expression(), Expression::ComputedMemberExpression(member)
+            if matches!(member.expression.get_inner_expression(), Expression::NumericLiteral(_))
+                && self.alias_binding(&member.object).is_some_and(|binding| binding.scalar_elements))
     }
 }

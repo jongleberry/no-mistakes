@@ -881,11 +881,65 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mutable-overwrites.mts",
           "import": "read",
+          "line": 157,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via unknownSelection → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, key);",
+          "target": "postgres: unknownSelection → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 166,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via undefinedProperty → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, key);",
+          "target": "postgres: undefinedProperty → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 175,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via rhsFirst → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, key);",
+          "target": "postgres: rhsFirst → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 202,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via scalarArgument → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, filter);",
+          "target": "postgres: scalarArgument → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 211,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via nestedDefault → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: nestedDefault → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
           "line": 22,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via conditionalOverwrite → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk, key);",
           "target": "postgres: conditionalOverwrite → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 220,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via batchDefault → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: batchDefault → read"
         },
         {
           "file": "mutable-overwrites.mts",
@@ -1012,6 +1066,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk, first);",
           "target": "postgres: scalarItem → read"
+        },
+        {
+          "file": "projection.mts",
+          "import": "read",
+          "line": 230,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via genericItem → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, first);",
+          "target": "postgres: genericItem → read"
+        },
+        {
+          "file": "projection.mts",
+          "import": "read",
+          "line": 239,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via nestedGeneric → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: nestedGeneric → read"
+        },
+        {
+          "file": "projection.mts",
+          "import": "read",
+          "line": 251,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadowed → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: shadowed → read"
         },
         {
           "file": "projection.mts",

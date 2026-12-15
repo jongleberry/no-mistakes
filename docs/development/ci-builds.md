@@ -2032,7 +2032,7 @@ scope. One test-only `#[cfg(not(coverage))]` gate remains:
 
 Pull requests changing JS, TS or files under `packages/` run `shadow-test-plan` (`Shadow test planning`,
 [`.github/scripts/shadow-test-plan.mts`](../../.github/scripts/shadow-test-plan.mts))
-on `ubuntu-slim` after `changes` and `linux-runtime`. The job resolves the
+on `ubuntu-latest` after `changes` and `linux-runtime`. The job resolves the
 checked-out synthetic merge commit (`HEAD`) and its first parent (`HEAD^1`) from
 the depth-two checkout so the diff, dependency snapshots, and working tree match
 the merge tree tested by CI, downloads `linux-runtime-cli`, and invokes

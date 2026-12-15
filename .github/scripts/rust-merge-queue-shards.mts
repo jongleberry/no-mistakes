@@ -268,16 +268,26 @@ function shard(
   );
 }
 
+function dispatch([mode, ...args], handlers) {
+  switch (mode) {
+    case "archive":
+      if (args.length === 1) return handlers.archive(args[0]);
+      break;
+    case "verify":
+      if (args.length === 1) return handlers.verify(args[0]);
+      break;
+    case "shard":
+      if (args.length === 3) return handlers.shard(args[0], args[1], args[2]);
+      break;
+  }
+  throw new Error(
+    "Usage: rust-merge-queue-shards.mts archive <bundle> | verify <bundle> | shard <bundle> <index> <total>",
+  );
+}
+
 function main(argv = process.argv.slice(2), handlers = { archive, verify, shard }) {
   try {
-    const [mode, ...args] = argv;
-    const arity = { archive: 1, verify: 1, shard: 3 };
-    if (args.length !== arity[mode]) {
-      throw new Error(
-        "Usage: rust-merge-queue-shards.mts archive <bundle> | verify <bundle> | shard <bundle> <index> <total>",
-      );
-    }
-    const result = handlers[mode](...args);
+    const result = dispatch(argv, handlers);
     return typeof result === "number" ? result : 0;
   } catch (error) {
     console.error(error.message);

@@ -236,6 +236,8 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
     assert.equal(main(["shard", "b1", "2", "4"], handlers), 3);
     assert.equal(main(["unknown"], handlers), 1);
     assert.equal(main(["archive"], handlers), 1);
+    assert.equal(main(["verify", "b1", "extra"], handlers), 1);
+    assert.equal(main(["shard", "b1", "2"], handlers), 1);
     assert.equal(
       main(["verify", "b1"], {
         ...handlers,

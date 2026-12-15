@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -539,7 +532,7 @@ test("ci.yml wires shadow-test-plan on pull_request only without gating tests or
   assert.ok(job, "shadow-test-plan job must exist");
   assert.equal(job.name, "Shadow test planning");
   assert.deepEqual(job.needs, ["changes", "linux-runtime"]);
-  assert.equal(job["runs-on"], "ubuntu-slim");
+  assert.equal(job["runs-on"], "ubuntu-latest");
   assert.deepEqual(job.permissions, { contents: "read", actions: "read" });
   assert.match(job.if, /github\.event_name == 'pull_request'/);
   assert.match(job.if, /!cancelled\(\)/);

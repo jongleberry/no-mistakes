@@ -3576,7 +3576,7 @@ jobs:
     name: Shadow test planning
     needs: [changes, linux-runtime]
     if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.result == 'success' && needs.linux-runtime.result == 'success' && needs.changes.outputs.internal-rust != 'true' && needs.changes.outputs.shadow == 'true' }}
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     timeout-minutes: 14
     permissions:
       contents: read

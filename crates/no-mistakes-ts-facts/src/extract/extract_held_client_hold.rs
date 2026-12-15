@@ -1,5 +1,6 @@
 use super::extract_held_client::HeldClientCheckout;
 use super::extract_held_client_branch::{merge_branch, merge_plain, ConditionalAlias};
+use super::extract_held_client_guard_syntax::unwrap_logical_not_chain;
 use crate::extract::CallableId;
 
 #[derive(Clone, PartialEq, Eq)]
@@ -178,17 +179,8 @@ pub(super) fn narrow_checkout(
 }
 
 pub(super) fn initialized_guard_read(test: &oxc_ast::ast::Expression<'_>, active: &[Hold]) -> bool {
-    use crate::syntax_helpers::unwrap_ts_wrappers;
     use oxc_ast::ast::Expression;
-    use oxc_syntax::operator::UnaryOperator;
-    let mut expr = unwrap_ts_wrappers(test);
-    while let Expression::UnaryExpression(unary) = expr {
-        if unary.operator != UnaryOperator::LogicalNot {
-            return false;
-        }
-        expr = unwrap_ts_wrappers(&unary.argument);
-    }
-    matches!(expr, Expression::Identifier(id) if active
+    matches!(unwrap_logical_not_chain(test), Expression::Identifier(id) if active
         .iter()
         .any(|hold| hold.names.iter().any(|name| name == id.name.as_str())))
 }

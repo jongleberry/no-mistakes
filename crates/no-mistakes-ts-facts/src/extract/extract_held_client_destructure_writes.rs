@@ -44,6 +44,15 @@ pub(super) fn assigned_write_names(
     visitor.names
 }
 
+pub(super) fn identifier_written_before(writes: &[Vec<String>], expr: &Expression<'_>) -> bool {
+    let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
+        return false;
+    };
+    writes
+        .iter()
+        .any(|writes| writes.iter().any(|name| name == id.name.as_str()))
+}
+
 #[derive(Default)]
 struct WriteVisitor {
     names: Vec<String>,

@@ -93,6 +93,7 @@ mod extract_held_client_flow_control;
 mod extract_held_client_flow_exits;
 #[cfg(test)]
 mod extract_held_client_flow_exits_tests;
+mod extract_held_client_guard_syntax;
 mod extract_held_client_helpers;
 mod extract_held_client_hold;
 #[cfg(test)]

@@ -50,6 +50,19 @@ async function replacementWrite(pool, replacement) {
   a16.release();
   c16.release();
 }
+async function nestedDeclarationWrite(pool, replacement) {
+  const c17 = await pool.connect();
+  const [, [a17, missing17]] = [(c17 = replacement), [c17]];
+  a17.release();
+  c17.release();
+}
+async function nestedAssignmentWrite(pool, replacement) {
+  const c18 = await pool.connect();
+  let a18;
+  [, [a18, missing18]] = [(c18 = replacement), [c18]];
+  a18.release();
+  c18.release();
+}
 "#;
 
     let facts = extract_held_client(source);
@@ -79,6 +92,10 @@ async function replacementWrite(pool, replacement) {
         (&["c14"][..], true),
         (&["c15"][..], true),
         (&["c16"][..], true),
+        (&["c17"][..], true),
+        (&["c18"][..], true),
+        (&["c17", "a17"][..], false),
+        (&["c18", "a18"][..], false),
         (&["c4", "a4", "copy4"][..], false),
         (&["c13", "a13", "copy13"][..], false),
     ] {

@@ -139,7 +139,9 @@ operands. When a later declarator or loop operand throws, completed writes
 remain visible to the `catch` path. A plain read of a lexical binding after its
 initializer in the same statement list does not by itself create a throwing
 path; reads before initialization and bindings shared across switch cases stay
-conservative. An explicit null/undefined comparison that exits a lazy-checkout
+conservative. That initialized-read exemption applies only to `if` conditions;
+loop tests and updates and switch discriminants remain conservative. An
+explicit null/undefined comparison that exits a lazy-checkout
 loop can narrow the client after the loop.
 
 It reports a call whose resolved callee is a repository function when:

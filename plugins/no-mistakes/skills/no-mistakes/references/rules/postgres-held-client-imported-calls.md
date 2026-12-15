@@ -162,8 +162,10 @@ hold before later operands. When a later declarator or loop operand throws,
 completed writes remain visible to the `catch` path. A plain read of a lexical
 binding after its initializer in the same statement list does not by itself
 create a throwing path; reads before initialization and bindings shared across
-switch cases stay conservative. An explicit null/undefined comparison that
-exits a lazy-checkout loop can narrow the client after the loop.
+switch cases stay conservative. That initialized-read exemption applies only
+to `if` conditions; loop tests and updates and switch discriminants remain
+conservative. An explicit null/undefined comparison that exits a lazy-checkout
+loop can narrow the client after the loop.
 
 A closed-over helper release is credited only when the released binding and the
 checkout resolve to the same declaration. A checkout declared inside a nested

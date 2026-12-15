@@ -2,7 +2,9 @@ use super::super::extract_binding_names::{
     assignment_target_maybe_default_names, assignment_target_names,
 };
 use super::super::extract_held_client_destructure_writes::assigned_write_names;
-use super::{default_source, literal_source, ProjectedBinding, Source};
+use super::{
+    array_element_source, default_source, source_elements, writes_before, ProjectedBinding, Source,
+};
 use oxc_ast::ast::{AssignmentTarget, AssignmentTargetMaybeDefault, Expression};
 
 pub(in crate::extract) fn assignment_projections<'a>(
@@ -12,12 +14,7 @@ pub(in crate::extract) fn assignment_projections<'a>(
     let mut out = Vec::new();
     let mut mutated = assignment_target_names(target);
     mutated.extend(assigned_write_names(init, target));
-    assignment_target(
-        target,
-        literal_source(init, &mut Default::default()),
-        &mutated,
-        &mut out,
-    );
+    assignment_target(target, Source::Expression(init), &mutated, &mut out, &[]);
     out
 }
 
@@ -35,19 +32,19 @@ fn assignment_target<'a>(
     source: Source<'a>,
     mutated: &[String],
     out: &mut Vec<ProjectedBinding<'a>>,
+    inherited_writes: &[Vec<String>],
 ) {
     match target {
         AssignmentTarget::AssignmentTargetIdentifier(id) => {
             out.push(ProjectedBinding::new(id.name.to_string(), source));
         }
         AssignmentTarget::ArrayAssignmentTarget(array) => {
-            let Source::Array(elements) = source else {
+            let Some(elements) = source_elements(source, inherited_writes) else {
                 invalidate_assignment_target(target, out);
                 return;
             };
-            let mut sources = elements.into_iter();
             for (index, element) in array.elements.iter().enumerate() {
-                let source = sources.next().unwrap_or(Source::Undefined);
+                let source = array_element_source(&elements, index);
                 if matches!(source, Source::Unknown | Source::UnknownPosition) {
                     if let Some(target) = element.as_assignment_target_maybe_default() {
                         invalidate_assignment_maybe_target(target, out);
@@ -68,7 +65,8 @@ fn assignment_target<'a>(
                 let Some(target) = element.as_assignment_target_maybe_default() else {
                     continue;
                 };
-                assignment_maybe_target(target, source, mutated, out);
+                let element_writes = writes_before(&elements, index);
+                assignment_maybe_target(target, source, mutated, out, &element_writes);
             }
             if let Some(rest) = &array.rest {
                 invalidate_assignment_target(&rest.target, out);
@@ -84,6 +82,7 @@ fn assignment_maybe_target<'a>(
     source: Source<'a>,
     mutated: &[String],
     out: &mut Vec<ProjectedBinding<'a>>,
+    inherited_writes: &[Vec<String>],
 ) {
     match target {
         AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) => {
@@ -91,11 +90,11 @@ fn assignment_maybe_target<'a>(
                 Source::Undefined => default_source(&default.init, mutated),
                 present => present,
             };
-            assignment_target(&default.binding, source, mutated, out);
+            assignment_target(&default.binding, source, mutated, out, inherited_writes);
         }
         _ => {
             if let Some(target) = target.as_assignment_target() {
-                assignment_target(target, source, mutated, out);
+                assignment_target(target, source, mutated, out, inherited_writes);
             }
         }
     }

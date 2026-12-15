@@ -1,11 +1,12 @@
 use super::extract_held_client::HeldClientCheckout;
 use super::extract_held_client_binding::invalidate_expression_writes;
 use super::extract_held_client_flow_exits::{Exit, Exits};
+pub(super) use super::extract_held_client_guard_syntax::{lexical_names, statement_locals};
 use super::extract_held_client_hold::{close_name, extend, flush, initialized_guard_read, Hold};
 use super::extract_held_client_release::{release_point, ReleaseHelpers};
 use crate::extract::CallableId;
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{Statement, VariableDeclaration, VariableDeclarationKind};
+use oxc_ast::ast::{Statement, VariableDeclaration};
 use oxc_span::GetSpan;
 
 pub(super) struct Flow<'a> {
@@ -147,23 +148,6 @@ fn declarator_may_throw(item: &oxc_ast::ast::VariableDeclarator<'_>) -> bool {
         || !crate::syntax_helpers::unwrap_ts_wrappers(init).is_literal()
 }
 
-pub(super) fn statement_locals<'a>(statements: &'a [Statement<'a>]) -> Vec<&'a str> {
-    let mut locals = Vec::new();
-    for stmt in statements {
-        match stmt {
-            Statement::VariableDeclaration(decl) => locals.extend(lexical_names(decl)),
-            Statement::ClassDeclaration(class) => {
-                locals.extend(class.id.iter().map(|id| id.name.as_str()))
-            }
-            Statement::FunctionDeclaration(func) => {
-                locals.extend(func.id.iter().map(|id| id.name.as_str()))
-            }
-            _ => {}
-        }
-    }
-    locals
-}
-
 pub(super) fn may_throw(stmt: &Statement<'_>) -> bool {
     match stmt {
         Statement::ClassDeclaration(class) => {
@@ -183,15 +167,6 @@ pub(super) fn may_throw(stmt: &Statement<'_>) -> bool {
     }
 }
 
-pub(super) fn lexical_names<'a>(
-    decl: &'a VariableDeclaration<'a>,
-) -> impl Iterator<Item = &'a str> {
-    decl.declarations
-        .iter()
-        .filter(|_| decl.kind != VariableDeclarationKind::Var)
-        .flat_map(|item| item.id.get_binding_identifiers())
-        .map(|id| id.name.as_str())
-}
 #[cfg(test)]
 #[path = "extract_held_client_flow_tests.rs"]
 mod flow_tests;

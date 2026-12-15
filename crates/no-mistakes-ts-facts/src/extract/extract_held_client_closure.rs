@@ -1,4 +1,4 @@
-use super::extract_held_client_closure_scan::{return_arm_span, CallFinder, Guard};
+use super::extract_held_client_closure_scan::{CallFinder, Guard};
 use super::extract_held_client_flow_control::loop_body;
 use super::extract_held_client_flow_exits::Exit;
 use super::extract_held_client_release::release_statement;
@@ -6,6 +6,8 @@ use oxc_ast::ast::Statement;
 use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
 
+#[path = "extract_held_client_closure_state.rs"]
+mod closure_state;
 #[path = "extract_held_client_closure_try.rs"]
 mod closure_try;
 
@@ -13,17 +15,8 @@ mod closure_try;
 pub(super) mod fresh;
 #[path = "extract_held_client_closure_record.rs"]
 mod record;
+pub(super) use closure_state::{PathState, PendingExit};
 pub(super) use record::record_closure_guards;
-
-#[derive(Clone, Default)]
-pub(super) struct PathState {
-    pub(super) released: bool,
-    pub(super) calls: Vec<u32>,
-    regions: Vec<(u32, u32)>,
-    exited: Vec<(u32, u32)>,
-    pending: Vec<Exit>,
-    last_release: u32,
-}
 
 fn walk_statements(statements: &[Statement<'_>], guard: &Guard<'_>, state: &mut PathState) {
     let scoped = guard.scoped(statements);
@@ -46,7 +39,7 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
     let fresh = guard.nonthrowing == Some(stmt.span().start)
         && release_statement(stmt).is_some_and(|(name, _)| guard.unshadowed(name));
     if !fresh && release.map_or_else(|| guard.may_throw(stmt), |(_, throws)| throws) {
-        state.pending.push(Exit::Throw);
+        state.pending.push(PendingExit::throw(stmt));
     }
     match stmt {
         Statement::BlockStatement(block) => walk_statements(&block.body, guard, state),
@@ -78,7 +71,7 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
             for case in &switch_stmt.cases {
                 let mut arm = state.branch();
                 walk_statements(&case.consequent, &scoped, &mut arm);
-                arm.pending.retain(|exit| *exit != Exit::Break(None));
+                arm.pending.retain(|exit| exit.kind != Exit::Break(None));
                 state.absorb(arm);
             }
         }
@@ -90,7 +83,7 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
         | Statement::ThrowStatement(_)
         | Statement::BreakStatement(_)
         | Statement::ContinueStatement(_) => {
-            state.pending.push(Exit::from_statement(stmt));
+            state.pending.push(PendingExit::statement(stmt));
             return false;
         }
         _ => {}
@@ -109,14 +102,14 @@ fn note_loop(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState) {
             && !body_state
                 .pending
                 .iter()
-                .any(|exit| matches!(exit, Exit::Break(_) | Exit::Continue(_)));
+                .any(|exit| matches!(exit.kind, Exit::Break(_) | Exit::Continue(_)));
         if state.released {
             CallFinder(&mut state.calls).visit_expression(&loop_stmt.test);
         }
     }
     body_state
         .pending
-        .retain(|exit| !matches!(exit, Exit::Break(None) | Exit::Continue(None)));
+        .retain(|exit| !matches!(exit.kind, Exit::Break(None) | Exit::Continue(None)));
     state.absorb(body_state);
 }
 
@@ -125,38 +118,11 @@ fn join_arms(
     then_arm: impl FnOnce(&mut PathState),
     else_arm: impl FnOnce(&mut PathState),
 ) {
-    let mut other = state.branch();
-    then_arm(state);
-    else_arm(&mut other);
-    state.merge(other);
-}
-
-impl PathState {
-    /// An early escape can carry a replaced client past the final return.
-    fn note_exit(&mut self, arm: &Statement<'_>, guard: &Guard<'_>) {
-        let escapes = |exit: &Exit| matches!(exit, Exit::Break(_) | Exit::Continue(_));
-        if self.last_release == 0 && !self.pending.iter().any(escapes) {
-            self.exited.extend(return_arm_span(arm, guard));
-        }
-    }
-
-    fn branch(&self) -> Self {
-        Self {
-            released: self.released,
-            ..Self::default()
-        }
-    }
-
-    fn merge(&mut self, other: Self) {
-        self.released &= other.released;
-        self.absorb(other);
-    }
-
-    fn absorb(&mut self, other: Self) {
-        self.calls.extend(other.calls);
-        self.regions.extend(other.regions);
-        self.exited.extend(other.exited);
-        self.pending.extend(other.pending);
-        self.last_release = self.last_release.max(other.last_release);
-    }
+    let mut then_state = state.branch();
+    let mut else_state = state.branch();
+    then_arm(&mut then_state);
+    else_arm(&mut else_state);
+    then_state.merge(else_state);
+    state.released = then_state.released;
+    state.absorb(then_state);
 }

@@ -1,4 +1,4 @@
-use super::{walk_statements, Exit, Guard, PathState};
+use super::{walk_statements, Exit, Guard, PathState, PendingExit};
 use oxc_ast::ast::{BindingPattern, TryStatement};
 
 pub(super) fn walk_statement(stmt: &TryStatement<'_>, guard: &Guard<'_>, state: &mut PathState) {
@@ -10,14 +10,14 @@ pub(super) fn walk_statement(stmt: &TryStatement<'_>, guard: &Guard<'_>, state: 
     let guard = &guarded;
     walk_statements(&stmt.block.body, guard, &mut body);
     if let Some(handler) = &stmt.handler {
-        body.pending.retain(|exit| *exit != Exit::Throw);
+        body.pending.retain(|exit| exit.kind != Exit::Throw);
         let mut catch_state = state.branch();
         if handler
             .param
             .as_ref()
             .is_some_and(|param| !matches!(param.pattern, BindingPattern::BindingIdentifier(_)))
         {
-            catch_state.pending.push(Exit::Throw);
+            catch_state.pending.push(PendingExit::throw_unknown());
         }
         let mut caught = guard.clone();
         if let Some(param) = &handler.param {

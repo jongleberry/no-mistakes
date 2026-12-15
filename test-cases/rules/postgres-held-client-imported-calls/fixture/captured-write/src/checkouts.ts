@@ -393,3 +393,97 @@ export async function breakingReturn(items, other, url) {
   }
   await finish();
 }
+
+export async function returningBranchAfterRelease(cancelled, early, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    if (cancelled) {
+      client.release();
+      return;
+    }
+    if (early) {
+      client = other;
+      return;
+    }
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function breakingBeforeWrite(items, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    for (const item of items) {
+      if (item) {
+        if (item.skip) break;
+        client = other;
+        return;
+      }
+    }
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function nestedArrayWrite(replacement) {
+  let client = await pool.connect();
+  const [, [alias]] = [(client = replacement), [client]];
+  alias.release();
+  await pool.query("select 3");
+}
+
+export async function nestedArrayAssignmentWrite(replacement) {
+  let client = await pool.connect();
+  let alias;
+  [, [alias]] = [(client = replacement), [client]];
+  alias.release();
+  await pool.query("select 4");
+}
+
+export async function directArrayWrite(replacement) {
+  let client = await pool.connect();
+  const [alias] = [(client = replacement)];
+  alias.release();
+  await pool.query("select 5");
+}
+
+export async function directArrayAssignmentWrite(replacement) {
+  let client = await pool.connect();
+  let alias;
+  [alias] = [(client = replacement)];
+  alias.release();
+  await pool.query("select 6");
+}
+
+export async function loopConditionGuard(url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      let ready = true;
+      while (ready) {
+        client.release();
+        ready = false;
+      }
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function loopClientConditionGuard(url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      while (client) {
+        client.release();
+        break;
+      }
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}

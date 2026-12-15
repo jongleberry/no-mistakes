@@ -1,7 +1,7 @@
 use super::extract_held_client_flow_control::loop_body;
+use super::extract_held_client_guard_syntax::{lexical_bindings, unwrap_logical_not_chain};
 use super::extract_held_client_release::release_statement_name;
 use super::ImportCollector;
-use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, Statement, SwitchStatement};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
@@ -82,63 +82,29 @@ impl Guard<'_> {
 
     pub(super) fn scoped(&self, statements: &[Statement<'_>]) -> Self {
         let mut scoped = self.clone();
-        for stmt in statements {
-            if let Statement::VariableDeclaration(decl) = stmt {
-                if !decl.kind.is_var() {
-                    for item in &decl.declarations {
-                        for id in item.id.get_binding_identifiers() {
-                            scoped.locals.push(Local {
-                                name: id.name.to_string(),
-                                initialized_at: item.span.end,
-                            });
-                        }
-                    }
-                }
-            }
-            if let Statement::ClassDeclaration(class) = stmt {
-                if let Some(id) = &class.id {
-                    scoped.locals.push(Local {
-                        name: id.name.to_string(),
-                        initialized_at: class.span.end,
-                    });
-                }
-            }
-        }
+        scoped
+            .locals
+            .extend(lexical_bindings(statements).iter().map(|binding| Local {
+                name: binding.name.to_string(),
+                initialized_at: binding.initialized_at,
+            }));
         scoped
     }
 
     pub(super) fn scoped_switch(&self, switch_stmt: &SwitchStatement<'_>) -> Self {
         let mut scoped = self.clone();
         for case in &switch_stmt.cases {
-            for stmt in &case.consequent {
-                match stmt {
-                    Statement::VariableDeclaration(decl) if !decl.kind.is_var() => {
-                        for item in &decl.declarations {
-                            for id in item.id.get_binding_identifiers() {
-                                scoped.blocked.push(id.name.to_string());
-                            }
-                        }
-                    }
-                    Statement::ClassDeclaration(class) => {
-                        if let Some(id) = &class.id {
-                            scoped.blocked.push(id.name.to_string());
-                        }
-                    }
-                    _ => {}
-                }
-            }
+            scoped.blocked.extend(
+                lexical_bindings(&case.consequent)
+                    .iter()
+                    .map(|binding| binding.name.to_string()),
+            );
         }
         scoped
     }
 
     fn safe_read(&self, expr: &Expression<'_>, at: u32) -> bool {
-        let mut expr = unwrap_ts_wrappers(expr);
-        while let Expression::UnaryExpression(unary) = expr {
-            if unary.operator != oxc_syntax::operator::UnaryOperator::LogicalNot {
-                return false;
-            }
-            expr = unwrap_ts_wrappers(&unary.argument);
-        }
+        let expr = unwrap_logical_not_chain(expr);
         if let Expression::Identifier(id) = expr {
             let name = id.name.as_str();
             if self.blocked.iter().any(|local| local == name) {

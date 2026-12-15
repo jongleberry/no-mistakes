@@ -22,6 +22,16 @@ pub(super) fn set_type(
         let relation = state.relations.get_mut(&target).expect("ALTER target");
         if let Some(column) = relation.columns.iter_mut().find(|col| col.name == name) {
             update.apply(column);
+            // ALTER TYPE can rebind dependent operators under another path.
+            for check in relation.check_constraints.values_mut() {
+                if check
+                    .expression
+                    .as_ref()
+                    .is_some_and(|ast| expressions::references(ast, name))
+                {
+                    check.catalog_first = false;
+                }
+            }
         }
     }
 }

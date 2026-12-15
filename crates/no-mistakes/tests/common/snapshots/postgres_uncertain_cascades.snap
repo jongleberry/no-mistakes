@@ -40,6 +40,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "rebind": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:items.item_count: items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "item_count bigint CHECK (item_count >= 0 AND item_count + 1 <= 100)",
+          "target": "column:items.item_count"
+        }
+      ],
+      "warnings": [
+        "postgres-column-check-constraints skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "validation": {
     "exitCode": 1,
     "report": {

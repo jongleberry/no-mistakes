@@ -1,0 +1,12 @@
+unanalyzable: report
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-column-check-constraints
+    scope: repository
+    options:
+      columns:
+        - pattern: "*_count"
+          types: [integer]
+          require: non-negative

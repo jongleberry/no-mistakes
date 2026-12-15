@@ -303,3 +303,21 @@ fn arithmetic_uses_the_check_declaration_search_path() {
         assert_eq!(check.is_proven(&relation.coverage), expected, "{table}");
     }
 }
+
+#[test]
+fn rebound_and_guarded_operators() {
+    let facts = extract_migration_facts(include_str!(
+        "../../../test-cases/rules/postgres-column-check-constraints/fixture/operator-rebind/schema.sql"
+    ));
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    let proven = |table| {
+        let relation = state.relation("public", table).unwrap();
+        relation
+            .check_constraints
+            .values()
+            .next()
+            .unwrap()
+            .is_proven(&relation.coverage)
+    };
+    assert_eq!((proven("items"), proven("guarded")), (false, true));
+}

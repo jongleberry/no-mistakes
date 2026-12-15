@@ -13,14 +13,24 @@ pub(super) fn overloadable(expr: &Expr) -> bool {
 // Only exact int4 signatures are guaranteed to win with pg_catalog first.
 // A domain or an implicit coercion could select a different overload.
 pub(super) fn builtin_check(expr: &Expr, columns: &[SchemaColumn]) -> bool {
-    let Expr::BinaryOp { left, op, right } = unwrap_expr(expr) else {
-        return false;
-    };
-    match op {
-        Op::And | Op::Or => builtin_check(left, columns) && builtin_check(right, columns),
-        Op::Eq | Op::NotEq | Op::Gt | Op::GtEq | Op::Lt | Op::LtEq => {
-            integer(left, columns) && integer(right, columns)
+    match unwrap_expr(expr) {
+        Expr::BinaryOp {
+            left,
+            op: Op::And | Op::Or,
+            right,
+        } => builtin_check(left, columns) && builtin_check(right, columns),
+        Expr::BinaryOp {
+            left,
+            op: Op::Eq | Op::NotEq | Op::Gt | Op::GtEq | Op::Lt | Op::LtEq,
+            right,
+        } => integer(left, columns) && integer(right, columns),
+        Expr::IsNull(value) | Expr::IsNotNull(value) => {
+            matches!(unwrap_expr(value), Expr::Identifier(_)) || integer(value, columns)
         }
+        Expr::UnaryOp {
+            op: UnaryOperator::Not,
+            expr,
+        } => builtin_check(expr, columns),
         _ => false,
     }
 }

@@ -33,6 +33,7 @@ fn postgres_uncertain_cascades_check_json_snapshot() {
         ),
         ("array", "postgres-required-comments", "array-cascade"),
         ("validation", RULE, "deferred-cascade"),
+        ("rebind", RULE, "operator-rebind"),
     ]
     .map(|(label, rule, name)| {
         let root = rules_path(rule, "fixture", name);

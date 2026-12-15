@@ -2,7 +2,6 @@ use super::{domains, named, views, Event};
 use crate::schema_state::{
     SchemaFunctionKey, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef,
 };
-
 pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
     state: &mut SchemaState,
     event: &Event,
@@ -83,7 +82,10 @@ fn invalidate_enum(
     known_path: bool,
     at: &SchemaProvenance,
 ) {
-    let resolved = known_path.then(|| named::enum_key(state, name)).flatten();
+    let resolved = match drop_cascade {
+        Some(cascade) => domains::drops::possible_type_drop(state, name, known_path, cascade),
+        None => known_path.then(|| named::enum_key(state, name)).flatten(),
+    };
     let matches = |key: &(String, String)| {
         resolved.as_ref().map_or_else(
             || key.1 == name.name && name.schema.as_ref().is_none_or(|schema| schema == &key.0),

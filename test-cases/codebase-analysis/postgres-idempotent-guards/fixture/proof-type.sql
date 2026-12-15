@@ -22,3 +22,11 @@ DO $$ BEGIN
 END $$;
 SET search_path TO app, public;
 CREATE TABLE public.orders (id status PRIMARY KEY);
+CREATE DOMAIN public.end_time AS timestamptz;
+DO $$ BEGIN
+  IF current_setting('app.test', true) = 'on' THEN
+    DROP TYPE public.end_time;
+    CREATE DOMAIN public.end_time AS text;
+  END IF;
+END $$;
+CREATE TABLE public.events (status text, started_at timestamptz, completed_at public.end_time);

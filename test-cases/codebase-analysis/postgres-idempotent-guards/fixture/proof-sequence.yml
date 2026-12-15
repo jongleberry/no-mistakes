@@ -11,3 +11,5 @@ rules:
     scope: repository
     options:
       minAdditionalIndexes: 0
+  - rule: postgres-array-columns
+    scope: repository

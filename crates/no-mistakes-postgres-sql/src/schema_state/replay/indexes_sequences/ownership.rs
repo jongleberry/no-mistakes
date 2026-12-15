@@ -68,7 +68,18 @@ pub(in crate::schema_state::replay) fn drop_sequence(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    let removed = sequence_key(state, name).and_then(|key| state.remove_replayed_sequence(&key));
+    // The first possible sequence is gone on either branch. If it existed,
+    // a later search-path candidate may still be present.
+    let key = match &name.schema {
+        Some(schema) => Some((schema.clone(), name.name.clone())),
+        None => resolve::effective_search_path(state)
+            .into_iter()
+            .map(|schema| (schema, name.name.clone()))
+            .find(|key| {
+                state.sequences.contains_key(key) || state.uncertain_sequence_names.contains(key)
+            }),
+    };
+    let removed = key.and_then(|key| state.remove_replayed_sequence(&key));
     if cascade && (removed.is_some() || !if_exists || state.has_relation_opacity()) {
         super::super::dependencies::invalidate_expression_dependencies(
             state,

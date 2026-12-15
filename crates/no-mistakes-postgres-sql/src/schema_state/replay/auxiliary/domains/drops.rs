@@ -136,3 +136,38 @@ fn possible_cascade_targets(
         .chain(targets.iter().cloned())
         .collect()
 }
+
+// DROP TYPE also accepts domains. Resolve the name before invalidating it,
+// so an earlier enum or row type shields later domains on the path.
+pub(in crate::schema_state::replay::auxiliary) fn possible_type_drop(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    known_path: bool,
+    cascade: bool,
+) -> Option<DomainKey> {
+    let key = qualified_type_identity(
+        state,
+        name.schema.as_deref(),
+        &name.name,
+        &state.search_path,
+    );
+    let targets = if name.schema.is_some() {
+        key.iter().cloned().collect()
+    } else if known_path {
+        possible_drop_targets(state, name).0
+    } else {
+        state
+            .domains
+            .keys()
+            .filter(|key| key.1 == name.name)
+            .cloned()
+            .collect()
+    };
+    let affected = if cascade {
+        possible_cascade_targets(state, &targets)
+    } else {
+        targets
+    };
+    mark_uncertain_domains(state, affected);
+    known_path.then_some(key).flatten()
+}

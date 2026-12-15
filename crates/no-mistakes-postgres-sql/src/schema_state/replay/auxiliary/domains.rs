@@ -6,7 +6,7 @@ mod reuse;
 use reuse::forget_reused_casts;
 mod candidates;
 pub(super) use candidates::{possible_bases, RoleDomain};
-mod drops;
+pub(super) mod drops;
 pub(super) use drops::{drop, invalidate_possible_relation_bases_in};
 
 pub(super) fn create(

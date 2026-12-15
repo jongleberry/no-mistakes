@@ -209,7 +209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:9: guarded index name may be occupied by a conditional sequence"
+          "message": "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:10: guarded index name may be occupied by a conditional sequence"
         }
       ],
       "integration": [],
@@ -226,7 +226,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "proof-sequence.sql",
-          "line": 8,
+          "line": 12,
+          "message": "proof-sequence.sql: column:reused.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE IF NOT EXISTS public.reused (tags text[]);",
+          "target": "column:reused.tags"
+        },
+        {
+          "file": "proof-sequence.sql",
+          "line": 9,
           "message": "proof-sequence.sql: materialized-view:report: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.report AS SELECT 1 AS id;",
@@ -234,8 +242,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:9: guarded index name may be occupied by a conditional sequence",
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.report (proof-sequence.sql:9) because migrations were uncertain"
+        "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:10: guarded index name may be occupied by a conditional sequence",
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.report (proof-sequence.sql:10) because migrations were uncertain"
       ]
     }
   },
@@ -290,7 +298,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at proof-type.sql:24); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+        "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at proof-type.sql:24); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-status-with-lifecycle-timestamps could not determine lifecycle timestamp storage for proof-type.sql:32. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions"
       ]
     }
   }

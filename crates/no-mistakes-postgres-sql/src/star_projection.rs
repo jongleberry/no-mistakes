@@ -7,6 +7,7 @@ mod ctes;
 mod qualified;
 mod shadow;
 mod whole_row;
+pub(crate) use ctes::cte_demands;
 pub use ctes::narrowed_ctes;
 pub use qualified::{classify_qualified_wildcard, QualifiedWildcardTarget};
 pub use whole_row::WholeRowUses;

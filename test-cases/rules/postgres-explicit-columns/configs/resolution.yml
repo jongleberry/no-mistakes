@@ -1,0 +1,18 @@
+version: 2
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      include: ["src/resolution.ts"]
+      maxColumns: 0
+      checkReturning: true
+      unanalyzableSql: fail
+  - rule: postgres-grouping-not-aggregation
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      include: ["src/resolution.ts"]
+      schemaCatalogPath: schema.json
+      executorNames: [query]

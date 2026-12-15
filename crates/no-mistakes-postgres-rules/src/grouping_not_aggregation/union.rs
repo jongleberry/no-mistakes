@@ -2,9 +2,12 @@ use super::{
     analyze::{finding, Finding},
     expressions::{column, ident, projection},
 };
+use no_mistakes_postgres_sql::star_projection::{
+    classify_qualified_wildcard, QualifiedWildcardTarget,
+};
 use sqlparser::ast::{
-    Distinct, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, SetOperator,
-    SetQuantifier, TableFactor, WildcardAdditionalOptions,
+    Distinct, Query, Select, SelectItem, SetExpr, SetOperator, SetQuantifier, TableFactor,
+    WildcardAdditionalOptions,
 };
 use std::collections::BTreeMap;
 pub(super) type Columns = Vec<String>;
@@ -86,14 +89,17 @@ pub(super) fn outer(
     };
     if select.projection.iter().any(|item| match item {
         SelectItem::Wildcard(options) => *options == WildcardAdditionalOptions::default(),
-        SelectItem::QualifiedWildcard(
-            SelectItemQualifiedWildcardKind::ObjectName(name),
-            options,
-        ) => {
+        SelectItem::QualifiedWildcard(kind, options) => {
             *options == WildcardAdditionalOptions::default()
-                && alias.as_ref().is_some_and(|alias| {
-                    no_mistakes_postgres_sql::idents::object_name_key(name) == *alias
-                })
+                && alias
+                    .as_ref()
+                    .is_some_and(|alias| match classify_qualified_wildcard(kind) {
+                        QualifiedWildcardTarget::ObjectName(name) => {
+                            no_mistakes_postgres_sql::idents::object_name_key(name) == *alias
+                        }
+                        QualifiedWildcardTarget::ParenthesizedIdent(name) => ident(name) == *alias,
+                        _ => false,
+                    })
         }
         _ => false,
     }) {

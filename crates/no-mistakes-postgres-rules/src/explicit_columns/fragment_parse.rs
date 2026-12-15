@@ -31,6 +31,7 @@ pub(super) use token_scopes::in_closed_query;
 
 #[derive(Debug, Default)]
 pub(super) struct OuterScope {
+    pub(super) opaque_columns: bool,
     pub(super) ctes: Vec<String>,
     pub(super) mutation_target: Option<(String, Option<String>)>,
     pub(super) relations: Vec<(String, Option<String>)>,

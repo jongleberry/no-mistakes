@@ -1,3 +1,4 @@
+mod build;
 mod resolve;
 
 use super::super::super::predicates::base_table;
@@ -16,63 +17,25 @@ pub(super) struct BaseRel {
 #[derive(Clone, Default)]
 pub(in crate::statements) struct StarScope {
     pub(super) rels: Vec<BaseRel>,
+    join_aliases: Vec<String>,
     pub(super) local_non_base_names: Vec<String>,
     pub(super) explicit_columns: Vec<String>,
     pub(super) has_opaque_relation: bool,
 }
 
 impl StarScope {
-    pub(in crate::statements) fn from_from(from: &[TableWithJoins], ctes: &[String]) -> Self {
-        let mut scope = Self::default();
-        scope.extend_from(from, ctes);
-        scope
-    }
-
-    pub(in crate::statements) fn from_target_table(table: String, alias: Option<String>) -> Self {
-        let mut scope = Self::default();
-        scope.push_base_rel(table, alias);
-        scope
-    }
-
-    pub(in crate::statements) fn push_base_rel(&mut self, table: String, alias: Option<String>) {
-        if table.is_empty() {
-            return;
-        }
-        self.rels.push(BaseRel {
-            table,
-            alias,
-            has_column_aliases: false,
-            hidden_by_join_alias: false,
-        });
-    }
-
-    pub(in crate::statements) fn is_empty(&self) -> bool {
-        self.rels.is_empty()
-            && self.local_non_base_names.is_empty()
-            && self.explicit_columns.is_empty()
-            && !self.has_opaque_relation
-    }
-
-    pub(in crate::statements) fn with_outer(local: Self, outer: &[Self]) -> Vec<Self> {
-        let mut combined = Vec::with_capacity(outer.len() + 1);
-        if !local.is_empty() {
-            combined.push(local);
-        }
-        combined.extend(outer.iter().cloned());
-        combined
-    }
-
-    pub(in crate::statements) fn snapshot(&self) -> (usize, usize, usize) {
+    pub(in crate::statements) fn snapshot(&self) -> (usize, usize, usize, usize) {
         (
             self.rels.len(),
             self.local_non_base_names.len(),
             self.explicit_columns.len(),
+            self.join_aliases.len(),
         )
     }
 
     pub(in crate::statements) fn apply_join_alias(
         &mut self,
-        (before_rels, before_non_base, before_cols): (usize, usize, usize),
+        (before_rels, before_non_base, before_cols, before_joins): (usize, usize, usize, usize),
         alias: &TableAlias,
     ) {
         let has_col_aliases = !alias.columns.is_empty();
@@ -81,6 +44,9 @@ impl StarScope {
             rel.has_column_aliases |= has_col_aliases;
         }
         self.local_non_base_names.truncate(before_non_base);
+        self.join_aliases.truncate(before_joins);
+        self.join_aliases
+            .push(relation_part_key(&ident_key(&alias.name)));
         if has_col_aliases {
             self.has_opaque_relation = true;
             self.explicit_columns.truncate(before_cols);

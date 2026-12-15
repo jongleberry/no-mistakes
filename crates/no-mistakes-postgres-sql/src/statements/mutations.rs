@@ -48,7 +48,7 @@ impl Collector<'_, '_, '_> {
                 let from = update.from.as_ref().map(from_tables).unwrap_or(&[]);
                 let mut tables = vec![update.table.clone()];
                 tables.extend(from.iter().cloned());
-                let mutation_scope = super::select::StarScope::from_from(&tables, ctes);
+                let mutation_scope = super::select::StarScope::mutation(&tables, ctes);
                 let outer = super::select::StarScope::with_outer(mutation_scope, &[]);
                 self.column_uses.extend(super::select::mutation_column_uses(
                     &tables,
@@ -102,7 +102,7 @@ impl Collector<'_, '_, '_> {
                 let using = delete.using.as_deref().unwrap_or(&[]);
                 let mut tables = target_tables;
                 tables.extend(using.iter().cloned());
-                let mutation_scope = super::select::StarScope::from_from(&tables, ctes);
+                let mutation_scope = super::select::StarScope::mutation(&tables, ctes);
                 let outer = super::select::StarScope::with_outer(mutation_scope, &[]);
                 self.column_uses.extend(super::select::mutation_column_uses(
                     &tables,

@@ -14,7 +14,7 @@ pub(super) fn collect(
     super::walk_factor(
         sql,
         &statement.table,
-        ctes,
+        &[],
         &mut table_prefix,
         selects,
         positions,

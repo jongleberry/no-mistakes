@@ -14,8 +14,16 @@ pub fn narrowed_ctes(
     narrowed: bool,
     outer_order: &[OrderByExpr],
 ) -> FxHashSet<String> {
+    cte_demands(query, narrowed, outer_order).0
+}
+
+pub(crate) fn cte_demands(
+    query: &Query,
+    narrowed: bool,
+    outer_order: &[OrderByExpr],
+) -> (FxHashSet<String>, FxHashMap<String, Vec<String>>) {
     let Some(with) = query.with.as_ref().filter(|with| !with.recursive) else {
-        return FxHashSet::default();
+        return Default::default();
     };
     let mut uses = CteUses::default();
     if narrowed {
@@ -25,11 +33,22 @@ pub fn narrowed_ctes(
     uses.record_order(&query.body, outer_order);
     let _ = query.visit_erased(&mut uses);
     let narrowed = uses.resolve();
-    with.cte_tables
-        .iter()
-        .filter(|cte| narrowed[uses.scope.definition(&cte.query).id])
-        .map(|cte| ident_key(&cte.alias.name))
-        .collect()
+    let mut conditional = FxHashMap::default();
+    for cte in &with.cte_tables {
+        let id = uses.scope.definition(&cte.query).id;
+        let refs = &uses.uses[id];
+        if !refs.whole && !refs.columns.is_empty() && refs.consumers.iter().all(|&c| narrowed[c]) {
+            conditional.insert(ident_key(&cte.alias.name), refs.columns.clone());
+        }
+    }
+    (
+        with.cte_tables
+            .iter()
+            .filter(|cte| narrowed[uses.scope.definition(&cte.query).id])
+            .map(|cte| ident_key(&cte.alias.name))
+            .collect(),
+        conditional,
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -41,6 +60,7 @@ enum Demand {
 
 #[derive(Default)]
 struct Uses {
+    columns: Vec<String>,
     referenced: bool,
     whole: bool,
     consumers: Vec<usize>,
@@ -65,6 +85,7 @@ impl CteUses {
         for &id in self.definition_order.iter().rev() {
             let uses = &self.uses[id];
             narrowed[id] = uses.referenced
+                && uses.columns.is_empty()
                 && !uses.whole
                 && uses.consumers.iter().all(|&consumer| narrowed[consumer]);
         }
@@ -134,6 +155,16 @@ impl Visitor for CteUses {
                 } else {
                     Demand::Whole
                 };
+            let demand = if matches!(demand, Demand::Whole)
+                && full
+                    .as_ref()
+                    .is_some_and(|rows| rows.column_candidate(factor, &alias))
+            {
+                self.uses[id].columns.push(alias);
+                Demand::Narrowed
+            } else {
+                demand
+            };
             self.factor_demands.insert(factor, (id, demand));
         });
         ControlFlow::Continue(())

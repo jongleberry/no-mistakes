@@ -62,6 +62,7 @@ fn collect_derived_factor(
             } else {
                 scope
             };
+            let start = out.len();
             let narrowed = whole_rows.is_some_and(|uses| uses.narrows_derived(table));
             super::collector::collect_query_projected_with_outer(
                 subquery,
@@ -70,6 +71,15 @@ fn collect_derived_factor(
                 policy.with_narrowed(narrowed),
                 out,
             );
+            if let TableFactor::Derived {
+                alias: Some(alias), ..
+            } = table
+            {
+                let name = crate::idents::ident_key(&alias.name);
+                if whole_rows.is_some_and(|uses| uses.column_candidate(table, &name)) {
+                    super::collector::mark_conditional(subquery, &mut out[start..], vec![name]);
+                }
+            }
             prefix.push_factor(table, scope.ctes);
         }
         TableFactor::NestedJoin {

@@ -67,6 +67,8 @@ impl From<FragmentContext> for OuterScope {
             relations: context.from_relations,
             join_aliases: context.join_aliases,
             mutation_target: context.mutation_target,
+            opaque_columns: context.has_derived_from
+                || !context.column_aliased_relations.is_empty(),
             derived_aliases: context.derived_aliases,
         }
     }

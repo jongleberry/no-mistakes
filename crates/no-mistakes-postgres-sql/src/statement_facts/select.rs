@@ -84,6 +84,7 @@ impl SqlStarScopeLevel {
 pub enum SqlStarTargetKind {
     #[default]
     Relation,
+    RelationUnlessColumns(Vec<String>),
     ParenthesizedIdent {
         ident: String,
         scope_levels: Vec<SqlStarScopeLevel>,

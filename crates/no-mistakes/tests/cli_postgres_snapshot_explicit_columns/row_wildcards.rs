@@ -45,3 +45,16 @@ fn postgres_explicit_columns_column_types_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_explicit_columns_column_types", &cases);
 }
+
+#[test]
+fn postgres_column_resolution_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_column_resolution",
+        &[(
+            "scopes_and_precedence",
+            rules_path(rule, "fixture", "parenthesized-row-wildcards"),
+            rules_path(rule, "configs", "resolution.yml"),
+        )],
+    );
+}

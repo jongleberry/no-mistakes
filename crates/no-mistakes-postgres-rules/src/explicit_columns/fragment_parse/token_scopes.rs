@@ -46,7 +46,7 @@ fn collect_ancestors(
         let slice = &tokens[open + 1..close];
         let join = join_output::is_join_parenthesis(tokens, open, slice);
         let mut parent = local_context(slice, join);
-        if let Some(prefix) = function_scope_prefix(slice, &parent, child) {
+        if let Some(prefix) = visible_prefix(slice, &parent, child, tokens[cursor].span.start) {
             parent = local_context(prefix, join);
         }
         let mut scope: OuterScope = parent.into();
@@ -61,7 +61,7 @@ fn collect_ancestors(
         }
         cursor = open;
     }
-    let root = function_scope_prefix(tokens, outer, child);
+    let root = visible_prefix(tokens, outer, child, tokens[cursor].span.start);
     let mut scope: OuterScope = match root {
         Some(prefix) => local_context(prefix, false).into(),
         None => OuterScope {
@@ -69,6 +69,7 @@ fn collect_ancestors(
             relations: outer.from_relations.clone(),
             join_aliases: outer.join_aliases.clone(),
             mutation_target: outer.mutation_target.clone(),
+            opaque_columns: outer.has_derived_from || !outer.column_aliased_relations.is_empty(),
             derived_aliases: outer.derived_aliases.clone(),
         },
     };
@@ -87,11 +88,17 @@ fn local_context(tokens: &[TokenWithSpan], join: bool) -> FragmentContext {
     context
 }
 
-fn function_scope_prefix<'a>(
+fn visible_prefix<'a>(
     tokens: &'a [TokenWithSpan],
     context: &FragmentContext,
     child: Location,
+    immediate: Location,
 ) -> Option<&'a [TokenWithSpan]> {
+    let open = tokens.partition_point(|t| t.span.start < immediate);
+    if let Some(i) = prev_code_index(tokens, open).filter(|&i| is_kw(&tokens[i], Keyword::LATERAL))
+    {
+        return Some(&tokens[..i]);
+    }
     let (start, _) = context
         .function_arguments
         .iter()

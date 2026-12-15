@@ -4,7 +4,7 @@ use super::super::SqlSelectFact;
 use super::projection::Policy;
 use super::stars::StarScope;
 use super::{nested, WalkScope};
-use crate::star_projection::{narrowed_ctes, query_order};
+use crate::star_projection::{cte_demands, query_order};
 use sqlparser::ast::{OrderByExpr, Query};
 
 pub(super) struct Collector<'sql, 'positions, 'out, P> {
@@ -83,8 +83,9 @@ pub(super) fn collect_ordered<P: Projection>(
                     .map(|cte| crate::idents::ident_key(&cte.alias.name)),
             );
         }
-        let narrowed_ctes = narrowed_ctes(query, narrowed, outer_order);
+        let (narrowed_ctes, conditional) = cte_demands(query, narrowed, outer_order);
         for cte in &with.cte_tables {
+            let start = out.len();
             let name = crate::idents::ident_key(&cte.alias.name);
             collect_query_projected_with_outer(
                 &cte.query,
@@ -93,6 +94,12 @@ pub(super) fn collect_ordered<P: Projection>(
                 policy.with_narrowed(narrowed_ctes.contains(&name)),
                 out,
             );
+            if let Some(names) = conditional
+                .get(&name)
+                .filter(|_| cte.alias.columns.is_empty())
+            {
+                mark_conditional(&cte.query, &mut out[start..], names.clone());
+            }
             if !with.recursive {
                 ctes.push(name);
             }
@@ -114,4 +121,44 @@ pub(super) fn collect_ordered<P: Projection>(
         narrowed,
     }
     .collect_set(&query.body, &ctes, scope.in_insert_select, in_exists, order);
+}
+
+/// Only an unrenamed, direct base projection proves which columns the consumer sees.
+pub(super) fn mark_conditional(query: &Query, output: &mut [SqlSelectFact], names: Vec<String>) {
+    use crate::statements::SqlStarTargetKind;
+    use sqlparser::ast::{SelectItem, SetExpr, TableFactor};
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        return;
+    };
+    let [table] = select.from.as_slice() else {
+        return;
+    };
+    let TableFactor::Table {
+        alias, args: None, ..
+    } = &table.relation
+    else {
+        return;
+    };
+    let options = match select.projection.as_slice() {
+        [SelectItem::Wildcard(options)]
+        | [SelectItem::QualifiedWildcard(
+            sqlparser::ast::SelectItemQualifiedWildcardKind::ObjectName(_),
+            options,
+        )] => options,
+        _ => return,
+    };
+    if !table.joins.is_empty()
+        || alias.as_ref().is_some_and(|a| !a.columns.is_empty())
+        || *options != Default::default()
+        || !crate::star_projection::narrows_projection(select, true)
+    {
+        return;
+    }
+    if let Some(last) = output.last_mut() {
+        if let [star] = last.star_projections.as_mut_slice() {
+            if matches!(star.target_kind, SqlStarTargetKind::Relation) {
+                star.target_kind = SqlStarTargetKind::RelationUnlessColumns(names);
+            }
+        }
+    }
 }

@@ -1,3 +1,4 @@
+mod levels;
 use super::super::fragment_ast::types::{FragmentScopeLevel, FragmentStarKind};
 use super::super::fragment_ast::FragmentStar;
 use super::readers::read_qualified_name_backwards;
@@ -80,12 +81,7 @@ fn push_resolved_name(
     let make_kind = |matched_local_non_base: bool| match &paren_ident {
         Some(ident) => FragmentStarKind::ParenthesizedIdent {
             ident: ident.clone(),
-            scope_levels: FragmentScopeLevel {
-                relations: token_scope_relations(ctx, returning),
-                explicit_columns: ctx.explicit_columns.clone(),
-                has_opaque: token_scope_is_opaque(ctx),
-            }
-            .into_levels(),
+            scope_levels: levels::collect(ctx, returning),
             matched_local_non_base,
             needs_ctx_fallback: false,
         },
@@ -129,33 +125,6 @@ fn push_resolved_name(
             kind: make_kind(matched_local_non_base),
         });
     }
-}
-
-fn token_scope_relations(ctx: &FragmentContext, returning: bool) -> Vec<String> {
-    let mut relations = Vec::new();
-    if returning {
-        if let Some((target, _)) = &ctx.mutation_target {
-            relations.push(target.clone());
-        }
-    }
-    for pair @ (rel, _) in &ctx.from_relations {
-        if !is_cte_relation(&ctx.ctes, rel)
-            && !ctx.column_aliased_relations.iter().any(|c| c == pair)
-            && !relations.iter().any(|r| r == rel)
-        {
-            relations.push(rel.clone());
-        }
-    }
-    relations
-}
-
-fn token_scope_is_opaque(ctx: &FragmentContext) -> bool {
-    !ctx.derived_aliases.is_empty()
-        || ctx.has_derived_from
-        || ctx
-            .from_relations
-            .iter()
-            .any(|(rel, _)| is_cte_relation(&ctx.ctes, rel))
 }
 
 fn resolve_qualifier(

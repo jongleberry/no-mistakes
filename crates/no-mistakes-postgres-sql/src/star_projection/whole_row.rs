@@ -13,6 +13,7 @@ mod from;
 #[derive(Default)]
 pub struct WholeRowUses {
     all: bool,
+    bare: FxHashSet<String>,
     names: FxHashSet<String>,
     natural_operands: FxHashSet<*const TableFactor>,
     depth: usize,
@@ -74,7 +75,23 @@ impl WholeRowUses {
             && !self
                 .natural_operands
                 .contains(&(factor as *const TableFactor))
-            && name.is_none_or(|name| !self.names.contains(name))
+            && name.is_none_or(|name| !self.names.contains(name) && !self.bare.contains(name))
+    }
+
+    // Qualified stars, nested references and NATURAL joins still demand the row.
+    pub(crate) fn column_candidate(&self, factor: &TableFactor, name: &str) -> bool {
+        !self.all
+            && self.bare.contains(name)
+            && !self.names.contains(name)
+            && !self
+                .natural_operands
+                .contains(&(factor as *const TableFactor))
+            && match factor {
+                TableFactor::Derived { alias, .. } | TableFactor::Table { alias, .. } => {
+                    alias.as_ref().is_none_or(|a| a.columns.is_empty())
+                }
+                _ => false,
+            }
     }
 
     fn record_projection(&mut self, item: &SelectItem) {
@@ -140,7 +157,11 @@ impl Visitor for WholeRowUses {
         match expr {
             Expr::Identifier(name) => {
                 if !self.field_roots.contains(&(expr as *const Expr)) {
-                    self.note(ident_key(name));
+                    if self.depth == 0 {
+                        self.bare.insert(ident_key(name));
+                    } else {
+                        self.note(ident_key(name));
+                    }
                 }
             }
             Expr::CompoundFieldAccess { root, access_chain }

@@ -106,7 +106,20 @@ pub(super) fn collect_query_expressions_at(
     out: &mut Vec<SqlSelectFact>,
 ) {
     if let Some(order_by) = &query.order_by {
-        let order_outer = match query.body.as_ref() {
+        let mut body = query.body.as_ref();
+        let mut ctes = scope.ctes.to_vec();
+        while let SetExpr::Query(inner) = body {
+            if let Some(with) = &inner.with {
+                ctes.extend(
+                    with.cte_tables
+                        .iter()
+                        .map(|cte| crate::idents::ident_key(&cte.alias.name)),
+                );
+            }
+            body = &inner.body;
+        }
+        let scope = scope.with_ctes(&ctes);
+        let order_outer = match body {
             SetExpr::Select(select) => StarScope::with_outer(
                 StarScope::from_from(&select.from, scope.ctes),
                 scope.outer_scopes,

@@ -21,6 +21,17 @@ pub(super) fn resolve_star_target(
     catalog: &SchemaCatalog,
 ) -> ResolvedStarTarget {
     match &star.target_kind {
+        SqlStarTargetKind::RelationUnlessColumns(names) => {
+            if names.iter().all(|name| {
+                let mut targets = Vec::new();
+                !collect_relation_column_matches(&star.relation, name, opts, catalog, &mut targets)
+                    && targets.len() == 1
+            }) {
+                ResolvedStarTarget::NonTableColumn
+            } else {
+                ResolvedStarTarget::Relation(star.relation.clone())
+            }
+        }
         SqlStarTargetKind::Relation => ResolvedStarTarget::Relation(star.relation.clone()),
         SqlStarTargetKind::StaticCast => resolve_known_relation(&star.relation, opts, catalog)
             .map_or_else(

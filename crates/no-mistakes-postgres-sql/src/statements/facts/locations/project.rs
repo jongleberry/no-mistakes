@@ -9,7 +9,7 @@ use super::super::{
 use super::stars::StarKind;
 use super::{Locations, Relation, Star};
 use crate::fx::FxHashMap;
-use crate::statements::SqlStarTargetKind;
+use crate::statements::SqlStarTargetKind as Target;
 use sqlparser::tokenizer::TokenWithSpan;
 
 pub(super) fn collect(
@@ -151,12 +151,12 @@ fn matches_relation(relations: &[Relation], table: &str, qualifier: &str) -> boo
 
 pub(super) fn star_kind_and_key(fact: &SqlStarProjectionFact) -> (StarKind, String) {
     match &fact.target_kind {
-        SqlStarTargetKind::Relation => (StarKind::Relation, fact.relation.clone()),
-        SqlStarTargetKind::ParenthesizedIdent { ident, .. } => {
-            (StarKind::ParenthesizedIdent, ident.clone())
+        Target::Relation | Target::RelationUnlessColumns(_) => {
+            (StarKind::Relation, fact.relation.clone())
         }
-        SqlStarTargetKind::StaticCast => (StarKind::StaticCast, fact.relation.clone()),
-        SqlStarTargetKind::UnrecognizedExpr => (StarKind::UnrecognizedExpr, String::new()),
+        Target::ParenthesizedIdent { ident, .. } => (StarKind::ParenthesizedIdent, ident.clone()),
+        Target::StaticCast => (StarKind::StaticCast, fact.relation.clone()),
+        Target::UnrecognizedExpr => (StarKind::UnrecognizedExpr, String::new()),
     }
 }
 
@@ -171,7 +171,7 @@ pub(super) fn star_matches(
         return false;
     }
     match &fact.target_kind {
-        SqlStarTargetKind::Relation => {
+        Target::Relation | Target::RelationUnlessColumns(_) => {
             candidate.qualifier.is_some() == fact.qualified
                 && match &candidate.qualifier {
                     Some(q) => matches_relation(relations, &fact.relation, q),
@@ -181,13 +181,11 @@ pub(super) fn star_matches(
                     None => true,
                 }
         }
-        SqlStarTargetKind::ParenthesizedIdent { ident, .. } => {
+        Target::ParenthesizedIdent { ident, .. } => {
             candidate.qualifier.as_deref() == Some(ident.as_str())
         }
-        SqlStarTargetKind::StaticCast => {
-            candidate.qualifier.as_deref() == Some(fact.relation.as_str())
-        }
-        SqlStarTargetKind::UnrecognizedExpr => true,
+        Target::StaticCast => candidate.qualifier.as_deref() == Some(fact.relation.as_str()),
+        Target::UnrecognizedExpr => true,
     }
 }
 

@@ -26,7 +26,10 @@ impl StarScope {
             let first_base = bases.next();
             let multiple_bases = bases.next().is_some();
             let non_base = level.local_non_base_names.iter().any(|n| n == &key);
-            if multiple_bases || (first_base.is_some() && non_base) {
+            if level.join_aliases.contains(&key)
+                || multiple_bases
+                || (first_base.is_some() && non_base)
+            {
                 return ("", false);
             }
             if let Some(rel) = first_base {

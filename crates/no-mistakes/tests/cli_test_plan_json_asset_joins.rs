@@ -258,3 +258,74 @@ fn json_asset_joins_follow_both_a_record_and_the_array_that_contains_it() {
         result["selected_tests"].to_string()
     );
 }
+
+#[test]
+fn json_asset_joins_keep_wrapped_object_ids_above_record_arrays() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    for (from, to) in [
+        ("wrapped-choices.txt", "catalog/translations/en.json"),
+        ("wrapped-choices-reader.txt", "reader.ts"),
+    ] {
+        std::fs::copy(root.join(from), root.join(to)).unwrap();
+    }
+    let result = plan(root, Some("vitest"), &["--diff", "wrapped-choices.diff"]);
+    assert_eq!(selected(&result), json!(["blue.test.ts", "sky.test.ts"]));
+    assert_eq!(result["warnings"], json!([]));
+    insta::assert_snapshot!("wrapped_choices", result["selected_tests"].to_string());
+    let unmapped = plan(
+        root,
+        Some("vitest"),
+        &["--diff", "wrapped-choices.diff", "--config", "empty.yml"],
+    );
+    assert_eq!(selected(&unmapped), json!([]));
+    assert_eq!(unmapped["warnings"], json!([]));
+}
+
+#[test]
+fn json_asset_joins_exclude_the_container_for_record_only_readers() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-collision");
+    let root = fixture.path();
+    std::fs::copy(root.join("record-reader.txt"), root.join("reader.ts")).unwrap();
+    let result = plan(root, Some("vitest"), &["--diff", "collision.diff"]);
+    assert_eq!(selected(&result), json!(["sky.test.ts"]));
+    assert_eq!(result["warnings"], json!([]));
+    insta::assert_snapshot!("record_only", result["selected_tests"].to_string());
+    let wrapper = plan(root, Some("vitest"), &["--diff", "wrapper-id.diff"]);
+    assert_eq!(selected(&wrapper), json!(["rain.test.ts"]));
+}
+
+#[test]
+fn json_asset_joins_keep_container_aliases_for_uncertain_readers() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-collision");
+    let root = fixture.path();
+    for reader in [
+        "mixed-reader.txt",
+        "remapped-reader.txt",
+        "fallback-reader.txt",
+    ] {
+        std::fs::copy(root.join(reader), root.join("reader.ts")).unwrap();
+        let result = plan(root, Some("vitest"), &["--diff", "collision.diff"]);
+        assert_eq!(
+            selected(&result),
+            json!(["blue.test.ts", "rain.test.ts", "sky.test.ts"]),
+            "{reader}: {result:#}"
+        );
+        assert_eq!(result["warnings"], json!([]));
+    }
+}
+
+#[test]
+fn json_asset_joins_keep_aliases_shared_by_wrapper_and_record() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-collision");
+    let root = fixture.path();
+    std::fs::copy(root.join("record-reader.txt"), root.join("reader.ts")).unwrap();
+    std::fs::copy(
+        root.join("shared-aliases.txt"),
+        root.join("catalog/aliases.json"),
+    )
+    .unwrap();
+    let result = plan(root, Some("vitest"), &["--diff", "collision.diff"]);
+    assert_eq!(selected(&result), json!(["sky.test.ts"]));
+    assert_eq!(result["warnings"], json!([]));
+}

@@ -1,3 +1,4 @@
+use super::keys::Origin;
 use super::{diff, keys, ChangedFiles, ChangedKey, PlanArgs, RevisionSources, SourceStore};
 use anyhow::{ensure, Context, Result};
 use no_mistakes::config::v2::schema::{JsonKeyJoin, TestPlanJsonAsset};
@@ -56,30 +57,32 @@ impl Joins<'_> {
             let mut mapped = BTreeMap::new();
             for mut key in keys {
                 if !key.object_ids.is_empty() {
-                    // With multiple interior levels a matching field may be a
+                    // Arrays retain the union of all possible IDs. For ordinary
+                    // objects a matching field at multiple levels may be a
                     // sibling record's ID, even when only one row matches.
                     let single_level = key.object_ids.len() == 1;
                     key.spellings.extend(key.object_ids);
                     let mut matches = key.spellings.iter().filter(|id| table.contains_key(*id));
                     ensure!(
-                        single_level && matches.nth(1).is_none(),
+                        key.origin == Origin::NestedRecord
+                            || (single_level && matches.nth(1).is_none()),
                         "ambiguous JSON object ID for {:?} in {}",
                         key.name,
                         label(index, step)
                     );
                 }
-                // The array path can itself be a joined ID. A matching record
-                // ID does not rule out readers of the enclosing array.
-                for alias in key
-                    .spellings
-                    .iter()
-                    .filter_map(|name| table.get(name))
-                    .flatten()
-                {
-                    mapped
-                        .entry(alias.clone())
-                        .and_modify(|added| *added &= key.added)
-                        .or_insert(key.added);
+                for name in &key.spellings {
+                    for alias in table.get(name).into_iter().flatten() {
+                        let origin = key.origin.mapped(name);
+                        let (added, source) = mapped
+                            .entry(alias.clone())
+                            .or_insert((key.added, origin.clone()));
+                        *added &= key.added;
+                        // A shared alias must survive if any matching path needs it.
+                        if *source != origin {
+                            *source = Origin::Ordinary;
+                        }
+                    }
                 }
             }
             keys = literal_keys(mapped);
@@ -164,15 +167,16 @@ fn edited_rows(before: &str, after: &str, step: &JsonKeyJoin) -> Result<Vec<Chan
         .keys()
         .chain(new.keys())
         .filter(|key| old.get(*key) != new.get(*key))
-        .map(|key| (key.clone(), !old.contains_key(key)))
+        .map(|key| (key.clone(), (!old.contains_key(key), Origin::Ordinary)))
         .collect();
     Ok(literal_keys(mapped))
 }
 
-fn literal_keys(mapped: BTreeMap<String, bool>) -> Vec<ChangedKey> {
+fn literal_keys(mapped: BTreeMap<String, (bool, Origin)>) -> Vec<ChangedKey> {
     mapped
         .into_iter()
-        .map(|(name, added)| ChangedKey {
+        .map(|(name, (added, origin))| ChangedKey {
+            origin,
             object_ids: Vec::new(),
             spellings: BTreeSet::from([name.clone()]),
             name,

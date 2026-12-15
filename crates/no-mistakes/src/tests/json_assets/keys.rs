@@ -2,7 +2,26 @@ use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Clone, PartialEq)]
+pub(super) enum Origin {
+    Ordinary,
+    Record { wrapper: String, id: String },
+    NestedRecord,
+    Container(String),
+}
+
+impl Origin {
+    pub(super) fn mapped(&self, spelling: &str) -> Self {
+        match self {
+            Self::Record { wrapper, id } if spelling != id => Self::Container(wrapper.clone()),
+            Self::Container(_) => self.clone(),
+            _ => Self::Ordinary,
+        }
+    }
+}
+
 pub(super) struct ChangedKey {
+    pub(super) origin: Origin,
     pub(super) object_ids: Vec<String>,
     pub(super) name: String,
     pub(super) spellings: BTreeSet<String>,
@@ -62,7 +81,19 @@ fn compare(
                     let mut child = path.to_vec();
                     // Keep the ID as one component, even when it contains dots.
                     child.push(key);
-                    changed.push(path_key(&child, !old.contains_key(key)));
+                    let mut change = path_key(&child, !old.contains_key(key));
+                    // Only a directly wrapped array can be proved record-only.
+                    // Deeper paths may contain object IDs independent of the record.
+                    if let [wrapper] = path {
+                        change.origin = Origin::Record {
+                            wrapper: (*wrapper).to_owned(),
+                            id: key.to_owned(),
+                        };
+                    } else {
+                        change.origin = Origin::NestedRecord;
+                        change.object_ids = interior_ids(&child);
+                    }
+                    changed.push(change);
                 }
             }
         }
@@ -76,10 +107,15 @@ fn object_key(path: &[&str], added: bool) -> ChangedKey {
     let mut key = path_key(path, added);
     // The first and last properties are already spellings. Keep interior
     // properties intact because a dot can be part of the ID itself.
-    if let [_, interior @ .., _] = path {
-        key.object_ids = interior.iter().map(|id| (*id).to_owned()).collect();
-    }
+    key.object_ids = interior_ids(path);
     key
+}
+
+fn interior_ids(path: &[&str]) -> Vec<String> {
+    match path {
+        [_, interior @ .., _] => interior.iter().map(|id| (*id).to_owned()).collect(),
+        _ => Vec::new(),
+    }
 }
 
 fn path_key(path: &[&str], added: bool) -> ChangedKey {
@@ -89,6 +125,7 @@ fn path_key(path: &[&str], added: bool) -> ChangedKey {
         .chain(path.last().map(|key| (*key).to_string()))
         .collect();
     ChangedKey {
+        origin: Origin::Ordinary,
         object_ids: Vec::new(),
         name,
         spellings,

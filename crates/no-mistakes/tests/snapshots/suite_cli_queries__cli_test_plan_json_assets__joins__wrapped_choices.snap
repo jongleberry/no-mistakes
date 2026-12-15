@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_json_asset_joins.rs
+expression: "result[\"selected_tests\"].to_string()"
+---
+[{"test_file":"blue.test.ts","confidence":"low","reasons":[{"changed_file":"catalog/translations/en.json","path":["catalog/translations/en.json","blue.test.ts"],"via":["asset"],"via_details":[{"type":"json-asset-key","keys":["blue"]}]}],"targets":[{"runner":"vitest","config":"vitest.config.ts","base_command":["vitest"],"runner_args":["--config","vitest.config.ts","blue.test.ts"]}]},{"test_file":"sky.test.ts","confidence":"low","reasons":[{"changed_file":"catalog/translations/en.json","path":["catalog/translations/en.json","sky.test.ts"],"via":["asset"],"via_details":[{"type":"json-asset-key","keys":["sky"]}]}],"targets":[{"runner":"vitest","config":"vitest.config.ts","base_command":["vitest"],"runner_args":["--config","vitest.config.ts","sky.test.ts"]}]}]

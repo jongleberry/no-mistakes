@@ -97,7 +97,10 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
             return;
         }
         if let Some(symbol) = reference.symbol_id() {
-            self.assets.reference(symbol, self.enclosing_accessor);
+            self.assets
+                .reference(symbol, self.enclosing_accessor, |path, accessor| {
+                    self.bindings.record_lookup(path, identifier, accessor)
+                });
         }
         let origin = self
             .loaders

@@ -421,12 +421,16 @@ For an array such as `{"a":[{"id":"ok","label":"Sky"}]}`, an edit to
 `label` matches the array path `a`, the record ID `ok` and its full path
 `a.ok`. A reader can look up the array by `a` and then read its first
 record. Dropping that path when `ok` has a row would miss that reader.
-Object ancestors above the array also remain eligible.
+For `{"messages":{"a":{"choices":[{"id":"1","label":"Sky"}]}}}`,
+editing the label also follows aliases for the enclosing object ID `a`.
 
-This can select extra tests. In `{"messages":[{"id":"a"},{"id":"messages"}]}`,
-editing `a` can also select consumers of the unchanged record `messages`.
-The join table alone cannot distinguish that ID from a reader of the
-array, so the planner keeps both.
+In `{"messages":[{"id":"a"},{"id":"messages"}]}`, editing `a` skips
+aliases reached only through the container or qualified path when every
+reader uses a strict record lookup such as
+`translations.messages.find(row => row.id === copy?.id)` and the planner
+can trace the configured joins back to the accessor argument. If a reader
+also uses the array itself or the lookup is ambiguous, both paths remain
+eligible. Editing the record named `messages` still follows its own aliases.
 
 ```yaml
 testPlan:

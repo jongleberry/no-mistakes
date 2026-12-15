@@ -24,6 +24,7 @@ pub(super) struct JsonAssetChanges {
 }
 
 struct AssetChange {
+    policy: TestPlanJsonAsset,
     file: PathBuf,
     accessors: HashSet<String>,
     keys: Option<Vec<ChangedKey>>,
@@ -104,6 +105,7 @@ impl JsonAssetChanges {
                 }
             };
             changes.assets.push(AssetChange {
+                policy: policy.clone(),
                 file: path.clone(),
                 accessors: policy.accessors.iter().cloned().collect(),
                 keys,

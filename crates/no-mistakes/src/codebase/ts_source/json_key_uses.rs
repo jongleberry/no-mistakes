@@ -5,6 +5,7 @@ use oxc_syntax::symbol::SymbolId;
 
 mod asset_uses;
 mod bindings;
+mod record_lookup;
 mod visitor;
 use asset_uses::AssetUses;
 use std::collections::{BTreeMap, BTreeSet, HashSet};

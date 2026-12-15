@@ -22,6 +22,7 @@ pub(super) fn key_users(
     graph: &DepGraph,
     files: &GraphFiles,
 ) -> Result<KeyUsers, String> {
+    let mut wrappers = BTreeSet::new();
     for (consumer, kind) in graph
         .dependents_of_node(&NodeId::file(&asset.file))
         .into_iter()
@@ -33,6 +34,13 @@ pub(super) fn key_users(
         match kind {
             EdgeKind::AssetImport
                 if index.with_uses(file, |uses| {
+                    // Only drop container aliases if all readers prove the same lookup.
+                    wrappers.insert(
+                        uses.assets
+                            .record_lookup(&asset.file)
+                            .filter(|lookup| lookup.matches(root, &asset.policy))
+                            .map(|lookup| lookup.wrapper.clone()),
+                    );
                     // File evidence alone cannot establish which export owns an
                     // asset edge. Require the exact local binding that read it.
                     uses.assets.traced_by(&asset.file, &asset.accessors)
@@ -55,8 +63,15 @@ pub(super) fn key_users(
             _ => {}
         }
     }
+    let keys: Vec<_> = keys
+        .iter()
+        .filter(|key| {
+            !matches!(&key.origin, super::keys::Origin::Container(wrapper)
+            if wrappers.len() == 1 && wrappers.first().and_then(Option::as_ref) == Some(wrapper))
+        })
+        .collect();
     let mut keys_by_spelling: HashMap<&str, Vec<&str>> = HashMap::new();
-    for key in keys {
+    for key in &keys {
         for spelling in &key.spellings {
             keys_by_spelling
                 .entry(spelling)

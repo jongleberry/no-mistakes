@@ -1,3 +1,4 @@
+use super::record_lookup::RecordLookup;
 use crate::codebase::ts_resolver::normalize_path;
 use oxc_ast::ast::{ImportDeclarationSpecifier, Program, Statement};
 use oxc_syntax::symbol::SymbolId;
@@ -11,9 +12,14 @@ pub struct AssetUses(BTreeMap<PathBuf, AssetAccess>);
 struct AssetAccess {
     accessors: BTreeSet<(String, SymbolId)>,
     untraced: bool,
+    lookup: Option<RecordLookup>,
 }
 
 impl AssetUses {
+    pub fn record_lookup(&self, asset: &Path) -> Option<&RecordLookup> {
+        self.0.get(asset)?.lookup.as_ref()
+    }
+
     pub fn read_by(&self, asset: &Path, symbol: SymbolId) -> bool {
         self.0.get(asset).is_some_and(|access| {
             access
@@ -77,12 +83,23 @@ impl<'a> AssetBindings<'a> {
         bindings
     }
 
-    pub(super) fn reference(&mut self, symbol: SymbolId, accessor: Option<(&str, SymbolId)>) {
+    pub(super) fn reference(
+        &mut self,
+        symbol: SymbolId,
+        accessor: Option<(&str, SymbolId)>,
+        lookup: impl FnOnce(&Path, SymbolId) -> Option<RecordLookup>,
+    ) {
         let Some(asset) = self.bindings.get(&symbol) else {
             return;
         };
         let access = self.uses.0.entry(asset.clone()).or_default();
         if let Some((name, binding)) = accessor {
+            let observed = lookup(self.importer, binding);
+            if access.accessors.is_empty() {
+                access.lookup = observed;
+            } else if access.lookup != observed {
+                access.lookup = None;
+            }
             access.accessors.insert((name.to_owned(), binding));
         } else {
             access.untraced = true;

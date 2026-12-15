@@ -45,7 +45,7 @@ impl<'a> KeyVisitor<'a, '_> {
                     .identifier_origin(self.bindings.semantic, identifier);
                 self.note_exported_loader(loader);
                 if let Some(symbol) = self.bindings.symbol(identifier) {
-                    self.assets.reference(symbol, None);
+                    self.assets.reference(symbol, None, |_, _| None);
                     let binding = self
                         .bindings
                         .identifier(identifier)
@@ -102,7 +102,7 @@ impl<'a> KeyVisitor<'a, '_> {
             let Some(symbol) = self.bindings.module_symbol(&specifier.local) else {
                 continue;
             };
-            self.assets.reference(symbol, None);
+            self.assets.reference(symbol, None, |_, _| None);
             let binding =
                 if let ModuleExportName::IdentifierReference(identifier) = &specifier.local {
                     self.escape_namespace(identifier);

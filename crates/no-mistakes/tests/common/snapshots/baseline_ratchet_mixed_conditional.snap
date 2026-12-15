@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unproven-query": {
             "baselined": 0,
             "exempted": 0,
-            "new": 5,
+            "new": 6,
             "stale": 2
           }
         },
@@ -50,6 +50,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "line": 3,
             "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
             "sourceLine": "client.query(sql);"
+          },
+          {
+            "file": "src/static.ts",
+            "fingerprint": "0564036d4b16e1245d9393f8e229f188",
+            "kind": "unproven-query",
+            "line": 5,
+            "sourceLine": "client.query(joined);"
           },
           {
             "file": "src/static.ts",

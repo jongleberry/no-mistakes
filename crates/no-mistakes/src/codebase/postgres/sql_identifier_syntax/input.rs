@@ -51,14 +51,8 @@ impl Syntax<'_> {
                 }
             } else if super::super::embedded::uncertain_text(call) {
                 Input::Unknown
-            } else if let Some(text) = literal_sql(argument) {
-                Input::Sql {
-                    text,
-                    source_span: span(call.span),
-                    holes: vec![],
-                    parameterized: None,
-                    positions: vec![],
-                }
+            } else if let Some(value) = literal_member_input(argument, span(call.span)) {
+                value
             } else {
                 input(argument, &mut self.env_references, &self.template_binds)
             };
@@ -141,6 +135,16 @@ pub(super) fn indirect_executor_call(parts: &[String]) -> bool {
     })
 }
 
+pub(super) fn literal_member_input(expr: &Expression<'_>, source_span: Span) -> Option<Input> {
+    literal_sql(expr).map(|text| Input::Sql {
+        text,
+        source_span,
+        holes: vec![],
+        parameterized: None,
+        positions: vec![],
+    })
+}
+
 pub(super) fn literal_sql(expr: &Expression<'_>) -> Option<String> {
     let mut stack = vec![expr];
     let mut text = String::new();
@@ -165,7 +169,7 @@ pub(super) fn literal_sql(expr: &Expression<'_>) -> Option<String> {
 }
 
 // A spread, dynamic key or explicit prototype can still supply query text.
-fn non_query_object(expression: &Expression<'_>) -> bool {
+pub(super) fn non_query_object(expression: &Expression<'_>) -> bool {
     use oxc_ast::ast::ObjectPropertyKind;
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(expression) else {
         return false;

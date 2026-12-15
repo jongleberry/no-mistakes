@@ -47,11 +47,18 @@ impl<'a> Visit<'a> for Constants<'_, '_> {
                         {
                             let mut alternatives = Vec::new();
                             super::super::embedded::query_text_alternatives(init, |branch| {
-                                alternatives.push(input(
-                                    branch,
-                                    &mut self.syntax.env_references,
-                                    &self.syntax.template_binds,
-                                ));
+                                if input::non_query_object(branch) {
+                                    return;
+                                }
+                                let literal =
+                                    input::literal_member_input(branch, span(branch.span()));
+                                alternatives.push(literal.unwrap_or_else(|| {
+                                    input(
+                                        branch,
+                                        &mut self.syntax.env_references,
+                                        &self.syntax.template_binds,
+                                    )
+                                }));
                             });
                             self.syntax.ratchet_constants.insert(binding, alternatives);
                         }

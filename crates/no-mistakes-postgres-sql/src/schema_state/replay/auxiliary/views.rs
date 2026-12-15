@@ -80,7 +80,7 @@ pub(in crate::schema_state::replay) fn create(
     let rendered = bound
         .as_deref()
         .map(|query| definition::render(query, &create.column_aliases));
-    let grouping_unproven = matches!(rendered, Some(Err(definition::RelabelError::Grouping)));
+    let error = rendered.as_ref().and_then(|r| r.as_ref().err().copied());
     let definition = rendered.and_then(Result::ok);
     let function_calls = named::view_function_dependencies(state, calls, known_path);
     let definition_stale = definition.is_none()
@@ -166,7 +166,8 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidates: types.candidates,
                 type_candidate_search_path,
                 definition_stale,
-                grouping_unproven,
+                grouping_unproven: error == Some(definition::RelabelError::Grouping),
+                unsupported_grouping: error == Some(definition::RelabelError::Expression),
                 unavailable_wildcard,
                 dependencies,
                 conditional_renames: BTreeSet::new(),

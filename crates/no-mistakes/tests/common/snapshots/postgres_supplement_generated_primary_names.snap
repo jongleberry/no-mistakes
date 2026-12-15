@@ -92,6 +92,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "CONSTRAINT wefts_red_dye_fk FOREIGN KEY (dye_id) REFERENCES loom.dyes (id)",
           "target": "constraint:wefts_red.wefts_red_dye_fk"
+        },
+        {
+          "file": "partitions.sql",
+          "line": 33,
+          "message": "partitions.sql: constraint:wefts_green.wefts_green_pattern_fk: foreign key uses bigint column id (references patterns); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CONSTRAINT wefts_green_pattern_fk FOREIGN KEY (id) REFERENCES loom.patterns (id)",
+          "target": "constraint:wefts_green.wefts_green_pattern_fk"
+        },
+        {
+          "file": "partitions.sql",
+          "line": 36,
+          "message": "partitions.sql: constraint:wefts_mint.wefts_mint_dye_fk: foreign key uses integer column dye_id (references dyes); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CONSTRAINT wefts_mint_dye_fk FOREIGN KEY (dye_id) REFERENCES loom.dyes (id)",
+          "target": "constraint:wefts_mint.wefts_mint_dye_fk"
         }
       ],
       "warnings": [

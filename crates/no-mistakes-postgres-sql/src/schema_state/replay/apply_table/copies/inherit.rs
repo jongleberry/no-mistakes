@@ -41,20 +41,20 @@ impl Inherited {
         partition: bool,
     ) {
         let parent = key.and_then(|key| state.relations.get(key));
-        let categories: &[Cat] = if partition {
-            &[
-                Cat::Columns,
-                Cat::Constraints,
-                Cat::Indexes,
-                Cat::Partitions,
-                Cat::Triggers,
-            ]
-        } else {
-            &[Cat::Columns, Cat::Constraints, Cat::Partitions]
-        };
+        let categories = [Cat::Columns, Cat::Constraints, Cat::Partitions];
+        let extra = partition.then_some([Cat::Indexes, Cat::Triggers]);
+        // Partition index copying propagates primary-only uncertainty separately.
+        let checks_known = parent.is_some_and(|parent| {
+            parent.coverage.constraints.is_proven()
+                || (partition && parent.coverage.non_primary_constraints_proven())
+        });
         let provenance = destination.provenance.clone();
-        for &category in categories {
-            if parent.is_none_or(|parent| !parent.coverage.category(category).is_proven()) {
+        for category in categories.into_iter().chain(extra.into_iter().flatten()) {
+            let known = match category {
+                Cat::Constraints => checks_known,
+                _ => parent.is_some_and(|parent| parent.coverage.category(category).is_proven()),
+            };
+            if !known {
                 destination.mark_unknown(
                     category,
                     "parent schema is missing or has unknown coverage",
@@ -70,7 +70,7 @@ impl Inherited {
                 self.inherit_column(destination, column, partition);
             }
         }
-        if parent.coverage.constraints.is_proven() {
+        if checks_known {
             checks::inherit(destination, parent);
         }
     }

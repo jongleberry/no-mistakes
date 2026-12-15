@@ -43,9 +43,14 @@ fn drop_after_the_first_free_suffix_keeps_primary_key_evidence() {
 #[test]
 fn ambiguous_partition_primary_key_preserves_authored_foreign_keys() {
     let state = replay("partitions.sql");
+    let leaf = state.relation("loom", "wefts_mint").unwrap();
+    let inherited = &leaf.foreign_keys["wefts_green_pattern_fk"];
+    assert_eq!(inherited.columns, ["id"]);
+    assert!(inherited.partition_of.is_some());
     for (table, key) in [
         ("warps_blue", "warps_blue_dye_fk"),
         ("wefts_red", "wefts_red_dye_fk"),
+        ("wefts_mint", "wefts_mint_dye_fk"),
     ] {
         let partition = state.relation("loom", table).unwrap();
         assert_eq!(partition.foreign_keys[key].columns, ["dye_id"]);

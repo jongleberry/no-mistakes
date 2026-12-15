@@ -55,8 +55,10 @@ fn renamed_definition(
     render(query, &aliases).ok()
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum RelabelError {
     Grouping,
+    Expression,
     Unsupported,
 }
 
@@ -68,9 +70,7 @@ pub(super) fn render(query: &Query, aliases: &[Ident]) -> Result<String, Relabel
     let SetExpr::Select(select) = query.body.as_mut() else {
         return Err(RelabelError::Unsupported);
     };
-    if !grouping_preserved(select, aliases) {
-        return Err(RelabelError::Grouping);
-    }
+    check_grouping(select, aliases)?;
     if !can_relabel(select) {
         return Err(RelabelError::Unsupported);
     }
@@ -91,24 +91,36 @@ fn can_relabel(select: &Select) -> bool {
         })
 }
 
-fn grouping_preserved(select: &Select, aliases: &[Ident]) -> bool {
+fn check_grouping(select: &Select, aliases: &[Ident]) -> Result<(), RelabelError> {
     let GroupByExpr::Expressions(keys, modifiers) = &select.group_by else {
-        return false;
+        return Err(RelabelError::Unsupported);
     };
-    // GROUP BY prefers input columns over output aliases. Rewriting a bare
-    // name as an ordinal could silently group by a different expression.
-    modifiers.is_empty()
-        && keys.iter().all(|key| match unwrap_expr(key) {
-            Expr::CompoundIdentifier(_) => true,
-            Expr::Value(value) => matches!(value.value, Value::Number(..)),
+    // Scan every key for binding risks before reporting unsupported expressions.
+    let mut result = Ok(());
+    for key in keys {
+        match unwrap_expr(key) {
+            Expr::CompoundIdentifier(_) => {}
+            Expr::Value(value) if matches!(value.value, Value::Number(..)) => {}
             Expr::Identifier(key) => {
+                // GROUP BY prefers inputs over aliases, so replacing a name
+                // with an ordinal could group by a different expression.
                 let name = ident_key(key);
-                select.projection.iter().zip(aliases).all(|(item, alias)| {
+                if !select.projection.iter().zip(aliases).all(|(item, alias)| {
                     output_name(item).is_some_and(|old| (old == name) == (ident_key(alias) == name))
-                })
+                }) {
+                    return Err(RelabelError::Grouping);
+                }
             }
-            _ => false,
-        })
+            Expr::Rollup(_) | Expr::Cube(_) | Expr::GroupingSets(_) => {
+                return Err(RelabelError::Grouping);
+            }
+            _ => result = Err(RelabelError::Expression),
+        }
+    }
+    if !modifiers.is_empty() {
+        return Err(RelabelError::Unsupported);
+    }
+    result
 }
 
 fn preserve_order(

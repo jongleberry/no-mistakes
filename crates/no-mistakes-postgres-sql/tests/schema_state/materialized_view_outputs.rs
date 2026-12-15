@@ -197,6 +197,26 @@ fn declared_columns_preserve_qualified_grouping_and_filtered_count_types() {
     let view = keys.view.as_ref().unwrap();
     assert!(view.has_proven_definition());
     assert!(view.definition.ends_with("GROUP BY b.batch_id"));
+    let gap = |name| {
+        let relation = state.relation("public", name).unwrap();
+        relation.view.as_ref().unwrap().definition_gap()
+    };
+    assert_eq!(gap("batch_ordinal"), None);
+    assert!(gap("batch_math")
+        .unwrap()
+        .contains("unsupported GROUP BY expression"));
+    for name in [
+        "batch_math_first",
+        "batch_alias_first",
+        "batch_rollup",
+        "batch_cube",
+        "batch_sets",
+    ] {
+        assert!(
+            gap(name).unwrap().contains("may change GROUP BY binding"),
+            "{name}"
+        );
+    }
     let labels = state.relation("public", "batch_labels").unwrap();
     assert!(!labels.coverage.columns.is_proven());
     assert!(!labels.view.as_ref().unwrap().has_proven_definition());

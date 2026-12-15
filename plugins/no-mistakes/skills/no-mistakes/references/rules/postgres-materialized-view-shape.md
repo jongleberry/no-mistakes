@@ -10,6 +10,14 @@ When replay warns about declared columns and `GROUP BY`, qualify an input key
 with its table alias. For an output alias, use the final name directly in the
 projection and keep the grouping reference consistent with it.
 
+Replay also warns when it cannot preserve a grouping expression while renaming
+outputs. For `SELECT b.id + 1 FROM batches AS b GROUP BY b.id + 1`, `GROUP BY 1`
+groups by the same expression because it is the first projected value. Use that
+ordinal only when the key means exactly that value. For example, grouping by
+`b.id` with the same projection refers to the input column. Keep that key
+qualified. Check nested names in `ROLLUP`, `CUBE` and `GROUPING SETS` for alias
+conflicts before renaming outputs.
+
 Use `postgres-materialized-view-shape` to require refresh and read indexes and
 bounded base-table reads. Adopt with application-level `severity: advisory`.
 The default severity is `error`. [PostgreSQL source analysis](../postgres-source.md).

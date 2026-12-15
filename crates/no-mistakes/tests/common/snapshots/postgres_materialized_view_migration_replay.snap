@@ -44,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations.sql",
+          "line": 18,
+          "message": "migrations.sql: materialized-view:batch_ordinal: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.batch_ordinal (key_id) AS",
+          "target": "materialized-view:batch_ordinal"
+        },
+        {
+          "file": "migrations.sql",
           "line": 2,
           "message": "migrations.sql: materialized-view:batch_keys: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
           "rule": "postgres-materialized-view-shape",
@@ -60,7 +68,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-materialized-view-shape: materialized-view:batch_labels at migrations.sql:6 has no proven definition (declared view columns may change GROUP BY binding); supply a complete schema catalog or a live database to check it"
+        "postgres-materialized-view-shape: materialized-view:batch_alias_first at migrations.sql:23 has no proven definition (declared view columns may change GROUP BY binding); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:batch_cube at migrations.sql:27 has no proven definition (declared view columns may change GROUP BY binding); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:batch_labels at migrations.sql:6 has no proven definition (declared view columns may change GROUP BY binding); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:batch_math at migrations.sql:15 has no proven definition (unsupported GROUP BY expression during view output relabeling); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:batch_math_first at migrations.sql:21 has no proven definition (declared view columns may change GROUP BY binding); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:batch_rollup at migrations.sql:25 has no proven definition (declared view columns may change GROUP BY binding); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:batch_sets at migrations.sql:29 has no proven definition (declared view columns may change GROUP BY binding); supply a complete schema catalog or a live database to check it"
       ]
     }
   },

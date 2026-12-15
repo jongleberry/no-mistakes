@@ -27,3 +27,11 @@ CREATE TABLE loom.wefts_red PARTITION OF loom.wefts (
 ) FOR VALUES FROM (0) TO (10);
 CREATE INDEX wefts_red_dye_idx ON loom.wefts_red (dye_id);
 ALTER TABLE loom.wefts ADD PRIMARY KEY (id);
+
+CREATE TABLE loom.patterns (id bigint PRIMARY KEY);
+CREATE TABLE loom.wefts_green PARTITION OF loom.wefts (
+    CONSTRAINT wefts_green_pattern_fk FOREIGN KEY (id) REFERENCES loom.patterns (id)
+) FOR VALUES FROM (10) TO (20) PARTITION BY RANGE (id);
+CREATE TABLE loom.wefts_mint PARTITION OF loom.wefts_green (
+    CONSTRAINT wefts_mint_dye_fk FOREIGN KEY (dye_id) REFERENCES loom.dyes (id)
+) DEFAULT;

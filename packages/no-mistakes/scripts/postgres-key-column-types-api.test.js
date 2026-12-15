@@ -152,7 +152,12 @@ test(
     assert.deepEqual(batch.reports[0].result, report);
     assert.deepEqual(
       report.rules.map(({ target }) => target),
-      ["constraint:warps_blue.warps_blue_dye_fk", "constraint:wefts_red.wefts_red_dye_fk"],
+      [
+        "constraint:warps_blue.warps_blue_dye_fk",
+        "constraint:wefts_red.wefts_red_dye_fk",
+        "constraint:wefts_green.wefts_green_pattern_fk",
+        "constraint:wefts_mint.wefts_mint_dye_fk",
+      ],
     );
   },
 );

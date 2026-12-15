@@ -60,6 +60,8 @@ pub struct SchemaView {
     pub(crate) definition_stale: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) grouping_unproven: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) unsupported_grouping: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) unavailable_wildcard: Option<String>,
     #[serde(default)]
@@ -128,18 +130,16 @@ impl SchemaView {
             }
             None => None,
         };
-        if let Some(mut reason) = reason {
-            if let Some(call) = unbound_call {
-                reason.push_str(", ");
-                reason.push_str(&view_calls::unbound_call_message(call));
-            }
-            return Some(reason);
-        }
-        if let Some(call) = unbound_call {
-            return Some(view_calls::unbound_call_message(call));
+        match (reason, unbound_call.map(view_calls::unbound_call_message)) {
+            (Some(reason), Some(call)) => return Some(format!("{reason}, {call}")),
+            (Some(reason), None) | (None, Some(reason)) => return Some(reason),
+            (None, None) => {}
         }
         if self.grouping_unproven {
             return Some("declared view columns may change GROUP BY binding".into());
+        }
+        if self.unsupported_grouping {
+            return Some("unsupported GROUP BY expression during view output relabeling".into());
         }
         Some("view definition could not be bound or preserved during replay".into())
     }

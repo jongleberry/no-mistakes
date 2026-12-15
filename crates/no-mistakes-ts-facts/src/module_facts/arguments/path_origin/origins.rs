@@ -24,6 +24,9 @@ impl PathOrigin {
             unsafe_glob_segments: false,
             unsafe_node_glob_segments: false,
             inexact_components: false,
+            opaque_url_components: false,
+            glob_match_base: false,
+            has_path_separator: false,
             parameter_parent: false,
             glob_array_pattern: GlobArrayPattern::None,
             env: None,
@@ -66,6 +69,7 @@ impl PathOrigin {
         origin.dynamic = parts.next().is_some();
         origin.inexact_components = origin.dynamic;
         origin.ambiguous_segments = text.contains('\\');
+        origin.has_path_separator = text.contains(['/', '\\']);
         origin.unsafe_node_glob_segments = !Self::is_simple_node_glob(text);
         origin.unsafe_glob_segments = origin.unsafe_node_glob_segments || text.contains(['(', ')']);
         origin
@@ -134,6 +138,9 @@ impl PathOrigin {
         self.unsafe_glob_segments |= tail.unsafe_glob_segments;
         self.unsafe_node_glob_segments |= tail.unsafe_node_glob_segments;
         self.inexact_components |= tail.inexact_components;
+        self.opaque_url_components |= tail.opaque_url_components;
+        self.glob_match_base |= tail.glob_match_base;
+        self.has_path_separator |= tail.has_path_separator;
         if (self.getter.is_some()
             || self.environment().is_some()
             || self.anchor == PathAnchor::Temp)

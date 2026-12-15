@@ -2,24 +2,6 @@ use super::{super::ArgumentValue, PathAnchor, PathOrigin};
 use oxc_ast::ast::{Expression, TemplateLiteral};
 
 impl PathOrigin {
-    /// Only a proven suffix survives an opaque prefix or lossy projection.
-    pub fn fixed_components(&self, glob: bool) -> impl Iterator<Item = &String> {
-        let start = if glob && self.unsafe_node_glob_segments {
-            self.segments.len()
-        } else if self.dynamic || self.inexact_components || self.ambiguous_segments {
-            self.segments.len().saturating_sub(self.known_join_suffix)
-        } else {
-            0
-        };
-        let cwd = self.glob_cwd_len.unwrap_or_default();
-        self.segments
-            .iter()
-            .enumerate()
-            .skip(start)
-            .take_while(move |(index, part)| !glob || *index < cwd || !part.contains(['*', '?']))
-            .map(|(_, part)| part)
-    }
-
     /// A slash in the final literal separates it from the interpolation.
     pub(super) fn template_suffix(&mut self, template: &TemplateLiteral<'_>) {
         self.mark_inexact();
@@ -75,12 +57,15 @@ impl PathOrigin {
                 .count();
             self.known_join_suffix.saturating_sub(parents) + tail.segments.len() - parents
         };
+        let joins_components = !self.segments.is_empty() && !tail.segments.is_empty();
         let mut joined = self.append_single(tail);
+        joined.has_path_separator |= joins_components;
         if joined.dynamic || joined.inexact_components || joined.ambiguous_segments {
             joined.known_join_suffix = suffix;
         }
-        let opaque_prefix =
-            joined.dynamic || (joined.anchor != PathAnchor::Module && joined.inexact_components);
+        let opaque_prefix = joined.dynamic
+            || joined.opaque_url_components
+            || (joined.anchor != PathAnchor::Module && joined.inexact_components);
         if opaque_glob_syntax && opaque_prefix {
             // A glob can walk the unknown prefix before it reaches the known suffix.
             joined.unsafe_glob_segments |= suffix != 0;

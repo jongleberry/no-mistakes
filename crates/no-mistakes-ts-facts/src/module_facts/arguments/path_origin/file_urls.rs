@@ -36,6 +36,7 @@ impl<'a> Projector<'a, '_> {
             path.normalized_parent_steps();
         } else if text.starts_with("./") || text.starts_with("../") {
             // The relative prefix establishes the anchor, while URL decoding can change the path.
+            path.opaque_url_components = true;
             path.mark_inexact();
         } else {
             return PathOrigin::unknown();

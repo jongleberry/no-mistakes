@@ -64,9 +64,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 43,
+          "message": "unresolved root: `globSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync([join(fileURLToPath(new URL(\"../fixtures/%64ata/\", import.meta.url)), \"*.json\")]);",
+          "target": "unresolved root"
+        },
+        {
           "file": "tests/plain-url.test.ts",
           "import": "globSync",
-          "line": 7,
+          "line": 8,
           "message": "unresolved root: `globSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync([join(fileURLToPath(dirname(import.meta.url)), \"fixtures/*.json\")]);",
@@ -211,6 +220,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "live repository scan: `list` interprets module directory `[id]` as glob syntax and can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "list(join(__dirname, \"fixtures\", pattern));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/plain-url.test.ts",
+          "import": "globSync",
+          "line": 9,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(resolve(fileURLToPath(new URL(\"./%5Bab%5D/\", import.meta.url)), \"fixtures/*.json\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/plain-url.test.ts",
+          "import": "packageGlobSync",
+          "line": 10,
+          "message": "live repository scan: `packageGlobSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "packageGlobSync(\"fixtures\", { cwd: realpathSync(\".\"), matchBase: true });",
           "target": "live repository scan"
         }
       ],

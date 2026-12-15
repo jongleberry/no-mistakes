@@ -105,3 +105,50 @@ globSync(join(realpathSync("assets"), "fixtures/*.json"));
     assert!(origin.unsafe_glob_segments, "{origin:?}");
     assert!(origin.fixed_components(true).next().is_none(), "{origin:?}");
 }
+
+#[test]
+fn decoded_module_url_prefixes_do_not_prove_direct_glob_fixtures() {
+    let source = r#"import { globSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+globSync(resolve(fileURLToPath(new URL("./%5Bab%5D/", import.meta.url)), "fixtures/*.json"));
+globSync(resolve(fileURLToPath(dirname(import.meta.url)), "fixtures/*.json"));
+"#;
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let facts = extract_with_arguments(&parsed.program, true);
+    let calls = facts.call_arguments.unwrap();
+    let decoded = source
+        .find("globSync(resolve(fileURLToPath(new URL")
+        .unwrap() as u32;
+    let decoded = calls[&decoded].path.as_ref().unwrap();
+    assert!(
+        decoded.fixed_components(true).next().is_none(),
+        "{decoded:?}"
+    );
+    let stable = source.rfind("globSync(resolve(fileURLToPath").unwrap() as u32;
+    let stable = calls[&stable].path.as_ref().unwrap();
+    assert_eq!(
+        stable.fixed_components(true).next().map(String::as_str),
+        Some("fixtures"),
+        "{stable:?}"
+    );
+}
+
+#[test]
+fn escaped_module_urls_do_not_keep_array_parent_steps() {
+    let source = r#"import { globSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+globSync([join(fileURLToPath(new URL("../fixtures/%64ata/", import.meta.url)), "*.json")]);
+"#;
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let facts = extract_with_arguments(&parsed.program, true);
+    let calls = facts.call_arguments.unwrap();
+    let offset = source.find("globSync([join").unwrap() as u32;
+    let origin = calls[&offset].path.as_ref().unwrap();
+    assert_eq!(origin.module_glob_parents, None, "{origin:?}");
+}

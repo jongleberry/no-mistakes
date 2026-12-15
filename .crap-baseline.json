@@ -2,12 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "file": "crates/no-mistakes-postgres-engine/src/embedded_dml/embedded.rs",
-      "symbol": "embedded_call_facts_with_policy::closure#3",
-      "max": 32,
-      "maxComplexity": 32
-    },
-    {
       "file": "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
       "symbol": "grouped_threshold::closure#1",
       "max": 37,

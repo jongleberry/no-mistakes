@@ -9,11 +9,11 @@ use super::alter::partition::prepare_created_index;
 use super::resolve;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind};
-use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
+use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey};
 use crate::schema_state::SchemaState;
 pub(super) use conditional_drop::conditional_drop_index;
 pub(super) use index_names::{feasible_index_owners, index_owner, opaque_index};
-pub(super) use sequence_names::has_uncertain_sequence_names;
+pub(super) use sequence_names::{create_sequence, has_uncertain_sequence_names};
 
 pub(super) fn create_index(
     state: &mut SchemaState,
@@ -174,36 +174,4 @@ pub(super) fn index_expressions(
     ast.predicate
         .iter()
         .chain(ast.columns.iter().map(|key| &key.column.expr))
-}
-
-pub(super) fn create_sequence(
-    state: &mut SchemaState,
-    name: &SqlQualifiedName,
-    if_not_exists: bool,
-    temporary: bool,
-    owned_by: Option<Option<&[String]>>,
-    provenance: &SchemaProvenance,
-) {
-    let schema = if temporary {
-        "pg_temp".to_string()
-    } else {
-        resolve::creation_schema(state, name.schema.as_deref())
-    };
-    let resolved_change = owned_by
-        .flatten()
-        .and_then(|parts| ownership::resolve_owner(state, parts));
-    if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
-        ownership::merge_guarded_creation(state, (schema, name.name.clone()), resolved_change);
-        return;
-    }
-    state.insert_replayed_sequence(SchemaSequence {
-        possible_owners: Vec::new(),
-        name_uncertain: if_not_exists && state.has_competing_index(&schema, &name.name),
-        comment: None,
-        comment_provenance: None,
-        schema,
-        name: name.name.clone(),
-        owned_by: resolved_change,
-        provenance: provenance.clone(),
-    });
 }

@@ -51,9 +51,13 @@ pub(super) fn last_change<'a>(
             guarded.record(change, definite);
             continue;
         }
-        if guarded.may_survive(change, definite) {
+        if guarded.may_survive(change, definite, &name) {
             // The added branch is integer. Check the surviving branch too.
             uncertain = true;
+            continue;
+        }
+        if let Some(origin) = guarded.copy_source(change, definite) {
+            name = origin.into();
             continue;
         }
         if let Some(result) = guarded.boundary(change, wanted, definite, unknown_column_type) {
@@ -67,6 +71,7 @@ pub(super) fn last_change<'a>(
                 // RENAME emits adjacent source and destination records. The
                 // source frees the old name only for an independent lookup.
                 changes.next_if(|paired| paired.action == ColumnAction::RenameSource);
+                guarded.follow();
                 name = match owner {
                     Some(schema) if relation_suffix_key(&rename.source) == rename.source => {
                         format!("{}.{}", relation_part_key(schema), rename.source).into()
@@ -99,22 +104,17 @@ pub(super) fn last_change<'a>(
             }
             continue;
         }
-        // An ambiguous mutation may have missed this table. Keep looking for
-        // an earlier boolean addition or conversion absent from the catalog.
-        match (definite, change.boolean) {
-            (true, Some(value)) if !uncertain => return Some(ColumnType::Known(value)),
-            (_, Some(true)) => return Some(ColumnType::PossibleBoolean),
-            // A possible integer write cannot undo a definite integer type.
-            // A later unknown column type can, even for an integer catalog entry.
-            (true, Some(false)) if !unknown_column_type => return Some(ColumnType::Known(false)),
-            (true, Some(false)) => return Some(ColumnType::PossibleBoolean),
-            _ => {
-                unknown_column_type |= change.column.is_some() && change.boolean.is_none();
-                uncertain = true;
-            }
+        if let Some(result) = mutation(change, definite, &mut uncertain, &mut unknown_column_type) {
+            return Some(result);
         }
     }
-    if let Some(result) = guarded.catalog(table, source.unwrap_or(column), unknown_column_type) {
+    if let Some(result) = guarded.catalog(
+        catalog,
+        table,
+        &name,
+        source.unwrap_or(column),
+        unknown_column_type,
+    ) {
         return Some(result);
     }
     if uncertain {
@@ -122,4 +122,27 @@ pub(super) fn last_change<'a>(
     } else {
         saved.map(ColumnType::Source)
     }
+}
+
+fn mutation(
+    change: &no_mistakes_postgres_sql::statement_facts::PendingChange,
+    definite: bool,
+    uncertain: &mut bool,
+    unknown_column_type: &mut bool,
+) -> Option<ColumnType<'static>> {
+    // An ambiguous mutation may have missed this table. Keep looking for
+    // an earlier boolean addition or conversion absent from the catalog.
+    match (definite, change.boolean) {
+        (true, Some(value)) if !*uncertain => return Some(ColumnType::Known(value)),
+        (_, Some(true)) => return Some(ColumnType::PossibleBoolean),
+        // A possible integer write cannot undo a definite integer type.
+        // A later unknown column type can, even for an integer catalog entry.
+        (true, Some(false)) if !*unknown_column_type => return Some(ColumnType::Known(false)),
+        (true, Some(false)) => return Some(ColumnType::PossibleBoolean),
+        _ => {
+            *unknown_column_type |= change.column.is_some() && change.boolean.is_none();
+            *uncertain = true;
+        }
+    }
+    None
 }

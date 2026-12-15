@@ -1,4 +1,4 @@
-use super::{CatalogTable, ColumnType};
+use super::{relation_part_key, relation_suffix_key, CatalogTable, ColumnType, SchemaCatalog};
 use no_mistakes_postgres_sql::statement_facts::{ColumnAction, PendingChange};
 
 /// An ADD IF NOT EXISTS takes effect only if its name was vacant.
@@ -6,6 +6,8 @@ use no_mistakes_postgres_sql::statement_facts::{ColumnAction, PendingChange};
 #[derive(Default)]
 pub(super) struct GuardedAdd {
     possible_boolean: Option<bool>,
+    dropped_parent: Option<String>,
+    followed: bool,
 }
 
 impl GuardedAdd {
@@ -23,15 +25,65 @@ impl GuardedAdd {
     }
 
     pub(super) fn relevant(&self, change: &PendingChange, wanted: &str) -> bool {
-        if change.action == ColumnAction::CopiedColumns {
+        if matches!(
+            change.action,
+            ColumnAction::CopiedColumns | ColumnAction::Like(_) | ColumnAction::Inherited(_)
+        ) {
             return self.possible_boolean.is_some();
         }
         change.column.as_deref().is_none_or(|name| name == wanted)
             || self.renamed_away(change, wanted)
     }
 
-    pub(super) fn may_survive(&self, change: &PendingChange, definite: bool) -> bool {
-        !definite && self.possible_boolean == Some(false) && change.action == ColumnAction::Drop
+    pub(super) fn follow(&mut self) {
+        self.followed = true;
+    }
+
+    pub(super) fn may_survive(
+        &mut self,
+        change: &PendingChange,
+        definite: bool,
+        name: &str,
+    ) -> bool {
+        if definite || self.possible_boolean != Some(false) || change.action != ColumnAction::Drop {
+            return false;
+        }
+        // Remember a sole parent only for a local CREATE. A local column
+        // declaration will be visited before its inheritance marker.
+        if let Some(links) = change.recursive.as_ref().and_then(|links| links.get(name)) {
+            if links.local && links.edges.len() == 1 {
+                if let Some(schema) = &change.schema {
+                    let key = format!(
+                        "{}.{}",
+                        relation_part_key(schema),
+                        relation_part_key(&change.table)
+                    );
+                    if links.edges.get(&key) == Some(&true) {
+                        self.dropped_parent = Some(key);
+                    }
+                }
+            }
+        }
+        true
+    }
+
+    pub(super) fn copy_source<'a>(
+        &mut self,
+        change: &'a PendingChange,
+        definite: bool,
+    ) -> Option<&'a str> {
+        let source = match &change.action {
+            ColumnAction::Like(source) => source,
+            ColumnAction::Inherited(source) if self.dropped_parent.as_ref() != Some(source) => {
+                source
+            }
+            _ => return None,
+        };
+        if !definite || relation_suffix_key(source) == source {
+            return None;
+        }
+        self.follow();
+        Some(source)
     }
 
     pub(super) fn boundary(
@@ -42,7 +94,14 @@ impl GuardedAdd {
         unknown_type: bool,
     ) -> Option<ColumnType<'static>> {
         let possible = self.possible_boolean?;
-        if change.action == ColumnAction::CopiedColumns {
+        if matches!(
+            change.action,
+            ColumnAction::Inherited(_) | ColumnAction::Like(_) | ColumnAction::CopiedColumns
+        ) {
+            if matches!(&change.action, ColumnAction::Inherited(parent) if self.dropped_parent.as_ref() == Some(parent))
+            {
+                return Some(added_type(possible || unknown_type));
+            }
             return Some(ColumnType::PossibleBoolean);
         }
         if self.renamed_away(change, wanted)
@@ -59,11 +118,25 @@ impl GuardedAdd {
 
     pub(super) fn catalog(
         &self,
+        catalog: &SchemaCatalog,
         table: &CatalogTable,
+        name: &str,
         wanted: &str,
         unknown_type: bool,
     ) -> Option<ColumnType<'static>> {
         let possible = self.possible_boolean?;
+        if self.followed {
+            let Some(origin) = catalog.bounded_relation(name) else {
+                return Some(ColumnType::PossibleBoolean);
+            };
+            return Some(match origin.columns.iter().find(|c| c.name == wanted) {
+                Some(c) if c.type_uncertainty.is_none() && !unknown_type => {
+                    ColumnType::Known(c.data_type == "boolean")
+                }
+                Some(_) => ColumnType::PossibleBoolean,
+                None => added_type(possible || unknown_type),
+            });
+        }
         (!table.columns.iter().any(|c| c.name == wanted))
             .then(|| added_type(possible || unknown_type))
     }

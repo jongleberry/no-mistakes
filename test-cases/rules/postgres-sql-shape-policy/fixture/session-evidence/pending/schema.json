@@ -3,6 +3,8 @@
   "coverage": "complete",
   "schema": "public",
   "tables": {
+    "old_items": { "columns": { "id": { "dataType": "integer", "ordinalPosition": 1 } } },
+    "items": { "columns": { "flag": { "dataType": "integer", "ordinalPosition": 1 } } },
     "base": {
       "columns": {
         "active": {

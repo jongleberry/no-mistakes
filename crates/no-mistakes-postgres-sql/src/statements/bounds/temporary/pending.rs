@@ -4,7 +4,7 @@ use crate::idents::ident_key;
 use crate::statement_facts::{ColumnAction, PendingChange};
 use sqlparser::ast::Statement;
 use types::{boolean_type, copied_columns};
-use ColumnAction::{CopiedColumns, Drop, GuardedAdd, Other, RenameSource};
+use ColumnAction::{Drop, GuardedAdd, Other, RenameSource};
 
 impl TemporaryRelations {
     // Final replay may have discarded a mutation visible to a read before rollback.
@@ -157,8 +157,8 @@ impl TemporaryRelations {
                 }
             }
             Statement::CreateTable(table) => {
-                if copied_columns(table) {
-                    record(&table.name, None, None, None, None, CopiedColumns);
+                if let Some(action) = copied_columns(table) {
+                    record(&table.name, None, None, None, None, action);
                 }
                 for column in &table.columns {
                     record(

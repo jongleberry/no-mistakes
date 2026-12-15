@@ -20,6 +20,8 @@ pub struct PendingRename {
 pub enum ColumnAction {
     GuardedAdd,
     CopiedColumns,
+    Like(String),
+    Inherited(String),
     RenameSource,
     Drop,
     Other,

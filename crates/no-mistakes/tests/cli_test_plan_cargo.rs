@@ -425,6 +425,8 @@ fn explicit_feature_gates_suppress_inferred_test_and_bin_targets() {
     let plan = member_plan("engine/src/api.rs");
     let files = selected_files(&plan);
     assert!(files.contains(&"engine/src/api.rs"));
+    assert!(files.contains(&"engine/tests/ordinary.rs"));
+    assert!(files.contains(&"engine/src/bin/standard.rs"));
     assert!(!files.contains(&"engine/tests/optional.rs"), "{plan:#}");
     assert!(!files.contains(&"engine/src/bin/tool.rs"), "{plan:#}");
 }
@@ -436,8 +438,27 @@ fn fixture_named_directories_retain_workspace_dependents_except_exclusions() {
         selected_files(&plan),
         [
             "engine/src/api.rs",
+            "engine/src/bin/standard.rs",
+            "engine/tests/ordinary.rs",
             "fixtures/client/src/lib.rs",
             "test-cases/consumer/src/lib.rs"
         ]
     );
+}
+
+#[test]
+fn excluded_fixture_test_does_not_suppress_fallback_without_package_list() {
+    let root = cargo_workspace_fixture().with_file_name("member-fixture");
+    let config = no_mistakes::config::resolve(&root, std::path::Path::new("automatic.yml"));
+    let plan = plan_cargo_in(
+        &root,
+        &[
+            "--config",
+            config.to_str().unwrap(),
+            "--changed-file",
+            "fixtures/ignored/tests/smoke.rs",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(!selected_files(&plan).contains(&"fixtures/ignored/tests/smoke.rs"));
 }

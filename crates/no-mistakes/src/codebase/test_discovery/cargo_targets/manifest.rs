@@ -1,4 +1,7 @@
 use super::targets::{Package, Target};
+use crate::codebase::dependencies::graph::rust_test_facts::default_features::{
+    default_features, runnable,
+};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -11,6 +14,7 @@ pub(super) fn parse(
     let package = value.get("package")?;
     let name = package.get("name")?.as_str()?.to_string();
     let mut targets = Vec::new();
+    let active = default_features(value);
     if enabled(package, "autolib") || value.get("lib").is_some() {
         let lib = value.get("lib");
         {
@@ -67,7 +71,7 @@ pub(super) fn parse(
                 target_name,
                 path,
                 flag,
-                test_enabled(entry),
+                runnable(entry, &active),
             ) && entry.get("path").is_none()
             {
                 push(
@@ -77,7 +81,7 @@ pub(super) fn parse(
                     target_name,
                     &format!("{base}/{target_name}/main.rs"),
                     flag,
-                    test_enabled(entry),
+                    runnable(entry, &active),
                 );
             }
         }
@@ -145,13 +149,6 @@ fn autodiscover(manifest: &toml::Value, field: &str, table: &str, edition: Optio
         })
 }
 
-fn test_enabled(value: &toml::Value) -> bool {
-    enabled(value, "test")
-        && value
-            .get("required-features")
-            .and_then(toml::Value::as_array)
-            .is_none_or(Vec::is_empty)
-}
 fn enabled(value: &toml::Value, field: &str) -> bool {
     value.get(field).and_then(toml::Value::as_bool) != Some(false)
 }

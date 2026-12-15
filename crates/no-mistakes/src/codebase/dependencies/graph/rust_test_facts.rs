@@ -3,6 +3,7 @@ use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
+pub(crate) mod default_features;
 mod manifest_files;
 mod manifests;
 mod modules;

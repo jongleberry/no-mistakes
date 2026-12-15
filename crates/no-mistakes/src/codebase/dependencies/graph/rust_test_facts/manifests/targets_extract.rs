@@ -1,3 +1,4 @@
+use super::super::default_features::{default_features, runnable};
 use super::workspace_deps::RustManifestTarget;
 use super::Package;
 use crate::codebase::ts_resolver::normalize_path;
@@ -12,6 +13,7 @@ pub(super) fn extract_manifest_targets(
     raw: &toml::Value,
 ) -> Vec<RustManifestTarget> {
     let mut out = Vec::new();
+    let active = default_features(raw);
     if let Some(lib) = package
         .and_then(|pkg| pkg.library.as_ref())
         .filter(|lib| files.contains(*lib))
@@ -35,11 +37,7 @@ pub(super) fn extract_manifest_targets(
                     continue;
                 };
                 let rel = item.get("path").and_then(toml::Value::as_str);
-                let enabled = item.get("test").and_then(toml::Value::as_bool) != Some(false)
-                    && item
-                        .get("required-features")
-                        .and_then(toml::Value::as_array)
-                        .is_none_or(Vec::is_empty);
+                let enabled = runnable(item, &active);
                 let entry = rel
                     .map(|p| normalize_path(&directory.join(p)))
                     .unwrap_or_else(|| {

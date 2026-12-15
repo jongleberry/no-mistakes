@@ -50,6 +50,14 @@ pub(super) fn build_cargo_plan_view(
         .map(|target| target.entry.clone())
         .collect();
     let helper_retain = |path: &PathBuf| {
+        // Generic path discovery also sees excluded fixture crates. Only the
+        // workspace graph can establish a runnable target under these roots.
+        if path
+            .strip_prefix(root)
+            .is_ok_and(|rel| rel.starts_with("fixtures") || rel.starts_with("test-cases"))
+        {
+            return facts.test_module_targets.contains_key(path);
+        }
         facts.test_module_targets.contains_key(path)
             || (!disabled.contains(path) && !facts.explicit_test_helper(path))
     };

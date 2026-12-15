@@ -1,0 +1,31 @@
+use std::collections::BTreeSet;
+
+// Cargo test and nextest both activate the package's default feature closure.
+// Follow local feature names once, even when the feature graph contains cycles.
+pub(crate) fn default_features(manifest: &toml::Value) -> BTreeSet<&str> {
+    let mut active = BTreeSet::new();
+    let Some(features) = manifest.get("features").and_then(toml::Value::as_table) else {
+        return active;
+    };
+    let mut pending = vec!["default"];
+    while let Some(name) = pending.pop() {
+        if active.insert(name) {
+            if let Some(items) = features.get(name).and_then(toml::Value::as_array) {
+                pending.extend(items.iter().filter_map(toml::Value::as_str));
+            }
+        }
+    }
+    active
+}
+
+pub(crate) fn runnable(entry: &toml::Value, active: &BTreeSet<&str>) -> bool {
+    entry.get("test").and_then(toml::Value::as_bool) != Some(false)
+        && entry
+            .get("required-features")
+            .and_then(toml::Value::as_array)
+            .is_none_or(|items| {
+                items
+                    .iter()
+                    .all(|item| item.as_str().is_some_and(|name| active.contains(name)))
+            })
+}

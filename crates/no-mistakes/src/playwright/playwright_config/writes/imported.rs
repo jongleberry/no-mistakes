@@ -141,12 +141,14 @@ impl ImportCheck<'_> {
             depth: self.depth,
             confined_span: Some(func.span),
             active_returns: RefCell::new(BTreeSet::new()),
+            generator_reads: Vec::new(),
         };
         writes.visit_program(program);
         let returns = analyze_returns(&writes, func);
         let arg_readonly = match param_pattern {
             Some(pattern) if !writes.uses_unbound_arguments(func.span) => {
                 writes.invalidate(None);
+                writes.check_generator_reads(None);
                 pattern.get_binding_identifiers().iter().all(|id| {
                     id.symbol_id
                         .get()

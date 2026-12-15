@@ -1,5 +1,4 @@
 use super::super::ast_nav::{lookup, Property};
-use super::targets::Target;
 use super::{Mutation, SymbolId, Writes};
 use oxc_ast::{
     ast::{BindingPattern, Expression},
@@ -54,7 +53,7 @@ impl Writes<'_, '_> {
                 self.is_terminal_export(reference.node_id())
                     || matches!(
                         self.semantic.nodes().kind(reference.node_id()),
-                        AstKind::IdentifierReference(other) if other.span == id.span
+                        AstKind::IdentifierReference(other) if other.span == id_span
                     )
             })
         {

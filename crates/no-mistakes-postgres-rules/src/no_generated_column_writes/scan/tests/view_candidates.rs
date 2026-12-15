@@ -1,4 +1,4 @@
-use super::round2_tests::replay_write_findings;
+use super::view_lifecycle::replay_write_findings;
 
 #[test]
 fn round9_view_candidates_and_do_rollback_snapshots() {

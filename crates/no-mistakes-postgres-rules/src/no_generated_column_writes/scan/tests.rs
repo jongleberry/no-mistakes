@@ -1,4 +1,8 @@
+mod temp_incarnations;
+mod view_candidates;
+mod view_lifecycle;
 use super::*;
+use std::path::PathBuf;
 
 #[test]
 fn combined_catalog_reports_both_column_kinds() {

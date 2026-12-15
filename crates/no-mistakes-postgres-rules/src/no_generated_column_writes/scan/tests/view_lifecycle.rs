@@ -14,7 +14,7 @@ pub(super) fn replay_write_findings(catalog_json: Option<&str>, sql: &str) -> Ve
         .unwrap_or_default();
     let options = crate::no_generated_column_writes::Policy::default();
     let statement = extract_sql_statement_facts(sql);
-    let snapshots = super::history::snapshots(
+    let snapshots = super::super::history::snapshots(
         &schema,
         &migration,
         std::slice::from_ref(&statement),
@@ -22,16 +22,16 @@ pub(super) fn replay_write_findings(catalog_json: Option<&str>, sql: &str) -> Ve
         &baseline,
     );
     let mut findings = Vec::new();
-    let uncertainty = super::positional::PositionalUncertainty::Report;
+    let uncertainty = super::super::positional::PositionalUncertainty::Report;
     let lookup = |line: usize, column: usize| {
-        &snapshots[&super::history::snapshot_key(&migration, line, column)]
+        &snapshots[&super::super::history::snapshot_key(&migration, line, column)]
     };
-    super::extend_writes(
+    super::super::extend_writes(
         "migration.sql",
         &[statement],
         &mut |_, _, _, f| findings.push(f),
         &lookup,
-        &super::positional::WriteScan {
+        &super::super::positional::WriteScan {
             source: Some(sql),
             anchors: &[],
             uncertainty: &uncertainty,

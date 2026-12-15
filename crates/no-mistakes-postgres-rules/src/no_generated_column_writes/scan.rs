@@ -5,8 +5,6 @@ use history::{has_history, snapshot_key, snapshots};
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlSchemaFileFacts, SqlStatementFileFacts};
 pub use positional::{call_anchors, PositionalUncertainty, WriteScan};
 use std::path::Path;
-#[cfg(test)]
-use std::path::PathBuf;
 pub use verdicts::judge;
 mod findings;
 mod history;
@@ -91,12 +89,6 @@ impl FileCatalogs<'_> {
             .unwrap_or(self.finals)
     }
 }
-#[cfg(test)]
-mod round2_tests;
-#[cfg(test)]
-mod round7_tests;
-#[cfg(test)]
-mod round9_tests;
 #[cfg(test)]
 mod tests;
 mod verdicts;

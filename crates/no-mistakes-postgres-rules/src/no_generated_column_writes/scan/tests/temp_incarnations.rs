@@ -1,4 +1,4 @@
-use super::round2_tests::replay_write_findings;
+use super::view_lifecycle::replay_write_findings;
 use std::path::PathBuf;
 
 #[test]
@@ -120,19 +120,25 @@ fn round8_view_rewinds_unresolved_add_retirements_and_scoped_views() {
     let schema = [&f1, &f2];
     let opts = crate::no_generated_column_writes::Policy::default();
     let stmt2 = extract_sql_statement_facts(sql2);
-    let baseline = super::super::catalog::LiveTables::default();
-    let snaps =
-        super::history::snapshots(&schema, &f2, std::slice::from_ref(&stmt2), &opts, &baseline);
+    let baseline = super::super::super::catalog::LiveTables::default();
+    let snaps = super::super::history::snapshots(
+        &schema,
+        &f2,
+        std::slice::from_ref(&stmt2),
+        &opts,
+        &baseline,
+    );
     let mut findings = Vec::new();
-    let uncertainty = super::positional::PositionalUncertainty::Report;
-    let lookup =
-        |line: usize, column: usize| &snaps[&super::history::snapshot_key(&f2, line, column)];
-    super::extend_writes(
+    let uncertainty = super::super::positional::PositionalUncertainty::Report;
+    let lookup = |line: usize, column: usize| {
+        &snaps[&super::super::history::snapshot_key(&f2, line, column)]
+    };
+    super::super::extend_writes(
         "002.sql",
         &[stmt2],
         &mut |_, _, _, f| findings.push(f),
         &lookup,
-        &super::positional::WriteScan {
+        &super::super::positional::WriteScan {
             source: Some(sql2),
             anchors: &[],
             uncertainty: &uncertainty,

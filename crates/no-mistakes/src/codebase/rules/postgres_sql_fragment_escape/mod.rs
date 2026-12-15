@@ -1,15 +1,11 @@
 //! Cross-file writes, rebinds, and namespace escapes of exported SQL fragments.
 mod alias;
-mod ambient;
 mod dynamic;
-mod fact_reads;
 mod fragments;
 mod gap_reachability;
 mod import_resolution;
 mod load_gap;
 pub(crate) use import_resolution::FragmentImportResolution;
-mod load_lex;
-mod load_windows;
 mod modules;
 mod mutate;
 mod names;
@@ -20,7 +16,6 @@ mod scan;
 mod scan_file;
 mod source_text;
 mod tags;
-mod text;
 mod visible;
 mod writes;
 
@@ -31,11 +26,9 @@ mod coverage_tests;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::dependencies::graph::DepGraph;
-use crate::codebase::postgres::embedded::TrustedSqlTag;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
 pub(crate) struct FragmentEscapeCheck {
@@ -43,39 +36,17 @@ pub(crate) struct FragmentEscapeCheck {
     pub gaps: Vec<CheckFailure>,
 }
 
-pub const RULE_ID: &str = "postgres-sql-fragment-escape";
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    trusted_sql_tags: Vec<TrustedSqlTag>,
-}
-
-impl Options {
-    pub(in crate::codebase::rules) fn validate(&self) -> Result<()> {
-        for (index, tag) in self.trusted_sql_tags.iter().enumerate() {
-            for (field, value) in [("module", &tag.module), ("name", &tag.name)] {
-                anyhow::ensure!(
-                    !value.trim().is_empty(),
-                    "{RULE_ID}: options.trustedSqlTags[{index}].{field} must be nonblank"
-                );
-            }
-        }
-        Ok(())
-    }
-}
-
+pub(crate) use no_mistakes_postgres_rules::sql_fragment_escape::Options;
+pub use no_mistakes_postgres_rules::sql_fragment_escape::RULE_ID;
+use no_mistakes_postgres_rules::sql_fragment_escape::{
+    ambient, fact_reads, has_trusted_tags, text,
+};
 pub(crate) fn demands_analysis(config: &NoMistakesConfig) -> bool {
     config.rule_applications(RULE_ID).iter().any(|application| {
         application
             .try_rule_options::<Options>()
             .map_or(true, |options| has_trusted_tags(&options.trusted_sql_tags))
     })
-}
-
-fn has_trusted_tags(tags: &[TrustedSqlTag]) -> bool {
-    tags.iter()
-        .any(|tag| !tag.module.is_empty() && !tag.name.is_empty())
 }
 
 pub(crate) fn check_with_graph(

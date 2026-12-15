@@ -11,12 +11,6 @@ use crate::codebase::postgres::{
 use std::collections::BTreeMap;
 
 type Literals = BTreeMap<(Option<ApplicationKey>, (u32, u32)), OffsetLiteral>;
-#[derive(Default)]
-pub(super) struct Outcome {
-    pub unknown: bool,
-    pub invalid: bool,
-    pub violation: bool,
-}
 pub(super) struct Inputs<'a> {
     pub root: &'a Path,
     pub path: &'a Path,

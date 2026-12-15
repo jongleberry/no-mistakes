@@ -1,7 +1,7 @@
 use super::{fragment_line, only_appended, span};
-use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::statements::SqlVariantLocations;
-use crate::codebase::postgres::SqlStatementFileFacts;
+use no_mistakes_postgres_engine::SqlStatementFileFacts;
+use no_mistakes_postgres_sql::statements::SqlFactSite;
+use no_mistakes_postgres_sql::statements::SqlVariantLocations;
 
 #[test]
 fn missing_relation_locations_prevent_the_all_appended_proof() {
@@ -47,10 +47,10 @@ fn missing_relation_locations_prevent_the_all_appended_proof() {
 }
 
 fn statements(relative: &str) -> Vec<SqlStatementFileFacts> {
-    use crate::codebase::postgres::embedded::{
+    use no_mistakes_postgres_engine::embedded::{
         extract_embedded_sql_from_source, EmbeddedSqlOptions, TrustedSqlTag,
     };
-    let path = crate::test_support::rule_fixture_root("postgres-bounded-statements").join(relative);
+    let path = crate::bounded_statements::test_support::fixture_root().join(relative);
     let source = std::fs::read_to_string(&path).unwrap();
     let options = EmbeddedSqlOptions::configured("@example/db", &[]).with_trusted_sql_tags(&[
         TrustedSqlTag {
@@ -59,7 +59,9 @@ fn statements(relative: &str) -> Vec<SqlStatementFileFacts> {
         },
     ]);
     let file = extract_embedded_sql_from_source(&path, &source, &options);
-    crate::codebase::postgres::tests::embedded_call_facts_with_locations(&file, true, false, true)
+    no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_locations(
+        &file, true, false, true,
+    )
 }
 
 #[test]
@@ -136,11 +138,10 @@ fn append_boundaries_ignore_helper_order_and_empty_openings() {
 
 #[test]
 fn region_physical_sql_without_a_call_line_uses_the_file_origin() {
-    let path =
-        crate::test_support::rule_fixture_root("postgres-bounded-statements").join("sql/valid.sql");
+    let path = crate::bounded_statements::test_support::fixture_root().join("sql/valid.sql");
     let sql = std::fs::read_to_string(&path).unwrap();
     let mut file =
-        crate::codebase::postgres::statements::extract_sql_variant_statement_facts(&sql, true, &[]);
+        no_mistakes_postgres_sql::statements::extract_sql_variant_statement_facts(&sql, true, &[]);
     file.path = path;
     let locations = file.variant_locations.as_ref().expect("locations");
     assert_eq!(locations.original_call_line, 0);

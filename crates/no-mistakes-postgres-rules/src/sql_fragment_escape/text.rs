@@ -1,6 +1,6 @@
-use crate::codebase::dependencies::extract::ImportKind;
+use no_mistakes_ts_facts::extract::ImportKind;
 
-pub(super) fn quoted(text: &str) -> Option<&str> {
+pub fn quoted(text: &str) -> Option<&str> {
     let quote = text.chars().next()?;
     if quote != '"' && quote != '\'' {
         return None;
@@ -10,7 +10,7 @@ pub(super) fn quoted(text: &str) -> Option<&str> {
     Some(&rest[..end])
 }
 
-pub(super) fn whole_quoted(text: &str) -> Option<&str> {
+pub fn whole_quoted(text: &str) -> Option<&str> {
     let text = text.trim();
     let spec = quoted(text)?;
     let used = spec.len().checked_add(2)?;
@@ -22,7 +22,7 @@ pub(super) fn whole_quoted(text: &str) -> Option<&str> {
     }
 }
 
-pub(super) fn declarator_text(rest: &str) -> &str {
+pub fn declarator_text(rest: &str) -> &str {
     let mut depth = 0i32;
     for (index, ch) in rest.char_indices() {
         match ch {
@@ -35,7 +35,7 @@ pub(super) fn declarator_text(rest: &str) -> &str {
     rest
 }
 
-pub(super) fn export_alias_local<'a>(source: &'a str, name: &str) -> Option<&'a str> {
+pub fn export_alias_local<'a>(source: &'a str, name: &str) -> Option<&'a str> {
     let mut rest = source;
     let token = "export {";
     while let Some(index) = rest.find(token) {
@@ -51,7 +51,7 @@ pub(super) fn export_alias_local<'a>(source: &'a str, name: &str) -> Option<&'a 
     None
 }
 
-pub(super) fn import_specifier<'a>(source: &'a str, local: &str) -> Option<&'a str> {
+pub fn import_specifier<'a>(source: &'a str, local: &str) -> Option<&'a str> {
     for line in source.lines() {
         let line = line.trim();
         if !line.starts_with("import ") || !line.contains(local) {
@@ -63,7 +63,7 @@ pub(super) fn import_specifier<'a>(source: &'a str, local: &str) -> Option<&'a s
     None
 }
 
-pub(super) fn import_equals_member<'a>(source: &'a str, name: &str) -> Option<(&'a str, &'a str)> {
+pub fn import_equals_member<'a>(source: &'a str, name: &str) -> Option<(&'a str, &'a str)> {
     let marker = format!("import {name} = ");
     let mut rest = source;
     while let Some(index) = rest.find(&marker) {
@@ -81,7 +81,7 @@ pub(super) fn import_equals_member<'a>(source: &'a str, name: &str) -> Option<(&
     None
 }
 
-pub(super) fn import_alias<'a>(source: &'a str, name: &str) -> Option<&'a str> {
+pub fn import_alias<'a>(source: &'a str, name: &str) -> Option<&'a str> {
     let marker = format!("import {name} = ");
     let mut rest = source;
     while let Some(index) = rest.find(&marker) {
@@ -105,7 +105,7 @@ fn is_simple(text: &str) -> bool {
     }
 }
 
-pub(super) fn import_call_operation(text: &str) -> Option<(&str, ImportKind)> {
+pub fn import_call_operation(text: &str) -> Option<(&str, ImportKind)> {
     let head = text
         .split_once(".then")
         .map(|(head, _)| head)

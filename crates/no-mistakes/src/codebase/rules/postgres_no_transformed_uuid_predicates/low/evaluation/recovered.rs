@@ -40,7 +40,7 @@ pub(super) fn recovered(
     }
     if !proof.complete() || invalid {
         outcome.uncertain = true;
-        cache::mark_uncertain(&mut outcome.status, &mut outcome.reasons, invalid);
+        outcome.mark_uncertain(invalid);
         add_unknown(relative, call.line as usize, options, findings);
     }
 }

@@ -1,120 +1,41 @@
-use crate::codebase::dependencies::extract::{
-    ImportKind, ImportedBinding, ImportedBindingKind, ValueBinding, ValueCall, ValueExpression,
-};
+use crate::codebase::dependencies::extract::{ImportKind, ImportedBinding, ValueBinding};
 use crate::codebase::postgres::embedded::TrustedSqlTag;
 use crate::codebase::ts_source::facts::TsFileFacts;
+use no_mistakes_postgres_rules::sql_fragment_escape::tags::{self, TagFacts};
+pub(super) use tags::{exported_name, module_matches};
+
+fn facts(ts: &TsFileFacts) -> TagFacts<'_> {
+    TagFacts {
+        imported_bindings: &ts.imported_bindings,
+        value_flow: &ts.value_flow,
+    }
+}
 
 pub(super) fn is_fragment_binding(
     ts: &TsFileFacts,
     tags: &[TrustedSqlTag],
     binding: &ValueBinding,
 ) -> bool {
-    if binding.owner.is_some() || !binding.immutable {
-        return false;
-    }
-    let ValueExpression::Call(start, end) = binding.value else {
-        return false;
-    };
-    ts.value_flow.tagged_templates.contains_key(&(start, end))
-        && ts
-            .value_flow
-            .calls
-            .iter()
-            .find(|call| call.offset == start && call.end == end)
-            .is_some_and(|call| call.arguments.len() == 1 && trusted_tag_call(ts, tags, call))
+    tags::is_fragment_binding(facts(ts), tags, binding)
 }
 
 pub(super) fn has_tagged_query(ts: &TsFileFacts, tags: &[TrustedSqlTag]) -> bool {
-    !ts.value_flow.tagged_templates.is_empty()
-        && ts
-            .value_flow
-            .calls
-            .iter()
-            .any(|call| trusted_tag_call(ts, tags, call))
-}
-
-fn trusted_tag_call(ts: &TsFileFacts, tags: &[TrustedSqlTag], call: &ValueCall) -> bool {
-    let ValueExpression::Named { name, scope, .. } = &call.callee else {
-        return false;
-    };
-    scope.is_none_or(|scope| scope == 0)
-        && ts
-            .value_flow
-            .tagged_templates
-            .contains_key(&(call.offset, call.end))
-        && binding_is_tag(ts, tags, name)
-}
-
-fn tag_matches(ts: &TsFileFacts, local: &str, tag: &TrustedSqlTag) -> bool {
-    if tag.module.is_empty() || tag.name.is_empty() {
-        return false;
-    }
-    bindings(ts).any(|binding| {
-        binding.local == local && !binding.is_type_only && import_is_tag(binding, tag)
-    })
+    tags::has_tagged_query(facts(ts), tags)
 }
 
 pub(super) fn imported_with_kind<'a>(
     ts: &'a TsFileFacts,
     local: &str,
 ) -> Option<(&'a ImportedBinding, ImportKind)> {
-    imported_bindings_with_kind(ts)
-        .find(|(binding, _)| !binding.is_type_only && binding.local == local)
+    tags::imported_with_kind(facts(ts), local)
 }
 
 pub(super) fn imported_bindings_with_kind(
     ts: &TsFileFacts,
 ) -> impl Iterator<Item = (&ImportedBinding, ImportKind)> {
-    ts.imported_bindings
-        .iter()
-        .map(|binding| {
-            let kind = if binding.is_type_only {
-                ImportKind::Type
-            } else {
-                ImportKind::Static
-            };
-            (binding, kind)
-        })
-        .chain(
-            ts.value_flow
-                .commonjs_imported_bindings
-                .iter()
-                .map(|binding| (binding, ImportKind::Require)),
-        )
+    tags::imported_bindings_with_kind(facts(ts))
 }
 
 pub(super) fn binding_is_tag(ts: &TsFileFacts, tags: &[TrustedSqlTag], local: &str) -> bool {
-    tags.iter().any(|tag| tag_matches(ts, local, tag))
-}
-
-pub(super) fn exported_name(binding: &ImportedBinding) -> String {
-    if binding.kind == ImportedBindingKind::Default {
-        "default".to_string()
-    } else {
-        binding.imported.clone()
-    }
-}
-
-fn bindings(ts: &TsFileFacts) -> impl Iterator<Item = &ImportedBinding> {
-    ts.imported_bindings
-        .iter()
-        .chain(ts.value_flow.commonjs_imported_bindings.iter())
-}
-
-fn import_is_tag(binding: &ImportedBinding, tag: &TrustedSqlTag) -> bool {
-    if !module_matches(&binding.specifier, &tag.module) {
-        return false;
-    }
-    if tag.name == "default" {
-        binding.kind == ImportedBindingKind::Default || binding.imported == "default"
-    } else {
-        binding.kind == ImportedBindingKind::Named && binding.imported == tag.name
-    }
-}
-
-pub(super) fn module_matches(specifier: &str, module: &str) -> bool {
-    specifier == module
-        || specifier
-            .strip_prefix(module)
-            .is_some_and(|rest| rest.starts_with('/'))
+    tags::binding_is_tag(facts(ts), tags, local)
 }

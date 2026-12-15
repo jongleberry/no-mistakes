@@ -7,7 +7,6 @@ pub mod facts;
 pub use no_mistakes_ts_facts::jsx;
 pub mod module_facts;
 
-pub(crate) use no_mistakes_ts_analysis::bound_comments;
 pub(crate) mod builtin_receivers;
 
 mod file_id_map;

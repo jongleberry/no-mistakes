@@ -1,6 +1,5 @@
-mod raw_advice;
-mod sites;
 pub(super) use super::evaluate::{finding, unknown, unknown_for_reason};
+use super::evaluate::{raw_advice, sites};
 use super::evaluate::{Columns, UNOBSERVED_EXPRESSION_INDEX};
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
@@ -107,7 +106,7 @@ pub(super) fn scan(
         if opts.advise_unanalyzable && rel.ends_with(".sql") {
             let advice = raw_advice::RawSqlAdvice::new(source.as_deref().unwrap_or_default());
             for (line, reason) in residuals {
-                advice.record(context, opts, &rel, line, reason);
+                context.record_sql_advisory(advice.verdict(opts, &rel, line, reason));
             }
         }
     }

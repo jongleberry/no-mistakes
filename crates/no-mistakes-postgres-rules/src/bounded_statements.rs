@@ -1,7 +1,9 @@
 //! Judge statement cardinality using prepared SQL facts and catalog evidence.
+pub mod append;
 mod arrays;
 pub mod column_bounds;
 pub mod complete_sets;
+pub mod declared;
 pub mod evaluate;
 pub mod messages;
 pub mod options;

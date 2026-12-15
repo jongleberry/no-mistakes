@@ -6,7 +6,7 @@ use crate::config::v2::{
 use std::path::PathBuf;
 
 // Output cases moved to cli_postgres_snapshot_no_offset. Keep invalid options,
-// read errors, compile_options, and the pre-suppression count below.
+// read errors, and the pre-suppression count below.
 
 fn fixture_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/rules/postgres-no-offset")
@@ -76,18 +76,6 @@ fn missing_source_file_errors() {
 }
 
 #[test]
-fn compile_options_honor_overrides() {
-    let compiled = compile_options(&Options {
-        import_specifier: "@other/db".to_string(),
-        executor_names: vec!["run".to_string()],
-        ..Default::default()
-    })
-    .unwrap();
-    assert_eq!(compiled.embedded.import_specifier, "@other/db");
-    assert_eq!(compiled.embedded.executor_names, ["run"]);
-}
-
-#[test]
 fn invalid_utf8_executor_source_still_reports_offset() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-no-offset/invalid-utf8");
@@ -103,18 +91,5 @@ fn invalid_utf8_executor_source_still_reports_offset() {
             .iter()
             .any(|finding| finding.target.as_deref() == Some("offset")),
         "{findings:?}"
-    );
-}
-
-#[test]
-fn compile_options_fill_defaults() {
-    let compiled = compile_options(&Options::default()).unwrap();
-    assert_eq!(
-        compiled.embedded.import_specifier,
-        EmbeddedSqlOptions::default().import_specifier
-    );
-    assert_eq!(
-        compiled.embedded.executor_names,
-        EmbeddedSqlOptions::default().executor_names
     );
 }

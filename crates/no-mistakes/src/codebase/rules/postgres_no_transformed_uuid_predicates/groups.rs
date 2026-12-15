@@ -8,13 +8,7 @@ use std::path::Path;
 type Coordinates = (usize, usize);
 type Physical = (String, usize);
 type Execution = (String, bool, usize);
-pub(super) type Site = (
-    String,
-    Option<usize>,
-    Coordinates,
-    Option<Execution>,
-    Vec<u32>,
-);
+pub(super) use super::evaluate::sites::Site;
 
 #[derive(Default)]
 pub(super) struct Groups {

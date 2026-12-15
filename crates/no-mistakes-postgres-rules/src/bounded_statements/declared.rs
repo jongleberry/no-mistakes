@@ -4,19 +4,19 @@
 //! immediately above it. One statement keeps one declaration. Two checked
 //! statements on that line make the declaration ambiguous.
 
-use crate::codebase::ts_source::bound_comments::{bound_comments, BoundComment, BoundCommentError};
+use no_mistakes_ts_analysis::bound_comments::{bound_comments, BoundComment, BoundCommentError};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) const MISSING_BOUND: &str = "declared bound is missing a numeric rows<=N limit; write `-- no-mistakes-bound postgres-bounded-statements rows<=100: why these rows are finite`";
-pub(super) const MISSING_JUSTIFICATION: &str = "declared bound is missing a non-empty justification after rows<=N; write `-- no-mistakes-bound postgres-bounded-statements rows<=100: why these rows are finite`";
-pub(super) const UNMATCHED: &str = "declared bound does not cover a checked statement; put it on the statement line or the line immediately above the outer SQL keyword";
-pub(super) const DUPLICATE: &str = "a statement has more than one declared bound; keep a single rows<=N declaration with one justification";
-pub(super) const AMBIGUOUS: &str = "declared bound is ambiguous because this line has more than one checked statement; put each statement on its own line with its own rows<=N declaration";
-pub(super) const NON_POSITIVE: &str =
+pub const MISSING_BOUND: &str = "declared bound is missing a numeric rows<=N limit; write `-- no-mistakes-bound postgres-bounded-statements rows<=100: why these rows are finite`";
+pub const MISSING_JUSTIFICATION: &str = "declared bound is missing a non-empty justification after rows<=N; write `-- no-mistakes-bound postgres-bounded-statements rows<=100: why these rows are finite`";
+pub const UNMATCHED: &str = "declared bound does not cover a checked statement; put it on the statement line or the line immediately above the outer SQL keyword";
+pub const DUPLICATE: &str = "a statement has more than one declared bound; keep a single rows<=N declaration with one justification";
+pub const AMBIGUOUS: &str = "declared bound is ambiguous because this line has more than one checked statement; put each statement on its own line with its own rows<=N declaration";
+pub const NON_POSITIVE: &str =
     "declared bound rows<=N must be a positive integer; rows<=0 does not limit the read";
 
 #[derive(Debug)]
-pub(super) enum Gate {
+pub enum Gate {
     Valid {
         line: usize,
         rows: u64,
@@ -31,26 +31,26 @@ pub(super) enum Gate {
     },
 }
 
-pub(super) struct DeclarationPlan {
+pub struct DeclarationPlan {
     gates: BTreeMap<usize, Gate>,
     unmatched: Vec<(usize, &'static str)>,
 }
 
 impl DeclarationPlan {
-    pub(super) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.gates.is_empty() && self.unmatched.is_empty()
     }
 
-    pub(super) fn gate(&self, anchor: usize) -> Option<&Gate> {
+    pub fn gate(&self, anchor: usize) -> Option<&Gate> {
         self.gates.get(&anchor)
     }
 
-    pub(super) fn unmatched(&self) -> &[(usize, &'static str)] {
+    pub fn unmatched(&self) -> &[(usize, &'static str)] {
         &self.unmatched
     }
 }
 
-pub(super) fn plan(source: Option<&str>, anchors: &[usize]) -> DeclarationPlan {
+pub fn plan(source: Option<&str>, anchors: &[usize]) -> DeclarationPlan {
     let Some(source) = source else {
         return DeclarationPlan {
             gates: BTreeMap::new(),
@@ -158,10 +158,10 @@ fn error_message(error: BoundCommentError) -> &'static str {
     }
 }
 
-pub(super) fn stale_message(rows: u64) -> String {
+pub fn stale_message(rows: u64) -> String {
     format!("declared bound rows<={rows} is stale because this statement is already provably bounded; remove the declaration")
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[cfg(test)]
 #[path = "declared_tests.rs"]
 mod tests;

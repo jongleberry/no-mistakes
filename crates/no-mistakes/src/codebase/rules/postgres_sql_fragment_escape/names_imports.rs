@@ -21,7 +21,7 @@ pub(super) fn import_namespace(ctx: &FileCtx<'_>, name: &str) -> Option<PathBuf>
 }
 
 pub(super) fn import_equals(ctx: &FileCtx<'_>, name: &str) -> Option<PathBuf> {
-    if let Some(spec) = super::super::fact_reads::require_specifier(ctx.ts, name) {
+    if let Some(spec) = super::super::fact_reads::require_specifier(&ctx.ts.namespaces, name) {
         return module_file(
             ctx.graph,
             ctx.facts,
@@ -60,6 +60,7 @@ pub(super) fn import_equals(ctx: &FileCtx<'_>, name: &str) -> Option<PathBuf> {
 
 pub(super) fn import_module(ctx: &FileCtx<'_>, start: u32, end: u32) -> Option<PathBuf> {
     let window = ctx.source.get(start as usize..end as usize).unwrap_or("");
-    let (spec, kind) = super::super::fact_reads::depth_zero_module_load(ctx.ts, window, start)?;
+    let (spec, kind) =
+        super::super::fact_reads::depth_zero_module_load(&ctx.ts.namespaces, window, start)?;
     module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, &spec, kind)
 }

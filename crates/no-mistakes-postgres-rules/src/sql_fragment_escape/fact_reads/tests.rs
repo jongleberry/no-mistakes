@@ -1,7 +1,8 @@
 use super::super::load_windows::direct_module_load;
-use super::super::{fact_reads, text};
-use crate::codebase::dependencies::extract::ImportKind;
-use crate::codebase::ts_source::facts::TsFileFacts;
+use super::super::text;
+use super::{depth_zero_module_load, unrecorded_static_specifier};
+use no_mistakes_ts_facts::extract::ImportKind;
+use no_mistakes_ts_facts::extract::NamespaceFacts;
 
 #[test]
 fn text_readers_keep_static_module_and_export_names() {
@@ -93,22 +94,20 @@ fn text_readers_keep_static_module_and_export_names() {
 #[test]
 fn literal_require_needs_a_recorded_specifier() {
     let [literal, _, _] = module_load_windows();
-    let mut facts = TsFileFacts::default();
-    facts.namespaces.literal_import_spans.push((
-        0,
-        "./resolved-columns".to_string(),
-        ImportKind::Require,
-    ));
+    let mut facts = NamespaceFacts::default();
+    facts
+        .literal_import_spans
+        .push((0, "./resolved-columns".to_string(), ImportKind::Require));
     assert_eq!(
-        fact_reads::depth_zero_module_load(&facts, literal, 0),
+        depth_zero_module_load(&facts, literal, 0),
         Some(("./resolved-columns".to_string(), ImportKind::Require))
     );
 
-    assert!(!fact_reads::unrecorded_static_specifier(&facts, literal, 0));
+    assert!(!unrecorded_static_specifier(&facts, literal, 0));
 
-    facts.namespaces.literal_import_spans.clear();
-    assert_eq!(fact_reads::depth_zero_module_load(&facts, literal, 0), None);
-    assert!(fact_reads::unrecorded_static_specifier(&facts, literal, 0));
+    facts.literal_import_spans.clear();
+    assert_eq!(depth_zero_module_load(&facts, literal, 0), None);
+    assert!(unrecorded_static_specifier(&facts, literal, 0));
 }
 
 #[test]
@@ -140,7 +139,7 @@ fn module_gap_windows_ignore_lexical_decoys_and_accept_static_templates() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-sql-fragment-escape/fixtures/fact-readers/loader-windows.mts"
     ));
-    let ts = crate::codebase::ts_source::facts::TsFileFacts::default();
+    let ts = no_mistakes_ts_facts::extract::NamespaceFacts::default();
     let expected = [
         false, false, false, true, true, false, true, false, false, true, true, false, true, true,
     ];
@@ -148,7 +147,7 @@ fn module_gap_windows_ignore_lexical_decoys_and_accept_static_templates() {
     assert_eq!(lines.len(), expected.len());
     for (line, expected) in lines.into_iter().zip(expected) {
         assert_eq!(
-            fact_reads::unrecorded_static_specifier(&ts, line, 0),
+            unrecorded_static_specifier(&ts, line, 0),
             expected,
             "{line}"
         );
@@ -161,10 +160,10 @@ fn module_gap_windows_cover_escaped_and_incomplete_lexical_input() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-sql-fragment-escape/fixtures/fact-readers/loader-edge-windows.json"
     ))).expect("saved lexical cases");
-    let ts = TsFileFacts::default();
+    let ts = NamespaceFacts::default();
     for (source, expected) in cases {
         assert_eq!(
-            fact_reads::unrecorded_static_specifier(&ts, &source, 0),
+            unrecorded_static_specifier(&ts, &source, 0),
             expected,
             "{source}"
         );
@@ -177,15 +176,15 @@ fn recorded_load_lookup_advances_past_quoted_spans() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-sql-fragment-escape/fixtures/fact-readers/recorded-after-string.ts"
     ));
-    let mut ts = TsFileFacts::default();
+    let mut ts = NamespaceFacts::default();
     let offset = u32::try_from(source.find("load(").expect("saved call")).unwrap();
-    ts.namespaces.literal_import_spans = vec![
+    ts.literal_import_spans = vec![
         (1, "./decoy".into(), ImportKind::Require),
         (offset, "./columns".into(), ImportKind::Require),
     ];
     assert_eq!(
-        fact_reads::depth_zero_module_load(&ts, source, 0).map(|(specifier, _)| specifier),
+        depth_zero_module_load(&ts, source, 0).map(|(specifier, _)| specifier),
         Some("./columns".to_string())
     );
-    assert!(!fact_reads::unrecorded_static_specifier(&ts, source, 0));
+    assert!(!unrecorded_static_specifier(&ts, source, 0));
 }

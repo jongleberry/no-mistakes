@@ -1,4 +1,4 @@
-mod append;
+use no_mistakes_postgres_rules::bounded_statements::append;
 mod normalize;
 mod report;
 mod site;
@@ -148,8 +148,9 @@ fn merge(
         let relocation = if imported {
             call_line
         } else {
-            appended_call
-                .or_else(|| append::relocate(spans, std::slice::from_ref(&located), executor))
+            appended_call.or_else(|| {
+                append::relocate(spans, std::slice::from_ref(&located.finding), executor)
+            })
         };
         if imported || relocation.is_some() {
             let file = original.file.clone();

@@ -25,7 +25,7 @@ pub(super) fn namespace_of(ctx: &FileCtx<'_>, name: &str, depth: u8) -> Option<P
         return None;
     }
     if !locally_bound(ctx, name) {
-        if let Some(alias) = super::fact_reads::equals_alias(ctx.ts, name) {
+        if let Some(alias) = super::fact_reads::equals_alias(&ctx.ts.namespaces, name) {
             return namespace_of(ctx, &alias, depth + 1);
         }
         if let Some(alias) = import_alias(ctx.source, name) {
@@ -44,10 +44,11 @@ pub(super) fn namespace_of(ctx: &FileCtx<'_>, name: &str, depth: u8) -> Option<P
 
 pub(super) fn initializer_module(ctx: &FileCtx<'_>, binding: &ValueBinding) -> Option<PathBuf> {
     let (start, _, window) = initializer_window(ctx, binding)?;
-    if !super::fact_reads::window_loads_module(ctx.ts, window, start) {
+    if !super::fact_reads::window_loads_module(&ctx.ts.namespaces, window, start) {
         return None;
     }
-    let (spec, kind) = super::fact_reads::depth_zero_module_load(ctx.ts, window, start)?;
+    let (spec, kind) =
+        super::fact_reads::depth_zero_module_load(&ctx.ts.namespaces, window, start)?;
     module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, &spec, kind)
 }
 

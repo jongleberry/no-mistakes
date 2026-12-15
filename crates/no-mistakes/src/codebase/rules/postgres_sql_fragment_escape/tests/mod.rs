@@ -1,12 +1,9 @@
 mod coverage;
-mod created_require_gap;
 mod export_offset_gaps;
 mod facts;
 mod import_targets;
 mod incomplete;
-mod load_lex_tests;
 mod namespace_uses;
-mod readers;
 mod resolver_coverage;
 mod support;
 mod writes;

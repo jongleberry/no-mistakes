@@ -1,13 +1,12 @@
 use super::{CompiledOptions, RULE_ID};
-use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+use no_mistakes_postgres_engine::{SqlObligationVerdict, SqlVerdictStatus};
 
-pub(super) struct RawSqlAdvice {
+pub struct RawSqlAdvice {
     starts: Vec<usize>,
     length: usize,
 }
 impl RawSqlAdvice {
-    pub(super) fn new(source: &str) -> Self {
+    pub fn new(source: &str) -> Self {
         Self {
             starts: std::iter::once(0)
                 .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
@@ -15,18 +14,17 @@ impl RawSqlAdvice {
             length: source.len(),
         }
     }
-    pub(super) fn record(
+    pub fn verdict(
         &self,
-        facts: &dyn SqlFactContext,
         opts: &CompiledOptions,
         file: &str,
         line: usize,
         reason: &str,
-    ) {
+    ) -> SqlObligationVerdict {
         let index = line.saturating_sub(1).min(self.starts.len() - 1);
         let start = self.starts[index];
         let end = self.starts.get(index + 1).copied().unwrap_or(self.length);
-        facts.record_sql_advisory(SqlObligationVerdict {
+        SqlObligationVerdict {
             profile: opts.embedded.clone(),
             rule: RULE_ID.into(),
             application: None,
@@ -39,6 +37,6 @@ impl RawSqlAdvice {
             known_prefix: None,
             helper_lines: Vec::new(),
             residual_reasons: vec![reason.into()],
-        });
+        }
     }
 }

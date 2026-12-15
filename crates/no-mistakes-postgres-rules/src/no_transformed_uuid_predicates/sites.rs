@@ -1,10 +1,17 @@
-use super::super::groups::Site;
-use crate::codebase::postgres::statements::{SqlFactSite, SqlTransformedColumnUseFact};
-use crate::codebase::postgres::SqlStatementFileFacts;
-use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_postgres_engine::SqlStatementFileFacts;
+use no_mistakes_postgres_sql::statements::{SqlFactSite, SqlTransformedColumnUseFact};
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::path::Path;
 
-pub(super) fn project(
+pub type Site = (
+    String,
+    Option<usize>,
+    (usize, usize),
+    Option<(String, bool, usize)>,
+    Vec<u32>,
+);
+
+pub fn project(
     root: &Path,
     file: &SqlStatementFileFacts,
     index: usize,

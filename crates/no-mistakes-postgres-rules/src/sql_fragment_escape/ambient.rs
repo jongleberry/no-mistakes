@@ -1,4 +1,4 @@
-pub(super) fn declare_module_specifiers(source: &str) -> Vec<String> {
+pub fn declare_module_specifiers(source: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut index = 0;
     while let Some(offset) = source[index..].find("declare") {

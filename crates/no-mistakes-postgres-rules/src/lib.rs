@@ -47,6 +47,7 @@ pub mod required_comments;
 pub mod required_predicates;
 pub mod simple_schema_rule;
 pub mod sql_cross_file;
+pub mod sql_fragment_escape;
 pub mod sql_glob_rules;
 pub mod sql_shape_policy;
 pub mod sql_statement_policy;

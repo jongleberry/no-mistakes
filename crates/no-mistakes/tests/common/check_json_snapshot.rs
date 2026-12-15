@@ -181,7 +181,10 @@ pub(super) fn assert_saved_fixture_checked(
     prepare(&mut value);
     sort_value(&mut value);
     let pretty = format!("{}\n", serde_json::to_string_pretty(&value).unwrap());
+    // The CLI harness runs both job counts. Family snapshots live with their evaluators.
     let snapshot_path = if [
+        "postgres_bounded_",
+        "postgres_sql_fragment_escape_",
         "postgres_lock_written_rows_",
         "postgres_lock_ordering",
         "postgres_lock_reason",
@@ -198,7 +201,10 @@ pub(super) fn assert_saved_fixture_checked(
     ]
     .iter()
     .any(|prefix| name.starts_with(prefix))
-    {
+        || matches!(
+            name,
+            "postgres_no_offset" | "postgres_no_transformed_uuid_predicates"
+        ) {
         concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../no-mistakes-postgres-rules/tests/snapshots"

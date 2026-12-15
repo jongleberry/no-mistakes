@@ -1,4 +1,4 @@
-use super::{cache, CompiledOptions};
+use super::CompiledOptions;
 mod recovered;
 use crate::codebase::postgres::{
     sql_identifier_syntax::{
@@ -7,26 +7,15 @@ use crate::codebase::postgres::{
     },
     SqlVerdictStatus,
 };
-use crate::codebase::rules::postgres_no_transformed_uuid_predicates::evaluate::{Columns, UNOBSERVED_EXPRESSION_INDEX};
+use crate::codebase::rules::postgres_no_transformed_uuid_predicates::evaluate::{
+    Columns, UNOBSERVED_EXPRESSION_INDEX,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{collections::BTreeMap, path::Path};
 
 type Literals = BTreeMap<(Option<ApplicationKey>, (u32, u32)), TransformedLiteral>;
 
-pub(super) struct Outcome {
-    pub status: SqlVerdictStatus,
-    pub uncertain: bool,
-    pub reasons: Vec<String>,
-}
-impl Default for Outcome {
-    fn default() -> Self {
-        Self {
-            status: SqlVerdictStatus::ProvenClear,
-            uncertain: false,
-            reasons: Vec::new(),
-        }
-    }
-}
+pub(super) use super::super::evaluate::low::{mark_reason, Outcome};
 
 pub(super) struct EvaluationContext<'a> {
     pub root: &'a Path,
@@ -60,11 +49,7 @@ pub(super) fn evaluate(
             recovered::recovered(context, proof, &mut outcome, &mut findings, groups)
         }
         _ => {
-            cache::mark_input_unknown(
-                &mut outcome.status,
-                &mut outcome.uncertain,
-                &mut outcome.reasons,
-            );
+            outcome.mark_input_unknown();
             add_unknown(relative, call.line as usize, options, &mut findings);
         }
     }
@@ -132,22 +117,10 @@ fn direct(
             add_unknown(relative, call_line, options, findings);
         }
         _ => {
-            cache::mark_input_unknown(
-                &mut outcome.status,
-                &mut outcome.uncertain,
-                &mut outcome.reasons,
-            );
+            outcome.mark_input_unknown();
             add_unknown(relative, call_line, options, findings);
         }
     }
-}
-
-fn mark_reason(outcome: &mut Outcome, reason: impl Into<String>) {
-    if outcome.status != SqlVerdictStatus::Violation {
-        outcome.status = SqlVerdictStatus::Abstain;
-    }
-    outcome.uncertain = true;
-    outcome.reasons.push(reason.into());
 }
 
 fn add_unknown(

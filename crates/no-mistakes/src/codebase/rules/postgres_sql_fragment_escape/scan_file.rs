@@ -9,10 +9,10 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::dependencies::graph::{DepGraph, TsFactLookup};
 use crate::codebase::postgres::embedded::TrustedSqlTag;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::{line_number, relative_slash_path};
 use crate::fx::fx_map;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
 pub(super) fn one(
@@ -121,7 +121,7 @@ pub(super) fn one(
         if fragments.is_empty() {
             continue;
         }
-        if let Some(offset) = export_site(ts, &export.local) {
+        if let Some(offset) = export_site(&ts.namespaces, &export.local) {
             emit(&mut findings, root, &ctx, offset, &fragments);
         } else {
             gaps.push(gap(

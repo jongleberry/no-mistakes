@@ -1,16 +1,16 @@
 //! Attribute appended SQL findings to their executing calls.
-use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::SqlStatementFileFacts;
-use crate::codebase::rules::LocatedRuleFinding;
+use no_mistakes_postgres_engine::SqlStatementFileFacts;
+use no_mistakes_postgres_sql::statements::SqlFactSite;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 
-pub(super) struct Span {
+pub struct Span {
     call_line: usize,
     opening_shift: i64,
     all_appended: bool,
     relations: Vec<(String, usize, i64, bool)>,
 }
 
-pub(super) fn span(file: &SqlStatementFileFacts, bound_index: usize) -> Option<Span> {
+pub fn span(file: &SqlStatementFileFacts, bound_index: usize) -> Option<Span> {
     let locations = file.variant_locations.as_ref()?;
     let opening = locations.position(SqlFactSite::Origin)?;
     let opening_shift = shift(opening.source_line, opening.sql_line);
@@ -55,7 +55,7 @@ pub(super) fn span(file: &SqlStatementFileFacts, bound_index: usize) -> Option<S
     })
 }
 
-pub(super) fn only_appended(spans: &[Span]) -> Option<usize> {
+pub fn only_appended(spans: &[Span]) -> Option<usize> {
     (!spans.is_empty() && spans.iter().all(|span| span.all_appended))
         .then(|| {
             spans
@@ -65,7 +65,7 @@ pub(super) fn only_appended(spans: &[Span]) -> Option<usize> {
         .flatten()
 }
 
-pub(super) fn fragment_line(spans: &[Span], target: &str) -> Option<usize> {
+pub fn fragment_line(spans: &[Span], target: &str) -> Option<usize> {
     spans
         .iter()
         .flat_map(|span| &span.relations)
@@ -80,15 +80,11 @@ pub(super) fn fragment_line(spans: &[Span], target: &str) -> Option<usize> {
 }
 
 /// The call line when every relation on the group's earliest line sits outside the opening template.
-pub(super) fn relocate(
-    spans: &[Span],
-    findings: &[LocatedRuleFinding],
-    executor: &str,
-) -> Option<usize> {
+pub fn relocate(spans: &[Span], findings: &[RuleFinding], executor: &str) -> Option<usize> {
     let earliest = findings
         .iter()
-        .filter(|located| located.finding.file == executor)
-        .map(|located| located.finding.line)
+        .filter(|located| located.file == executor)
+        .map(|located| located.line)
         .min()?;
     let on_opening = spans.iter().any(|span| {
         span.relations
@@ -121,5 +117,5 @@ fn shift(source_line: usize, sql_line: usize) -> i64 {
     source_line as i64 - sql_line as i64
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 mod tests;

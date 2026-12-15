@@ -130,7 +130,7 @@ fn use_name(ctx: &FileCtx<'_>, name: &str, depth: u8) -> Vec<Fragment> {
                 is_tag,
             );
         }
-        let equals = super::fact_reads::equals_member(ctx.ts, name).or_else(|| {
+        let equals = super::fact_reads::equals_member(&ctx.ts.namespaces, name).or_else(|| {
             import_equals_member(ctx.source, name)
                 .map(|(object, member)| (object.to_string(), member.to_string()))
         });

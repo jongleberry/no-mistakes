@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 mod bodies;
 mod column_bound_advice;
-mod declared;
+use no_mistakes_postgres_rules::bounded_statements::declared;
 mod redundant_allow;
 mod scan;
 

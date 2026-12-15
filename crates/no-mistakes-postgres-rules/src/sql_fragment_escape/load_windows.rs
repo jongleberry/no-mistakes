@@ -1,9 +1,9 @@
 use super::fact_reads::specifier_at_offset;
 use super::load_lex::LexState;
-use crate::codebase::ts_source::facts::TsFileFacts;
-use crate::fx::{fx_map, FxHashMap};
+use no_mistakes_ts_facts::extract::NamespaceFacts;
+use no_mistakes_ts_facts::fx::{fx_map, FxHashMap};
 
-pub(super) fn matching_parens(source: &str) -> FxHashMap<usize, usize> {
+pub fn matching_parens(source: &str) -> FxHashMap<usize, usize> {
     let mut pairs = fx_map();
     let mut stack = Vec::new();
     let mut lex = LexState::new();
@@ -25,21 +25,21 @@ pub(super) fn matching_parens(source: &str) -> FxHashMap<usize, usize> {
     pairs
 }
 
-pub(super) fn depth_zero_callee<'a>(
-    ts: &TsFileFacts,
+pub fn depth_zero_callee<'a>(
+    ts: &NamespaceFacts,
     window: &'a str,
     window_start: u32,
 ) -> Option<(usize, &'a str)> {
     depth_zero_callee_with_jumps(ts, window, window_start, None)
 }
 
-pub(super) fn depth_zero_callee_with_jumps<'a>(
-    ts: &TsFileFacts,
+pub fn depth_zero_callee_with_jumps<'a>(
+    ts: &NamespaceFacts,
     window: &'a str,
     window_start: u32,
     jumps: Option<&FxHashMap<usize, usize>>,
 ) -> Option<(usize, &'a str)> {
-    let spans = &ts.namespaces.literal_import_spans;
+    let spans = &ts.literal_import_spans;
     let first = spans.partition_point(|(offset, ..)| *offset < window_start);
     let mut recorded = spans[first..].iter().peekable();
     let mut depth = 0i32;
@@ -99,7 +99,7 @@ pub(super) fn depth_zero_callee_with_jumps<'a>(
     None
 }
 
-pub(super) fn window_loads_module(ts: &TsFileFacts, window: &str, start: u32) -> bool {
+pub fn window_loads_module(ts: &NamespaceFacts, window: &str, start: u32) -> bool {
     let rhs = window.split_once('=').map(|(_, rhs)| rhs).unwrap_or(window);
     let call = rhs.trim_start();
     let call = call
@@ -112,7 +112,7 @@ pub(super) fn window_loads_module(ts: &TsFileFacts, window: &str, start: u32) ->
     direct_module_load(call.trim_end().trim_end_matches(';'), recorded)
 }
 
-pub(super) fn direct_module_load(text: &str, recorded: bool) -> bool {
+pub fn direct_module_load(text: &str, recorded: bool) -> bool {
     let rest = if recorded {
         text.find('(').map(|index| &text[index..])
     } else {
@@ -151,3 +151,6 @@ fn callee_at_start(text: &str, callee: &str) -> bool {
     text.strip_prefix(callee)
         .is_some_and(|rest| rest.trim_start().starts_with('('))
 }
+
+#[cfg(test)]
+mod tests;

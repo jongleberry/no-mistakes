@@ -1,20 +1,17 @@
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use crate::codebase::postgres::{
-    sql_identifier_syntax::SqlCall, SqlObligationVerdict, SqlVerdictStatus,
-};
+use crate::codebase::postgres::sql_identifier_syntax::SqlCall;
 use crate::codebase::rules::PostgresFindings;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 mod cache;
 mod inputs;
 mod ownership;
 
-const REWRITE: &str = "pass valid SQL as a literal string or interpolation-free template directly to the imported executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL";
+use no_mistakes_postgres_rules::no_offset::low::{unknown, Outcome};
 
 pub(super) fn scan(
     root: &Path,
@@ -64,11 +61,7 @@ pub(super) fn scan(
             if let Some(observer) = &observer {
                 observer.increment("postgres.no_offset.low.calls", 1);
             }
-            let inputs::Outcome {
-                unknown: is_unknown,
-                invalid,
-                violation: has_violation,
-            } = inputs::Inputs {
+            let outcome = inputs::Inputs {
                 root,
                 path,
                 rel: &rel,
@@ -77,41 +70,16 @@ pub(super) fn scan(
                 owners: &owners,
             }
             .evaluate(call, &key, &mut ordinal, &mut findings);
-            if is_unknown || invalid {
+            if outcome.unknown || outcome.invalid {
                 facts.record_low_sql_gap(path, call, &opts.embedded);
             }
-            if is_unknown && opts.fail_unanalyzable {
-                findings.push(unknown(&rel, call));
+            if outcome.unknown && opts.fail_unanalyzable {
+                findings.push(unknown(&rel, call.line));
             }
-            if !context.wants_sql_verdicts() && !(is_unknown && opts.advise_unanalyzable) {
+            if !context.wants_sql_verdicts() && !(outcome.unknown && opts.advise_unanalyzable) {
                 continue;
             }
-            let verdict = SqlObligationVerdict {
-                profile: opts.embedded.clone(),
-                rule: RULE_ID.into(),
-                application: None,
-                subcheck: "offset".into(),
-                file: rel.clone(),
-                span: call.span,
-                status: if has_violation {
-                    SqlVerdictStatus::Violation
-                } else if is_unknown {
-                    SqlVerdictStatus::Abstain
-                } else {
-                    SqlVerdictStatus::ProvenClear
-                },
-                advisory: is_unknown && opts.advise_unanalyzable,
-                evidence: None,
-                known_prefix: None,
-                helper_lines: Vec::new(),
-                residual_reasons: if invalid {
-                    vec!["invalid-sql".into()]
-                } else if is_unknown {
-                    vec![format!("SQL is unanalyzable at effort low; {REWRITE}")]
-                } else {
-                    Vec::new()
-                },
-            };
+            let verdict = outcome.verdict(opts, &rel, call.span);
             if context.wants_sql_verdicts() {
                 context.record_sql_verdict(verdict);
             } else {
@@ -121,18 +89,4 @@ pub(super) fn scan(
     }
     findings.sort();
     Ok(findings)
-}
-
-fn unknown(file: &str, call: &SqlCall) -> RuleFinding {
-    RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.into(),
-        file: file.into(),
-        line: call.line as usize,
-        message: format!(
-            "{file}:{}: SQL is unanalyzable at effort low, so an OFFSET cannot be ruled out; {REWRITE}",
-            call.line
-        ),
-        import: None,
-        target: Some("unanalyzable".into()), uncovered_lines: Vec::new()
-    }
 }

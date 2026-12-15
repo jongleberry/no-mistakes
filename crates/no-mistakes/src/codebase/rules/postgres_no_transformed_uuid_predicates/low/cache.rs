@@ -49,33 +49,6 @@ pub(super) fn recovered_finding(
     super::super::scan::finding(&origin_rel, table, &relocated)
 }
 
-pub(super) fn mark_uncertain(
-    status: &mut crate::codebase::postgres::SqlVerdictStatus,
-    reasons: &mut Vec<String>,
-    invalid: bool,
-) {
-    if *status != crate::codebase::postgres::SqlVerdictStatus::Violation {
-        *status = crate::codebase::postgres::SqlVerdictStatus::Abstain;
-    }
-    reasons.push(if invalid {
-        "invalid-sql".into()
-    } else {
-        "SQL helper recovery has residual uncertainty".into()
-    });
-}
-
-pub(super) fn mark_input_unknown(
-    status: &mut crate::codebase::postgres::SqlVerdictStatus,
-    uncertain: &mut bool,
-    reasons: &mut Vec<String>,
-) {
-    if *status != crate::codebase::postgres::SqlVerdictStatus::Violation {
-        *status = crate::codebase::postgres::SqlVerdictStatus::Abstain;
-    }
-    *uncertain = true;
-    reasons.push("SQL is unanalyzable at effort low; pass a literal string or template directly to the imported executor, or through one local const; use effort max for inferred SQL".into());
-}
-
 pub(super) fn recovered_site(
     root: &Path,
     caller: &Path,

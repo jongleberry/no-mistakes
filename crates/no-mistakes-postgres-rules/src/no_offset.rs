@@ -77,3 +77,7 @@ pub fn finding(file: &str, offset: &SqlOffsetFact, ordinal: usize) -> RuleFindin
 
 #[cfg(test)]
 mod tests;
+
+mod options;
+pub use options::{compile_options, CompiledOptions, Options};
+pub mod low;

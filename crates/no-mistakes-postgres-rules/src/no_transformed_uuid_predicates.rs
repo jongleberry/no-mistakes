@@ -88,3 +88,9 @@ pub fn unknown(file: &str, line: usize) -> RuleFinding {
         import: None, target: Some("unanalyzable".into()), uncovered_lines: Vec::new()
     }
 }
+
+pub mod low;
+mod options;
+pub use options::{compile_options, CompiledOptions, Options};
+pub mod raw_advice;
+pub mod sites;

@@ -18,7 +18,7 @@ pub(super) fn then_module(
 
 fn specifier_module(ctx: &FileCtx<'_>, start: u32, end: u32) -> Option<PathBuf> {
     let text = source_slice(ctx.source, start, end)?;
-    let (spec, kind) = super::fact_reads::specifier_operation_at_offset(ctx.ts, start)
+    let (spec, kind) = super::fact_reads::specifier_operation_at_offset(&ctx.ts.namespaces, start)
         .or_else(|| import_call_operation(text))?;
     module_file(ctx.graph, ctx.facts, ctx.catalog, ctx.file, spec, kind)
 }

@@ -1792,6 +1792,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.temp_dest SET computed = 1;",
           "target": "computed"
+        },
+        {
+          "file": "rename-guard.sql",
+          "import": "renamed_drop.g",
+          "line": 113,
+          "message": "rename-guard.sql:113: do not write generated column `renamed_drop.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE pg_temp.renamed_drop SET g = 1;",
+          "target": "g"
         }
       ],
       "warnings": []

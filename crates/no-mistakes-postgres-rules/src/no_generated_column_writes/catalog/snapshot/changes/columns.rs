@@ -68,7 +68,7 @@ impl<'a> MigrationChanges<'a> {
             if implicit_temp || key.as_deref().is_some_and(|k| k.starts_with("pg_temp.")) {
                 if let SqlSchemaTableMutation::RenameTable { new } = mutation {
                     let earlier = table.schema.is_none()
-                        && visible.contains(&name)
+                        && (visible.contains(&name) || self.placements.contains_key(&name))
                         && super::super::super::live::rename::earlier_permanent(scope, |schema| {
                             self.placements
                                 .get(&name)

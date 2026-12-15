@@ -148,7 +148,7 @@ impl<'a> MigrationChanges<'a> {
                     visible.insert(key.to_string());
                 } else if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
                     changes.cleared.insert(key.to_string(), ordinal);
-                    changes.retire_drop(scope, &key, event, &visible, namespace);
+                    changes.retire_drop(scope, &key, event, &mut visible, namespace);
                     visible.remove(key.as_ref());
                 }
                 changes

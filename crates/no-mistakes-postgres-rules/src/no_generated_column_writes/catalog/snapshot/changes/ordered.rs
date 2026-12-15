@@ -39,17 +39,23 @@ impl MigrationChanges<'_> {
         scope: Option<&SqlCreationNamespace>,
         key: &str,
         event: &SqlTableSchemaEvent,
-        visible: &BTreeSet<String>,
+        visible: &mut BTreeSet<String>,
         namespace: Option<&str>,
     ) {
         // Ambient DROP can remove a public namesake while a bare ordered
         // creation outside that path survives. Retire only the reached slot.
-        if matches!(scope, None | Some(SqlCreationNamespace::Ambient)) {
-            if let Some(path) = self.placements.get_mut(key) {
+        let bare = relation_suffix_key(key);
+        if let Some(path) = self.placements.get_mut(bare) {
+            if key != bare {
+                path.retain(|schema| key != format!("{schema}.{bare}"));
+            } else {
                 path.remove(namespace.unwrap_or("public"));
             }
-        } else {
-            self.placements.remove(key);
+            // Keep an empty set as evidence that no bare placement can
+            // shadow a later temporary rename.
+            if path.is_empty() {
+                visible.remove(bare);
+            }
         }
         self.possible_drops.remove(key);
         if self.refills.remove(key).is_none() {

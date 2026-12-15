@@ -67,3 +67,22 @@ fn analyze_project_finite_set_effort_matches_check() {
         assert_eq!(project["reports"][0]["result"], check);
     }
 }
+
+#[test]
+fn batched_finite_set_keeps_literal_targets_outside_discovery() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/finite-set-consistency/registry"),
+    );
+    let request = json!({
+        "root": root,
+        "config": root.join("supplemental.yml"),
+        "reports": [{"type": "check"}]
+    });
+    let project = crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+        request.to_string(),
+    ))
+    .unwrap();
+    let project: serde_json::Value = serde_json::from_str(&project).unwrap();
+    assert_eq!(project["reports"][0]["result"]["rules"], json!([]));
+}

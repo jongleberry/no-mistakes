@@ -16,6 +16,9 @@ fn supplemental_call_site_plan(
         graph_files,
     );
     let mut plan = no_mistakes::codebase::check_facts::CheckFactPlan::default();
+    if let Some(check) = check {
+        plan.inherit_literal_targets(&check.plan);
+    }
     plan.require_call_site_paths(&files);
     ScopeFactPlan {
         files,

@@ -50,7 +50,10 @@ fn application_files(
 ) -> Result<Vec<PathBuf>> {
     let matcher = options.validate()?;
     let filter = RulePathFilter::new(root, config, rule)?;
-    let roots = super::target_roots(root, config, rule);
+    let roots = super::target_roots(root, config, rule)
+        .iter()
+        .map(|path| crate::codebase::ts_resolver::normalize_path(path))
+        .collect::<Vec<_>>();
     let skip = super::skip_dir_set(config);
     Ok(files
         .iter()

@@ -5,13 +5,18 @@ const test = globalThis.test || require("node:test").test;
 const repository = join(__dirname, "../../../..");
 
 for (const [fixture, snapshot, cases] of [
-  ["forbidden-lint-suppressions/included", "included_comments", { explicit: ".no-mistakes" }],
+  [
+    "forbidden-lint-suppressions/included",
+    "included_comments",
+    { explicit: ".no-mistakes", project: "project" },
+  ],
   [
     "finite-set-consistency/registry",
     "registry_literals",
     {
       missing_and_stale: ".no-mistakes",
       complete: "pass",
+      supplemental: "supplemental",
       unsupported: "computed",
       unsupported_types: "unsupported",
       missing_target: "missing",

@@ -54,8 +54,7 @@ pub(super) fn collect_with_scope(
         test_body_paths: Arc::clone(&plan.test_body_paths),
         ..Default::default()
     };
-    supplemental_plan.graph_context.literal_targets =
-        Arc::clone(&plan.graph_context.literal_targets);
+    supplemental_plan.inherit_literal_targets(&plan);
     supplemental_plan.require_call_site_paths(supplemental_call_sites);
     plan.playwright_test_flow &= playwright
         .as_ref()

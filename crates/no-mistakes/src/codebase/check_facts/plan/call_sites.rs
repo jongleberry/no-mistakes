@@ -5,6 +5,13 @@ use std::{
 };
 
 impl CheckFactPlan {
+    /// Supplemental files share the configured declaration targets even when
+    /// they fall outside the primary file or graph inventory.
+    #[doc(hidden)]
+    pub fn inherit_literal_targets(&mut self, primary: &Self) {
+        self.graph_context.literal_targets = Arc::clone(&primary.graph_context.literal_targets);
+    }
+
     /// Add exact call-source demand without widening generic graph consumers.
     #[doc(hidden)]
     pub fn require_call_site_paths(&mut self, paths: &[PathBuf]) {

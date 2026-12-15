@@ -1,0 +1,10 @@
+version: 2
+projects:
+  library:
+    root: tools/../lib
+rules:
+  - rule: forbidden-lint-suppressions
+    projects: [library]
+    options:
+      files: ['**/*.test.mts']
+      ruleIds: [max-lines]

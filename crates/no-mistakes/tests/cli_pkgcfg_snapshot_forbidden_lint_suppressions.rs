@@ -30,7 +30,10 @@ fn included_comments_json_matches_snapshot() {
     let root = rules_path("forbidden-lint-suppressions", "included", ".");
     assert_saved_fixture(
         "included_comments",
-        &[("explicit", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("explicit", root.clone(), root.join(".no-mistakes.yml")),
+            ("project", root.clone(), root.join("project.yml")),
+        ],
     );
 }
 
@@ -46,6 +49,7 @@ fn registry_literals_json_matches_snapshot() {
                 root.join(".no-mistakes.yml"),
             ),
             ("complete", root.clone(), root.join("pass.yml")),
+            ("supplemental", root.clone(), root.join("supplemental.yml")),
             ("unsupported", root.clone(), root.join("computed.yml")),
             (
                 "unsupported_types",

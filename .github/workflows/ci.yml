@@ -3117,10 +3117,10 @@ jobs:
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: &merge-queue-cache
-          key: merge-queue-workspace-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          key: merge-queue-workspace-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
           restore-keys: |-
-            merge-queue-workspace-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
-            merge-queue-workspace-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
+            merge-queue-workspace-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
+            merge-queue-workspace-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
           path: |
             target/merge-queue/target/debug
             target/merge-queue/target/.rustc_info.json
@@ -3304,7 +3304,7 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "Rust merge-queue lib tests failure" target/merge-queue/target
 
   rust-tests-merge-group-integration:
-    name: Rust tests (integration, merge queue, ${{ matrix.shard }}/4)
+    name: Rust tests (integration, merge queue, ${{ matrix.shard }}/5)
     needs: [changes, rust-tests-merge-group-build-integration]
     if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
@@ -3312,7 +3312,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -3343,7 +3343,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
           MERGE_QUEUE_GROUP: integration
-        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 4
+        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 5
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2

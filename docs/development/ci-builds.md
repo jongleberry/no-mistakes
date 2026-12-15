@@ -1562,12 +1562,13 @@ scope, as does any change to `Cargo.lock`, the workspace `Cargo.toml`,
 and actions, except the two paths the selector maps to `no-mistakes`), and any
 path no crate owns. Each target group (`lib` and `integration`) compiles once in
 `rust-tests-merge-group-build` or `rust-tests-merge-group-build-integration` with
-the verified `merge-queue-workspace-v1` cache (64 codegen units for
+the verified `merge-queue-workspace-v2` cache (`opt-level=2` for external
+dependencies and 64 codegen units for
 `no-mistakes`) and uploads a `cargo-nextest` archive (`rust-tests.tar.zst`) with
 SHA-256 verification. On pushes to `main`, `rust-tests-merge-group-build` warms
 both groups sequentially (`--no-run`), trims test executables, and saves
-`merge-queue-workspace-v1` without uploading an archive. The shard runners
-(`3` `lib` shards in `rust-tests-merge-group` and `4` `integration` shards in
+`merge-queue-workspace-v2` without uploading an archive. The shard runners
+(`3` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
 `rust-tests-merge-group-integration`) download only their own group's archive
 and run weighted `cargo nextest` partitions (`ci` profile) using
 [`rust-coverage-timings.json`](../../.github/scripts/fixtures/rust-coverage-timings.json)
@@ -1592,7 +1593,7 @@ workspace.
 The backstop for a selector miss is the
 [`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It builds
 and archives both groups once (`rust-tests-build` and
-`rust-tests-build-integration`) and runs the same three `lib` and four
+`rust-tests-build-integration`) and runs the same three `lib` and five
 `integration` weighted partitions over `--workspace` on matching pushes to main (and
 on manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
 shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
@@ -1622,10 +1623,10 @@ locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
 
 The merge-queue Rust pipeline builds one verified nextest archive per target group
-and splits execution across weighted shards (`3` for `lib` and `4` for
+and splits execution across weighted shards (`3` for `lib` and `5` for
 `integration`). Previously each of the 7 shard runners compiled independently from
-shared caches; building once per group eliminates 5 redundant Rust compilations
-while splitting the longer integration suite across 4 balanced shards instead of 3.
+shared caches; building once per group eliminates 6 redundant Rust compilations
+while splitting the longer integration suite across 5 balanced shards.
 `Tests with coverage` waits for both producers and both shard matrices.
 
 Two GitHub Actions runs replayed the merge-group job conditions on the

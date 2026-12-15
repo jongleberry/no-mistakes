@@ -89,6 +89,8 @@ test("archive writes verified bundle metadata and supports warm-only and empty s
     assert.ok(calls[0].includes("--lib"));
     assert.ok(calls[0].includes("--no-run"));
     assert.ok(calls[0].includes("profile.test.package.no-mistakes.codegen-units=64"));
+    assert.ok(calls[0].includes('profile.dev.package."*".opt-level=2'));
+    assert.ok(calls[0].includes('profile.test.package."*".opt-level=2'));
     assert.ok(calls[1].includes("--bins"));
     assert.ok(calls[1].includes("--no-run"));
     const warmBuild = JSON.parse(readFileSync(path.join(warmDir, "build.json"), "utf8"));

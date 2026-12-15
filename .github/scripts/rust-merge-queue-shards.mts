@@ -105,6 +105,10 @@ function codegenOverrides() {
     "profile.dev.package.no-mistakes.codegen-units=64",
     "--config",
     "profile.test.package.no-mistakes.codegen-units=64",
+    "--config",
+    'profile.dev.package."*".opt-level=2',
+    "--config",
+    'profile.test.package."*".opt-level=2',
   ];
 }
 

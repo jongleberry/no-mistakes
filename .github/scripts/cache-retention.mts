@@ -36,8 +36,11 @@ function consumerCheckWorkspace(key) {
 function coverageWorkspaceV3(key) {
   return /^coverage-workspace-v3-Linux-X64-/.test(key);
 }
+function mergeQueueWorkspaceV2(key) {
+  return key.startsWith("merge-queue-workspace-v2-");
+}
 function mergeQueueWorkspace(key) {
-  return key.startsWith("merge-queue-workspace-v1-");
+  return mergeQueueWorkspaceV2(key) || key.startsWith("merge-queue-workspace-v1-");
 }
 function coverageLibraryExecutable(key) {
   return /^coverage-lib-executable-v[12]-coverage-workspace-v3-Linux-X64-/.test(key);
@@ -100,7 +103,11 @@ function family(key, common = new Set()) {
     return { name: "coverage-lib-executable-Linux-X64", preferred: 1 };
   if (coverageWorkspaceV3(key) || key.startsWith("coverage-workspace-v2-Linux-X64-"))
     return { name: "coverage-workspace-Linux-X64", preferred: coverageWorkspaceV3(key) ? 2 : 1 };
-  if (mergeQueueWorkspace(key)) return { name: "merge-queue-workspace-Linux-X64", preferred: 1 };
+  if (mergeQueueWorkspace(key))
+    return {
+      name: "merge-queue-workspace-Linux-X64",
+      preferred: mergeQueueWorkspaceV2(key) ? 2 : 1,
+    };
   if (consumerCheckWorkspace(key)) return { name: "consumer-check-workspace-v1", preferred: 1 };
   let match = workspace(key, 2);
   if (match) return { name: match[1], preferred: 1 };

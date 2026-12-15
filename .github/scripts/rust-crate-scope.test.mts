@@ -901,7 +901,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
     );
     assert.match(
       intRun.run,
-      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 4/,
+      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 5/,
     );
     const shardsScript = readFileSync(
       path.join(import.meta.dirname, "rust-merge-queue-shards.mts"),
@@ -925,7 +925,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
         "rust-tests-build-integration",
         "rust-tests-integration",
         "rust-tests-merge-group-integration",
-        4,
+        5,
       ],
     ]) {
       const build = backstop.jobs[buildId];

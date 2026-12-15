@@ -24,7 +24,8 @@ When MSBuild reports the active compilation symbols, the planner can rule
 out inactive C# test aliases. A missing symbol may be added at build time.
 An uncertain alias or source inclusion keeps
 possible tests eligible. Malformed project XML produces a warning while
-complete earlier item groups can still identify linked tests.
+complete earlier item groups can still identify linked tests. A removal
+cannot rule out a test when the unreadable suffix may restore it.
 
 A Swift package consumer depends on every source in its declared dependency,
 even when several targets share a directory.

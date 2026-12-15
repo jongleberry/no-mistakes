@@ -51,6 +51,9 @@ pub(super) fn apply(
             project
         }
     };
+    // A malformed suffix may re-include any removed file. Recovered
+    // additions are possible members, never proof that an alias is active.
+    let incomplete = items.metadata.error.is_some();
     // Only implicit SDK imports wrap the project body.
     let root = project.root_element();
     let implicit = attribute(root, "Sdk").is_some()
@@ -59,12 +62,12 @@ pub(super) fn apply(
                 && attribute(node, "Sdk").is_some()
         });
     if implicit {
-        items.sdk_props(false);
+        items.sdk_props(incomplete);
     }
-    items.document(&project, directory, false);
+    items.document(&project, directory, incomplete);
     items.files.append(&mut items.defaults);
     if implicit {
-        items.inherited("Directory.Build.targets", items.targets, false);
+        items.inherited("Directory.Build.targets", items.targets, incomplete);
     }
 }
 

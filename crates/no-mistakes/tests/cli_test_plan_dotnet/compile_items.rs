@@ -101,6 +101,8 @@ fn static_incomplete_and_speculative_projects_keep_possible_tests() {
             "Linked.cs",
             "--changed-file",
             "Retained.cs",
+            "--changed-file",
+            "duplicate/Smoke.cs",
             "--global-config-fallback",
             "false",
             "--format",
@@ -119,6 +121,7 @@ fn static_incomplete_and_speculative_projects_keep_possible_tests() {
         "maybe/Possible.cs",
         "Linked.cs",
         "Retained.cs",
+        "duplicate/Smoke.cs",
     ] {
         assert!(
             report["selected_tests"]

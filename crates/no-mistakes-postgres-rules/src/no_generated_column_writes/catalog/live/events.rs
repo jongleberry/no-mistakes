@@ -1,4 +1,3 @@
-use super::drops::drop_columns;
 use super::ops::{add, create};
 use super::replay;
 use super::tables::table_events_for_limit;
@@ -176,19 +175,7 @@ fn apply_event<'a>(
             cascade,
             ..
         } => {
-            if let Some(key) = tables.column_target(scope, relation_key, None, false, false) {
-                tables.note_guarded_drop(&key, *if_exists, false);
-                drop_columns(tables, &key, columns, *cascade, *if_exists);
-                if relation_suffix_key(relation_key) != relation_key {
-                    for col in columns {
-                        tables.retire_unresolved_add(relation_key, Some(col));
-                    }
-                }
-            } else {
-                for col in columns {
-                    tables.retire_unresolved_add(relation_key, Some(col));
-                }
-            }
+            super::drops::apply_columns(tables, scope, relation_key, columns, *cascade, *if_exists);
         }
         SqlTableSchemaEvent::Drop {
             if_exists,

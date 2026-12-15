@@ -163,25 +163,6 @@ impl LiveTables<'_> {
             });
         }
     }
-    pub(super) fn note_guarded_drop(&mut self, key: &str, guarded: bool, whole_table: bool) {
-        if !guarded || self.relations.contains_key(key) {
-            return;
-        }
-        let bare = relation_suffix_key(key);
-        if let Some(table) = self.relations.get_mut(bare) {
-            if table
-                .identity
-                .ordered_path()
-                .is_some_and(|path| path.iter().any(|schema| key == format!("{schema}.{bare}")))
-            {
-                table.possibly_dropped |= whole_table;
-                table.ordered &= whole_table;
-                table.complete = false;
-                table.guarded_drop = true;
-            }
-        }
-    }
-
     pub(super) fn retire_unresolved_add(&mut self, resolved_key: &str, column: Option<&str>) {
         let bare = relation_suffix_key(resolved_key);
         if bare == resolved_key || resolved_key.starts_with("pg_temp.") {

@@ -87,6 +87,25 @@ pub(super) fn drop_columns(
 }
 
 impl LiveTables<'_> {
+    pub(super) fn note_guarded_drop(&mut self, key: &str, guarded: bool, whole_table: bool) {
+        if !guarded || self.relations.contains_key(key) {
+            return;
+        }
+        let bare = relation_suffix_key(key);
+        if let Some(table) = self.relations.get_mut(bare) {
+            if table
+                .identity
+                .ordered_path()
+                .is_some_and(|path| path.iter().any(|schema| key == format!("{schema}.{bare}")))
+            {
+                table.possibly_dropped |= whole_table;
+                table.ordered &= whole_table;
+                table.complete = false;
+                table.guarded_drop = true;
+            }
+        }
+    }
+
     pub(super) fn unresolved_drop(&mut self, key: &str, scope: Option<&SqlCreationNamespace>) {
         if relation_suffix_key(key) != key {
             self.retire_unresolved_add(key, None);
@@ -102,6 +121,29 @@ impl LiveTables<'_> {
                 // Keep its definition until a guarded CREATE can replace it.
                 table.possibly_dropped = true;
             }
+        }
+    }
+}
+
+pub(super) fn apply_columns(
+    tables: &mut LiveTables<'_>,
+    scope: Option<&SqlCreationNamespace>,
+    relation_key: &str,
+    columns: &[String],
+    cascade: bool,
+    if_exists: bool,
+) {
+    if let Some(key) = tables.column_target(scope, relation_key, None, false, false) {
+        tables.note_guarded_drop(&key, if_exists, false);
+        drop_columns(tables, &key, columns, cascade, if_exists);
+        if relation_suffix_key(relation_key) != relation_key {
+            for col in columns {
+                tables.retire_unresolved_add(relation_key, Some(col));
+            }
+        }
+    } else {
+        for col in columns {
+            tables.retire_unresolved_add(relation_key, Some(col));
         }
     }
 }

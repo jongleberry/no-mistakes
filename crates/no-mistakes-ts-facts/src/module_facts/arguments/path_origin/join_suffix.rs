@@ -65,6 +65,7 @@ impl PathOrigin {
         }
         let opaque_prefix = joined.dynamic
             || joined.opaque_url_components
+            || joined.url_query_or_fragment
             || (joined.anchor != PathAnchor::Module && joined.inexact_components);
         if opaque_glob_syntax && opaque_prefix {
             // A glob can walk the unknown prefix before it reaches the known suffix.

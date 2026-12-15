@@ -80,6 +80,9 @@ impl<'a> Projector<'a, '_> {
                 };
                 if self.exact_url_conversion(call, name, inner) {
                     origin.resolve_relative_base();
+                    if name == "fileURLToPath" {
+                        origin.clear_url_query_or_fragment();
+                    }
                 } else {
                     origin.mark_inexact();
                 }

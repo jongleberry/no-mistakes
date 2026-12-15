@@ -78,14 +78,12 @@ fn literal_glob_role(pattern: &str) -> GlobArrayPattern {
 fn array_pattern_atom(mut pattern: PathOrigin) -> PathOrigin {
     // An inexact expression or a runtime suffix needs its own glob syntax proof.
     if pattern.inexact_components || !pattern.root_tails.is_empty() {
-        let module_parents =
-            (pattern.anchor == PathAnchor::Module && !pattern.opaque_url_components).then(|| {
-                pattern
-                    .segments
-                    .iter()
-                    .take_while(|part| *part == "..")
-                    .count()
-            });
+        let module_anchor = pattern.anchor == PathAnchor::Module
+            && !pattern.opaque_url_components
+            && !pattern.url_query_or_fragment;
+        let parents = pattern.segments.iter().position(|part| part != "..");
+        let parents = parents.unwrap_or(pattern.segments.len());
+        let module_parents = module_anchor.then_some(parents);
         return PathOrigin {
             module_glob_parents: module_parents,
             ..PathOrigin::unknown()
@@ -150,7 +148,7 @@ impl PathOrigin {
                 atom.has_path_separator = !atom.dynamic
                     && !atom.inexact_components
                     && !atom.ambiguous_segments
-                    && atom.segments.len() > 1;
+                    && (atom.segments.len() > 1 || atom.trailing_path_separator);
             }
             if atom.anchor == PathAnchor::Relative
                 && !atom.dynamic

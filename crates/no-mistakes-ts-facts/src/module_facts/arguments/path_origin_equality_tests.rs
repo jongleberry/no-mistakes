@@ -60,12 +60,18 @@ fn proof_fields_remain_distinct() {
     let mut opaque = unknown.clone();
     opaque.opaque_url_components = true;
     assert_ne!(unknown, opaque);
+    let mut query = unknown.clone();
+    query.url_query_or_fragment = true;
+    assert_ne!(unknown, query);
     let mut basename = unknown.clone();
     basename.glob_match_base = true;
     assert_ne!(unknown, basename);
     let mut separator = unknown.clone();
     separator.has_path_separator = true;
     assert_ne!(unknown, separator);
+    let mut trailing = unknown.clone();
+    trailing.trailing_path_separator = true;
+    assert_ne!(unknown, trailing);
 }
 
 #[test]

@@ -31,9 +31,15 @@ impl<'a> Projector<'a, '_> {
             return PathOrigin::unknown();
         }
         let mut path = self.origin(base, depth + 1);
-        if simple_url_path(text) {
-            path = path.append(PathOrigin::literal(text));
+        let suffix_start = text
+            .bytes()
+            .position(|byte| matches!(byte, b'?' | b'#'))
+            .unwrap_or(text.len());
+        let pathname = &text[..suffix_start];
+        if simple_url_path(pathname) && !(pathname.is_empty() && suffix_start < text.len()) {
+            path = path.append(PathOrigin::literal(pathname));
             path.normalized_parent_steps();
+            path.url_query_or_fragment = suffix_start < text.len();
         } else if text.starts_with("./") || text.starts_with("../") {
             // The relative prefix establishes the anchor, while URL decoding can change the path.
             path.opaque_url_components = true;

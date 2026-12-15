@@ -28,6 +28,7 @@ globSync(join("tests", "fixtures"), { matchBase: true });
 globSync(join("./fixtures"), { matchBase: true });
 globSync(join("foo", "../fixtures"), { matchBase: true });
 globSync(normalize("./fixtures"), { matchBase: true });
+globSync(normalize("fixtures/"), { matchBase: true });
 requiredGlobSync("fixtures", { cwd: realpathSync("."), matchBase: true });
 requiredGlob.globSync("fixtures", { cwd: realpathSync("."), matchBase: true });
 "#;
@@ -91,6 +92,14 @@ requiredGlob.globSync("fixtures", { cwd: realpathSync("."), matchBase: true });
             "{origin:?}"
         );
     }
+    let trailing = source.find("globSync(normalize(\"fixtures/\"").unwrap() as u32;
+    let trailing = calls[&trailing].path.as_ref().unwrap();
+    assert!(
+        trailing
+            .fixed_components(true)
+            .any(|component| component == "fixtures"),
+        "{trailing:?}"
+    );
     for needle in [
         "globSync(join(\"./fixtures\"",
         "globSync(join(\"foo\", \"../fixtures\"",

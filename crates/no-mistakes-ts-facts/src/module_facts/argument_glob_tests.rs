@@ -112,6 +112,9 @@ fn decoded_module_url_prefixes_do_not_prove_direct_glob_fixtures() {
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 globSync(resolve(fileURLToPath(new URL("./%5Bab%5D/", import.meta.url)), "fixtures/*.json"));
+globSync(resolve(fileURLToPath(new URL("./data/?v=1", import.meta.url)), "fixtures/*.json"));
+globSync(resolve(fileURLToPath(new URL("?v=1", import.meta.url)), "fixtures/*.json"));
+globSync(resolve(dirname(new URL("./data/?v=1", import.meta.url)), "fixtures/*.json"));
 globSync(resolve(fileURLToPath(dirname(import.meta.url)), "fixtures/*.json"));
 "#;
     let allocator = Allocator::default();
@@ -126,6 +129,36 @@ globSync(resolve(fileURLToPath(dirname(import.meta.url)), "fixtures/*.json"));
     assert!(
         decoded.fixed_components(true).next().is_none(),
         "{decoded:?}"
+    );
+    let query = source
+        .find("globSync(resolve(fileURLToPath(new URL(\"./data/")
+        .unwrap() as u32;
+    let query = calls[&query].path.as_ref().unwrap();
+    assert!(
+        query
+            .fixed_components(true)
+            .any(|component| component == "fixtures"),
+        "{query:?}"
+    );
+    let query_only = source
+        .find("globSync(resolve(fileURLToPath(new URL(\"?v=1\"")
+        .unwrap() as u32;
+    let query_only = calls[&query_only].path.as_ref().unwrap();
+    assert!(
+        query_only
+            .fixed_components(true)
+            .all(|component| component != "fixtures"),
+        "{query_only:?}"
+    );
+    let unconverted = source
+        .find("globSync(resolve(dirname(new URL(\"./data/")
+        .unwrap() as u32;
+    let unconverted = calls[&unconverted].path.as_ref().unwrap();
+    assert!(
+        unconverted
+            .fixed_components(true)
+            .all(|component| component != "fixtures"),
+        "{unconverted:?}"
     );
     let stable = source.rfind("globSync(resolve(fileURLToPath").unwrap() as u32;
     let stable = calls[&stable].path.as_ref().unwrap();

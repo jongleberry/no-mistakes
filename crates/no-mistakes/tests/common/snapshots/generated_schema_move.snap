@@ -244,6 +244,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "import": "audit.still_generated.g",
+          "line": 51,
+          "message": "review.sql:51: do not write generated column `audit.still_generated.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.still_generated SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "audit.still_generated.g",
+          "line": 53,
+          "message": "review.sql:53: do not write generated column `audit.still_generated.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.still_generated SET g = 2;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
           "import": "audit.t.g",
           "line": 14,
           "message": "review.sql:14: do not write generated column `audit.t.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -258,6 +276,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "review.sql:5: do not write generated column `outside.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE audit.outside SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "public.local_add.g",
+          "line": 56,
+          "message": "review.sql:56: do not write generated column `public.local_add.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.local_add SET g = 2;",
           "target": "g"
         },
         {

@@ -136,6 +136,14 @@ fn apply_event<'a>(
                 Some((&column.name, column.is_generated)),
                 *if_not_exists,
             ) {
+                // A guarded ADD cannot use a sole off-path peer as evidence.
+                let key = if *table_if_exists && relation_suffix_key(&key) == key
+                    && !tables.contains_key(key.as_ref())
+                {
+                    Cow::Owned(format!("{}.{key}", tables.namespace.as_deref().unwrap_or("public")))
+                } else {
+                    key
+                };
                 add(
                     tables,
                     &key,

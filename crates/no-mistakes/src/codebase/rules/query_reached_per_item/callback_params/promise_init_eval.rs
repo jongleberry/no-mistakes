@@ -83,6 +83,23 @@ fn eval_module(
         let boundary = info.writes.unconditional_await_end.unwrap_or(0);
         record_override_at(&mut state.override_at, file, boundary);
     }
+    eval_runtime_loads(file, info, edges, state, &mut summary);
+    // This module's evaluation promise includes those writes, so later siblings do too.
+    // Earlier siblings were evaluated before this flag was set.
+    if summary.awaits_post_await_override {
+        state.sync_override_active = true;
+    }
+    state.summaries.insert(file.to_path_buf(), summary);
+    summary
+}
+
+fn eval_runtime_loads(
+    file: &Path,
+    info: &FileInitEdges,
+    edges: &FxHashMap<PathBuf, FileInitEdges>,
+    state: &mut EvalState,
+    summary: &mut ModuleEvalSummary,
+) {
     for (dep, kind, end_offset) in &info.runtime_loads {
         // A load that finishes at or after the suspending await runs after the write.
         if info.writes.post_await_top_level
@@ -107,11 +124,4 @@ fn eval_module(
             record_override_at(&mut state.override_at, file, *end_offset);
         }
     }
-    // This module's evaluation promise includes those writes, so later siblings do too.
-    // Earlier siblings were evaluated before this flag was set.
-    if summary.awaits_post_await_override {
-        state.sync_override_active = true;
-    }
-    state.summaries.insert(file.to_path_buf(), summary);
-    summary
 }

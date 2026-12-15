@@ -175,6 +175,8 @@ mod coverage_tests;
 mod extra_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod extract_bounded_math_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod extract_promise_init_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod import_metadata_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

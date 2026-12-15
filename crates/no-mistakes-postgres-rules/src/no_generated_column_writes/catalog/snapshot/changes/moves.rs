@@ -119,13 +119,17 @@ impl<'a> MigrationChanges<'a> {
         possible: bool,
         visible: &mut BTreeSet<String>,
     ) {
+        if source == destination {
+            return;
+        }
         // The final destination alone cannot prove that IF EXISTS found a source.
         if guarded
-            && !self.exact.get(&source).is_some_and(|history| {
-                (history.recreated || history.moved_here) && !history.table_dropped
-            })
+            && (self.possible_drops.contains(&source)
+                || !self.exact.get(&source).is_some_and(|history| {
+                    (history.recreated || history.moved_here) && !history.table_dropped
+                }))
         {
-            if source != destination && !self.absent(&source) {
+            if !self.absent(&source) {
                 // A guarded move can refill a vacated name only from this point on.
                 if self.absent(&destination) {
                     self.refills.insert(destination.clone(), event);

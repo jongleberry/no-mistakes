@@ -224,6 +224,19 @@
           "generated": "stored"
         }
       }
+    },
+    "app.same": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
     }
   }
 }

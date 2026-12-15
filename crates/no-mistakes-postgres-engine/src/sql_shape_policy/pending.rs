@@ -68,6 +68,16 @@ pub(super) fn last_change<'a>(
         }
         if let Some(rename) = &change.rename {
             if change.column.is_none() {
+                // A dropped destination cannot supply its old catalog type.
+                // Even two bare names on the same path may bind differently
+                // when an earlier schema shadows only the destination.
+                if owner.is_none() {
+                    use no_mistakes_postgres_sql::statement_facts::SqlRelationPresence;
+                    let key = targets::qualified(catalog, &name);
+                    if change.presence.get(&key) == Some(&SqlRelationPresence::Absent) {
+                        return Some(ColumnType::PossibleBoolean);
+                    }
+                }
                 if !definite {
                     return Some(ColumnType::Unknown(saved));
                 }

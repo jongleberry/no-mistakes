@@ -41,6 +41,19 @@ For example, after `ALTER COLUMN active TYPE external_flag` in a transaction,
 `COUNT(active)` can include false values if replay cannot establish the custom
 type. The finding asks you to verify the type before counting.
 
+A parsed COUNT with a possible boolean argument remains a finding under
+`unanalyzable: report`, `advise`, and `ignore`. The uncertainty concerns
+which column the query reads or what type it has. The rule can still
+identify the risky expression. This applies to pending DDL, an ambiguous
+search path, and a shadow relation whose existence alone is known.
+
+For example, after a bare `DROP TABLE IF EXISTS staging`, a qualified
+`CREATE TABLE public.staging (flag boolean)` can supply the source of
+`ALTER TABLE IF EXISTS staging RENAME TO items`. If the old `public.items`
+was dropped, its former integer column cannot establish that the new
+`COUNT(flag)` is safe. With an unresolved path the rule reports uncertainty.
+A skipped rename that leaves an existing integer column intact is clean.
+
 With `defaultSearchPath: [analyst, public]`, an inventory can establish that
 `analyst.items` exists without describing its columns. In that case,
 `SELECT COUNT(active) FROM items` reports an uncertain type. A later

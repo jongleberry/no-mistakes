@@ -14,3 +14,7 @@ ROLLBACK;
 CREATE TABLE analyst.orders (active integer);
 SELECT COUNT(active) FROM orders;
 SELECT COUNT(active) FROM public.orders;
+BEGIN;
+ALTER TABLE public.orders ALTER COLUMN active TYPE external_flag;
+SELECT COUNT(active) FROM public.orders;
+ROLLBACK;

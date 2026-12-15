@@ -2,6 +2,7 @@ rules:
   - rule: postgres-sql-shape-policy
     scope: repository
     options:
+      unanalyzable: report
       executorNames: []
       schemaCatalogPath: schema.json
       defaultSearchPath: [analyst, public]

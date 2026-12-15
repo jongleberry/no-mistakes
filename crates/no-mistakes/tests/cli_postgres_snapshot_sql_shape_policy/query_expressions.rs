@@ -39,6 +39,31 @@ fn postgres_session_evidence_check_json_snapshot() {
                 root.join("shadow/incomplete.yml"),
             ),
             (
+                "incomplete_advise",
+                root.join("shadow"),
+                root.join("shadow/incomplete-advise.yml"),
+            ),
+            (
+                "incomplete_ignore",
+                root.join("shadow"),
+                root.join("shadow/incomplete-ignore.yml"),
+            ),
+            (
+                "rename_public",
+                root.join("pending"),
+                root.join("pending/public.yml"),
+            ),
+            (
+                "rename_multiple",
+                root.join("pending"),
+                root.join("pending/multiple.yml"),
+            ),
+            (
+                "rename_unknown",
+                root.join("pending"),
+                root.join("pending/unknown.yml"),
+            ),
+            (
                 "identities",
                 root.join("shadow"),
                 root.join("shadow/identities.yml"),

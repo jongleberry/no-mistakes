@@ -24,7 +24,7 @@ fn matches_relation(
     }
 }
 
-fn qualified(catalog: &SchemaCatalog, name: &str) -> String {
+pub(super) fn qualified(catalog: &SchemaCatalog, name: &str) -> String {
     if let Some(schema) = catalog
         .declared_schema()
         .filter(|_| relation_suffix_key(name) == name)

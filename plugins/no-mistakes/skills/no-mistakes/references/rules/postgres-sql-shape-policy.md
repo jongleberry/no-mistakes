@@ -252,7 +252,13 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 
 ### Unanalyzable inputs
 
-Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
+Use `options.unanalyzable` for SQL the rule cannot recover or parse.
+For a parsed `COUNT`, both confirmed and possible boolean arguments stay
+in findings under `report`, `advise`, and `ignore`. Pending DDL, ambiguous
+search paths, and shadows with no column evidence can all leave the type
+uncertain. Qualify the relation and supply its column types or set
+`defaultSearchPath` to match the session. For a boolean predicate, use
+`COUNT(*) FILTER (WHERE ...)` to count true values.
 
 The rule can recover complete PostgreSQL utility commands without a statement AST. It still checks facts recovered from procedural bodies, such as function calls, and applies the configured policy to unresolved SQL.
 

@@ -5,6 +5,9 @@ use crate::statement_facts::{SqlParentLinks, SqlRelationPresence as Presence};
 use sqlparser::ast::{AlterTableOperation as Op, Statement};
 use std::{collections::BTreeMap, sync::Arc};
 
+mod rename;
+use rename::rename;
+
 impl TemporaryRelations {
     pub(super) fn blocked_rename(&self, statement: &Statement) -> bool {
         use sqlparser::ast::RenameTableNameKind::{As, To};
@@ -104,8 +107,10 @@ impl TemporaryRelations {
                             let (To(new) | As(new)) = table_name;
                             let presence = Arc::make_mut(&mut pending.presence);
                             let status = match (table.if_exists, presence.get(&name)) {
-                                (true, Some(Presence::Absent)) => continue,
-                                (true, None) => Presence::IfPresent(name.clone()),
+                                // blocked_rename already screened qualified absence.
+                                (true, None | Some(Presence::Absent)) => {
+                                    Presence::IfPresent(name.clone())
+                                }
                                 (true, Some(status)) => status.clone(),
                                 _ => Presence::Present,
                             };
@@ -114,7 +119,7 @@ impl TemporaryRelations {
                             if presence.get(&new).is_some_and(Presence::occupied) {
                                 continue;
                             }
-                            rename(Arc::make_mut(parents), &name, &new);
+                            rename(Arc::make_mut(parents), presence, &name, &new);
                             presence.insert(name.clone(), Presence::Absent);
                             presence.insert(new, status);
                             continue;
@@ -152,8 +157,6 @@ impl TemporaryRelations {
     }
 }
 
-type Parents = BTreeMap<String, SqlParentLinks>;
-
 fn relation_key(name: &str) -> (String, Option<String>) {
     let mut parts = crate::decoded_parts(name).into_iter().rev();
     (parts.next().unwrap_or_default(), parts.next())
@@ -184,16 +187,5 @@ fn destination(old: &str, new: String) -> String {
     match relation_key(old).1 {
         Some(schema) => format!("{}.{}", relation_part_key(&schema), new),
         None => new,
-    }
-}
-
-fn rename(parents: &mut Parents, old: &str, new: &str) {
-    if let Some(links) = parents.remove(old) {
-        parents.insert(new.to_owned(), links);
-    }
-    for links in parents.values_mut() {
-        if let Some(attached) = links.edges.remove(old) {
-            links.edges.insert(new.to_owned(), attached);
-        }
     }
 }

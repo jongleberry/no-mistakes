@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      unanalyzable: advise
+      executorNames: []
+      schemaCatalogPath: schema.json
+      defaultSearchPath: [analyst, public]
+      sqlInclude: [incomplete.sql]
+      bannedShapes: [count-boolean-expression]

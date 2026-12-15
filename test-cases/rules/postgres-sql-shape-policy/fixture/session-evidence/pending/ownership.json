@@ -2,9 +2,15 @@
   "coverage": "complete",
   "formatVersion": 2,
   "schema": "public",
-  "searchPathEvidence": { "analyst": ["items"], "public": ["items", "staging"] },
+  "searchPathEvidence": { "analyst": ["items"], "public": ["items", "staging", "template"] },
   "tables": {
     "items": { "columns": { "flag": { "dataType": "integer", "ordinalPosition": 1 } } },
+    "template": {
+      "columns": {
+        "flag": { "dataType": "boolean", "ordinalPosition": 1 },
+        "active": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
     "staging": {
       "columns": {
         "flag": { "dataType": "integer", "ordinalPosition": 1 },

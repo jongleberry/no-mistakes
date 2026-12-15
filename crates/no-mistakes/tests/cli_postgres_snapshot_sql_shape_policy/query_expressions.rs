@@ -49,6 +49,11 @@ fn postgres_session_evidence_check_json_snapshot() {
                 root.join("shadow/incomplete-ignore.yml"),
             ),
             (
+                "recreation",
+                root.join("pending"),
+                root.join("pending/recreation.yml"),
+            ),
+            (
                 "ownership_public",
                 root.join("pending"),
                 root.join("pending/ownership-public.yml"),

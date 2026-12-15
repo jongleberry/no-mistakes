@@ -742,6 +742,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "ownership.sql",
+          "line": 30,
+          "message": "ownership.sql:30: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "ownership.sql",
           "line": 7,
           "message": "ownership.sql:7: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
@@ -767,6 +775,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "ownership.sql:23: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "ownership.sql",
+          "line": 30,
+          "message": "ownership.sql:30: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM public.items;",
           "target": "count-boolean-expression"
         },
         {
@@ -1254,6 +1270,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "session.sql:94: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(total) FROM public.reused;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "recreation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "recreation.sql",
+          "line": 5,
+          "message": "recreation.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(other) FROM base;",
           "target": "count-boolean-expression"
         }
       ],

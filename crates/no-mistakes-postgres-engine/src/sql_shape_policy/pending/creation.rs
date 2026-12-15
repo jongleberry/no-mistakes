@@ -32,6 +32,9 @@ impl History<'_> {
         if !change.guarded_create {
             return Decision::Apply;
         }
+        // A bare CREATE and read on the same single-schema path agree even
+        // when the catalog has column types but no search-path inventory.
+        let owner = owner.or_else(|| self.single_schema(change).filter(|_| definite));
         match owner.and_then(|schema| self.occupied(change, schema)) {
             Some(true) => Decision::Skip,
             Some(false) => {
@@ -43,6 +46,17 @@ impl History<'_> {
             // A non-boolean creation leaves only the rename branch to check.
             None if self.non_boolean(change, wanted) => Decision::Skip,
             None => Decision::Uncertain,
+        }
+    }
+
+    fn single_schema<'a>(&'a self, change: &'a PendingChange) -> Option<&'a str> {
+        let path = match change.path.as_deref()? {
+            [] => self.defaults,
+            path => path,
+        };
+        match path {
+            [schema] => Some(schema),
+            _ => None,
         }
     }
 
@@ -60,13 +74,7 @@ impl History<'_> {
                 // A successful bare DROP has no other possible owner here.
                 None if item.rename.is_none()
                     && !item.creates_table
-                    && item.path.as_deref().is_some_and(|path| {
-                        if path.is_empty() {
-                            self.defaults.len() == 1
-                        } else {
-                            path.len() == 1
-                        }
-                    }) =>
+                    && self.single_schema(item).is_some() =>
                 {
                     return Some(false)
                 }

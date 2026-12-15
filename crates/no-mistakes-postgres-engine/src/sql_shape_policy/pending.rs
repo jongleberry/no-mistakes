@@ -25,7 +25,6 @@ pub(super) fn last_change<'a>(
     let bare = relation_suffix_key(read_name) == read_name;
     let mut name = std::borrow::Cow::Borrowed(if bare { table.name.as_str() } else { read_name });
     let mut uncertain = false;
-    let mut replacement = false;
     let mut unknown_column_type = false;
     let mut source = None;
     let mut saved = None;
@@ -89,11 +88,10 @@ pub(super) fn last_change<'a>(
                     _ if !definite => return Some(ColumnType::Unknown(saved)),
                     _ => owner,
                 };
-                replacement |= candidate.is_some();
                 // RENAME emits adjacent source and destination records. The
                 // source frees the old name only for an independent lookup.
                 changes.next_if(|paired| paired.action == ColumnAction::RenameSource);
-                guarded.follow();
+                guarded.follow(candidate.is_some());
                 name = source_name(owner, &rename.source);
                 continue;
             }
@@ -131,7 +129,6 @@ pub(super) fn last_change<'a>(
         &name,
         source.unwrap_or(column),
         unknown_column_type,
-        replacement,
     ) {
         return Some(result);
     }

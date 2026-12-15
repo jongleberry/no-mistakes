@@ -194,6 +194,7 @@ fn doc_consistency_json_matches_snapshot() {
 
 #[test]
 fn finite_set_consistency_json_matches_snapshot() {
+    let errors = "finite-set-consistency/advise-errors";
     assert_saved_fixture(
         "finite_set_consistency",
         &[
@@ -210,6 +211,8 @@ fn finite_set_consistency_json_matches_snapshot() {
             rule("report", "finite-set-consistency/effort", "report.yml"),
             rule("advise", "finite-set-consistency/effort", "advise.yml"),
             rule("ignore", "finite-set-consistency/effort", "ignore.yml"),
+            rule("missing_yaml", errors, "missing-config.yml"),
+            rule("invalid_yaml", errors, "invalid-config.yml"),
         ],
     );
 }

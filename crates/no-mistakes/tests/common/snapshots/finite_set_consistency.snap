@@ -56,6 +56,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "invalid_yaml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "finite-set-consistency",
+          "file": "invalid.yml",
+          "message": "finite set 'names': could not parse invalid.yml as YAML: did not find expected ',' or ']' at line 2 column 1, while parsing a flow sequence at line 1 column 9; repair the configured YAML source"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/names.ts",
+          "line": 1,
+          "message": "src/names.ts: file uses .ts extension — align with scope policy",
+          "rule": "file-extension-policy",
+          "sourceLine": "export type Names = 'widget';"
+        }
+      ],
+      "warnings": [
+        "finite-set-consistency `invalid.yml`: finite set 'names': could not parse invalid.yml as YAML: did not find expected ',' or ']' at line 2 column 1, while parsing a flow sequence at line 1 column 9; repair the configured YAML source"
+      ]
+    }
+  },
+  "missing_yaml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "finite-set-consistency",
+          "file": "missing.yml",
+          "message": "<io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/names.ts",
+          "line": 1,
+          "message": "src/names.ts: file uses .ts extension — align with scope policy",
+          "rule": "file-extension-policy",
+          "sourceLine": "export type Names = 'widget';"
+        }
+      ],
+      "warnings": [
+        "finite-set-consistency `missing.yml`: <io-error>"
+      ]
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

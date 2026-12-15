@@ -4,9 +4,8 @@ use super::locate::set_line;
 pub(super) use super::markdown::extract_markdown_table_code_cells;
 use super::object::{const_object_body, top_level_object_keys, top_level_property_values};
 pub(super) use super::ts_array::{extract_ts_array_literal, extract_ts_const_array_property};
-use super::ts_union;
-use super::SetSpec;
-use super::TS_CALL_FIRST_STRING_ARGUMENT;
+use super::{ts_union, SetSpec, TS_CALL_FIRST_STRING_ARGUMENT};
+use crate::codebase::check_outcome::CheckInputFailure;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
@@ -79,9 +78,9 @@ pub(super) fn extract_set_with_sources(
                 );
                 continue;
             }
-            let source = sources
-                .read_path(path)
-                .map_err(|error| anyhow::anyhow!(error.to_string()))?;
+            let source = sources.read_path(path).map_err(|error| {
+                CheckInputFailure::source(relative_slash_path(root, path), error.to_string())
+            })?;
             if index == 0 {
                 line = set_line(spec, &source);
             }
@@ -96,7 +95,7 @@ pub(super) fn extract_set_with_sources(
                     extract_ts_const_array_property(&source, &spec.target, &spec.property)
                 }
                 "yaml-sequence" | "yaml-string-selector" => {
-                    let value = sources.parse_yaml_path(path).map_err(|error| anyhow::anyhow!("finite set '{}': could not parse {} as YAML: {error}; repair the configured YAML source", spec.name, relative_slash_path(root, path)))?;
+                    let value = sources.parse_yaml_path(path).map_err(|error| CheckInputFailure::source(relative_slash_path(root, path), format!("finite set '{}': could not parse {} as YAML: {error}; repair the configured YAML source", spec.name, relative_slash_path(root, path))))?;
                     if spec.kind == "yaml-sequence" {
                         super::yaml::extract_yaml_sequence_value(&value, &spec.key)
                     } else {

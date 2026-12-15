@@ -161,7 +161,21 @@ pub(super) fn finalize(
         include_sql_verdicts: inputs.include_sql_verdicts,
         session: inputs.session,
     })?;
-    results.incomplete.extend(inputs.session.check_failures());
+    let failures = inputs.session.check_failures();
+    for failure in &failures {
+        if failure.consumer == no_mistakes::codebase::rules::finite_set_consistency::RULE_ID {
+            if let Some(file) = &failure.file {
+                results.warnings.push(format!(
+                    "{} `{}`: {}",
+                    failure.consumer,
+                    no_mistakes::invocation::RepoPath::slash_os_display(file),
+                    failure.message
+                ));
+                results.analysis_warning_count += 1;
+            }
+        }
+    }
+    results.incomplete.extend(failures);
     coverage.set_runner_directory_covered(inputs.session.runner_bare_required_covered());
     coverage.set_live_catalog(inputs.live_catalog);
     coverage.resolve_legacy_ownerless(

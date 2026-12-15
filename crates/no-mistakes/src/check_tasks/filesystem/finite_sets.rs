@@ -25,7 +25,7 @@ pub(super) fn run(
         );
     }
     prepared.register_finite_set_demand(root, config, facts)?;
-    let mut output =
+    let result =
         no_mistakes::perf_trace::rule("analysis.filesystem_rules.finite-set-consistency", || {
             rules::finite_set_consistency::diagnostics_with_files_sources_and_facts(
                 root,
@@ -35,7 +35,13 @@ pub(super) fn run(
                 facts,
                 defer_suppression,
             )
-        })?;
+        });
+    let mut output = match prepared.session {
+        Some(session) => session
+            .capture_check_result(rules::finite_set_consistency::RULE_ID, result)?
+            .unwrap_or_default(),
+        None => result?,
+    };
     // Keep both channels from this evaluation; the remaining dispatch must not
     // evaluate the same finite sets again to discover advisories at finalization.
     let mut remaining = config.clone();

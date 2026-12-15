@@ -133,13 +133,36 @@ function knownLength(array) {
   return count;
 }
 
+// A direct synchronous invocation propagates a throw to the loop. Stop
+// looking at the first branch or return that could bypass the throw.
+function throwsImmediately(expr) {
+  if (expr?.type !== "CallExpression") return false;
+  const fn = expr.callee;
+  if (!["ArrowFunctionExpression", "FunctionExpression"].includes(fn.type) || !immediate(fn))
+    return false;
+  if (fn.body.type !== "BlockStatement") return false;
+  for (const stmt of fn.body.body) {
+    if (stmt.type === "ThrowStatement") return true;
+    if (!["ExpressionStatement", "VariableDeclaration"].includes(stmt.type)) break;
+  }
+  return false;
+}
+
+function permitsReplay(stmt) {
+  if (stmt.type === "ExpressionStatement") return !throwsImmediately(stmt.expression);
+  return (
+    stmt.type === "VariableDeclaration" &&
+    !stmt.declarations.some((decl) => throwsImmediately(decl.init))
+  );
+}
+
 // Limit replay to a known second iteration with straight-line fallthrough.
 function repeatedBody(body) {
   const loop = body.parent;
   return (
     body.type === "BlockStatement" &&
     loop.right.type === "ArrayExpression" &&
-    body.body.every((stmt) => ["ExpressionStatement", "VariableDeclaration"].includes(stmt.type))
+    body.body.every(permitsReplay)
   );
 }
 

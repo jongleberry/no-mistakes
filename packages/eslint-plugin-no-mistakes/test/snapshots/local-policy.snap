@@ -1,4 +1,36 @@
 {
+  "loop-exits.ts": [
+    [
+      20,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      27,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      34,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      41,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      48,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      55,
+      3,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "timing.ts": [
     [
       16,

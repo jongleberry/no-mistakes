@@ -41,11 +41,68 @@ impl LiveTables<'_> {
         self.absent.remove(&target);
     }
 
+    // Split only the affected schema out of a multi-candidate ADD.
+    pub(in super::super) fn transfer_adds(
+        &mut self,
+        key: &str,
+        destination: &str,
+        rename: Option<(&str, &str)>,
+    ) {
+        let source = self.baseline_key(key);
+        let bare = relation_suffix_key(&source);
+        let schema = &source[..source.len() - bare.len() - 1];
+        let destination = self.baseline_key(destination);
+        let dest = relation_suffix_key(&destination);
+        let mut moved = Vec::new();
+        for add in &self.unresolved_adds {
+            if add.bare == bare
+                && add.matches_schema(schema)
+                && rename.is_none_or(|(old, _)| add.column == old)
+            {
+                moved.push(UnresolvedAdd {
+                    bare: dest.to_owned(),
+                    schemas: Some(vec![
+                        destination[..destination.len() - dest.len() - 1].to_owned()
+                    ]),
+                    retired_schemas: Default::default(),
+                    column: rename.map_or_else(|| add.column.clone(), |(_, new)| new.to_owned()),
+                    replayed_bare: false,
+                    ..add.clone()
+                });
+            }
+        }
+        self.retire_unresolved_add(&source, rename.map(|(old, _)| old));
+        self.unresolved_adds.extend(moved);
+    }
+
     fn baseline_key(&self, key: &str) -> String {
         if relation_suffix_key(key) == key {
             format!("{}.{key}", self.namespace.as_deref().unwrap_or("public"))
         } else {
             key.to_owned()
+        }
+    }
+
+    pub(super) fn record_earlier(
+        &mut self,
+        scope: Option<&SqlCreationNamespace>,
+        key: &str,
+        winner: &str,
+        column: &str,
+        generated: bool,
+    ) {
+        let Some(SqlCreationNamespace::Ordered(path)) = scope else {
+            return;
+        };
+        if key != relation_suffix_key(key) || winner == key || winner.starts_with("pg_temp.") {
+            return;
+        }
+        for schema in path {
+            let candidate = format!("{schema}.{key}");
+            if candidate == winner || self.occupied_views.contains(&candidate) {
+                break;
+            }
+            self.missing_add(&candidate, column, generated);
         }
     }
 
@@ -69,5 +126,15 @@ impl LiveTables<'_> {
             missing_baseline: true,
             replayed_bare: false,
         });
+    }
+}
+
+impl UnresolvedAdd {
+    pub(crate) fn matches_schema(&self, schema: &str) -> bool {
+        !self.retired_schemas.contains(schema)
+            && self
+                .schemas
+                .as_ref()
+                .is_none_or(|schemas| schemas.iter().any(|candidate| candidate == schema))
     }
 }

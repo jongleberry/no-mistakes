@@ -1,0 +1,11 @@
+ALTER TABLE IF EXISTS public.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+ALTER TABLE public.items SET SCHEMA archive;
+UPDATE archive.items SET g = 1;
+UPDATE public.items SET g = 1;
+ALTER SCHEMA archive RENAME TO history;
+CREATE SCHEMA archive;
+UPDATE history.items SET g = 1;
+UPDATE archive.items SET g = 1;
+ALTER TABLE history.items RENAME COLUMN g TO h;
+INSERT INTO history.items (h) VALUES (1);
+UPDATE history.items SET g = 1;

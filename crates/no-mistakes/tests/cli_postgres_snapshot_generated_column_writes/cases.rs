@@ -1,7 +1,61 @@
 type Case = (&'static str, &'static str, &'static str, &'static str);
 
-pub(super) fn review_cases() -> [Case; 11] {
+pub(super) fn review_cases() -> [Case; 20] {
     [
+        (
+            "guarded_path",
+            "unit-fixture",
+            "guarded-path",
+            "missing-fail.yml",
+        ),
+        (
+            "guarded_move",
+            "unit-fixture",
+            "guarded-move",
+            "missing-fail.yml",
+        ),
+        (
+            "guarded_rename",
+            "unit-fixture",
+            "guarded-rename",
+            "missing-fail.yml",
+        ),
+        (
+            "reborn_ordered",
+            "unit-fixture",
+            "reborn-ordered",
+            "missing-fail.yml",
+        ),
+        (
+            "schema_reuse",
+            "unit-fixture",
+            "schema-reuse",
+            "catalog-replay-lifetimes.yml",
+        ),
+        (
+            "schema_off_path",
+            "unit-fixture",
+            "schema-off-path",
+            "catalog-replay-lifetimes.yml",
+        ),
+        (
+            "rollback_move",
+            "unit-fixture",
+            "rollback-move",
+            "missing-fail.yml",
+        ),
+        (
+            "reborn_ignore",
+            "unit-fixture",
+            "reborn-ordered",
+            "missing-ignore.yml",
+        ),
+        (
+            "rollback_predicate",
+            "unit-fixture",
+            "rollback-move",
+            "rollback-predicate.yml",
+        ),
         (
             "missing_rename",
             "unit-fixture",

@@ -87,7 +87,7 @@ pub(in crate::schema_state::replay) fn invalidate_opaque_presence(
                 .or_insert(*expires);
         }
         OpaqueTablePresence::TempTable(None, _) => state.has_unmodeled_temp_tables = true,
-        OpaqueTablePresence::Schema(schema) => {
+        OpaqueTablePresence::RenameSchema(_, schema) => {
             state.dropped_tables.retain(|(s, _), _| s != schema);
         }
         OpaqueTablePresence::CreatedTable { table, .. } => {

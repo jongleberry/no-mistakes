@@ -94,6 +94,9 @@ impl LiveTables<'_> {
                     self.namespace.as_deref().unwrap_or("public")
                 ))
         });
+        if let (true, Some((column, generated)), Some(winner)) = (table_guarded, add, &target) {
+            self.record_earlier(scope, key, winner, column, generated);
+        }
         if target.is_some() || relation_suffix_key(key) != key {
             return target;
         }

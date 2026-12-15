@@ -188,7 +188,7 @@ pub enum OpaqueTablePresence {
     None,
     All,
     TempTable(Option<String>, bool),
-    Schema(String),
+    RenameSchema(String, String),
     DroppedTable,
     CreatedSequence,
     CreatedTable {

@@ -43,6 +43,11 @@ pub(super) fn tracks_permanent(
     file: &super::SqlSchemaFileFacts,
     opts: &super::CompiledOptions,
 ) -> bool {
+    // The committed catalog cannot rule out a generated column that only
+    // exists before rollback. Let the statement cursor check its lifetime.
+    if !file.rolled_back_table_events.is_empty() {
+        return true;
+    }
     let mut tables = prefix.cloned().unwrap_or_default();
     let tracked = |key: &str, entry: &super::LiveEntry| {
         if key.starts_with("pg_temp.") {

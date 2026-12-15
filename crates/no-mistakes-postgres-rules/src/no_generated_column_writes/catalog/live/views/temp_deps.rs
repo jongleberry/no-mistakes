@@ -11,7 +11,7 @@ pub(super) enum TempDepClass {
     DefiniteTemp,
 }
 
-pub(super) fn schema_exists(tables: &LiveTables<'_>, schema: &str) -> bool {
+pub(in super::super) fn schema_exists(tables: &LiveTables<'_>, schema: &str) -> bool {
     let prefix = format!("{schema}.");
     schema == "public"
         || tables.namespace.as_deref() == Some(schema)

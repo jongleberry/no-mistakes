@@ -32,7 +32,7 @@ impl Catalogs {
     ) -> bool {
         if bare != write.table {
             return !write.table.starts_with("pg_temp.")
-                && schema_matches_add(add, &write.table[..write.table.len() - bare.len() - 1]);
+                && add.matches_schema(&write.table[..write.table.len() - bare.len() - 1]);
         }
         let Some(path) = self.write_search_path(bare) else {
             // A qualified DROP or replacement may have retired the provisional
@@ -54,25 +54,17 @@ impl Catalogs {
                         && schemas
                             .iter()
                             .take_while(|schema| schema.as_str() != winner)
-                            .any(|schema| schema_matches_add(add, schema))
+                            .any(|schema| add.matches_schema(schema))
                     {
                         return true;
                     }
                 }
-                schema_matches_add(add, winner)
+                add.matches_schema(winner)
             }
             Some(_) => true,
             None => ordered_path_matches_add(add, path),
         }
     }
-}
-
-fn schema_matches_add(add: &UnresolvedAdd, schema: &str) -> bool {
-    !add.retired_schemas.contains(schema)
-        && add
-            .schemas
-            .as_ref()
-            .is_none_or(|schemas| schemas.iter().any(|candidate| candidate == schema))
 }
 
 fn ordered_path_matches_add(add: &UnresolvedAdd, path: &SqlCreationNamespace) -> bool {
@@ -81,7 +73,7 @@ fn ordered_path_matches_add(add: &UnresolvedAdd, path: &SqlCreationNamespace) ->
     };
     write_schemas
         .iter()
-        .any(|schema| schema_matches_add(add, schema))
+        .any(|schema| add.matches_schema(schema))
 }
 
 fn write_may_assign_column(write: &SqlWriteFact, target: &str) -> bool {

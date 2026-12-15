@@ -30,7 +30,7 @@ pub(super) fn apply_opaque(
     use crate::schema_state::OpaqueTablePresence;
     match table_presence {
         OpaqueTablePresence::All => state.routine_schema_start.clear(),
-        OpaqueTablePresence::Schema(schema) => {
+        OpaqueTablePresence::RenameSchema(_, schema) => {
             state.routine_schema_start.remove(schema);
         }
         _ => {}

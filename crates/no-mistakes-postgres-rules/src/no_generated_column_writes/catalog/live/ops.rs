@@ -13,10 +13,25 @@ pub(super) fn create<'a>(
     let if_not_exists = creation.if_not_exists;
     let complete = creation.complete;
     let bare = relation_suffix_key(key);
+    // After a qualified DROP, a fresh CREATE in the first known schema
+    // starts a new lifetime. A guarded ADD can rely on that table.
+    let mut namespace = creation.namespace;
+    let resolved;
+    if let no_mistakes_postgres_sql::types::SqlCreationNamespace::Ordered(path) = namespace {
+        if let Some(first) = path.first().filter(|schema| {
+            !if_not_exists
+                && key == bare
+                && tables.absent.contains(&format!("{schema}.{bare}"))
+                && super::views::temp_deps::schema_exists(tables, schema)
+        }) {
+            resolved = no_mistakes_postgres_sql::types::SqlCreationNamespace::Single(first.clone());
+            namespace = &resolved;
+        }
+    }
     let plan = replay::creation(
         &mut tables.relations,
         key,
-        creation.namespace,
+        namespace,
         tables.namespace.as_deref(),
         creation.temporary,
         creation.on_commit_drop,

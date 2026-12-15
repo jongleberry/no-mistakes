@@ -71,6 +71,7 @@ pub(in super::super) fn column<'a>(
     if let Some(entry) = tables.get_mut(key.as_ref()) {
         rename(entry, old, new);
     }
+    tables.transfer_adds(&key, &key, Some((old, new)));
 }
 
 pub(in super::super) fn rename<'a>(entry: &mut super::LiveTable<'a>, from: &str, to: &'a str) {
@@ -108,4 +109,35 @@ pub(in super::super) fn earlier_permanent(
     path.iter()
         .position(|s| s == "pg_temp")
         .is_some_and(|i| path[..i].iter().any(|s| possible(s)))
+}
+
+pub(super) fn schema(tables: &mut LiveTables<'_>, old: &str, new: &str) {
+    use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
+    let old = relation_part_key(old);
+    let new = relation_part_key(new);
+    // Compare whole schema keys, including quoted identifiers containing dots.
+    let renamed = |key: &str| {
+        let bare = relation_suffix_key(key);
+        (key == format!("{old}.{bare}")).then(|| format!("{new}.{bare}"))
+    };
+    for (key, entry) in std::mem::take(&mut tables.relations) {
+        let destination = renamed(&key).unwrap_or(key);
+        tables.relations.insert(destination, entry);
+    }
+    for keys in [&mut tables.occupied_views, &mut tables.absent] {
+        *keys = std::mem::take(keys)
+            .into_iter()
+            .map(|key| renamed(&key).unwrap_or(key))
+            .collect();
+    }
+    for add in &mut tables.unresolved_adds {
+        for schema in add.schemas.iter_mut().flatten() {
+            if *schema == old {
+                schema.clone_from(&new);
+            }
+        }
+        if add.retired_schemas.remove(&old) {
+            add.retired_schemas.insert(new.clone());
+        }
+    }
 }

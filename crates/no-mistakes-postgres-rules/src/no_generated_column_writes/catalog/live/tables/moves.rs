@@ -54,6 +54,7 @@ impl LiveTables<'_> {
         if self.relations.contains_key(&destination) {
             return;
         }
+        self.transfer_adds(key, &destination, None);
         // A guarded move may match a CREATE whose placement is still unknown.
         // Its old identity and its destination can both shadow later peers.
         if let Some(table) = self.relations.get(bare) {

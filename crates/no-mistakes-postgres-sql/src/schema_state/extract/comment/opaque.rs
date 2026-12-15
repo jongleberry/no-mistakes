@@ -24,7 +24,10 @@ pub(in crate::schema_state::extract) fn push_schema_opaque(
             let presence = if ambiguous || destinations.len() > 1 {
                 OpaqueTablePresence::All
             } else if let Some(dest) = destinations.pop() {
-                OpaqueTablePresence::Schema(dest)
+                match ident_parts(&alter_schema.name).as_slice() {
+                    [source] => OpaqueTablePresence::RenameSchema(source.clone(), dest),
+                    _ => OpaqueTablePresence::All,
+                }
             } else {
                 OpaqueTablePresence::None
             };

@@ -1180,6 +1180,101 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "guarded_move": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql:10: write to `history.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO history.items (h) VALUES (1);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql:3: write to `archive.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.items SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql:7: write to `history.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE history.items SET g = 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "guarded_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql:4: write to `items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql:5: write to `items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO items VALUES (1, 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql:6: write to `app.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.items SET g = 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "guarded_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql:3: write to `public.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET h = 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "if_not_exists": {
     "exitCode": 1,
     "report": {
@@ -1358,18 +1453,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.sql",
+          "import": "reborn.g",
+          "line": 16,
+          "message": "schema.sql:16: do not write generated column `reborn.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.reborn SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "schema.sql",
           "line": 11,
           "message": "schema.sql:11: write to `public.crossed` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.crossed SET g = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "schema.sql",
-          "line": 16,
-          "message": "schema.sql:16: write to `public.reborn` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
-          "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "UPDATE public.reborn SET g = 1;",
           "target": "unanalyzable"
         },
         {
@@ -1413,14 +1509,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "missing_ignore": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "import": "reborn.g",
+          "line": 16,
+          "message": "schema.sql:16: do not write generated column `reborn.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.reborn SET g = 1;",
+          "target": "g"
+        }
+      ],
       "warnings": []
     }
   },
@@ -2096,6 +2202,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "reborn_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "import": "reborn.g",
+          "line": 5,
+          "message": "schema.sql:5: do not write generated column `reborn.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.reborn SET g = 1;",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reborn_ordered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "import": "reborn.g",
+          "line": 5,
+          "message": "schema.sql:5: do not write generated column `reborn.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.reborn SET g = 1;",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "recreated_generated": {
     "exitCode": 1,
     "report": {
@@ -2234,6 +2384,57 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "rollback_move": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "import": "items.g",
+          "line": 5,
+          "message": "schema.sql:5: do not write generated column `items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.items SET g = 'x';",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_predicate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql:4: WHERE filters archive.items.g, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM archive.items WHERE g = 'x';",
+          "target": "g"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql:6: WHERE filters archive.items.g, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "CREATE VIEW moved AS SELECT * FROM archive.items WHERE g = 'x';",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "same_line_ddl": {
     "exitCode": 1,
     "report": {
@@ -2250,6 +2451,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "001_same_line.sql:2: do not write generated column `t.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "CREATE TABLE t (id int, g int GENERATED ALWAYS AS (id) STORED); INSERT INTO t (g) VALUES (1);",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "schema_off_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "import": "renamed_item.g",
+          "line": 9,
+          "message": "schema.sql:9: do not write generated column `renamed_item.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE pg_temp.renamed_item SET g = 1;",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "schema_reuse": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "import": "pg_temp.item.g",
+          "line": 9,
+          "message": "schema.sql:9: do not write generated column `pg_temp.item.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE pg_temp.item SET g = 1;",
           "target": "g"
         }
       ],

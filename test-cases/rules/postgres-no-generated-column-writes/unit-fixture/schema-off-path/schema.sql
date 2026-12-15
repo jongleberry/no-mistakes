@@ -1,0 +1,10 @@
+CREATE SCHEMA stage;
+SET search_path TO stage, public;
+CREATE TABLE item (id int);
+ALTER SCHEMA stage RENAME TO archive;
+CREATE SCHEMA stage;
+CREATE TEMP TABLE item (id int, g int GENERATED ALWAYS AS (id+1) STORED);
+SET search_path TO stage, pg_temp;
+ALTER TABLE item RENAME TO renamed_item;
+UPDATE pg_temp.renamed_item SET g = 1;
+UPDATE archive.item SET id = 2;

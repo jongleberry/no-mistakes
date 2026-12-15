@@ -1,21 +1,20 @@
 use super::*;
 
-fn outcome(assertion: bool, unresolved_members: bool, uncertain_from_memo: bool) -> Outcome {
-    Outcome {
+fn outcome(assertion: bool, unresolved_members: bool, uncertain_from_memo: bool) -> Observation {
+    Observation {
         assertion,
         unresolved_members,
-        uncertain_from_memo,
-        ..Outcome::default()
+        uncertain: uncertain_from_memo,
     }
 }
 
 #[test]
 fn dropped_direct_alternative_does_not_leave_table_cap_unresolved() {
     let mut proofs = MemberProofs::default();
-    let alt_owner = proofs.add(NodeId::module("alt_owner"));
-    let dropped_alt = proofs.add(NodeId::module("dropped_alt"));
-    let broken_req = proofs.add(NodeId::module("broken_req"));
-    let clean_unresolved_alt = proofs.add(NodeId::module("clean_unresolved_alt"));
+    let alt_owner = proofs.add("alt_owner");
+    let dropped_alt = proofs.add("dropped_alt");
+    let broken_req = proofs.add("broken_req");
+    let clean_unresolved_alt = proofs.add("clean_unresolved_alt");
 
     proofs.current = 0;
     proofs.record(&outcome(false, false, false));
@@ -47,11 +46,14 @@ fn dropped_direct_alternative_does_not_leave_table_cap_unresolved() {
 
     // An unresolved required member keeps the root Unresolved rather than Missing or Proven.
     let mut unresolved_proofs = MemberProofs::default();
-    let branch = unresolved_proofs.add(NodeId::module("branch"));
+    let branch = unresolved_proofs.add("branch");
     unresolved_proofs.current = 0;
     unresolved_proofs.record(&outcome(false, false, false));
     unresolved_proofs.require(branch);
     unresolved_proofs.current = branch;
     unresolved_proofs.record(&outcome(false, true, false));
-    assert_eq!(unresolved_proofs.solve_verdicts(), vec![Verdict::Unresolved, Verdict::Unresolved]);
+    assert_eq!(
+        unresolved_proofs.solve_verdicts(),
+        vec![Verdict::Unresolved, Verdict::Unresolved]
+    );
 }

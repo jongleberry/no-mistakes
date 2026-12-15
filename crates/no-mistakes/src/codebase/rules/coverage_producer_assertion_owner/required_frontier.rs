@@ -1,7 +1,6 @@
 use super::{NodeId, Outcome, FxHashMap, VisitKey, VecDeque, Visit, Budget, Options};
 use std::collections::BTreeMap;
-#[path = "required_frontier/proofs.rs"]
-mod proofs;
+use no_mistakes_rules_testing::coverage_producer_assertion_owner as proofs;
 pub(super) use proofs::ObligationKind;
 use proofs::MemberProofs;
 
@@ -9,7 +8,7 @@ use proofs::MemberProofs;
 pub(in super::super) struct RequiredFrontier<'a> {
     scheduled: FxHashMap<VisitKey<'a>, (usize, Option<usize>)>,
     pending: BTreeMap<usize, VecDeque<(Visit<'a>, NodeId)>>,
-    proofs: MemberProofs,
+    proofs: MemberProofs<NodeId>,
 }
 
 impl<'a> RequiredFrontier<'a> {
@@ -98,10 +97,20 @@ impl<'a> RequiredFrontier<'a> {
     }
 
     pub(in super::super) fn record(&mut self, outcome: &Outcome) {
-        self.proofs.record(outcome);
+        self.proofs.record(&proofs::Observation {
+            assertion: outcome.assertion,
+            unresolved_members: outcome.unresolved_members,
+            uncertain: outcome.uncertain_from_memo
+                || !outcome.causes.is_empty()
+                || !outcome.source_failures.is_empty(),
+        });
     }
 
     pub(in super::super) fn finish(self, outcome: &mut Outcome) {
-        self.proofs.finish(outcome);
+        self.proofs.finish(
+            &mut outcome.assertion,
+            &mut outcome.unresolved_members,
+            &mut outcome.missing_members,
+        );
     }
 }

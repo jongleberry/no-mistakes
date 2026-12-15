@@ -1,4 +1,3 @@
-mod merge;
 mod named;
 
 use super::{CoverageSource, CoverageUnit, Options};
@@ -10,7 +9,7 @@ use crate::integration_tests::{
     config as integration_config, project_config, types::ConfigProject, types::Framework,
 };
 use anyhow::Result;
-use merge::merge_explicit_project;
+use no_mistakes_rules_testing::vitest_project_merge::merge_explicit_project;
 use std::path::Path;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

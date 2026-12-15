@@ -1,0 +1,58 @@
+//! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
+#[derive(Debug, Clone)]
+pub struct ConfigProject<W, S, D> {
+    pub config: Option<String>,
+    /// The Vitest runner source is a workspace/project-array file and must be
+    /// passed with `--workspace` rather than `--config`.
+    pub workspace: bool,
+    pub policy_name: Option<String>,
+    pub runner_project_arg: Option<String>,
+    /// Relative-to-root directory this project globs (its testDir / project
+    /// root). `None` for explicit-policy projects, which are never dominated by
+    /// config-scoped ownership filtering.
+    pub scope: Option<String>,
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
+    /// True when the project is kept only for config/policy identity because its
+    /// effective test directory could not be resolved statically.
+    pub unresolved_directory: bool,
+    /// Static runner matcher uncertainty retained for every consumer of this project.
+    pub matcher_warnings: Vec<W>,
+    /// Vitest setup modules statically declared for this effective project.
+    /// Other runners always leave this empty.
+    pub vitest_setup: Vec<S>,
+    pub vitest_concurrent: bool,
+    pub declared_deadlines: D,
+}
+
+#[cfg(test)]
+mod tests;
+
+pub fn merge_explicit_project<W, S, D>(
+    projects: &mut Vec<ConfigProject<W, S, D>>,
+    project: ConfigProject<W, S, D>,
+) {
+    let Some(existing) = projects
+        .iter_mut()
+        .find(|existing| existing.policy_name.as_deref() == project.policy_name.as_deref())
+    else {
+        projects.push(project);
+        return;
+    };
+
+    if project.config.is_some() {
+        existing.config = project.config;
+    }
+    if project.runner_project_arg.is_some() {
+        existing.runner_project_arg = project.runner_project_arg;
+    }
+    if project.scope.is_some() {
+        existing.scope = project.scope;
+    }
+    if !project.include.is_empty() {
+        existing.include = project.include;
+        existing.exclude = project.exclude;
+    } else if !project.exclude.is_empty() {
+        existing.exclude = project.exclude;
+    }
+}

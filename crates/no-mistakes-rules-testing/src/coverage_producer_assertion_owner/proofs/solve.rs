@@ -1,6 +1,6 @@
 use super::{MemberProofs, Obligation, ObligationKind, Proof, Verdict};
 
-impl MemberProofs {
+impl<N> MemberProofs<N> {
     pub(super) fn solve_verdicts(&self) -> Vec<Verdict> {
         let (reach_alive, cap_alive) = self.solve_phase(
             vec![true; self.entries.len()],
@@ -37,7 +37,7 @@ impl MemberProofs {
     fn solve_phase(
         &self,
         mut cap: Vec<bool>,
-        seed: impl Fn(&Proof) -> bool,
+        seed: impl Fn(&Proof<N>) -> bool,
         direct_uncapped: impl Fn(&Obligation, &[bool]) -> bool,
     ) -> (Vec<bool>, Vec<bool>) {
         loop {
@@ -62,7 +62,7 @@ impl MemberProofs {
         }
     }
 
-    fn solve_reach(&self, cap: &[bool], seed: impl Fn(&Proof) -> bool) -> Vec<bool> {
+    fn solve_reach(&self, cap: &[bool], seed: impl Fn(&Proof<N>) -> bool) -> Vec<bool> {
         let mut reach: Vec<_> = self
             .entries
             .iter()

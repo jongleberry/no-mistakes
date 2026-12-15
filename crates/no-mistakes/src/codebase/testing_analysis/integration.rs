@@ -107,29 +107,8 @@ pub(crate) struct FileAnalysis {
     pub(crate) tests: Vec<TestCase>,
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct ConfigProject {
-    pub(crate) config: Option<String>,
-    /// The Vitest runner source is a workspace/project-array file and must be
-    /// passed with `--workspace` rather than `--config`.
-    pub(crate) workspace: bool,
-    pub(crate) policy_name: Option<String>,
-    pub(crate) runner_project_arg: Option<String>,
-    /// Relative-to-root directory this project globs (its testDir / project
-    /// root). `None` for explicit-policy projects, which are never dominated by
-    /// config-scoped ownership filtering.
-    pub(crate) scope: Option<String>,
-    pub(crate) include: Vec<String>,
-    pub(crate) exclude: Vec<String>,
-    /// True when the project is kept only for config/policy identity because its
-    /// effective test directory could not be resolved statically.
-    pub(crate) unresolved_directory: bool,
-    /// Static runner matcher uncertainty retained for every consumer of this project.
-    pub(crate) matcher_warnings:
-        Vec<crate::codebase::playwright_facts::test_patterns::PatternWarning>,
-    /// Vitest setup modules statically declared for this effective project.
-    /// Other runners always leave this empty.
-    pub(crate) vitest_setup: Vec<VitestSetupDependency>,
-    pub(crate) vitest_concurrent: bool,
-    pub(crate) declared_deadlines: DeclaredDeadlines,
-}
+pub(crate) type ConfigProject = no_mistakes_rules_testing::vitest_project_merge::ConfigProject<
+    crate::codebase::playwright_facts::test_patterns::PatternWarning,
+    VitestSetupDependency,
+    DeclaredDeadlines,
+>;

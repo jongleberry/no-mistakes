@@ -7,7 +7,7 @@ fn project(
     config: Option<&str>,
     runner: Option<&str>,
     scope: Option<&str>,
-) -> ConfigProject {
+) -> ConfigProject<(), (), ()> {
     ConfigProject {
         config: config.map(str::to_string),
         workspace: false,

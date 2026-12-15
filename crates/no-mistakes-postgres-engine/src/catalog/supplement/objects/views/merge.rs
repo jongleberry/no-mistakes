@@ -69,6 +69,9 @@ pub(super) fn merge_indexes(
     context: &mut Comparison<'_>,
 ) {
     use super::super::super::indexes;
+    if migration_kind(relation) != snapshot_kind(candidate.materialized) {
+        return;
+    }
     let Some(candidate_indexes) = candidate.indexes.as_ref() else {
         baseline.indexes = proven_indexes(relation);
         return;

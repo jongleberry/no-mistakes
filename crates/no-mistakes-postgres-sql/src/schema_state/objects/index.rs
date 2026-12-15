@@ -21,6 +21,9 @@ pub struct SchemaIndex {
     pub keys: Vec<SchemaIndexKey>,
     pub include_columns: Vec<String>,
     pub predicate: Option<String>,
+    /// The index declaration's search path, independent of later SET statements.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub catalog_numeric_aliases: bool,
     pub definition: String,
     #[serde(default)]
     pub comment: Option<String>,

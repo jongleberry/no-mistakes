@@ -167,6 +167,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
             domain_casts: Default::default(),
             needs_explicit_validation: false,
             name_uncertain: false,
+            catalog_numeric_aliases: false,
             creation_order: 1,
             name: "idx".into(),
             access_method: "btree".into(),

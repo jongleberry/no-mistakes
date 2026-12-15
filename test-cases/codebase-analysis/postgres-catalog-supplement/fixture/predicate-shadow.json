@@ -1,0 +1,56 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "measurements": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "score": {
+          "dataType": "double precision",
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "explicit_cast_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX explicit_cast_idx ON measurements USING btree (id) WHERE (score > '0.1'::double precision)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(score > '0.1'::double precision)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  },
+  "views": {
+    "results": {
+      "materialized": false,
+      "definition": "SELECT id FROM public.measurements;",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {}
+    }
+  }
+}

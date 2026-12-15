@@ -13,6 +13,7 @@ use std::ops::ControlFlow;
 pub(crate) fn normalize_predicate_expression<'a>(
     expression: &str,
     column_type: &impl Fn(&str) -> Option<&'a str>,
+    catalog_numeric_aliases: bool,
 ) -> String {
     let separated = separate_trailing_sign_operators(expression);
     let Some(expression) = super::parse_postgres_expression(&separated) else {
@@ -30,8 +31,8 @@ pub(crate) fn normalize_predicate_expression<'a>(
             }
             _ => return ControlFlow::<()>::Continue(()),
         };
-        strip_literal_cast(left, right, column_type);
-        strip_literal_cast(right, left, column_type);
+        strip_literal_cast(left, right, column_type, catalog_numeric_aliases);
+        strip_literal_cast(right, left, column_type, catalog_numeric_aliases);
         ControlFlow::Continue(())
     });
     super::normalize_sql_display(&expression.to_string())
@@ -58,6 +59,7 @@ fn strip_literal_cast<'a>(
     operand: &mut Expr,
     other: &mut Expr,
     column_type: &impl Fn(&str) -> Option<&'a str>,
+    catalog_numeric_aliases: bool,
 ) {
     let Expr::Cast {
         kind: CastKind::Cast | CastKind::DoubleColon,
@@ -86,14 +88,20 @@ fn strip_literal_cast<'a>(
     };
     let cast_type = data_type.to_string();
     if !cast_type.contains('(')
-        && column_type(&ident_key(column))
-            .is_some_and(|expected| cast_matches_column(data_type, &cast_type, expected))
+        && column_type(&ident_key(column)).is_some_and(|expected| {
+            cast_matches_column(data_type, &cast_type, expected, catalog_numeric_aliases)
+        })
     {
         *operand = std::mem::replace(expr.as_mut(), Expr::Value(Value::Null.into()));
     }
 }
 
-fn cast_matches_column(cast: &DataType, rendered: &str, column_type: &str) -> bool {
+fn cast_matches_column(
+    cast: &DataType,
+    rendered: &str,
+    column_type: &str,
+    catalog_numeric_aliases: bool,
+) -> bool {
     // bpchar is unbounded, whereas a bare CHARACTER cast truncates to one character.
     if rendered.eq_ignore_ascii_case("bpchar")
         && matches!(
@@ -109,7 +117,7 @@ fn cast_matches_column(cast: &DataType, rendered: &str, column_type: &str) -> bo
         cast,
         DataType::Int8(_) | DataType::Int4(_) | DataType::Float8
     ) {
-        return format_function_type(cast) == column_type;
+        return catalog_numeric_aliases && format_function_type(cast) == column_type;
     }
     if matches!(cast, DataType::Numeric(_)) {
         return matches!(parse_column_type(column_type), Some(DataType::Numeric(_)));

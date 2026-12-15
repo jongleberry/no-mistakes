@@ -121,7 +121,7 @@ fn equivalent<'a>(
             .zip(supplied.immediate)
             .is_none_or(|(left, right)| left == right)
         && known.include_columns == supplied.include_columns
-        && predicate_matches(&known.predicate, &supplied.predicate, column_type)
+        && predicate_matches(index, &supplied.predicate, column_type)
         && known.keys.len() == supplied.keys.len()
         && known
             .keys
@@ -149,12 +149,14 @@ fn equivalent<'a>(
 }
 
 fn predicate_matches<'a>(
-    known: &Option<String>,
+    index: &SchemaIndex,
     supplied: &Option<String>,
     column_type: &impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
-    let normalize = |predicate| normalize_predicate_expression(predicate, column_type);
-    known.as_deref().map(normalize) == supplied.as_deref().map(normalize)
+    let normalize = |predicate| {
+        normalize_predicate_expression(predicate, column_type, index.catalog_numeric_aliases)
+    };
+    index.predicate.as_deref().map(normalize) == supplied.as_deref().map(normalize)
 }
 
 fn same_explicit_identity(known: Option<&str>, supplied: Option<&str>) -> bool {

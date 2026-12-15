@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [predicate-shadow.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: predicate-shadow.json

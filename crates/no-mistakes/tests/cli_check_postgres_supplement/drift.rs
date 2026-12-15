@@ -190,6 +190,7 @@ fn postgres_supplement_index_predicate_aliases_check_json_snapshot() {
         "postgres_supplement_index_predicate_aliases",
         &[
             ("aliases", root.clone(), root.join("predicate-alias.yml")),
+            ("shadow", root.clone(), root.join("predicate-shadow.yml")),
             (
                 "overload",
                 root.clone(),

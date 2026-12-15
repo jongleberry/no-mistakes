@@ -84,8 +84,8 @@ impl SchemaColumn {
 
     pub(crate) fn same_replay_type(&self, other: &Self) -> bool {
         if self.catalog_array.is_some() || other.catalog_array.is_some() {
-            return self.catalog_builtin
-                && other.catalog_builtin
+            return (self.catalog_array.is_some() || self.catalog_builtin)
+                && (other.catalog_array.is_some() || other.catalog_builtin)
                 && self.catalog_data_type() == other.catalog_data_type();
         }
         self.data_type == other.data_type

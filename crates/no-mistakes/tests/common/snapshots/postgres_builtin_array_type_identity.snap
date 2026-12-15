@@ -53,6 +53,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/01_bindings.sql",
+          "line": 28,
+          "message": "migrations/01_bindings.sql: column:public.temp_parent.ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.temp_parent (ids _uuid);",
+          "target": "column:public.temp_parent.ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 29,
+          "message": "migrations/01_bindings.sql: column:public.temp_child.ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.temp_child (ids _uuid) INHERITS (public.temp_parent);",
+          "target": "column:public.temp_child.ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
           "line": 3,
           "message": "migrations/01_bindings.sql: column:public.glyph_drafts.labels: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",

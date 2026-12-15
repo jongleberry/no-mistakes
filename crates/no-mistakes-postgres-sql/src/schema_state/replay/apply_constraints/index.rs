@@ -61,6 +61,7 @@ pub(super) fn insert_constraint_index(
         SchemaIndex {
             needs_explicit_validation: false,
             name_uncertain: constraint.name_uncertain,
+            catalog_numeric_aliases: false,
             creation_order: constraint.creation_order,
             comment: None,
             comment_provenance: None,

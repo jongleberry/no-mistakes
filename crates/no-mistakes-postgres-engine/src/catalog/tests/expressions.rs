@@ -272,15 +272,19 @@ fn normalize_expression_preserves_token_boundaries() {
 }
 
 fn normalize_test_predicate(expression: &str) -> String {
-    super::super::expressions::normalize_predicate_expression(expression, &|name| match name {
-        "state" => Some("invoice_state"),
-        "score" => Some("bigint"),
-        "currency" => Some("character(3)"),
-        "amount" => Some("numeric(10,2)"),
-        "status" => Some("character varying(20)"),
-        "event_time" => Some("timestamp(3) without time zone"),
-        _ => None,
-    })
+    super::super::expressions::normalize_predicate_expression(
+        expression,
+        &|name| match name {
+            "state" => Some("invoice_state"),
+            "score" => Some("bigint"),
+            "currency" => Some("character(3)"),
+            "amount" => Some("numeric(10,2)"),
+            "status" => Some("character varying(20)"),
+            "event_time" => Some("timestamp(3) without time zone"),
+            _ => None,
+        },
+        true,
+    )
 }
 
 #[test]

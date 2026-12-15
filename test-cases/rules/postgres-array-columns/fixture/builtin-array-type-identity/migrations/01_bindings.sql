@@ -23,3 +23,7 @@ CREATE TABLE public.glyph_child (ids pg_catalog._uuid) INHERITS (public.glyph_pa
 CREATE TABLE public.add_parent ();
 CREATE TABLE public.add_child (ids pg_catalog._uuid[]) INHERITS (public.add_parent);
 ALTER TABLE public.add_parent ADD COLUMN ids uuid[];
+
+SET search_path = pg_temp, pg_catalog, public;
+CREATE TABLE public.temp_parent (ids _uuid);
+CREATE TABLE public.temp_child (ids _uuid) INHERITS (public.temp_parent);

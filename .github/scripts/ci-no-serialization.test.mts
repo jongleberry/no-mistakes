@@ -115,14 +115,27 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
     const upload = producer.steps.find(({ name }) => name === "Upload merge-queue Rust tests");
     assert.equal(upload.with.overwrite, true);
   }
-  const libDownload = libShards.steps.find(
-    ({ name }) => name === "Download merge-queue Rust tests",
-  );
-  const intDownload = integrationShards.steps.find(
-    ({ name }) => name === "Download merge-queue Rust tests",
-  );
-  assert.equal(libDownload.with.name, "rust-merge-queue-build-lib");
-  assert.equal(intDownload.with.name, "rust-merge-queue-build-integration");
+  for (const [suffix, consumer] of [
+    ["", libShards],
+    ["-integration", integrationShards],
+  ]) {
+    const producerId = `rust-tests-merge-group-build${suffix}`;
+    const producer = ci.jobs[producerId];
+    const upload = producer.steps.find(({ name }) => name === "Upload merge-queue Rust tests");
+    const download = consumer.steps.find(({ name }) => name === "Download merge-queue Rust tests");
+    assert.equal(download["timeout-minutes"], 5);
+    assert.equal(download.run, "python3 .github/scripts/download-rust-test-bundle.py");
+    for (const [output, env] of [
+      ["artifact-id", "ARTIFACT_ID"],
+      ["artifact-digest", "ARTIFACT_DIGEST"],
+    ]) {
+      assert.equal(
+        producer.outputs[output],
+        "${{ steps." + upload.id + ".outputs." + output + " }}",
+      );
+      assert.equal(download.env[env], "${{ needs." + producerId + ".outputs." + output + " }}");
+    }
+  }
   const libRun = libShards.steps.find(({ name }) => name === "Run Rust tests");
   const intRun = integrationShards.steps.find(({ name }) => name === "Run Rust tests");
   assert.equal(libRun.env.MERGE_QUEUE_GROUP, "lib");

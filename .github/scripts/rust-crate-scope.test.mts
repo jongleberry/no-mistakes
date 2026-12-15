@@ -1152,7 +1152,10 @@ test("main and measurement pushes select all Rust jobs", (t) => {
       assert.deepEqual(full.strategy.matrix, queue.strategy.matrix);
       assert.equal(full["timeout-minutes"], queue["timeout-minutes"]);
       assert.deepEqual(
-        full.steps.map(({ uses }) => uses).filter(Boolean),
+        full.steps
+          .filter(({ name }) => name !== "Download backstop Rust tests")
+          .map(({ uses }) => uses)
+          .filter(Boolean),
         queue.steps.map(({ uses }) => uses).filter(Boolean),
       );
       const fullRun = step(full, "Run Rust tests");

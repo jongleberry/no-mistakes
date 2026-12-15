@@ -1579,9 +1579,11 @@ SHA-256 verification. On pushes to `main`, `rust-tests-merge-group-build` warms
 both groups sequentially (`--no-run`), trims test executables, and saves
 `merge-queue-workspace-v2` without uploading an archive. The shard runners
 (`3` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
-`rust-tests-merge-group-integration`) download only their own group's archive,
-apply any `CARGO_TEST_PLAN_FILTER` emitted by `rust-test-plan`,
-and run weighted `cargo nextest` partitions (`ci` profile) using
+`rust-tests-merge-group-integration`) download their group's archive by the
+producer's artifact ID and verify its upload digest. The bounded curl transfer
+logs bytes received and elapsed time on success and failure. Each runner lists
+the archived test inventory, applies any `CARGO_TEST_PLAN_FILTER` emitted by
+`rust-test-plan`, and runs a weighted `cargo nextest` partition (`ci` profile) using
 [`rust-coverage-timings.json`](../../.github/scripts/fixtures/rust-coverage-timings.json)
 without recompiling. The `ci` profile names a slow test every minute and stops
 it after three minutes. Cargo rejects `--test '*'` when no

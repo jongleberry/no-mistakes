@@ -3160,6 +3160,9 @@ jobs:
     needs: changes
     # On main pushes this warms and saves the uninstrumented merge-queue workspace cache; PRs use coverage builds.
     if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true' }}
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -3258,6 +3261,7 @@ jobs:
             target/merge-queue/target/.rustc_info.json
             ${{ runner.temp }}/nm-merge-queue-cargo-inputs
       - name: Upload merge-queue Rust tests
+        id: upload
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -3277,6 +3281,9 @@ jobs:
     name: Build merge-queue Rust tests (integration)
     needs: changes
     if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -3319,6 +3326,7 @@ jobs:
         timeout-minutes: 25
         run: node .github/scripts/rust-merge-queue-shards.mts archive target/merge-queue-bundle
       - name: Upload merge-queue Rust tests
+        id: upload
         timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -3361,10 +3369,11 @@ jobs:
           tool: cargo-nextest@0.9.151
       - name: Download merge-queue Rust tests
         timeout-minutes: 5
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: rust-merge-queue-build-lib
-          path: target/merge-queue-bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.rust-tests-merge-group-build.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.rust-tests-merge-group-build.outputs.artifact-digest }}
+        run: python3 .github/scripts/download-rust-test-bundle.py
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
@@ -3408,10 +3417,11 @@ jobs:
           tool: cargo-nextest@0.9.151
       - name: Download merge-queue Rust tests
         timeout-minutes: 5
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: rust-merge-queue-build-integration
-          path: target/merge-queue-bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.rust-tests-merge-group-build-integration.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.rust-tests-merge-group-build-integration.outputs.artifact-digest }}
+        run: python3 .github/scripts/download-rust-test-bundle.py
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres

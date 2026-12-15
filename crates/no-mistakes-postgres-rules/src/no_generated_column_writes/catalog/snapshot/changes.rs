@@ -63,7 +63,8 @@ impl<'a> MigrationChanges<'a> {
                             changes.pending(event, key);
                         }
                     } else {
-                        let proven = changes.absent(&pair.1)
+                        let proven = !changes.absent(&pair.0)
+                            && changes.absent(&pair.1)
                             && transfers.last_arrival(&pair.1, ordinal, catalog);
                         changes.record_move(
                             event,

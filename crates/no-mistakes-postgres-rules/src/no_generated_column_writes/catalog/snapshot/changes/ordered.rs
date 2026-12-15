@@ -8,11 +8,13 @@ use no_mistakes_postgres_sql::schema_state::{SqlSchemaEventKind, SqlSchemaTableM
 
 pub(super) struct Transfers {
     departures: BTreeMap<String, usize>,
+    renames: BTreeMap<String, usize>,
     arrivals: BTreeMap<String, usize>,
 }
 
 impl Transfers {
     pub(super) fn collect(files: &[&super::SqlSchemaFileFacts]) -> Self {
+        let mut renames = BTreeMap::<String, usize>::new();
         let mut arrivals = BTreeMap::new();
         let mut last = BTreeMap::new();
         let mut offset = 0;
@@ -62,7 +64,7 @@ impl Transfers {
                     (item.execution_position(), item.source_order())
                         < (event.execution_position(), event.source_order.as_slice())
                 });
-                let arrival = arrivals.entry(relation_part_key(new)).or_default();
+                let arrival = renames.entry(relation_part_key(new)).or_default();
                 *arrival = (*arrival).max(offset + before);
                 let entry = last.entry(key).or_default();
                 *entry = (*entry).max(offset + before);
@@ -71,6 +73,7 @@ impl Transfers {
         }
         Self {
             departures: last,
+            renames,
             arrivals,
         }
     }
@@ -78,7 +81,14 @@ impl Transfers {
     // A final table at a cleared destination proves a guarded move ran
     // only when no later statement could have supplied that table.
     pub(super) fn last_arrival(&self, key: &str, ordinal: usize, catalog: &LiveTables<'_>) -> bool {
+        // Renames fall between table ordinals. A rename just before this
+        // move can already have refilled a previously cleared destination.
+        let cleared = self.departures.get(key);
         catalog.contains_key(key)
+            && self
+                .renames
+                .get(relation_suffix_key(key))
+                .is_none_or(|at| cleared.is_some_and(|drop| at <= drop && *drop < ordinal))
             && [key, relation_suffix_key(key)]
                 .iter()
                 .all(|name| self.arrivals.get(*name).is_none_or(|last| *last <= ordinal))

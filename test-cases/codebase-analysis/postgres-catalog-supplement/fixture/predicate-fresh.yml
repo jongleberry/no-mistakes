@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: app
+  sqlInclude: [predicate-fresh.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: predicate-fresh.json

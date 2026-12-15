@@ -39,6 +39,23 @@ fn temp_type_may_exist(state: &SchemaState, name: &str) -> bool {
 }
 
 impl SchemaState {
+    pub(in crate::schema_state) fn fresh_schema_excludes_type(
+        &self,
+        schema: &str,
+        name: &str,
+    ) -> bool {
+        // The type resolver already checks replayed domains, enums, and row types.
+        // Leave generated array names and potentially truncated identifiers uncertain.
+        self.fresh_type_schemas
+            .get(schema)
+            .is_some_and(|names| !names.contains(name))
+            && !name.starts_with('_')
+            && name.len() + char::MAX.len_utf8() <= 63
+            && !self
+                .possible_tables
+                .contains_key(&(schema.to_owned(), name.to_owned()))
+    }
+
     pub(in crate::schema_state::replay) fn operator_schema(
         &self,
         unknown_path: bool,
@@ -49,7 +66,12 @@ impl SchemaState {
             .iter()
             .filter(|s| !matches!(s.as_str(), "pg_temp" | "pg_catalog"));
         let schema = schemas.next()?;
-        (!unknown_path && schemas.next().is_none()).then(|| schema.clone())
+        // A snapshot overload in a newly created namespace cannot be assumed to
+        // predate this declaration, even when the search paths agree.
+        (!unknown_path
+            && schemas.next().is_none()
+            && !self.created_operator_schemas.contains(schema))
+        .then(|| schema.clone())
     }
 
     pub(in crate::schema_state::replay) fn catalog_alias_is_visible(&self, alias: &str) -> bool {

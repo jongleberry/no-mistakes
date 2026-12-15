@@ -14,6 +14,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fresh": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:app.orders.paid (definition), predicate-fresh.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:app.orders.paid_idx (structure), predicate-fresh.sql:4: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:app.orders.paid (definition), predicate-fresh.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:app.orders.paid_idx (structure), predicate-fresh.sql:4: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
   "membership": {
     "exitCode": 1,
     "report": {

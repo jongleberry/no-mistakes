@@ -7,10 +7,6 @@ impl TemporaryRelations {
     // Final replay may have discarded a mutation visible to a read before rollback.
     pub(in crate::statements) fn track_pending_ddl(&mut self, statement: &Statement) {
         use sqlparser::ast::{AlterTableOperation, RenameTableNameKind};
-        if self.transaction.is_none() {
-            self.track_parents(statement);
-            return;
-        }
         let creates_table = matches!(statement, Statement::CreateTable(_));
         let recursive = matches!(statement, Statement::AlterTable(table) if !table.only);
         let mut record = |name,
@@ -148,6 +144,12 @@ impl TemporaryRelations {
                 }
             }
             _ => {}
+        }
+        // Outside BEGIN a statement commits immediately. Keep its evidence for
+        // checked-only files and let migration reads use the replayed catalog.
+        if self.transaction.is_none() {
+            let pending = &mut self.state.pending_ddl;
+            pending.committed_len = pending.changes.len();
         }
         self.track_parents(statement);
     }

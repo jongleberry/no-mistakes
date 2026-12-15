@@ -23,3 +23,13 @@ BEGIN;
 ALTER TABLE public.parent RENAME COLUMN active TO enabled;
 SELECT COUNT(enabled) FROM public.parent;
 COMMIT;
+
+ALTER TABLE public.reused ALTER COLUMN visible TYPE boolean USING visible <> 0;
+ALTER TABLE public.reused ALTER COLUMN selected TYPE integer USING selected::integer;
+SELECT COUNT(visible) FROM public.reused;
+SELECT COUNT(selected) FROM public.reused;
+BEGIN;
+ALTER TABLE public.reused ALTER COLUMN visible TYPE integer USING visible::integer;
+SELECT COUNT(visible) FROM public.reused;
+ROLLBACK;
+SELECT COUNT(visible) FROM public.reused;

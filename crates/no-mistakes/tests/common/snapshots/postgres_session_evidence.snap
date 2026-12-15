@@ -121,6 +121,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "checked.sql",
+          "line": 29,
+          "message": "checked.sql:29: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(visible) FROM public.reused;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "checked.sql",
+          "line": 35,
+          "message": "checked.sql:35: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(visible) FROM public.reused;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "checked.sql",
           "line": 4,
           "message": "checked.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",

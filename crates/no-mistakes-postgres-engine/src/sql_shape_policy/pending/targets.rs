@@ -1,5 +1,5 @@
 use super::{relation_part_key, relation_suffix_key, CatalogTable, SchemaCatalog};
-use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlParentLinks};
+use no_mistakes_postgres_sql::statement_facts::{ColumnAction, PendingChange, SqlParentLinks};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn matches_relation(
@@ -98,5 +98,10 @@ pub(super) fn target(
         implicit && change.schema.is_none() && change.path.as_ref().is_some_and(Vec::is_empty);
     matches_relation(catalog, name, change, owner)
         .map(|known| known || same_path)
-        .or_else(|| pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner))
+        .or_else(|| {
+            let ancestor =
+                pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner)?;
+            // Local and multiply inherited columns can survive a parent DROP.
+            Some(ancestor && change.action != ColumnAction::Drop)
+        })
 }

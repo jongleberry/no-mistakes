@@ -132,3 +132,32 @@ SELECT COUNT(n) FROM public.free;
 ALTER TABLE public.free ADD COLUMN IF NOT EXISTS other boolean;
 SELECT COUNT(other) FROM public.free;
 ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free RENAME TO old_free;
+ALTER TABLE public.base RENAME TO free;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.free;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS other boolean;
+SELECT COUNT(other) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free INHERIT public.base;
+ALTER TABLE public.base DROP COLUMN active;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+DROP TABLE public.free;
+CREATE TABLE public.free (LIKE public.base);
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE IF EXISTS free DROP COLUMN IF EXISTS other;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS other integer;
+SELECT COUNT(other) FROM public.free;
+ROLLBACK;

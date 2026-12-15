@@ -1,8 +1,10 @@
+mod types;
 use super::TemporaryRelations;
 use crate::idents::ident_key;
 use crate::statement_facts::{ColumnAction, PendingChange};
 use sqlparser::ast::Statement;
-use ColumnAction::{Drop, GuardedAdd, Other};
+use types::{boolean_type, copied_columns};
+use ColumnAction::{CopiedColumns, Drop, GuardedAdd, Other, RenameSource};
 
 impl TemporaryRelations {
     // Final replay may have discarded a mutation visible to a read before rollback.
@@ -143,7 +145,7 @@ impl TemporaryRelations {
                             );
                         }
                         Op::RenameTable { table_name } => {
-                            let owner = record(&table.name, None, None, None, None, Other);
+                            let owner = record(&table.name, None, None, None, None, RenameSource);
                             let (RenameTableNameKind::To(name) | RenameTableNameKind::As(name)) =
                                 table_name;
                             let source = crate::idents::object_name_identity(&table.name);
@@ -155,6 +157,9 @@ impl TemporaryRelations {
                 }
             }
             Statement::CreateTable(table) => {
+                if copied_columns(table) {
+                    record(&table.name, None, None, None, None, CopiedColumns);
+                }
                 for column in &table.columns {
                     record(
                         &table.name,
@@ -185,10 +190,4 @@ impl TemporaryRelations {
         }
         self.track_parents(statement);
     }
-}
-
-fn boolean_type(ty: &sqlparser::ast::DataType) -> Option<bool> {
-    use sqlparser::ast::DataType;
-    use DataType::{Bool, Boolean, Custom};
-    (!matches!(ty, Custom(..))).then_some(matches!(ty, Boolean | Bool))
 }

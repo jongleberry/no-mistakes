@@ -23,8 +23,15 @@ impl GuardedAdd {
     }
 
     pub(super) fn relevant(&self, change: &PendingChange, wanted: &str) -> bool {
+        if change.action == ColumnAction::CopiedColumns {
+            return self.possible_boolean.is_some();
+        }
         change.column.as_deref().is_none_or(|name| name == wanted)
             || self.renamed_away(change, wanted)
+    }
+
+    pub(super) fn may_survive(&self, change: &PendingChange, definite: bool) -> bool {
+        !definite && self.possible_boolean == Some(false) && change.action == ColumnAction::Drop
     }
 
     pub(super) fn boundary(
@@ -35,6 +42,9 @@ impl GuardedAdd {
         unknown_type: bool,
     ) -> Option<ColumnType<'static>> {
         let possible = self.possible_boolean?;
+        if change.action == ColumnAction::CopiedColumns {
+            return Some(ColumnType::PossibleBoolean);
+        }
         if self.renamed_away(change, wanted)
             || change.action == ColumnAction::Drop
             || (change.column.is_none() && change.rename.is_none())

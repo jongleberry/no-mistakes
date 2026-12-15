@@ -19,6 +19,8 @@ pub struct PendingRename {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ColumnAction {
     GuardedAdd,
+    CopiedColumns,
+    RenameSource,
     Drop,
     Other,
 }

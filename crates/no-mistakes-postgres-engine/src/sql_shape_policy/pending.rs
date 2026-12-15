@@ -30,7 +30,8 @@ pub(super) fn last_change<'a>(
     let mut saved = None;
     let replayed = catalog.replayed_file(file);
     let start = if replayed { pending.committed_len } else { 0 };
-    for change in pending.changes[start..].iter().rev() {
+    let mut changes = pending.changes[start..].iter().rev().peekable();
+    while let Some(change) = changes.next() {
         let wanted = source.unwrap_or(column);
         if !guarded.relevant(change, wanted) {
             continue;
@@ -50,6 +51,11 @@ pub(super) fn last_change<'a>(
             guarded.record(change, definite);
             continue;
         }
+        if guarded.may_survive(change, definite) {
+            // The added branch is integer. Check the surviving branch too.
+            uncertain = true;
+            continue;
+        }
         if let Some(result) = guarded.boundary(change, wanted, definite, unknown_column_type) {
             return Some(result);
         }
@@ -58,6 +64,9 @@ pub(super) fn last_change<'a>(
                 if !definite {
                     return Some(ColumnType::Unknown(saved));
                 }
+                // RENAME emits adjacent source and destination records. The
+                // source frees the old name only for an independent lookup.
+                changes.next_if(|paired| paired.action == ColumnAction::RenameSource);
                 name = match owner {
                     Some(schema) if relation_suffix_key(&rename.source) == rename.source => {
                         format!("{}.{}", relation_part_key(schema), rename.source).into()

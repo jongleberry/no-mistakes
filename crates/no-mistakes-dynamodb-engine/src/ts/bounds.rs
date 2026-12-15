@@ -1,4 +1,7 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentOperator, AssignmentTarget, BinaryOperator, Expression, SimpleAssignmentTarget,
+    Statement, UpdateOperator,
+};
 
 // A nested loop's break cannot stop this paginator.
 pub(super) fn has_counter_break(body: &Statement<'_>) -> bool {

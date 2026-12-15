@@ -1,6 +1,11 @@
 use super::{const_scope::unwrap_call_start, literals::unwrap_ast};
 use crate::control_flow_shared::Response;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentTarget, BinaryOperator, BindingPattern, BlockStatement,
+    Expression, ForOfStatement, ForStatement, FunctionBody, ObjectPropertyKind, Program,
+    ReturnStatement, SimpleAssignmentTarget, StaticMemberExpression, UpdateOperator,
+    VariableDeclarator, WhileStatement,
+};
 use oxc_ast_visit::{walk, Visit};
 use rustc_hash::FxHashMap;
 

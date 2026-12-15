@@ -63,6 +63,12 @@ pub(super) struct Guard<'a> {
 }
 
 impl Guard<'_> {
+    pub(super) fn releases_capture(&self, target: &str) -> bool {
+        target == self.name
+            && !self.locals.iter().any(|local| local.name == target)
+            && !self.blocked.iter().any(|name| name == target)
+    }
+
     pub(super) fn scoped(&self, statements: &[Statement<'_>]) -> Self {
         let mut scoped = self.clone();
         for stmt in statements {

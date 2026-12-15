@@ -63,13 +63,19 @@ impl Flow<'_> {
     ) -> bool {
         let locals = statement_locals(statements);
         let end = statements.last().map_or(0, |stmt| stmt.span().end);
-        self.scoped(locals, end, active, exits, |flow, holds, paths| {
-            flow.statements(statements, holds, paths)
-        })
+        self.scoped(
+            Some(statements.as_ptr() as usize),
+            locals,
+            end,
+            active,
+            exits,
+            |flow, holds, paths| flow.statements(statements, holds, paths),
+        )
     }
 
     pub(super) fn scoped(
         &mut self,
+        key: Option<usize>,
         locals: Vec<&str>,
         at: u32,
         active: &mut Vec<Hold>,
@@ -111,7 +117,11 @@ impl Flow<'_> {
             });
         }
         let mut paths = Exits::default();
+        let before = self.out.len();
+        let inherited = super::extract_held_client_block_scopes::inherited_hidden(active);
         let normal = walk(self, active, &mut paths);
+        self.bindings
+            .record(key, &locals, before, &self.out[before..], &inherited);
         for hold in active
             .iter_mut()
             .chain(paths.0.iter_mut().flat_map(|(_, holds)| holds))

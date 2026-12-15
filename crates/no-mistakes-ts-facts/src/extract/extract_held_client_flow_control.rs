@@ -28,9 +28,14 @@ impl Flow<'_> {
                 self.cover_until(active, stmt.discriminant.span().end);
                 invalidate_expression_writes(&mut self.write_counts, active, &stmt.discriminant);
                 let locals = switch_flow::locals(stmt);
-                self.scoped(locals, span.end, active, exits, |flow, holds, paths| {
-                    flow.cover_switch(stmt, holds, paths)
-                })
+                self.scoped(
+                    None,
+                    locals,
+                    span.end,
+                    active,
+                    exits,
+                    |flow, holds, paths| flow.cover_switch(stmt, holds, paths),
+                )
             }
             Statement::LabeledStatement(stmt) => {
                 let name = stmt.label.name.as_str();
@@ -51,9 +56,14 @@ impl Flow<'_> {
             }
             _ => {
                 let locals = loop_head::names(stmt);
-                self.scoped(locals, span.end, active, exits, |flow, holds, paths| {
-                    flow.cover_loop(stmt, holds, paths, label)
-                })
+                self.scoped(
+                    None,
+                    locals,
+                    span.end,
+                    active,
+                    exits,
+                    |flow, holds, paths| flow.cover_loop(stmt, holds, paths, label),
+                )
             }
         }
     }

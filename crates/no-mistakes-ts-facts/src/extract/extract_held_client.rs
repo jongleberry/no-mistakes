@@ -159,14 +159,9 @@ impl ImportCollector {
         }
         let key = statements.as_ptr() as usize;
         if !self.held_client_covered.insert(key) {
-            // An enclosing list already collected this block's checkouts without
-            // a scope; the collector is inside the block now, so record it.
             let scope = self.current_lexical_scope_id();
-            super::extract_held_client_block_scopes::resolve_block_local_scopes(
-                &mut self.value_flow.held_client.checkouts,
-                statements,
-                scope,
-            );
+            self.held_client_slots
+                .resolve(key, scope, &mut self.value_flow.held_client.checkouts);
             return;
         }
         if let Some(owner) = self.current_function_id() {
@@ -180,31 +175,25 @@ impl ImportCollector {
                 record_closure_guards(statements, owner, self);
             }
         }
-        let owner = self.current_function_id();
         let before = self.value_flow.held_client.checkouts.len();
-        Flow {
-            owner,
+        let mut flow = Flow {
+            bindings: Default::default(),
+            owner: self.current_function_id(),
             out: &mut self.value_flow.held_client.checkouts,
             seen: &mut self.held_client_covered,
             track_throws: false,
             replaying_finalizer: false,
             replaying_loop: false,
-            write_counts: crate::fx::FxHashMap::default(),
-        }
-        .list(statements, &mut Vec::new(), &mut Exits::default());
-        let mut resolved: FxHashMap<String, Option<usize>> = FxHashMap::default();
-        for name in self.value_flow.held_client.checkouts[before..]
-            .iter()
-            .flat_map(|checkout| checkout.client_names.iter().chain(&checkout.hidden_names))
-        {
-            resolved
-                .entry(name.clone())
-                .or_insert_with(|| self.callee_binding_scope(name));
-        }
-        super::extract_held_client_scope_names::apply_checkout_scopes(
-            &mut self.value_flow.held_client.checkouts,
-            statements,
+            write_counts: Default::default(),
+        };
+        flow.list(statements, &mut Vec::new(), &mut Exits::default());
+        let bindings = flow.bindings;
+        let resolved = super::extract_held_client_block_scopes::outer_scopes(self, before);
+        self.held_client_slots.index(
+            key,
             before,
+            &mut self.value_flow.held_client.checkouts[before..],
+            bindings,
             &resolved,
         );
     }

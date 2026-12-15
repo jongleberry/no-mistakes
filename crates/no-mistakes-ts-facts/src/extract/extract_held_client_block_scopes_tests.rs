@@ -1,9 +1,4 @@
-use super::extract_held_client_scope_names::nested_block_bindings;
 use super::extract_held_client_tests::extract_held_client;
-use crate::ast::parse;
-use oxc_allocator::Allocator;
-use oxc_span::SourceType;
-use std::path::Path;
 
 #[test]
 fn held_client_scopes_distinguish_shadowed_bindings() {
@@ -96,63 +91,6 @@ async function switched(kind: string) {
     assert_ne!(scopes[0], scopes[1]);
 }
 
-fn nested_bindings(source: &str) -> crate::fx::FxHashSet<String> {
-    let allocator = Allocator::default();
-    let parsed = parse(Path::new("sample.ts"), &allocator, source, SourceType::ts());
-    nested_block_bindings(&parsed.program.body)
-}
-
-#[test]
-fn nested_block_bindings_collects_block_local_declarations() {
-    let names = nested_bindings(
-        r#"
-{
-    const client = 1;
-    let other = 2;
-    var hoisted = 3;
-}
-if (true) {
-    const conditional = 4;
-}
-try {
-    const attempted = 5;
-} catch (failure) {
-    const recovered = 6;
-}
-"#,
-    );
-    for expected in [
-        "client",
-        "other",
-        "conditional",
-        "attempted",
-        "recovered",
-        "failure",
-    ] {
-        assert!(names.contains(expected), "expected {expected} in {names:?}");
-    }
-    assert!(
-        !names.contains("hoisted"),
-        "var declarators hoist to the function scope: {names:?}"
-    );
-}
-
-#[test]
-fn nested_block_bindings_skips_top_level_declarations() {
-    let names = nested_bindings(
-        r#"
-const outer = 1;
-function helper() {
-    const inner = 2;
-}
-"#,
-    );
-    assert!(
-        names.is_empty(),
-        "top-level and function-body declarations stay resolvable: {names:?}"
-    );
-}
-
 #[test]
 fn held_client_scopes_resolve_top_level_checkout_despite_nested_shadow() {
     let source = r#"
@@ -177,4 +115,16 @@ async function run(other: { client: unknown }) {
         .expect("the shadow region keeps the hidden alias");
     assert!(shadowed.client_names.is_empty());
     assert!(shadowed.hidden_scopes[0].is_some());
+}
+
+#[test]
+fn resolving_an_unrelated_block_leaves_checkout_scopes_unchanged() {
+    let mut scopes = super::extract_held_client_block_scopes::PendingScopes::default();
+    let mut facts = extract_held_client(include_str!(
+        "../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/same-file-helper-shadowing/src/aliases.ts"
+    ));
+    let before = facts.checkouts.clone();
+    assert!(!before.is_empty());
+    scopes.resolve(1, 2, &mut facts.checkouts);
+    assert_eq!(facts.checkouts, before);
 }

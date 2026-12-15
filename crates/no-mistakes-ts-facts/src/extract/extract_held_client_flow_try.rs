@@ -27,9 +27,14 @@ impl Flow<'_> {
                     .flat_map(|param| param.pattern.get_binding_identifiers())
                     .map(|id| id.name.as_str())
                     .collect();
-                if self.scoped(locals, at, &mut caught, &mut paths, |flow, holds, exits| {
-                    flow.list(&handler.body.body, holds, exits)
-                }) {
+                if self.scoped(
+                    None,
+                    locals,
+                    at,
+                    &mut caught,
+                    &mut paths,
+                    |flow, holds, exits| flow.list(&handler.body.body, holds, exits),
+                ) {
                     *active = union_holds(std::mem::take(active), caught, at);
                     normal = true;
                 }

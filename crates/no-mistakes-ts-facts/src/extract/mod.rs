@@ -70,6 +70,8 @@ include!("extract_visit_type_and_expression_methods.rs");
 mod extract_held_client;
 mod extract_held_client_binding;
 mod extract_held_client_block_scopes;
+#[cfg(test)]
+mod extract_held_client_block_scopes_tests;
 mod extract_held_client_branch;
 #[cfg(test)]
 mod extract_held_client_branch_tests;
@@ -99,9 +101,6 @@ mod extract_held_client_promise_join;
 #[cfg(test)]
 mod extract_held_client_promise_join_tests;
 mod extract_held_client_release;
-mod extract_held_client_scope_names;
-#[cfg(test)]
-mod extract_held_client_scope_names_tests;
 #[cfg(test)]
 mod extract_held_client_tests;
 pub use extract_held_client::{HeldClientCheckout, HeldClientFacts, HeldClosureGuard};

@@ -1,59 +1,134 @@
 use super::extract_held_client::HeldClientCheckout;
-use oxc_ast::ast::{Statement, VariableDeclarationKind};
-use oxc_span::GetSpan;
+use super::extract_held_client_hold::Hold;
+use crate::fx::{FxHashMap, FxHashSet};
 
-// A checkout declared with `let`/`const` directly in a nested block has no
-// scope when the enclosing list is collected, because the block's lexical scope
-// does not exist yet. Once the collector enters the block, its scope id is the
-// declaring scope of those names. Checkouts declared anywhere else (a deeper
-// block, a switch case, a `var`) keep `None`, so no release is tied to them.
-pub(super) fn resolve_block_local_scopes(
-    checkouts: &mut [HeldClientCheckout],
-    statements: &[Statement<'_>],
-    scope: usize,
-) {
-    let (Some(first), Some(last)) = (statements.first(), statements.last()) else {
-        return;
-    };
-    let (start, end) = (first.span().start, last.span().end);
-    for checkout in checkouts.iter_mut() {
-        let offset = checkout.connect_call_start;
-        if offset < start || end <= offset {
-            continue;
-        }
-        let names = checkout.client_names.iter().chain(&checkout.hidden_names);
-        let tied: Vec<bool> = names
-            .map(|name| declares_checkout(statements, name, offset))
-            .collect();
-        let (clients, hidden) = tied.split_at(checkout.client_names.len());
-        fill(&mut checkout.client_scopes, clients, scope);
-        fill(&mut checkout.hidden_scopes, hidden, scope);
-    }
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Slot {
+    checkout: usize,
+    hidden: bool,
+    index: usize,
 }
 
-fn fill(scopes: &mut [Option<usize>], tied: &[bool], scope: usize) {
-    for (slot, tied) in scopes.iter_mut().zip(tied) {
-        if *tied && slot.is_none() {
-            *slot = Some(scope);
-        }
-    }
+#[derive(Default)]
+pub(super) struct Bindings(FxHashMap<Slot, Option<usize>>);
+
+#[derive(Default)]
+pub(super) struct PendingScopes(FxHashMap<usize, Vec<Slot>>);
+
+type Hidden = FxHashSet<(u32, String)>;
+
+// A name already hidden on entry belongs to an enclosing lexical scope.
+pub(super) fn inherited_hidden(active: &[Hold]) -> Hidden {
+    active
+        .iter()
+        .flat_map(|hold| {
+            hold.hidden
+                .iter()
+                .map(|name| (hold.connect_call_start, name.clone()))
+        })
+        .collect()
 }
 
-// Only the `let`/`const` declarator that initializes the checkout counts.
-fn declares_checkout(statements: &[Statement<'_>], name: &str, offset: u32) -> bool {
-    statements.iter().any(|stmt| {
-        let Statement::VariableDeclaration(decl) = stmt else {
-            return false;
-        };
-        decl.kind != VariableDeclarationKind::Var
-            && decl.declarations.iter().any(|item| {
-                item.span.start <= offset
-                    && offset < item.span.end
-                    && item
-                        .id
-                        .get_binding_identifiers()
-                        .iter()
-                        .any(|id| id.name == name)
+fn slots(checkout: usize, hold: &HeldClientCheckout) -> impl Iterator<Item = (Slot, &String)> {
+    [(false, &hold.client_names), (true, &hold.hidden_names)]
+        .into_iter()
+        .flat_map(move |(hidden, names)| {
+            names.iter().enumerate().map(move |(index, name)| {
+                (
+                    Slot {
+                        checkout,
+                        hidden,
+                        index,
+                    },
+                    name,
+                )
             })
-    })
+        })
+}
+
+impl Bindings {
+    // Unwind innermost first. A declaration owns all writes to its name in
+    // this list except those already attributed to a narrower declaration.
+    // Non-list scopes (switch and loop heads) deliberately stay unresolved.
+    pub(super) fn record(
+        &mut self,
+        key: Option<usize>,
+        locals: &[&str],
+        before: usize,
+        emitted: &[HeldClientCheckout],
+        inherited: &Hidden,
+    ) {
+        let names: FxHashSet<_> = locals.iter().copied().collect();
+        for (i, hold) in emitted.iter().enumerate() {
+            for (slot, name) in slots(before + i, hold) {
+                if names.contains(name.as_str())
+                    && !(slot.hidden
+                        && inherited.contains(&(hold.connect_call_start, name.clone())))
+                {
+                    self.0.entry(slot).or_insert(key);
+                }
+            }
+        }
+    }
+}
+
+impl PendingScopes {
+    pub(super) fn index(
+        &mut self,
+        root: usize,
+        before: usize,
+        emitted: &mut [HeldClientCheckout],
+        bindings: Bindings,
+        resolved: &FxHashMap<String, Option<usize>>,
+    ) {
+        for (i, hold) in emitted.iter_mut().enumerate() {
+            let mut scopes: Vec<_> = slots(before + i, hold)
+                .map(
+                    |(slot, name)| match bindings.0.get(&slot).copied().unwrap_or(Some(root)) {
+                        Some(key) if key == root => resolved[name],
+                        Some(key) => {
+                            self.0.entry(key).or_default().push(slot);
+                            None
+                        }
+                        None => None,
+                    },
+                )
+                .collect();
+            hold.hidden_scopes = scopes.split_off(hold.client_names.len());
+            hold.client_scopes = scopes;
+        }
+    }
+
+    pub(super) fn resolve(
+        &mut self,
+        key: usize,
+        scope: usize,
+        checkouts: &mut [HeldClientCheckout],
+    ) {
+        for slot in self.0.remove(&key).into_iter().flatten() {
+            let hold = &mut checkouts[slot.checkout];
+            let scopes = if slot.hidden {
+                &mut hold.hidden_scopes
+            } else {
+                &mut hold.client_scopes
+            };
+            scopes[slot.index] = Some(scope);
+        }
+    }
+}
+
+pub(super) fn outer_scopes(
+    collector: &super::ImportCollector,
+    before: usize,
+) -> FxHashMap<String, Option<usize>> {
+    let mut resolved: FxHashMap<String, Option<usize>> = FxHashMap::default();
+    for name in collector.value_flow.held_client.checkouts[before..]
+        .iter()
+        .flat_map(|checkout| checkout.client_names.iter().chain(&checkout.hidden_names))
+    {
+        resolved
+            .entry(name.clone())
+            .or_insert_with(|| collector.callee_binding_scope(name));
+    }
+    resolved
 }

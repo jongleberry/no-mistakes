@@ -73,15 +73,13 @@ fn walk_statements(statements: &[Statement<'_>], guard: &Guard<'_>, state: &mut 
 }
 
 fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState) -> bool {
-    // Unvisited expressions (including defaults and release arguments) remain
-    // potential effects. Exempt only calls proven to follow the release.
+    // Exempt only calls proven to follow the captured binding’s release.
     if state.released {
         let span = stmt.span();
         state.regions.push((span.start, span.end));
         CallFinder(&mut state.calls).visit_statement(stmt);
         return true;
     }
-    // A rejected operand can reach finally without completing the release.
     let release = release_statement(stmt);
     if release.map_or_else(|| guard.may_throw(stmt), |(_, throws)| throws) {
         state.pending.push(Exit::Throw);
@@ -121,7 +119,7 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
             }
         }
         Statement::ExpressionStatement(_)
-            if release.is_some_and(|(target, _)| target == guard.name) =>
+            if release.is_some_and(|(target, _)| guard.releases_capture(target)) =>
         {
             state.last_release = stmt.span().start;
             state.released = true;
@@ -172,8 +170,7 @@ fn join_arms(
 }
 
 impl PathState {
-    /// A branch that releases, or can `break`/`continue` past its final
-    /// `return`, may still carry a replaced client to later code.
+    /// An early escape can carry a replaced client past the final return.
     fn note_exit(&mut self, arm: &Statement<'_>, guard: &Guard<'_>) {
         let escapes = |exit: &Exit| matches!(exit, Exit::Break(_) | Exit::Continue(_));
         if self.last_release == 0 && !self.pending.iter().any(escapes) {

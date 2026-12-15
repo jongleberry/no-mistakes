@@ -182,6 +182,7 @@ struct ImportCollector {
     /// Depth where an exported initializer's direct dynamic import stays reachable.
     runtime_reachable_base_depth: Option<usize>,
     later_exported_type_names: FxHashSet<String>,
+    held_client_slots: extract_held_client_block_scopes::PendingScopes,
     held_client_covered: FxHashSet<usize>,
     held_client_guarded: FxHashSet<CallableId>,
 }

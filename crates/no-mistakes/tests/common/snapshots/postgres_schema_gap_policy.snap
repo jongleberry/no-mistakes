@@ -1567,7 +1567,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "postgres-explicit-columns checked PostgreSQL relations with proven schema and skipped public.account_audit (01_accounts.sql:7) because migrations were uncertain"
       ]
     }
   },

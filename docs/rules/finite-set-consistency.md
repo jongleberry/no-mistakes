@@ -36,6 +36,19 @@ export const STATUS = ['open', 'closed'] as const;
 export const STATUS = ['open'] as const;
 ```
 
+## TypeScript registry completeness
+
+A registry can contain only valid values and still omit a public member.
+For example, a palette with `type Pigment = 'ochre' | 'indigo' | 'primer'`
+and a private `primer` needs both remaining pigments. A registry with
+`{ a: 'ochre', b: 'indigo' }` passes. Replacing `indigo` with `jade`
+reveals both an omission and a stale value. The findings point to the
+declarations that lack the respective members.
+
+The literal extractors inspect the named module declarations. Computed
+properties, spreads and nonliteral members leave the inventory uncertain,
+so the check reports their locations before comparing sets.
+
 ## Related rules
 
 [`pnpm-release-age-policy`](pnpm-release-age-policy.md) uses policy-specific
@@ -45,7 +58,7 @@ checks individual config shapes.
 The following block is an extended reference of extractor kinds. The Options
 example above is the one Valid and Counterexample execute.
 
-Supported set kinds are `ts-string-union`, `ts-const-object-keys`,
+Supported set kinds are `ts-literal-union`, `ts-const-object-values`, `ts-string-union`, `ts-const-object-keys`,
 `ts-const-object-property`, `ts-array-literal`, `ts-const-array-property`,
 `ts-call-first-string-argument`, `yaml-sequence`,
 `yaml-string-selector`, `markdown-table-code-cells`, `sql-enum`, and

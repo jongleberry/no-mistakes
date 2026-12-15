@@ -49,7 +49,6 @@ pub(super) fn prepare_call_site_facts(
     sources: &Arc<SourceStore>,
     session: Option<&AnalysisSession>,
 ) -> Result<Option<CheckFactMap>> {
-    let call_site_files = finite_set_consistency::try_required_call_site_fact_files(root, config)?;
     let catalog_paths = crate::codebase::postgres::configured_schema_catalog_paths(
         config,
         crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS,
@@ -68,6 +67,7 @@ pub(super) fn prepare_call_site_facts(
         crate::codebase::rules::forbidden_lint_suppressions::required_files(root, config, files)?;
     plan.postgres_explain_write_rollback_paths =
         super::postgres_explain_write_rollback::required_files(root, config, files, sources)?;
+    let call_site_files = finite_set_consistency::configure_sources(root, config, &mut plan)?;
     plan.require_call_site_paths(&call_site_files);
     plan.vitest_default_exclude_paths =
         super::vitest_default_excludes::required_files(root, config, files)?;

@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "explicit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lib/size.test.mts",
+          "line": 1,
+          "message": "lib/size.test.mts:1: `oxlint-disable` disables forbidden rule `max-lines`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable max-lines",
+          "target": "max-lines"
+        },
+        {
+          "file": "spec/fixtures/size.test.mts",
+          "line": 1,
+          "message": "spec/fixtures/size.test.mts:1: `oxlint-disable` disables forbidden rule `max-lines`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable max-lines",
+          "target": "max-lines"
+        },
+        {
+          "file": "tools/build/size.test.mts",
+          "line": 1,
+          "message": "tools/build/size.test.mts:1: `oxlint-disable` disables forbidden rule `max-lines`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable max-lines",
+          "target": "max-lines"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

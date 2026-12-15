@@ -61,7 +61,7 @@ impl RuleCandidateIndex {
                 .push(rule_id);
         }
         let skip = super::super::skip_dir_set(config);
-        let by_rule = Inventory {
+        let mut by_rule = Inventory {
             root: &root,
             files,
             tracked_files,
@@ -73,6 +73,20 @@ impl RuleCandidateIndex {
             |path, roots| super::super::file_allowed_by_roots_and_skip(&root, &skip, path, roots),
             |path, roots| markdown_inventory_path_allowed(&root, path, roots, &skip),
         );
+        // Discovery already reopened explicit includes. Keep those matches for
+        // comment analysis even when the ordinary source scope skips a parent.
+        let id = super::FORBIDDEN_LINT_SUPPRESSIONS;
+        for rule in config
+            .rule_applications(id)
+            .into_iter()
+            .filter(|r| !r.include.is_empty())
+        {
+            let filter = super::super::path_filter::RulePathFilter::new(&root, config, rule)?;
+            let paths = Arc::make_mut(by_rule.entry(id).or_default());
+            paths.extend(files.iter().filter(|path| filter.is_match(path)).cloned());
+            paths.sort();
+            paths.dedup();
+        }
         let mut rust = [
             RUST_MAX_LINES_PER_FILE,
             RUST_NO_INLINE_TESTS,

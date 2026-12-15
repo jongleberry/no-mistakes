@@ -66,6 +66,9 @@ pub(super) fn scan(
         };
         let mut extracted =
             extract_set_with_sources(root, spec, extract_files, target_roots, sources, facts)?;
+        for value in &spec.exclude_values {
+            extracted.values.remove(value);
+        }
         enforce_min_size(spec, &mut extracted);
         sets.insert(spec.name.clone(), extracted);
     }

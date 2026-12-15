@@ -24,3 +24,35 @@ fn forbidden_lint_suppressions_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn included_comments_json_matches_snapshot() {
+    let root = rules_path("forbidden-lint-suppressions", "included", ".");
+    assert_saved_fixture(
+        "included_comments",
+        &[("explicit", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn registry_literals_json_matches_snapshot() {
+    let root = rules_path("finite-set-consistency", "registry", ".");
+    assert_saved_fixture(
+        "registry_literals",
+        &[
+            (
+                "missing_and_stale",
+                root.clone(),
+                root.join(".no-mistakes.yml"),
+            ),
+            ("complete", root.clone(), root.join("pass.yml")),
+            ("unsupported", root.clone(), root.join("computed.yml")),
+            (
+                "unsupported_types",
+                root.clone(),
+                root.join("unsupported.yml"),
+            ),
+            ("missing_target", root.clone(), root.join("missing.yml")),
+        ],
+    );
+}

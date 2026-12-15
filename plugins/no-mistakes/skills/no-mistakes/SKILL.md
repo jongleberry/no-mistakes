@@ -194,6 +194,8 @@ inventories remain explicit opt-in. See [catalog options](references/docs/cli/po
 Generated catalogs also record the exact connected database in `currentDatabase`.
 Older catalogs omit that evidence, so database qualification stays conservative.
 
+For TypeScript union and registry coverage, see [finite-set-consistency](references/rules/finite-set-consistency.md).
+
 ## Rule setup routing
 
 Setup and low-effort behavior for each rule is in the matching file under `references/rules/`.

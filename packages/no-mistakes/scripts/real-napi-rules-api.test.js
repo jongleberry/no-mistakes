@@ -10,6 +10,7 @@ beforeAll(async () => {
 });
 
 require("./api-tests/forbidden-lint-suppressions-native");
+require("./api-tests/prepared-literals-native");
 require("./api-tests/lint-rule-enforcement-native");
 require("./api-tests/container-image-policy-native");
 require("./api-tests/dependency-license-policy-native");

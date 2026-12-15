@@ -44,6 +44,7 @@ pub(crate) struct SetSpec {
     pub(crate) key: String,
     pub(crate) min_size: usize,
     pub(crate) strip_prefix: String,
+    pub(crate) exclude_values: std::collections::BTreeSet<String>,
     pub(crate) exclude_prefix: String,
 }
 
@@ -111,6 +112,7 @@ pub fn diagnostics_with_files_sources_and_facts(
 /// TypeScript files that must have function-call facts prepared for this rule.
 mod demand;
 pub(crate) use demand::call_site_fact_files_from_inventory;
+pub use demand::configure_sources;
 pub use demand::{required_call_site_fact_files, try_required_call_site_fact_files};
 
 fn finding(

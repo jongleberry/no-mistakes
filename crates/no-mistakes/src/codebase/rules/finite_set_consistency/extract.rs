@@ -15,6 +15,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod call;
+mod literal;
 mod path;
 mod prefix_transform;
 mod sql_enum;
@@ -59,6 +60,14 @@ pub(super) fn extract_set_with_sources(
         let mut issues = Vec::new();
         let mut line = 1;
         for (index, path) in paths.iter().enumerate() {
+            if let Some(key) = spec.literal_key() {
+                let declaration =
+                    literal::extract(root, path, key, facts, &mut values, &mut issues);
+                if index == 0 {
+                    line = declaration;
+                }
+                continue;
+            }
             if spec.kind == TS_CALL_FIRST_STRING_ARGUMENT {
                 extract_call_first_string_argument(
                     root,

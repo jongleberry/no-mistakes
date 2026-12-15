@@ -1,0 +1,17 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - name: pigments
+          kind: ts-literal-union
+          file: unsupported.ts
+          target: Pigment
+          excludeValues: [primer]
+        - name: swatches
+          kind: ts-const-object-values
+          file: unsupported.ts
+          target: colors
+      comparisons:
+        - { left: pigments, right: swatches, mode: equal-set }

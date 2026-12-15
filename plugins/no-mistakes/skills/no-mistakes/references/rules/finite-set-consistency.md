@@ -17,7 +17,7 @@ non-static members according to the selected comparison mode.
 
 `sets` entries require `name` and `kind` plus that extractor's documented
 fields (`file`, `target`, `key`, `pattern`, `property`, `minSize`,
-`stripPrefix`, or `excludePrefix`). `comparisons` entries require `left` and
+`stripPrefix`, `excludeValues`, or `excludePrefix`). `comparisons` entries require `left` and
 `right` and default `mode` to `equal-set`. Optional `message` replaces the
 generated finding text. Supported modes are documented below.
 
@@ -47,6 +47,40 @@ configuration errors before extraction, including at low effort. Malformed
 configured YAML is a hard error at either effort and cannot be hidden by
 `unanalyzable: ignore`. YAML sets in one invocation share the source session
 parse even when different selectors or workflow rules read the same source text.
+
+## Compare a string union with a registry
+
+Use this configuration with a top-level type alias in `palette.ts` and a
+top-level `const colors` object in `swatches.ts`. Both may be exported.
+Object keys are immaterial. Values must be quoted string literals.
+
+```yaml
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - name: pigments
+          kind: ts-literal-union
+          file: palette.ts
+          target: Pigment
+          excludeValues: [primer]
+        - name: swatches
+          kind: ts-const-object-values
+          file: swatches.ts
+          target: colors
+      comparisons:
+        - { left: pigments, right: swatches, mode: equal-set }
+```
+
+Use max effort. Both extractors require `file` and `target`. Set
+`excludeValues` on the set that owns an exception. Exact, case-sensitive
+matches are removed after prefix transforms and before `minSize`. Excluding
+a member only from the union makes it stale if it appears in the registry.
+Add missing values, remove stale ones, and replace computed keys, spreads
+or dynamic values with literal entries. An unresolved declaration is a
+finding. Other objects and local bindings do not contribute.
 
 ## Valid example
 
@@ -84,7 +118,7 @@ transforms, `minSize` checks, and comparison modes.
 ### Unanalyzable inputs
 
 At low effort, the other documented extractor kinds are unavailable:
-`ts-string-union`, `ts-const-object-keys`, `ts-const-object-property`,
+`ts-literal-union`, `ts-const-object-values`, `ts-string-union`, `ts-const-object-keys`, `ts-const-object-property`,
 `ts-array-literal`, `ts-const-array-property`,
 `ts-call-first-string-argument`, `markdown-table-code-cells`, and `sql-enum`.
 Each named unsupported set, including an unrecognized kind, produces one
@@ -194,7 +228,7 @@ rules:
           right: scheduledJobRegistryIds
 ```
 
-Supported set kinds are `ts-string-union`, `ts-const-object-keys`,
+Supported set kinds are `ts-literal-union`, `ts-const-object-values`, `ts-string-union`, `ts-const-object-keys`,
 `ts-const-object-property`, `ts-array-literal`, `ts-const-array-property`,
 `ts-call-first-string-argument`, `yaml-sequence`,
 `yaml-string-selector`, `markdown-table-code-cells`, `sql-enum`, and

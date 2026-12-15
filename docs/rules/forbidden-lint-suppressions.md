@@ -16,6 +16,11 @@ line and block comments, comma-separated rule lists, and the same-line and
 next-line variants. Quoted rule IDs are matched without their surrounding quotes. Strings, template text, regex literals, JSX text, and JSX attribute
 values are not comment directives.
 
+An explicit include can select tests under normally skipped directories such
+as `build` and `fixtures`. That lets a team protect its own build scripts
+without adding unrelated generated files to dependency analysis. Exclusions
+and the configured file patterns still apply.
+
 Each finding reports the source file, the directive's line, and one forbidden
 rule ID in `target`. A directive that names multiple forbidden IDs produces one
 finding per offending ID. A trailing `--` reason does not become a rule ID.

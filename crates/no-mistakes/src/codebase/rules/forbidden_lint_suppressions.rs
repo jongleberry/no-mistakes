@@ -1,7 +1,4 @@
-use super::{
-    path_filter::{filter_rule_files, RulePathFilter},
-    RuleFinding,
-};
+use super::{path_filter::RulePathFilter, RuleFinding};
 use crate::{
     codebase::{
         check_facts::CheckFactMap,
@@ -37,20 +34,35 @@ pub fn required_files(
     let root = root.as_path();
     for rule in applications {
         let options: options::Options = rule.try_rule_options()?;
-        let matcher = options.validate()?;
-        let filter = RulePathFilter::new(root, config, rule)?;
-        selected.extend(
-            files
-                .iter()
-                .filter(|path| {
-                    crate::codebase::dependencies::extract::is_indexable(path)
-                        && filter.is_match(path)
-                        && matcher.is_match(&relative_slash_path(root, path))
-                })
-                .map(|path| crate::codebase::ts_resolver::normalize_path(path)),
-        );
+        selected.extend(application_files(root, config, rule, &options, &files)?);
     }
     Ok(Arc::new(selected))
+}
+
+// Candidate paths are shared across applications. An explicit include in
+// one application must not reopen a skipped directory for an implicit scope.
+fn application_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &crate::config::v2::schema::RuleDef,
+    options: &options::Options,
+    files: &[PathBuf],
+) -> Result<Vec<PathBuf>> {
+    let matcher = options.validate()?;
+    let filter = RulePathFilter::new(root, config, rule)?;
+    let roots = super::target_roots(root, config, rule);
+    let skip = super::skip_dir_set(config);
+    Ok(files
+        .iter()
+        .filter(|path| {
+            crate::codebase::dependencies::extract::is_indexable(path)
+                && filter.is_match(path)
+                && matcher.is_match(&relative_slash_path(root, path))
+                && (!rule.include.is_empty()
+                    || super::file_allowed_by_roots_and_skip(root, &skip, path, &roots))
+        })
+        .cloned()
+        .collect())
 }
 
 pub(crate) fn check_with_files(
@@ -88,11 +100,9 @@ pub(crate) fn check_prepared(
     let files = files.as_slice();
     let batches: Result<Vec<Vec<RuleFinding>>> = config.rule_applications(RULE_ID).into_par_iter().map(|rule| {
         let options: options::Options = rule.try_rule_options()?;
-        let matcher = options.validate()?;
-        let files = filter_rule_files(root, config, rule, files)?;
+        let files = application_files(root, config, rule, &options, files)?;
         let mut findings = Vec::new();
-        for path in files.iter().filter(|path| crate::codebase::dependencies::extract::is_indexable(path)
-            && matcher.is_match(&relative_slash_path(root, path))) {
+        for path in &files {
             let file = relative_slash_path(root, path);
             let comments = facts
                 .and_then(|facts| facts.lint_suppressions_payload(path))

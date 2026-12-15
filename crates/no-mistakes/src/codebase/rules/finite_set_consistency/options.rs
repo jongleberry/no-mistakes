@@ -4,6 +4,13 @@ use anyhow::{ensure, Result};
 impl Options {
     pub(in crate::codebase::rules) fn validate(&self) -> Result<()> {
         for (index, spec) in self.sets.iter().enumerate() {
+            if spec.literal_key().is_some() {
+                ensure!(
+                    !spec.target.trim().is_empty() && !spec.file.trim().is_empty(),
+                    "{RULE_ID}: sets[{index}] requires a file and target for {}",
+                    spec.kind
+                );
+            }
             ensure!(
                 !spec.name.trim().is_empty(),
                 "{RULE_ID}: sets[{index}].name is required and must not be empty"

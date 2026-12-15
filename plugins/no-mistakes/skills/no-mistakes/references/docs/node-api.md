@@ -1081,6 +1081,11 @@ as the CLI. Local shadows, competing stars and unresolved cycles stay unknown.
 
 `check()` and batched `analyzeProject()` check reports also run configured
 [forbidden-lint-suppressions](../rules/forbidden-lint-suppressions.md) applications.
+For `finite-set-consistency` registry comparisons, import
+`TypeScriptLiteralSetOptions`, `TypeScriptLiteralSetKind`, `TypeScriptLiteralSet`
+and `FiniteSetComparison` from `no-mistakes`. Use the same configuration in
+`check()` and the `check` report of `analyzeProject()`.
+
 Import `ForbiddenLintSuppressionsOptions` and
 `ForbiddenLintSuppressionDirective` for their public configuration contract.
 The existing asynchronous `check` → `checkJson` binding returns ordinary

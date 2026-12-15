@@ -148,10 +148,9 @@ pub fn prepare(
 ) -> Result<PreparedFactDemand> {
     let needs_other_facts =
         graph_configured || playwright_configured || super::enabled::plan_requests_facts(plan);
-    let mut files =
-        no_mistakes::codebase::rules::finite_set_consistency::try_required_call_site_fact_files(
-            root, config,
-        )?;
+    let mut files = no_mistakes::codebase::rules::finite_set_consistency::configure_sources(
+        root, config, plan,
+    )?;
     files.extend(plan.call_site_paths.iter().cloned());
     files.sort();
     files.dedup();

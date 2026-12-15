@@ -1,0 +1,133 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "complete": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing_and_stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "palette.ts",
+          "line": 2,
+          "message": "swatches contains `jade` but pigments does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Pigment = 'ochre' | 'indigo' | 'primer'",
+          "target": "jade"
+        },
+        {
+          "file": "swatches.ts",
+          "line": 2,
+          "message": "pigments contains `indigo` but swatches does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const colors = { a: 'ochre', c: 'jade' } as const",
+          "target": "indigo"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "swatches.ts",
+          "line": 1,
+          "message": "Cannot extract `missing`: declaration not found. Provide a top-level const object with static keys and string literal values.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const other = { b: 'indigo' }",
+          "target": "missing"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unsupported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "computed.ts",
+          "line": 2,
+          "message": "Cannot extract `colors`: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "a: choose(),",
+          "target": "colors"
+        },
+        {
+          "file": "computed.ts",
+          "line": 3,
+          "message": "Cannot extract `colors`: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "[key]: 'indigo',",
+          "target": "colors"
+        },
+        {
+          "file": "computed.ts",
+          "line": 4,
+          "message": "Cannot extract `colors`: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "...extras,",
+          "target": "colors"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unsupported_types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unsupported.ts",
+          "line": 1,
+          "message": "Cannot extract `Pigment`: unsupported computed or non-literal member. Provide a top-level string literal type alias.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Pigment = ('ochre' | 42) | Extra",
+          "target": "Pigment"
+        },
+        {
+          "file": "unsupported.ts",
+          "line": 2,
+          "message": "Cannot extract `colors`: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const colors = makePalette()",
+          "target": "colors"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

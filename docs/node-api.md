@@ -14,6 +14,10 @@ that appears only in `possibleTests` can still be a scheduling candidate, even
 though it contributes no coverage. The same distinction applies to `edges`
 and `possibleEdges`.
 
+CLI and Node checks share the same prepared TypeScript declarations for
+finite set comparisons. Both report missing and stale registry values at
+the compared declarations and unsupported expressions at their source lines.
+
 Standalone and batched checks report the same baseline counts for JSON
 and JSON Lines storage.
 

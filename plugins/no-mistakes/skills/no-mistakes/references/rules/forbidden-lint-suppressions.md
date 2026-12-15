@@ -14,6 +14,10 @@ rules:
       message: "Fix the component's purity or refs violation instead of disabling its rule."
 ```
 
+Use rule-level `include` for skipped directories, for example
+`include: ['tools/build/**', 'spec/fixtures/**']`. Keep `options.files`
+narrow, such as `['**/*.test.mts']`. Rule-level `exclude` still wins.
+
 ## Why and when
 
 Use this repository check when a centrally enforced lint rule must remain active

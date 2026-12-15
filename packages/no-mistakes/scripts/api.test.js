@@ -321,6 +321,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/check-selectors/public.mts"),
       join(repositoryRoot, "fixtures/node-api/complexity/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dependabot-cooldown-policy/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/finite-set-consistency/public.mts"),
       join(repositoryRoot, "fixtures/node-api/forbidden-lint-suppressions/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-no-poll-wait-job/public.mts"),

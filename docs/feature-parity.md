@@ -1479,6 +1479,10 @@ TS/JS coverage producers can opt into [assertion-owner checks](rules/coverage-pr
 Named imports through a sole plain external `export *` retain package/export
 identity; local shadows, competing stars and unresolved cycles remain unknown.
 
+TypeScript [finite set comparisons](rules/finite-set-consistency.md) report
+missing and stale registry values from named declarations across files in
+CLI and async Node checks.
+
 TS/JS [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
 use AST comment facts through CLI and async Node `check()`/`analyzeProject()`.
 Configured file globs, exact rule IDs, literal rule prefixes, and opt-in blanket

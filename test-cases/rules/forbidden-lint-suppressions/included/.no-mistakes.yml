@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    include: ['tools/build/**', 'lib/**', 'spec/fixtures/**']
+    exclude: ['tools/build/ignored.test.mts']
+    options:
+      files: ['**/*.test.mts']
+      ruleIds: [max-lines]
+      banBlanketDisable: true
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ['**/*.test.mts']
+      ruleIds: [max-lines-per-function]

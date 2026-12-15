@@ -12,6 +12,7 @@ pub use no_mistakes_ts_analysis::ancestry;
 use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 mod cache_types;
+pub(crate) mod literal_sets;
 use cache_types::{
     AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
     RouteReachableFilesCache,
@@ -42,6 +43,7 @@ pub use domain::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
+    pub(crate) literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
     pub builtin_receiver_calls: crate::fx::FxHashSet<u32>,
     /// Exact callback positions proved by the receiver's built-in family.

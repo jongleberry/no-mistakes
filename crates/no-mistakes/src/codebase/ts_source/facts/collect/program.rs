@@ -3,10 +3,8 @@ use crate::codebase::dependencies::extract::extract_import_facts_with_forwarders
 use crate::codebase::ts_source::module_facts;
 use crate::codebase::ts_symbols::{extract_symbols_from_program, is_pure_reexport_program};
 use std::{path::Path, sync::Arc};
-
 mod mapper;
 mod module_initialization;
-
 pub(crate) fn collect_file_facts_from_program_with_semantic(
     path: &Path,
     plan: TsFactPlan,
@@ -122,6 +120,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         Default::default()
     };
     TsFileFacts {
+        literal_sets: super::super::literal_sets::for_file(context, path, program),
         builtin_receiver_calls: builtin_calls.calls,
         builtin_callback_calls: builtin_calls.callbacks,
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,

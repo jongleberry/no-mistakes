@@ -7,7 +7,7 @@ use reuse::forget_reused_casts;
 mod candidates;
 pub(super) use candidates::{possible_bases, RoleDomain};
 pub(super) mod drops;
-pub(super) use drops::{drop, invalidate_possible_relation_bases_in};
+pub(super) use drops::{drop, invalidate_possible_relation_bases_in, shadowed_type};
 
 pub(super) fn create(
     state: &mut SchemaState,

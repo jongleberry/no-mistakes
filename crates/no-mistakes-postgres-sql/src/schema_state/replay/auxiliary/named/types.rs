@@ -46,7 +46,7 @@ pub(super) fn drop(
     if name.schema.is_none()
         && super::super::super::possible_tables::earlier_untracked_binding(state, &key.0, &key.1)
     {
-        super::super::uncertain::invalidate_named_mutation(state, event, true, at);
+        super::super::domains::shadowed_type(state, key, event, cascade, at);
         return;
     }
     drop_known_type(state, key, cascade, at);

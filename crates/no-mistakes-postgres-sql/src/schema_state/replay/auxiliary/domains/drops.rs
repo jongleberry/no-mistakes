@@ -96,10 +96,35 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_relation_b
         .filter(|domain| visited.domains.insert((*domain).clone()))
         .cloned()
         .collect();
+    invalidate_candidates(state, &direct, at, visited);
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn shadowed_type(
+    state: &mut SchemaState,
+    key: DomainKey,
+    event: &crate::schema_state::SqlSchemaAuxiliaryEvent,
+    cascade: bool,
+    at: &SchemaProvenance,
+) {
+    super::super::uncertain::invalidate_named_mutation(state, event, true, at);
+    let roots = BTreeSet::from([key]);
+    if cascade {
+        invalidate_candidates(state, &roots, at, &mut named::CascadeVisited::default());
+    } else {
+        mark_uncertain_domains(state, roots);
+    }
+}
+
+fn invalidate_candidates(
+    state: &mut SchemaState,
+    direct: &BTreeSet<DomainKey>,
+    at: &SchemaProvenance,
+    visited: &mut named::CascadeVisited,
+) {
     let Some(first) = direct.first() else {
         return;
     };
-    let possible = possible_cascade_targets(state, &direct);
+    let possible = possible_cascade_targets(state, direct);
     visited.domains.extend(possible.iter().cloned());
     named::invalidate_domain_type_routines_in(state, &possible, true, at, visited);
     type_references::invalidate_domain_view_removals_in(

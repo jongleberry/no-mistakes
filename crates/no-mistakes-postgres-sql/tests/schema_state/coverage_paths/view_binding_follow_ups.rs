@@ -260,3 +260,28 @@ fn role_schema_can_shadow_cascade_sources() {
     }
     assert!(mistaken.is_empty(), "{mistaken:?}");
 }
+
+#[test]
+fn ambiguous_type_drop_retires_only_dependent_key_proofs() {
+    let state = replay_review_fixture("replay-shadowed-type-key.sql");
+    for name in ["items", "details"] {
+        let coverage = &state.relation("public", name).unwrap().coverage;
+        assert!(!coverage.columns.is_proven(), "{name}");
+        assert!(!coverage.constraints.is_proven());
+        assert!(!coverage.indexes.is_proven());
+    }
+    assert!(state
+        .relation("public", "control")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+}
+
+#[test]
+fn definite_function_create_after_shadowed_drop_has_fresh_identity() {
+    let state = replay_review_fixture("replay-shadowed-function.sql");
+    let function = state.functions.values().next().unwrap();
+    assert!(function.has_proven_identity());
+    assert!(function.comment.is_none());
+}

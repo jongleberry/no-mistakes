@@ -75,7 +75,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 ),
             };
             let previous = state.functions.get(&key);
-            if previous.is_none() || create.replace {
+            if previous.is_none_or(|function| !function.has_proven_identity()) || create.replace {
                 let comment = previous
                     .filter(|function| function.has_proven_identity())
                     .and_then(|function| function.comment.clone());

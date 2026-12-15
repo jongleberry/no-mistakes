@@ -53,7 +53,13 @@ pub(super) fn invalidate(
             .columns
             .iter()
             .filter(|column| {
-                if let Some(domain) = column.domain_type.as_deref() {
+                if column
+                    .enum_type
+                    .as_ref()
+                    .is_some_and(|key| possible.contains(key))
+                {
+                    true
+                } else if let Some(domain) = column.domain_type.as_deref() {
                     possible_names.contains(domain.trim_end_matches("[]"))
                 } else {
                     column.type_uncertainty.as_ref().is_some_and(|uncertainty| {

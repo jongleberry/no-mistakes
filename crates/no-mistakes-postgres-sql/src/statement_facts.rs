@@ -51,8 +51,8 @@ pub use writes::{SqlWriteColumns, SqlWriteFact};
 mod query_shapes;
 #[doc(hidden)]
 pub use query_shapes::{
-    PendingChange, PendingDdl, PendingRename, SqlParentLinks, SqlQueryShape, SqlQueryShapeFact,
-    SqlRelationPresence,
+    ColumnAction, PendingChange, PendingDdl, PendingRename, SqlParentLinks, SqlQueryShape,
+    SqlQueryShapeFact, SqlRelationPresence,
 };
 mod lifecycle;
 pub use lifecycle::SqlLifecycleFacts;

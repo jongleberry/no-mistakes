@@ -17,9 +17,16 @@ pub struct PendingRename {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ColumnAction {
+    GuardedAdd,
+    Drop,
+    Other,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingChange {
     pub creates_table: bool,
-    pub guarded_add: bool,
+    pub action: ColumnAction,
     pub table: String,
     pub schema: Option<String>,
     pub path: Option<Vec<String>>,

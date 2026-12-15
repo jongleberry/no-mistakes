@@ -100,3 +100,35 @@ ALTER TABLE public.free DROP COLUMN active;
 ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active boolean;
 SELECT COUNT(active) FROM public.free;
 ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free ALTER COLUMN active TYPE integer USING active::integer;
+ALTER TABLE public.free RENAME COLUMN active TO old_active;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active boolean;
+SELECT COUNT(active) FROM public.free;
+SELECT COUNT(old_active) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free ALTER COLUMN active TYPE integer USING active::integer;
+DROP TABLE public.free;
+CREATE TABLE public.free (other integer);
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active boolean;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free RENAME COLUMN active TO old_active;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS fresh boolean;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS fresh integer;
+SELECT COUNT(fresh) FROM public.free;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS n integer;
+SELECT COUNT(n) FROM public.free;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS other boolean;
+SELECT COUNT(other) FROM public.free;
+ROLLBACK;

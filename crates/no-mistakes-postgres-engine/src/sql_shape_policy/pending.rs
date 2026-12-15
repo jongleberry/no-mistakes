@@ -2,20 +2,21 @@ use super::{relation_part_key, relation_suffix_key, CatalogTable, PendingDdl, Sc
 use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlParentLinks};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) enum ColumnType {
+pub(super) enum ColumnType<'a> {
+    Source(&'a str),
     Known(bool),
     PossibleBoolean,
-    Unknown,
+    Unknown(Option<&'a str>),
 }
 
-pub(super) fn last_change(
+pub(super) fn last_change<'a>(
     catalog: &SchemaCatalog,
     table: &CatalogTable,
     read_name: &str,
     column: &str,
-    pending: &PendingDdl,
+    pending: &'a PendingDdl,
     defaults: &[String],
-) -> Option<ColumnType> {
+) -> Option<ColumnType<'a>> {
     // A schema-less catalog can return a bare key for a qualified read.
     let name = if relation_suffix_key(read_name) == read_name {
         &table.name
@@ -23,17 +24,27 @@ pub(super) fn last_change(
         read_name
     };
     let mut uncertain = false;
-    for change in pending
-        .changes
-        .iter()
-        .rev()
-        .filter(|change| change.column.as_deref().is_none_or(|name| name == column))
-    {
+    let mut source = None;
+    for change in pending.changes.iter().rev() {
+        if change
+            .column
+            .as_deref()
+            .is_some_and(|name| name != source.unwrap_or(column))
+        {
+            continue;
+        }
         let owner = binding(catalog, change, defaults);
         let target = matches_relation(catalog, name, change, owner).or_else(|| {
             pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner)
         });
         let Some(definite) = target else { continue };
+        if let Some(previous) = change.renamed_from.as_deref() {
+            if !definite {
+                return Some(ColumnType::PossibleBoolean);
+            }
+            source = Some(previous);
+            continue;
+        }
         // An ambiguous mutation may have missed this table. Keep looking for
         // an earlier boolean addition or conversion absent from the catalog.
         match (definite, change.boolean) {
@@ -43,7 +54,11 @@ pub(super) fn last_change(
             _ => uncertain = true,
         }
     }
-    uncertain.then_some(ColumnType::Unknown)
+    if uncertain {
+        Some(ColumnType::Unknown(source))
+    } else {
+        source.map(ColumnType::Source)
+    }
 }
 
 fn matches_relation(

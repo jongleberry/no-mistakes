@@ -4,7 +4,6 @@ use crate::statement_facts::{PendingChange, SqlPossibleTemporary};
 use sqlparser::ast::Statement;
 
 impl TemporaryRelations {
-    // Transaction and savepoint snapshots restore this set with the search path.
     // Final replay may have discarded a mutation visible to a read before rollback.
     pub(in crate::statements) fn track_pending_ddl(&mut self, statement: &Statement) {
         use sqlparser::ast::{AlterTableOperation, RenameTableNameKind};
@@ -13,46 +12,50 @@ impl TemporaryRelations {
             return;
         }
         let recursive = !matches!(statement, Statement::AlterTable(table) if table.only);
-        let mut record =
-            |name, inherited: Option<String>, column: Option<String>, boolean: Option<bool>| {
-                let name = crate::idents::object_name_identity(name);
-                let temp = self.possible_temporary(&name);
-                if temp
-                    .as_ref()
-                    .is_some_and(|t| !t.uncertain_lifetime && t.earlier_schemas.is_empty())
-                {
-                    return Some("pg_temp".to_owned());
-                }
-                let resolved = if inherited.is_none() && temp.is_none() {
-                    super::parents::resolve(
-                        &self.state.pending_ddl.presence,
-                        self.state.search_path.as_deref().unwrap_or_default(),
-                        name,
-                    )
-                } else {
-                    name
-                };
-                let parts = crate::decoded_parts(&resolved);
-                let schema = match parts.as_slice() {
-                    [.., schema, _] => Some(schema.clone()),
-                    _ => inherited,
-                };
-                if let Some(table) = parts.last() {
-                    let pending = &mut self.state.pending_ddl;
-                    std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
-                        table: table.clone(),
-                        schema: schema.clone(),
-                        // Table identity changes cannot alter descendants' column types.
-                        recursive: (recursive && column.is_some()).then(|| pending.parents.clone()),
-                        column,
-                        path: (!self.state.unknown_path)
-                            .then(|| self.state.search_path.clone().unwrap_or_default()),
-                        presence: pending.presence.clone(),
-                        boolean: boolean.filter(|_| temp.is_none()),
-                    });
-                }
-                schema
+        let mut record = |name,
+                          inherited: Option<String>,
+                          column: Option<String>,
+                          boolean: Option<bool>,
+                          renamed_from| {
+            let name = crate::idents::object_name_identity(name);
+            let temp = self.possible_temporary(&name);
+            if temp
+                .as_ref()
+                .is_some_and(|t| !t.uncertain_lifetime && t.earlier_schemas.is_empty())
+            {
+                return Some("pg_temp".to_owned());
+            }
+            let resolved = if inherited.is_none() && temp.is_none() {
+                super::parents::resolve(
+                    &self.state.pending_ddl.presence,
+                    self.state.search_path.as_deref().unwrap_or_default(),
+                    name,
+                )
+            } else {
+                name
             };
+            let parts = crate::decoded_parts(&resolved);
+            let schema = match parts.as_slice() {
+                [.., schema, _] => Some(schema.clone()),
+                _ => inherited,
+            };
+            if let Some(table) = parts.last() {
+                let pending = &mut self.state.pending_ddl;
+                std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
+                    table: table.clone(),
+                    schema: schema.clone(),
+                    // Table identity changes cannot alter descendants' column types.
+                    recursive: (recursive && column.is_some()).then(|| pending.parents.clone()),
+                    column,
+                    renamed_from,
+                    path: (!self.state.unknown_path)
+                        .then(|| self.state.search_path.clone().unwrap_or_default()),
+                    presence: pending.presence.clone(),
+                    boolean: boolean.filter(|_| temp.is_none()),
+                });
+            }
+            schema
+        };
         match statement {
             Statement::AlterTable(table) => {
                 use sqlparser::ast::AlterColumnOperation::SetDataType;
@@ -68,6 +71,7 @@ impl TemporaryRelations {
                                 None,
                                 Some(ident_key(column_name)),
                                 boolean_type(data_type),
+                                None,
                             );
                         }
                         Op::AddColumn {
@@ -85,26 +89,31 @@ impl TemporaryRelations {
                                 None,
                                 Some(ident_key(&column_def.name)),
                                 boolean,
+                                None,
                             );
                         }
                         Op::DropColumn { column_names, .. } => {
                             for column in column_names {
-                                record(&table.name, None, Some(ident_key(column)), None);
+                                record(&table.name, None, Some(ident_key(column)), None, None);
                             }
                         }
                         Op::RenameColumn {
                             old_column_name,
                             new_column_name,
                         } => {
-                            for column in [old_column_name, new_column_name] {
-                                record(&table.name, None, Some(ident_key(column)), None);
-                            }
+                            record(
+                                &table.name,
+                                None,
+                                Some(ident_key(new_column_name)),
+                                None,
+                                Some(ident_key(old_column_name)),
+                            );
                         }
                         Op::RenameTable { table_name } => {
-                            let owner = record(&table.name, None, None, None);
+                            let owner = record(&table.name, None, None, None, None);
                             let (RenameTableNameKind::To(name) | RenameTableNameKind::As(name)) =
                                 table_name;
-                            record(name, owner, None, None);
+                            record(name, owner, None, None, None);
                         }
                         // Defaults, nullability and constraints leave the argument type intact.
                         _ => {}
@@ -112,7 +121,7 @@ impl TemporaryRelations {
                 }
             }
             Statement::CreateTable(table) => {
-                record(&table.name, None, None, None);
+                record(&table.name, None, None, None, None);
             }
             Statement::Drop {
                 names,
@@ -120,7 +129,7 @@ impl TemporaryRelations {
                 ..
             } => {
                 for name in names {
-                    record(name, None, None, None);
+                    record(name, None, None, None, None);
                 }
             }
             _ => {}
@@ -186,8 +195,6 @@ impl TemporaryRelations {
 
 fn boolean_type(ty: &sqlparser::ast::DataType) -> Option<bool> {
     use sqlparser::ast::DataType;
-    match ty {
-        DataType::Custom(..) => None,
-        _ => Some(matches!(ty, DataType::Boolean | DataType::Bool)),
-    }
+    use DataType::{Bool, Boolean, Custom};
+    (!matches!(ty, Custom(..))).then_some(matches!(ty, Boolean | Bool))
 }

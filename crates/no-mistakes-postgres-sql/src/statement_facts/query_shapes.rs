@@ -16,6 +16,7 @@ pub struct PendingChange {
     pub presence: Arc<BTreeMap<String, SqlRelationPresence>>,
     pub column: Option<String>,
     pub boolean: Option<bool>,
+    pub renamed_from: Option<String>,
     /// Freeze the links when ALTER runs. A later detach cannot undo a
     /// propagated type change, and a later attach cannot propagate it.
     pub recursive: Option<Arc<BTreeMap<String, SqlParentLinks>>>,

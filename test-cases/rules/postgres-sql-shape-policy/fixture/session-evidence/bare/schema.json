@@ -5,7 +5,9 @@
     "items": {
       "columns": {
         "active": { "dataType": "boolean", "ordinalPosition": 1 },
-        "other": { "dataType": "integer", "ordinalPosition": 2 }
+        "other": { "dataType": "integer", "ordinalPosition": 2 },
+        "replacement": { "dataType": "boolean", "ordinalPosition": 3 },
+        "counter": { "dataType": "integer", "ordinalPosition": 4 }
       }
     }
   }

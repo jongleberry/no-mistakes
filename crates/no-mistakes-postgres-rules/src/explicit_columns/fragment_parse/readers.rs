@@ -1,5 +1,6 @@
 use super::{clauses, is_kw, next_code, word_value};
-use no_mistakes_postgres_sql::idents::relation_part_key;
+use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
+use sqlparser::ast::Ident;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
@@ -161,6 +162,28 @@ pub(super) fn is_bare_star_prev(tokens: &[TokenWithSpan], pi: usize, t: &TokenWi
     matches!(t.token, Token::Comma | Token::LParen)
         || is_kw(t, Keyword::RETURNING)
         || is_select_star_prev(tokens, pi, t)
+}
+
+pub(super) fn consume_column_alias_list(
+    tokens: &[TokenWithSpan],
+    index: usize,
+    explicit_columns: &mut Vec<String>,
+) -> (usize, bool) {
+    let Some((lp_i, _)) =
+        next_code(tokens, index).filter(|(_, t)| matches!(t.token, Token::LParen))
+    else {
+        return (index, false);
+    };
+    let end = skip_paren_group(tokens, lp_i);
+    for t in &tokens[lp_i + 1..end] {
+        if let Token::Word(w) = &t.token {
+            let ident = w
+                .quote_style
+                .map_or_else(|| Ident::new(&w.value), |q| Ident::with_quote(q, &w.value));
+            explicit_columns.push(ident_key(&ident));
+        }
+    }
+    (end, true)
 }
 
 pub(in super::super) fn is_select_star_prev(

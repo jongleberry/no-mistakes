@@ -152,13 +152,24 @@ export function extraBranches(extra?: SQLStatement) {
         Some("widgets")
     );
 
-    let mut cte_clean =
-        extract_sql_statement_facts("WITH c AS (SELECT 1) SELECT (c).* FROM widgets CROSS JOIN c;");
-    cte_clean.path = root.join("sql/cte-clean.sql");
+    let mut derived_clean =
+        extract_sql_statement_facts("SELECT (c).* FROM widgets, (SELECT 1 AS a) AS c;");
+    derived_clean.path = root.join("sql/derived-clean.sql");
     assert!(
-        evaluate_statement_file(&root, &cte_clean, true, &opts, &catalog, &FsSources)
+        evaluate_statement_file(&root, &derived_clean, true, &opts, &catalog, &FsSources)
             .findings
             .is_empty()
+    );
+
+    let mut cte_opaque =
+        extract_sql_statement_facts("WITH c AS (SELECT 1) SELECT (c).* FROM widgets CROSS JOIN c;");
+    cte_opaque.path = root.join("sql/cte-opaque.sql");
+    assert_eq!(
+        evaluate_statement_file(&root, &cte_opaque, true, &opts, &catalog, &FsSources).findings[0]
+            .finding
+            .target
+            .as_deref(),
+        Some("unanalyzable")
     );
 
     let extra_cat = no_mistakes_postgres_engine::SchemaCatalog::from_json(

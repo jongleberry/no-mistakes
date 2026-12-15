@@ -1,7 +1,7 @@
 use super::items::{emit_qualified, walk_expr_stars};
 use super::types::{FragmentStar, FragmentStarKind, Rel, Scope};
 use super::SYNTHETIC_TARGET;
-use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
+use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::star_projection::{
     classify_qualified_wildcard, QualifiedWildcardTarget,
 };
@@ -47,8 +47,18 @@ pub(super) fn push_parenthesized(
     emit_qualified(rels, scope.outer_rels, &name, returning, None, pos, out);
     let ident_norm = ident_key(ident);
     let key = relation_part_key(&ident_norm);
+    let inner_matched = rels.iter().any(|r| {
+        r.alias.as_deref() == Some(key.as_str())
+            || (r.alias.is_none()
+                && (r.table == key || relation_suffix_key(&r.table) == key.as_str()))
+    });
+    let outer_rels = if inner_matched {
+        &[][..]
+    } else {
+        scope.outer_rels
+    };
     let (scope_relations, explicit_columns, has_opaque, matched_local_non_base) =
-        collect_scope(rels, scope.outer_rels, &key);
+        collect_scope(rels, outer_rels, &key);
     if out.len() > before {
         for star in &mut out[before..] {
             star.kind = FragmentStarKind::ParenthesizedIdent {
@@ -145,9 +155,11 @@ fn collect_scope(
         if rel.is_local_derived && rel.alias.as_deref() == Some(key) {
             matched_local_non_base = true;
         }
-        if rel.is_local_derived || rel.has_column_aliases || rel.table == SYNTHETIC_TARGET {
+        if rel.is_opaque || rel.has_column_aliases || rel.table == SYNTHETIC_TARGET {
             has_opaque = true;
-        } else if !rel.table.is_empty() && !relations.iter().any(|existing| existing == &rel.table)
+        } else if !rel.is_local_derived
+            && !rel.table.is_empty()
+            && !relations.iter().any(|existing| existing == &rel.table)
         {
             relations.push(rel.table.clone());
         }

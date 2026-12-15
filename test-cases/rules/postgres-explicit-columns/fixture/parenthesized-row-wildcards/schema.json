@@ -19,6 +19,12 @@
         "id": { "dataType": "uuid", "ordinalPosition": 1 },
         "payload": { "dataType": "widgets", "ordinalPosition": 2 }
       }
+    },
+    "mixed_contacts": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "Address": { "dataType": "address_record", "ordinalPosition": 2 }
+      }
     }
   },
   "views": {

@@ -403,3 +403,17 @@ fn derived_output_columns_covers_nested_compound_and_values() {
         None
     );
 }
+
+#[test]
+fn full_location_demand_tracks_parenthesized_cast_unrecognized_and_returning_stars() {
+    let sql = "SELECT *,\n  (w).*,\n  (w::widgets).*,\n  (make_row()).*\nFROM widgets AS w;\nUPDATE widgets AS w SET label = 'ok'\nFROM envelopes AS e\nRETURNING *,\n  e.*,\n  (w).*,\n  (NULL::envelopes).*,\n  (make_row()).*;";
+    let facts = crate::statements::extract_sql_statement_facts_with_location_demand(
+        sql,
+        false,
+        &[],
+        crate::statement_facts::SqlLocationDemand::Full,
+    );
+    assert!(facts.variant_locations.is_some());
+    assert_eq!(facts.selects[0].star_projections.len(), 4);
+    assert_eq!(facts.returning_stars.len(), 5);
+}

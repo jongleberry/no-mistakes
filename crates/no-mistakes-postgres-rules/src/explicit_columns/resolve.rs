@@ -101,7 +101,7 @@ pub(super) fn resolve_parenthesized_ident(
     }
 
     if query.matched_local_non_base {
-        return if any_unknown_relation {
+        return if any_unknown_relation || query.has_opaque_scope_relation {
             uncertain_ident(query.kind, query.ident)
         } else {
             ResolvedStarTarget::NonTableColumn

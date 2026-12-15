@@ -93,6 +93,7 @@ fn push_factor(
                     explicit_columns: alias_columns(alias.as_ref()),
                     has_column_aliases: false,
                     is_local_derived: true,
+                    is_opaque: true,
                     physical_target: false,
                     hidden_by_join_alias: false,
                     depth: 0,
@@ -110,6 +111,7 @@ fn push_factor(
                 explicit_columns,
                 has_column_aliases,
                 is_local_derived: is_cte,
+                is_opaque: is_cte || has_column_aliases,
                 physical_target: false,
                 hidden_by_join_alias: false,
                 depth: 0,
@@ -133,8 +135,11 @@ fn push_factor(
                 collect_query_projection(subquery, scope, false, narrowed, &[], out);
             }
             let mut rel = opaque_derived_rel(alias.as_ref());
-            if rel.explicit_columns.is_empty() {
-                rel.explicit_columns = derived_output_columns(subquery).unwrap_or_default();
+            if !rel.explicit_columns.is_empty() {
+                rel.is_opaque = false;
+            } else if let Some(cols) = derived_output_columns(subquery) {
+                rel.explicit_columns = cols;
+                rel.is_opaque = false;
             }
             rels.push(rel);
         }

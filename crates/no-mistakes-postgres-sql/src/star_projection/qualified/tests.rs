@@ -105,6 +105,31 @@ fn narrowed_ctes_distinguish_relation_rows_from_fixed_rows() {
     let narrowed = narrowed_ctes(query, true, &[]);
     assert!(!narrowed.contains("seed"));
 
+    for fixed_sql in [
+        "WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (address).* FROM contacts AS c) SELECT id FROM forwarded",
+        "WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (NULL::widgets).*) SELECT id FROM forwarded",
+        "WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (make_row()).*) SELECT id FROM forwarded",
+    ] {
+        let parsed = parse_postgres_sql(fixed_sql).unwrap();
+        let Statement::Query(q) = &parsed[0] else {
+            panic!("expected query");
+        };
+        assert!(!narrowed_ctes(q, true, &[]).contains("seed"), "{fixed_sql}");
+    }
+
+    for var_sql in [
+        "WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (widgets).* FROM widgets) SELECT id FROM forwarded",
+        "WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (d).* FROM (SELECT * FROM widgets) AS d) SELECT id FROM forwarded",
+        "WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (w).* FROM (widgets AS w JOIN contacts AS c ON true)) SELECT id FROM forwarded",
+        "WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (j).* FROM (widgets AS w JOIN contacts AS c ON true) AS j) SELECT id FROM forwarded",
+    ] {
+        let parsed = parse_postgres_sql(var_sql).unwrap();
+        let Statement::Query(q) = &parsed[0] else {
+            panic!("expected query");
+        };
+        assert!(narrowed_ctes(q, true, &[]).contains("seed"), "{var_sql}");
+    }
+
     let uses_derived =
         parse_postgres_sql("SELECT (d).* FROM (SELECT * FROM widgets) AS d").unwrap();
     let Statement::Query(query) = &uses_derived[0] else {

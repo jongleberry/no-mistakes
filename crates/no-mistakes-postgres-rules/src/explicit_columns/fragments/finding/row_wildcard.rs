@@ -63,30 +63,16 @@ impl FileScanner<'_> {
             })
             .map(|(rel, _)| rel)
             .collect();
-        let mut all_scope = scope_relations.to_vec();
-        for (rel, _) in &ctx.from_relations {
-            if !ctx.ctes.iter().any(|c| c == rel) && !all_scope.iter().any(|r| r == rel) {
-                all_scope.push(rel.clone());
-            }
-        }
-        if star.returning {
-            if let Some((target, _)) = &ctx.mutation_target {
-                if !all_scope.iter().any(|r| r == target) {
-                    all_scope.push(target.clone());
-                }
-            }
-        }
-        let has_opaque = *has_opaque_scope_relation
-            || !ctx.derived_aliases.is_empty()
-            || ctx.has_derived_from
-            || ctx
-                .from_relations
-                .iter()
-                .any(|(r, _)| ctx.ctes.iter().any(|c| c == r));
-
+        let (all_scope, all_explicit, has_opaque) = merge_parenthesized_context(
+            scope_relations,
+            explicit_columns,
+            *has_opaque_scope_relation,
+            star.returning,
+            ctx,
+        );
         if candidates.is_empty()
             && all_scope.is_empty()
-            && explicit_columns.is_empty()
+            && all_explicit.is_empty()
             && !has_opaque
             && !saw_local_non_base
         {
@@ -112,7 +98,7 @@ impl FileScanner<'_> {
                 ident,
                 matched_relation: matched,
                 scope_relations: &all_scope,
-                scope_explicit_columns: explicit_columns,
+                scope_explicit_columns: &all_explicit,
                 has_opaque_scope_relation: has_opaque,
                 matched_local_non_base: saw_local_non_base,
                 kind,
@@ -135,4 +121,43 @@ impl FileScanner<'_> {
             }
         }
     }
+}
+
+fn merge_parenthesized_context(
+    scope_relations: &[String],
+    explicit_columns: &[String],
+    has_opaque_scope_relation: bool,
+    returning: bool,
+    ctx: &FragmentContext,
+) -> (Vec<String>, Vec<String>, bool) {
+    let mut all_scope = scope_relations.to_vec();
+    for (rel, _) in &ctx.from_relations {
+        if !ctx.ctes.iter().any(|c| c == rel)
+            && !ctx.column_aliased_relations.iter().any(|c| c == rel)
+            && !all_scope.iter().any(|r| r == rel)
+        {
+            all_scope.push(rel.clone());
+        }
+    }
+    if returning {
+        if let Some((target, _)) = &ctx.mutation_target {
+            if !all_scope.iter().any(|r| r == target) {
+                all_scope.push(target.clone());
+            }
+        }
+    }
+    let mut all_explicit = explicit_columns.to_vec();
+    for col in &ctx.explicit_columns {
+        if !all_explicit.iter().any(|c| c == col) {
+            all_explicit.push(col.clone());
+        }
+    }
+    let has_opaque = has_opaque_scope_relation
+        || !ctx.derived_aliases.is_empty()
+        || ctx.has_derived_from
+        || ctx
+            .from_relations
+            .iter()
+            .any(|(r, _)| ctx.ctes.iter().any(|c| c == r));
+    (all_scope, all_explicit, has_opaque)
 }

@@ -54,3 +54,12 @@ query(`SELECT (w).* FROM widgets AS w(w, label)`);
 query(`SELECT (address).* FROM contacts AS address(id, renamed_addr)`);
 
 query(`SELECT (address).* FROM contact_envelopes AS address`);
+
+query(`SELECT (address).* FROM mixed_contacts AS address`);
+
+query(`SELECT ("Address").* FROM mixed_contacts AS "Address"`);
+
+query(`SELECT *,
+  (NULL::widgets).* FROM envelopes`);
+
+query(`WITH c AS (SELECT payload AS c FROM envelopes) SELECT (c).* FROM c`);

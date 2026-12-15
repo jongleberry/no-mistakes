@@ -81,7 +81,7 @@ fn push_resolved_name(
         Some(ident) => FragmentStarKind::ParenthesizedIdent {
             ident: ident.clone(),
             scope_relations: token_scope_relations(ctx, returning),
-            explicit_columns: Vec::new(),
+            explicit_columns: ctx.explicit_columns.clone(),
             has_opaque_scope_relation: token_scope_is_opaque(ctx),
             matched_local_non_base,
         },
@@ -135,7 +135,10 @@ fn token_scope_relations(ctx: &FragmentContext, returning: bool) -> Vec<String> 
         }
     }
     for (rel, _) in &ctx.from_relations {
-        if !is_cte_relation(&ctx.ctes, rel) && !relations.iter().any(|r| r == rel) {
+        if !is_cte_relation(&ctx.ctes, rel)
+            && !ctx.column_aliased_relations.iter().any(|c| c == rel)
+            && !relations.iter().any(|r| r == rel)
+        {
             relations.push(rel.clone());
         }
     }

@@ -72,3 +72,9 @@ export function fragmentColumnShadowsDerivedAlias(extra?: SQLStatement) {
   if (extra) q.append(extra);
   return query(q);
 }
+
+export function fragmentColumnAliasList(extra?: SQLStatement) {
+  const q = sql`SELECT (address).* FROM contacts AS address(id, renamed_addr) WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}

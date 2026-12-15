@@ -3,8 +3,12 @@ mod ordering;
 mod selects;
 mod tokens;
 mod writes;
-use super::super::{SqlFactSite as Site, SqlStatementFileFacts, SqlVariantLocations};
-use super::{Locations, Relation};
+use super::super::{
+    SqlFactSite as Site, SqlStarProjectionFact, SqlStarTargetKind, SqlStatementFileFacts,
+    SqlVariantLocations,
+};
+use super::stars::StarKind;
+use super::{Locations, Relation, Star};
 use crate::fx::FxHashMap;
 use sqlparser::tokenizer::TokenWithSpan;
 
@@ -97,8 +101,10 @@ pub(super) fn collect(
     }
     let mut star_counts = FxHashMap::default();
     for (i, fact) in facts.returning_stars.iter().enumerate() {
+        let (kind, rel_key) = star_kind_and_key(fact);
         let key = (
-            fact.relation.clone(),
+            kind,
+            rel_key,
             fact.qualified,
             fact.within_function.clone(),
             fact.line,
@@ -108,15 +114,7 @@ pub(super) fn collect(
             .returning
             .iter()
             .filter(|(candidate, relations)| {
-                candidate.qualifier.is_some() == fact.qualified
-                    && candidate.function == fact.within_function
-                    && candidate.at.0 == fact.line
-                    && match &candidate.qualifier {
-                        Some(qualifier) => matches_relation(relations, &fact.relation, qualifier),
-                        None => relations
-                            .first()
-                            .is_some_and(|relation| relation.table == fact.relation),
-                    }
+                candidate.at.0 == fact.line && star_matches(candidate, relations, fact, true)
             })
             .nth(*occurrence)
             .map(|(candidate, _)| candidate.at)
@@ -149,6 +147,48 @@ fn matches_relation(relations: &[Relation], table: &str, qualifier: &str) -> boo
                 || relation.table == qualifier
                 || relation.table.rsplit('.').next() == Some(qualifier))
     })
+}
+
+pub(super) fn star_kind_and_key(fact: &SqlStarProjectionFact) -> (StarKind, String) {
+    match &fact.target_kind {
+        SqlStarTargetKind::Relation => (StarKind::Relation, fact.relation.clone()),
+        SqlStarTargetKind::ParenthesizedIdent { ident, .. } => {
+            (StarKind::ParenthesizedIdent, ident.clone())
+        }
+        SqlStarTargetKind::StaticCast => (StarKind::StaticCast, fact.relation.clone()),
+        SqlStarTargetKind::UnrecognizedExpr => (StarKind::UnrecognizedExpr, String::new()),
+    }
+}
+
+pub(super) fn star_matches(
+    candidate: &Star,
+    relations: &[Relation],
+    fact: &SqlStarProjectionFact,
+    is_returning: bool,
+) -> bool {
+    let (kind, _) = star_kind_and_key(fact);
+    if candidate.kind != kind || candidate.function != fact.within_function {
+        return false;
+    }
+    match &fact.target_kind {
+        SqlStarTargetKind::Relation => {
+            candidate.qualifier.is_some() == fact.qualified
+                && match &candidate.qualifier {
+                    Some(q) => matches_relation(relations, &fact.relation, q),
+                    None if is_returning => relations
+                        .first()
+                        .is_some_and(|relation| relation.table == fact.relation),
+                    None => true,
+                }
+        }
+        SqlStarTargetKind::ParenthesizedIdent { ident, .. } => {
+            candidate.qualifier.as_deref() == Some(ident.as_str())
+        }
+        SqlStarTargetKind::StaticCast => {
+            candidate.qualifier.as_deref() == Some(fact.relation.as_str())
+        }
+        SqlStarTargetKind::UnrecognizedExpr => true,
+    }
 }
 
 pub(super) fn conflicts(tokens: &[TokenWithSpan]) -> SqlVariantLocations {

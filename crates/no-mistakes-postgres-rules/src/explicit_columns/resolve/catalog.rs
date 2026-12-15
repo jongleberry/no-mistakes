@@ -5,7 +5,18 @@ use no_mistakes_postgres_sql::idents::parse_relation_identity;
 
 pub(super) fn column_matches(col_name: &str, ident: &str) -> bool {
     col_name == ident
-        || parse_relation_identity(col_name).is_some_and(|normalized| normalized == ident)
+}
+
+fn configured_or_canonical(candidate: &str, canonical: &str, opts: &StarPolicy) -> String {
+    if opts
+        .relations
+        .iter()
+        .any(|configured| matches_configured_relation(configured, candidate))
+    {
+        candidate.to_string()
+    } else {
+        canonical.to_string()
+    }
 }
 
 pub(in crate::explicit_columns) fn resolve_known_relation(
@@ -18,12 +29,16 @@ pub(in crate::explicit_columns) fn resolve_known_relation(
         return None;
     }
     let normalized = parse_relation_identity(raw);
-    for candidate in std::iter::once(raw).chain(normalized.as_deref()) {
+    for candidate in normalized
+        .as_deref()
+        .into_iter()
+        .chain(std::iter::once(raw))
+    {
         if let Some(table) = catalog.relation(candidate) {
-            return Some(table.name.clone());
+            return Some(configured_or_canonical(candidate, &table.name, opts));
         }
         if let Some(view) = catalog.view_relation(candidate) {
-            return Some(view.name.clone());
+            return Some(configured_or_canonical(candidate, &view.name, opts));
         }
         if relation_width(catalog, candidate).is_some() {
             return Some(candidate.to_string());

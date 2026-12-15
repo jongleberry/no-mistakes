@@ -404,3 +404,73 @@ fn parenthesized_row_wildcard_resolution_covers_static_cast_shadowing_and_uncert
         Some("unanalyzable")
     );
 }
+
+#[test]
+fn qualified_relations_config_and_multiline_wildcard_locations() {
+    let root = fixture("parenthesized-row-wildcards");
+    let catalog = load_catalog(&root);
+    let q_opts =
+        compile("schemaCatalogPath: schema.json\nmaxColumns: 10\nrelations: [public.widgets]\n");
+    for sql in [
+        "SELECT (NULL::public.widgets).*;",
+        "SELECT (p).* FROM (SELECT 1) AS x, pub_holder;",
+    ] {
+        let cat = SchemaCatalog::from_json(
+            r#"{"formatVersion":2,"coverage":"complete","tables":{"widgets":{"columns":{"id":{"dataType":"uuid","ordinalPosition":1},"label":{"dataType":"text","ordinalPosition":2}}},"pub_holder":{"columns":{"p":{"dataType":"public.widgets","ordinalPosition":1}}}}}"#,
+        )
+        .unwrap();
+        let mut s = extract_sql_statement_facts(sql);
+        s.path = root.join("sql/qualified.sql");
+        let eval = evaluate_statement_file(&root, &s, true, &q_opts, &cat, &FsSources);
+        assert_eq!(eval.findings.len(), 1, "{sql}");
+        assert_eq!(
+            eval.findings[0].finding.target.as_deref(),
+            Some("public.widgets")
+        );
+    }
+
+    let loc_opts =
+        compile("importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 0\n");
+    let src = "import { query } from \"@example/db\";\nquery(`\n  SELECT *,\n    (NULL::widgets).*\n  FROM envelopes\n`);\nquery(`\n  SELECT w.*,\n    (payload).*\n  FROM widgets AS w, envelopes\n`);\nquery(`\n  UPDATE envelopes SET id = 1\n  RETURNING *,\n    (NULL::widgets).*\n`);\n";
+    let mut facts = extract_embedded_sql_from_source(
+        &root.join("src/multiline.ts"),
+        src,
+        &loc_opts.policy.embedded,
+    );
+    facts.path = root.join("src/multiline.ts");
+    let stmts = embedded_call_facts_with_locations(&facts, false, false, true);
+    assert_eq!(
+        stmts[0].selects[0]
+            .star_projections
+            .iter()
+            .map(|s| (s.relation.as_str(), s.line))
+            .collect::<Vec<_>>(),
+        vec![("envelopes", 3), ("widgets", 4)]
+    );
+    assert_eq!(
+        stmts[1].selects[0]
+            .star_projections
+            .iter()
+            .map(|s| (s.relation.as_str(), s.line))
+            .collect::<Vec<_>>(),
+        vec![("widgets", 8), ("", 9)]
+    );
+    assert_eq!(
+        stmts[2]
+            .returning_stars
+            .iter()
+            .map(|s| (s.relation.as_str(), s.line))
+            .collect::<Vec<_>>(),
+        vec![("envelopes", 14), ("widgets", 15)]
+    );
+    let eval_multi =
+        evaluate_statement_file(&root, &stmts[0], false, &loc_opts, &catalog, &FsSources);
+    assert_eq!(
+        eval_multi
+            .findings
+            .iter()
+            .map(|f| (f.finding.line, f.finding.target.as_deref()))
+            .collect::<Vec<_>>(),
+        vec![(3, Some("envelopes")), (4, Some("widgets"))]
+    );
+}

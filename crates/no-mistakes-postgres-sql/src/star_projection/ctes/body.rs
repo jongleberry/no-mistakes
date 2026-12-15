@@ -1,10 +1,12 @@
 use super::{CteUses, Demand};
 use crate::erased_visit::VisitErased;
-use crate::idents::ident_key;
+use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
 use crate::star_projection::{
     classify_qualified_wildcard, keeps_narrowing, QualifiedWildcardTarget,
 };
-use sqlparser::ast::{OrderByExpr, Query, SelectItem, SetExpr};
+use sqlparser::ast::{
+    OrderByExpr, Query, Select, SelectItem, SetExpr, TableFactor, TableWithJoins,
+};
 
 impl Demand {
     /// Check width when assigning demand to a query root. Parenthesized arms
@@ -27,7 +29,10 @@ impl Demand {
 
 fn has_fixed_width_arm(body: &SetExpr) -> bool {
     match body {
-        SetExpr::Select(select) => !select.projection.iter().any(is_variable_width_item),
+        SetExpr::Select(select) => !select
+            .projection
+            .iter()
+            .any(|item| is_variable_width_item(select, item)),
         SetExpr::Query(query) => has_fixed_width_arm(&query.body),
         SetExpr::SetOperation { left, right, .. } => {
             has_fixed_width_arm(left) || has_fixed_width_arm(right)
@@ -37,15 +42,60 @@ fn has_fixed_width_arm(body: &SetExpr) -> bool {
     }
 }
 
-fn is_variable_width_item(item: &SelectItem) -> bool {
+fn is_variable_width_item(select: &Select, item: &SelectItem) -> bool {
     match item {
         SelectItem::Wildcard(_) => true,
-        SelectItem::QualifiedWildcard(kind, _) => !matches!(
-            classify_qualified_wildcard(kind),
+        SelectItem::QualifiedWildcard(kind, _) => match classify_qualified_wildcard(kind) {
+            QualifiedWildcardTarget::ObjectName(_) => true,
+            QualifiedWildcardTarget::ParenthesizedIdent(ident) => {
+                matches_visible_from(&select.from, &relation_part_key(&ident_key(ident)))
+            }
             QualifiedWildcardTarget::FixedRow(_)
-        ),
+            | QualifiedWildcardTarget::StaticCast { .. }
+            | QualifiedWildcardTarget::OtherExpr(_) => false,
+        },
         _ => false,
     }
+}
+
+fn matches_visible_from(from: &[TableWithJoins], key: &str) -> bool {
+    fn factor_matches(factor: &TableFactor, key: &str) -> bool {
+        match factor {
+            TableFactor::Table { name, alias, .. } => {
+                if let Some(alias) = alias {
+                    return relation_part_key(&ident_key(&alias.name)) == key;
+                }
+                let table = object_name_identity(name);
+                table == key || relation_suffix_key(&table) == key
+            }
+            TableFactor::Derived { alias, .. }
+            | TableFactor::Function { alias, .. }
+            | TableFactor::TableFunction { alias, .. }
+            | TableFactor::UNNEST { alias, .. }
+            | TableFactor::JsonTable { alias, .. }
+            | TableFactor::XmlTable { alias, .. }
+            | TableFactor::OpenJsonTable { alias, .. } => alias
+                .as_ref()
+                .is_some_and(|a| relation_part_key(&ident_key(&a.name)) == key),
+            TableFactor::NestedJoin {
+                table_with_joins,
+                alias,
+            } => {
+                alias
+                    .as_ref()
+                    .is_some_and(|a| relation_part_key(&ident_key(&a.name)) == key)
+                    || factor_matches(&table_with_joins.relation, key)
+                    || table_with_joins
+                        .joins
+                        .iter()
+                        .any(|j| factor_matches(&j.relation, key))
+            }
+            _ => false,
+        }
+    }
+    from.iter().any(|t| {
+        factor_matches(&t.relation, key) || t.joins.iter().any(|j| factor_matches(&j.relation, key))
+    })
 }
 
 impl CteUses {

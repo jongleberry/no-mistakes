@@ -1,6 +1,6 @@
 use super::super::super::{SqlFactSite as Site, SqlStatementFileFacts, SqlVariantLocations};
 use super::super::Locations;
-use super::matches_relation;
+use super::{matches_relation, star_kind_and_key, star_matches};
 use crate::fx::FxHashMap;
 
 pub(super) fn collect(
@@ -65,29 +65,15 @@ pub(super) fn collect(
         }
         let mut stars = FxHashMap::default();
         for (j, star) in fact.star_projections.iter().enumerate() {
+            let (kind, rel_key) = star_kind_and_key(star);
             let occurrence = stars
-                .entry((
-                    star.relation.clone(),
-                    star.qualified,
-                    star.within_function.clone(),
-                ))
+                .entry((kind, rel_key, star.qualified, star.within_function.clone()))
                 .or_insert(0usize);
             let at = node
                 .and_then(|node| {
                     node.stars
                         .iter()
-                        .filter(|candidate| {
-                            candidate.qualifier.is_some() == star.qualified
-                                && candidate.function == star.within_function
-                                && candidate.qualifier.as_ref().is_none_or(|qualifier| {
-                                    star.relation.is_empty()
-                                        || matches_relation(
-                                            &node.relations,
-                                            &star.relation,
-                                            qualifier,
-                                        )
-                                })
-                        })
+                        .filter(|candidate| star_matches(candidate, &node.relations, star, false))
                         .nth(*occurrence)
                 })
                 .map_or((star.line, 1), |node| node.at);

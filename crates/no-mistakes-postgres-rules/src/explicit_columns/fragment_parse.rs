@@ -42,6 +42,8 @@ pub(super) struct OuterScope {
 pub(super) struct FragmentContext {
     pub(super) ctes: Vec<String>,
     pub(super) derived_aliases: Vec<String>,
+    pub(super) column_aliased_relations: Vec<String>,
+    pub(super) explicit_columns: Vec<String>,
     pub(super) has_derived_from: bool,
     pub(super) join_aliases: Vec<(String, String)>,
     pub(super) mutation_target: Option<(String, Option<String>)>,

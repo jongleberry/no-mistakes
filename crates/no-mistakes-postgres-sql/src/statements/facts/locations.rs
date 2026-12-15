@@ -19,6 +19,7 @@ struct Relation {
 }
 #[derive(Clone)]
 struct Star {
+    kind: stars::StarKind,
     qualifier: Option<String>,
     function: Option<String>,
     at: (usize, usize),

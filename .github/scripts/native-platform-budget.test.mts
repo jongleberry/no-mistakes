@@ -111,11 +111,17 @@ test("main runs every crate command and both platforms without a package selecto
     );
     assert.equal(rust[id].if, undefined);
   }
-  assert.ok(
-    rust["native-api"].steps.some(
-      (s) => s.run === "node .github/scripts/native-api-shards.mts 1 1",
-    ),
+  const api = rust["native-api"].steps.find((step) => step.id === "real-napi");
+  const reference = ci["native-api-tests"].steps.find(
+    (step) => step.name === "Run real N-API API test",
   );
+  assert.equal(api.shell, "bash");
+  const resolveAddon = reference.run.split("\n").find((line) => line.startsWith("addon_path="));
+  assert.ok(resolveAddon);
+  assert.deepEqual(api.run.trim().split("\n"), [
+    resolveAddon,
+    'NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.mts 1 1',
+  ]);
   assert.ok(
     rust["native-tests"].steps.some(
       (s) => s.run === "node .github/scripts/native-test-archive.mts run 1 1",

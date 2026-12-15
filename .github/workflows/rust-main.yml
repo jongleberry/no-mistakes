@@ -204,6 +204,10 @@ jobs:
         run: node .github/scripts/native-test-archive.mts run 1 1
       - name: Test native build diagnostics
         timeout-minutes: 2
+        # Use a full path so Git and Node agree on the temporary workspace on Windows.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: node .github/scripts/node-test-lcov.mts run native-diagnostics --tag windows-native --no-lcov -- '.github/scripts/**/*.test.mts'
   native-api:
     runs-on: ${{ matrix.os }}
@@ -254,9 +258,10 @@ jobs:
       - name: Run native API suite
         id: real-napi
         timeout-minutes: 8
-        env:
-          NO_MISTAKES_TEST_NAPI_ADDON_PATH: ${{ github.workspace }}/target/debug/no-mistakes.node
-        run: node .github/scripts/native-api-shards.mts 1 1
+        shell: bash
+        run: |
+          addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.mts 1 1
       - name: Report real N-API test durations
         if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
         timeout-minutes: 2

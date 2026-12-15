@@ -8,15 +8,15 @@ import path from "node:path";
 import { test } from "node:test";
 import { PassThrough } from "node:stream";
 import { captureBuildOutput } from "./native-build-output.mts";
-import {
-  Capture,
-} from "../../test-cases/native-build-diagnostics/backpressure/slow-destination.cjs";
+import { Capture } from "../../test-cases/native-build-diagnostics/backpressure/slow-destination.cjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const fixture = path.join(root, "test-cases/native-build-diagnostics/backpressure");
 const writer = path.join(fixture, "prolific-writer.cjs");
 import payload from "../../test-cases/native-build-diagnostics/backpressure/payload.json" with { type: "json" };
 const limit = 5000;
+// A Windows pipe can deliver a full 64 KiB read even with a 16 KiB high-water mark.
+const readBound = (stream) => Math.max(stream.readableHighWaterMark, 64 * 1024);
 
 function expected(prefix) {
   return Buffer.concat(
@@ -127,7 +127,7 @@ for (const slowName of ["stdout", "stderr"]) {
           () => slowStream.isPaused() && fastSink.bytes.length === expectedFast.length,
           `${slowName} pressure and other stream completion`,
         );
-        const bound = slowSink.writableHighWaterMark + (slowStream.readableHighWaterMark || 65536);
+        const bound = slowSink.writableHighWaterMark + readBound(slowStream);
         assert.ok(
           slowSink.writableLength <= bound,
           `${slowName} buffer ${slowSink.writableLength} exceeds ${bound}`,
@@ -164,13 +164,7 @@ test(
         () => child.stdout.isPaused() && child.stderr.isPaused(),
         "shared log backpressure",
       );
-      const bound =
-        log.writableHighWaterMark +
-        2 *
-          Math.max(
-            child.stdout.readableHighWaterMark || 65536,
-            child.stderr.readableHighWaterMark || 65536,
-          );
+      const bound = log.writableHighWaterMark + readBound(child.stdout) + readBound(child.stderr);
       assert.ok(log.writableLength <= bound, `log buffer ${log.writableLength} exceeds ${bound}`);
       log.release();
       const [code, signal] = await once(child, "close");

@@ -1,3 +1,6 @@
+# Native diagnostics parse the workflow by line and synthesize CRLF from the LF listing.
+.github/workflows/ci.yml text eol=lf
+test-cases/native-test-artifacts/listings/*.txt text eol=lf
 *.snap text eol=lf
 test-cases/rules/postgres-lock-ordering/cross-module-claim/src/** text eol=lf
 test-cases/rules/postgres-lock-ordering/statement-append/src/** text eol=lf

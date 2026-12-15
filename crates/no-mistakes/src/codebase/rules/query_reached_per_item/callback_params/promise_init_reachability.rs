@@ -10,54 +10,66 @@ pub(super) fn collect_test_only_modules(
     root: &Path,
     test_filter: &TestFileFilter,
     facts: &CheckFactMap,
-    all_forward: &FxHashMap<PathBuf, Vec<PathBuf>>,
-    all_reverse: &FxHashMap<PathBuf, Vec<PathBuf>>,
+    graph: &DepGraph,
 ) -> FxHashSet<PathBuf> {
-    let mut test_seeds = Vec::new();
-    let mut non_test_roots = Vec::new();
-    for file in facts.graph_file_universe() {
-        let path = file.to_path_buf();
-        if test_filter.is_match(root, file) {
-            test_seeds.push(path);
-        } else if all_reverse.get(file).is_none_or(Vec::is_empty) {
-            non_test_roots.push(path);
+    // Supplemental facts can resolve imports outside the graph universe.
+    // Only files in the universe can seed or extend either traversal.
+    let files: FxHashSet<_> = facts
+        .graph_file_universe()
+        .iter()
+        .map(PathBuf::as_path)
+        .collect();
+    let tests: FxHashSet<_> = files
+        .iter()
+        .copied()
+        .filter(|file| test_filter.is_match(root, file))
+        .collect();
+    let mut roots: FxHashSet<_> = files.difference(&tests).copied().collect();
+    for &file in &files {
+        for target in imports(file, graph, facts) {
+            roots.remove(target);
         }
     }
-    let test_reachable = forward_reachable(test_seeds, all_forward);
-    let non_test_reachable = forward_reachable(non_test_roots, all_forward);
-    let mut test_only = FxHashSet::default();
-    for file in facts.graph_file_universe() {
-        let path = file.to_path_buf();
-        if test_filter.is_match(root, file)
-            || (test_reachable.contains(&path) && !non_test_reachable.contains(&path))
-        {
-            test_only.insert(path);
-        }
-    }
-    test_only
+    let mut test_only = forward_reachable(&tests, &files, graph, facts);
+    let production = forward_reachable(&roots, &files, graph, facts);
+    test_only.retain(|file| tests.contains(file) || !production.contains(file));
+    test_only.into_iter().map(Path::to_path_buf).collect()
 }
 
-fn forward_reachable(
-    seeds: Vec<PathBuf>,
-    forward: &FxHashMap<PathBuf, Vec<PathBuf>>,
-) -> FxHashSet<PathBuf> {
-    let mut visited = FxHashSet::default();
-    let mut queue: VecDeque<PathBuf> = VecDeque::new();
-    for seed in seeds {
-        if visited.insert(seed.clone()) {
-            queue.push_back(seed);
-        }
-    }
+fn forward_reachable<'a>(
+    seeds: &FxHashSet<&'a Path>,
+    files: &FxHashSet<&Path>,
+    graph: &'a DepGraph,
+    facts: &'a CheckFactMap,
+) -> FxHashSet<&'a Path> {
+    let mut visited = seeds.clone();
+    let mut queue: VecDeque<_> = seeds.iter().copied().collect();
     while let Some(node) = queue.pop_front() {
-        if let Some(children) = forward.get(&node) {
-            for child in children {
-                if visited.insert(child.clone()) {
-                    queue.push_back(child.clone());
-                }
+        for child in imports(node, graph, facts) {
+            if files.contains(child) && visited.insert(child) {
+                queue.push_back(child);
             }
         }
     }
     visited
+}
+
+fn imports<'a>(
+    file: &'a Path,
+    graph: &'a DepGraph,
+    facts: &'a CheckFactMap,
+) -> impl Iterator<Item = &'a Path> {
+    usable_ts(facts, file)
+        .into_iter()
+        .flat_map(|ts| &ts.imports)
+        .filter(|imp| {
+            !imp.computed
+                && matches!(
+                    imp.kind,
+                    ImportKind::Static | ImportKind::Dynamic | ImportKind::Require
+                )
+        })
+        .filter_map(move |imp| graph.resolved_import_file_for_kind(file, &imp.specifier, imp.kind))
 }
 
 pub(super) fn collect_ancestors(
@@ -79,37 +91,4 @@ pub(super) fn collect_ancestors(
         }
     }
     ancestors
-}
-
-pub(super) fn record_all_graph_edges(
-    file: &Path,
-    graph: &DepGraph,
-    facts: &CheckFactMap,
-    all_forward: &mut FxHashMap<PathBuf, Vec<PathBuf>>,
-    all_reverse: &mut FxHashMap<PathBuf, Vec<PathBuf>>,
-) {
-    let Some(ts) = usable_ts(facts, file) else {
-        return;
-    };
-    for imp in &ts.imports {
-        if imp.computed
-            || !matches!(
-                imp.kind,
-                ImportKind::Static | ImportKind::Dynamic | ImportKind::Require
-            )
-        {
-            continue;
-        }
-        if let Some(target) = graph.resolved_import_file_for_kind(file, &imp.specifier, imp.kind) {
-            let target = target.to_path_buf();
-            all_forward
-                .entry(file.to_path_buf())
-                .or_default()
-                .push(target.clone());
-            all_reverse
-                .entry(target)
-                .or_default()
-                .push(file.to_path_buf());
-        }
-    }
 }

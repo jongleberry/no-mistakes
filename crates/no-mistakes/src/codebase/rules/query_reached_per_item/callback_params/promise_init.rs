@@ -62,16 +62,7 @@ impl PromiseOverrideIndex {
         let test_filter = test_filter_for(root, config, facts, session);
         let mut edges: FxHashMap<PathBuf, FileInitEdges> = FxHashMap::default();
         let mut reverse: FxHashMap<PathBuf, Vec<PathBuf>> = FxHashMap::default();
-        let mut all_forward: FxHashMap<PathBuf, Vec<PathBuf>> = FxHashMap::default();
-        let mut all_reverse: FxHashMap<PathBuf, Vec<PathBuf>> = FxHashMap::default();
         for file in facts.graph_file_universe() {
-            reachability::record_all_graph_edges(
-                file,
-                graph,
-                facts,
-                &mut all_forward,
-                &mut all_reverse,
-            );
             let Some(ts) = usable_ts(facts, file) else {
                 continue;
             };
@@ -115,13 +106,7 @@ impl PromiseOverrideIndex {
             }
             edges.insert(file.to_path_buf(), info);
         }
-        let test_only = reachability::collect_test_only_modules(
-            root,
-            &test_filter,
-            facts,
-            &all_forward,
-            &all_reverse,
-        );
+        let test_only = reachability::collect_test_only_modules(root, &test_filter, facts, graph);
         let ancestors = reachability::collect_ancestors(&writers, &reverse);
         let mut has_non_test_parent = FxHashSet::default();
         for parent in &ancestors {

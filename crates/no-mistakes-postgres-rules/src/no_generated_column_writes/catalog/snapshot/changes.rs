@@ -7,6 +7,7 @@ mod moves;
 mod ordered;
 mod table;
 mod targets;
+mod transfers;
 use table::TableChanges;
 use targets::{creation_key, permanent_target};
 
@@ -30,7 +31,7 @@ impl<'a> MigrationChanges<'a> {
         let mut changes = Self::default();
         let mut temporary = BTreeSet::new();
         let files = ordered_schema(schema);
-        let transfers = ordered::Transfers::collect(&files);
+        let mut transfers = transfers::Transfers::collect(&files);
         let events = files
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
@@ -133,7 +134,6 @@ impl<'a> MigrationChanges<'a> {
                     if !visible.contains(&qualified) {
                         continue;
                     }
-                    // Keep the bare history ambiguous when multiple schemas match.
                 }
                 if matches!(event, SqlTableSchemaEvent::Create { .. }) {
                     changes.refills.remove(key.as_ref());
@@ -141,6 +141,7 @@ impl<'a> MigrationChanges<'a> {
                     changes.vacated.remove(key.as_ref());
                     visible.insert(key.to_string());
                 } else if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
+                    transfers.cleared.insert(key.to_string(), ordinal);
                     changes.retire_drop(scope, &key, event, &visible);
                     visible.remove(key.as_ref());
                 }

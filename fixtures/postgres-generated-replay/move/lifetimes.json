@@ -289,6 +289,19 @@
           "generated": "stored"
         }
       }
+    },
+    "archive.bare_seed": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
     }
   }
 }

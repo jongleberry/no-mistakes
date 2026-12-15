@@ -74,3 +74,8 @@ UPDATE app.unknown_seed SET g = 1;
 DROP TABLE IF EXISTS archive.unknown_seed;
 ALTER TABLE archive.other_seed RENAME TO unknown_seed;
 ALTER TABLE IF EXISTS app.unknown_seed SET SCHEMA archive;
+UPDATE app.bare_seed SET g = 1;
+ALTER TABLE archive.original RENAME TO bare_seed;
+SET search_path TO archive;
+DROP TABLE IF EXISTS bare_seed;
+ALTER TABLE IF EXISTS app.bare_seed SET SCHEMA archive;

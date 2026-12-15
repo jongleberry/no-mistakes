@@ -46,7 +46,11 @@ pub(super) fn expr_callee(expr: &Expr) -> Option<String> {
 
 pub(super) fn local_bindings(block: &syn::Block) -> Vec<String> {
     let mut collector = Bindings::default();
-    collector.visit_block(block);
+    for stmt in &block.stmts {
+        if let syn::Stmt::Item(item) = stmt {
+            collector.visit_item(item);
+        }
+    }
     collector.0
 }
 
@@ -54,10 +58,6 @@ pub(super) fn local_bindings(block: &syn::Block) -> Vec<String> {
 struct Bindings(Vec<String>);
 
 impl<'ast> Visit<'ast> for Bindings {
-    fn visit_pat(&mut self, pat: &'ast Pat) {
-        self.0.extend(pat_names(pat));
-    }
-
     fn visit_item(&mut self, item: &'ast syn::Item) {
         match item {
             syn::Item::Fn(function) => self.0.push(function.sig.ident.to_string()),

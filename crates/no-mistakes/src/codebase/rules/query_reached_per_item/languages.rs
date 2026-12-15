@@ -70,7 +70,7 @@ pub(super) fn collect(
     let visible = dataset.paths_for(root);
     let sources = dataset.sources_for(root);
     let filter = RulePathFilter::new(root, config, application)?;
-    let rooted = selection::rooted_files(root, config, &languages, &visible);
+    let rooted = selection::rooted_files(root, config, &languages, &visible)?;
     let files = selection::filtered(&rooted, &filter);
     let scanned: Vec<Vec<RuleFinding>> = files
         .par_iter()

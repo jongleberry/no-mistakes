@@ -39,14 +39,11 @@ fn a_local_that_shadows_a_query_reaching_helper_is_not_reported() {
     }
 }
 
-// Known wrong, locked as current behaviour: flip this assertion when #5083 fixes it.
-// The shadow set is per function and ignores order, so a later `let` also
-// downgrades the earlier proven call to an advisory.
 #[test]
-fn a_later_let_currently_downgrades_the_earlier_call_to_an_advisory() {
+fn a_later_let_only_shadows_subsequent_calls() {
     let (proven, unproven) = lines("rust/later_let.rs", "rs");
-    assert_eq!(proven, Vec::<usize>::new());
-    assert_eq!(unproven, [7, 11]);
+    assert_eq!(proven, [7]);
+    assert_eq!(unproven, [11]);
 }
 
 // Known wrong, locked as current behaviour: flip this assertion when #5083 fixes it.
@@ -56,4 +53,11 @@ fn a_later_let_currently_downgrades_the_earlier_call_to_an_advisory() {
 fn a_kotlin_default_argument_sink_is_attributed_to_an_explicit_call() {
     let (proven, _) = lines("kotlin/default_argument.kt", "kt");
     assert_eq!(proven, [7]);
+}
+
+#[test]
+fn pattern_bindings_end_at_the_branch_boundary() {
+    let (proven, unproven) = lines("rust/patterns.rs", "rs");
+    assert_eq!(proven, [7, 11, 16]);
+    assert_eq!(unproven, [5, 10, 14]);
 }

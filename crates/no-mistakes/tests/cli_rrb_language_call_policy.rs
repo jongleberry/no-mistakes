@@ -386,3 +386,17 @@ fn query_reached_per_item_receiver_dispatch() {
         ]
     );
 }
+
+#[test]
+fn query_reached_per_item_language_scope() {
+    assert_saved_fixture_report(
+        "query_reached_per_item_language_scope",
+        &[rule(
+            "scope",
+            "query-reached-per-item/language-scope",
+            "policy.yml",
+        )],
+        &[],
+        &[],
+    );
+}

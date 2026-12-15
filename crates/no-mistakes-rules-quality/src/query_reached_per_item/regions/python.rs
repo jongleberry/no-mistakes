@@ -68,6 +68,7 @@ impl PythonVisitor {
         }
         if let Some(construct) = self.loop_stack.last() {
             self.scan.loops.push(LoopCall {
+                awaited: false,
                 line,
                 callee: callee.to_string(),
                 construct,

@@ -14,6 +14,13 @@ pub(super) fn callee(node: Node<'_>, source: &str) -> Option<String> {
     {
         return None;
     }
+    // Go parses handlers[item](item) as a generic conversion when the index
+    // could name a type. Without type information it may invoke a function.
+    if kind == "type_conversion_expression"
+        && field("type").is_some_and(|ty| ty.kind() == "generic_type")
+    {
+        return Some("<expr>".to_owned());
+    }
     if !matches!(
         kind,
         "call_expression"

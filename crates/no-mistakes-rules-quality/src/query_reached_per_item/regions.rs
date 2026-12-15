@@ -6,6 +6,8 @@ mod tree;
 #[derive(Default)]
 pub(super) struct Scan {
     pub(super) loops: Vec<LoopCall>,
+    /// A Rust async function returns a future. Only direct awaits prove execution.
+    pub(super) async_functions: std::collections::HashSet<String>,
     pub(super) functions: Vec<String>,
     pub(super) body_calls: Vec<(String, String)>,
     /// Parameter and enclosing-parameter names for each function, in source order.
@@ -18,6 +20,7 @@ pub(super) struct LoopCall {
     pub(super) callee: String,
     pub(super) construct: &'static str,
     pub(super) function: String,
+    pub(super) awaited: bool,
     pub(super) shadowed: bool,
 }
 

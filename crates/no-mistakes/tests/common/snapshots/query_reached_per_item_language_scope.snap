@@ -1,0 +1,271 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "go/worker.go",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "factory().readRow(item)"
+            }
+          ],
+          "file": "go/worker.go",
+          "import": "<expr>",
+          "line": 5,
+          "message": "per-item call is unanalyzable: for `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "factory().readRow(item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "go/worker.go",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "handlers[item](item)"
+            }
+          ],
+          "file": "go/worker.go",
+          "import": "<expr>",
+          "line": 6,
+          "message": "per-item call is unanalyzable: for `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "handlers[item](item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "go/worker.go",
+              "kind": "unresolved-dispatch",
+              "line": 7,
+              "sourceLine": "handlers[0](item)"
+            }
+          ],
+          "file": "go/worker.go",
+          "import": "<expr>",
+          "line": 7,
+          "message": "per-item call is unanalyzable: for `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "handlers[0](item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "factory",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "go/worker.go",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "factory().readRow(item)"
+            }
+          ],
+          "file": "go/worker.go",
+          "import": "factory",
+          "line": 5,
+          "message": "per-item call is unanalyzable: for `factory` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "factory().readRow(item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/scope.rs",
+              "kind": "unresolved-dispatch",
+              "line": 15,
+              "sourceLine": "fetch(row);"
+            }
+          ],
+          "file": "rust/scope.rs",
+          "import": "fetch",
+          "line": 15,
+          "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(row);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/scope.rs",
+              "kind": "unresolved-dispatch",
+              "line": 32,
+              "sourceLine": "fetch(row);"
+            }
+          ],
+          "file": "rust/scope.rs",
+          "import": "fetch",
+          "line": 32,
+          "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(row);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/scope.rs",
+              "kind": "unresolved-dispatch",
+              "line": 7,
+              "sourceLine": "callbacks.iter().for_each(|(fetch, row)| fetch(row));"
+            }
+          ],
+          "file": "rust/scope.rs",
+          "import": "fetch",
+          "line": 7,
+          "message": "per-item call is unanalyzable: each `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "callbacks.iter().for_each(|(fetch, row)| fetch(row));"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/scope.rs",
+              "kind": "unresolved-dispatch",
+              "line": 9,
+              "sourceLine": "fetch(row);"
+            }
+          ],
+          "file": "rust/scope.rs",
+          "import": "fetch",
+          "line": 9,
+          "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(row);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "load",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/scope.rs",
+              "kind": "unresolved-dispatch",
+              "line": 17,
+              "sourceLine": "let _future = load(row);"
+            }
+          ],
+          "file": "rust/scope.rs",
+          "import": "load",
+          "line": 17,
+          "message": "per-item call is unanalyzable: for `load` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "let _future = load(row);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "csharp/Also.cs",
+          "import": "example.store.read_row",
+          "line": 1,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: while `example.store.read_row` reaches `store` via Run → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "class Also { void Run() { while (ready) example.store.read_row(1); } }",
+          "target": "store: Run → read_row"
+        },
+        {
+          "file": "csharp/Api.cs",
+          "import": "Other",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: while `Other` reaches `store` via Run → Other → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Clean(); Other();",
+          "target": "store: Run → Other → read_row"
+        },
+        {
+          "file": "dart/worker.dart",
+          "import": "example.store.read_row",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: while `example.store.read_row` reaches `store` via run → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "example.store.read_row(path);",
+          "target": "store: run → read_row"
+        },
+        {
+          "file": "elixir/worker.ex",
+          "import": "example.store.read_row",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `example.store.read_row` reaches `store` via run → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if item, do: example.store.read_row(item)",
+          "target": "store: run → read_row"
+        },
+        {
+          "file": "go/worker.go",
+          "import": "example.store.read_row",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `example.store.read_row` reaches `store` via run → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "example.store.read_row(",
+          "target": "store: run → read_row"
+        },
+        {
+          "file": "ruby/worker.rb",
+          "import": "helper",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `helper` reaches `store` via run → helper → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "helper()",
+          "target": "store: run → helper → read_row"
+        },
+        {
+          "file": "rust/scope.rs",
+          "import": "fetch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `store` via run → fetch → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(row);",
+          "target": "store: run → fetch → read_row"
+        },
+        {
+          "file": "rust/scope.rs",
+          "import": "fetch",
+          "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `store` via run → fetch → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(row);",
+          "target": "store: run → fetch → read_row"
+        },
+        {
+          "file": "rust/scope.rs",
+          "import": "fetch",
+          "line": 25,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `store` via separate → fetch → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(row);",
+          "target": "store: separate → fetch → read_row"
+        },
+        {
+          "file": "rust/scope.rs",
+          "import": "load",
+          "line": 18,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `load` reaches `store` via run → load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "(load(row)).await;",
+          "target": "store: run → load → read_row"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

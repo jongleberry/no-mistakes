@@ -146,6 +146,7 @@ impl Walker<'_> {
         if let Some(construct) = context.repeated {
             let shadowed = self.could_shadow(callee, context);
             self.scan.loops.push(LoopCall {
+                awaited: false,
                 line: node.start_position().row as u32 + 1,
                 callee: callee.to_owned(),
                 construct,

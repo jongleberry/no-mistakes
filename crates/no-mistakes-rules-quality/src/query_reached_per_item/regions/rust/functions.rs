@@ -1,11 +1,14 @@
 use super::{helpers, pat_names, Block, ItemFn, RustVisitor};
-use syn::{visit::Visit, FnArg, Signature};
+use syn::{FnArg, Signature};
 
 impl RustVisitor {
     pub(super) fn visit_named_function(&mut self, node: &ItemFn) {
         let mut name = node.sig.ident.to_string();
         if !self.fn_stack.is_empty() || self.module_depth != 0 {
             name = format!("{name}\0{}", node.sig.ident.span().start().line);
+        }
+        if node.sig.asyncness.is_some() {
+            self.scan.async_functions.insert(name.clone());
         }
         self.visit_fn(name, &node.sig.inputs, &node.block);
     }
@@ -48,7 +51,7 @@ impl RustVisitor {
         let saved = std::mem::take(&mut self.loop_stack);
         self.fn_stack.push(name);
         self.shadow_stack.push(shadows);
-        self.visit_block(block);
+        self.scoped(Vec::new(), |this| syn::visit::visit_block(this, block));
         self.shadow_stack.pop();
         self.fn_stack.pop();
         self.loop_stack = saved;

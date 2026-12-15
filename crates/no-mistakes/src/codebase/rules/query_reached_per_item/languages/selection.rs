@@ -11,13 +11,43 @@ pub(super) fn rooted_files(
     config: &NoMistakesConfig,
     languages: &[String],
     visible: &[PathBuf],
-) -> Files {
+) -> anyhow::Result<Files> {
     let mut files = Vec::new();
     for language in languages {
         let Some((_, extensions)) = LANGUAGES.iter().find(|(id, _)| *id == language) else {
             continue;
         };
-        let roots = scan_roots(root, &root_entries(config, language), language);
+        if language == "dotnet" {
+            for project in config
+                .tests
+                .dotnet
+                .projects
+                .values()
+                .filter(|p| !p.project.trim().is_empty())
+            {
+                let dir = project_dir(root, &project.project);
+                let mut paths = visible
+                    .iter()
+                    .filter(|path| {
+                        path.starts_with(&dir) && path.extension().is_some_and(|ext| ext == "cs")
+                    })
+                    .cloned()
+                    .collect();
+                crate::codebase::rules::path_filter::retain_scoped(
+                    root,
+                    &project.project,
+                    &project.include,
+                    &project.exclude,
+                    &mut paths,
+                )?;
+                files.extend(paths.into_iter().map(|path| (path, "cs")));
+            }
+            continue;
+        }
+        let roots = crate::codebase::lang_frontends::configured_roots(
+            root,
+            &root_entries(config, language),
+        );
         for path in visible {
             let Some(found) = path.extension().and_then(|ext| ext.to_str()) else {
                 continue;
@@ -36,7 +66,7 @@ pub(super) fn rooted_files(
     }
     files.sort();
     files.dedup();
-    files
+    Ok(files)
 }
 
 pub(super) fn filtered(rooted: &Files, filter: &RulePathFilter) -> Files {
@@ -47,23 +77,16 @@ pub(super) fn filtered(rooted: &Files, filter: &RulePathFilter) -> Files {
         .collect()
 }
 
-fn scan_roots(root: &Path, entries: &[String], language: &str) -> Vec<PathBuf> {
-    if language != "dotnet" {
-        return crate::codebase::lang_frontends::configured_roots(root, entries);
+fn project_dir(root: &Path, entry: &str) -> PathBuf {
+    let mut path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        root,
+        Path::new(entry.trim_end_matches('/')),
+    ));
+    if matches!(
+        path.extension().and_then(|ext| ext.to_str()),
+        Some("csproj" | "fsproj" | "vbproj")
+    ) {
+        path.pop();
     }
-    entries
-        .iter()
-        .map(|entry| {
-            let mut path = crate::codebase::ts_resolver::normalize_path(
-                &crate::config::resolve(root, Path::new(entry.trim_end_matches('/'))),
-            );
-            if matches!(
-                path.extension().and_then(|ext| ext.to_str()),
-                Some("csproj" | "fsproj" | "vbproj")
-            ) {
-                path.pop();
-            }
-            path
-        })
-        .collect()
+    path
 }

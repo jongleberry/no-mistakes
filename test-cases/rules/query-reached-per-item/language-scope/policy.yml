@@ -1,0 +1,34 @@
+version: 2
+effects:
+  store:
+    targets:
+      - module: example.store
+        export: read_row
+        category: query
+tests:
+  rust:
+    packages: [rust]
+  go:
+    modules: [go]
+  rails:
+    apps: [ruby]
+  elixir:
+    apps: [elixir]
+  dart:
+    packages: [dart]
+  dotnet:
+    projects:
+      api:
+        project: csharp/api.csproj
+        include: [csharp/A*.cs]
+        exclude: [csharp/AExcluded.cs, csharp/Also.cs]
+      other:
+        project: csharp/other.csproj
+        include: [csharp/Also.cs]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [store]
+      unanalyzable: advise
+      languages: [rust, go, rails, elixir, dart, dotnet]

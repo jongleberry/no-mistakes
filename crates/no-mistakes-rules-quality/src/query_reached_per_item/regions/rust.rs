@@ -6,7 +6,7 @@ use super::{LoopCall, Scan};
 use helpers::{expr_callee, pat_names, unwrap_parens};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{Block, Expr, ImplItemFn, ItemFn, Pat, TraitItemFn};
+use syn::{Block, Expr, ImplItemFn, ItemFn, TraitItemFn};
 
 pub(super) fn scan(source: &str) -> Scan {
     let mut visitor = RustVisitor::default();
@@ -21,7 +21,8 @@ pub(super) fn scan(source: &str) -> Scan {
         return visitor.scan;
     }
     if let Ok(block) = syn::parse_str::<Block>(&format!("{{{source}}}")) {
-        visitor.visit_block(&block);
+        // The synthetic wrapper is module scope, so its functions remain visible.
+        syn::visit::visit_block(&mut visitor, &block);
         return visitor.scan;
     }
     Scan {
@@ -37,12 +38,17 @@ struct RustVisitor {
     shadow_stack: Vec<Vec<String>>,
     loop_stack: Vec<&'static str>,
     module_bindings: Vec<String>,
+    bindings: Vec<String>,
     module_depth: usize,
     function_values: std::collections::HashSet<String>,
 }
 
 impl RustVisitor {
     fn record_call(&mut self, callee: &str, line: u32) {
+        self.record_invocation(callee, line, false);
+    }
+
+    fn record_invocation(&mut self, callee: &str, line: u32, awaited: bool) {
         if let Some(function) = self.fn_stack.last() {
             self.scan
                 .body_calls
@@ -53,7 +59,11 @@ impl RustVisitor {
                 line,
                 callee: callee.to_string(),
                 construct,
-                shadowed: false,
+                shadowed: self
+                    .bindings
+                    .iter()
+                    .any(|name| name == "*" || name == callee),
+                awaited,
                 function: self
                     .fn_stack
                     .last()
@@ -66,30 +76,48 @@ impl RustVisitor {
     fn visit_deferred(&mut self, body: impl FnOnce(&mut Self)) {
         let saved_loops = std::mem::take(&mut self.loop_stack);
         let saved_fns = std::mem::take(&mut self.fn_stack);
-        body(self);
+        let captured = self
+            .shadow_stack
+            .last()
+            .unwrap_or(&self.module_bindings)
+            .clone();
+        self.scoped(captured, body);
         self.fn_stack = saved_fns;
         self.loop_stack = saved_loops;
-    }
-
-    fn record_closure_shadows(
-        &mut self,
-        inputs: &syn::punctuated::Punctuated<Pat, syn::token::Comma>,
-    ) {
-        let Some(function) = self.fn_stack.last() else {
-            return;
-        };
-        let names: Vec<String> = inputs.iter().flat_map(pat_names).collect();
-        self.scan
-            .shadows
-            .iter_mut()
-            .rev()
-            .find(|(name, _)| name == function)
-            .into_iter()
-            .for_each(|(_, row)| row.extend(names.iter().cloned()));
     }
 }
 
 impl<'ast> Visit<'ast> for RustVisitor {
+    fn visit_block(&mut self, block: &'ast Block) {
+        self.scoped(helpers::local_bindings(block), |this| {
+            syn::visit::visit_block(this, block)
+        });
+    }
+
+    fn visit_local(&mut self, local: &'ast syn::Local) {
+        syn::visit::visit_local(self, local);
+        self.bindings.extend(pat_names(&local.pat));
+    }
+
+    fn visit_arm(&mut self, arm: &'ast syn::Arm) {
+        self.scoped(pat_names(&arm.pat), |this| syn::visit::visit_arm(this, arm));
+    }
+
+    fn visit_expr_let(&mut self, expr: &'ast syn::ExprLet) {
+        self.visit_expr(&expr.expr);
+        self.bindings.extend(pat_names(&expr.pat));
+    }
+
+    fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {
+        self.scoped(Vec::new(), |this| {
+            this.visit_expr(&node.cond);
+            this.visit_block(&node.then_branch);
+        });
+        if let Some((_, branch)) = &node.else_branch {
+            self.visit_expr(branch);
+        }
+    }
+
     fn visit_item_fn(&mut self, node: &'ast ItemFn) {
         self.visit_named_function(node);
     }
@@ -128,14 +156,13 @@ impl<'ast> Visit<'ast> for RustVisitor {
     fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
         self.visit_expr(&node.expr);
         self.loop_stack.push("for");
-        self.visit_block(&node.body);
+        self.scoped(pat_names(&node.pat), |this| this.visit_block(&node.body));
         self.loop_stack.pop();
     }
 
     fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
         self.loop_stack.push("while");
-        self.visit_expr(&node.cond);
-        self.visit_block(&node.body);
+        self.scoped(Vec::new(), |this| syn::visit::visit_expr_while(this, node));
         self.loop_stack.pop();
     }
 
@@ -146,7 +173,7 @@ impl<'ast> Visit<'ast> for RustVisitor {
     }
 
     fn visit_expr_closure(&mut self, node: &'ast syn::ExprClosure) {
-        self.visit_deferred(|this| this.visit_expr(&node.body));
+        self.visit_deferred(|this| this.visit_closure_body(node));
     }
 
     fn visit_expr_async(&mut self, node: &'ast syn::ExprAsync) {
@@ -156,22 +183,15 @@ impl<'ast> Visit<'ast> for RustVisitor {
     fn visit_expr_await(&mut self, node: &'ast syn::ExprAwait) {
         if let Expr::Async(async_block) = unwrap_parens(&node.base) {
             self.visit_block(&async_block.block);
+        } else if let Expr::Call(call) = unwrap_parens(&node.base) {
+            self.visit_call(call, true);
         } else {
             self.visit_expr(&node.base);
         }
     }
 
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        let line = node.func.span().start().line as u32;
-        if let Some(callee) = expr_callee(&node.func) {
-            self.record_call(&callee, line);
-        } else {
-            self.visit_expr(&node.func);
-            self.record_call("<expr>", line);
-        }
-        for arg in &node.args {
-            self.visit_unmodeled_argument(arg);
-        }
+        self.visit_call(node, false);
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {

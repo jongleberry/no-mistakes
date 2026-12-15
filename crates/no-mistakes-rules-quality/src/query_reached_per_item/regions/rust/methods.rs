@@ -2,6 +2,31 @@ use super::{expr_callee, unwrap_parens, Expr, RustVisitor};
 use syn::{spanned::Spanned, visit::Visit};
 
 impl RustVisitor {
+    pub(super) fn scoped(&mut self, names: Vec<String>, body: impl FnOnce(&mut Self)) {
+        let start = self.bindings.len();
+        self.bindings.extend(names);
+        body(self);
+        self.bindings.truncate(start);
+    }
+
+    pub(super) fn visit_call(&mut self, node: &syn::ExprCall, awaited: bool) {
+        let line = node.func.span().start().line as u32;
+        if let Some(callee) = expr_callee(&node.func) {
+            self.record_invocation(&callee, line, awaited);
+        } else {
+            self.visit_expr(&node.func);
+            self.record_call("<expr>", line);
+        }
+        for arg in &node.args {
+            self.visit_unmodeled_argument(arg);
+        }
+    }
+
+    pub(super) fn visit_closure_body(&mut self, closure: &syn::ExprClosure) {
+        let names = closure.inputs.iter().flat_map(super::pat_names).collect();
+        self.scoped(names, |this| this.visit_expr(&closure.body));
+    }
+
     pub(super) fn visit_unmodeled_argument(&mut self, arg: &Expr) {
         let value = unwrap_parens(arg);
         if matches!(value, Expr::Closure(_))
@@ -45,8 +70,7 @@ impl RustVisitor {
             };
             self.loop_stack.push("each");
             if let Some(closure) = closure {
-                self.record_closure_shadows(&closure.inputs);
-                self.visit_expr(&closure.body);
+                self.visit_closure_body(closure);
             } else {
                 self.record_call("<callback>", arg.span().start().line as u32);
             }

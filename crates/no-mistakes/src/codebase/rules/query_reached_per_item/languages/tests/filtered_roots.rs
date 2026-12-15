@@ -20,7 +20,8 @@ fn a_path_filter_that_excludes_every_file_of_a_language_is_not_an_empty_root() {
     };
     let filter = RulePathFilter::new(&root, &config, &rule).unwrap();
     let languages = ["python".to_string()];
-    let rooted = rooted_files(&root, &config, &languages, &[root.join("python/worker.py")]);
+    let rooted =
+        rooted_files(&root, &config, &languages, &[root.join("python/worker.py")]).unwrap();
     assert!(filtered(&rooted, &filter).is_empty());
     let sinks = sinks();
     let ctx = ctx(&sinks, Unanalyzable::Report);

@@ -1048,6 +1048,8 @@ rules:
       - "crates/no-mistakes-postgres-rules/src/**/*.rs"
       - "crates/no-mistakes-metrics/src/**/*.rs"
     exclude:
+      - "fixtures/**"
+      - "test-cases/**"
       - "**/tests/**"
       - "**/*_tests/**"
       - "**/*_tests.rs"

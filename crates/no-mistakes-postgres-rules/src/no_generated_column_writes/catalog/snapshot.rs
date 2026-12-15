@@ -84,11 +84,6 @@ pub(crate) fn before_migrations<'a>(
             creation_uncertain: false,
         });
     }
-    for file in super::live::ordered_schema(schema).into_iter().rev() {
-        for event in file.schema_events.iter().rev() {
-            super::live::rename::column(&mut tables, file, event, true);
-        }
-    }
     let changes = MigrationChanges::collect(schema, namespace.as_deref(), &tables);
     let distinct_keys: BTreeSet<String> = tables
         .keys()

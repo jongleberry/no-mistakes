@@ -1445,8 +1445,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "moves.sql",
           "import": "archive.appended.g",
-          "line": 80,
-          "message": "moves.sql:80: do not write generated column `archive.appended.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 93,
+          "message": "moves.sql:93: do not write generated column `archive.appended.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO archive.appended VALUES (1, 2);",
           "target": "g"
@@ -1454,8 +1454,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "moves.sql",
           "import": "archive.before_change.g",
-          "line": 91,
-          "message": "moves.sql:91: do not write generated column `archive.before_change.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 104,
+          "message": "moves.sql:104: do not write generated column `archive.before_change.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.before_change SET g = 1;",
           "target": "g"
@@ -1481,8 +1481,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "moves.sql",
           "import": "archive.newly_added.g",
-          "line": 85,
-          "message": "moves.sql:85: do not write generated column `archive.newly_added.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 98,
+          "message": "moves.sql:98: do not write generated column `archive.newly_added.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.newly_added SET g = 1;",
           "target": "g"
@@ -1499,8 +1499,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "moves.sql",
           "import": "archive.refilled.g",
-          "line": 94,
-          "message": "moves.sql:94: do not write generated column `archive.refilled.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 107,
+          "message": "moves.sql:107: do not write generated column `archive.refilled.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.refilled SET g = 1;",
           "target": "g"
@@ -1543,9 +1543,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moves.sql",
+          "import": "archive.skipped_move.g",
+          "line": 70,
+          "message": "moves.sql:70: do not write generated column `archive.skipped_move.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.skipped_move SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "moves.sql",
           "import": "archive.suffix_order.g",
-          "line": 69,
-          "message": "moves.sql:69: do not write generated column `archive.suffix_order.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 82,
+          "message": "moves.sql:82: do not write generated column `archive.suffix_order.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO archive.suffix_order VALUES (1, 2, 3);",
           "target": "g"
@@ -1561,6 +1570,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moves.sql",
+          "import": "public.reuse.computed",
+          "line": 66,
+          "message": "moves.sql:66: do not write generated column `public.reuse.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.reuse SET computed = 1;",
+          "target": "computed"
+        },
+        {
+          "file": "moves.sql",
+          "import": "shadowed.g",
+          "line": 121,
+          "message": "moves.sql:121: do not write generated column `shadowed.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.shadowed SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "moves.sql",
+          "line": 108,
+          "message": "moves.sql:108: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.role_item SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "moves.sql",
           "line": 35,
           "message": "moves.sql:35: write to `archive.skipped` cannot be checked because a later guarded ADD COLUMN leaves the earlier generated status uncertain; supply the earlier column definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
@@ -1569,26 +1604,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moves.sql",
-          "line": 74,
-          "message": "moves.sql:74: write to `archive.guarded_suffix` cannot be checked because a later guarded ADD COLUMN leaves the earlier generated status uncertain; supply the earlier column definition or set unanalyzableSql: ignore",
+          "line": 87,
+          "message": "moves.sql:87: write to `archive.guarded_suffix` cannot be checked because a later guarded ADD COLUMN leaves the earlier generated status uncertain; supply the earlier column definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.guarded_suffix SET g = 1;",
           "target": "unanalyzable"
         },
         {
           "file": "moves.sql",
-          "line": 86,
-          "message": "moves.sql:86: a later SET SCHEMA leaves the definition of `before_change` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "line": 99,
+          "message": "moves.sql:99: a later SET SCHEMA leaves the definition of `before_change` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE before_change SET g = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "moves.sql",
-          "line": 95,
-          "message": "moves.sql:95: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
-          "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "UPDATE app.role_item SET g = 1;",
           "target": "unanalyzable"
         }
       ],

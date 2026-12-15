@@ -60,7 +60,7 @@ pub(in super::super::super) fn count_preceding(
         .count()
 }
 
-pub(super) fn view_identity(
+pub(in super::super) fn view_identity(
     name: &SqlQualifiedName,
     scope: Option<&SqlCreationNamespace>,
     declared: Option<&str>,
@@ -89,7 +89,7 @@ pub(super) fn apply_event<'a>(
         return;
     }
     let SqlSchemaEventKind::Auxiliary(aux) = &event.kind else {
-        super::rename::column(tables, file, event, false);
+        super::rename::column(tables, file, event);
         return;
     };
     let scope = event

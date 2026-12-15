@@ -1,10 +1,12 @@
 use super::LiveTable;
+mod rewind;
 mod suffix;
 use no_mistakes_postgres_engine::SqlTableSchemaEvent;
 use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub(super) struct TableChanges<'a> {
+    pub(super) renames: Vec<(usize, &'a str, &'a str)>,
     suffix: suffix::Suffix<'a>,
     events: Vec<(usize, &'a SqlTableSchemaEvent)>,
     pub(super) recreated: bool,
@@ -38,6 +40,11 @@ impl<'a> TableChanges<'a> {
             suffix: self.suffix.clone(),
             ..Default::default()
         };
+        changes.renames.clone_from(&self.renames);
+        if unique {
+            changes.renames.extend_from_slice(&alias.renames);
+            changes.renames.sort_by_key(|item| item.0);
+        }
         for (ordinal, event, qualified) in events {
             // A qualified drop ends the old lifetime even if a later bare
             // addition could refer to several schemas.
@@ -103,6 +110,7 @@ impl<'a> TableChanges<'a> {
     pub(super) fn at_move(&mut self) {
         self.suffix = suffix::Suffix::collect(&self.events);
         self.events.clear();
+        self.renames.clear();
         self.first_drop.clear();
         self.added = self
             .suffix
@@ -111,7 +119,7 @@ impl<'a> TableChanges<'a> {
             .collect();
     }
 
-    pub(super) fn restore(&self, table: &mut LiveTable<'a>) -> bool {
+    fn restore_segment(&self, table: &mut LiveTable<'a>) -> bool {
         if self.recreated {
             return false;
         }

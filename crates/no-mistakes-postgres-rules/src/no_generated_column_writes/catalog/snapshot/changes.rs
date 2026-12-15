@@ -3,6 +3,7 @@ use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod columns;
 mod moves;
 mod ordered;
 mod table;
@@ -33,12 +34,14 @@ impl<'a> MigrationChanges<'a> {
         let mut temporary = BTreeSet::new();
         let files = ordered_schema(schema);
         let transfers = transfers::Transfers::collect(&files);
+        let mut renames = columns::collect(&files);
         let events = files
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
         let (mut visible, possible) =
             moves::initial_names(events.clone().rev(), catalog, namespace);
         for (ordinal, (file, event)) in events.enumerate() {
+            changes.renames(&mut renames, ordinal, namespace, &visible);
             changes.record_guarded_create(event, namespace);
             let scope = event
                 .search_path()
@@ -152,16 +155,8 @@ impl<'a> MigrationChanges<'a> {
                     .push(ordinal, event);
             }
         }
+        changes.renames(&mut renames, usize::MAX, namespace, &visible);
         changes
-    }
-
-    pub(super) fn was_dropped(&self, key: &str, namespace: Option<&str>) -> bool {
-        let dropped = |key| self.exact.get(key).is_some_and(|table| table.table_dropped);
-        dropped(key)
-            || namespace.is_some_and(|ns| {
-                let bare = relation_suffix_key(key);
-                bare != key && key == format!("{ns}.{bare}") && dropped(bare)
-            })
     }
 
     pub(super) fn qualified_keys(&self) -> impl Iterator<Item = &str> + '_ {

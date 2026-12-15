@@ -9,7 +9,6 @@ pub(in super::super) fn column<'a>(
     tables: &mut LiveTables<'a>,
     file: &SqlSchemaFileFacts,
     event: &'a SqlSchemaEvent,
-    rewind: bool,
 ) {
     let SqlSchemaEventKind::AlterTable {
         table,
@@ -24,37 +23,45 @@ pub(in super::super) fn column<'a>(
         .as_ref()
         .or_else(|| file.search_path_before(event.execution_position()));
     let name = super::views::view_identity(table, None, None);
+    let target = no_mistakes_postgres_sql::types::SqlCreationNamespace::mutation_key(
+        scope,
+        &name,
+        tables.namespace.as_deref(),
+        |candidate| tables.contains_key(candidate) || tables.occupied_views.contains(candidate),
+    );
+    if target.is_some_and(|key| tables.occupied_views.contains(key.as_ref())) {
+        return;
+    }
     let Some(key) =
         replay::mutation_key(&tables.relations, scope, tables.namespace.as_deref(), &name)
     else {
         return;
     };
-    let Some(entry) = tables.get_mut(key.as_ref()) else {
-        return;
-    };
-    let (from, to) = if rewind { (new, old) } else { (old, new) };
+    if let Some(entry) = tables.get_mut(key.as_ref()) {
+        rename(entry, old, new);
+    }
+}
+
+pub(in super::super) fn rename<'a>(entry: &mut super::LiveTable<'a>, from: &str, to: &'a str) {
     if !entry.columns.iter().any(|column| column.name == from) {
         return;
-    }
-    // Reusing the old name after a rename creates a different lifetime.
-    if rewind {
-        entry.columns.retain(|column| column.name != to);
     }
     for column in &mut entry.columns {
         if column.name == from {
             column.name = to;
         }
-        if column.generated_sources.contains(from) {
+        if column.generated_sources.iter().any(|name| name == from) {
             for source in column.generated_sources.to_mut() {
                 if source == from {
-                    source.clone_from(to);
+                    to.clone_into(source);
                 }
             }
+            column.generated_sources.to_mut().sort_unstable();
         }
     }
     if let Some(order) = &mut entry.catalog_order {
         let order = Arc::make_mut(order);
-        if let Some(index) = order.remove(from.as_str()) {
+        if let Some(index) = order.remove(from) {
             order.insert(to, index);
         }
     }

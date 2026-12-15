@@ -133,7 +133,11 @@ pub fn extract_import_facts_with_prepared_mapper_bindings(
 /// Mapper scope is needed only for a candidate chunk loop with an inline mapper or a mutable array copy.
 pub fn needs_chunk_mapper_bindings(program: &Program<'_>) -> bool {
     // The parser normalizes Unicode escapes in identifier names.
-    if !program.source_text.contains("let") && !program.source_text.contains("map") && !program.source_text.contains('\\') {
+    // A mutable copy needs a second let in addition to the loop counter.
+    let source = program.source_text;
+    let possible_mapper = source.contains("map") || source.contains('\\');
+    let possible_copy = source.contains('[') && source.match_indices("let").nth(1).is_some();
+    if !possible_mapper && !possible_copy {
         return false;
     }
     crate::hooks::record_work("ts_facts.chunk_mapper_demand_walks", 1);

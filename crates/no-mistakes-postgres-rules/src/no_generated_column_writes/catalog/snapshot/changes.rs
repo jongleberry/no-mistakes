@@ -123,10 +123,10 @@ impl<'a> MigrationChanges<'a> {
         let alias = self
             .exact
             .get(bare)
-            .filter(|_| unique_suffix && bare != key);
+            .filter(|_| (unique_suffix || exact.is_some()) && bare != key);
         // Both names can describe the same column lifetime when the suffix is unique.
         match (exact, alias) {
-            (Some(exact), Some(alias)) => exact.with_alias(alias).restore(table),
+            (Some(exact), Some(alias)) => exact.with_alias(alias, unique_suffix).restore(table),
             (Some(changes), None) | (None, Some(changes)) => changes.restore(table),
             (None, None) => true,
         }

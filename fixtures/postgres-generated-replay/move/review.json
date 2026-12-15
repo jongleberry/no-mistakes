@@ -181,6 +181,27 @@
           "ordinalPosition": 1
         }
       }
+    },
+    "public.replaced": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
+    },
+    "audit.replaced": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
     }
   }
 }

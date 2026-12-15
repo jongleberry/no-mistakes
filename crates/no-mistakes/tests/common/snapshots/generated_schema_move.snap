@@ -307,6 +307,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "import": "slots.g",
+          "line": 64,
+          "message": "review.sql:64: do not write generated column `slots.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.slots VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "slots.g",
+          "line": 65,
+          "message": "review.sql:65: do not write generated column `slots.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.slots VALUES (1, DEFAULT, 'x');",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
           "line": 24,
           "message": "review.sql:24: WHERE filters audit.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
           "rule": "postgres-generated-column-predicates",
@@ -344,6 +362,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT * FROM public.items WHERE created_at > now();",
           "target": "created_at"
+        },
+        {
+          "file": "review.sql",
+          "line": 72,
+          "message": "review.sql:72: write to `public.replaced` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.replaced SET g = 2;",
+          "target": "unanalyzable"
         },
         {
           "file": "review.sql",

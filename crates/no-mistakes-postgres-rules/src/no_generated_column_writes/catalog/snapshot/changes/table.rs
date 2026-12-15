@@ -26,12 +26,21 @@ impl<'a> TableChanges<'a> {
         self.record(event);
     }
 
-    pub(super) fn with_alias(&self, alias: &Self) -> Self {
-        let mut events: Vec<_> = self.events.iter().chain(&alias.events).copied().collect();
-        events.sort_unstable_by_key(|(ordinal, _)| *ordinal);
+    pub(super) fn with_alias(&self, alias: &Self, unique: bool) -> Self {
+        let exact = self.events.iter().map(|&(n, event)| (n, event, true));
+        let bare = alias.events.iter().map(|&(n, event)| (n, event, false));
+        let mut events: Vec<_> = exact.chain(bare).collect();
+        events.sort_unstable_by_key(|(ordinal, _, _)| *ordinal);
         let mut changes = Self::default();
-        for (_, event) in events {
-            changes.record(event);
+        for (_, event, qualified) in events {
+            // A qualified drop ends the old lifetime even if a later bare
+            // addition could refer to several schemas.
+            if qualified || unique || matches!(event,
+                SqlTableSchemaEvent::AddColumn { column, table_if_exists: true, .. }
+                    if changes.first_drop.contains_key(column.name.as_str()))
+            {
+                changes.record(event);
+            }
         }
         changes
     }

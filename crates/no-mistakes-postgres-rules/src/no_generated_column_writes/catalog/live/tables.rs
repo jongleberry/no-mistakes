@@ -98,7 +98,7 @@ impl LiveTables<'_> {
         let replayed_bare = !guarded
             && matches!(scope, None | Some(SqlCreationNamespace::Ambient))
             && self.contains_key(key);
-        self.record_unresolved_mutation(scope, key, add, replayed_bare);
+        self.record_unresolved_mutation(scope, key, add, replayed_bare, (guarded, table_guarded));
         replayed_bare.then_some(std::borrow::Cow::Borrowed(key))
     }
 
@@ -108,11 +108,13 @@ impl LiveTables<'_> {
         bare: &str,
         add: Option<(&str, bool)>,
         replayed_bare: bool,
+        (guarded, table_guarded): (bool, bool),
     ) {
         let schemas = match scope {
             Some(SqlCreationNamespace::Ordered(schemas)) => Some(schemas.clone()),
             _ => None,
         };
+        let mut retired_schemas = BTreeSet::new();
         for (key, table) in &mut self.relations {
             if key.starts_with("pg_temp.") || relation_suffix_key(key) != bare {
                 continue;
@@ -123,7 +125,14 @@ impl LiveTables<'_> {
                     .any(|schema| key == &format!("{schema}.{bare}"))
             });
             if matches_schema {
-                table.ordered = false;
+                if guarded && key != bare && add.is_some_and(|(name, _)| {
+                    table.columns.iter().any(|col| col.name == name && col.generated_after_guard.is_none())
+                }) {
+                    retired_schemas.insert(key[..key.len() - bare.len() - 1].to_owned());
+                    continue;
+                }
+                // ADD can only append. DROP may shift the existing prefix.
+                table.ordered &= table_guarded && add.is_some();
                 table.complete = false;
             }
         }
@@ -131,7 +140,7 @@ impl LiveTables<'_> {
             self.unresolved_adds.push(UnresolvedAdd {
                 bare: bare.to_owned(),
                 schemas,
-                retired_schemas: BTreeSet::new(),
+                retired_schemas,
                 column: column.to_owned(),
                 generated,
                 replayed_bare,

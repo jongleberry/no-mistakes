@@ -55,7 +55,6 @@ pub(super) fn mark_ambiguous_drop(
     );
     true
 }
-
 pub(super) fn retire_qualified_drop(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
@@ -65,7 +64,6 @@ pub(super) fn retire_qualified_drop(
         retire_view_binding(state, &(schema.clone(), name.name.clone()), kind);
     }
 }
-
 fn possible_kind_matches(
     state: &SchemaState,
     key: &(String, String),
@@ -73,7 +71,6 @@ fn possible_kind_matches(
 ) -> bool {
     state.possible_creation_kinds.get(key).map(Vec::as_slice) == Some(&[kind])
 }
-
 fn retire_view_binding(state: &mut SchemaState, key: &(String, String), kind: SchemaRelationKind) {
     let retained = state.relations.get(key);
     let possible = state.possible_tables.contains_key(key);

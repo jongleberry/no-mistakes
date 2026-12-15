@@ -94,7 +94,7 @@ pub(in crate::schema_state::replay::auxiliary) fn apply_comment(
         ) {
             resolve::apply_view_comment(state, name, comment, at);
         } else {
-            named::apply(state, event, at);
+            named::apply(state, event, at, known_path);
         }
         return;
     }

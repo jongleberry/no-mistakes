@@ -17,7 +17,6 @@ pub(super) use dependents::{cascade_relation_dependents_in, invalidate_possible_
 pub(in crate::schema_state::replay) use drop_candidates::drop;
 mod definition;
 pub(in crate::schema_state::replay) use definition::rename_output;
-use definition::view_kind;
 mod outputs;
 pub(super) mod regclass;
 mod rename;

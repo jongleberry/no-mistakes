@@ -3,16 +3,25 @@
 ## Why and when
 
 Duplicated logic can drift as each copy changes. Enable this rule to find
-JavaScript and TypeScript blocks that should share an implementation.
+copied blocks across JavaScript, TypeScript, Rust, Go, Java, Kotlin, C#, Swift,
+Dart, Ruby, PHP, Elixir, and Bash that should share an implementation.
 
 ## What it catches
 
-The rule compares prepared OXC tokens within and across selected files.
-It ignores formatting and tolerates consistent identifier renaming. Static
-property keys, member names, JSX attribute and intrinsic element names, and
-literal text distinguish otherwise similar blocks. The similarity of a clone
-joined across unmatched lines is the ratio of matched tokens to tokens in the
-longer joined span.
+The rule compares parsed tokens within and across selected files of the same
+language (JavaScript and TypeScript share one language family; unrelated
+languages are never compared against each other). It uses prepared OXC tokens
+for JavaScript and TypeScript, `syn`/`proc-macro2` tokens for Rust, and pinned
+tree-sitter grammars for Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir,
+and Bash.
+
+It ignores formatting and comments and tolerates consistent identifier renaming.
+Member and field names after `.`, `?.`, `&.`,`->`, `?->`, `::`, or `..`, static
+property and struct keys, JSX attribute and intrinsic element names, Bash
+command names, and literal text distinguish otherwise similar blocks. Files
+that fail to parse are reported as `unanalyzable` without aborting the rest of
+the run. The similarity of a clone joined across unmatched lines is the ratio
+of matched tokens to tokens in the longer joined span.
 
 ## Valid example
 

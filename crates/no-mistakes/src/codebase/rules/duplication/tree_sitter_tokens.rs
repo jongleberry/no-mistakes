@@ -1,0 +1,177 @@
+use super::languages::DuplicationLanguage;
+use no_mistakes_metrics::duplication::{DuplicationTokenKind, SourceToken, TokenEncoder};
+use tree_sitter::{Node, Parser};
+
+/// Parses a supported tree-sitter language once and projects leaf tokens for duplication.
+pub(crate) fn collect_tree_sitter_tokens(
+    language: DuplicationLanguage,
+    source: &str,
+) -> Result<Vec<SourceToken>, String> {
+    let ts_language = language
+        .tree_sitter_language()
+        .ok_or_else(|| format!("{} does not use a tree-sitter tokenizer", language.display_name()))?;
+    let mut parser = Parser::new();
+    parser
+        .set_language(&ts_language)
+        .map_err(|error| format!("failed to load {} grammar: {error}", language.display_name()))?;
+    let tree = parser
+        .parse(source, None)
+        .ok_or_else(|| format!("failed to parse {} source", language.display_name()))?;
+    if tree.root_node().has_error() {
+        return Err(format!("failed to parse {} source", language.display_name()));
+    }
+
+    let encoder = TokenEncoder::new(source);
+    let mut tokens = Vec::new();
+    let mut prev_was_member_sep = false;
+    let mut cursor = tree.walk();
+    let mut descending = true;
+
+    loop {
+        let node = cursor.node();
+        if descending {
+            if is_comment_kind(node.kind()) {
+                descending = false;
+                continue;
+            }
+            if node.child_count() == 0 {
+                let range = node.byte_range();
+                if range.start < range.end {
+                    if let Some(text) = source.get(range.start..range.end) {
+                        let (kind, fixed) = classify_leaf(language, node, text, prev_was_member_sep);
+                        tokens.push(encoder.encode(
+                            kind,
+                            text,
+                            range.start as u32,
+                            range.end as u32,
+                            fixed,
+                        ));
+                        prev_was_member_sep = is_member_separator(text);
+                    }
+                }
+                descending = false;
+            } else if cursor.goto_first_child() {
+                continue;
+            } else {
+                descending = false;
+            }
+        }
+        if cursor.goto_next_sibling() {
+            descending = true;
+        } else if !cursor.goto_parent() {
+            break;
+        }
+    }
+
+    Ok(tokens)
+}
+
+fn is_comment_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "comment"
+            | "line_comment"
+            | "block_comment"
+            | "multiline_comment"
+            | "documentation_comment"
+            | "doc_comment"
+            | "shebang"
+    )
+}
+
+fn is_member_separator(text: &str) -> bool {
+    matches!(text, "." | "?." | "&." | "->" | "?->" | "::" | ".." | "?..")
+}
+
+fn classify_leaf(
+    language: DuplicationLanguage,
+    node: Node<'_>,
+    text: &str,
+    prev_was_member_sep: bool,
+) -> (DuplicationTokenKind, bool) {
+    if !node.is_named() {
+        let kind = if text.chars().all(|ch| ch.is_ascii_alphabetic() || ch == '_') {
+            DuplicationTokenKind::Keyword
+        } else {
+            DuplicationTokenKind::Other
+        };
+        return (kind, false);
+    }
+    if is_renamable_identifier(language, node) {
+        let fixed = prev_was_member_sep || is_fixed_member_context(node);
+        return (DuplicationTokenKind::Identifier, fixed);
+    }
+    let kind = if node.kind().contains("literal")
+        || node.kind().contains("string")
+        || node.kind().contains("number")
+        || node.kind().contains("integer")
+        || node.kind().contains("float")
+        || node.kind().contains("atom")
+        || node.kind().contains("boolean")
+    {
+        DuplicationTokenKind::Literal
+    } else {
+        DuplicationTokenKind::Other
+    };
+    (kind, false)
+}
+
+fn is_renamable_identifier(language: DuplicationLanguage, node: Node<'_>) -> bool {
+    let kind = node.kind();
+    match language {
+        DuplicationLanguage::Go | DuplicationLanguage::Java => {
+            matches!(kind, "identifier" | "type_identifier")
+        }
+        DuplicationLanguage::Kotlin => matches!(kind, "identifier" | "simple_identifier"),
+        DuplicationLanguage::CSharp | DuplicationLanguage::Dart => kind == "identifier",
+        DuplicationLanguage::Swift => {
+            matches!(kind, "simple_identifier" | "type_identifier" | "identifier")
+        }
+        DuplicationLanguage::Ruby => matches!(
+            kind,
+            "identifier" | "constant" | "instance_variable" | "class_variable" | "global_variable"
+        ),
+        DuplicationLanguage::Php => kind == "name",
+        DuplicationLanguage::Elixir => matches!(kind, "identifier" | "alias"),
+        DuplicationLanguage::Bash => {
+            kind == "variable_name"
+                || (kind == "word"
+                    && node
+                        .parent()
+                        .is_some_and(|parent| {
+                            parent.kind() == "function_definition"
+                                && parent.child_by_field_name("name") == Some(node)
+                        }))
+        }
+        DuplicationLanguage::JsTs | DuplicationLanguage::Rust => false,
+    }
+}
+
+fn is_fixed_member_context(node: Node<'_>) -> bool {
+    let Some(parent) = node.parent() else {
+        return false;
+    };
+    let parent_kind = parent.kind();
+    if matches!(
+        parent_kind,
+        "label"
+            | "name_colon"
+            | "argument_label"
+            | "member_access_expression"
+            | "navigation_suffix"
+            | "field_expression"
+            | "selector_expression"
+    ) {
+        return parent.child(0) != Some(node)
+            || matches!(parent_kind, "label" | "name_colon" | "argument_label");
+    }
+    if matches!(
+        parent_kind,
+        "keyed_element" | "pair" | "element_value_pair" | "named_argument" | "value_argument"
+    ) {
+        return node
+            .next_sibling()
+            .is_some_and(|next| matches!(next.kind(), ":" | "="));
+    }
+    false
+}

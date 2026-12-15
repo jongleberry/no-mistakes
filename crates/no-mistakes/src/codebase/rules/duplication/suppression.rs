@@ -1,11 +1,12 @@
 use super::{Input, RULE_ID};
-use crate::codebase::ts_source::{disable_directives, DisableDirective};
+use crate::codebase::ts_source::{audit_directives_for_path, DisableDirective};
 use no_mistakes_metrics::duplication::CloneSpan;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::{
     SuppressedFinding, SuppressionDirective, SuppressionDirectiveKind,
 };
 use std::collections::BTreeMap;
+use std::path::Path;
 
 #[derive(Default)]
 pub(super) struct DirectiveRanges {
@@ -14,12 +15,12 @@ pub(super) struct DirectiveRanges {
 }
 
 impl DirectiveRanges {
-    pub(super) fn from_source(source: &str) -> Self {
+    pub(super) fn from_source_for_path(source: &str, path: &Path) -> Self {
         let mut result = Self::default();
-        for item in disable_directives(source, true)
-            .into_iter()
-            .filter(|item| item.rule == RULE_ID)
-        {
+        for (item, is_doc) in audit_directives_for_path(source, path, None) {
+            if is_doc || item.rule != RULE_ID {
+                continue;
+            }
             let (line, kind, range) = match item.directive {
                 DisableDirective::File { line } => {
                     return Self {

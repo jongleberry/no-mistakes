@@ -1,0 +1,59 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ruby": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "filesystem",
+          "file": "suppressed/a_visible.rb",
+          "line": 1,
+          "reason": "duplicated code also appears at suppressed/b_suppressed.rb:2–9 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "suppressed/b_suppressed.rb",
+          "sourceLine": "def send_order(order)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "filesystem",
+          "file": "suppressed/a_visible.rs",
+          "line": 1,
+          "reason": "duplicated code also appears at suppressed/b_suppressed.rs:2–9 (63 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "suppressed/b_suppressed.rs",
+          "sourceLine": "pub fn send_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

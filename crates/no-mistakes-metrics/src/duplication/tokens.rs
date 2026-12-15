@@ -15,11 +15,68 @@ impl SourceToken {
     }
 }
 
+/// Language-independent token classification shared by all duplication tokenizers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DuplicationTokenKind {
+    Identifier,
+    Keyword,
+    Literal,
+    Other,
+}
+
+/// Encodes source tokens with consistent identifier-renaming normalization and line spans.
+pub struct TokenEncoder {
+    lines: LineIndex,
+}
+
+impl TokenEncoder {
+    pub fn new(source: &str) -> Self {
+        Self {
+            lines: LineIndex::new(source),
+        }
+    }
+
+    pub fn encode(
+        &self,
+        kind: DuplicationTokenKind,
+        text: &str,
+        start: u32,
+        end: u32,
+        fixed_name: bool,
+    ) -> SourceToken {
+        let cpd_kind = match kind {
+            DuplicationTokenKind::Identifier => TokenKind::Identifier,
+            DuplicationTokenKind::Keyword => TokenKind::Keyword,
+            DuplicationTokenKind::Literal => TokenKind::Literal,
+            DuplicationTokenKind::Other => TokenKind::Other,
+        };
+        let raw_hash = hash_token(cpd_kind.discriminant(), text, false);
+        let (hash, name) = if cpd_kind == TokenKind::Identifier && !fixed_name {
+            (
+                hash_token(cpd_kind.discriminant(), "$id", false),
+                (raw_hash & !MEMBER_NAME).max(1),
+            )
+        } else {
+            (raw_hash, 0)
+        };
+        let start_line = self.lines.line_of(start);
+        let end_line = self.lines.end_line_of(start, end);
+        SourceToken(DetectionToken {
+            hash,
+            raw_hash,
+            name,
+            start: Location::new(start_line, 0, start),
+            end: Location::new(end_line, 0, end),
+            range: [start as usize, end as usize],
+        })
+    }
+}
+
 /// Projects tokens from the caller's OXC parse into owned detector input.
 pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> Vec<SourceToken> {
     let mut keys = StaticKeys::default();
     keys.visit_program(program);
-    let lines = LineIndex::new(source);
+    let encoder = TokenEncoder::new(source);
     tokens
         .iter()
         .enumerate()
@@ -31,42 +88,24 @@ pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> 
             }
             let text = source.get(start as usize..end as usize)?;
             let kind = classify(token.kind());
-            let raw_hash = hash_token(kind.discriminant(), text, false);
             let fixed_name = keys.0.contains(&start)
                 || index.checked_sub(1).is_some_and(|previous| {
                     matches!(tokens[previous].kind(), Kind::Dot | Kind::QuestionDot)
                 });
-            let (hash, name) = if kind == TokenKind::Identifier && !fixed_name {
-                (
-                    hash_token(kind.discriminant(), "$id", false),
-                    (raw_hash & !MEMBER_NAME).max(1),
-                )
-            } else {
-                (raw_hash, 0)
-            };
-            let start_line = lines.line_of(start);
-            let end_line = lines.end_line_of(start, end);
-            Some(SourceToken(DetectionToken {
-                hash,
-                raw_hash,
-                name,
-                start: Location::new(start_line, 0, start),
-                end: Location::new(end_line, 0, end),
-                range: [start as usize, end as usize],
-            }))
+            Some(encoder.encode(kind, text, start, end, fixed_name))
         })
         .collect()
 }
 
-fn classify(kind: Kind) -> TokenKind {
+fn classify(kind: Kind) -> DuplicationTokenKind {
     if kind == Kind::Ident {
-        TokenKind::Identifier
+        DuplicationTokenKind::Identifier
     } else if kind.is_any_keyword() {
-        TokenKind::Keyword
+        DuplicationTokenKind::Keyword
     } else if kind.is_literal() {
-        TokenKind::Literal
+        DuplicationTokenKind::Literal
     } else {
-        TokenKind::Other
+        DuplicationTokenKind::Other
     }
 }
 

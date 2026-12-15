@@ -1,0 +1,410 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.sh",
+          "line": 2,
+          "message": "duplicated code also appears at src/original.sh:2–10 (56 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "send_order() {",
+          "target": "src/original.sh#71ebab66a9971380:71ebab66a9971380"
+        },
+        {
+          "file": "src/clone.sh",
+          "line": 2,
+          "message": "duplicated code also appears at src/renamed.sh:2–10 (56 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "send_order() {",
+          "target": "src/renamed.sh#71ebab66a9971380:d007875decd8b789"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "csharp": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Clone.cs",
+          "line": 1,
+          "message": "duplicated code also appears at src/Original.cs:1–10 (51 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "class Original {",
+          "target": "src/Original.cs#f75f1e2a352b5529:f75f1e2a352b5529"
+        },
+        {
+          "file": "src/Clone.cs",
+          "line": 1,
+          "message": "duplicated code also appears at src/Renamed.cs:1–10 (51 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "class Original {",
+          "target": "src/Renamed.cs#f75f1e2a352b5529:54f609dccc91a1c8"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dart": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.dart",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.dart:1–8 (45 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "int sendOrder(Order order) {",
+          "target": "src/original.dart#b89996cd61e057c6:b89996cd61e057c6"
+        },
+        {
+          "file": "src/clone.dart",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.dart:1–8 (41 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "int sendOrder(Order order) {",
+          "target": "src/renamed.dart#2177752217b0a13b:f6adde07173e4d11"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "elixir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.ex",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.ex:1–10 (38 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "defmodule Original do",
+          "target": "src/original.ex#527e9b45b8f34cae:527e9b45b8f34cae"
+        },
+        {
+          "file": "src/clone.ex",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.ex:1–10 (38 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "defmodule Original do",
+          "target": "src/renamed.ex#527e9b45b8f34cae:947f7b0b4ddb88de"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "go": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.go",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.go:1–10 (47 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "package billing",
+          "target": "src/original.go#536932ffd34e5e10:536932ffd34e5e10"
+        },
+        {
+          "file": "src/clone.go",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.go:1–10 (47 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "package billing",
+          "target": "src/renamed.go#536932ffd34e5e10:44872750a299d946"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "java": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Clone.java",
+          "line": 1,
+          "message": "duplicated code also appears at src/Original.java:1–10 (51 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "class Original {",
+          "target": "src/Original.java#f2d9262342a86114:f2d9262342a86114"
+        },
+        {
+          "file": "src/Clone.java",
+          "line": 1,
+          "message": "duplicated code also appears at src/Renamed.java:1–10 (51 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "class Original {",
+          "target": "src/Renamed.java#f2d9262342a86114:021ce9a875648bd8"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "kotlin": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.kt",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.kt:1–8 (44 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "fun sendOrder(order: Order): Int {",
+          "target": "src/original.kt#1bf2fc5ae41f6143:1bf2fc5ae41f6143"
+        },
+        {
+          "file": "src/clone.kt",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.kt:1–8 (44 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "fun sendOrder(order: Order): Int {",
+          "target": "src/renamed.kt#1bf2fc5ae41f6143:0db3ca017c2352b4"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "php": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.php",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.php:1–9 (52 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "<?php",
+          "target": "src/original.php#bd9a40b385a118a6:bd9a40b385a118a6"
+        },
+        {
+          "file": "src/clone.php",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.php:1–9 (52 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "<?php",
+          "target": "src/renamed.php#bd9a40b385a118a6:868674956da48fd8"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ruby": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.rb",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def send_order(order)",
+          "target": "src/original.rb#2ea383e7ba1db4a1:2ea383e7ba1db4a1"
+        },
+        {
+          "file": "src/clone.rb",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def send_order(order)",
+          "target": "src/renamed.rb#2ea383e7ba1db4a1:d7549f84be5a8770"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ruby_unanalyzable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken/invalid.rb",
+          "line": 1,
+          "message": "cannot verify duplication: failed to parse Ruby source; repair source syntax so this check can verify the file",
+          "rule": "duplication",
+          "sourceLine": "def broken(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/clone.rb",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def send_order(order)",
+          "target": "src/original.rb#2ea383e7ba1db4a1:2ea383e7ba1db4a1"
+        },
+        {
+          "file": "src/clone.rb",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def send_order(order)",
+          "target": "src/renamed.rb#2ea383e7ba1db4a1:d7549f84be5a8770"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.rs",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.rs:1–8 (59 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "pub fn send_order(order: &Order) -> Result<Summary, &'static str> {",
+          "target": "src/original.rs#7dcab316680fc20b:7dcab316680fc20b"
+        },
+        {
+          "file": "src/clone.rs",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.rs:1–7 (54 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "pub fn send_order(order: &Order) -> Result<Summary, &'static str> {",
+          "target": "src/renamed.rs#d3b1b52fc290275f:1d6969dec174f225"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust_unanalyzable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken/invalid.rs",
+          "line": 1,
+          "message": "cannot verify duplication: failed to parse Rust source; repair source syntax so this check can verify the file",
+          "rule": "duplication",
+          "sourceLine": "pub fn broken( {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/clone.rs",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.rs:1–8 (59 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "pub fn send_order(order: &Order) -> Result<Summary, &'static str> {",
+          "target": "src/original.rs#7dcab316680fc20b:7dcab316680fc20b"
+        },
+        {
+          "file": "src/clone.rs",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.rs:1–7 (54 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "pub fn send_order(order: &Order) -> Result<Summary, &'static str> {",
+          "target": "src/renamed.rs#d3b1b52fc290275f:1d6969dec174f225"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "swift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clone.swift",
+          "line": 1,
+          "message": "duplicated code also appears at src/original.swift:1–8 (41 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "func sendOrder(order: Order) -> Int {",
+          "target": "src/original.swift#f5dfcb08c23d3e8c:f5dfcb08c23d3e8c"
+        },
+        {
+          "file": "src/clone.swift",
+          "line": 1,
+          "message": "duplicated code also appears at src/renamed.swift:1–8 (41 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "func sendOrder(order: Order) -> Int {",
+          "target": "src/renamed.swift#f5dfcb08c23d3e8c:7a484b9acc328a55"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

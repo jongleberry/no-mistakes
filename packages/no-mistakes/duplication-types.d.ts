@@ -22,7 +22,7 @@ export interface DuplicationBaseline {
   entries: DuplicationBaselineEntry[];
 }
 
-/** Options for the opt-in JavaScript and TypeScript duplication rule. */
+/** Options for the opt-in multi-language duplication rule. */
 export interface DuplicationRuleOptions {
   minLines?: number;
   minTokens?: number;

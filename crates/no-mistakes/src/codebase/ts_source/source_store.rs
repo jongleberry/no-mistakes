@@ -7,6 +7,7 @@ use std::sync::{Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
 mod dockerfile;
+mod duplication;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod optional;
@@ -38,6 +39,7 @@ pub struct SourceStore {
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     reads: Vec<OnceLock<SourceReadOutcome>>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
+    duplication_tokens: OnceLock<duplication::Slots>,
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
     positional_yaml: OnceLock<positional_yaml::Slots>,
@@ -74,6 +76,7 @@ impl SourceStore {
             observer,
             reads,
             rust_complexity: OnceLock::new(),
+            duplication_tokens: OnceLock::new(),
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),
             positional_yaml: OnceLock::new(),
@@ -97,16 +100,13 @@ impl SourceStore {
         self.complete_inventory = true;
         self
     }
-
     pub(crate) fn inventory_is_complete(&self) -> bool {
         self.complete_inventory
     }
-
     #[doc(hidden)]
     pub fn inventory(&self) -> &Arc<FileInventory> {
         &self.inventory
     }
-
     pub(crate) fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
         self.observer.as_ref()
     }

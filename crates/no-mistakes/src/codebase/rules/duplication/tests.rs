@@ -131,3 +131,54 @@ fn standalone_duplication_retains_suppression_provenance() {
     assert_eq!(result.suppressed.len(), 1, "{:?}", result.suppressed);
     assert_eq!(result.suppressed[0].source_file, "src/z-suppressed.ts");
 }
+
+#[test]
+fn non_ts_duplication_reads_and_parses_each_file_once_in_source_store() {
+    let root = fixture_root().with_file_name("languages").join("rust");
+    let files = ["src/original.rs", "src/clone.rs"].map(|file| root.join(file));
+    let sources = super::super::source_store_for_files(&files);
+    let first = sources
+        .duplication_tokens(&files[0], DuplicationLanguage::Rust)
+        .unwrap();
+    let second = sources
+        .duplication_tokens(&files[0], DuplicationLanguage::Rust)
+        .unwrap();
+    assert!(Arc::ptr_eq(&first, &second));
+    assert_eq!(sources.physical_read_count(), 1);
+
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let rule = config.rule_applications(RULE_ID).into_iter().next().unwrap();
+    let run_one = evaluate_application(&root, &config, &files, None, &sources, None, rule).unwrap();
+    let run_two = evaluate_application(&root, &config, &files, None, &sources, None, rule).unwrap();
+    assert_eq!(run_one.findings.len(), 1);
+    assert_eq!(run_one.findings, run_two.findings);
+    assert_eq!(sources.physical_read_count(), 2);
+}
+
+#[test]
+fn duplication_languages_cover_display_names_and_errors() {
+    use DuplicationLanguage::*;
+    for (lang, expected) in [
+        (JsTs, "TS/JS"),
+        (Rust, "Rust"),
+        (Go, "Go"),
+        (Java, "Java"),
+        (Kotlin, "Kotlin"),
+        (CSharp, "C#"),
+        (Swift, "Swift"),
+        (Dart, "Dart"),
+        (Ruby, "Ruby"),
+        (Php, "PHP"),
+        (Elixir, "Elixir"),
+        (Bash, "Bash"),
+    ] {
+        assert_eq!(lang.display_name(), expected);
+        assert_eq!(lang.tree_sitter_language().is_some(), !matches!(lang, JsTs | Rust));
+    }
+    assert!(collect_tree_sitter_tokens(JsTs, "").is_err());
+    assert!(collect_tree_sitter_tokens(Rust, "").is_err());
+    let root = fixture_root().with_file_name("languages").join("rust");
+    let file = root.join("src/original.rs");
+    let sources = super::super::source_store_for_files(std::slice::from_ref(&file));
+    assert!(sources.duplication_tokens(&file, JsTs).is_err());
+}

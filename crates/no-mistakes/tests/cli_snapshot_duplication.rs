@@ -63,3 +63,105 @@ fn duplication_suppression_json_matches_snapshot() {
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(kinds, ["line", "nextLine"].into_iter().collect());
 }
+
+#[test]
+fn duplication_languages_json_matches_snapshot() {
+    let base = rules_path("duplication", "fixture", "languages");
+    let languages = [
+        "rust", "go", "java", "kotlin", "csharp", "swift", "dart", "ruby", "php", "elixir", "bash",
+    ];
+    let mut cases: Vec<(&str, std::path::PathBuf, std::path::PathBuf)> = languages
+        .iter()
+        .map(|lang| {
+            (
+                *lang,
+                base.join(lang),
+                base.join(lang).join(".no-mistakes.yml"),
+            )
+        })
+        .collect();
+    cases.push((
+        "rust_unanalyzable",
+        base.join("rust"),
+        base.join("rust/unanalyzable.yml"),
+    ));
+    cases.push((
+        "ruby_unanalyzable",
+        base.join("ruby"),
+        base.join("ruby/unanalyzable.yml"),
+    ));
+    cases.push((
+        "mixed",
+        base.join("mixed"),
+        base.join("mixed/.no-mistakes.yml"),
+    ));
+    let result = assert_saved_fixture_report("duplication_languages", &cases, &[], &[]);
+
+    for lang in languages {
+        assert_eq!(result[lang]["exitCode"], 1, "{lang}: {:#}", result[lang]);
+        let findings = result[lang]["report"]["rules"].as_array().unwrap();
+        assert!(
+            findings.iter().any(|f| {
+                let file = f["file"].as_str().unwrap().to_ascii_lowercase();
+                let msg = f["message"].as_str().unwrap().to_ascii_lowercase();
+                (file.contains("clone") && msg.contains("original"))
+                    || (file.contains("original") && msg.contains("clone"))
+            }),
+            "{lang} should detect exact clone: {findings:#?}"
+        );
+        assert!(
+            findings.iter().any(|f| {
+                let file = f["file"].as_str().unwrap().to_ascii_lowercase();
+                let msg = f["message"].as_str().unwrap().to_ascii_lowercase();
+                file.contains("renamed") || msg.contains("renamed")
+            }),
+            "{lang} should detect renamed-identifier clone: {findings:#?}"
+        );
+        assert!(
+            findings.iter().all(|f| {
+                let file = f["file"].as_str().unwrap().to_ascii_lowercase();
+                let msg = f["message"].as_str().unwrap().to_ascii_lowercase();
+                !file.contains("different") && !msg.contains("different")
+            }),
+            "{lang} should not flag member/literal counterexamples: {findings:#?}"
+        );
+    }
+    assert_eq!(result["mixed"]["exitCode"], 0, "{:#}", result["mixed"]);
+    assert!(result["mixed"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    for key in ["rust_unanalyzable", "ruby_unanalyzable"] {
+        let findings = result[key]["report"]["rules"].as_array().unwrap();
+        assert!(
+            findings
+                .iter()
+                .any(|f| f["file"].as_str().unwrap().contains("broken/invalid")),
+            "{key} should report unparseable file: {findings:#?}"
+        );
+    }
+}
+
+#[test]
+fn duplication_languages_suppression_json_matches_snapshot() {
+    let base = rules_path("duplication", "fixture", "languages");
+    let result = assert_saved_fixture_report(
+        "duplication_languages_suppression",
+        &[
+            ("rust", base.join("rust"), base.join("rust/suppression.yml")),
+            ("ruby", base.join("ruby"), base.join("ruby/suppression.yml")),
+        ],
+        &[],
+        &["--include-suppressed"],
+    );
+    for key in ["rust", "ruby"] {
+        assert_eq!(result[key]["exitCode"], 0, "{key}: {:#}", result[key]);
+        assert!(result[key]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+        let suppressed = result[key]["report"]["suppressed"].as_array().unwrap();
+        assert_eq!(suppressed.len(), 1, "{key}: {suppressed:#?}");
+        assert_eq!(suppressed[0]["rule"], "duplication");
+    }
+}

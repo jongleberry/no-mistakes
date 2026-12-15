@@ -1,0 +1,825 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "crates/no-mistakes-postgres-engine/src/catalog/supplement.rs",
+      "symbol": "crates/no-mistakes-postgres-engine/src/catalog/supplement.rs#d97c57309e8c237a:aa31f16dcb198147",
+      "max": 40
+    },
+    {
+      "file": "crates/no-mistakes-postgres-engine/src/catalog/supplement.rs",
+      "symbol": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/conditions.rs#a9c0284e65c31c47:7a1918b973b9156a",
+      "max": 29
+    },
+    {
+      "file": "crates/no-mistakes-postgres-engine/src/embedded/dml_kind/lex.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/scan/analysis/sql.rs#0f1ea5d7c321d6e3:0f1ea5d7c321d6e3",
+      "max": 26
+    },
+    {
+      "file": "crates/no-mistakes-postgres-engine/src/embedded/scoped_bindings/collector.rs",
+      "symbol": "crates/no-mistakes/src/codebase/postgres/query_annotation/trust/bindings.rs#270d8f2d5a69ac06:2de15c9967561247",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes-postgres-engine/src/embedded/scoped_bindings/collector.rs",
+      "symbol": "crates/no-mistakes/src/codebase/postgres/query_annotation/trust/bindings.rs#4fcf9d62b5eec80d:b81cddcbb7f6c60d",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes-postgres-engine/src/embedded/walk/resolve.rs",
+      "symbol": "crates/no-mistakes/src/playwright/selectors/extract_playwright/shadow_bindings.rs#c1d953d664f147b2:e01a66ea62a6ed79",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/column_requires_trigger/scan.rs",
+      "symbol": "crates/no-mistakes-postgres-rules/src/table_shape/check/pk.rs#c2b10f663ad3a7a7:7e81723d98954039",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#313fd813c1d92df4:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#39a79a3443a5f0ff:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#489bc24ee1c296bd:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#66d95281667e72ec:d18589e6dcf9de0c",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#7a6b8a3431d55e35:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#88c9c91f2b48e375:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#994a715d07a50810:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#a418463e51434029:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#ab43e223d3523154:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#b1dd76182b99f0b2:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#ba06e248069e13ac:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#de928b0a2744d61c:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#df760649ec3b98e2:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-sql/src/migration/trigger_locks.rs",
+      "symbol": "crates/no-mistakes-postgres-sql/src/statements/lock_writes/executed_lock.rs#9dc1fd85e3358452:9dc1fd85e3358452",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes-postgres-sql/src/source/expression_children/roots.rs",
+      "symbol": "crates/no-mistakes-postgres-sql/src/source/expression_roots.rs#2aa85e0ce4b6fa07:2aa85e0ce4b6fa07",
+      "max": 23
+    },
+    {
+      "file": "crates/no-mistakes-postgres-sql/src/statements/keyed_lookups/grouping.rs",
+      "symbol": "crates/no-mistakes-postgres-sql/src/statements/keyed_lookups/select_exprs/identity/local_columns.rs#b2ea8507bad41d8f:03ce4f054d4c0a2f",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#0b1482a00669d706:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#3ffc1ccd8d0e7c57:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#54ee4f25864fd33c:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#7c1112329dc56cb2:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#87b207c89c7c1027:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#b73a2b0464569554:c3308433ea16e141",
+      "max": 30
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#db38b37dbcb9afab:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#e7f966803d18be66:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#ea7628e70fe6fcf7:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#ee23adb94b1050cb:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/rules/cache_key_policy.rs",
+      "symbol": "crates/no-mistakes-rules-actions/src/rules/no_required_pr_path_filters.rs#e99c4a2b8d3a98e1:5e906b646c50c66d",
+      "max": 28
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/rules/docker_host_ports.rs",
+      "symbol": "crates/no-mistakes-rules-actions/src/rules/vitest_project_selection.rs#a96b866867888c21:44dd3d28e0aa0eeb",
+      "max": 23
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/script_line.rs",
+      "symbol": "crates/no-mistakes-rules-actions/src/vitest_project_selection/runs.rs#283b06dd1d0d00ea:283b06dd1d0d00ea",
+      "max": 23
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/assign.rs",
+      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs#014f564e6ff5c57a:014f564e6ff5c57a",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/assign.rs",
+      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs#9226e509d16b4ffe:6f5cb8d5aa946b76",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/assign.rs",
+      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/vars.rs#34f5d88357c28bbd:34f5d88357c28bbd",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs",
+      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs#0ca2d821be4aada6:978d309566a1b31a",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs",
+      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/vars.rs#9d7e26a15ce0e4fa:9d7e26a15ce0e4fa",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes-rules-queues/src/rate_limit_resolve.rs",
+      "symbol": "crates/no-mistakes-rules-queues/src/worker_rate_limit_resolve.rs#d4ecd46a290437c4:b8b66e7f435c2a47",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes-rules-testing/src/coverage_patch/executable/csharp.rs",
+      "symbol": "crates/no-mistakes-rules-testing/src/coverage_patch/executable/swift.rs#533db54582e1f166:bf894218f445872b",
+      "max": 25
+    },
+    {
+      "file": "crates/no-mistakes-rules-testing/src/test_support.rs",
+      "symbol": "crates/no-mistakes-ts-analysis/src/test_support.rs#c107a7db00b2a57d:c107a7db00b2a57d",
+      "max": 27
+    },
+    {
+      "file": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/conditions/inputs/event.rs",
+      "symbol": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/conditions/inputs/event.rs#5b37e6ca1de55a43:194c6804acf1f813",
+      "max": 23
+    },
+    {
+      "file": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/expressions/contexts.rs",
+      "symbol": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/expressions/lexer.rs#58aa1d49d41780d1:7a76387a2f81fd7b",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/reusable/validation/workflow/concurrency.rs",
+      "symbol": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/reusable/validation/workflow/concurrency.rs#7fd835c479c82559:7b2ba2f51535a0c7",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes-ts-analysis/src/server_routes_extract/extract/helpers.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/server_route_client_boundary/ast/client/patterns.rs#13a032707929ad8f:13a032707929ad8f",
+      "max": 28
+    },
+    {
+      "file": "crates/no-mistakes-ts-analysis/src/source_access.rs",
+      "symbol": "crates/no-mistakes/src/codebase/ts_source/source_store/yaml.rs#0fc39a0198dcf37a:77e76c6b17185f07",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes-ts-analysis/src/test_support.rs",
+      "symbol": "crates/no-mistakes-ts-facts/src/test_support.rs#84a9409ad3686045:84a9409ad3686045",
+      "max": 33
+    },
+    {
+      "file": "crates/no-mistakes-ts-analysis/src/ts_process_spawn/resolve.rs",
+      "symbol": "crates/no-mistakes-ts-analysis/src/ts_process_spawn/resolve.rs#a5369066c5d6dcda:6eaa8f8a7da069c0",
+      "max": 27
+    },
+    {
+      "file": "crates/no-mistakes-ts-analysis/src/ts_resources/assignment_targets.rs",
+      "symbol": "crates/no-mistakes-ts-analysis/src/ts_resources/assignment_targets.rs#4a006ac90bd542d7:c0d84595c3a7be16",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes-ts-analysis/src/ts_routes/refs/helper_bindings.rs",
+      "symbol": "crates/no-mistakes-ts-analysis/src/ts_routes/refs/shadowing.rs#e5535bf766cf1dbb:873630d548a07ad5",
+      "max": 30
+    },
+    {
+      "file": "crates/no-mistakes-ts-analysis/src/ts_routes/refs/helper_bindings.rs",
+      "symbol": "crates/no-mistakes/src/playwright/selectors/extract_playwright/shadow_bindings.rs#fd408f7270ec2eb3:d927a98d707df325",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes-ts-facts/src/builtin_receivers/contextual/callback_validation.rs",
+      "symbol": "crates/no-mistakes-ts-facts/src/builtin_receivers/contextual/callback_validation.rs#5fc350e1d2b89830:10af285520c7db7d",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes-ts-facts/src/extract/extract_binding_names.rs",
+      "symbol": "crates/no-mistakes-ts-facts/src/extract/extract_binding_names.rs#b6f036fc4e035cac:82e1afbb3b418b39",
+      "max": 33
+    },
+    {
+      "file": "crates/no-mistakes-ts-facts/src/extract/extract_statement_mode.rs",
+      "symbol": "crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/opaque_entry_mode.rs#4f1a667b9382f346:8be36764b6afc595",
+      "max": 45
+    },
+    {
+      "file": "crates/no-mistakes-ts-facts/src/extract/extract_value_flow/value_flow_facts.rs",
+      "symbol": "crates/no-mistakes-ts-facts/src/extract/extract_value_flow/value_flow_facts.rs#7f61e56d55d851b4:b9442d0b398390e2",
+      "max": 85
+    },
+    {
+      "file": "crates/no-mistakes-ts-facts/src/extract/extract_value_flow/value_flow_facts.rs",
+      "symbol": "crates/no-mistakes-ts-facts/src/extract/extract_value_flow/value_flow_facts.rs#f04f281a7a7f8f41:fe6cd0950832da39",
+      "max": 57
+    },
+    {
+      "file": "crates/no-mistakes-ts-facts/src/extract/extract_visit_types.rs",
+      "symbol": "crates/no-mistakes-ts-facts/src/extract/extract_visit_types.rs#ba8bafebe1787941:a3c20833be371e51",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/check_tasks/filesystem/finite_sets.rs",
+      "symbol": "crates/no-mistakes/src/check_tasks/filesystem/payload_compatibility.rs#32827774b02803ac:32827774b02803ac",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/test_support.rs",
+      "symbol": "crates/no-mistakes/src/codebase/dependencies/graph/test_support.rs#6ea7df75cd472417:7a82b8d8f4069465",
+      "max": 28
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs#addc96963327c734:1c8cd1bb006cd03e",
+      "max": 117
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#5d15e7ce55440b7a:bd8d7361791003be",
+      "max": 122
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:1e23a3338a2ae3ce",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:23fe0b49cf413094",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:36e9f922dd3416d7",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:3bc49512556d0a82",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:9fb0d67f1be33f63",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:a8965a4a505a7fd6",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:aedcd3d2a182e82a",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:bf75b92a036ae28b",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:ce4f5e4ae0b1bd8c",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#626cdc2fc2e92fe8:eeb341808f67fa97",
+      "max": 119
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/graph/types_edges.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#dbdea4c21efe8a2a:f8c3e85105a70551",
+      "max": 105
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/dotnet/test_support.rs",
+      "symbol": "crates/no-mistakes/src/codebase/swift/test_support.rs#16a9bd1c7a564487:16a9bd1c7a564487",
+      "max": 26
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/lang_frontends/tests_collect.rs",
+      "symbol": "crates/no-mistakes/src/codebase/lang_frontends/tests_extra.rs#d6b28d66455df3d4:6835f6e7501f03d2",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/lang_frontends/tests_collect.rs",
+      "symbol": "crates/no-mistakes/src/codebase/lang_frontends/tests_php_uses.rs#ea8fbfadb85ffd13:5c432944b0056eac",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/lang_frontends/tests_extra.rs",
+      "symbol": "crates/no-mistakes/src/codebase/lang_frontends/tests_more.rs#4cda2858cd399b03:615ef6752a8f5112",
+      "max": 39
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/lang_frontends/tests_extra.rs",
+      "symbol": "crates/no-mistakes/src/codebase/lang_frontends/tests_p2.rs#36c9ff0760c15fe3:da5b88af3ece6920",
+      "max": 38
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/lang_frontends/tests_extra.rs",
+      "symbol": "crates/no-mistakes/src/codebase/lang_frontends/tests_php_uses.rs#42f45cf96b9dff1c:90113459c869c4db",
+      "max": 27
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/lang_frontends/tests_more.rs",
+      "symbol": "crates/no-mistakes/src/codebase/lang_frontends/tests_p3.rs#85185cd7a556095a:30898863c6a241cb",
+      "max": 45
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/postgres/query_annotation/heads/captured_prefix/returned.rs",
+      "symbol": "crates/no-mistakes/src/codebase/postgres/query_annotation/heads/tag_constants.rs#a4886289c75f0c65:a0c5779787b3d6cd",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/postgres/query_annotation/trust/bindings.rs",
+      "symbol": "crates/no-mistakes/src/playwright/selectors/extract_playwright/shadow_bindings.rs#f650c9ff31512a05:f03199e27c9ee6d9",
+      "max": 25
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/queries/call_sites.rs",
+      "symbol": "crates/no-mistakes/src/codebase/queries/exports_of.rs#5abca0d6be42c6d6:44f7aadfb51635b0",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/queries/call_sites.rs",
+      "symbol": "crates/no-mistakes/src/codebase/queries/importers.rs#b127a222ba73b71e:c87dcee87dcb3ff4",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/complexity/options.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/csp_allowed_origins/options.rs#37029458025b3711:305ebb2b1b86ca22",
+      "max": 27
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/config_path_references.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/package_json_workspace_coverage.rs#705a6eb367964eb7:3fd79b47a593b8cf",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/container_image_policy.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/dependency_license_policy.rs#08fc05b253c0997d:8478a796ce8ddd72",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/container_image_policy/dockerfile.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/container_image_policy/workflow.rs#ad238bcb90e5bd67:f9ad8843235ff5c9",
+      "max": 32
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/file_extension_policy.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/lockfile_allowlist.rs#c5e45752fea87e3f:8c8294f4b5bf0d46",
+      "max": 25
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/file_extension_policy.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/package_json_workspace_coverage.rs#9b6424581669102f:72dae4a6391141d6",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#12e1ad8359600f8f:4f6e049377699697",
+      "max": 25
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#19fa03c29aa14a7a:bef1207efad12144",
+      "max": 23
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch.rs#7f3b8a5a0ec72b9d:9e0f2f9254965139",
+      "max": 46
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/registry.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/registry.rs#0c3260fdcba1e6ff:89e65659dbf9fa80",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/deferred.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/deferred.rs#a1b9da4ad056e7cf:738de6a2542eb68e",
+      "max": 75
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/duplicate_keyed_lookups.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/generated_predicates.rs#7961d064e32314bd:1bfcd4650ea539ed",
+      "max": 23
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs#139ecca2e93409c9:917c0e8177a9715a",
+      "max": 23
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs#68a51878d88d9668:6eadbbc1412c79a6",
+      "max": 29
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs#816f3e2702f7a873:2790c818807c20a4",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs#da5671073b87fc04:60922a6f1f1b8b8b",
+      "max": 46
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs#e27188ee5d6238f1:cb338be086d688cd",
+      "max": 30
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/prepared_schema.rs#0b9655a9450fc83f:da449b19259c5a73",
+      "max": 67
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/prepared_schema.rs#152384f4d4cb1eed:d682896223fb9bc4",
+      "max": 29
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/prepared_schema.rs#20665dde02c36799:cd17429893fb4383",
+      "max": 61
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#55cce24ec926a6c5:34517f80017dfb62",
+      "max": 29
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#6bf135adadbdeadd:e8e1b2cc707282d1",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#80e375c83d7cecb3:769477e1e32197ea",
+      "max": 37
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#ab8d6325d3042769:f7c0b1b0c9c4512c",
+      "max": 26
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#e26a39a8280e4918:562eb7867d4684ce",
+      "max": 30
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/prepared_schema.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/prepared_schema.rs#a50394f56939bca8:f500b43805dc341d",
+      "max": 36
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/prepared_schema.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#54d949548bc56299:4d41f3cf67f17f80",
+      "max": 29
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/prepared_schema.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#88be6e925fa0278b:5503c5a5dd087762",
+      "max": 33
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/prepared_schema.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#95833d7e456159d8:3888bc1482b08deb",
+      "max": 55
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#2904e2cab826bc01:4d3805f217eccd84",
+      "max": 40
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/schema.rs#4986670d5e5bdaba:712fe4002fd196fc",
+      "max": 41
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/finite_set_consistency.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/nextjs_redirect_destinations.rs#484a0b810cc618d5:c825b0ed6712db2d",
+      "max": 28
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/finite_set_consistency/extract.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/finite_set_consistency/object.rs#c2d29b2cbf1dd5db:30ff9bb5917a08f6",
+      "max": 29
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_lockfile_config.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_manifest_alias.rs#5d23547f9cf4e91c:03d93a34e10bfd93",
+      "max": 32
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_lockfile_config.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace.rs#ff06cd0660aff7a4:e0df119c553bf13b",
+      "max": 26
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_lockfile_config.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace_lockfile.rs#fb4308aff82729f2:ab166d2d650ca5dd",
+      "max": 30
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace_lockfile.rs#1e350cf112a6fc36:5167ad15b4793b15",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace_lockfile.rs#97b184691c0a50e8:bb7b424e3d6a4f64",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace_lockfile.rs#f73ccfd1d9769e60:a488b3e22093b3cb",
+      "max": 28
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace_lockfile.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/tests_workspace_lockfile.rs#4caa268c89e93d7a:4caa268c89e93d7a",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_action_timeout_pair.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_no_insta_snapshot_updates.rs#33643c98a5378a9b:33643c98a5378a9b",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_consistent_action_pins.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_secret_allowlist.rs#dabf1b615f9c4eee:4611e05ba9ac792e",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_consistent_action_pins.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_vitest_project_selection.rs#dabf1b615f9c4eee:4611e05ba9ac792e",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_max_inline_script_lines.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_pinned_hash.rs#08f8c050c94fe54f:08f8c050c94fe54f",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_no_insta_snapshot_updates.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_reusable_workflow_permissions.rs#14121f3cb05267e1:36f285ea7eb2c2e1",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_no_insta_snapshot_updates.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_run_command_policy.rs#f0aca09bbfa57291:c4404a663f411002",
+      "max": 21
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_no_insta_snapshot_updates.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_workflow_files/env_policy.rs#6b8534f168da0a3f:6b8534f168da0a3f",
+      "max": 25
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_reusable_workflow_permissions.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts.rs#dd3f81697dd1ec76:eb328c7a10106e76",
+      "max": 25
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_reusable_workflow_permissions.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_workflow_files/pr_diff_range.rs#f40d9f161895fcba:88df682e7aa01a1a",
+      "max": 25
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/github_actions_run_command_policy.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_script_expressions.rs#3171d53d24915df5:3171d53d24915df5",
+      "max": 26
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/integration_test_no_mocks.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/workspace_package_cycles.rs#340158b706532ec6:340158b706532ec6",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/lockfile_allowlist.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/package_json_workspace_coverage.rs#3ec18eec0064ac07:3ec18eec0064ac07",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/mod_github_actions.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#c89305f6ec917423:2babf6857edd0d4d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/no_mistakes_config/paths/collect.rs",
+      "symbol": "crates/no-mistakes/src/config/resolve/triggers.rs#77f8725a5fcba151:d9c92e3ba7702481",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/no_mistakes_config/paths/collect.rs",
+      "symbol": "crates/no-mistakes/src/config/v2/discover/targeted_triggers.rs#b609184cf17beeb5:e2f9736e62248955",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/no_raw_ephemeral_port.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/package_json_required_fields.rs#28a17a9af3b44f74:3c66b8205a144b48",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/no_raw_ephemeral_port.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/version_pin_consistency.rs#c97dcd063af2b239:3763b7d7114694c1",
+      "max": 25
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/no_sparse_checkout.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/no_test_git_sha.rs#bd923e65bb3412c9:bd923e65bb3412c9",
+      "max": 23
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/package_json_registry_only/effort.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/effort.rs#3145dd673c621d25:ff106f1dc837fffd",
+      "max": 29
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/package_json_registry_only/effort.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/pnpm_release_age_policy/effort.rs#149d23036efe6de4:ee6dac85307a7774",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/package_json_registry_only/effort.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/pnpm_release_age_policy/effort.rs#b0ce98db4bacd36e:b0ce98db4bacd36e",
+      "max": 29
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs#5d8f475b927cfdf4:dfdf671709a1eb5b",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs#ea4b5be3ba7f179a:ea4b5be3ba7f179a",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/postgres_column_naming.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_finite_text_columns.rs#02e7657a960a8f9d:02e7657a960a8f9d",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_sql_statement_policy.rs#37cbbcfb18a336de:6c7490e5d21dbfc1",
+      "max": 27
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/postgres_identifier_length.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_sql_statement_policy.rs#5f284d9ae65fd366:98bff6c949476aed",
+      "max": 26
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs#ef2c32b745552704:ef2c32b745552704",
+      "max": 32
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/require_storybook_stories/config/story_patterns/export_config.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/config_object.rs#c881e2f128a5d62b:745d9916f657886c",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/required_local_docs/doc_section.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/test_no_dependency_pins.rs#4f7a404299d5d325:4c3aac8a60c0275e",
+      "max": 30
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/rust_rules_combined/selection.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/rust_rules_combined/selection.rs#30f8675061e52182:0ab85c95f491618a",
+      "max": 22
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/env_query.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/parameters.rs#9e689d04d81d1934:43e80950cb04bcb3",
+      "max": 28
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/symbols/tests_pipeline_errors.rs",
+      "symbol": "crates/no-mistakes/src/codebase/symbols/tests_pipeline_errors.rs#19ec1e5a32eddf4a:095907b033a3e87e",
+      "max": 24
+    },
+    {
+      "file": "crates/no-mistakes/src/edge_index/build.rs",
+      "symbol": "crates/no-mistakes/src/edge_index/test_support.rs#80f067bafa594450:80f067bafa594450",
+      "max": 28
+    },
+    {
+      "file": "crates/no-mistakes/src/infra.rs",
+      "symbol": "crates/no-mistakes/src/swift.rs#94136432a2f342d5:5fea60806c0bea9d",
+      "max": 37
+    },
+    {
+      "file": "crates/no-mistakes/src/playwright/analysis/app_text/elements.rs",
+      "symbol": "crates/no-mistakes/src/playwright/selectors/extract_app_visitor.rs#a6fab5fb4aba6c98:a6fab5fb4aba6c98",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/playwright/playwright_urls/visitor/context.rs",
+      "symbol": "crates/no-mistakes/src/playwright/selectors/extract_playwright/visitor_state.rs#a4f51ca326471031:febb3f510a6474ac",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes/src/playwright/selectors/dynamic_values/collect.rs",
+      "symbol": "crates/no-mistakes/src/playwright/selectors/dynamic_values/cross_file_collect.rs#67d6a939c284ac08:8df81f8a0ae3ea4b",
+      "max": 35
+    },
+    {
+      "file": "crates/no-mistakes/src/queues.rs",
+      "symbol": "crates/no-mistakes/src/server.rs#984f0c4faec06dae:6916f64206ebc429",
+      "max": 25
+    }
+  ]
+}

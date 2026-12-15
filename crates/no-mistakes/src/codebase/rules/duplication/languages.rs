@@ -1,0 +1,86 @@
+use crate::codebase::rules::complexity::is_ts_source;
+use std::path::Path;
+
+/// Language family used to select tokenizer, suppression syntax, and comparison bucket.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum DuplicationLanguage {
+    JsTs,
+    Rust,
+    Go,
+    Java,
+    Kotlin,
+    CSharp,
+    Swift,
+    Dart,
+    Ruby,
+    Php,
+    Elixir,
+    Bash,
+}
+
+impl DuplicationLanguage {
+    pub(crate) fn from_path(path: &Path) -> Option<Self> {
+        if is_ts_source(path) {
+            return Some(Self::JsTs);
+        }
+        let ext = path.extension()?.to_str()?;
+        if ext.eq_ignore_ascii_case("rs") {
+            Some(Self::Rust)
+        } else if ext.eq_ignore_ascii_case("go") {
+            Some(Self::Go)
+        } else if ext.eq_ignore_ascii_case("java") {
+            Some(Self::Java)
+        } else if ext.eq_ignore_ascii_case("kt") || ext.eq_ignore_ascii_case("kts") {
+            Some(Self::Kotlin)
+        } else if ext.eq_ignore_ascii_case("cs") {
+            Some(Self::CSharp)
+        } else if ext.eq_ignore_ascii_case("swift") {
+            Some(Self::Swift)
+        } else if ext.eq_ignore_ascii_case("dart") {
+            Some(Self::Dart)
+        } else if ext.eq_ignore_ascii_case("rb") {
+            Some(Self::Ruby)
+        } else if ext.eq_ignore_ascii_case("php") {
+            Some(Self::Php)
+        } else if ext.eq_ignore_ascii_case("ex") || ext.eq_ignore_ascii_case("exs") {
+            Some(Self::Elixir)
+        } else if ext.eq_ignore_ascii_case("sh") || ext.eq_ignore_ascii_case("bash") {
+            Some(Self::Bash)
+        } else {
+            None
+        }
+    }
+
+    pub(crate) fn display_name(self) -> &'static str {
+        match self {
+            Self::JsTs => "TS/JS",
+            Self::Rust => "Rust",
+            Self::Go => "Go",
+            Self::Java => "Java",
+            Self::Kotlin => "Kotlin",
+            Self::CSharp => "C#",
+            Self::Swift => "Swift",
+            Self::Dart => "Dart",
+            Self::Ruby => "Ruby",
+            Self::Php => "PHP",
+            Self::Elixir => "Elixir",
+            Self::Bash => "Bash",
+        }
+    }
+
+    pub(crate) fn tree_sitter_language(self) -> Option<tree_sitter::Language> {
+        Some(match self {
+            Self::JsTs | Self::Rust => return None,
+            Self::Go => tree_sitter_go::LANGUAGE.into(),
+            Self::Java => tree_sitter_java::LANGUAGE.into(),
+            Self::Kotlin => tree_sitter_kotlin_ng::LANGUAGE.into(),
+            Self::CSharp => tree_sitter_c_sharp::LANGUAGE.into(),
+            Self::Swift => tree_sitter_swift::LANGUAGE.into(),
+            Self::Dart => tree_sitter_dart::LANGUAGE.into(),
+            Self::Ruby => tree_sitter_ruby::LANGUAGE.into(),
+            Self::Php => tree_sitter_php::LANGUAGE_PHP.into(),
+            Self::Elixir => tree_sitter_elixir::LANGUAGE.into(),
+            Self::Bash => tree_sitter_bash::LANGUAGE.into(),
+        })
+    }
+}

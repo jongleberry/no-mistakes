@@ -25,6 +25,11 @@ fn markdown_mermaid_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "suppressions"),
                 rules_path(RULE, "configs", "suppressions.yml"),
             ),
+            (
+                "mdx_block_comment_suffixes",
+                fixture_root(),
+                rules_path(RULE, "configs", "mdx-block-comment-suffixes.yml"),
+            ),
         ],
     );
 }

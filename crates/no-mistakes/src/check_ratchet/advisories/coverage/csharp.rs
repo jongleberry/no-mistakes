@@ -82,7 +82,8 @@ fn walk_node(
             }
         }
         "indexer_declaration" => {
-            let local = format!("this[{}]", parameter_types(node, source));
+            let prefix = explicit_interface_prefix(node, source);
+            let local = format!("{prefix}this[{}]", parameter_types(node, source));
             record_and_descend(node, local, source, scope, spans);
         }
         "accessor_declaration" => {
@@ -91,10 +92,11 @@ fn walk_node(
             }
         }
         "operator_declaration" | "conversion_operator_declaration" => {
+            let prefix = explicit_interface_prefix(node, source);
             let op = field_text(node, "operator", source)
                 .or_else(|| field_text(node, "type", source))
                 .unwrap_or_else(|| "operator".to_owned());
-            let local = format!("operator {op}({})", parameter_types(node, source));
+            let local = format!("{prefix}operator {op}({})", parameter_types(node, source));
             record_and_descend(node, local, source, scope, spans);
         }
         _ => walk_children(node, source, scope, spans),
@@ -137,23 +139,28 @@ fn field_text(node: Node<'_>, field: &str, source: &str) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
+fn explicit_interface_prefix(node: Node<'_>, source: &str) -> String {
+    let mut cursor = node.walk();
+    let prefix = node
+        .named_children(&mut cursor)
+        .find(|child| child.kind() == "explicit_interface_specifier")
+        .map(|child| super::type_tokens(child, source))
+        .unwrap_or_default();
+    prefix
+}
+
 fn declaration_name(node: Node<'_>, source: &str) -> Option<String> {
     let mut name = field_text(node, "name", source)?;
+    name.insert_str(0, &explicit_interface_prefix(node, source));
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        match child.kind() {
-            "explicit_interface_specifier" => {
-                name.insert_str(0, &super::type_tokens(child, source))
-            }
-            "type_parameter_list" => {
-                let mut params = child.walk();
-                let arity = child
-                    .named_children(&mut params)
-                    .filter(|item| item.kind() == "type_parameter")
-                    .count();
-                name.push_str(&format!("`{arity}"));
-            }
-            _ => {}
+        if child.kind() == "type_parameter_list" {
+            let mut params = child.walk();
+            let arity = child
+                .named_children(&mut params)
+                .filter(|item| item.kind() == "type_parameter")
+                .count();
+            name.push_str(&format!("`{arity}"));
         }
     }
     Some(name)

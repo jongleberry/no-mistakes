@@ -127,6 +127,8 @@ fn record_failure(
 }
 
 #[cfg(test)]
+mod csharp_tests;
+#[cfg(test)]
 mod rust_tests;
 #[cfg(test)]
 mod tests;

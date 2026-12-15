@@ -306,6 +306,95 @@ fn distinguishes_tagged_templates_from_markdown_fence_runs() {
     }
     assert!(matches!(
         leading_esm_continuation(b"  /* inline */ !== expected"),
-        LeadingContinuation::Defer
+        LeadingContinuation::Continue
     ));
+}
+
+#[test]
+fn classifies_same_line_closed_block_comment_suffixes() {
+    for prose in [
+        b"/* example */ shows JavaScript's block comment syntax.".as_slice(),
+        b"/* first */ /* second */ explains JavaScript's comment syntax.",
+        b"/* note */ # Heading",
+        b"/* note */ ![diagram's preview](image.png)",
+        b"/* note */ inside JavaScript's docs.",
+        b"/* note */ instanceofHelper explains JavaScript's operator.",
+        b"/* note */ extendsHelper describes JavaScript's class.",
+        b"/* note */ ```mermaid",
+        b"/* note */ ```\n```",
+        b"/* note */ in\xc3\xa9",
+        b"/* note */ ...spread",
+    ] {
+        assert!(
+            matches!(leading_esm_continuation(prose), LeadingContinuation::End),
+            "{prose:?}"
+        );
+    }
+
+    for continuation in [
+        b"/* compare */ != String.raw`".as_slice(),
+        b"/* compare */ !== String.raw`",
+        b"/* membership */ in { a: 1 }",
+        b"/* membership */ in { [String.raw`",
+        b"/* instance */ instanceof Error",
+        b"/* instance */ instanceof (class { x = `",
+        b"/* inherit */ extends Base",
+        b"/* inherit */ extends (class { x = `",
+        b"/* chain */ .render(String.raw`",
+        b"/* call */ (String.raw`",
+        b"/* index */ [String.raw`",
+        b"/* ternary */ ? String.raw`",
+        b"/* opt */ ?.render(String.raw`",
+        b"/* a */ != /* b */ String.raw`",
+        b"/* a */ +/* b */ `",
+        b"/* concat */ + `template",
+        b"/* divide */ / 2",
+        b"/* template */ `template",
+        b"/* double-backtick */ ``",
+    ] {
+        assert!(
+            matches!(
+                leading_esm_continuation(continuation),
+                LeadingContinuation::Continue
+            ),
+            "{continuation:?}"
+        );
+    }
+
+    for deferred in [
+        b"".as_slice(),
+        b"   \t  ",
+        b"// comment only",
+        b"/* comment only */",
+        b"/* first */ /* second */ // trailing",
+        b"/* unclosed block comment",
+        b"/* closed */ /* unclosed block comment",
+    ] {
+        assert!(
+            matches!(
+                leading_esm_continuation(deferred),
+                LeadingContinuation::Defer
+            ),
+            "{deferred:?}"
+        );
+    }
+}
+
+#[test]
+fn classifies_deferred_indented_blocks_for_comments_and_continuations() {
+    let mut unclosed = MdxExpressionScanner::default();
+    unclosed.observe_source(b"export const draft = 'no semi'\n");
+    assert!(unclosed.is_masking_markdown());
+    unclosed.observe_indented_code_while_masking(b"    /* unclosed glob comment\n");
+    assert!(!unclosed.is_masking_markdown());
+
+    let mut comment_only = MdxExpressionScanner::default();
+    comment_only.observe_source(b"export const formatter = base\n");
+    assert!(comment_only.is_masking_markdown());
+    comment_only.observe_indented_code_while_masking(b"    /* comment only */\n");
+    assert!(comment_only.is_masking_markdown());
+    assert!(comment_only.is_esm_line_complete());
+    comment_only.observe_indented_code_while_masking(b"    .render(String.raw`\n");
+    assert!(comment_only.is_masking_markdown());
+    assert!(!comment_only.is_esm_line_complete());
 }

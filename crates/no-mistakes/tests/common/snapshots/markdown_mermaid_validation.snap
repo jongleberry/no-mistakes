@@ -2,6 +2,68 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "mdx_block_comment_suffixes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mdx-esm-block-comment-suffixes.mdx",
+          "line": 104,
+          "message": "invalid Mermaid diagram (flowchart-v2) at diagram line 2, column 36: unexpected end of input; expected node identifier, edge label",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        },
+        {
+          "file": "mdx-esm-block-comment-suffixes.mdx",
+          "line": 112,
+          "message": "invalid Mermaid diagram (flowchart-v2) at diagram line 2, column 36: unexpected end of input; expected node identifier, edge label",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        },
+        {
+          "file": "mdx-esm-block-comment-suffixes.mdx",
+          "line": 12,
+          "message": "invalid Mermaid diagram (flowchart-v2) at diagram line 2, column 35: unexpected end of input; expected node identifier, edge label",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        },
+        {
+          "file": "mdx-esm-block-comment-suffixes.mdx",
+          "line": 4,
+          "message": "invalid Mermaid diagram (flowchart-v2) at diagram line 2, column 36: unexpected end of input; expected node identifier, edge label",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        },
+        {
+          "file": "mdx-esm-block-comment-suffixes.mdx",
+          "line": 80,
+          "message": "invalid Mermaid diagram (flowchart-v2) at diagram line 2, column 32: unexpected end of input; expected node identifier, edge label",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        },
+        {
+          "file": "mdx-esm-block-comment-suffixes.mdx",
+          "line": 88,
+          "message": "invalid Mermaid diagram (flowchart-v2) at diagram line 2, column 33: unexpected end of input; expected node identifier, edge label",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        },
+        {
+          "file": "mdx-esm-block-comment-suffixes.mdx",
+          "line": 96,
+          "message": "invalid Mermaid diagram (flowchart-v2) at diagram line 2, column 39: unexpected end of input; expected node identifier, edge label",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "```mermaid"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "saved_fixtures": {
     "exitCode": 1,
     "report": {

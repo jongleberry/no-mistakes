@@ -73,7 +73,7 @@ fn reports_invalid_and_unclosed_fences() {
         .filter(|finding| finding["rule"] == "markdown-mermaid-validation")
         .collect::<Vec<_>>();
 
-    assert_eq!(findings.len(), 41, "{body}");
+    assert_eq!(findings.len(), 48, "{body}");
     for file in [
         "invalid-flowchart.md",
         "invalid-markdown.markdown",
@@ -183,6 +183,16 @@ fn reports_invalid_and_unclosed_fences() {
         .map(|finding| finding["line"].as_u64().expect("line must be numeric"))
         .collect::<Vec<_>>();
     assert_eq!(comment_control_lines, vec![5, 14, 24, 34], "{body}");
+    let comment_suffix_lines = findings
+        .iter()
+        .filter(|finding| finding["file"] == "mdx-esm-block-comment-suffixes.mdx")
+        .map(|finding| finding["line"].as_u64().expect("line must be numeric"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        comment_suffix_lines,
+        vec![4, 12, 80, 88, 96, 104, 112],
+        "{body}"
+    );
     for ignored in ["excluded.md", "ignored.md", "suppressed.md", "valid.md"] {
         assert!(
             findings.iter().all(|finding| finding["file"] != ignored),

@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "swap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/service.cs",
+          "line": 11,
+          "message": "test lines 11, 24, 30: 3/6 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return index;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            11,
+            24,
+            30
+          ]
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "advisory:coverage-patch": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 3,
+            "stale": 3
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/service.cs",
+            "fingerprint": "d4b6904cb7a2410cee6f692c46375f08",
+            "kind": "advisory:coverage-patch",
+            "line": 11,
+            "message": "uncovered changed line",
+            "sourceLine": "return index;"
+          },
+          {
+            "file": "src/service.cs",
+            "fingerprint": "e4c23b9ab639b48c51977408b1fb38e2",
+            "kind": "advisory:coverage-patch",
+            "line": 30,
+            "message": "uncovered changed line",
+            "sourceLine": "return 1;"
+          },
+          {
+            "file": "src/service.cs",
+            "fingerprint": "efeedd6d4b306f4fa8d1f26b6c0ea60f",
+            "kind": "advisory:coverage-patch",
+            "line": 24,
+            "message": "uncovered changed line",
+            "sourceLine": "return left;"
+          }
+        ],
+        "stale": [
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "5ba5a6b532e6e65d4d48b5d29962f78a",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "84527a494f1c1b99f4126ad5dfb0e7dd",
+            "kind": "advisory:coverage-patch"
+          },
+          {
+            "count": 1,
+            "file": "src/service.cs",
+            "fingerprint": "9ef102967e0b819ed43c7347683b9645",
+            "kind": "advisory:coverage-patch"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

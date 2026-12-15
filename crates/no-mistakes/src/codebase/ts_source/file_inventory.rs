@@ -49,19 +49,6 @@ impl FileInventory {
         Self::from_classified_paths_counted(entries, 0)
     }
 
-    #[cfg(test)]
-    pub(crate) fn from_test_classifications(entries: Vec<(PathBuf, FileClassification)>) -> Self {
-        Self::from_classified_paths(
-            entries
-                .into_iter()
-                .map(|(path, classification)| ClassifiedPath {
-                    path,
-                    classification,
-                })
-                .collect(),
-        )
-    }
-
     pub(crate) fn from_classified_paths_counted(
         mut entries: Vec<ClassifiedPath>,
         metadata_stats: usize,
@@ -180,5 +167,7 @@ impl FileInventory {
     }
 }
 
+#[cfg(test)]
+mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

@@ -16,13 +16,6 @@ impl FileClassification {
         target_file: true,
     };
 
-    #[cfg(test)]
-    pub(crate) const DANGLING_SYMLINK: Self = Self {
-        lexical_file: false,
-        lexical_symlink: true,
-        target_file: false,
-    };
-
     pub(crate) fn from_file_type(path: &Path, file_type: std::fs::FileType) -> Self {
         let lexical_file = file_type.is_file();
         let lexical_symlink = file_type.is_symlink();
@@ -48,3 +41,6 @@ impl FileClassification {
         self.target_file
     }
 }
+
+#[cfg(test)]
+mod test_support;

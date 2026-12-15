@@ -1,4 +1,3 @@
-use super::super::config::{AnalyzerCommand, Enumerator, Language, Options, RuntimeAsset};
 use super::super::{check_rust, check_rust_findings, has_rust_application, has_typescript_application};
 use crate::codebase::rules::filesystem_dispatch::run_filesystem_rules_with_config_and_snapshot;
 use crate::codebase::ts_source::{discover_with_extensions, VisiblePathSnapshot};
@@ -9,74 +8,6 @@ fn rust_fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/test-no-live-repository-scan/rust")
         .join(name)
-}
-
-#[test]
-fn validates_language_specific_options() {
-    let ts_with_entry = Options {
-        entrypoints: vec!["check".into()],
-        ..Options::default()
-    };
-    assert!(ts_with_entry.validate().is_err());
-
-    let ts_with_baseline = Options {
-        baseline_file: Some("base.json".into()),
-        ..Options::default()
-    };
-    assert!(ts_with_baseline.validate().is_err());
-
-    let rust_with_roots = Options {
-        language: Language::Rust,
-        roots: Some(serde_yaml::Value::Null),
-        ..Options::default()
-    };
-    assert!(rust_with_roots.validate().is_err());
-
-    let rust_with_enum = Options {
-        language: Language::Rust,
-        enumerators: vec![Enumerator {
-            module: "fs".into(),
-            export: None,
-        }],
-        ..Options::default()
-    };
-    assert!(rust_with_enum.validate().is_err());
-
-    let rust_with_asset = Options {
-        language: Language::Rust,
-        runtime_assets: vec![RuntimeAsset {
-            root: "assets".into(),
-            reason: "shipped".into(),
-        }],
-        ..Options::default()
-    };
-    assert!(rust_with_asset.validate().is_err());
-
-    let rust_bad_entry = Options {
-        language: Language::Rust,
-        entrypoints: vec!["bad path".into()],
-        ..Options::default()
-    };
-    assert!(rust_bad_entry.validate().is_err());
-
-    let rust_blank_baseline = Options {
-        language: Language::Rust,
-        baseline_file: Some("   ".into()),
-        ..Options::default()
-    };
-    assert!(rust_blank_baseline.validate().is_err());
-
-    let valid = Options {
-        language: Language::Rust,
-        entrypoints: vec!["generate_impacted_checks".into(), "PreparedGenericChecks::new".into()],
-        analyzers: vec![AnalyzerCommand {
-            command: "no-mistakes".into(),
-            args: vec!["check".into()],
-        }],
-        baseline_file: Some(".baseline.json".into()),
-        ..Options::default()
-    };
-    assert!(valid.validate().is_ok());
 }
 
 #[test]

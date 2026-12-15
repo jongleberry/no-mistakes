@@ -106,9 +106,15 @@ pub(super) fn build_finding(
     subject: &str,
 ) -> RuleFinding {
     let (target, description) = if origin == UNRESOLVED {
-        (UNRESOLVED.to_owned(), "unresolved root: test passes a path that cannot be traced".to_owned())
+        (
+            UNRESOLVED.to_owned(),
+            "unresolved root: test passes a path that cannot be traced".to_owned(),
+        )
     } else {
-        (target, format!("test passes live repository path ({origin})"))
+        (
+            target,
+            format!("test passes live repository path ({origin})"),
+        )
     };
     RuleFinding {
         causes: Vec::new(),

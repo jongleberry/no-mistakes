@@ -1,18 +1,16 @@
 use super::super::config::Options;
-use super::commands::{
-    extract_chain, extract_chain_method, matched_analyzer, record_chain_on_bound, CommandTrack,
-};
+use super::commands::{extract_chain, extract_chain_method, record_chain_on_bound, CommandTrack};
 use super::eval::apply_join;
 use super::functions::collect_fn_returns;
 use super::matchers::{
-    build_finding, find_live_arg, has_cfg_test, has_test_attr, match_call_target,
-    path_looks_like_test,
+    find_live_arg, has_cfg_test, has_test_attr, match_call_target, path_looks_like_test,
 };
 use super::provenance::{bind_pat, eval_expr, root_ident, FileEnv, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 mod bodies;
+mod findings;
 use syn::visit::{self, Visit};
 use syn::{Expr, ExprCall, ExprMethodCall, Item, Macro, Stmt};
 
@@ -51,30 +49,6 @@ struct Scanner<'a> {
     findings: Vec<RuleFinding>,
 }
 
-impl Scanner<'_> {
-    fn is_test_context(&self) -> bool {
-        self.path_is_test || self.in_test
-    }
-
-    fn emit(&mut self, line: usize, target: String, origin: &str, subject: &str) {
-        self.findings
-            .push(build_finding(self.display_file, line, target, origin, subject));
-    }
-
-    fn emit_analyzer(&mut self, track: &CommandTrack) {
-        if let Some((a, line, origin)) =
-            matched_analyzer(track, &self.options.analyzers, self.file_env.fixture_dirs)
-        {
-            let cmd = &a.command;
-            self.emit(line, format!("analyzer:{cmd}"), origin, &format!("subprocess analyzer `{cmd}`"));
-        }
-    }
-
-    fn find_live_arg(&self, expr: &Expr) -> Option<(usize, &'static str)> {
-        find_live_arg(expr, self.file_env, &self.locals)
-    }
-}
-
 impl<'ast> Visit<'ast> for Scanner<'_> {
     fn visit_item(&mut self, item: &'ast Item) {
         let prev_test = self.in_test;
@@ -105,12 +79,13 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
         match stmt {
             Stmt::Local(local) => {
                 if let Some(init) = &local.init {
-                    let tracked = if self.is_test_context() && matches!(&local.pat, syn::Pat::Ident(_)) {
-                        let (env, locals) = (self.file_env, &self.locals);
-                        extract_chain(&init.expr, &|e| find_live_arg(e, env, locals))
-                    } else {
-                        None
-                    };
+                    let tracked =
+                        if self.is_test_context() && matches!(&local.pat, syn::Pat::Ident(_)) {
+                            let (env, locals) = (self.file_env, &self.locals);
+                            extract_chain(&init.expr, &|e| find_live_arg(e, env, locals))
+                        } else {
+                            None
+                        };
                     if let (syn::Pat::Ident(pat), Some(track)) = (&local.pat, tracked) {
                         self.commands.insert(pat.ident.to_string(), track);
                     } else {
@@ -136,7 +111,11 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
         if self.is_test_context() {
             if let Some(target) = match_call_target(&call.func, self.options) {
-                if let Some((line, origin)) = call.args.iter().filter_map(|a| self.find_live_arg(a)).min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)
+                if let Some((line, origin)) = call
+                    .args
+                    .iter()
+                    .filter_map(|a| self.find_live_arg(a))
+                    .min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)
                 {
                     let (t, subj) = target.split_once('|').unwrap_or((&target, &target));
                     self.emit(line, t.to_string(), origin, subj);
@@ -160,10 +139,24 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
                 return;
             }
             let method = call.method.to_string();
-            if self.options.entrypoints.iter().any(|entry| entry == &method) {
-                if let Some((line, origin)) = call.args.iter().filter_map(|a| self.find_live_arg(a)).min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)
+            if self
+                .options
+                .entrypoints
+                .iter()
+                .any(|entry| entry == &method)
+            {
+                if let Some((line, origin)) = call
+                    .args
+                    .iter()
+                    .filter_map(|a| self.find_live_arg(a))
+                    .min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)
                 {
-                    self.emit(line, format!("entrypoint:{method}"), origin, &format!("analysis entrypoint `{method}`"));
+                    self.emit(
+                        line,
+                        format!("entrypoint:{method}"),
+                        origin,
+                        &format!("analysis entrypoint `{method}`"),
+                    );
                 }
             }
         }
@@ -171,7 +164,10 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
             if let Some(ident) = root_ident(&call.receiver) {
                 let current = self.locals.get(&ident).copied().unwrap_or(PathKind::Other);
                 let arg = eval_expr(&call.args[0], self.file_env, &self.locals);
-                self.locals.insert(ident, apply_join(current, &call.args[0], arg, self.file_env.fixture_dirs));
+                self.locals.insert(
+                    ident,
+                    apply_join(current, &call.args[0], arg, self.file_env.fixture_dirs),
+                );
             }
         }
         visit::visit_expr_method_call(self, call);

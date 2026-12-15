@@ -1,4 +1,5 @@
-use super::config::{Enumerator, Options, DEFAULT_FIXTURE_DIRS};
+use super::config::Enumerator;
+use no_mistakes_rules_testing::test_no_live_repository_scan::config::DEFAULT_FIXTURE_DIRS;
 use super::enumerators::{enumerates, spied_enumerator};
 use super::provenance::{classify, Verdict};
 use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin};
@@ -159,33 +160,6 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
         ),
         Verdict::Allowed
     );
-}
-
-#[test]
-fn options_validate_and_default_fixture_dirs() {
-    let valid: Options = serde_yaml::from_str("fixtureDirs: [golden]").unwrap();
-    valid.validate().unwrap();
-    assert_eq!(valid.fixture_dirs(), ["golden"]);
-    assert_eq!(Options::default().fixture_dirs(), DEFAULT_FIXTURE_DIRS);
-    for bad in [
-        "fixtureDirs: []",
-        "fixtureDirs: ['a/b']",
-        "enumerators: [{module: ' '}]",
-        "enumerators: [{module: fs, export: ''}]",
-        "runtimeAssets: [{root: '', reason: why}]",
-        "runtimeAssets: [{root: ./, reason: why}]",
-        "runtimeAssets: [{root: /abs, reason: why}]",
-        "runtimeAssets: [{root: 'a\\\\b', reason: why}]",
-        "runtimeAssets: [{root: a/../b, reason: why}]",
-        "runtimeAssets: [{root: a, reason: ' '}]",
-        "analyzers: [{command: ''}]",
-        "analyzers: [{command: a/b}]",
-        "analyzers: [{command: widget-audit, args: ['']}]",
-    ] {
-        let options: Options = serde_yaml::from_str(bad).unwrap();
-        assert!(options.validate().is_err(), "{bad}");
-    }
-    assert!(serde_yaml::from_str::<Options>("unknown: true").is_err());
 }
 
 #[test]

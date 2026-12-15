@@ -2,7 +2,7 @@ use super::eval::{eval_call, eval_macro, eval_method_call};
 use std::collections::HashMap;
 use syn::{Expr, Item, Pat, Stmt};
 
-pub(super) const UNRESOLVED: &str = "unresolved root";
+pub const UNRESOLVED: &str = "unresolved root";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum PathKind {

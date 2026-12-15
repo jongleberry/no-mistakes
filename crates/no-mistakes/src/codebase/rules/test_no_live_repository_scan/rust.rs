@@ -1,11 +1,4 @@
 mod baseline;
-mod commands;
-mod eval;
-mod functions;
-mod matchers;
-mod provenance;
-mod scan;
-
 use super::config::{Language, Options};
 use super::RULE_ID;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -13,6 +6,9 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, InputUncertainty};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_testing::test_no_live_repository_scan::rust::{
+    baseline::apply, scan_source, UNRESOLVED,
+};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -85,7 +81,7 @@ pub fn check_rust(
         }
 
         findings.sort();
-        let mut after_baseline = baseline::apply(baseline.as_ref(), findings, &uncertainty);
+        let mut after_baseline = apply(baseline.as_ref(), findings, &uncertainty);
         after_baseline.extend(suppressed);
 
         let mut routed = super::super::file_diagnostics::application(
@@ -98,7 +94,7 @@ pub fn check_rust(
             InputUncertainty::Read,
         )?;
         for finding in std::mem::take(&mut routed.findings) {
-            if finding.target.as_deref() == Some(provenance::UNRESOLVED) {
+            if finding.target.as_deref() == Some(UNRESOLVED) {
                 super::findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
                     .push(finding);
             } else {
@@ -139,22 +135,7 @@ fn scan_one(
         }
     };
     let display = relative_slash_path(root, path);
-    match syn::parse_file(&source) {
-        Ok(parsed) => (scan::scan_file(&display, &parsed, options), Vec::new()),
-        Err(error) => (
-            Vec::new(),
-            vec![RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: RULE_ID.to_string(),
-                file: display,
-                line: error.span().start().line.max(1),
-                message: format!("failed to parse Rust file for {RULE_ID}: {error}"),
-                import: None,
-                target: Some("unanalyzable".to_string()),
-            }],
-        ),
-    }
+    scan_source(display, &source, options)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

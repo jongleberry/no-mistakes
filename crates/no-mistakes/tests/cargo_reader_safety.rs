@@ -27,6 +27,7 @@ fn opaque_readers_run_even_when_another_test_traces_the_change() {
     for (fixture, changed) in [
         ("format-reader", "src/lib.rs"),
         ("opaque-expression", "src/lib.rs"),
+        ("unknown-path-join", "src/lib.rs"),
         ("dynamic-root", "category/fixtures/input.json"),
         ("bounded-reader", "fixtures/cat/case/data.txt"),
     ] {
@@ -51,7 +52,7 @@ fn opaque_readers_run_even_when_another_test_traces_the_change() {
 }
 
 #[test]
-fn fully_parsed_macro_arguments_preserve_narrow_selection() {
+fn ordinary_joins_and_parsed_macro_arguments_preserve_narrow_selection() {
     let root = cargo_workspace_fixture().with_file_name("static-arguments");
     let plan = plan_cargo_in(&root, &["--changed-file", "src/lib.rs"]);
     assert_eq!(plan["fallback_triggered"], false, "{plan:#}");

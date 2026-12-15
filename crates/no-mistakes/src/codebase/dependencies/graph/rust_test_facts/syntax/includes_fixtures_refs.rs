@@ -20,17 +20,20 @@ pub(in super::super) fn record_method_chain(
     parsed: &mut Parsed,
     call: &syn::ExprMethodCall,
 ) -> bool {
-    if call.method != "join" {
+    if call.method != "join" || call.args.len() != 1 {
         return false;
     }
-    // Only a complete static chain can rule out arbitrary fixture inputs.
-    let Some((base_call, mut args)) = join_chain(call) else {
-        parsed.unresolved_fixture_read = true;
-        return false;
+    // Thread and collection joins carry no fixture uncertainty. For opaque
+    // paths keep visiting the receiver so helper dependencies are retained.
+    let (receiver, mut args) = join_chain(call);
+    let base_call = match receiver {
+        Expr::Call(base) if path_constructor(&base.func) && base.args.len() == 1 => base,
+        _ => {
+            parsed.unresolved_fixture_read |=
+                path_hint(receiver) || args.iter().any(|arg| path_hint(arg));
+            return false;
+        }
     };
-    if !path_constructor(&base_call.func) {
-        parsed.unresolved_fixture_read = true;
-    }
     let root = &base_call.args[0];
     let manifest = is_manifest_env(root);
     if !manifest {
@@ -91,10 +94,22 @@ fn path_constructor(func: &Expr) -> bool {
         if (ty == "Path" && f == "new") || (ty == "PathBuf" && f == "from"))
 }
 
-fn join_chain(call: &syn::ExprMethodCall) -> Option<(&syn::ExprCall, Vec<&Expr>)> {
-    if call.args.len() != 1 {
-        return None;
+fn path_hint(expr: &Expr) -> bool {
+    match expr {
+        Expr::Call(call) => path_constructor(&call.func) || call.args.iter().any(path_hint),
+        Expr::MethodCall(call) => path_hint(&call.receiver),
+        Expr::Paren(inner) => path_hint(&inner.expr),
+        _ => {
+            is_manifest_env(expr)
+                || expr_lit_str(expr).is_some_and(|raw| {
+                    matches!(raw.as_str(), "fixtures" | "test-cases")
+                        || normalize_fixture_literal(&raw).is_some()
+                })
+        }
     }
+}
+
+fn join_chain(call: &syn::ExprMethodCall) -> (&Expr, Vec<&Expr>) {
     let mut args = vec![&call.args[0]];
     let mut expr: &Expr = &call.receiver;
     loop {
@@ -104,8 +119,7 @@ fn join_chain(call: &syn::ExprMethodCall) -> Option<(&syn::ExprCall, Vec<&Expr>)
                 expr = &inner.receiver;
             }
             Expr::Paren(inner) => expr = &inner.expr,
-            Expr::Call(base) if base.args.len() == 1 => return Some((base, args)),
-            _ => return None,
+            _ => return (expr, args),
         }
     }
 }

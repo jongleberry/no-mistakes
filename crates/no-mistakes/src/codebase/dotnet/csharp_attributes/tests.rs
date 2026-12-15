@@ -42,11 +42,18 @@ fn evaluated_symbols_exclude_inactive_global_aliases_without_guessing_static_sym
             .globals
             .iter()
             .filter_map(|import| super::conditions::active(import, owner, &path))
-            .map(|import| import.target)
-            .collect::<Vec<_>>()
+            .map(|import| (import.alias.unwrap(), import.target, import.speculative))
+            .collect::<std::collections::BTreeSet<_>>()
     };
-    assert_eq!(active(Some(&project)), ["System.ObsoleteAttribute"]);
-    assert_eq!(active(None).len(), 2);
+    assert_eq!(
+        active(Some(&project)),
+        [
+            ("Verify".into(), "System.ObsoleteAttribute".into(), false),
+            ("Compatible".into(), "Xunit.FactAttribute".into(), true)
+        ]
+        .into()
+    );
+    assert_eq!(active(None).len(), 3);
 }
 
 #[test]

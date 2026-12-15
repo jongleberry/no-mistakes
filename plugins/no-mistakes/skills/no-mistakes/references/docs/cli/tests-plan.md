@@ -531,6 +531,7 @@ transitive project references, including when there is no symbol reference.
 For `dotnet-incomplete-project`, repair the indicated project XML and rerun
 the plan. Static discovery can recover complete earlier item groups.
 For conditional aliases, check the project's evaluated `DefineConstants`.
+Build targets can add SDK symbols later, so a missing constant stays unknown.
 Unknown conditions and speculative compile items cannot establish that
 a competing test attribute is hidden.
 

@@ -13,3 +13,6 @@ tests:
       broken:
         project: broken/Broken.csproj
         test: true
+      duplicate:
+        project: duplicate/Duplicate.csproj
+        test: true

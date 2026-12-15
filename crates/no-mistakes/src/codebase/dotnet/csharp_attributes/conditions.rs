@@ -40,9 +40,10 @@ pub(super) fn active(
             "true" => Some(true),
             "false" => Some(false),
             "" => None,
+            // Build targets can add symbols after MSBuild evaluation.
             name => owner
                 .and_then(|p| p.defines.as_ref())
-                .map(|symbols| symbols.contains(name)),
+                .and_then(|symbols| symbols.contains(name).then_some(true)),
         };
         match known {
             Some(value) if value != *positive => return None,

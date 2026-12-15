@@ -99,6 +99,8 @@ fn static_incomplete_and_speculative_projects_keep_possible_tests() {
             "library/Lib.cs",
             "--changed-file",
             "Linked.cs",
+            "--changed-file",
+            "Retained.cs",
             "--global-config-fallback",
             "false",
             "--format",
@@ -112,7 +114,12 @@ fn static_incomplete_and_speculative_projects_keep_possible_tests() {
         String::from_utf8_lossy(&output.stderr)
     );
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    for path in ["known/Known.cs", "maybe/Possible.cs", "Linked.cs"] {
+    for path in [
+        "known/Known.cs",
+        "maybe/Possible.cs",
+        "Linked.cs",
+        "Retained.cs",
+    ] {
         assert!(
             report["selected_tests"]
                 .as_array()
@@ -122,14 +129,16 @@ fn static_incomplete_and_speculative_projects_keep_possible_tests() {
             "{report}"
         );
     }
-    assert!(
-        report["warnings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|w| w["type"] == "dotnet-incomplete-project"
-                && w["file"] == "broken/Broken.csproj"
-                && w["message"].as_str().unwrap().contains("XML")),
-        "{report}"
-    );
+    for project in ["broken/Broken.csproj", "duplicate/Duplicate.csproj"] {
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["type"] == "dotnet-incomplete-project"
+                    && w["file"] == project
+                    && w["message"].as_str().unwrap().contains("XML")),
+            "{report}"
+        );
+    }
 }

@@ -44,7 +44,7 @@ pub(super) fn apply(
         Err(error) => {
             items.metadata.error = Some(error.to_string());
             items.fallback();
-            recovered = recovery::prefix(xml);
+            recovered = recovery::prefix(xml, error.pos());
             let Ok(project) = Document::parse(&recovered) else {
                 return;
             };

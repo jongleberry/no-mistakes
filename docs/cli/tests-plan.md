@@ -21,7 +21,8 @@ set in the project body cannot undo a linked file already added by
 tests that could run in either configuration.
 
 When MSBuild reports the active compilation symbols, the planner can rule
-out inactive C# test aliases. An uncertain alias or source inclusion keeps
+out inactive C# test aliases. A missing symbol may be added at build time.
+An uncertain alias or source inclusion keeps
 possible tests eligible. Malformed project XML produces a warning while
 complete earlier item groups can still identify linked tests.
 

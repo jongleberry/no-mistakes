@@ -17,7 +17,7 @@ function position(context, node, offset, returns) {
   while (immediate(scope.block)) {
     const fn = scope.block;
     const exits = returns?.get(fn);
-    if (exits && status === "reached") status = beforeWrite(context, fn, exits, offset);
+    if (exits && status !== "skipped") status = beforeWrite(context, fn, exits, offset, status);
     offset = fn.parent.range[0];
     order.unshift(fn.parent.range[1] - 0.5);
     scope = scope.upper.variableScope;
@@ -54,6 +54,10 @@ function definite(ref, ancestors) {
         ["BlockStatement", "Program"].includes(parent.parent.type)
       ) {
         current = parent;
+        continue;
+      }
+      if (parent.parent?.finalizer === parent) {
+        current = parent.parent;
         continue;
       }
       if (!immediate(parent.parent)) return false;

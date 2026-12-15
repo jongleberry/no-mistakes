@@ -145,3 +145,23 @@ nestedReturn();
 let skippedAssignment = local;
 (() => { return; skippedAssignment = spin; })();
 skippedAssignment();
+
+let alwaysKept = spin;
+((flag) => { if (flag) return; return; alwaysKept = local; })(unknown);
+alwaysKept();
+
+let outside = spin;
+(() => { return; ((flag) => { if (flag) return; outside = local; })(unknown); })();
+outside();
+
+let cleaned = local;
+(() => { try { return; } finally { cleaned = spin; } })();
+cleaned();
+
+let untouchedCleanup = local;
+(() => { try { return; } finally { return; untouchedCleanup = spin; } })();
+untouchedCleanup();
+
+let replacedInCleanup = spin;
+(() => { try { return; } finally { replacedInCleanup = local; } })();
+replacedInCleanup();

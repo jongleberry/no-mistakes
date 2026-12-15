@@ -16,22 +16,37 @@ function guard(context, fn, args, test) {
   if (argument?.type === "Literal") return Boolean(argument.value) !== negated;
 }
 
+// A return in a try or catch transfers control into its finalizer. Returns
+// inside that same finalizer can still bypass a later assignment there.
+function exitBoundary(exit, fn, offset) {
+  for (let node = exit; node !== fn; node = node.parent) {
+    const cleanup = node.parent.finalizer;
+    if (cleanup && cleanup.range[0] <= offset && offset <= cleanup.range[1])
+      return node === cleanup ? cleanup : null;
+  }
+  return fn.body;
+}
+
 // Only direct returns and simple guards in straight-line blocks can prove
 // whether an immediate function reaches a later write.
-function beforeWrite(context, fn, exits, offset) {
+function beforeWrite(context, fn, exits, offset, status) {
   for (const exit of exits) {
     if (exit.range[1] > offset) continue;
-    if (unconditional(exit, fn.body, false)) return "skipped";
+    const boundary = exitBoundary(exit, fn, offset);
+    if (!boundary) continue;
+    if (unconditional(exit, boundary, false)) return "skipped";
     let statement = exit;
     if (exit.parent.type === "BlockStatement" && exit.parent.body.length === 1)
       statement = exit.parent;
     const branch = statement.parent;
-    if (branch.type !== "IfStatement" || !unconditional(branch, fn.body, false)) return "uncertain";
-    const taken = guard(context, fn, fn.parent.arguments, branch.test);
-    if (taken === undefined) return "uncertain";
-    if (taken === (branch.consequent === statement)) return "skipped";
+    const taken =
+      branch.type === "IfStatement" && unconditional(branch, boundary, false)
+        ? guard(context, fn, fn.parent.arguments, branch.test)
+        : undefined;
+    if (taken === undefined) status = "uncertain";
+    else if (taken === (branch.consequent === statement)) return "skipped";
   }
-  return "reached";
+  return status;
 }
 
 // Plain blocks and a try with straight-line cleanup preserve a direct return.

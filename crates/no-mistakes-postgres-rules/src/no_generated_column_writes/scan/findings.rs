@@ -172,6 +172,9 @@ fn unproven_target(snapshot: &Catalogs, write: &SqlWriteFact) -> Option<Unproven
             return Some(UnprovenWrite::CreationNamespace);
         }
     }
+    if snapshot.missing_baseline_for(write) {
+        return Some(UnprovenWrite::MissingBaseline);
+    }
     (snapshot.uncertain_write_target(&snapshot.combined, write)
         || snapshot.uncertain_write_target(&snapshot.pending_generated, write)
         || snapshot.has_unresolved_add_for(write))

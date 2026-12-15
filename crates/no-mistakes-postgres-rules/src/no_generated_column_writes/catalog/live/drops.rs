@@ -29,7 +29,9 @@ pub(super) fn drop_table(
         tables.note_guarded_drop(&key, guarded, true);
         replay::drop_table(&mut tables.relations, &key, on_commit_only, guarded)
     }) {
-        tables.retire_unresolved_add(&key, None);
+        tables.dropped(key);
+    } else if !on_commit_only && relation_suffix_key(relation_key) != relation_key {
+        tables.dropped(relation_key.to_owned());
     } else if !on_commit_only {
         tables.unresolved_drop(relation_key, scope);
     }

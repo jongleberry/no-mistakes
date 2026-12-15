@@ -30,6 +30,7 @@ pub(super) enum UnprovenWrite {
     UnknownWidth,
     CreationNamespace,
     SchemaMove,
+    MissingBaseline,
     SearchPath,
     GuardedColumn,
 }
@@ -89,6 +90,9 @@ trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
         UnprovenWrite::CreationNamespace => format!(
             "{file}:{line}: write to `{table}` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore"
         ),
+        UnprovenWrite::MissingBaseline => format!(
+            "{file}:{line}: write to `{table}` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore"
+        ),
         UnprovenWrite::SearchPath => format!(
             "{file}:{line}: write to `{table}` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore"
         ),
@@ -125,6 +129,7 @@ fn advisory(
             UnprovenWrite::Positional | UnprovenWrite::UnknownWidth => "positional-column-order",
             UnprovenWrite::CreationNamespace
             | UnprovenWrite::SchemaMove
+            | UnprovenWrite::MissingBaseline
             | UnprovenWrite::SearchPath
             | UnprovenWrite::GuardedColumn => "generated-write",
         }
@@ -153,6 +158,9 @@ fn advisory(
             UnprovenWrite::CreationNamespace => format!(
                 "the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran for `{table}`"
             ),
+            UnprovenWrite::MissingBaseline => {
+                format!("the baseline does not establish whether `{table}` existed before ALTER TABLE IF EXISTS")
+            }
             UnprovenWrite::SearchPath => {
                 format!("search_path leaves the schema of write target `{table}` unresolved")
             }

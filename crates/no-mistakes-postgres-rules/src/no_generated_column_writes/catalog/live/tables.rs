@@ -1,3 +1,4 @@
+mod absence;
 mod moves;
 use super::LiveTable;
 pub(crate) use moves::{Boundary, PendingMove};
@@ -27,21 +28,15 @@ pub(super) fn table_events_for_limit(
     out
 }
 
-#[derive(Clone)]
-pub(crate) struct UnresolvedAdd {
-    pub(crate) bare: String,
-    pub(crate) schemas: Option<Vec<String>>,
-    pub(crate) retired_schemas: BTreeSet<String>,
-    pub(crate) column: String,
-    pub(crate) generated: bool,
-    pub(crate) replayed_bare: bool,
-}
+pub(crate) use absence::UnresolvedAdd;
 #[derive(Clone, Default)]
 pub(crate) struct LiveTables<'a> {
     pub(in super::super::super) namespace: Option<String>,
     pub(in super::super) relations: BTreeMap<String, LiveTable<'a>>,
     pub(in super::super::super) occupied_views: BTreeSet<String>,
     pub(in super::super) ordered_view_schemas: BTreeMap<String, Vec<String>>,
+    pub(crate) complete_baseline: bool,
+    pub(crate) absent: BTreeSet<String>,
     pub(crate) pending_sources: Vec<PendingMove<'a>>,
     pub(crate) unresolved_adds: Vec<UnresolvedAdd>,
 }
@@ -159,6 +154,7 @@ impl LiveTables<'_> {
                 retired_schemas,
                 column: column.to_owned(),
                 generated,
+                missing_baseline: false,
                 replayed_bare,
             });
         }

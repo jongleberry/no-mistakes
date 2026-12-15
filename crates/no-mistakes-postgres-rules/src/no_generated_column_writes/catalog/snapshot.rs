@@ -17,6 +17,7 @@ pub(crate) fn before_migrations<'a>(
     let namespace = catalog.declared_schema().map(relation_part_key);
     let mut tables = LiveTables {
         namespace: namespace.clone(),
+        complete_baseline: catalog.can_audit_table_names(),
         ..Default::default()
     };
     for table in catalog.tables() {

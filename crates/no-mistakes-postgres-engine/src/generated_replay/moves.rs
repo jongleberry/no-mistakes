@@ -12,18 +12,14 @@ pub fn move_table<T: Relation>(
     guarded: bool,
 ) -> Option<(String, bool)> {
     let bare = relation_suffix_key(relation);
-    let destination = format!("{}.{bare}", relation_part_key(schema));
-    // IF EXISTS supplies no evidence that an ambient name resolved to a
-    // unique peer outside the default search path.
-    let target = if guarded
-        && relation == bare
-        && matches!(scope, None | Some(SqlCreationNamespace::Ambient))
-        && !tables.contains_key(bare)
-        && !tables.contains_key(&format!("pg_temp.{bare}"))
-    {
-        std::borrow::Cow::Owned(format!("{}.{bare}", declared.unwrap_or("public")))
-    } else {
+    let destination = move_destination(relation, schema);
+    let target = move_target(scope, declared, relation, guarded, |key| {
+        tables.contains_key(key)
+    })?;
+    let target = if target == bare {
         mutation_key(tables, scope, declared, relation)?
+    } else {
+        target
     };
     if tables.contains_key(&destination) {
         // Only bare lookup is read-only. A qualified alter_key can promote
@@ -46,4 +42,34 @@ pub fn move_table<T: Relation>(
     identity.visible_by_bare = schema == declared.unwrap_or("public");
     tables.insert(destination.clone(), table);
     Some((destination, true))
+}
+
+pub fn move_destination(relation: &str, schema: &str) -> String {
+    format!(
+        "{}.{}",
+        relation_part_key(schema),
+        relation_suffix_key(relation)
+    )
+}
+
+// Ordered lookup includes the destination. If it wins, SET SCHEMA is a no-op.
+pub fn move_target<'a>(
+    scope: Option<&SqlCreationNamespace>,
+    declared: Option<&str>,
+    relation: &'a str,
+    guarded: bool,
+    exists: impl Fn(&str) -> bool,
+) -> Option<std::borrow::Cow<'a, str>> {
+    if guarded
+        && relation == relation_suffix_key(relation)
+        && matches!(scope, None | Some(SqlCreationNamespace::Ambient))
+        && !exists(relation)
+        && !exists(&format!("pg_temp.{relation}"))
+    {
+        return Some(std::borrow::Cow::Owned(format!(
+            "{}.{relation}",
+            declared.unwrap_or("public")
+        )));
+    }
+    SqlCreationNamespace::mutation_key(scope, relation, declared, exists)
 }

@@ -12,6 +12,7 @@ fn add(
 ) -> crate::no_generated_column_writes::catalog::UnresolvedAdd {
     crate::no_generated_column_writes::catalog::UnresolvedAdd {
         bare: bare.to_owned(),
+        missing_baseline: false,
         replayed_bare: false,
         schemas: schemas.map(|list| list.iter().map(|s| (*s).to_owned()).collect()),
         retired_schemas: retired.iter().map(|s| (*s).to_owned()).collect(),

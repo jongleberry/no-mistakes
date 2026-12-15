@@ -360,3 +360,33 @@ fn generated_column_replacements_keep_qualified_survivor_definitions() {
         assert_eq!(survivor.columns[0].name, "id");
     }
 }
+
+#[test]
+fn ordered_moves_preserve_first_match_and_collision_in_both_catalogs() {
+    let root = fixture().parent().unwrap().join("missing-baseline");
+    let catalog =
+        SchemaCatalog::from_json(&std::fs::read_to_string(root.join("schema.json")).unwrap())
+            .unwrap();
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/missing-baseline/moves.sql"
+    )));
+    let snapshot = super::super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    for baseline in [LiveTables::default(), snapshot] {
+        let tables = live_tables(&[&facts], &baseline);
+        assert_eq!(tables["app.x"].columns[0].name, "id");
+        assert_eq!(tables["public.x"].columns[0].name, "other");
+        assert_eq!(tables["archive.y"].columns[0].name, "id");
+        assert!(!tables.contains_key("public.y"));
+        assert!(!tables.contains_key("archive.absent"));
+        assert!(tables.pending_sources.is_empty());
+    }
+    let missing = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/missing-baseline/schema.sql"
+    )));
+    let complete = super::super::snapshot::before_migrations(&catalog, &[&missing]).unwrap();
+    assert!(live_tables(&[&missing], &complete)
+        .unresolved_adds
+        .is_empty());
+}

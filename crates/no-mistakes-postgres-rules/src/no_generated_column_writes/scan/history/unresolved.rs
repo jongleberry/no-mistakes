@@ -5,6 +5,12 @@ use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 
 impl Catalogs {
+    pub(in super::super) fn missing_baseline_for(&self, write: &SqlWriteFact) -> bool {
+        self.unresolved_adds
+            .iter()
+            .any(|add| add.missing_baseline && self.write_targets_unresolved_add(write, add))
+    }
+
     pub(in super::super) fn has_unresolved_add_for(&self, write: &SqlWriteFact) -> bool {
         self.unresolved_adds
             .iter()

@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include:
+      - moves.sql
+      - move-writes.sql
+    options:
+      schemaCatalogPath: schema.json
+      importSpecifier: "@example/db"
+      unanalyzableSql: fail

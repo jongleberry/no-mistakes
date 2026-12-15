@@ -1,5 +1,6 @@
 use super::{creation_key, LiveTables, MigrationChanges, SqlSchemaFileFacts, SqlTableSchemaEvent};
-use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
+use no_mistakes_postgres_engine::generated_replay as replay;
+use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::BTreeSet;
 
@@ -34,7 +35,7 @@ pub(super) fn initial_names<'a>(
                     continue;
                 }
                 if let Some((source, destination)) =
-                    identities(relation_key, schema, scope, namespace, &names)
+                    identities(relation_key, schema, scope, namespace, &names, false)
                 {
                     names.remove(&destination);
                     names.insert(source);
@@ -50,7 +51,7 @@ pub(super) fn initial_names<'a>(
                     .search_path()
                     .or_else(|| file.search_path_before(event.position()));
                 if let Some((source, destination)) =
-                    identities(relation_key, schema, scope, namespace, &names)
+                    identities(relation_key, schema, scope, namespace, &names, true)
                 {
                     if names.contains(&destination) || possible.contains(&destination) {
                         possible.insert(source);
@@ -83,19 +84,17 @@ pub(super) fn identities(
     scope: Option<&SqlCreationNamespace>,
     namespace: Option<&str>,
     names: &BTreeSet<String>,
+    guarded: bool,
 ) -> Option<(String, String)> {
-    let bare = relation_suffix_key(relation);
-    let destination = format!("{}.{bare}", relation_part_key(schema));
-    let source = if bare != relation {
-        relation.to_owned()
-    } else if let Some(SqlCreationNamespace::Ordered(path)) = scope {
-        path.iter()
-            .map(|name| format!("{name}.{bare}"))
-            .find(|key| key != &destination && names.contains(key))?
-    } else {
-        let owner = scope.map_or(namespace, |path| path.schema(namespace))?;
-        format!("{owner}.{bare}")
-    };
+    let destination = replay::move_destination(relation, schema);
+    let mut source = replay::move_target(scope, namespace, relation, guarded, |key| {
+        names.contains(key)
+    })?
+    .into_owned();
+    if source == relation && relation_suffix_key(relation) == relation && !names.contains(relation)
+    {
+        source = format!("{}.{relation}", namespace?);
+    }
     Some((source, destination))
 }
 
@@ -126,7 +125,14 @@ impl<'a> MigrationChanges<'a> {
         possible: bool,
         visible: &mut BTreeSet<String>,
     ) {
-        if guarded && source == destination {
+        if (guarded && source == destination)
+            || (source != destination
+                && visible.contains(&source)
+                && self
+                    .exact
+                    .get(&destination)
+                    .is_some_and(|history| history.recreated && !history.table_dropped))
+        {
             return;
         }
         // The final destination alone cannot prove that IF EXISTS found a source.

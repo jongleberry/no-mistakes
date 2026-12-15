@@ -113,6 +113,7 @@ pub(super) fn add<'a>(
         if let Some(entry) = tables.get_mut(relation_suffix_key(key)) {
             entry.add_to_placements(key, &column, if_not_exists);
         }
+        tables.missing_add(key, column.name, column.generated);
         return;
     };
     let entry = tables.entry(key.clone()).or_insert_with(|| LiveTable {

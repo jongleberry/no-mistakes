@@ -51,7 +51,7 @@ impl<'a> MigrationChanges<'a> {
             } = event
             {
                 if let Some(pair) =
-                    moves::identities(relation_key, schema, scope, namespace, &visible)
+                    moves::identities(relation_key, schema, scope, namespace, &visible, *if_exists)
                 {
                     let uncertain = changes.ordered_candidates(
                         relation_key,

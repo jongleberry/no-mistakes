@@ -9,6 +9,7 @@ pub(crate) enum Boundary<'a> {
     Move(&'a SqlTableSchemaEvent),
     Rename(&'a SqlSchemaEvent),
 }
+use no_mistakes_postgres_engine::generated_replay::move_destination;
 
 #[derive(Clone)]
 pub(crate) struct PendingMove<'a> {
@@ -49,7 +50,7 @@ impl LiveTables<'_> {
         scope: Option<&SqlCreationNamespace>,
     ) {
         let bare = relation_suffix_key(key);
-        let destination = format!("{}.{bare}", relation_part_key(schema));
+        let destination = move_destination(key, schema);
         if self.relations.contains_key(&destination) {
             return;
         }

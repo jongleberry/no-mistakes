@@ -202,3 +202,11 @@ fn proof_sequence_recreation_does_not_prove_old_metadata() {
     assert!(sequence.comment_provenance.is_none());
     assert!(sequence.owned_by.is_none());
 }
+
+#[test]
+fn proof_sequence_both_owners_dropped() {
+    let state = replay("proof_sequence_owners.sql");
+    let lookup = state.relation("public", "lookup").unwrap();
+    assert!(!state.sequences.contains_key(&("public".into(), "owned_seq".into())));
+    assert!(lookup.indexes["owned_seq"].proven);
+}

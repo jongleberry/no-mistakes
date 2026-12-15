@@ -151,17 +151,13 @@ fn remove_column_dependents(
 ) {
     let mut sequences = Vec::new();
     state.retain_replayed_sequences(|name, sequence| {
-        let owned_by_dropped_column =
-            sequence
-                .owned_by
-                .as_ref()
-                .is_some_and(|(schema, table, owned_column)| {
-                    let owner = (schema.clone(), table.clone());
-                    dropped
-                        .get(&owner)
-                        .is_some_and(|removed| removed.contains(owned_column))
-                        || (owned_column == column && unproven.contains(&owner))
-                });
+        let owned_by_dropped_column = sequence.loses_all_owners(|(schema, table, owned_column)| {
+            let owner = (schema.clone(), table.clone());
+            dropped
+                .get(&owner)
+                .is_some_and(|removed| removed.contains(owned_column))
+                || (owned_column == column && unproven.contains(&owner))
+        });
         if owned_by_dropped_column {
             sequences.push(name.clone());
         }

@@ -18,6 +18,11 @@ pub(super) fn relocate_relation(
     qualified: bool,
     provenance: &SchemaProvenance,
 ) {
+    for owners in state.competing_sequence_indexes.values_mut() {
+        if owners.remove(&old) {
+            owners.insert(new.clone());
+        }
+    }
     let mut relation = state.relations.remove(&old).expect("existing target");
     let kind = relation.kind;
     if relation.replacement_only {
@@ -82,7 +87,7 @@ pub(super) fn relocate_relation(
     for (schema, owner, _) in state
         .sequences
         .values_mut()
-        .filter_map(|sequence| sequence.owned_by.as_mut())
+        .flat_map(|sequence| sequence.owners_mut())
     {
         rename_qualified_relation(schema, owner, &old, &new);
     }

@@ -38,14 +38,15 @@ pub(super) fn remove_owned_sequences(
     state: &mut SchemaState,
     dropped_relations: &std::collections::BTreeSet<(String, String)>,
 ) -> Vec<(String, String)> {
+    state.competing_sequence_indexes.retain(|_, owners| {
+        owners.retain(|owner| !dropped_relations.contains(owner));
+        !owners.is_empty()
+    });
     let mut dropped = Vec::new();
     state.retain_replayed_sequences(|key, sequence| {
-        let owned = sequence
-            .owned_by
-            .as_ref()
-            .is_some_and(|(schema, table, _)| {
-                dropped_relations.contains(&(schema.clone(), table.clone()))
-            });
+        let owned = sequence.loses_all_owners(|(schema, table, _)| {
+            dropped_relations.contains(&(schema.clone(), table.clone()))
+        });
         if owned {
             dropped.push(key.clone());
         }

@@ -57,6 +57,7 @@ fn alter_owner(state: &mut SchemaState, name: &SqlQualifiedName, owner: Option<&
     };
     let owner = owner.and_then(|parts| resolve_owner(state, parts));
     if let Some(sequence) = state.sequences.get_mut(&key) {
+        sequence.possible_owners.clear();
         sequence.owned_by = owner;
     }
 }
@@ -115,6 +116,9 @@ pub(super) fn merge_guarded_creation(
     key: (String, String),
     owner: Option<(String, String, String)>,
 ) {
+    if state.competing_sequence_indexes.contains_key(&key) {
+        return;
+    }
     let Some(sequence) = state.sequences.get_mut(&key) else {
         return;
     };
@@ -123,8 +127,18 @@ pub(super) fn merge_guarded_creation(
         state.uncertain_sequence_names.remove(&key);
         sequence.comment = None;
         sequence.comment_provenance = None;
-        if sequence.owned_by != owner {
-            sequence.owned_by = None;
+        if sequence.possible_owners.is_empty() && sequence.owned_by != owner {
+            sequence.possible_owners.push(sequence.owned_by.take());
+        }
+        if !sequence.possible_owners.is_empty() && !sequence.possible_owners.contains(&owner) {
+            sequence.possible_owners.push(owner);
         }
     }
+}
+
+pub(super) fn occupied(state: &SchemaState, schema: &str, name: &str) -> bool {
+    resolve::schema_name_taken(state, schema, name)
+        || state
+            .competing_sequence_indexes
+            .contains_key(&(schema.to_owned(), name.to_owned()))
 }

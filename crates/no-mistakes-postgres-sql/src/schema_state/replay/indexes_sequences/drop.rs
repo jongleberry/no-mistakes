@@ -16,6 +16,9 @@ pub(in crate::schema_state::replay) fn drop_index(
     let (owners, unambiguous) = feasible_index_owners(state, name);
     if let Some(schema) = &name.schema {
         state.clear_moved_index(schema, &name.name);
+        state
+            .competing_sequence_indexes
+            .remove(&(schema.clone(), name.name.clone()));
     }
     if name.schema.is_none() && owners.len() == 1 {
         let owner = &owners[0];

@@ -60,6 +60,7 @@ pub(super) fn build_column(
         }
         .replace('\'', "''");
         let sequence = SchemaSequence {
+            possible_owners: Vec::new(),
             name_uncertain: super::names::namespace_is_uncertain(state, schema),
             comment: None,
             comment_provenance: None,

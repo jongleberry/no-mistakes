@@ -138,6 +138,7 @@ fn copy_identity_sequences(
         let name =
             names::allocate_schema_name(state, &schema, &destination.name, Some(&column), "seq");
         state.insert_replayed_sequence(SchemaSequence {
+            possible_owners: Vec::new(),
             name_uncertain: names::namespace_is_uncertain(state, &schema),
             comment: None,
             comment_provenance: None,

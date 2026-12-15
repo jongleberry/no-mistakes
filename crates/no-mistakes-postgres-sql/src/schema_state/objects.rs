@@ -148,6 +148,8 @@ impl SchemaCheckConstraint {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaSequence {
     #[serde(skip)]
+    pub(crate) possible_owners: Vec<Option<(String, String, String)>>,
+    #[serde(skip)]
     pub(crate) name_uncertain: bool,
     pub schema: String,
     pub name: String,

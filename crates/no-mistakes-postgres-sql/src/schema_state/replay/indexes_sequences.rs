@@ -59,11 +59,9 @@ pub(super) fn create_index(
     };
     let conditional = index.if_not_exists || index.catalog_guard.is_some();
     let name_bound = resolve::schema_name_taken(state, &key.0, &name);
-    if conditional
-        && state
-            .uncertain_sequence_names
-            .contains(&(key.0.clone(), name.clone()))
-    {
+    let candidate = (key.0.clone(), name.clone());
+    if conditional && state.uncertain_sequence_names.contains(&candidate) {
+        state.record_sequence_competitor(candidate, key.clone());
         resolve::record_query_catalog_gap(
             state,
             key,
@@ -194,11 +192,12 @@ pub(super) fn create_sequence(
     let resolved_change = owned_by
         .flatten()
         .and_then(|parts| ownership::resolve_owner(state, parts));
-    if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
+    if if_not_exists && ownership::occupied(state, &schema, &name.name) {
         ownership::merge_guarded_creation(state, (schema, name.name.clone()), resolved_change);
         return;
     }
     state.insert_replayed_sequence(SchemaSequence {
+        possible_owners: Vec::new(),
         name_uncertain: false,
         comment: None,
         comment_provenance: None,

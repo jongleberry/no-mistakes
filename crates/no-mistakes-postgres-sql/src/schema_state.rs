@@ -21,9 +21,7 @@ mod type_identity;
 mod view_moves;
 mod view_sources;
 use routine_gaps::OpaqueRoutineScope;
-
 type DomainKey = (String, String);
-
 pub use auxiliary::*;
 pub use events::auxiliary::*;
 pub use events::{
@@ -153,6 +151,8 @@ pub struct SchemaState {
     possible_view_renames: BTreeMap<(String, String), PossibleViewRename>,
     #[serde(skip)]
     possible_moved_indexes: BTreeMap<(String, String), PossibleMovedIndexes>,
+    #[serde(skip)]
+    competing_sequence_indexes: BTreeMap<(String, String), BTreeSet<(String, String)>>,
     #[serde(skip)]
     uncertain_sequence_names: BTreeSet<(String, String)>,
 }

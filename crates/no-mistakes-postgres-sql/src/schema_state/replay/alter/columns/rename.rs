@@ -67,7 +67,7 @@ pub(in crate::schema_state::replay::alter) fn rename(
         }
     }
     for sequence in state.sequences.values_mut() {
-        if let Some((schema, table, column)) = &mut sequence.owned_by {
+        for (schema, table, column) in sequence.owners_mut() {
             if column == old && targets.contains(&(schema.clone(), table.clone())) {
                 column.clone_from(&new);
             }

@@ -158,7 +158,14 @@ function traceFactory(context, target, returns, node, exporting, writes) {
         // assigned on a previous pass. A call in a replayed RHS keeps that pass.
         const saved = iterations;
         iterations = head.iterations;
-        invocations.push({ fn: value, call: head.call, exit, skipped, creation: saved });
+        invocations.push({
+          fn: value,
+          call: head.call,
+          exit,
+          skipped,
+          creation: saved,
+          completed: saved.slice(head.iterations.length),
+        });
         try {
           return value.body.type === "BlockStatement"
             ? trace(exit?.argument, tail)

@@ -173,3 +173,38 @@ for (const _item of [1, 2]) {
   })();
   input = spin;
 }
+
+let snapSource = local;
+for (const _item of [1, 2]) {
+  const saved = snapSource;
+  (() => {
+    for (snapSource of [local]) {
+      (() => saved)()();
+      snapSource();
+    }
+  })();
+  snapSource = spin;
+}
+let readLate = () => local;
+let readCleared = () => local;
+let late = local;
+for (const _item of [1, 2]) {
+  let saved = late;
+  let cleared = local;
+  readLate()();
+  readCleared()();
+  readLate = () => saved;
+  readCleared = () => cleared;
+  saved = late = spin;
+  cleared = spin;
+  cleared = local;
+}
+
+let earlier = local;
+for (const _item of [1, 2]) {
+  let saved = local;
+  const currentRead = () => saved;
+  earlier();
+  earlier = currentRead();
+  saved = spin;
+}

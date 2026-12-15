@@ -117,7 +117,7 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
   }
   const original = cache.get(variable);
   const use = position(context, id, id.range[0]);
-  const read = atInvocation(context, use, invocations);
+  const read = atInvocation(context, use, invocations, variable.scope.block);
   const entries = invocations.length
     ? original
         .filter(
@@ -130,7 +130,7 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
     : original.filter((entry) => visible(use.scope, entry.scope));
   const ancestors = [...context.sourceCode.getAncestors(id), ...read.callerBlocks];
   yield* candidates(entries, read, live, context, ancestors, variable, iterations);
-  const site = invocations[0]?.call ?? id;
+  const site = read.site ?? id;
   const callers = context.sourceCode.getAncestors(site);
   for (const replay of replayedWrites(callers, variable, entries, iterations)) {
     yield* candidates(

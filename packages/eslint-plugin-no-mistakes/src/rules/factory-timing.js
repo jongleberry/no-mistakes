@@ -70,19 +70,27 @@ function resumedOffset(fn, call, positionInBody) {
 
 // Place both reads and writes inside their active calls. Walking the
 // frames from inside out keeps repeated calls to the same wrapper distinct.
-function atInvocation(context, event, invocations) {
+function atInvocation(context, event, invocations, bindingBlock) {
+  let site;
   let { order, scope } = event;
   const callerBlocks = [];
   for (let i = invocations.length - 1; i >= 0; i--) {
     const { fn, call } = invocations[i];
     if (scope.block !== fn) continue;
+    // A saved closure sees the final value of its completed block. Reads
+    // in earlier initializers keep their own position and loop ancestors.
+    if (bindingBlock && invocations[i].completed.includes(bindingBlock)) {
+      const end = position(context, bindingBlock, bindingBlock.range[1]);
+      return { ...event, ...end, callerBlocks, site: bindingBlock };
+    }
+    site = call;
     const offset = fn.async ? resumedOffset(fn, call, order[0]) : call.range[1] - 0.5;
     if (offset > call.range[1]) callerBlocks.push(call.parent.parent.parent);
     const outer = position(context, call, offset);
     order = [...outer.order, ...order];
     scope = outer.scope;
   }
-  return { ...event, order, scope, callerBlocks };
+  return { ...event, order, scope, callerBlocks, site };
 }
 
 function replayLoop(body, variable, entries, iterations) {

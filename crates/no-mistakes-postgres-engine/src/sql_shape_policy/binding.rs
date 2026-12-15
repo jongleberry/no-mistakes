@@ -34,7 +34,7 @@ pub(super) fn binding<'a>(
         let key = format!("{}.{name}", relation_part_key(schema));
         match change.presence.get(&key) {
             Some(Presence::Absent) => continue,
-            Some(Presence::Present) => {}
+            Some(Presence::Present | Presence::Occupied) => {}
             Some(_) => return None,
             None if (catalog.declared_schema().is_some() || catalog.has_exact_relation(&key))
                 && catalog.bounded_relation(&key).is_some() => {}

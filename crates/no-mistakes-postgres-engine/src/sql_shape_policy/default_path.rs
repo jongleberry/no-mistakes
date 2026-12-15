@@ -20,10 +20,10 @@ pub(super) fn default_input<'a>(
         if let Some(input) = catalog.bounded_relation(&name) {
             return Some((Cow::Borrowed(input), BOOLEAN));
         }
-        // IF NOT EXISTS can leave a view in place. Only a local table
-        // declaration proves that the catalog view came later.
+        // A declaration or rename can predate the final view. A guarded
+        // creation alone only proves that the name was occupied.
         if catalog.view_relation(&name).is_some()
-            && !pending.parents.get(&name).is_some_and(|links| links.local)
+            && pending.presence.get(&name) != Some(&Presence::Present)
         {
             return None;
         }
@@ -36,7 +36,7 @@ pub(super) fn default_input<'a>(
             return Some(shadow(name));
         }
         match pending.presence.get(&name) {
-            Some(Presence::Present) => return Some(shadow(name)),
+            Some(Presence::Present | Presence::Occupied) => return Some(shadow(name)),
             Some(Presence::Possible) => break,
             Some(Presence::IfPresent(source)) => {
                 match catalog.resolve_before_temp(std::slice::from_ref(schema), source) {

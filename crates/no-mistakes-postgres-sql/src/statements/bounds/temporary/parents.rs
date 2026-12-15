@@ -25,7 +25,7 @@ impl TemporaryRelations {
         table.if_exists
             && relation_suffix_key(&old) != old
             && (presence.get(&old) == Some(&Presence::Absent)
-                || presence.get(&new) == Some(&Presence::Present))
+                || presence.get(&new).is_some_and(Presence::occupied))
     }
 
     fn temp_can_bind(&self, name: &str) -> bool {
@@ -36,7 +36,11 @@ impl TemporaryRelations {
         // the temporary namesake's lifetime is uncertain.
         !temp.earlier_schemas.iter().any(|schema| {
             let key = format!("{}.{name}", relation_part_key(schema));
-            self.state.pending_ddl.presence.get(&key) == Some(&Presence::Present)
+            self.state
+                .pending_ddl
+                .presence
+                .get(&key)
+                .is_some_and(Presence::occupied)
         })
     }
 
@@ -81,15 +85,10 @@ impl TemporaryRelations {
                 }
                 let presence = Arc::make_mut(&mut pending.presence);
                 let previous = presence.get(&name);
-                if table.if_not_exists && previous == Some(&Presence::Present) {
+                if table.if_not_exists && previous.is_some_and(Presence::occupied) {
                     return;
                 }
-                // An explicit path can start with a missing or inaccessible schema.
-                let status = if bare {
-                    Presence::Possible
-                } else {
-                    Presence::Present
-                };
+                let status = Presence::created(bare, table.if_not_exists, previous);
                 let previous = presence.insert(name.clone(), status);
                 if !table.if_not_exists || previous == Some(Presence::Absent) {
                     Arc::make_mut(parents).insert(name, SqlParentLinks { local: true, edges });
@@ -112,7 +111,7 @@ impl TemporaryRelations {
                             };
                             let new = destination(&name, object_name_identity(new));
                             // A successful rename cannot overwrite a live destination.
-                            if presence.get(&new) == Some(&Presence::Present) {
+                            if presence.get(&new).is_some_and(Presence::occupied) {
                                 continue;
                             }
                             rename(Arc::make_mut(parents), &name, &new);

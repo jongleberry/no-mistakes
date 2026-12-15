@@ -60,10 +60,29 @@ pub struct PendingDdl {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlRelationPresence {
     Present,
+    /// IF NOT EXISTS proves occupancy but can leave a view in place.
+    Occupied,
     Absent,
     Possible,
     /// A guarded rename depends on the input inventory at this source.
     IfPresent(String),
+}
+
+impl SqlRelationPresence {
+    pub(crate) fn created(bare: bool, guarded: bool, previous: Option<&Self>) -> Self {
+        // An explicit path can start with a missing or inaccessible schema.
+        if bare {
+            Self::Possible
+        } else if guarded && previous != Some(&Self::Absent) {
+            Self::Occupied
+        } else {
+            Self::Present
+        }
+    }
+
+    pub(crate) fn occupied(&self) -> bool {
+        matches!(self, Self::Present | Self::Occupied)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

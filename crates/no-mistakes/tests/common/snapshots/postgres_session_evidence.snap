@@ -889,6 +889,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "session.sql",
+          "line": 151,
+          "message": "session.sql:151: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM renamed_report;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "session.sql",
           "line": 18,
           "message": "session.sql:18: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",

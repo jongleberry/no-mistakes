@@ -143,3 +143,12 @@ DROP TABLE IF EXISTS staging;
 ALTER TABLE IF EXISTS staging RENAME TO stable_report;
 SELECT COUNT(n) FROM public.stable_report;
 ROLLBACK;
+
+CREATE TABLE staging_source (id integer);
+BEGIN;
+ALTER TABLE public.staging_source RENAME TO renamed_report;
+ALTER TABLE public.renamed_report ADD COLUMN active boolean;
+SELECT COUNT(active) FROM renamed_report;
+ROLLBACK;
+CREATE VIEW public.renamed_report AS SELECT 1 AS active;
+SELECT COUNT(active) FROM renamed_report;

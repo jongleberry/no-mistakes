@@ -436,3 +436,55 @@ fn indexed_server_projection_matches_compatibility_projection() {
         related(&plain, &roots, RelatedDirection::Both)
     );
 }
+
+#[test]
+fn stored_client_calls_match_braced_and_literal_server_routes() {
+    let root = PathBuf::from("/repo");
+    let server = root.join("server.ts");
+    let client = root.join("client.dart");
+    let route_site = |raw_path: &str| RouteSite {
+        file: server.clone(),
+        line: 1,
+        binding: String::new(),
+        method: "*".to_string(),
+        raw_path: raw_path.to_string(),
+        path: raw_path.to_string(),
+        query_params: Vec::new(),
+        framework: Framework::Heuristic,
+    };
+    let routes = vec![route_site("/users/{id}"), route_site("/health")];
+    let facts = HashMap::from([
+        (
+            server,
+            FileFacts {
+                routes,
+                ..Default::default()
+            },
+        ),
+        (
+            client,
+            FileFacts {
+                client_calls: vec!["/users/42".to_string(), "/health".to_string()],
+                ..Default::default()
+            },
+        ),
+    ]);
+    let tsconfig = crate::codebase::ts_resolver::TsConfig {
+        dir: root.clone(),
+        paths_dir: root.clone(),
+        paths: Vec::new(),
+        base_url: None,
+    };
+    let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
+    let report = graph::build_report_with_resolver(&root, &facts, None, &resolver);
+    assert!(report.edges.contains(&Edge {
+        from: "client.dart".to_string(),
+        to: "/users/{id}".to_string(),
+        kind: EdgeKind::ClientCall,
+    }));
+    assert!(report.edges.contains(&Edge {
+        from: "client.dart".to_string(),
+        to: "/health".to_string(),
+        kind: EdgeKind::ClientCall,
+    }));
+}

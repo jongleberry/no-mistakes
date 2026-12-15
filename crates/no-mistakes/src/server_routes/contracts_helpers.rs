@@ -1,6 +1,6 @@
 struct ClientContractCollector<'a> {
     root: &'a Path,
-    patterns: &'a [(&'a ServerRoute, Cow<'a, str>)],
+    patterns: &'a [(&'a ServerRoute, String)],
     client_refs: &'a mut Vec<ClientContractRef>,
     mismatches: &'a mut Vec<QueryParamMismatch>,
 }
@@ -35,7 +35,7 @@ impl ClientContractCollector<'_> {
 }
 
 fn matching_route<'a>(
-    patterns: &[(&'a ServerRoute, Cow<'_, str>)],
+    patterns: &[(&'a ServerRoute, String)],
     route_path: &str,
     method: Option<&str>,
 ) -> Option<&'a ServerRoute> {

@@ -69,9 +69,9 @@ fn stored_client_call_relationships(
         .flat_map(|route| {
             route.client_matching_patterns().map(move |pattern| {
                 let pattern = if pattern.split('/').any(|segment| segment.starts_with('{')) {
-                    normalize_route_pattern(pattern.as_ref())
+                    normalize_route_pattern(&pattern)
                 } else {
-                    pattern.into_owned()
+                    pattern
                 };
                 (&route.route, pattern)
             })

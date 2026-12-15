@@ -1,5 +1,4 @@
 use serde::Serialize;
-use std::borrow::Cow;
 use std::fmt;
 use std::path::PathBuf;
 
@@ -32,14 +31,13 @@ impl ServerRoute {
             .chain(reported)
     }
 
-    pub(crate) fn client_matching_patterns(&self) -> impl Iterator<Item = Cow<'_, str>> {
+    pub(crate) fn client_matching_patterns(&self) -> impl Iterator<Item = String> + use<'_> {
         self.matching_sources().map(|path| {
             let pattern = super::normalize::normalize_route_for_matching(path);
-            let pattern = match (has_terminal_param_regex(&pattern), pattern.rsplit_once('/')) {
+            match (has_terminal_param_regex(&pattern), pattern.rsplit_once('/')) {
                 (true, Some((prefix, _))) => format!("{prefix}/*"),
                 _ => pattern,
-            };
-            Cow::Owned(pattern)
+            }
         })
     }
 

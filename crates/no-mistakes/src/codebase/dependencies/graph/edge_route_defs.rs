@@ -25,7 +25,7 @@ fn project_server_route_defs(
             let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
             route
                 .client_matching_patterns()
-                .map(|pattern| (file.clone(), pattern.into_owned()))
+                .map(|pattern| (file.clone(), pattern))
                 .collect::<Vec<_>>()
         })
         .collect();

@@ -27,10 +27,7 @@ fn client_matching_patterns_preserve_optional_and_catchall_modifiers() {
         matching_paths: matching_paths.into_iter().map(str::to_string).collect(),
     };
     let patterns = |server_route: &ServerRoute| -> Vec<String> {
-        server_route
-            .client_matching_patterns()
-            .map(|pattern| pattern.into_owned())
-            .collect()
+        server_route.client_matching_patterns().collect()
     };
     assert_eq!(
         patterns(&route("/api/users/*", "/api/users/:id", vec![])),

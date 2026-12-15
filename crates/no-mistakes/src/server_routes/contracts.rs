@@ -7,7 +7,6 @@ use crate::server_routes::source::relative_string;
 use crate::server_routes::types::ServerRoute;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use serde::Serialize;
-use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::path::Path;
 

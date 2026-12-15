@@ -6,7 +6,7 @@ use super::Writes;
 use oxc_ast::{
     ast::{
         Argument, AssignmentExpression, AssignmentTarget, BindingPattern, CallExpression,
-        Expression, ForStatementLeft,
+        Expression, ForStatementLeft, IdentifierReference,
     },
     AstKind,
 };
@@ -97,26 +97,43 @@ impl<'a> Writes<'_, 'a> {
         }
     }
 
+    fn bind_assignment_identifier(
+        &mut self,
+        id: &IdentifierReference<'_>,
+        targets: Vec<super::Target>,
+        mark_unknown_as_call: bool,
+    ) {
+        if let Some(alias) = self.symbol(id) {
+            let confined_escape = self.confined_span.is_some_and(|confined| {
+                let decl_span = self.semantic.symbol_declaration(alias).kind().span();
+                !confined.contains_inclusive(decl_span)
+            });
+            if !confined_escape {
+                self.aliases.entry(alias).or_default().extend(targets);
+                return;
+            }
+            for target in targets {
+                self.pending
+                    .push((target.unwrapped(), super::Mutation::Call));
+            }
+            return;
+        }
+        if mark_unknown_as_call {
+            for target in targets {
+                self.pending
+                    .push((target.unwrapped(), super::Mutation::Call));
+            }
+        }
+    }
+
     pub(super) fn link_assignment(&mut self, assignment: &AssignmentExpression<'_>) {
         let targets = self.roots(&assignment.right);
         if targets.is_empty() {
             return;
         }
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
-            if let Some(alias) = self.symbol(id) {
-                if let Some(confined) = self.confined_span {
-                    let decl_span = self.semantic.symbol_declaration(alias).kind().span();
-                    if !confined.contains_inclusive(decl_span) {
-                        for target in targets {
-                            self.pending
-                                .push((target.unwrapped(), super::Mutation::Call));
-                        }
-                        return;
-                    }
-                }
-                self.aliases.entry(alias).or_default().extend(targets);
-                return;
-            }
+            self.bind_assignment_identifier(id, targets, self.confined_span.is_some());
+            return;
         }
         if self.confined_span.is_some() {
             for target in targets {
@@ -127,17 +144,30 @@ impl<'a> Writes<'_, 'a> {
     }
 
     pub(super) fn link_for_of(&mut self, left: &ForStatementLeft<'_>, right: &Expression<'_>) {
-        let ForStatementLeft::VariableDeclaration(declaration) = left else {
-            return;
-        };
         let targets: Vec<_> = self
             .roots(right)
             .into_iter()
             .filter_map(|target| target.step(None))
             .collect();
-        for target in targets {
-            for declarator in &declaration.declarations {
-                self.bind_pattern(&declarator.id, target.clone());
+        if targets.is_empty() {
+            return;
+        }
+        match left {
+            ForStatementLeft::VariableDeclaration(declaration) => {
+                for target in targets {
+                    for declarator in &declaration.declarations {
+                        self.bind_pattern(&declarator.id, target.clone());
+                    }
+                }
+            }
+            ForStatementLeft::AssignmentTargetIdentifier(id) => {
+                self.bind_assignment_identifier(id, targets, true);
+            }
+            _ => {
+                for target in targets {
+                    self.pending
+                        .push((target.unwrapped(), super::Mutation::Call));
+                }
             }
         }
     }

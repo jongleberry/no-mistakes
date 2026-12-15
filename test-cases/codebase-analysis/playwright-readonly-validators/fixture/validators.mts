@@ -103,3 +103,19 @@ export function mutateThroughBox(config: { testDir?: string }) {
   box.other.testDir = './ignored';
   box.config.testDir = './mobile';
 }
+
+export function redirectPredeclaredLoop(projects: Array<{ testDir?: string }>) {
+  let project: { testDir?: string };
+  for (project of projects) {
+    project.testDir = './smoke';
+  }
+}
+
+export function checkPredeclaredLoop(projects: Array<{ timeout?: number }>) {
+  let project: { timeout?: number };
+  for (project of projects) {
+    if ((project.timeout ?? 0) > 60_000) {
+      throw new Error('timeout too high');
+    }
+  }
+}

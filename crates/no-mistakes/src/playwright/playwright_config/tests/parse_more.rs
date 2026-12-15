@@ -451,3 +451,27 @@ fn browser_recovery_preserves_proven_matchers_from_readonly_validated_spread() {
         config.matcher_warnings(&root)
     );
 }
+
+#[test]
+fn predeclared_for_of_loop_mutation_remains_unresolved_in_graph_selection() {
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-readonly-validators",
+    ]);
+    let snapshot = super::VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    let tsconfig = super::TsConfig::default();
+    let graph = super::GraphProjects::new(&tsconfig, sources.clone());
+
+    let mutated = root.join("predeclared-loop-mutation.config.mts");
+    let err = super::load_selected(&root, &[mutated], None, Some(&sources), Some(&graph))
+        .err()
+        .expect("mutating predeclared for-of loop must not keep stale directories");
+    assert!(err.is::<super::super::UnresolvedProjects>(), "{err}");
+
+    let readonly = root.join("predeclared-loop-readonly.config.mts");
+    let parsed =
+        super::load_selected(&root, &[readonly], None, Some(&sources), Some(&graph)).unwrap();
+    assert_eq!(parsed.projects.len(), 1);
+    assert_eq!(parsed.projects[0].test_dir, "./tests");
+}

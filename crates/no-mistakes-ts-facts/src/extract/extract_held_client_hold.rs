@@ -105,14 +105,58 @@ pub(super) fn narrow_checkout(
 ) {
     use crate::syntax_helpers::unwrap_ts_wrappers;
     use oxc_ast::ast::Expression;
-    use oxc_syntax::operator::UnaryOperator;
-    let (expr, falsy) = match unwrap_ts_wrappers(test) {
-        Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
-            (unwrap_ts_wrappers(&expr.argument), consequent)
+    use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
+    if let Expression::BinaryExpression(binary) = unwrap_ts_wrappers(test) {
+        fn nullish(expr: &Expression<'_>) -> bool {
+            matches!(unwrap_ts_wrappers(expr), Expression::NullLiteral(_))
+                || matches!(unwrap_ts_wrappers(expr), Expression::Identifier(id) if id.name == "undefined")
         }
-        expr => (expr, alternate),
-    };
-    if let Expression::Identifier(id) = expr {
-        falsy.retain(|hold| !hold.names.iter().any(|name| name == id.name.as_str()));
+        fn identifier<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
+            match unwrap_ts_wrappers(expr) {
+                Expression::Identifier(id) if !nullish(expr) => Some(id.name.as_str()),
+                _ => None,
+            }
+        }
+        let name = identifier(&binary.left)
+            .filter(|_| nullish(&binary.right))
+            .or_else(|| identifier(&binary.right).filter(|_| nullish(&binary.left)));
+        let equal = matches!(
+            binary.operator,
+            BinaryOperator::Equality | BinaryOperator::StrictEquality
+        );
+        let unequal = matches!(
+            binary.operator,
+            BinaryOperator::Inequality | BinaryOperator::StrictInequality
+        );
+        if let Some(name) = name.filter(|_| equal || unequal) {
+            let nullish_branch = if equal { consequent } else { alternate };
+            nullish_branch.retain(|hold| !hold.names.iter().any(|held| held == name));
+        }
+    } else {
+        let (expr, falsy) = match unwrap_ts_wrappers(test) {
+            Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
+                (unwrap_ts_wrappers(&expr.argument), consequent)
+            }
+            expr => (expr, alternate),
+        };
+        if let Expression::Identifier(id) = expr {
+            falsy.retain(|hold| !hold.names.iter().any(|name| name == id.name.as_str()));
+        }
     }
+}
+
+pub(super) fn initialized_guard_read(test: &oxc_ast::ast::Expression<'_>, active: &[Hold]) -> bool {
+    use crate::syntax_helpers::unwrap_ts_wrappers;
+    use oxc_ast::ast::Expression;
+    use oxc_syntax::operator::UnaryOperator;
+    let mut expr = unwrap_ts_wrappers(test);
+    while let Expression::UnaryExpression(unary) = expr {
+        if unary.operator != UnaryOperator::LogicalNot {
+            return false;
+        }
+        expr = unwrap_ts_wrappers(&unary.argument);
+    }
+    matches!(expr, Expression::Identifier(id) if active
+        .iter()
+        .any(|hold| hold.names.iter().any(|name| name == id.name.as_str())))
 }

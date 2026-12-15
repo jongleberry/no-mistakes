@@ -138,3 +138,126 @@ export async function checkoutCarriesIntoNextJob(jobs: string[], cancelled: bool
   for (const client of clients) client.release();
   audit.release();
 }
+
+export async function replayInitializedGuard() {
+  try {
+    let client;
+    for (;;) {
+      if (client) {
+        client.release();
+        break;
+      }
+      client = await pool.connect();
+    }
+  } catch {
+    await pool.query("select 2");
+  }
+}
+
+export async function replayThrowingGuard(more) {
+  try {
+    let client;
+    for (;;) {
+      if (client && more()) {
+        client.release();
+        break;
+      }
+      client = await pool.connect();
+    }
+  } catch {
+    await pool.query("select 3");
+  }
+}
+
+export async function explicitNullBreak(stop) {
+  let client;
+  for (;;) {
+    if (client != null) break;
+    client = await pool.connect();
+    if (stop) break;
+  }
+  client.release();
+  await pool.query("select 4");
+}
+
+export async function reversedUndefinedBreak(stop) {
+  let client;
+  for (;;) {
+    if (undefined !== client) break;
+    client = await pool.connect();
+    if (stop) break;
+  }
+  client.release();
+  await pool.query("select 5");
+}
+
+export async function shadowedNullGuard() {
+  const client = await pool.connect();
+  {
+    let client;
+    for (;;) {
+      if (client != null) break;
+      client = await pool.connect();
+    }
+    client.release();
+  }
+  await pool.query("select 6");
+  client.release();
+}
+
+export async function switchCaseShadowCatch(mode) {
+  const client = await pool.connect();
+  switch (mode) {
+    case "setup":
+      let client = null;
+      break;
+    default:
+      try {
+        if (client) {
+        }
+      } catch {
+        await pool.query("select 7");
+      }
+  }
+  client.release();
+}
+
+export async function eagerClassBeforeRelease(disabled) {
+  const client = await pool.connect();
+  try {
+    class Mode {
+      static {
+        if (disabled) throw new Error("disabled");
+      }
+    }
+    if (Mode) client.release();
+  } finally {
+    await pool.query("select 8");
+  }
+}
+
+export async function destructuredCatchBeforeRelease(cancelled) {
+  const client = await pool.connect();
+  try {
+    if (cancelled) throw null;
+    client.release();
+  } catch ({ message }) {
+    client.release();
+  } finally {
+    await pool.query("select 9");
+  }
+}
+
+export async function switchDiscriminantHelper(url: string) {
+  const client = await pool.connect();
+  async function finish() {
+    client.release();
+    await fetch(url);
+    return "done";
+  }
+  switch (await finish()) {
+    case "done":
+      let client = null;
+      break;
+  }
+}

@@ -382,6 +382,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/exit-paths.ts",
+          "import": "pool.connect",
+          "line": 165,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = await pool.connect();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "import": "pool.connect",
+          "line": 200,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = await pool.connect();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
           "import": "pool.query",
           "line": 119,
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
@@ -396,6 +414,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await pool.query(\"select id from jobs where id = $1\", [job]);",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "import": "pool.query",
+          "line": 168,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 3\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "import": "pool.query",
+          "line": 204,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 6\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "import": "pool.query",
+          "line": 219,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 7\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "import": "pool.query",
+          "line": 235,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 8\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "import": "pool.query",
+          "line": 247,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 9\");",
           "target": "held-pool-query"
         },
         {

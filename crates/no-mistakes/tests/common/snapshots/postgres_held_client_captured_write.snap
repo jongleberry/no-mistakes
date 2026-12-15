@@ -77,11 +77,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/checkouts.ts",
           "import": "finish",
+          "line": 247,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "finish",
+          "line": 270,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "finish",
+          "line": 288,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "finish",
           "line": 30,
           "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await finish();",
           "target": "held-pool-query"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "finish",
+          "line": 307,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
         },
         {
           "file": "src/checkouts.ts",

@@ -72,10 +72,18 @@ include!("extract_visit_type_and_expression_methods.rs");
 mod extract_held_client;
 #[path = "extract_held_client_binding.rs"]
 mod extract_held_client_binding;
+#[path = "extract_held_client_class.rs"]
+mod extract_held_client_class;
+#[cfg(test)]
+#[path = "extract_held_client_class_tests.rs"]
+mod extract_held_client_class_tests;
 #[path = "extract_held_client_closure.rs"]
 mod extract_held_client_closure;
 #[path = "extract_held_client_closure_scan.rs"]
 mod extract_held_client_closure_scan;
+#[cfg(test)]
+#[path = "extract_held_client_closure_scan_tests.rs"]
+mod extract_held_client_closure_scan_tests;
 #[path = "extract_held_client_destructure.rs"]
 mod extract_held_client_destructure;
 #[cfg(test)]
@@ -90,6 +98,9 @@ mod extract_held_client_flow_exits;
 mod extract_held_client_helpers;
 #[path = "extract_held_client_hold.rs"]
 mod extract_held_client_hold;
+#[cfg(test)]
+#[path = "extract_held_client_hold_tests.rs"]
+mod extract_held_client_hold_tests;
 #[path = "extract_held_client_release.rs"]
 mod extract_held_client_release;
 #[cfg(test)]

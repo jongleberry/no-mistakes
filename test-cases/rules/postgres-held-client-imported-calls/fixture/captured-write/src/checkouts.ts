@@ -142,7 +142,7 @@ export async function flags(discard, url) {
   async function finish() {
     try {
       const safe = true;
-      if (discard) client.release(true);
+      if (safe) client.release(true);
       else client.release();
     } finally {
       await fetch(url);
@@ -212,6 +212,110 @@ export async function negatedCall(check, url) {
     try {
       if (!check()) client.release();
       else client.release(true);
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function initializedShadow(discard, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      let discard = true;
+      if (discard) client.release(true);
+      else client.release();
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function throwingInitializer(makeFlag, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      let flag = makeFlag();
+      if (flag) client.release(true);
+      else client.release();
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function switchArms(which, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      switch (which) {
+        case 1:
+          let flag = true;
+          client.release();
+          break;
+        case 2:
+          if (flag) client.release(true);
+          else client.release();
+          break;
+        default:
+          client.release();
+      }
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function throwingClass(disabled, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      class Mode {
+        static {
+          if (disabled) throw new Error("disabled");
+        }
+      }
+      if (Mode) client.release(true);
+      else client.release();
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function destructuredCatch(cancelled, url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      try {
+        if (cancelled) throw null;
+        client.release();
+      } catch ({ message }) {
+        const safe = true;
+        if (safe) client.release(true);
+        else client.release();
+      }
+    } finally {
+      await fetch(url);
+    }
+  }
+  await finish();
+}
+
+export async function staticLiteralClass(url) {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      class Mode {
+        static readonly version = 1;
+      }
+      if (Mode) client.release(true);
+      else client.release();
     } finally {
       await fetch(url);
     }

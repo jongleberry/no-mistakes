@@ -1,0 +1,33 @@
+use super::{walk_statements, Exit, Guard, PathState};
+use oxc_ast::ast::{BindingPattern, TryStatement};
+
+pub(super) fn walk_statement(stmt: &TryStatement<'_>, guard: &Guard<'_>, state: &mut PathState) {
+    let mut body = state.branch();
+    walk_statements(&stmt.block.body, guard, &mut body);
+    if let Some(handler) = &stmt.handler {
+        body.pending.retain(|exit| *exit != Exit::Throw);
+        let mut catch_state = state.branch();
+        if handler
+            .param
+            .as_ref()
+            .is_some_and(|param| !matches!(param.pattern, BindingPattern::BindingIdentifier(_)))
+        {
+            catch_state.pending.push(Exit::Throw);
+        }
+        walk_statements(&handler.body.body, guard, &mut catch_state);
+        body.merge(catch_state);
+    }
+    if let Some(finalizer) = &stmt.finalizer {
+        // Every abrupt exit runs finally, including paths that bypassed release.
+        let normal_released = body.released;
+        body.released &= body.pending.is_empty();
+        let pending = std::mem::take(&mut body.pending);
+        walk_statements(&finalizer.body, guard, &mut body);
+        if !body.released {
+            body.pending.extend(pending);
+        }
+        body.released |= normal_released;
+    }
+    state.released = body.released;
+    state.absorb(body);
+}

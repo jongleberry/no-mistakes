@@ -2,11 +2,13 @@ use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::narrow_checkout;
 use super::extract_held_client_hold::{clone_at, extend, flush, reset_at, union_holds, Hold};
-use oxc_ast::ast::{Statement, SwitchStatement};
+use oxc_ast::ast::Statement;
 use oxc_span::GetSpan;
 
 #[path = "extract_held_client_loop_head.rs"]
 mod loop_head;
+#[path = "extract_held_client_switch.rs"]
+mod switch_flow;
 
 impl Flow<'_> {
     pub(super) fn control(
@@ -33,7 +35,13 @@ impl Flow<'_> {
                 then_normal || else_normal
             }
             Statement::TryStatement(stmt) => self.cover_try(stmt, active, exits),
-            Statement::SwitchStatement(stmt) => self.cover_switch(stmt, active, exits),
+            Statement::SwitchStatement(stmt) => {
+                self.cover_until(active, stmt.discriminant.span().end);
+                let locals = switch_flow::locals(stmt);
+                self.scoped(locals, span.end, active, exits, |flow, holds, paths| {
+                    flow.cover_switch(stmt, holds, paths)
+                })
+            }
             Statement::LabeledStatement(stmt) => {
                 let name = stmt.label.name.as_str();
                 let mut paths = Exits::default();
@@ -141,35 +149,6 @@ impl Flow<'_> {
         self.iteration_target(stmt, &mut holds, body.span().start);
         self.one(body, &mut holds, paths);
         self.replaying_loop = false;
-    }
-
-    fn cover_switch(
-        &mut self,
-        stmt: &SwitchStatement<'_>,
-        active: &mut Vec<Hold>,
-        exits: &mut Exits,
-    ) -> bool {
-        self.cover_until(active, stmt.discriminant.span().end);
-        let end = stmt.span.end;
-        let mut fallthrough = Vec::new();
-        let mut paths = Exits::default();
-        let mut normal = true;
-        for case in &stmt.cases {
-            let start = case.span.start;
-            let mut entry = clone_at(active, start);
-            let consequent_start = case.test.as_ref().map_or(start, |test| test.span().end);
-            self.cover_until(&mut entry, consequent_start);
-            fallthrough = union_holds(fallthrough, entry, consequent_start);
-            normal = self.list(&case.consequent, &mut fallthrough, &mut paths);
-        }
-        let broke = take_join(&mut fallthrough, &mut paths, Exit::Break(None), end);
-        let no_match = stmt.cases.iter().all(|case| case.test.is_some());
-        if no_match {
-            fallthrough = union_holds(fallthrough, std::mem::take(active), end);
-        }
-        exits.append(paths, end);
-        *active = reset_at(fallthrough, end);
-        normal || broke || no_match
     }
 }
 

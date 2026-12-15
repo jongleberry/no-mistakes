@@ -1,7 +1,7 @@
 use super::extract_held_client::HeldClientCheckout;
 use super::extract_held_client_destructure::binding_projections;
 use super::extract_held_client_flow_exits::{Exit, Exits};
-use super::extract_held_client_hold::{close_name, extend, flush, Hold};
+use super::extract_held_client_hold::{close_name, extend, flush, initialized_guard_read, Hold};
 use super::extract_held_client_release::release_statement;
 use super::extract_held_client_release::ReleaseHelpers;
 use crate::extract::CallableId;
@@ -76,7 +76,8 @@ impl Flow<'_> {
             close_name(active, name, at, self.owner, self.out);
             return true;
         }
-        if self.track_throws && may_throw(stmt) {
+        let initialized_guard = matches!(stmt, Statement::IfStatement(branch) if initialized_guard_read(&branch.test, active));
+        if self.track_throws && !initialized_guard && may_throw(stmt) {
             exits.add(Exit::Throw, active, stmt.span().start);
         }
         match stmt {
@@ -124,6 +125,9 @@ impl Flow<'_> {
 
 pub(super) fn may_throw(stmt: &Statement<'_>) -> bool {
     match stmt {
+        Statement::ClassDeclaration(class) => {
+            super::extract_held_client_class::eager_evaluation_may_throw(class)
+        }
         Statement::VariableDeclaration(decl) => decl.declarations.iter().any(|d| d.init.is_some()),
         Statement::ReturnStatement(ret) => ret.argument.is_some(),
         Statement::ExpressionStatement(_)

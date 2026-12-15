@@ -9,6 +9,9 @@ use oxc_ast::ast::Statement;
 use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
 
+#[path = "extract_held_client_closure_try.rs"]
+mod closure_try;
+
 /// For each name a helper releases, records the calls proven to follow the release.
 pub(super) fn record_closure_guards(
     statements: &[Statement<'_>],
@@ -27,6 +30,7 @@ pub(super) fn record_closure_guards(
                 name: &name,
                 collector,
                 locals: Vec::new(),
+                blocked: Vec::new(),
             },
             &mut state,
         );
@@ -90,27 +94,7 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
             );
         }
         Statement::TryStatement(try_stmt) => {
-            let mut body = state.branch();
-            walk_statements(&try_stmt.block.body, guard, &mut body);
-            if let Some(handler) = &try_stmt.handler {
-                body.pending.retain(|exit| *exit != Exit::Throw);
-                let mut catch_state = state.branch();
-                walk_statements(&handler.body.body, guard, &mut catch_state);
-                body.merge(catch_state);
-            }
-            if let Some(finalizer) = &try_stmt.finalizer {
-                // Every abrupt exit runs finally, including paths that bypassed release.
-                let normal_released = body.released;
-                body.released &= body.pending.is_empty();
-                let pending = std::mem::take(&mut body.pending);
-                walk_statements(&finalizer.body, guard, &mut body);
-                if !body.released {
-                    body.pending.extend(pending);
-                }
-                body.released |= normal_released;
-            }
-            state.released = body.released;
-            state.absorb(body);
+            closure_try::walk_statement(try_stmt, guard, state);
         }
         Statement::WhileStatement(_)
         | Statement::DoWhileStatement(_)
@@ -118,9 +102,10 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
         | Statement::ForInStatement(_)
         | Statement::ForOfStatement(_) => note_loop(stmt, guard, state),
         Statement::SwitchStatement(switch_stmt) => {
+            let scoped = guard.scoped_switch(switch_stmt);
             for case in &switch_stmt.cases {
                 let mut arm = state.branch();
-                walk_statements(&case.consequent, guard, &mut arm);
+                walk_statements(&case.consequent, &scoped, &mut arm);
                 arm.pending.retain(|exit| *exit != Exit::Break(None));
                 state.absorb(arm);
             }

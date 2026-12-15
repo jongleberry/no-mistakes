@@ -82,7 +82,11 @@ helper.
 The hold follows `if`/`else` (a client stays held when any path skips
 `release()`), loops (a `while` that might not run keeps the hold), and
 `try`/`finally` (`finally` release ends the hold after the `try` body). A
-`switch` that can fall through is skipped.
+`switch` that can fall through is skipped. A plain read of a lexical binding
+after its initializer in the same statement list does not by itself create a
+throwing path; reads before initialization and bindings shared across switch
+cases stay conservative. An explicit null/undefined comparison that exits a
+lazy-checkout loop can narrow the client after the loop.
 
 It reports a call whose resolved callee is a repository function when:
 
